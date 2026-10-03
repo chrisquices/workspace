@@ -1,0 +1,200 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldTitle,
+} from '@components/field'
+import { Input } from '@components/input'
+import { Textarea } from '@components/textarea'
+import { Switch } from '@components/switch'
+import { Checkbox } from '@components/checkbox'
+import { RadioGroup, RadioGroupItem } from '@components/radio-group'
+import { Button } from '@components/button'
+
+import ComponentContent from '@app/catalog/ComponentContent.vue'
+import ComponentHeader from '@app/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+
+const plan = ref('pro')
+</script>
+
+<template>
+
+  <!-- Header -->
+  <ComponentHeader>
+    <ComponentHeaderTitle>Field</ComponentHeaderTitle>
+    <ComponentHeaderDescription>
+      Layout primitives for building form fields — label, description, error, and grouping,
+      orientation-aware and composable with any control.
+    </ComponentHeaderDescription>
+  </ComponentHeader>
+
+  <ComponentContent>
+
+    <!-- Default -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <Field class="max-w-sm">
+          <FieldLabel for="field-email">Email</FieldLabel>
+          <Input id="field-email" type="email" placeholder="you@example.com" />
+          <FieldDescription>We'll only use this to send you receipts.</FieldDescription>
+        </Field>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Field group -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Field group</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <FieldGroup class="max-w-sm">
+          <Field>
+            <FieldLabel for="field-name">Name</FieldLabel>
+            <Input id="field-name" placeholder="Ada Lovelace" />
+          </Field>
+          <Field>
+            <FieldLabel for="field-username">Username</FieldLabel>
+            <Input id="field-username" placeholder="ada" />
+            <FieldDescription>This is your public display name.</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel for="field-bio">Bio</FieldLabel>
+            <Textarea id="field-bio" placeholder="Tell us a little about yourself" />
+          </Field>
+        </FieldGroup>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Horizontal orientation -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Horizontal orientation</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <Field orientation="horizontal" class="max-w-sm">
+          <FieldContent>
+            <FieldTitle>Marketing emails</FieldTitle>
+            <FieldDescription>Receive updates about new features and offers.</FieldDescription>
+          </FieldContent>
+          <Switch :default-value="true" />
+        </Field>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Responsive orientation -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Responsive orientation</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <FieldGroup class="max-w-sm">
+          <Field orientation="responsive">
+            <FieldContent>
+              <FieldTitle>Two-factor authentication</FieldTitle>
+              <FieldDescription>Stacks on narrow containers, sits inline once there's room.</FieldDescription>
+            </FieldContent>
+            <Switch />
+          </Field>
+        </FieldGroup>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Choice cards -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Choice cards</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <RadioGroup v-model="plan" class="max-w-sm gap-3">
+          <FieldLabel class="cursor-pointer">
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldTitle>Free</FieldTitle>
+                <FieldDescription>For individuals just getting started.</FieldDescription>
+              </FieldContent>
+              <RadioGroupItem value="free" />
+            </Field>
+          </FieldLabel>
+          <FieldLabel class="cursor-pointer">
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldTitle>Pro</FieldTitle>
+                <FieldDescription>For teams that need more room to grow.</FieldDescription>
+              </FieldContent>
+              <RadioGroupItem value="pro" />
+            </Field>
+          </FieldLabel>
+        </RadioGroup>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Fieldset with legend -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Fieldset with legend</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <FieldSet class="max-w-sm">
+          <FieldLegend>Notifications</FieldLegend>
+          <FieldDescription>Choose what you want to be notified about.</FieldDescription>
+          <FieldGroup data-slot="checkbox-group">
+            <Field orientation="horizontal">
+              <Checkbox id="field-notif-comments" :default-value="true" />
+              <FieldLabel for="field-notif-comments" class="font-normal">Comments</FieldLabel>
+            </Field>
+            <Field orientation="horizontal">
+              <Checkbox id="field-notif-mentions" />
+              <FieldLabel for="field-notif-mentions" class="font-normal">Mentions</FieldLabel>
+            </Field>
+          </FieldGroup>
+        </FieldSet>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Separator -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Separator</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <FieldGroup class="max-w-sm">
+          <Field>
+            <Button variant="outline">Continue with Google</Button>
+          </Field>
+          <FieldSeparator>Or continue with</FieldSeparator>
+          <Field>
+            <FieldLabel for="field-separator-email">Email</FieldLabel>
+            <Input id="field-separator-email" type="email" placeholder="you@example.com" />
+          </Field>
+        </FieldGroup>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Invalid -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Invalid</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <Field data-invalid="true" class="max-w-sm">
+          <FieldLabel for="field-invalid-email">Email</FieldLabel>
+          <Input id="field-invalid-email" type="email" aria-invalid="true" default-value="not-an-email" />
+          <FieldError>Enter a valid email address.</FieldError>
+        </Field>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Disabled -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Disabled</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <Field data-disabled="true" class="max-w-sm">
+          <FieldLabel for="field-disabled-email">Email</FieldLabel>
+          <Input id="field-disabled-email" placeholder="you@example.com" disabled />
+          <FieldDescription>Managed by your organization.</FieldDescription>
+        </Field>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+  </ComponentContent>
+</template>

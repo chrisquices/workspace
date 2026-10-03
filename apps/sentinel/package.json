@@ -1,0 +1,30 @@
+{
+    "name": "sentinel-ui",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "check": "svelte-check --tsconfig ./tsconfig.json"
+    },
+    "devDependencies": {
+        "@sveltejs/vite-plugin-svelte": "^7.0.0",
+        "@tailwindcss/vite": "^4.2.4",
+        "bits-ui": "^2.18.0",
+        "lucide-svelte": "^1.0.1",
+        "svelte": "^5.55.5",
+        "svelte-check": "^4.4.7",
+        "tailwind-variants": "^3.2.2",
+        "tailwindcss": "^4.2.4",
+        "typescript": "^6.0.3",
+        "vite": "^8.0.10"
+    },
+    "dependencies": {
+        "chart.js": "^4.5.1",
+        "clsx": "^2.1.1",
+        "svelte-sonner": "^1.1.1",
+        "tailwind-merge": "^3.5.0"
+    }
+}

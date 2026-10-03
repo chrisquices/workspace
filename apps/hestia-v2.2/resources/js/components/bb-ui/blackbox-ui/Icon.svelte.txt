@@ -1,0 +1,31 @@
+<script>
+  // Generic Lucide icon renderer.
+  //
+  // Usage:
+  //   import { Sun } from 'lucide';
+  //   <Icon icon={Sun} class="size-icon" />
+  //
+  // PORT: swap to `lucide-svelte` and import icon components directly:
+  //   import { Sun } from 'lucide-svelte';
+  //   <Sun class="size-icon" />
+  // This wrapper can then be deleted entirely.
+
+  let { icon, class: className = 'size-icon', ...rest } = $props();
+</script>
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class={className}
+  aria-hidden="true"
+  {...rest}
+>
+  {#each icon as [tag, attributes]}
+    <svelte:element this={tag} {...attributes}></svelte:element>
+  {/each}
+</svg>

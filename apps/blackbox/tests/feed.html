@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="theia-noir">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blackbox feed · Local test</title></head>
+<body>
+  <div style="padding:12px;font:12px system-ui;background:#eee;color:#222">Local test · Uses this preview’s separate database. No social websites are opened. <button id="storage-check">Run storage checks</button> <span id="test-result"></span> <button id="collector-check">Run collector checks</button> <span id="collector-result"></span></div>
+  <div id="app"></div>
+  <script type="module">
+    import {createApp} from 'vue'
+    import Feed from '../resources/js/pages/Feed.vue'
+    import * as repository from '../resources/js/repositories/feed-repository.js'
+    import {collectFeedMetadata, parseFeedAccount} from '../resources/js/services/feed-service.js'
+    import {readFeedItems} from '../resources/js/services/feed-page-service.js'
+    import '@css/app.css'
+
+    const listeners = new Set()
+    const state = {'blackbox:feed': {status: 'Local preview · Automatic browsing is disabled', nextRunAt: Date.now() + 86400000}}
+    window.chrome = {
+      storage: {local: {get: async () => state}, onChanged: {addListener: fn => listeners.add(fn), removeListener: fn => listeners.delete(fn)}},
+      runtime: {sendMessage: async message => {
+        try {
+          if (message.type === 'feed:add') {
+            for (const url of message.urls) await repository.addFeedAccount(parseFeedAccount(url))
+          } else if (message.type === 'feed:delete') await repository.deleteFeedAccount(message.id)
+          else if (message.type === 'feed:clear') await repository.clearFeedItems()
+          return {ok: true}
+        } catch (error) { return {ok: false, error: error.message} }
+      }},
+    }
+    document.querySelector('#storage-check').onclick = async () => {
+      const result = document.querySelector('#test-result')
+      try {
+        await repository.clearFeedItems()
+        const account = parseFeedAccount('https://www.tiktok.com/@blackbox_storage_test')
+        await repository.addFeedAccount(account)
+        const revision = await repository.getFeedRevision()
+        const item = {id: 'tiktok:1234567890123456789', accountId: account.id, creator: account.username, site: 'tiktok', url: `${account.url}/video/1234567890123456789`, posted_at: '2026-09-18', thumbnailUrl: 'https://p16.tiktokcdn.com/test.jpg'}
+        const image = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="360" height="480"><rect width="360" height="480" fill="#343434"/><text x="30" y="250" fill="white" font-size="30">Local preview</text></svg>'], {type: 'image/svg+xml'})
+        const assert = (condition, message) => { if (!condition) throw new Error(message) }
+        assert(await repository.saveFeedItem(item, image, revision), 'Initial save failed')
+        assert(!await repository.saveFeedItem(item, image, revision), 'Duplicate was not skipped')
+        assert((await repository.listFeedItems()).find(record => record.id === item.id)?.thumbnail instanceof Blob, 'Image did not persist')
+        await repository.clearFeedItems()
+        assert(!(await repository.listFeedItems()).length && !(await repository.listSeenFeedIds()).size, 'Clear did not delete items and history')
+        assert(!await repository.saveFeedItem(item, image, revision), 'A stale scan wrote after Clear Feed')
+        assert(await repository.getFeedAccount(account.id), 'Clear deleted followed accounts')
+        await repository.deleteFeedAccount(account.id)
+        assert(!await repository.saveFeedItem(item, image, await repository.getFeedRevision()), 'A deleted account could still write')
+        const sample = parseFeedAccount('https://www.tiktok.com/@rynkerbelle')
+        await repository.addFeedAccount(sample)
+        await repository.saveFeedItem({...item, accountId: sample.id, creator: sample.username, url: `${sample.url}/video/1234567890123456789`}, image, await repository.getFeedRevision())
+        result.textContent = '7 storage checks passed'
+        listeners.forEach(fn => fn({'blackbox:feed': {}}, 'local'))
+      } catch (error) { result.textContent = `Failed: ${error.message}` }
+    }
+    document.querySelector('#collector-check').onclick = () => {
+      const result = document.querySelector('#collector-result')
+      try {
+        const grid = html => {
+          const template = document.createElement('template')
+          template.innerHTML = html
+          for (const image of template.content.querySelectorAll('img')) image.getBoundingClientRect = () => ({width: 240, height: 320})
+          return template.content
+        }
+        const assert = (condition, message) => { if (!condition) throw new Error(message) }
+        const tiktok = parseFeedAccount('https://www.tiktok.com/@rynkerbelle')
+        const tikItems = readFeedItems(grid('<a href="https://www.tiktok.com/@rynkerbelle/video/7685482278990040323"><img src="https://p16.tiktokcdn.com/post.avif"></a><a href="https://www.tiktok.com/@other/video/7685482278990040323"><img src="https://p16.tiktokcdn.com/other.avif"></a>'), tiktok)
+        assert(tikItems.length === 1 && tikItems[0].posted_at === '2026-09-14', 'TikTok account/date matching failed')
+        const instagram = parseFeedAccount('https://www.instagram.com/instagram/')
+        const igRecords = collectFeedMetadata({code: 'DdUYPr8Piav', taken_at: 1789400000}, 'instagram')
+        const igItems = readFeedItems(grid('<a href="https://www.instagram.com/instagram/reel/DdUYPr8Piav/"><img src="https://scontent.fbcdn.net/grid.jpg"></a><a href="https://www.instagram.com/p/DdUYPr8Piav/"><img src="https://scontent.fbcdn.net/grid.jpg"></a><a href="https://www.instagram.com/other/reel/DdUYPr8Piav/"><img src="https://scontent.fbcdn.net/other.jpg"></a>'), instagram, igRecords)
+        assert(igItems.length === 1 && igItems[0].posted_at === '2026-09-14', 'Instagram grid matching failed')
+        const facebook = parseFeedAccount('https://www.facebook.com/facebook/')
+        const fbRecords = collectFeedMetadata({__typename: 'Story', permalink_url: 'https://www.facebook.com/facebook/posts/pfbid123', creation_time: 1789400000, attachments: [{media: {__typename: 'Photo', id: '123456789', image: {uri: 'https://scontent.fbcdn.net/first.jpg'}}}, {media: {__typename: 'Photo', id: '987654321', image: {uri: 'https://scontent.fbcdn.net/second.jpg'}}}]}, 'facebook')
+        const fbItems = readFeedItems(grid('<img src="https://scontent.fbcdn.net/avatar.jpg"><a href="https://www.facebook.com/photo/?fbid=123456789"><img src="https://scontent.fbcdn.net/first.jpg"></a><a href="https://www.facebook.com/photo/?fbid=987654321"><img src="https://scontent.fbcdn.net/second.jpg"></a>'), facebook, fbRecords)
+        assert(fbItems.length === 1 && fbItems[0].thumbnailUrl.endsWith('/first.jpg') && fbItems[0].url.includes('/posts/'), 'Facebook attachment matching failed')
+        result.textContent = '3 collector checks passed'
+      } catch (error) { result.textContent = `Failed: ${error.message}` }
+    }
+    createApp(Feed).mount('#app')
+  </script>
+</body>
+</html>

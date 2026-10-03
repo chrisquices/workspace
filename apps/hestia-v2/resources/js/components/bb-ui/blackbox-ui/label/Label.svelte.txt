@@ -1,0 +1,33 @@
+<script>
+  // PORT: replace the wrapping <label> with `<Label.Root>` from `bits-ui`.
+  // Bits' Label.Root accepts `for`, children, and {...rest} the same way.
+  // The disabled state is derived from the `disabled` prop instead of a
+  // CSS `data-[disabled]:` arbitrary variant — same end result, no
+  // bracket syntax.
+
+  let {
+    for: htmlFor = undefined,
+    disabled = false,
+    class: className = '',
+    children,
+    ...rest
+  } = $props();
+
+  const base =
+    'inline-flex items-center gap-2 text-sm font-medium leading-none select-none';
+
+  const stateClass = $derived(
+    disabled
+      ? 'text-muted cursor-not-allowed'
+      : 'text-foreground'
+  );
+</script>
+
+<label
+  for={htmlFor}
+  data-disabled={disabled || undefined}
+  class={`${base} ${stateClass} ${className}`}
+  {...rest}
+>
+  {@render children?.()}
+</label>

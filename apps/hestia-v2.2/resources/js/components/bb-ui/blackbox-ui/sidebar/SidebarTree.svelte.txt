@@ -1,0 +1,23 @@
+<script>
+  // The tree primitive's entry point. Takes a `data` array of nodes
+  // (each `{ id, label, icon, count?, children? }`) and `bind:selectedId`,
+  // and assembles the recursive tree. Owns the depth-tracking and the
+  // sibling-children computation so consumers never write tree loops.
+
+  import TreeNode from './SidebarTreeNode.svelte';
+
+  let { data, selectedId = $bindable() } = $props();
+
+  const rootsHaveChildren = $derived(
+    data.some((node) => (node.children?.length ?? 0) > 0)
+  );
+</script>
+
+{#each data as node (node.id)}
+  <TreeNode
+    {node}
+    depth={0}
+    siblingsHaveChildren={rootsHaveChildren}
+    bind:selectedId
+  />
+{/each}

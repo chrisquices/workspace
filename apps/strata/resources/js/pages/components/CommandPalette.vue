@@ -1,0 +1,93 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ExternalLink, FileCode, FileImage, Film, FolderPlus, Music, SunMoon, Trash } from '@lucide/vue'
+import { Button } from '@components/button'
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandShortcut,
+} from '@components/command'
+
+import ComponentContent from '@app/catalog/ComponentContent.vue'
+import ComponentHeader from '@app/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+
+const open = ref(false)
+
+const files = [
+  { label: 'Hot Topic (bbno$) - 00001.mp4', icon: Film, hint: 'assets / video' },
+  { label: 'DJ Karna Su Sayang [Semporna Remix].mp3', icon: Music, hint: 'assets / audio' },
+  { label: 'HK0DSVBXQAAjeLC.jpeg', icon: FileImage, hint: 'assets / images' },
+  { label: 'app.css', icon: FileCode, hint: 'root' },
+]
+</script>
+
+<template>
+
+  <!-- Header -->
+  <ComponentHeader>
+    <ComponentHeaderTitle>Command Palette</ComponentHeaderTitle>
+    <ComponentHeaderDescription>
+      A searchable command menu in a modal — filter, ↑↓ selection, click or Enter to run.
+    </ComponentHeaderDescription>
+  </ComponentHeader>
+
+  <ComponentContent>
+
+    <!-- Default -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <Button variant="secondary" @click="open = true">
+          Open command palette…
+        </Button>
+
+        <CommandDialog v-model:open="open" title="Command Palette" description="Search for a command to run…">
+          <CommandInput placeholder="Search files and commands…" />
+          <CommandList>
+            <CommandEmpty>
+              <span>No results found.</span>
+              <span class="text-xs text-foreground-subtle">Try a shorter query</span>
+            </CommandEmpty>
+            <CommandGroup heading="Files">
+              <CommandItem v-for="f in files" :key="f.label" :value="f.label" @select="open = false">
+                <component :is="f.icon" class="text-foreground-muted" />
+                <span class="min-w-0 flex-1 truncate">{{ f.label }}</span>
+                <span class="text-xs text-foreground-subtle">{{ f.hint }}</span>
+              </CommandItem>
+            </CommandGroup>
+            <CommandGroup heading="Commands">
+              <CommandItem value="New Folder" @select="open = false">
+                <FolderPlus class="text-foreground-muted" />
+                <span class="flex-1">New Folder</span>
+                <CommandShortcut>⌘⇧N</CommandShortcut>
+              </CommandItem>
+              <CommandItem value="Toggle theme" @select="open = false">
+                <SunMoon class="text-foreground-muted" />
+                <span class="flex-1">Toggle theme</span>
+                <CommandShortcut>⌘T</CommandShortcut>
+              </CommandItem>
+              <CommandItem value="Open Resource Manager" @select="open = false">
+                <ExternalLink class="text-foreground-muted" />
+                <span class="flex-1">Open Resource Manager</span>
+                <CommandShortcut>⌘R</CommandShortcut>
+              </CommandItem>
+              <CommandItem value="Empty Trash" @select="open = false">
+                <Trash class="text-destructive" />
+                <span class="flex-1 text-destructive">Empty Trash…</span>
+              </CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </CommandDialog>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+  </ComponentContent>
+</template>

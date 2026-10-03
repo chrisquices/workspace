@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { Copy, CopyPlus, FolderOpen, FolderPlus, Info, PenLine, Share2, Trash2 } from '@lucide/vue'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from '@components/context-menu'
+
+import ComponentContent from '@app/catalog/ComponentContent.vue'
+import ComponentHeader from '@app/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+</script>
+
+<template>
+
+  <!-- Header -->
+  <ComponentHeader>
+    <ComponentHeaderTitle>Context Menu</ComponentHeaderTitle>
+    <ComponentHeaderDescription>
+      Right-click to open — icons, shortcuts, a submenu, and a destructive item.
+    </ComponentHeaderDescription>
+  </ComponentHeader>
+
+  <ComponentContent>
+
+    <!-- Default -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <ContextMenu>
+          <ContextMenuTrigger
+            class="flex h-32 w-72 items-center justify-center rounded-lg border border-dashed border-border text-sm text-foreground-muted"
+          >
+            Right-click here
+          </ContextMenuTrigger>
+          <ContextMenuContent class="w-56">
+            <ContextMenuLabel>Actions</ContextMenuLabel>
+            <ContextMenuItem>
+              <FolderPlus />
+              <span class="flex-1">New Folder</span>
+              <ContextMenuShortcut>⌘⇧N</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuItem>
+              <FolderOpen />
+              <span class="flex-1">Open</span>
+              <ContextMenuShortcut>↩</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuItem>
+              <Info />
+              <span class="flex-1">Get Info</span>
+              <ContextMenuShortcut>⌘I</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuItem>
+              <Copy />
+              <span class="flex-1">Copy</span>
+              <ContextMenuShortcut>⌘C</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuItem>
+              <CopyPlus />
+              <span class="flex-1">Duplicate</span>
+              <ContextMenuShortcut>⌘D</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuItem>
+              <PenLine />
+              <span class="flex-1">Rename…</span>
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuSub>
+              <ContextMenuSubTrigger>
+                <Share2 />
+                <span class="flex-1">Share</span>
+              </ContextMenuSubTrigger>
+              <ContextMenuSubContent>
+                <ContextMenuItem>Message</ContextMenuItem>
+                <ContextMenuItem>Email</ContextMenuItem>
+                <ContextMenuItem>AirDrop</ContextMenuItem>
+              </ContextMenuSubContent>
+            </ContextMenuSub>
+            <ContextMenuSeparator />
+            <ContextMenuItem variant="destructive">
+              <Trash2 />
+              <span class="flex-1">Move to Trash</span>
+              <ContextMenuShortcut>⌘⌫</ContextMenuShortcut>
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+  </ComponentContent>
+</template>

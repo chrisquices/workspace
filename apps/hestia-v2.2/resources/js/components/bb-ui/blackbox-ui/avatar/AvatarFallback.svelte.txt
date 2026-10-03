@@ -1,0 +1,19 @@
+<script>
+  // PORT: replace with `Avatar.Fallback` from `bits-ui`.
+  import { getContext } from 'svelte';
+
+  let { class: className = '', children, ...rest } = $props();
+  const context = getContext('blackbox-avatar');
+
+  // Visible whenever the image isn't successfully loaded.
+  const visible = $derived(!context || context.status !== 'loaded');
+</script>
+
+{#if visible}
+  <span
+    class={`flex h-full w-full items-center justify-center bg-surface text-muted font-medium text-xs uppercase ${className}`}
+    {...rest}
+  >
+    {@render children?.()}
+  </span>
+{/if}

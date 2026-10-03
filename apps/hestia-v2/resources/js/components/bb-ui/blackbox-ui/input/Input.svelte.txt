@@ -1,0 +1,62 @@
+<script>
+  // PORT: replace the wrapping <input> with `<Input.Root>` from `bits-ui`.
+  // Keep this file as the thin styling layer (shadcn-svelte pattern).
+  //
+  // The wrapper <div> exists so the InputError indicator can sit
+  // absolutely positioned at the input's left edge. The wrapper inherits
+  // `class` (width utilities apply here); the <input> itself stays
+  // `block w-full`.
+
+  import InputError from './InputError.svelte';
+
+  let {
+    value = $bindable(''),
+    type = 'text',          // 'text' | 'email' | 'password' | 'search' | 'number' | 'url' | 'tel'
+    size = 'default',       // 'default' | 'sm'
+    placeholder = '',
+    disabled = false,
+    readonly = false,
+    invalid = false,
+    error = '',             // string — when truthy, shows the pulsing error indicator
+    class: className = '',
+    ...rest
+  } = $props();
+
+  // `error` (string) implies invalid styling; `invalid` (boolean) can be
+  // set alone for the red border without the indicator.
+  const isInvalid = $derived(invalid || !!error);
+
+  const base =
+    'block w-full rounded-md bg-background text-foreground placeholder:text-faint ' +
+    'border transition-colors ' +
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background ' +
+    'disabled:opacity-50 disabled:pointer-events-none ' +
+    'read-only:bg-surface read-only:text-muted';
+
+  const sizeClass = {
+    default: 'h-control    px-3   text-sm',
+    sm:      'h-control-sm px-2.5 text-xs',
+  };
+
+  const stateClass = $derived(
+    isInvalid
+      ? 'border-destructive focus-visible:ring-destructive/40'
+      : 'border-border hover:border-foreground/40 focus-visible:border-foreground focus-visible:ring-foreground/30'
+  );
+</script>
+
+<div class={`relative ${className}`}>
+  <input
+    {type}
+    {placeholder}
+    {disabled}
+    {readonly}
+    bind:value
+    aria-invalid={isInvalid || undefined}
+    data-invalid={isInvalid || undefined}
+    class={`${base} ${sizeClass[size]} ${stateClass}`}
+    {...rest}
+  />
+
+  <InputError message={error} />
+</div>

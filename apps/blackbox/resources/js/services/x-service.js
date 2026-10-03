@@ -1,0 +1,395 @@
+import {mediaDownloadProgress, orderMediaCandidates, requestMediaDownload, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
+
+// region --- Site and Media ------------------------------------------------------------------------------------------
+const messages = {request: 'BLACKBOX_X_QUERY', response: 'BLACKBOX_X_MEDIA', download: 'x:download'};
+const idPattern = /^\d{10,25}$/;
+const usernamePattern = /^[A-Za-z0-9_]{1,15}$/;
+
+export function isXUrl(value) {
+    try {
+        const {protocol, hostname} = new URL(value);
+
+        return protocol === 'https:' && ['x.com', 'twitter.com'].some(domain => hostname === domain || hostname.endsWith(`.${domain}`));
+    } catch {
+        return false;
+    }
+}
+
+export function getOriginalXImage(value) {
+    try {
+        const url = new URL(value);
+        const match = url.pathname.match(/^\/media\/([\w-]+)(?:\.(jpg|jpeg|png|webp|gif|avif))?$/);
+        const extension = url.searchParams.get('format') || match?.[2] || 'jpg';
+
+        if (url.protocol !== 'https:' || url.hostname !== 'pbs.twimg.com' || url.username || url.password || !match || !/^(jpg|jpeg|png|webp|gif|avif)$/.test(extension)) return null;
+
+        return {url: `https://pbs.twimg.com/media/${match[1]}?format=${extension}&name=orig`, extension};
+    } catch {
+        return null;
+    }
+}
+
+export function isXVideoUrl(value) {
+    try {
+        const url = new URL(value);
+
+        return url.protocol === 'https:' && url.hostname === 'video.twimg.com' && !url.username && !url.password && url.pathname.endsWith('.mp4');
+    } catch {
+        return false;
+    }
+}
+
+function mediaKey(value) {
+    try {
+        const url = new URL(value);
+
+        return url.hostname + url.pathname.replace(/\.[a-z]+$/i, '');
+    } catch {
+        return '';
+    }
+}
+
+function getPostRoute(value) {
+    try {
+        const url = new URL(value, location.href);
+        const match = url.pathname.match(/^\/([\w]{1,15})\/status\/(\d{10,25})(?:\/(?:photo|video)\/(\d+))?\/?$/);
+
+        return match ? {id: match[2], username: match[1], index: Number(match[3] || 1)} : null;
+    } catch {
+        return null;
+    }
+}
+
+function getFilename({date, username, id, index, extension}) {
+    return `${date}-${username}-${id}${index > 1 ? `-${index}` : ''}.${extension}`;
+}
+
+export function describeXPost(item) {
+    const post = item?.legacy ?? item;
+    const id = String(item?.rest_id ?? post?.id_str ?? '');
+    const user = item?.core?.user_results?.result;
+    const username = user?.core?.screen_name ?? user?.legacy?.screen_name ?? item?.user?.screen_name;
+    const timestamp = Date.parse(post?.created_at);
+    const attachments = post?.extended_entities?.media ?? post?.entities?.media;
+
+    if (!idPattern.test(id) || !usernamePattern.test(username ?? '') || !Number.isFinite(timestamp) || !Array.isArray(attachments)) return null;
+
+    const date = new Date(timestamp).toISOString().slice(0, 10);
+    const media = attachments.map(function (attachment, offset) {
+        const base = {id, username, date, index: offset + 1, key: mediaKey(attachment.media_url_https)};
+
+        if (attachment.type === 'photo') {
+            const image = getOriginalXImage(attachment.media_url_https);
+
+            if (!image) return null;
+
+            const candidates = [{...image, original: true}, ...Object.entries(attachment.sizes || {}).filter(([name]) => ['large', 'medium', 'small', 'thumb'].includes(name)).map(([name, size]) => ({url: image.url.replace('name=orig', `name=${name}`), extension: image.extension, width: Number(size.w || 0), height: Number(size.h || 0)}))];
+            const file = {...base, ...image, type: 'image', candidates: orderMediaCandidates(candidates)};
+
+            return {...file, filename: getFilename(file)};
+        }
+        if (!['video', 'animated_gif'].includes(attachment.type)) return null;
+
+        const variants = (attachment.video_info?.variants ?? [])
+            .filter(variant => variant.content_type === 'video/mp4' && isXVideoUrl(variant.url))
+            .map(function (variant) {
+                const dimensions = new URL(variant.url).pathname.match(/\/(\d{2,5})x(\d{2,5})\//);
+                const width = Number(dimensions?.[1] || 0);
+                const height = Number(dimensions?.[2] || 0);
+
+                return {url: variant.url, bitrate: Number(variant.bitrate || 0), width, height, resolution: Math.min(width, height)};
+            })
+            .sort((first, second) => second.resolution - first.resolution || second.bitrate - first.bitrate);
+
+        if (!variants.length) return null;
+
+        const file = {...base, ...variants[0], extension: 'mp4', type: 'video', candidates: variants};
+
+        return {...file, filename: getFilename(file)};
+    }).filter(Boolean);
+
+    return media.length ? {id, media} : null;
+}
+
+export function selectXMedia(posts, {id, key}) {
+    const own = posts.get(id)?.media.find(media => media.key === key);
+
+    if (own) return own;
+
+    // Quoted posts can belong to a different author than the surrounding timeline card.
+    for (const post of posts.values()) {
+        const media = post.media.find(media => media.key === key);
+
+        if (media) return media;
+    }
+
+    return null;
+}
+// endregion
+
+// region --- Page Observer -------------------------------------------------------------------------------------------
+export function createXPageObserver() {
+    const posts = new Map();
+    const originalFetch = window.fetch;
+    const originalOpen = XMLHttpRequest.prototype.open;
+
+    function remember(data) {
+        const queue = [data];
+        let count = 0;
+
+        while (queue.length && count++ < 50000) {
+            const item = queue.pop();
+
+            if (!item || typeof item !== 'object') continue;
+
+            const post = describeXPost(item);
+
+            if (post) posts.set(post.id, post);
+
+            queue.push(...Object.values(item));
+        }
+
+        while (posts.size > 200) posts.delete(posts.keys().next().value);
+    }
+
+    function readEmbeddedData() {
+        for (const script of document.querySelectorAll('script[type="application/json"]')) {
+            try {
+                remember(JSON.parse(script.textContent));
+            } catch {
+                // Most scripts are unrelated to post media.
+            }
+        }
+    }
+
+    // Only observe responses requested by X itself; no private API calls or credentials.
+    window.fetch = function (...args) {
+        const request = originalFetch.apply(this, args);
+        request.then(function (response) {
+            if (!response.headers.get('content-type')?.includes('json')) return;
+
+            response.clone().json().then(remember).catch(function () {});
+        }).catch(function () {});
+
+        return request;
+    };
+    XMLHttpRequest.prototype.open = function (...args) {
+        this.addEventListener('load', function () {
+            try {
+                if (this.responseType === 'json') remember(this.response);
+                else if (!this.responseType || this.responseType === 'text') remember(JSON.parse(this.responseText));
+            } catch {
+                // Non-JSON responses do not contain post metadata.
+            }
+        }, {once: true});
+
+        return originalOpen.apply(this, args);
+    };
+    window.addEventListener('message', function (event) {
+        if (event.source !== window || event.origin !== location.origin || event.data?.type !== messages.request) return;
+
+        const {requestId, id, key} = event.data;
+
+        if (typeof requestId !== 'string' || !idPattern.test(id) || typeof key !== 'string') return;
+
+        readEmbeddedData();
+        window.postMessage({type: messages.response, requestId, media: selectXMedia(posts, {id, key})}, location.origin);
+    });
+}
+// endregion
+
+// region --- Media Controls ------------------------------------------------------------------------------------------
+export function createXDownloadButtons(renderControl) {
+    const controls = new Map();
+    let scheduled = false;
+    const resizeObserver = new ResizeObserver(scheduleMount);
+    const observer = new MutationObserver(scheduleMount);
+
+    function getContext(element) {
+        const video = element.tagName === 'VIDEO';
+        const container = video
+            ? element.closest('[data-testid="videoPlayer"]')
+            : element.closest('[data-testid="tweetPhoto"]') || (element.closest('[data-testid="swipe-to-dismiss"]') ? element.parentElement : null);
+        const article = element.closest('article[data-testid="tweet"]');
+        const mediaLink = element.closest('a[href*="/status/"]');
+        const time = article?.querySelector('a[href*="/status/"] time');
+        const post = getPostRoute(mediaLink?.href || time?.closest('a')?.href || location.href);
+        const source = video ? element.poster : element.currentSrc || element.src;
+        const key = mediaKey(source);
+
+        if (!container || !post || !key || (!video && !getOriginalXImage(source))) return null;
+
+        const ownTime = mediaLink && getPostRoute(time?.closest('a')?.href)?.id === post.id ? time?.dateTime : null;
+
+        return {...post, container, source, key, type: video ? 'video' : 'image', timestamp: ownTime};
+    }
+
+    function scheduleMount() {
+        if (scheduled) return;
+
+        scheduled = true;
+        setTimeout(function () {
+            scheduled = false;
+            mount();
+        }, 150);
+    }
+
+    function mount() {
+        for (const [element, control] of controls) {
+            if (element.isConnected) continue;
+
+            control.destroy();
+            controls.delete(element);
+        }
+
+        const media = document.querySelectorAll('[data-testid="videoPlayer"] video, [data-testid="tweetPhoto"] img, [data-testid="swipe-to-dismiss"] img');
+
+        for (const element of media) {
+            const context = getContext(element);
+            const previous = controls.get(element);
+            const signature = context ? `${context.id}:${context.key}` : '';
+
+            if (previous?.signature === signature && previous?.host.isConnected && previous?.container === context?.container) continue;
+
+            previous?.destroy();
+            controls.delete(element);
+
+            if (context) controls.set(element, createControl(element, context, signature));
+        }
+    }
+
+    function createControl(element, context, signature) {
+        const {container} = context;
+        const host = document.createElement('blackbox-media-download');
+        const position = container.style.position;
+        const needsPosition = getComputedStyle(container).position === 'static';
+
+        if (needsPosition) container.style.position = 'relative';
+
+        host.dataset.postId = context.id;
+        host.dataset.mediaType = context.type;
+        container.append(host);
+        resizeObserver.observe(element);
+
+        const control = renderControl(host.attachShadow({mode: 'closed'}), function (event) {
+            if (event.isTrusted) void submit(element, control.state, host);
+        }, `Download ${context.type} · Highest quality`);
+
+        return {
+            signature, container, host,
+            destroy() {
+                control.destroy();
+                host.remove();
+                resizeObserver.unobserve(element);
+
+                if (needsPosition && container.style.position === 'relative') container.style.position = position;
+            },
+        };
+    }
+
+    function requestMedia(context) {
+        return new Promise(function (resolve, reject) {
+            const requestId = crypto.randomUUID();
+            const timer = setTimeout(function () {
+                window.removeEventListener('message', receive);
+                reject(new Error('Reload this X tab, then try again.'));
+            }, 5000);
+
+            function receive(event) {
+                if (event.source !== window || event.origin !== location.origin || event.data?.type !== messages.response || event.data.requestId !== requestId) return;
+
+                clearTimeout(timer);
+                window.removeEventListener('message', receive);
+                resolve(event.data.media);
+            }
+
+            window.addEventListener('message', receive);
+            window.postMessage({type: messages.request, requestId, id: context.id, key: context.key}, location.origin);
+        });
+    }
+
+    async function submit(element, state, host) {
+        const context = getContext(element);
+
+        if (!context || state.processing) return;
+
+        state.processing = true;
+        state.outcome = '';
+        state.status = 'Finding original media…';
+
+        try {
+            let media = await requestMedia(context);
+
+            // Photos expose their original URL directly; still require the matching post date.
+            if (!media && context.type === 'image' && context.timestamp) {
+                const image = getOriginalXImage(context.source);
+                const file = {...context, ...image, date: new Date(context.timestamp).toISOString().slice(0, 10)};
+                media = {id: file.id, username: file.username, date: file.date, index: file.index, key: file.key, type: 'image', ...image, filename: getFilename(file)};
+            }
+            if (!media || media.key !== context.key || media.type !== context.type) throw new Error('Media metadata is not loaded yet. Reload X and try again.');
+            if (!element.isConnected || getContext(element)?.key !== context.key) throw new Error('This post changed. Try again.');
+
+            state.status = media.type === 'image' ? 'Downloading original image…' : `Downloading${media.resolution ? ` ${media.resolution}p` : ''} video…`;
+            host.dataset.quality = media.type === 'image' ? 'original' : String(media.resolution || media.bitrate);
+
+            const result = await requestMediaDownload({type: messages.download, media}, state, host);
+
+            if (!result?.ok) throw new Error(result?.error || 'Download failed.');
+
+            state.outcome = 'success';
+            host.dataset.quality = result.quality;
+            state.status = `Saved ${media.filename} · ${result.quality}`;
+        } catch (error) {
+            state.outcome = 'error';
+            state.status = error.message || 'Download failed. Try again.';
+        } finally {
+            state.processing = false;
+            host.dataset.status = state.outcome;
+            host.title = state.status;
+        }
+    }
+
+    observer.observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'poster', 'href', 'datetime', 'data-testid']});
+    document.addEventListener('loadedmetadata', scheduleMount, true);
+    window.addEventListener('popstate', scheduleMount);
+    mount();
+}
+// endregion
+
+// region --- Downloads -----------------------------------------------------------------------------------------------
+export async function downloadXMedia(media, sender, onProgress) {
+    if (sender.frameId !== 0 || !isXUrl(sender.url || sender.tab?.url)) throw new Error('Downloads must start from X or Twitter.');
+    if (!idPattern.test(media?.id ?? '') || !usernamePattern.test(media.username) || !/^\d{4}-\d{2}-\d{2}$/.test(media.date) || !Number.isInteger(media.index) || media.index < 1 || media.index > 4 || media.filename !== getFilename(media)) throw new Error('Invalid media filename.');
+
+    const image = media.type === 'image' ? getOriginalXImage(media.url) : null;
+    const validImage = image && image.url === media.url && image.extension === media.extension;
+    const validVideo = media.type === 'video' && media.extension === 'mp4' && isXVideoUrl(media.url);
+
+    if (!validImage && !validVideo) throw new Error('This is not an original X media address.');
+
+    const candidates = media.candidates || [media];
+
+    if (!Array.isArray(candidates) || !candidates.length || candidates.length > 100 || candidates.some(candidate => {
+        if (validVideo) return !isXVideoUrl(candidate.url);
+
+        const original = getOriginalXImage(candidate.url);
+        const size = new URL(candidate.url).searchParams.get('name');
+
+        return original?.url !== image.url || !['orig', 'large', 'medium', 'small', 'thumb'].includes(size);
+    })) throw new Error('Invalid X media variants.');
+
+    return tryMediaCandidates(orderMediaCandidates(candidates), async candidate => ({id: await saveMediaFile(candidate.url, media.filename)}), onProgress);
+}
+
+export function registerXDownloads() {
+    chrome.runtime.onMessage.addListener(function (message, sender, respond) {
+        if (message?.type !== messages.download) return;
+
+        downloadXMedia(message.media, sender, mediaDownloadProgress(sender, message.requestId)).then(respond).catch(function (error) {
+            respond({ok: false, error: error.message || 'Media download failed.'});
+        });
+
+        return true;
+    });
+}
+// endregion

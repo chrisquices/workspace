@@ -1,0 +1,100 @@
+export type OpenCodeConversation = {
+    id: string;
+    title?: string;
+    updatedAt?: number | null;
+    outcome?: string | null;
+};
+
+export type OpenCodeFileDiff = {
+    path: string;
+    status: 'added' | 'deleted' | 'modified';
+    additions: number;
+    deletions: number;
+    before: string | null;
+    after: string | null;
+    notice: string | null;
+};
+
+export type OpenCodeMessageContent =
+    | {
+        type: 'text' | 'reasoning';
+        id?: string;
+        text: string;
+        time?: { created: number; completed?: number };
+    }
+    | {
+        type: 'tool';
+        id: string;
+        name: string;
+        time?: { created: number; ran?: number; completed?: number };
+        state: {
+            status:
+                  | 'pending'
+                  | 'streaming'
+                  | 'running'
+                  | 'completed'
+                  | 'error';
+            input?: string | Record<string, unknown>;
+            content?: (
+                  | { type: 'text'; text: string }
+                  | { type: 'file'; uri: string; mime: string; name?: string }
+            )[];
+            error?: { type: string; message: string };
+        };
+    };
+
+export type OpenCodeConversationMessage = {
+    id: string;
+    type: string;
+    time: { created: number; completed?: number };
+    text?: string;
+    content?: OpenCodeMessageContent[];
+    files?: {
+        name?: string;
+        mime: string;
+        source: { type: 'inline' } | { type: 'uri'; uri: string };
+    }[];
+    agent?: string;
+    model?: { id: string; providerID: string; variant?: string };
+    name?: string;
+    skill?: string;
+    description?: string;
+    status?: string;
+    outcome?: string | null;
+    finish?: string | null;
+    retry?: {
+        attempt: number;
+        at: number;
+        error: { type: string; message: string };
+    };
+    command?: string;
+    output?: string | { output: string };
+    summary?: string;
+    error?: { type: string; message: string };
+};
+
+export type OpenCodeConversationPage = {
+    data: OpenCodeConversationMessage[];
+    cursor?: {
+        previous?: string | null;
+        next?: string | null;
+    } | null;
+};
+
+export type OpenCodeProject = {
+    id: string;
+    canonical: string;
+    name: string;
+    conversations: OpenCodeConversation[];
+};
+
+export type PreferredModel = {
+    id: number;
+    providerId: string;
+    modelId: string;
+    name: string;
+    metadata?: {
+        variants?: string[];
+        enabled?: boolean | null;
+    };
+};

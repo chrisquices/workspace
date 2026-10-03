@@ -1,0 +1,101 @@
+includes:
+    - phpstan.neon.php
+    - %currentWorkingDirectory%/vendor/larastan/larastan/extension.neon
+    - %currentWorkingDirectory%/vendor/nesbot/carbon/extension.neon
+    - %currentWorkingDirectory%/vendor/pestphp/pest-plugin-phpstan/extension.neon
+
+rules:
+    - Strata\PHPStan\Eloquent\RequireQueryStartForLongChains
+    - Strata\PHPStan\Eloquent\RequireArraySelectArguments
+    - Strata\PHPStan\General\NoArrowFunctions
+    - Strata\PHPStan\General\RequireNamedVariablesInReturnedArrays
+    - Strata\PHPStan\Eloquent\NoQueriesOutsideServices
+    - Strata\PHPStan\Controllers\NoModelUsage
+    - Strata\PHPStan\Controllers\NoEloquentQueries
+    - Strata\PHPStan\Controllers\NoRequestValidation
+    - Strata\PHPStan\Controllers\NoRouteModelBinding
+    - Strata\PHPStan\Controllers\NoArithmeticOperations
+    - Strata\PHPStan\Controllers\NoLoops
+    - Strata\PHPStan\Controllers\RequireNamedMethodArguments
+    - Strata\PHPStan\Controllers\RequireResponseReturnTypes
+    - Strata\PHPStan\Controllers\RequireMultiLineInertiaProps
+    - Strata\PHPStan\Controllers\RequireVariableInertiaProps
+    - Strata\PHPStan\Controllers\RequireMatchingInertiaPropNames
+    - Strata\PHPStan\Controllers\RequireRawSuffixForServiceGetResults
+    - Strata\PHPStan\Controllers\NoInvokableControllers
+    - Strata\PHPStan\Services\NoModelParameters
+    - Strata\PHPStan\Models\RequireAllowedProperties
+    - Strata\PHPStan\Models\RequireAllowedMethods
+    - Strata\PHPStan\Models\RequireAllowedTraits
+    - Strata\PHPStan\Models\RequireMemberOrder
+    - Strata\PHPStan\Models\NoOverlappingFillableAndGuarded
+    - Strata\PHPStan\Models\RequireTableProperty
+    - Strata\PHPStan\Models\RequireProtectedTableProperty
+    - Strata\PHPStan\Models\RequireNonEmptyStringTableProperty
+    - Strata\PHPStan\Models\RequireGuardedProperty
+    - Strata\PHPStan\Models\RequireProtectedGuardedProperty
+    - Strata\PHPStan\Models\RequirePrimaryKeyInGuardedProperty
+    - Strata\PHPStan\Models\RequireFillableProperty
+    - Strata\PHPStan\Models\RequireProtectedFillableProperty
+    - Strata\PHPStan\Models\RequireArrayFillableProperty
+    - Strata\PHPStan\Models\RequireStringValuesInFillableProperty
+    - Strata\PHPStan\Models\RequireUniqueValuesInFillableProperty
+    - Strata\PHPStan\Models\RequireHiddenProperty
+    - Strata\PHPStan\Models\RequireProtectedHiddenProperty
+    - Strata\PHPStan\Models\RequireArrayHiddenProperty
+    - Strata\PHPStan\Models\RequireStringValuesInHiddenProperty
+    - Strata\PHPStan\Models\RequireUniqueValuesInHiddenProperty
+    - Strata\PHPStan\Models\RequireProtectedAttributesProperty
+    - Strata\PHPStan\Models\RequireArrayAttributesProperty
+    - Strata\PHPStan\Models\RequireStringKeysInAttributesProperty
+    - Strata\PHPStan\Models\RequireRawValuesInAttributesProperty
+    - Strata\PHPStan\Models\RequireCastsProperty
+    - Strata\PHPStan\Models\RequireProtectedCastsProperty
+    - Strata\PHPStan\Models\RequireArrayCastsProperty
+    - Strata\PHPStan\Models\RequireStringKeysInCastsProperty
+    - Strata\PHPStan\Routes\NoNamedArguments
+    - Strata\PHPStan\Routes\RequirePrefixGroup
+    - Strata\PHPStan\Routes\RequireGroupName
+    - Strata\PHPStan\Routes\RequireMatchingPrefixAndName
+    - Strata\PHPStan\Routes\NoPrefixInMiddlewareGroups
+    - Strata\PHPStan\Routes\RequireGroupComment
+    - Strata\PHPStan\Routes\RequireControllerAction
+    - Strata\PHPStan\Routes\NoMixedControllersInGroups
+    - Strata\PHPStan\Routes\NoInertiaControllerUsage
+    - Strata\PHPStan\Routes\RequireRouteName
+    - Strata\PHPStan\Routes\RequireTopLevelMiddlewareGroup
+    - Strata\PHPStan\Requests\RequireModuleDirectory
+    - Strata\PHPStan\Requests\RequireActionFirstName
+    - Strata\PHPStan\Requests\RequireMatchingControllerModule
+
+services:
+    -
+        class: Strata\PHPStan\Routes\FileNodeIndex
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Strata\PHPStan\General\RequireAuthenticatedUserVariables
+        arguments:
+            parser: @defaultAnalysisParser
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Strata\PHPStan\Eloquent\RequireEagerLoadColumns
+        arguments:
+            parser: @defaultAnalysisParser
+        tags:
+            - phpstan.rules.rule
+
+parameters:
+    parallel:
+        # Run in the main process; even one worker requires a local socket.
+        maximumNumberOfProcesses: 0
+
+    paths:
+        - %currentWorkingDirectory%/app/
+        - %currentWorkingDirectory%/bootstrap/app.php
+        - %currentWorkingDirectory%/database/
+        - %currentWorkingDirectory%/routes/
+        # - %currentWorkingDirectory%/tests/ # Skip tests
+
+    level: 7

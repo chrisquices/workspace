@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline } from '@lucide/vue'
+import { ToggleGroup, ToggleGroupItem } from '@components/toggle-group'
+
+import ComponentContent from '@app/catalog/ComponentContent.vue'
+import ComponentHeader from '@app/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+</script>
+
+<template>
+
+  <!-- Header -->
+  <ComponentHeader>
+    <ComponentHeaderTitle>Toggle Group</ComponentHeaderTitle>
+    <ComponentHeaderDescription>
+      A set of toggle buttons grouped as one control — single or multiple selection.
+    </ComponentHeaderDescription>
+  </ComponentHeader>
+
+  <ComponentContent>
+
+    <!-- Multiple (joined) -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Multiple (joined)</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <ToggleGroup type="multiple" :default-value="['bold']">
+          <ToggleGroupItem value="bold" aria-label="Bold"><Bold /></ToggleGroupItem>
+          <ToggleGroupItem value="italic" aria-label="Italic"><Italic /></ToggleGroupItem>
+          <ToggleGroupItem value="underline" aria-label="Underline"><Underline /></ToggleGroupItem>
+        </ToggleGroup>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Single &middot; outline -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Single &middot; outline</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <ToggleGroup type="single" variant="outline" default-value="center">
+          <ToggleGroupItem value="left" aria-label="Align left"><AlignLeft /></ToggleGroupItem>
+          <ToggleGroupItem value="center" aria-label="Align center"><AlignCenter /></ToggleGroupItem>
+          <ToggleGroupItem value="right" aria-label="Align right"><AlignRight /></ToggleGroupItem>
+        </ToggleGroup>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Spaced -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Spaced</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <ToggleGroup type="single" variant="outline" :spacing="2" default-value="bold">
+          <ToggleGroupItem value="bold" aria-label="Bold"><Bold /></ToggleGroupItem>
+          <ToggleGroupItem value="italic" aria-label="Italic"><Italic /></ToggleGroupItem>
+          <ToggleGroupItem value="underline" aria-label="Underline"><Underline /></ToggleGroupItem>
+        </ToggleGroup>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+  </ComponentContent>
+</template>

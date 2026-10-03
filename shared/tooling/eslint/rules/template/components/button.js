@@ -1,0 +1,15 @@
+import createComponentRules from '../../../helpers/components/create-rules.js';
+
+export const structure = [
+    {Comment: {flags: ['required']}},
+    {Button: {
+        flags: ['required', 'comment-source', 'multi-liner', 'multi-liner-attributes', 'non-empty'],
+        attributes: {
+            type: ['required', 'non-empty'],
+            variant: ['required', 'non-empty'],
+            size: ['required', 'non-empty'],
+        },
+    }},
+];
+
+export default createComponentRules(structure);

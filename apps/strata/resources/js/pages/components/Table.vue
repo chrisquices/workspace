@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@components/table'
+
+import ComponentContent from '@app/catalog/ComponentContent.vue'
+import ComponentHeader from '@app/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+import {Card} from "@components/card";
+
+const invoices = [
+  { invoice: 'INV001', status: 'Paid', method: 'Credit Card', amount: '$250.00' },
+  { invoice: 'INV002', status: 'Pending', method: 'PayPal', amount: '$150.00' },
+  { invoice: 'INV003', status: 'Unpaid', method: 'Bank Transfer', amount: '$350.00' },
+  { invoice: 'INV004', status: 'Paid', method: 'Credit Card', amount: '$450.00' },
+]
+</script>
+
+<template>
+
+  <!-- Header -->
+  <ComponentHeader>
+    <ComponentHeaderTitle>Table</ComponentHeaderTitle>
+    <ComponentHeaderDescription>
+      A responsive data table with header, body, footer, and caption slots.
+    </ComponentHeaderDescription>
+  </ComponentHeader>
+
+  <ComponentContent>
+
+    <!-- Invoices -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Invoices</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <Card class="p-0">
+          <Table>
+            <TableCaption>A list of your recent invoices.</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Invoice</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Method</TableHead>
+                <TableHead class="text-right">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="row in invoices" :key="row.invoice">
+                <TableCell class="font-medium text-foreground">{{ row.invoice }}</TableCell>
+                <TableCell class="text-foreground-muted">{{ row.status }}</TableCell>
+                <TableCell class="text-foreground-muted">{{ row.method }}</TableCell>
+                <TableCell class="text-right tabular-nums text-foreground">{{ row.amount }}</TableCell>
+              </TableRow>
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colspan="3">Total</TableCell>
+                <TableCell class="text-right tabular-nums">$1,200.00</TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
+        </Card>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+  </ComponentContent>
+</template>

@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { ArrowUp, Plus, Search } from '@lucide/vue'
+import { Button } from '@components/button'
+
+import ComponentContent from '@app/catalog/ComponentContent.vue'
+import ComponentHeader from '@app/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+
+const variants = ['primary', 'secondary', 'success', 'warning', 'info', 'destructive', 'outline', 'ghost', 'link', 'input'] as const
+
+</script>
+
+<template>
+
+  <!-- Header -->
+  <ComponentHeader>
+    <ComponentHeaderTitle>Button</ComponentHeaderTitle>
+    <ComponentHeaderDescription>
+      Native &lt;button&gt; with a cva variant×size matrix. Behavior is native — reka isn't needed to port it.
+    </ComponentHeaderDescription>
+  </ComponentHeader>
+
+  <ComponentContent>
+
+    <!-- Variants -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Variants</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <Button v-for="v in variants" :key="v" :variant="v">{{ v.charAt(0).toUpperCase() + v.slice(1) }}</Button>
+        </div>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- Sizes -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>Sizes</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <Button size="sm">Small</Button>
+          <Button size="default">Default</Button>
+          <Button size="lg">Large</Button>
+          <Button size="icon-sm" aria-label="Add"><Plus /></Button>
+          <Button size="icon" aria-label="Add"><Plus /></Button>
+          <Button size="icon-lg" aria-label="Add"><Plus /></Button>
+        </div>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- With icon -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>With icon</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <Button><Plus /> New folder</Button>
+          <Button variant="secondary"><ArrowUp /> Send</Button>
+          <Button size="icon" aria-label="Search"><Search /></Button>
+        </div>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+    <!-- States -->
+    <ComponentItemSection>
+      <ComponentItemSectionTitle>States</ComponentItemSectionTitle>
+      <ComponentItemSectionExample>
+        <div class="flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <Button disabled>Disabled</Button>
+            <Button variant="secondary" disabled>Disabled</Button>
+          </div>
+        </div>
+      </ComponentItemSectionExample>
+    </ComponentItemSection>
+
+  </ComponentContent>
+</template>

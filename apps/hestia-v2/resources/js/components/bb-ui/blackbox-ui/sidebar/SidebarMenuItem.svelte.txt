@@ -1,0 +1,64 @@
+<script>
+  // The h-control row used by sidebars, dropdown menus, command palettes,
+  // setting lists — anywhere a generic "icon + label + trailing" row
+  // belongs. Selected state paints a surface background plus a thin
+  // right-edge accent bar.
+  //
+  // Indent is a small integer (0, 1, 2, …) — Tailwind CDN can't generate
+  // arbitrary `pl-[Npx]`, so depths are mapped to fixed pl-* utilities
+  // below. Add more levels here if a deeper tree appears.
+  //
+  // PORT: this stays a styling-only primitive. Bits UI doesn't have a
+  // MenuItem (its Menu.Item is dropdown-specific); when porting, keep
+  // this file and consider whether to back the dropdown variant with
+  // bits-ui Menu.Item separately.
+
+  let {
+    selected = false,
+    indent = 0,
+    type = 'button',
+    class: className = '',
+    leading,
+    trailing,
+    children,
+    ...rest
+  } = $props();
+
+  // Static lookup — Tailwind purger needs literal class names.
+  const indentClass = ['pl-3', 'pl-8', 'pl-14', 'pl-20'];
+
+  const base =
+    'group relative w-full h-control pr-4 flex items-center gap-2 text-xs text-left ' +
+    'transition-colors focus-visible:outline-none focus-visible:bg-surface';
+
+  const stateClass = $derived(
+    selected
+      ? 'bg-surface text-foreground'
+      : 'text-muted hover:text-foreground hover:bg-surface/60'
+  );
+
+  const padding = $derived(indentClass[indent] ?? indentClass[indentClass.length - 1]);
+</script>
+
+<button
+  {type}
+  aria-current={selected ? 'page' : undefined}
+  class={`${base} ${padding} ${stateClass} ${className}`}
+  {...rest}
+>
+  {#if leading}
+    {@render leading()}
+  {/if}
+
+  <span class="flex-1 truncate">
+    {@render children?.()}
+  </span>
+
+  {#if trailing}
+    {@render trailing()}
+  {/if}
+
+  {#if selected}
+    <span class="absolute right-0 inset-y-1 w-0.5 rounded bg-foreground" aria-hidden="true"></span>
+  {/if}
+</button>

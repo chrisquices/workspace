@@ -1,0 +1,27 @@
+<script>
+  // The sidebar action toolbar — the row of buttons that sits beneath
+  // the brand row. Contributes the New / Import / Filter actions for
+  // the BlackBox sidebar.
+
+  import { Plus, Download, Filter } from 'lucide';
+  import Icon from '../Icon.svelte';
+  import * as Button from '../button/index.js';
+  import SidebarHeader from './SidebarHeader.svelte';
+</script>
+
+<SidebarHeader height="sidebar-actions">
+  {#snippet leading()}
+    <Button.Root size="sm" variant="secondary" outline>
+      <Icon icon={Plus} class="size-icon-sm" />
+      New
+    </Button.Root>
+    <Button.Root size="sm" variant="ghost" icon aria-label="Import">
+      <Icon icon={Download} class="size-icon" />
+    </Button.Root>
+  {/snippet}
+  {#snippet trailing()}
+    <Button.Root size="sm" variant="ghost" icon aria-label="Filter">
+      <Icon icon={Filter} class="size-icon" />
+    </Button.Root>
+  {/snippet}
+</SidebarHeader>

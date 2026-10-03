@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TriPlayer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
+  <style>
+    :root {
+      --bg: #101010;
+      --surface: rgba(238,238,238,0.05);
+      --surface-hi: rgba(238,238,238,0.09);
+      --border: rgba(238,238,238,0.11);
+      --border-hi: rgba(238,238,238,0.21);
+      --text: #E8E8E8;
+      --text-dim: rgba(232,232,232,0.43);
+      --text-mid: rgba(232,232,232,0.7);
+      --accent: #D8D8D8;
+      --accent-dim: rgba(216,216,216,0.09);
+      --radius-lg: 18px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --f: 'DM Mono', 'Courier New', monospace;
+      /* Plyr */
+      --plyr-color-main: #D8D8D8;
+      --plyr-font-family: 'DM Mono', monospace;
+      --plyr-font-size-base: 10px;
+      --plyr-control-spacing: 7px;
+      --plyr-control-icon-size: 13px;
+      --plyr-range-fill-background: #D8D8D8;
+      --plyr-range-thumb-background: #D8D8D8;
+      --plyr-video-background: #121212;
+      --plyr-control-radius: 6px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 65% 80% at 20% 45%, rgba(238,238,238,0.025) 0%, transparent 72%),
+        radial-gradient(ellipse 55% 70% at 82% 55%, rgba(238,238,238,0.018) 0%, transparent 74%),
+        var(--bg);
+      font-family: var(--f);
+      color: var(--text);
+    }
+
+    /* Scanlines */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent 0px, transparent 1px,
+        rgba(238,238,238,0.003) 1px, rgba(238,238,238,0.003) 2px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ── Drop ring ──────────────────────────────────── */
+    .drop-ring {
+      position: fixed; inset: 5px;
+      border: 1px dashed rgba(238,238,238,0);
+      border-radius: calc(var(--radius-lg) + 2px);
+      pointer-events: none;
+      z-index: 55;
+      transition: border-color 0.18s, background 0.18s;
+    }
+    body.dragging .drop-ring {
+      border-color: rgba(238,238,238,0.28);
+      background: rgba(238,238,238,0.018);
+    }
+
+    /* ── Overlay ────────────────────────────────────── */
+    .overlay {
+      position: fixed; inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: background 0.3s;
+    }
+    .overlay.modal-mode {
+      pointer-events: auto;
+      background: rgba(14,14,14,0.82);
+      backdrop-filter: blur(18px) saturate(0);
+    }
+
+    /* ── Panel ──────────────────────────────────────── */
+    .panel {
+      pointer-events: auto;
+      width: 340px;
+      background: rgba(29,29,29,0.9);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-hi);
+      border-radius: var(--radius-lg);
+      box-shadow:
+        0 28px 80px rgba(4,4,4,0.52),
+        inset 0 1px 0 rgba(238,238,238,0.035);
+      padding: 32px 36px 40px;
+      animation: panelIn 0.55s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.975); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* ── Wordmark ───────────────────────────────────── */
+    .wordmark-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+    .wordmark {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.38em;
+      text-transform: uppercase;
+      color: var(--accent);
+      position: relative;
+      overflow: hidden;
+      display: block;
+    }
+    .wordmark::after {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 50%;
+      background: linear-gradient(90deg, transparent, rgba(238,238,238,0.38), transparent);
+      transform: translateX(-150%);
+      animation: shimmer 5.5s ease-in-out infinite 0.8s;
+    }
+    @keyframes shimmer {
+      0%   { transform: translateX(-150%); opacity: 0; }
+      5%   { opacity: 1; }
+      50%  { transform: translateX(320%); opacity: 1; }
+      55%  { opacity: 0; }
+      100% { transform: translateX(320%); opacity: 0; }
+    }
+    .build-tag {
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    /* ── Switch ──────────────────────────────────────── */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 30px;
+      color: var(--text-mid);
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-label {
+      font-size: 9px;
+      line-height: 1.55;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .switch-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .switch-track {
+      position: relative;
+      width: 32px;
+      height: 16px;
+      flex-shrink: 0;
+      border: 1px solid var(--border-hi);
+      border-radius: 999px;
+      background: var(--surface);
+      transition: border-color 0.18s, background 0.18s;
+    }
+    .switch-track::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: transform 0.18s, background 0.18s;
+    }
+    .switch-input:checked + .switch-track {
+      border-color: var(--border-hi);
+      background: var(--accent-dim);
+    }
+    .switch-input:checked + .switch-track::after {
+      transform: translateX(16px);
+      background: var(--accent);
+    }
+    .switch-input:focus-visible + .switch-track {
+      outline: 1px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* ── Drop hint ──────────────────────────────────── */
+    .drop-hint {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      animation: breathe 3.5s ease-in-out infinite;
+    }
+    .drop-hint-line { flex: 1; height: 1px; background: var(--border); }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    /* ── Toast ──────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      background: rgba(8,9,12,0.93);
+      border: 1px solid var(--border-hi);
+      border-radius: 999px;
+      color: var(--text-mid);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      pointer-events: none;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+    }
+
+    /* ── Settings button ────────────────────────────── */
+    .settings-btn {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 30;
+      height: 26px;
+      padding: 0 12px;
+      background: rgba(238,238,238,0.035);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-dim);
+      font-family: var(--f);
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+    }
+    .settings-btn:hover {
+      background: var(--accent-dim);
+      border-color: var(--border-hi);
+      color: var(--accent);
+    }
+    .settings-pip {
+      width: 11px; height: 11px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .settings-pip::before {
+      content: '';
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ── Video grid ─────────────────────────────────── */
+    .video-list {
+      position: fixed; inset: 6px;
+      z-index: 0;
+      display: grid;
+      gap: 6px;
+      background: transparent;
+    }
+    .video-list[data-count="1"],
+    .video-list[data-count="2"] {
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    /* ── Slot ───────────────────────────────────────── */
+    .slot {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: #121212;
+      border: 1px solid rgba(238,238,238,0.055);
+      border-radius: var(--radius-md);
+    }
+    .slot::after {
+      content: '';
+      position: absolute; inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      transition: box-shadow 0.4s cubic-bezier(0.16,1,0.3,1), background 0.4s;
+    }
+    .slot.audio-active::after {
+      box-shadow: inset 0 0 0 1px rgba(238,238,238,0.42),
+                  inset 0 0 50px rgba(238,238,238,0.025);
+      background: rgba(238,238,238,0.008);
+      border-radius: inherit;
+    }
+
+    /* ── Slot label ─────────────────────────────────── */
+    .slot-label {
+      position: absolute;
+      bottom: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 36px);
+      z-index: 20;
+      font-family: var(--f);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(232,232,232,0.48);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      background: rgba(18,18,18,0.64);
+      border: 1px solid rgba(238,238,238,0.07);
+      border-radius: 999px;
+      backdrop-filter: blur(10px) saturate(0);
+      padding: 4px 11px;
+    }
+
+    /* ── Plyr overrides ─────────────────────────────── */
+    .plyr {
+      position: absolute !important;
+      top: 0; left: 0;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: inherit;
+    }
+    .plyr__video-wrapper {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      padding-bottom: 0 !important;
+      border-radius: inherit;
+      overflow: hidden;
+    }
+    .plyr video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .video-list[data-count="1"] .plyr video,
+    .video-list[data-count="2"] .plyr video {
+      object-fit: contain;
+    }
+    .plyr__controls {
+      background: linear-gradient(
+        to top, rgba(12,12,12,0.7) 0%,
+        rgba(12,12,12,0.14) 65%, transparent 100%
+      ) !important;
+      padding-top: 22px !important;
+      letter-spacing: 0.06em;
+    }
+    .plyr__progress__buffer { background: rgba(238,238,238,0.08) !important; }
+    .plyr__time { letter-spacing: 0.06em; font-size: 10px; }
+    .plyr__control--overlaid { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="drop-ring"></div>
+
+<div id="container" class="overlay">
+  <div class="panel">
+    <div class="wordmark-row">
+      <span class="wordmark">TriPlayer</span>
+      <span class="build-tag">v2</span>
+    </div>
+
+    <label class="switch-row">
+      <span class="switch-label">Force all videos to be the same length</span>
+      <input id="matchDuration" class="switch-input" type="checkbox" checked>
+      <span class="switch-track" aria-hidden="true"></span>
+    </label>
+
+    <div class="drop-hint">
+      <span class="drop-hint-line"></span>
+      <span id="setup-hint">drop videos anywhere</span>
+      <span class="drop-hint-line"></span>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<button id="settingsBtn" class="settings-btn hidden">
+  <span class="settings-pip"></span>
+  Settings
+</button>
+
+<div id="video-list" class="video-list hidden">
+  <div id="slot0" class="slot">
+    <video id="video0" muted playsinline></video>
+    <span id="label0" class="slot-label"></span>
+  </div>
+  <div id="slot1" class="slot hidden">
+    <video id="video1" muted playsinline></video>
+    <span id="label1" class="slot-label"></span>
+  </div>
+  <div id="slot2" class="slot hidden">
+    <video id="video2" muted playsinline></video>
+    <span id="label2" class="slot-label"></span>
+  </div>
+</div>
+
+<script src="https://cdn.plyr.io/3.7.8/plyr.js"></script>
+<script>
+    let videoQueue = [];
+    let currentItems = [null, null, null];
+    let sessionActive = false;
+    let totalAccepted = 0;
+    let sessionDuration = null;
+    let toastTimer;
+
+    const videoList        = document.getElementById('video-list');
+    const container        = document.getElementById('container');
+    const matchDurationInput = document.getElementById('matchDuration');
+    const toastEl          = document.getElementById('toast');
+    const settingsBtn      = document.getElementById('settingsBtn');
+    const slotWrappers = [
+        document.getElementById('slot0'),
+        document.getElementById('slot1'),
+        document.getElementById('slot2'),
+    ];
+    const labels = [
+        document.getElementById('label0'),
+        document.getElementById('label1'),
+        document.getElementById('label2'),
+    ];
+
+    const plyrOptions = {
+        controls: ['play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'fullscreen'],
+        muted: true,
+        clickToPlay: false,
+        hideControls: true,
+        resetOnEnd: false,
+        keyboard: { focused: false, global: false },
+        tooltips: { controls: false, seek: true },
+    };
+
+    const players = [
+        new Plyr(document.getElementById('video0'), plyrOptions),
+        new Plyr(document.getElementById('video1'), plyrOptions),
+        new Plyr(document.getElementById('video2'), plyrOptions),
+    ];
+
+    players.forEach(player => player.on('ended', () => restartAll()));
+
+    slotWrappers.forEach((wrapper, i) => {
+        wrapper.addEventListener('click', e => {
+            if (!e.target.closest('.plyr__controls')) enableAudioFor(i);
+        });
+    });
+
+    settingsBtn.addEventListener('click', () => {
+        if (!container.classList.contains('hidden')) {
+            hideContainer();
+        } else {
+            showContainerOverlay();
+        }
+    });
+
+    container.addEventListener('click', e => {
+        if (e.target === container) hideContainer();
+    });
+
+    matchDurationInput.addEventListener('change', () => {
+        if (matchDurationInput.checked) {
+            const baseline = currentItems.find(Boolean) || videoQueue[0];
+            sessionDuration = baseline ? baseline.duration : null;
+            showToast('same-length matching enabled');
+        } else {
+            sessionDuration = null;
+            showToast('different video lengths allowed');
+        }
+    });
+
+    function updateActiveSlots() {
+        const count = Math.min(totalAccepted, 3) || 1;
+        videoList.dataset.count = count;
+        slotWrappers.forEach((w, i) => w.classList.toggle('hidden', i >= count));
+        videoList.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
+        videoList.style.gridTemplateRows = 'minmax(0, 1fr)';
+    }
+
+    function showContainerSetup() {
+        container.classList.remove('hidden', 'modal-mode');
+    }
+
+    function showContainerOverlay() {
+        container.classList.remove('hidden');
+        container.classList.add('modal-mode');
+    }
+
+    function hideContainer() {
+        container.classList.add('hidden');
+        container.classList.remove('modal-mode');
+    }
+
+    function resetSession() {
+        players.forEach((player, i) => {
+            player.pause();
+            revokeIfBlob(player.media.src);
+            player.media.src = '';
+            player.muted = true;
+            labels[i].textContent = '';
+            currentItems[i] = null;
+            slotWrappers[i].classList.remove('audio-active');
+        });
+        videoQueue = [];
+        totalAccepted = 0;
+        sessionActive = false;
+        sessionDuration = null;
+        videoList.classList.add('hidden');
+        settingsBtn.classList.add('hidden');
+        slotWrappers.forEach((w, i) => w.classList.toggle('hidden', i > 0));
+        showContainerSetup();
+    }
+
+    document.addEventListener('dragenter', e => {
+        e.preventDefault(); e.stopPropagation();
+        document.body.classList.add('dragging');
+    }, false);
+    document.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); }, false);
+    document.addEventListener('dragleave', e => {
+        e.preventDefault(); e.stopPropagation();
+        if (!e.relatedTarget) document.body.classList.remove('dragging');
+    }, false);
+    document.addEventListener('drop', e => {
+        e.preventDefault(); e.stopPropagation();
+        document.body.classList.remove('dragging');
+        handleFiles(e.dataTransfer.files);
+    }, false);
+
+    function handleFiles(files) {
+        let pending = 0, accepted = 0, rejected = 0;
+
+        Array.from(files).forEach(file => {
+            if (!file.type.startsWith('video/')) return;
+            pending++;
+
+            const checkUrl = URL.createObjectURL(file);
+            const tmp = document.createElement('video');
+            tmp.src = checkUrl;
+
+            const finish = (ok) => {
+                URL.revokeObjectURL(checkUrl);
+                tmp.src = '';
+                if (ok) accepted++; else rejected++;
+                pending--;
+                if (pending === 0 && rejected > 0) {
+                    showToast(
+                        accepted === 0
+                            ? `${rejected} video(s) skipped`
+                            : `${rejected} of ${accepted + rejected} skipped`
+                    );
+                }
+            };
+
+            tmp.addEventListener('error', () => finish(false));
+            tmp.addEventListener('loadedmetadata', () => {
+                const isPortrait = tmp.videoWidth / tmp.videoHeight < 1;
+                const roundedDuration = Math.round(tmp.duration);
+                const syncOk = !matchDurationInput.checked ||
+                    sessionDuration === null ||
+                    roundedDuration === sessionDuration;
+
+                if (isPortrait && syncOk) {
+                    if (matchDurationInput.checked && sessionDuration === null) {
+                        sessionDuration = roundedDuration;
+                    }
+                    videoQueue.push({
+                        file,
+                        name: file.name,
+                        duration: roundedDuration,
+                    });
+                    totalAccepted++;
+                    updateActiveSlots();
+
+                    if (!sessionActive) {
+                        sessionActive = true;
+                        hideContainer();
+                        videoList.classList.remove('hidden');
+                        settingsBtn.classList.remove('hidden');
+                        enableAudioFor(0);
+                    }
+                    fillSlots();
+                    restartAll();
+                    finish(true);
+                } else {
+                    finish(false);
+                }
+            });
+        });
+    }
+
+    function fillSlots() {
+        const activeCount = Math.min(totalAccepted, 3);
+        players.slice(0, activeCount).forEach((player, i) => {
+            if (videoQueue.length > 0 && (player.paused || !player.media.src)) {
+                assignVideo(i, videoQueue.shift());
+            }
+        });
+    }
+
+    function assignVideo(index, item) {
+        const player = players[index];
+        revokeIfBlob(player.media.src);
+        const url = URL.createObjectURL(item.file);
+        player.media.src = url;
+        labels[index].textContent = item.name.replace(/\.[^.]+$/, '');
+        currentItems[index] = item;
+        player.play().catch(() => {
+            player.muted = true;
+            player.play().catch(() => {});
+        });
+    }
+
+    function restartAll() {
+        players.forEach(player => {
+            if (player.media.src) {
+                player.currentTime = 0;
+                player.play().catch(() => {});
+            }
+        });
+    }
+
+    function enableAudioFor(index) {
+        players.forEach((p, i) => {
+            p.muted = (i !== index);
+            slotWrappers[i].classList.toggle('audio-active', i === index);
+        });
+    }
+
+    function revokeIfBlob(url) {
+        if (url && url.startsWith('blob:')) URL.revokeObjectURL(url);
+    }
+
+    function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 4000);
+    }
+</script>
+</body>
+</html>

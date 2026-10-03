@@ -1,0 +1,46 @@
+<script>
+  // Label half of the floating-label Field compound. Reads the shared
+  // Field context to decide whether to rest inside the input (no value,
+  // not focused) or float to the top-left (focused or filled).
+  //
+  // The floated state paints a `bg-background` background with horizontal
+  // padding so the label visually cuts the input's top border. Resting
+  // state matches placeholder typography (text-faint, text-sm) so the
+  // unfocused empty field reads as a normal placeholder.
+
+  import { getContext } from 'svelte';
+
+  let {
+    for: htmlFor = undefined,
+    class: className = '',
+    children,
+    ...rest
+  } = $props();
+
+  const field = getContext('blackbox-field');
+  const floating = $derived(!!(field?.focused || field?.hasValue));
+  const focused  = $derived(!!field?.focused);
+
+  const base =
+    'absolute pointer-events-none select-none ' +
+    'transition-all duration-200 ease-out ' +
+    '-translate-y-1/2 origin-left';
+
+  // Three-tier color:
+  //   resting (empty + unfocused) → text-faint  (placeholder-like)
+  //   floated, unfocused           → text-muted
+  //   floated, focused             → text-foreground
+  const stateClass = $derived(
+    floating
+      ? `top-0 left-2 px-1.5 text-xs bg-background z-10 rounded-md ${focused ? 'text-foreground' : 'text-muted'}`
+      : 'top-1/2 left-3 text-sm text-faint'
+  );
+</script>
+
+<label
+  for={htmlFor}
+  class={`${base} ${stateClass} ${className}`}
+  {...rest}
+>
+  {@render children?.()}
+</label>

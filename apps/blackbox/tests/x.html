@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Blackbox X verification</title>
+  <style>
+    body { max-width: 760px; margin: 40px auto; padding: 0 24px; background: #171717; color: white; font: 16px system-ui; }
+    article { margin: 24px 0; padding: 20px; border: 1px solid #555; }
+    a { color: inherit; }
+    .media { position: relative; height: 280px; margin: 16px 0; background: #414141; }
+    .media img, .media video { position: absolute; width: 100%; height: 100%; }
+    .label { position: absolute; top: 20px; left: 20px; }
+    #result { white-space: pre-wrap; }
+    button { padding: 8px 16px; }
+  </style>
+</head>
+<body>
+  <h1>X image and video verification</h1>
+  <p>Production scripts, synthetic post data, no network media requests or real downloads.</p>
+  <button id="next">Recycle post</button>
+  <button id="viewer">Open photo viewer</button>
+  <p id="result">Completed mock downloads: 0</p>
+  <article data-testid="tweet">
+    <a id="post-link" href="/example/status/2100619290823344238"><time datetime="2026-09-17T16:14:01Z">September 17</time></a>
+    <a id="photo-link" href="/example/status/2100619290823344238/photo/1">
+      <div data-testid="tweetPhoto" class="media"><img alt="Test photo"><span class="label">Original photo</span></div>
+    </a>
+    <div data-testid="videoPlayer" class="media"><video preload="none"></video><span class="label">Video · 720p and 1080p available</span></div>
+  </article>
+  <script id="post-data" type="application/json">{}</script>
+  <script type="module">
+    import {describeXPost, registerXDownloads} from '/resources/js/services/x-service.js'
+
+    const messageListeners = new Set()
+    let version = 0
+    const changes = new Set()
+    const downloads = new Map()
+    const saved = []
+    const ids = ['2100619290823344238', '2100574543287140484']
+    let post
+
+    // DOM properties provide synthetic source identities without loading external images.
+    Object.defineProperty(document.querySelector('img'), 'src', {get: () => `https://pbs.twimg.com/media/photo_${version}?format=png&name=small`})
+    Object.defineProperty(document.querySelector('video'), 'poster', {get: () => `https://pbs.twimg.com/amplify_video_thumb/${version}/img/poster.jpg`})
+
+    function showPost() {
+      const id = ids[version]
+      const item = {
+        rest_id: id, core: {user_results: {result: {core: {screen_name: 'example'}}}},
+        legacy: {created_at: 'Thu Sep 17 16:14:01 +0000 2026', extended_entities: {media: [
+          {type: 'photo', media_url_https: `https://pbs.twimg.com/media/photo_${version}.png`},
+          {type: 'video', media_url_https: `https://pbs.twimg.com/amplify_video_thumb/${version}/img/poster.jpg`, video_info: {variants: [
+            {content_type: 'video/mp4', bitrate: 2000000, url: `https://video.twimg.com/amplify_video/${version}/vid/1280x720/test.mp4`},
+            {content_type: 'video/mp4', bitrate: 4000000, url: `https://video.twimg.com/amplify_video/${version}/vid/1920x1080/test.mp4`},
+          ]}},
+        ]}},
+      }
+      post = describeXPost(item)
+      document.querySelector('#post-data').textContent = JSON.stringify(item)
+      document.querySelector('#post-link').href = `/example/status/${id}`
+      document.querySelector('#photo-link').href = `/example/status/${id}/photo/1`
+    }
+
+    window.chrome = {
+      runtime: {
+        onMessage: {addListener(listener) { messageListeners.add(listener) }, removeListener(listener) { messageListeners.delete(listener) }},
+        sendMessage(message) {
+          return new Promise(resolve => messageListeners.forEach(listener => listener(message, {frameId: 0, url: 'https://x.com/home'}, resolve)))
+        },
+      },
+      downloads: {
+        async download(options) {
+          const expected = post.media.find(media => media.filename === options.filename)
+
+          if (!expected || expected.url !== options.url) throw new Error('Wrong media or quality selected.')
+
+          const id = downloads.size + 1
+          downloads.set(id, {state: 'in_progress', fileSize: 1024, mime: expected.type === 'image' ? 'image/png' : 'video/mp4'})
+          setTimeout(() => {
+            downloads.get(id).state = 'complete'
+            saved.push(options.filename)
+            document.querySelector('#result').textContent = `Completed mock downloads: ${saved.length}\n${saved.join('\n')}`
+            changes.forEach(listener => listener({id, state: {current: 'complete'}}))
+          }, 300)
+
+          return id
+        },
+        async search({id}) { return [downloads.get(id)] },
+        async cancel() {},
+        onChanged: {
+          addListener(listener) { changes.add(listener) },
+          removeListener(listener) { changes.delete(listener) },
+        },
+      },
+    }
+    registerXDownloads()
+    showPost()
+    document.querySelector('#next').onclick = () => {
+      version = 1 - version
+      showPost()
+    }
+    document.querySelector('#viewer').onclick = () => {
+      const viewer = document.createElement('div')
+      viewer.setAttribute('role', 'dialog')
+      viewer.dataset.testid = 'swipe-to-dismiss'
+      viewer.innerHTML = '<div class="media"><img alt="Viewer photo"><span class="label">Full-size photo viewer</span></div><button>Close viewer</button>'
+      Object.defineProperty(viewer.querySelector('img'), 'src', {get: () => `https://pbs.twimg.com/media/photo_${version}?format=png&name=large`})
+      history.replaceState({}, '', `/example/status/${ids[version]}/photo/1`)
+      viewer.querySelector('button').onclick = () => {
+        viewer.remove()
+        history.replaceState({}, '', '/tests/x.html')
+      }
+      document.body.append(viewer)
+    }
+
+    for (const file of ['x-main.js', 'x-content.js']) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = `/dist/${file}?build=${Date.now()}`
+        script.onload = resolve
+        script.onerror = reject
+        document.head.append(script)
+      })
+    }
+  </script>
+</body>
+</html>

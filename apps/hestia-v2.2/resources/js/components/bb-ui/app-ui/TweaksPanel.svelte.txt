@@ -1,0 +1,54 @@
+<script>
+  // Design-phase only — REMOVE before porting to Laravel + Inertia + Svelte 5.
+  // A floating panel for theme + variation toggles. Not part of the final UI.
+  //
+  // Uses the same tokens as the rest of the kit (h-control-sm, size-icon-sm,
+  // z-panel, IconButton) so it doesn't drift visually from the system it's
+  // tweaking. Anything that looks like a chrome control here is built from
+  // the same primitives the production app would use.
+
+  import { Sun, Moon, X } from 'lucide';
+  import Icon from '../blackbox-ui/Icon.svelte';
+  import * as Button from '../blackbox-ui/button/index.js';
+  import * as Caption from '../blackbox-ui/caption/index.js';
+
+  let { theme = $bindable('light'), onclose } = $props();
+</script>
+
+<aside
+  class="fixed bottom-4 right-4 z-panel w-60 rounded-xl border border-border bg-surface shadow-lg"
+  aria-label="Design tweaks"
+>
+  <header class="flex items-center justify-between px-3 h-control-sm border-b border-border">
+    <Caption.Root>Tweaks</Caption.Root>
+    <Button.Icon size="sm" onclick={onclose} aria-label="Close tweaks">
+      <Icon icon={X} class="size-icon-sm" />
+    </Button.Icon>
+  </header>
+
+  <div class="p-3">
+    <div class="flex flex-col gap-1.5">
+      <span class="text-xs text-muted">Theme</span>
+      <div class="grid grid-cols-2 gap-1 p-0.5 rounded-md border border-border bg-background">
+        <button
+          type="button"
+          onclick={() => theme = 'light'}
+          aria-pressed={theme === 'light'}
+          class={`flex items-center justify-center gap-1.5 h-control-sm rounded text-xs transition-colors ${theme === 'light' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-foreground'}`}
+        >
+          <Icon icon={Sun} class="size-icon-sm" />
+          Light
+        </button>
+        <button
+          type="button"
+          onclick={() => theme = 'dark'}
+          aria-pressed={theme === 'dark'}
+          class={`flex items-center justify-center gap-1.5 h-control-sm rounded text-xs transition-colors ${theme === 'dark' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-foreground'}`}
+        >
+          <Icon icon={Moon} class="size-icon-sm" />
+          Dark
+        </button>
+      </div>
+    </div>
+  </div>
+</aside>

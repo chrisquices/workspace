@@ -1,0 +1,14 @@
+<script>
+  // The scrollable flex-1 middle region of the sidebar. Everything that
+  // should grow to fill remaining vertical space and scroll on overflow
+  // lives inside this.
+
+  let { class: className = '', children, ...rest } = $props();
+</script>
+
+<nav
+  class={`flex-1 overflow-y-auto py-3 ${className}`}
+  {...rest}
+>
+  {@render children?.()}
+</nav>

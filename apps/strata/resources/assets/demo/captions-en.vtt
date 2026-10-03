@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:10.000
+English captions are active for this demo.
+
+00:00:10.000 --> 00:00:20.000
+This line is here so the subtitle track stays visible longer.
+
+00:00:20.000 --> 00:00:30.000
+The video engine created this native WebVTT track.
+
+00:00:30.000 --> 00:00:40.000
+Switch languages from the captions controls below the player.
+
+00:00:40.000 --> 00:00:50.000
+Playback, volume, speed, captions, and loop all live in the engine.
+
+00:00:50.000 --> 00:01:00.000
+This is filler text for the one minute mark.
+
+00:01:00.000 --> 00:01:10.000
+The captions continue through the second minute.
+
+00:01:10.000 --> 00:01:20.000
+Each cue lasts ten seconds to keep the demo easy to see.
+
+00:01:20.000 --> 00:01:30.000
+The browser renders this text over the video.
+
+00:01:30.000 --> 00:01:40.000
+Saved caption preference can restore the selected language.
+
+00:01:40.000 --> 00:01:50.000
+This track is still running near the end of the demo range.
+
+00:01:50.000 --> 00:02:00.000
+English captions complete the two minute sample.

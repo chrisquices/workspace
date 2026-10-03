@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+    --background: oklch(0.9850 0 0);
+    --foreground: oklch(0.1450 0 0);
+    --card: oklch(0.9600 0.0040 285.885);
+    --card-foreground: oklch(0.1450 0 0);
+    --ultra-card: oklch(0.9600 0.0040 285.885);
+    --ultra-card-foreground: oklch(0.9850 0 0);
+    --popover: oklch(1.0000 0 0);
+    --popover-foreground: oklch(0.1450 0 0);
+    --primary: oklch(0.577 0.215 27.325);
+    --primary-foreground: oklch(0.9850 0 0);
+    --secondary: oklch(0.929 0.004 286.321);
+    --secondary-foreground: oklch(0.1450 0 0);
+    --muted: oklch(0.9300 0.0040 286.033);
+    --muted-foreground: oklch(0.4500 0.0030 48.717);
+    --accent: oklch(0.577 0.215 27.325);
+    --accent-foreground: oklch(0.9850 0 0);
+    --warning: oklch(0.795 0.162 86.047);
+    --warning-foreground: oklch(0.1450 0 0);
+    --info: oklch(0.588 0.139 241.966);
+    --info-foreground: oklch(0.9850 0 0);
+    --success: oklch(0.596 0.127 163.225);
+    --success-foreground: oklch(0.9850 0 0);
+    --destructive: oklch(0.577 0.215 27.325);
+    --destructive-foreground: oklch(0.9850 0 0);
+    --border: oklch(0.8500 0 0);
+    --input: oklch(0.8500 0 0);
+    --ring: oklch(0.577 0.215 27.325);
+    --sidebar: oklch(0.9450 0 0);
+    --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
+    --font-serif: Noto Serif Georgian, ui-serif, serif;
+    --font-mono: JetBrains Mono, ui-monospace, monospace;
+    --radius: 0.625rem;
+    --shadow-x: 0;
+    --shadow-y: 1px;
+    --shadow-blur: 3px;
+    --shadow-spread: 0px;
+    --shadow-opacity: 0.1;
+    --shadow-color: oklch(0 0 0);
+    --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+    --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+    --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10);
+    --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10);
+    --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 2px 4px -1px hsl(0 0% 0% / 0.10);
+    --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 4px 6px -1px hsl(0 0% 0% / 0.10);
+    --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 8px 10px -1px hsl(0 0% 0% / 0.10);
+    --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+    --tracking-normal: 0em;
+    --spacing: 0.25rem;
+}
+
+.dark {
+    --background: oklch(0.1450 0 0);
+    --foreground: oklch(0.9850 0 0);
+    --card: oklch(0.2100 0.0060 285.8850);
+    --card-foreground: oklch(0.9850 0 0);
+    --ultra-card: oklch(0.2100 0.0060 285.8850);
+    --ultra-card-foreground: oklch(0.1450 0 0);
+    --popover: oklch(0.2690 0 0);
+    --popover-foreground: oklch(0.9850 0 0);
+    --primary: oklch(0.577 0.215 27.325);
+    --primary-foreground: oklch(0.9850 0 0);
+    --secondary: oklch(0.2690 0 0);
+    --secondary-foreground: oklch(0.9850 0 0);
+    --muted: oklch(0.2740 0.0060 286.0330);
+    --muted-foreground: oklch(0.9230 0.0030 48.7170);
+    --accent: oklch(0.577 0.215 27.325);
+    --accent-foreground: oklch(0.9850 0 0);
+    --warning: oklch(0.795 0.162 86.047);
+    --warning-foreground: oklch(0.9850 0 0);
+    --info: oklch(0.588 0.139 241.966);
+    --info-foreground: oklch(0.9850 0 0);
+    --success: oklch(0.596 0.127 163.225);
+    --success-foreground: oklch(0.9850 0 0);
+    --destructive: oklch(0.577 0.215 27.325);
+    --destructive-foreground: oklch(0.9850 0 0);
+    --border: oklch(0.3710 0 0);
+    --input: oklch(0.3710 0 0);
+    --ring: oklch(0.577 0.215 27.325);
+    --sidebar: oklch(0.2050 0 0);
+    --radius: 0.5rem;
+}
+
+@layer utilities {
+    .max-w-8xl {
+        max-width: 88rem;
+    }
+}
+
+@theme inline {
+    --breakpoint-3xl: 1920px;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-ultra-card: var(--ultra-card);
+    --color-ultra-card-foreground: var(--ultra-card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar);
+
+    --font-sans: var(--font-sans);
+    --font-mono: var(--font-mono);
+    --font-serif: var(--font-serif);
+
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+
+    --shadow-2xs: var(--shadow-2xs);
+    --shadow-xs: var(--shadow-xs);
+    --shadow-sm: var(--shadow-sm);
+    --shadow: var(--shadow);
+    --shadow-md: var(--shadow-md);
+    --shadow-lg: var(--shadow-lg);
+    --shadow-xl: var(--shadow-xl);
+    --shadow-2xl: var(--shadow-2xl);
+
+    --width-8xl: 88rem;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50 text-sm!;
+        font-size: inherit;
+    }
+
+    body {
+        @apply bg-background text-foreground text-sm!;
+    }
+
+    html {
+        @apply font-mono! text-sm!;
+    }
+}
+
+/* For modern browsers (Firefox) */
+* {
+    scrollbar-color: color-mix(in oklch, var(--primary) 20%, transparent) transparent;
+    scrollbar-width: thin;
+}

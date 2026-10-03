@@ -1,0 +1,94 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": false,
+    "types": [
+      "vite/client"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "@css": [
+        "resources/css"
+      ],
+      "@css/*": [
+        "resources/css/*"
+      ],
+      "@img": [
+        "resources/img"
+      ],
+      "@img/*": [
+        "resources/img/*"
+      ],
+      "@js": [
+        "resources/js"
+      ],
+      "@js/*": [
+        "resources/js/*"
+      ],
+      "@components": [
+        "resources/js/components"
+      ],
+      "@components/*": [
+        "resources/js/components/*"
+      ],
+      "@composables": [
+        "resources/js/composables"
+      ],
+      "@composables/*": [
+        "resources/js/composables/*"
+      ],
+      "@layouts": [
+        "resources/js/layouts"
+      ],
+      "@layouts/*": [
+        "resources/js/layouts/*"
+      ],
+      "@pages": [
+        "resources/js/pages"
+      ],
+      "@pages/*": [
+        "resources/js/pages/*"
+      ],
+      "@repositories": [
+        "resources/js/repositories"
+      ],
+      "@repositories/*": [
+        "resources/js/repositories/*"
+      ],
+      "@services": [
+        "resources/js/services"
+      ],
+      "@services/*": [
+        "resources/js/services/*"
+      ]
+    }
+  },
+  "include": [
+    "resources/**/*.js",
+    "resources/**/*.ts",
+    "resources/**/*.vue",
+    "tests/**/*.ts",
+    "config/**/*.js",
+    "App.vue",
+    "background.js",
+    "vite.config.js"
+  ]
+}
