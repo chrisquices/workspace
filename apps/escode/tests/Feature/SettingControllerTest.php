@@ -17,14 +17,24 @@ test('settings opens without an account and reuses the app settings', function (
 });
 
 test('the selected editor persists without changing the theme', function (string $editor) {
-    $setting = Setting::create(['theme' => 'dark', 'editor' => null]);
+    $setting = Setting::create([
+        'theme' => 'dark',
+        'editor' => null,
+    ]);
 
-    $this->patch(route('settings.editor.update'), ['editor' => $editor, 'theme' => 'light'])
+    $this->patch(route('settings.editor.update'), [
+        'editor' => $editor,
+        'theme' => 'light',
+    ])
         ->assertRedirectToRoute('settings.index')
         ->assertSessionHasNoErrors();
 
     $this->assertDatabaseCount('settings', 1);
-    $this->assertDatabaseHas('settings', ['id' => $setting->id, 'editor' => $editor, 'theme' => 'dark']);
+    $this->assertDatabaseHas('settings', [
+        'id' => $setting->id,
+        'editor' => $editor,
+        'theme' => 'dark',
+    ]);
     $this->get(route('settings.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/Index')
@@ -33,12 +43,18 @@ test('the selected editor persists without changing the theme', function (string
 })->with(['phpstorm', 'vscode', 'cursor']);
 
 test('invalid editor selections do not overwrite the saved editor', function (mixed $editor) {
-    Setting::create(['editor' => 'vscode']);
+    Setting::create([
+        'editor' => 'vscode',
+    ]);
 
     $this->from(route('settings.index'))
-        ->patch(route('settings.editor.update'), ['editor' => $editor])
+        ->patch(route('settings.editor.update'), [
+            'editor' => $editor,
+        ])
         ->assertSessionHasErrors('editor');
 
-    $this->assertDatabaseHas('settings', ['editor' => 'vscode']);
+    $this->assertDatabaseHas('settings', [
+        'editor' => 'vscode',
+    ]);
     $this->assertDatabaseCount('settings', 1);
 })->with(['unsupported', null, [['cursor']]]);

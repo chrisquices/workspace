@@ -2,16 +2,20 @@
 
 namespace App\Http\Requests\PinnedConversation;
 
+use App\Rules\OpenCodeConversationId;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePinnedConversationRequest extends FormRequest
 {
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<string|ValidationRule>> */
     public function rules(): array
     {
-        $conversationId = ['required', 'string', 'max:255', 'regex:/^ses_[A-Za-z0-9]+$/'];
+        $conversationId = ['required', 'string', 'max:255', new OpenCodeConversationId];
 
-        return ['conversationId' => $conversationId];
+        return [
+            'conversationId' => $conversationId,
+        ];
     }
 }

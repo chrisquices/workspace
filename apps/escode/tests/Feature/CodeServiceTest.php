@@ -7,7 +7,9 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 
 test('preferred models receive unmodified metadata matched by both provider and model reference', function () {
-    config(['services.opencode.binary' => 'opencode']);
+    config([
+        'services.opencode.binary' => 'opencode',
+    ]);
     $preferredModel = PreferredModel::create([
         'provider_id' => 'openrouter',
         'model_id' => 'openai/gpt-6-luna',
@@ -23,16 +25,33 @@ test('preferred models receive unmodified metadata matched by both provider and 
         'modelID' => 'upstream-model-id',
         'providerID' => 'openrouter',
         'name' => 'GPT-6 Luna',
-        'cost' => [['input' => 0.1, 'output' => 0.5]],
+        'cost' => [
+            [
+                'input' => 0.1,
+                'output' => 0.5,
+            ],
+        ],
         'package' => '@opencode/ai/providers/openrouter',
-        'settings' => ['baseURL' => 'https://example.test/api'],
+        'settings' => [
+            'baseURL' => 'https://example.test/api',
+        ],
     ];
     Process::preventStrayProcesses();
-    fakeOpenCode(fn () => Process::result(output: json_encode(['data' => [
-        [...$metadata, 'providerID' => 'different-provider', 'name' => 'Wrong provider'],
-        [...$metadata, 'id' => 'different-model', 'name' => 'Wrong model'],
-        $metadata,
-    ]], JSON_THROW_ON_ERROR)));
+    fakeOpenCode(fn () => Process::result(output: json_encode([
+        'data' => [
+            [
+                ...$metadata,
+                'providerID' => 'different-provider',
+                'name' => 'Wrong provider',
+            ],
+            [
+                ...$metadata,
+                'id' => 'different-model',
+                'name' => 'Wrong model',
+            ],
+            $metadata,
+        ],
+    ], JSON_THROW_ON_ERROR)));
 
     $models = app(CodeService::class)->getPreferredModels();
 
@@ -47,12 +66,18 @@ test('preferred models receive unmodified metadata matched by both provider and 
 });
 
 test('an empty preferred list returns no catalog models', function () {
-    config(['services.opencode.binary' => 'opencode']);
+    config([
+        'services.opencode.binary' => 'opencode',
+    ]);
     Process::preventStrayProcesses();
-    fakeOpenCode(fn () => Process::result(output: json_encode(['data' => [[
-        'id' => 'openai/gpt-6-luna',
-        'providerID' => 'openrouter',
-    ]]], JSON_THROW_ON_ERROR)));
+    fakeOpenCode(fn () => Process::result(output: json_encode([
+        'data' => [
+            [
+                'id' => 'openai/gpt-6-luna',
+                'providerID' => 'openrouter',
+            ],
+        ],
+    ], JSON_THROW_ON_ERROR)));
 
     expect(app(CodeService::class)->getPreferredModels())->toBeEmpty();
 
@@ -60,7 +85,9 @@ test('an empty preferred list returns no catalog models', function () {
 });
 
 test('preferred models remain listed when the catalog is empty', function () {
-    config(['services.opencode.binary' => 'opencode']);
+    config([
+        'services.opencode.binary' => 'opencode',
+    ]);
     $preferredModel = PreferredModel::create([
         'provider_id' => 'openrouter',
         'model_id' => 'openai/gpt-6-luna',

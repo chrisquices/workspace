@@ -19,7 +19,9 @@ class PinnedConversationService
         }
 
         PinnedConversation::query()
-            ->firstOrCreate(['conversation_id' => $conversationId]);
+            ->firstOrCreate([
+                'conversation_id' => $conversationId,
+            ]);
     }
 
     public function delete(string $conversationId): void

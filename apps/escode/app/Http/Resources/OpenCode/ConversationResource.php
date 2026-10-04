@@ -271,7 +271,10 @@ class ConversationResource extends JsonResource
         }
 
         if (isset($message['retry'])) {
-            $activity[] = $this->activity($message['id'].':retry', 'Retry', $status, $this->text($message['retry']['error']['message'] ?? ''), $this->details(['Attempt' => $message['retry']['attempt'] ?? null, 'Retry at' => $message['retry']['at'] ?? null]), $turnStatus);
+            $activity[] = $this->activity($message['id'].':retry', 'Retry', $status, $this->text($message['retry']['error']['message'] ?? ''), $this->details([
+                'Attempt' => $message['retry']['attempt'] ?? null,
+                'Retry at' => $message['retry']['at'] ?? null,
+            ]), $turnStatus);
         }
 
         if (isset($message['error'])) {
@@ -324,18 +327,24 @@ class ConversationResource extends JsonResource
             $label .= ': '.basename(str_replace('\\', '/', $path));
         }
 
-        $details = $this->details(['Input' => $input]);
+        $details = $this->details([
+            'Input' => $input,
+        ]);
         $outputText = [];
 
         foreach ($state['content'] ?? [] as $output) {
             $outputLabel = ($output['type'] ?? null) === 'file' ? ($output['name'] ?? 'File') : 'Output';
-            array_push($details, ...$this->details([$outputLabel => $output['text'] ?? $output['uri'] ?? $output]));
+            array_push($details, ...$this->details([
+                $outputLabel => $output['text'] ?? $output['uri'] ?? $output,
+            ]));
             if (($output['type'] ?? null) === 'text' && trim($output['text'] ?? '') !== '') {
                 $outputText[] = $output['text'];
             }
         }
 
-        array_push($details, ...$this->details(['Metadata' => $state['metadata'] ?? null]));
+        array_push($details, ...$this->details([
+            'Metadata' => $state['metadata'] ?? null,
+        ]));
 
         $text = $failed ? implode("\n\n", array_unique($errors ?: $outputText)) : '';
 

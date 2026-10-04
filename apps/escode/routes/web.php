@@ -17,15 +17,15 @@ Route::middleware('web')->group(function () {
     // Code
     Route::prefix('code')->name('code.')->group(function () {
         Route::post('/', [CodeController::class, 'sendMessage'])->name('store');
-        Route::get('/{conversationId?}', [CodeController::class, 'index'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('index');
-        Route::get('/{conversationId}/changes', [CodeController::class, 'changes'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('changes');
-        Route::post('/{conversationId}/stage', [CodeController::class, 'stageFile'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('stage');
-        Route::post('/{conversationId}/unstage', [CodeController::class, 'unstageFile'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('unstage');
-        Route::post('/{conversationId}/editor', [CodeController::class, 'openEditor'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('editor.open');
-        Route::patch('/{conversationId}/title', [CodeController::class, 'renameConversation'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('rename');
-        Route::post('/{conversationId}/messages', [CodeController::class, 'sendMessage'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('messages.store');
-        Route::post('/{conversationId}/messages/{messageId}/retry', [CodeController::class, 'retryMessage'])->where(['conversationId' => 'ses_[A-Za-z0-9]{1,251}', 'messageId' => 'msg_[A-Za-z0-9-]{1,251}'])->name('messages.retry');
-        Route::post('/{conversationId}/messages/{messageId}/edit', [CodeController::class, 'editMessage'])->where(['conversationId' => 'ses_[A-Za-z0-9]{1,251}', 'messageId' => 'msg_[A-Za-z0-9-]{1,251}'])->name('messages.edit');
+        Route::get('/{conversationId?}', [CodeController::class, 'index'])->name('index');
+        Route::get('/{conversationId}/changes', [CodeController::class, 'changes'])->name('changes');
+        Route::post('/{conversationId}/stage', [CodeController::class, 'stageFile'])->name('stage');
+        Route::post('/{conversationId}/unstage', [CodeController::class, 'unstageFile'])->name('unstage');
+        Route::post('/{conversationId}/editor', [CodeController::class, 'openEditor'])->name('editor.open');
+        Route::patch('/{conversationId}/title', [CodeController::class, 'renameConversation'])->name('rename');
+        Route::post('/{conversationId}/messages', [CodeController::class, 'sendMessage'])->name('messages.store');
+        Route::post('/{conversationId}/messages/{messageId}/retry', [CodeController::class, 'retryMessage'])->name('messages.retry');
+        Route::post('/{conversationId}/messages/{messageId}/edit', [CodeController::class, 'editMessage'])->name('messages.edit');
     });
 
     // Pinned conversations

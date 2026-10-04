@@ -60,35 +60,14 @@ return [
      * .env file when the application is bundled for production.
      * You may use wildcards to match multiple keys.
      */
-    'cleanup_env_keys' => [
-        'AWS_*',
-        'AZURE_*',
-        'GITHUB_*',
-        'DO_SPACES_*',
-        '*_SECRET',
-        'BIFROST_*',
-        'NATIVEPHP_UPDATER_PATH',
-        'NATIVEPHP_APPLE_ID',
-        'NATIVEPHP_APPLE_ID_PASS',
-        'NATIVEPHP_APPLE_TEAM_ID',
-        'NATIVEPHP_AZURE_PUBLISHER_NAME',
-        'NATIVEPHP_AZURE_ENDPOINT',
-        'NATIVEPHP_AZURE_CERTIFICATE_PROFILE_NAME',
-        'NATIVEPHP_AZURE_CODE_SIGNING_ACCOUNT_NAME',
-    ],
+    'cleanup_env_keys' => ['AWS_*', 'AZURE_*', 'GITHUB_*', 'DO_SPACES_*', '*_SECRET', 'BIFROST_*', 'NATIVEPHP_UPDATER_PATH', 'NATIVEPHP_APPLE_ID', 'NATIVEPHP_APPLE_ID_PASS', 'NATIVEPHP_APPLE_TEAM_ID', 'NATIVEPHP_AZURE_PUBLISHER_NAME', 'NATIVEPHP_AZURE_ENDPOINT', 'NATIVEPHP_AZURE_CERTIFICATE_PROFILE_NAME', 'NATIVEPHP_AZURE_CODE_SIGNING_ACCOUNT_NAME'],
 
     /**
      * A list of files and folders that should be removed from the
      * final app before it is bundled for production.
      * You may use glob / wildcard patterns here.
      */
-    'cleanup_exclude_files' => [
-        'build',
-        'temp',
-        'content',
-        'node_modules',
-        '*/tests',
-    ],
+    'cleanup_exclude_files' => ['build', 'temp', 'content', 'node_modules', '*/tests'],
 
     /**
      * The NativePHP updater configuration.

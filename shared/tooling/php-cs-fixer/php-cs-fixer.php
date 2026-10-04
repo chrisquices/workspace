@@ -3,10 +3,12 @@
 use PhpCsFixer\Config;
 use PhpCsFixer\Finder;
 use Workspace\PHPcsFixer\RequireBlankLineAboveComments;
+use Workspace\PHPcsFixer\RequireMultilineArrays;
 use Workspace\PHPcsFixer\RequireMultiLineQueryChains;
 
-require_once __DIR__ . '/rule/require-blank-line-above-comments.php';
-require_once __DIR__ . '/rule/require-multi-line-query-chains.php';
+require_once __DIR__.'/rule/require-blank-line-above-comments.php';
+require_once __DIR__.'/rule/require-multiline-key-value-arrays.php';
+require_once __DIR__.'/rule/require-multi-line-query-chains.php';
 
 $projectDirectory = getcwd();
 
@@ -15,13 +17,30 @@ if ($projectDirectory === false) {
 }
 
 return (new Config)
-    ->registerCustomFixers([new RequireBlankLineAboveComments, new RequireMultiLineQueryChains])
+    ->registerCustomFixers([
+        new RequireBlankLineAboveComments,
+        new RequireMultilineArrays,
+        new RequireMultiLineQueryChains,
+    ])
     ->setRules([
         'Workspace/require_blank_line_above_comments' => true,
+        'Workspace/require_multiline_arrays' => true,
         'Workspace/require_multi_line_query_chains' => true,
     ])
     ->setUsingCache(false)
     ->setFinder(Finder::create()
         ->in($projectDirectory)
-        ->exclude(['bootstrap/cache', 'build', 'nativephp', 'node_modules', 'storage'])
-        ->notName(['*.blade.php', '_ide_helper_actions.php', '_ide_helper_models.php', '_ide_helper.php', '.phpstorm.meta.php']));
+        ->exclude([
+            'bootstrap/cache',
+            'build',
+            'nativephp',
+            'node_modules',
+            'storage',
+        ])
+        ->notName([
+            '*.blade.php',
+            '_ide_helper_actions.php',
+            '_ide_helper_models.php',
+            '_ide_helper.php',
+            '.phpstorm.meta.php',
+        ]));

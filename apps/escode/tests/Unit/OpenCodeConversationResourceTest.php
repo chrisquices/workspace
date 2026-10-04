@@ -7,34 +7,77 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 test('conversations group messages into turns and preserve pagination cursors', function () {
-    config(['app.timezone' => 'UTC']);
+    config([
+        'app.timezone' => 'UTC',
+    ]);
     $messages = [
-        ['id' => 'msg_latest', 'type' => 'assistant', 'time' => ['created' => 2000, 'completed' => 3000], 'finish' => 'stop', 'content' => [['type' => 'text', 'text' => 'Hello!']]],
-        ['id' => 'msg_previous', 'type' => 'user', 'time' => ['created' => 1000], 'text' => 'Hi'],
+        [
+            'id' => 'msg_latest',
+            'type' => 'assistant',
+            'time' => [
+                'created' => 2000,
+                'completed' => 3000,
+            ],
+            'finish' => 'stop',
+            'content' => [
+                [
+                    'type' => 'text',
+                    'text' => 'Hello!',
+                ],
+            ],
+        ],
+        [
+            'id' => 'msg_previous',
+            'type' => 'user',
+            'time' => [
+                'created' => 1000,
+            ],
+            'text' => 'Hi',
+        ],
     ];
     $resource = new ConversationResource([
         'id' => 'ses_test',
         'title' => 'Greeting',
-        'data' => array_map(fn (array $message) => [...$message, 'internal' => 'excluded'], $messages),
-        'cursor' => ['previous' => null, 'next' => 'older+/=&?', 'internal' => 'excluded'],
+        'data' => array_map(fn (array $message) => [
+            ...$message,
+            'internal' => 'excluded',
+        ], $messages),
+        'cursor' => [
+            'previous' => null,
+            'next' => 'older+/=&?',
+            'internal' => 'excluded',
+        ],
         'internal' => 'excluded',
     ]);
 
     expect($resource->resolve(new Request))->toBe([
         'id' => 'ses_test',
         'title' => 'Greeting',
-        'turns' => [[
-            'id' => 'msg_previous',
-            'status' => 'completed',
-            'startedAt' => 1000,
-            'startedAtFormatted' => '12:00 AM',
-            'endedAt' => 3000,
-            'endedAtFormatted' => '12:00 AM',
-            'user' => ['id' => 'msg_previous', 'text' => 'Hi', 'files' => []],
-            'activity' => [],
-            'result' => ['id' => 'msg_latest', 'text' => 'Hello!', 'files' => []],
-        ]],
-        'cursor' => ['previous' => null, 'next' => 'older+/=&?'],
+        'turns' => [
+            [
+                'id' => 'msg_previous',
+                'status' => 'completed',
+                'startedAt' => 1000,
+                'startedAtFormatted' => '12:00 AM',
+                'endedAt' => 3000,
+                'endedAtFormatted' => '12:00 AM',
+                'user' => [
+                    'id' => 'msg_previous',
+                    'text' => 'Hi',
+                    'files' => [],
+                ],
+                'activity' => [],
+                'result' => [
+                    'id' => 'msg_latest',
+                    'text' => 'Hello!',
+                    'files' => [],
+                ],
+            ],
+        ],
+        'cursor' => [
+            'previous' => null,
+            'next' => 'older+/=&?',
+        ],
     ]);
 });
 
@@ -42,8 +85,40 @@ test('conversation fields are included only when supplied', function (array $con
     expect((new ConversationResource($conversation))->resolve(new Request))->toBe($expected);
 })->with([
     'missing fields' => [[], []],
-    'empty messages' => [['data' => []], ['turns' => []]],
-    'missing cursor direction' => [['cursor' => ['next' => null]], ['cursor' => ['next' => null]]],
-    'empty cursor' => [['cursor' => []], ['cursor' => []]],
-    'explicit null cursor' => [['cursor' => null], ['cursor' => null]],
+    'empty messages' => [
+        [
+            'data' => [],
+        ],
+        [
+            'turns' => [],
+        ],
+    ],
+    'missing cursor direction' => [
+        [
+            'cursor' => [
+                'next' => null,
+            ],
+        ],
+        [
+            'cursor' => [
+                'next' => null,
+            ],
+        ],
+    ],
+    'empty cursor' => [
+        [
+            'cursor' => [],
+        ],
+        [
+            'cursor' => [],
+        ],
+    ],
+    'explicit null cursor' => [
+        [
+            'cursor' => null,
+        ],
+        [
+            'cursor' => null,
+        ],
+    ],
 ]);

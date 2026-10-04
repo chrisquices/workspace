@@ -72,7 +72,10 @@ REGEX;
     expect($process->command)->toBe(implode(' ', array_map('escapeshellarg', $arguments)).' > '.escapeshellarg($outputPath));
     expect($arguments[1] ?? null)->toBe('api');
 
-    return ['arguments' => $arguments, 'outputPath' => $outputPath];
+    return [
+        'arguments' => $arguments,
+        'outputPath' => $outputPath,
+    ];
 }
 
 /**

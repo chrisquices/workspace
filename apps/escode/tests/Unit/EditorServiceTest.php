@@ -39,11 +39,7 @@ test('each editor receives the project and exact file as separate arguments', fu
         return $process->path === $this->project
             && $process->command === [...$prefix, $this->project, $this->project.'/'.$this->filename];
     });
-})->with([
-    ['phpstorm', 'PhpStorm', 'phpstorm'],
-    ['vscode', 'Visual Studio Code', 'code'],
-    ['cursor', 'Cursor', 'cursor'],
-]);
+})->with([['phpstorm', 'PhpStorm', 'phpstorm'], ['vscode', 'Visual Studio Code', 'code'], ['cursor', 'Cursor', 'cursor']]);
 
 test('missing files and paths outside the project never launch an editor', function (string $path) {
     Process::fake();
@@ -55,7 +51,9 @@ test('missing files and paths outside the project never launch an editor', funct
 })->with(['deleted.php', '../outside.php', 'outside-link.php', '.', "bad\0name.php"]);
 
 test('a missing editor application reports a launch failure', function () {
-    Process::fake(['*' => Process::result(errorOutput: 'Application not found', exitCode: 1)]);
+    Process::fake([
+        '*' => Process::result(errorOutput: 'Application not found', exitCode: 1),
+    ]);
 
     expect(fn () => app(EditorService::class)->open('phpstorm', $this->project, $this->filename))
         ->toThrow(ProcessFailedException::class);

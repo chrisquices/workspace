@@ -35,18 +35,9 @@ return [
 
     'pages' => [
 
-        'paths' => [
-            resource_path('js/pages'),
-        ],
+        'paths' => [resource_path('js/pages')],
 
-        'extensions' => [
-            'js',
-            'jsx',
-            'svelte',
-            'ts',
-            'tsx',
-            'vue',
-        ],
+        'extensions' => ['js', 'jsx', 'svelte', 'ts', 'tsx', 'vue'],
 
     ],
 

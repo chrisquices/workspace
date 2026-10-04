@@ -16,10 +16,7 @@ class OpenCodeIntegration
      */
     public function getModels(): array
     {
-        $output = $this->run([
-            'get',
-            '/api/model',
-        ]);
+        $output = $this->run(['get', '/api/model']);
 
         $response = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
 
@@ -35,10 +32,7 @@ class OpenCodeIntegration
      */
     public function getProjects(): array
     {
-        $output = $this->run([
-            'get',
-            '/api/project',
-        ]);
+        $output = $this->run(['get', '/api/project']);
 
         $response = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
 
@@ -86,10 +80,7 @@ class OpenCodeIntegration
             'order' => $cursor === null ? 'desc' : null,
         ], '', '&', PHP_QUERY_RFC3986);
 
-        $output = $this->run([
-            'get',
-            '/api/session?'.$query,
-        ]);
+        $output = $this->run(['get', '/api/session?'.$query]);
 
         $response = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
 
@@ -105,10 +96,7 @@ class OpenCodeIntegration
      */
     public function getConversationMetadata(string $conversationId): array
     {
-        $output = $this->run([
-            'get',
-            '/api/session/'.rawurlencode($conversationId),
-        ]);
+        $output = $this->run(['get', '/api/session/'.rawurlencode($conversationId)]);
 
         $response = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
 
@@ -130,10 +118,7 @@ class OpenCodeIntegration
             'order' => $cursor === null ? 'desc' : null,
         ], '', '&', PHP_QUERY_RFC3986);
 
-        $output = $this->run([
-            'get',
-            '/api/session/'.rawurlencode($conversationId).'/message?'.$query,
-        ]);
+        $output = $this->run(['get', '/api/session/'.rawurlencode($conversationId).'/message?'.$query]);
 
         $response = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
 
@@ -152,7 +137,9 @@ class OpenCodeIntegration
 
         // Compare HEAD to the working copy, including untracked files. Omit context for full-file patches.
         $query = http_build_query([
-            'location' => ['directory' => $directory],
+            'location' => [
+                'directory' => $directory,
+            ],
             'mode' => 'working',
         ], '', '&', PHP_QUERY_RFC3986);
 
@@ -183,8 +170,23 @@ class OpenCodeIntegration
 
         $path = '/api/session/'.rawurlencode($conversationId);
 
-        $this->run(['post', $path.'/model', '--data', json_encode(['model' => $model], JSON_THROW_ON_ERROR)]);
-        $this->run(['post', $path.'/prompt', '--data', json_encode(['id' => $id, 'text' => $text], JSON_THROW_ON_ERROR)]);
+        $this->run([
+            'post',
+            $path.'/model',
+            '--data',
+            json_encode([
+                'model' => $model,
+            ], JSON_THROW_ON_ERROR),
+        ]);
+        $this->run([
+            'post',
+            $path.'/prompt',
+            '--data',
+            json_encode([
+                'id' => $id,
+                'text' => $text,
+            ], JSON_THROW_ON_ERROR),
+        ]);
     }
 
     public function renameConversation(string $conversationId, string $title): void
@@ -193,7 +195,9 @@ class OpenCodeIntegration
             'post',
             '/api/session/'.rawurlencode($conversationId).'/rename',
             '--data',
-            json_encode(['title' => $title], JSON_THROW_ON_ERROR),
+            json_encode([
+                'title' => $title,
+            ], JSON_THROW_ON_ERROR),
         ]);
     }
 
@@ -256,13 +260,28 @@ class OpenCodeIntegration
 
         $body = json_encode($prompt, JSON_THROW_ON_ERROR);
 
-        $this->run(['post', $path.'/revert/stage', '--data', json_encode(['messageID' => $messageId, 'files' => false], JSON_THROW_ON_ERROR)]);
+        $this->run([
+            'post',
+            $path.'/revert/stage',
+            '--data',
+            json_encode([
+                'messageID' => $messageId,
+                'files' => false,
+            ], JSON_THROW_ON_ERROR),
+        ]);
         $this->run(['post', $path.'/revert/commit']);
         if ($model !== null) {
             if (($model['variant'] ?? null) === null) {
                 unset($model['variant']);
             }
-            $this->run(['post', $path.'/model', '--data', json_encode(['model' => $model], JSON_THROW_ON_ERROR)]);
+            $this->run([
+                'post',
+                $path.'/model',
+                '--data',
+                json_encode([
+                    'model' => $model,
+                ], JSON_THROW_ON_ERROR),
+            ]);
         }
         $this->run(['post', $path.'/prompt', '--data', $body]);
     }
@@ -272,18 +291,17 @@ class OpenCodeIntegration
      */
     public function newConversation(string $directory, ?string $title = null): array
     {
-        $body = ['location' => ['directory' => $directory]];
+        $body = [
+            'location' => [
+                'directory' => $directory,
+            ],
+        ];
 
         if ($title !== null) {
             $body['title'] = $title;
         }
 
-        $output = $this->run([
-            'post',
-            '/api/session',
-            '--data',
-            json_encode($body, JSON_THROW_ON_ERROR),
-        ]);
+        $output = $this->run(['post', '/api/session', '--data', json_encode($body, JSON_THROW_ON_ERROR)]);
 
         $response = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
 

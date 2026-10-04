@@ -131,6 +131,9 @@ class FileDiffResource extends JsonResource
         $before = implode('', $before);
         $after = implode('', $after);
 
-        return ['before' => $before, 'after' => $after];
+        return [
+            'before' => $before,
+            'after' => $after,
+        ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Code\ChangeFileCodeRequest;
+use App\Http\Requests\Code\ChangesCodeRequest;
 use App\Http\Requests\Code\EditMessageCodeRequest;
 use App\Http\Requests\Code\IndexCodeRequest;
 use App\Http\Requests\Code\RenameConversationCodeRequest;
@@ -18,7 +19,6 @@ use App\Services\GitService;
 use App\Services\SettingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -33,6 +33,8 @@ class CodeController extends Controller
 
     public function index(IndexCodeRequest $request, ?string $conversationId = null): InertiaResponse
     {
+        $conversationId = $request->validated(key: 'conversationId');
+
         $projects = function () {
             $projectsRaw = $this->codeService->getProjects();
 
@@ -76,6 +78,8 @@ class CodeController extends Controller
 
     public function sendMessage(SendMessageCodeRequest $request, ?string $conversationId = null): RedirectResponse
     {
+        $conversationId = $request->validated(key: 'conversationId');
+
         $data = $request->validated();
 
         $pendingConversationKey = null;
@@ -85,7 +89,9 @@ class CodeController extends Controller
                 $project = collect($this->codeService->getProjects())->firstWhere(key: 'id', operator: $data['projectId']);
 
                 if (! is_string($project['canonical'] ?? null) || $project['canonical'] === '') {
-                    throw ValidationException::withMessages(messages: ['projectId' => 'Select an available project.']);
+                    throw ValidationException::withMessages(messages: [
+                        'projectId' => 'Select an available project.',
+                    ]);
                 }
 
                 // Reuse the conversation if sending its first message previously failed.
@@ -102,24 +108,32 @@ class CodeController extends Controller
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: ['text' => 'Unable to send your message. Please try again.']);
+            return back()->withErrors(provider: [
+                'text' => 'Unable to send your message. Please try again.',
+            ]);
         }
 
         if ($pendingConversationKey !== null) {
             $request->session()->forget(keys: $pendingConversationKey);
         }
 
-        return to_route('code.index', ['conversationId' => $conversationId]);
+        return to_route('code.index', [
+            'conversationId' => $conversationId,
+        ]);
     }
 
     public function renameConversation(RenameConversationCodeRequest $request, string $conversationId): RedirectResponse
     {
+        $conversationId = $request->validated(key: 'conversationId');
+
         try {
             $this->codeService->renameConversation(conversationId: $conversationId, title: $request->validated(key: 'title'));
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: ['title' => 'Unable to rename the conversation. Please try again.']);
+            return back()->withErrors(provider: [
+                'title' => 'Unable to rename the conversation. Please try again.',
+            ]);
         }
 
         return back();
@@ -127,6 +141,9 @@ class CodeController extends Controller
 
     public function retryMessage(RetryMessageCodeRequest $request, string $conversationId, string $messageId): RedirectResponse
     {
+        $conversationId = $request->validated(key: 'conversationId');
+        $messageId = $request->validated(key: 'messageId');
+
         $data = $request->validated();
 
         try {
@@ -134,14 +151,21 @@ class CodeController extends Controller
         } catch (RuntimeException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: ['id' => 'Unable to retry your message. Please try again.']);
+            return back()->withErrors(provider: [
+                'id' => 'Unable to retry your message. Please try again.',
+            ]);
         }
 
-        return to_route('code.index', ['conversationId' => $conversationId]);
+        return to_route('code.index', [
+            'conversationId' => $conversationId,
+        ]);
     }
 
     public function editMessage(EditMessageCodeRequest $request, string $conversationId, string $messageId): RedirectResponse
     {
+        $conversationId = $request->validated(key: 'conversationId');
+        $messageId = $request->validated(key: 'messageId');
+
         $data = $request->validated();
 
         try {
@@ -149,38 +173,54 @@ class CodeController extends Controller
         } catch (RuntimeException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: ['text' => 'Unable to edit your message. Only the latest message can be edited while the agent is idle.']);
+            return back()->withErrors(provider: [
+                'text' => 'Unable to edit your message. Only the latest message can be edited while the agent is idle.',
+            ]);
         }
 
-        return to_route('code.index', ['conversationId' => $conversationId]);
+        return to_route('code.index', [
+            'conversationId' => $conversationId,
+        ]);
     }
 
-    public function changes(Request $request, string $conversationId): JsonResponse
+    public function changes(ChangesCodeRequest $request, string $conversationId): JsonResponse
     {
+        $conversationId = $request->validated(key: 'conversationId');
+
         try {
             $changes = $this->gitService->changes(directory: $this->projectDirectory(conversationId: $conversationId));
 
-            return response()->json(data: ['data' => [
-                'unstaged' => FileDiffResource::collection(resource: $changes['unstaged'])->resolve(request: $request),
-                'staged' => FileDiffResource::collection(resource: $changes['staged'])->resolve(request: $request),
-            ]]);
+            return response()->json(data: [
+                'data' => [
+                    'unstaged' => FileDiffResource::collection(resource: $changes['unstaged'])->resolve(request: $request),
+                    'staged' => FileDiffResource::collection(resource: $changes['staged'])->resolve(request: $request),
+                ],
+            ]);
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return response()->json(data: ['message' => 'Unable to load the project’s Git changes. Please try again.'], status: 502);
+            return response()->json(data: [
+                'message' => 'Unable to load the project’s Git changes. Please try again.',
+            ], status: 502);
         }
     }
 
     public function stageFile(ChangeFileCodeRequest $request, string $conversationId): JsonResponse|Response
     {
+        $conversationId = $request->validated(key: 'conversationId');
+
         try {
             $this->gitService->stageFile(directory: $this->projectDirectory(conversationId: $conversationId), path: $request->validated(key: 'path'));
         } catch (InvalidArgumentException $exception) {
-            return response()->json(data: ['message' => $exception->getMessage()], status: 409);
+            return response()->json(data: [
+                'message' => $exception->getMessage(),
+            ], status: 409);
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return response()->json(data: ['message' => 'Unable to stage this file. Please try again.'], status: 502);
+            return response()->json(data: [
+                'message' => 'Unable to stage this file. Please try again.',
+            ], status: 502);
         }
 
         return response()->noContent();
@@ -188,14 +228,20 @@ class CodeController extends Controller
 
     public function unstageFile(ChangeFileCodeRequest $request, string $conversationId): JsonResponse|Response
     {
+        $conversationId = $request->validated(key: 'conversationId');
+
         try {
             $this->gitService->unstageFile(directory: $this->projectDirectory(conversationId: $conversationId), path: $request->validated(key: 'path'));
         } catch (InvalidArgumentException $exception) {
-            return response()->json(data: ['message' => $exception->getMessage()], status: 409);
+            return response()->json(data: [
+                'message' => $exception->getMessage(),
+            ], status: 409);
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return response()->json(data: ['message' => 'Unable to unstage this file. Please try again.'], status: 502);
+            return response()->json(data: [
+                'message' => 'Unable to unstage this file. Please try again.',
+            ], status: 502);
         }
 
         return response()->noContent();
@@ -203,21 +249,29 @@ class CodeController extends Controller
 
     public function openEditor(ChangeFileCodeRequest $request, string $conversationId, SettingService $settingService, EditorService $editorService): JsonResponse|Response
     {
+        $conversationId = $request->validated(key: 'conversationId');
+
         $editor = $settingService->getEditor();
 
         if (! $editor) {
-            return response()->json(data: ['message' => 'Choose an editor in Settings before opening a file.'], status: 409);
+            return response()->json(data: [
+                'message' => 'Choose an editor in Settings before opening a file.',
+            ], status: 409);
         }
 
         try {
             $root = $this->gitService->root(directory: $this->projectDirectory(conversationId: $conversationId));
             $editorService->open(editor: $editor, directory: $root, path: $request->validated(key: 'path'));
         } catch (InvalidArgumentException $exception) {
-            return response()->json(data: ['message' => $exception->getMessage()], status: 422);
+            return response()->json(data: [
+                'message' => $exception->getMessage(),
+            ], status: 422);
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return response()->json(data: ['message' => 'Unable to open the editor. Check that it is installed and the project is available.'], status: 502);
+            return response()->json(data: [
+                'message' => 'Unable to open the editor. Check that it is installed and the project is available.',
+            ], status: 502);
         }
 
         return response()->noContent();

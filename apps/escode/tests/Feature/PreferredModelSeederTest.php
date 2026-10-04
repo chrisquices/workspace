@@ -30,7 +30,10 @@ test('the preferred model seeder refreshes its display name and preserves other 
 
     $this->seed(PreferredModelSeeder::class);
 
-    $this->assertDatabaseHas('preferred_models', ['id' => $preferredModel->id, 'name' => 'GPT-6 Luna']);
+    $this->assertDatabaseHas('preferred_models', [
+        'id' => $preferredModel->id,
+        'name' => 'GPT-6 Luna',
+    ]);
     $this->assertModelExists($otherModel);
     $this->assertDatabaseCount('preferred_models', 2);
 });

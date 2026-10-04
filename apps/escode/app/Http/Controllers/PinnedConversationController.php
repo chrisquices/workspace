@@ -22,7 +22,9 @@ class PinnedConversationController extends Controller
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: ['conversationId' => 'Unable to pin this conversation. Please try again.']);
+            return back()->withErrors(provider: [
+                'conversationId' => 'Unable to pin this conversation. Please try again.',
+            ]);
         }
 
         return back();

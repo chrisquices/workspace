@@ -18,7 +18,10 @@ class GitService
     public function changes(string $directory): array
     {
         $root = $this->root($directory);
-        $changes = ['unstaged' => [], 'staged' => []];
+        $changes = [
+            'unstaged' => [],
+            'staged' => [],
+        ];
 
         foreach ($this->status($root) as $group => $files) {
             foreach ($files as $path => $status) {
@@ -73,7 +76,10 @@ class GitService
     private function status(string $directory): array
     {
         $output = $this->run($directory, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'])->throw()->output();
-        $changes = ['unstaged' => [], 'staged' => []];
+        $changes = [
+            'unstaged' => [],
+            'staged' => [],
+        ];
 
         foreach (explode("\0", $output) as $entry) {
             if (strlen($entry) < 4) {
@@ -122,7 +128,13 @@ class GitService
             $additions = 0;
             $deletions = 0;
 
-            return ['file' => $file, 'status' => $status, 'patch' => $patch, 'additions' => $additions, 'deletions' => $deletions];
+            return [
+                'file' => $file,
+                'status' => $status,
+                'patch' => $patch,
+                'additions' => $additions,
+                'deletions' => $deletions,
+            ];
         }
 
         $arguments = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-relative', '--numstat', '--patch', '--unified=2147483647'];
