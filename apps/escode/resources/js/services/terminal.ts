@@ -1,7 +1,14 @@
 import { shallowReactive } from "vue";
 import type { TerminalBridge } from "@/types/terminal";
 
-type TerminalPhase = "starting" | "running" | "exited" | "error" | "closing" | "closed";
+type TerminalPhase =
+  | "starting"
+  | "restarting"
+  | "running"
+  | "exited"
+  | "error"
+  | "closing"
+  | "closed";
 
 export interface TerminalHandle {
   state: { phase: TerminalPhase; message: string };
@@ -9,6 +16,7 @@ export interface TerminalHandle {
   detach(container: HTMLElement): void;
   setPreview(preview: boolean): void;
   focus(): void;
+  restart(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -53,6 +61,12 @@ export async function closeTerminal(windowId: number): Promise<void> {
   if (terminals.get(windowId) === pending) terminals.delete(windowId);
 }
 
+export async function restartTerminal(windowId: number): Promise<void> {
+  const handle = await getTerminal(windowId);
+  await handle.restart();
+  handle.focus();
+}
+
 async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
   const [{ Terminal }, { FitAddon }] = await Promise.all([
     import("@xterm/xterm"),
@@ -89,13 +103,14 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
   let resizeObserver: ResizeObserver | null = null;
   let startPromise: Promise<void> | null = null;
   let closePromise: Promise<void> | null = null;
+  let restartPromise: Promise<void> | null = null;
   let pendingSize: { cols: number; rows: number } | null = null;
 
   function updateInput(): void {
     const interactive = state.phase === "running" && !preview && !!container;
 
     // Hidden terminals still need to answer shell queries such as cursor position.
-    terminal.options.disableStdin = state.phase !== "running" && state.phase !== "starting";
+    terminal.options.disableStdin = !["running", "starting", "restarting"].includes(state.phase);
     terminal.options.cursorBlink = interactive;
     element.inert = !interactive;
 
@@ -115,18 +130,21 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
   async function flushResize(): Promise<void> {
     if (resizing || !sessionId || state.phase !== "running") return;
 
+    const id = sessionId;
     resizing = true;
 
     try {
-      while (pendingSize && state.phase === "running" && !closing) {
+      while (pendingSize && state.phase === "running" && !closing && sessionId === id) {
         const size = pendingSize;
         pendingSize = null;
-        await bridge.resize(sessionId, size.cols, size.rows);
+        await bridge.resize(id, size.cols, size.rows);
       }
     } catch (error) {
-      fail(error);
+      if (sessionId === id) fail(error);
     } finally {
       resizing = false;
+
+      if (sessionId !== id) void flushResize();
     }
   }
 
@@ -165,8 +183,11 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
   }
 
   function write(data: string, encoding: "utf8" | "binary" = "utf8"): void {
-    if (sessionId && !closing && (state.phase === "running" || state.phase === "starting")) {
-      void bridge.write(sessionId, data, encoding).catch(fail);
+    if (sessionId && !closing && ["running", "starting", "restarting"].includes(state.phase)) {
+      const id = sessionId;
+      void bridge.write(id, data, encoding).catch((error) => {
+        if (sessionId === id) fail(error);
+      });
     }
   }
 
@@ -182,8 +203,10 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
     if (closed || event.id !== sessionId) return;
 
     terminal.write(event.data, () => {
-      if (!closed && event.data.length) {
-        void bridge.acknowledge(event.id, event.data.length).catch(fail);
+      if (!closed && event.id === sessionId && event.data.length) {
+        void bridge.acknowledge(event.id, event.data.length).catch((error) => {
+          if (event.id === sessionId) fail(error);
+        });
       }
     });
   });
@@ -216,7 +239,7 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
 
         await bridge.start(session.id);
 
-        if (closing || state.phase !== "starting") return;
+        if (closing || (state.phase !== "starting" && state.phase !== "restarting")) return;
 
         state.phase = "running";
         updateInput();
@@ -302,6 +325,54 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
         terminal.focus();
       }
     },
+    restart() {
+      if (restartPromise) return restartPromise;
+      if (closed || closing) return Promise.reject(new Error("The terminal is closing."));
+
+      state.phase = "restarting";
+      state.message = "";
+      updateInput();
+
+      restartPromise = (async () => {
+        await startPromise;
+        state.phase = "restarting";
+        state.message = "";
+        updateInput();
+        const previousSession = sessionId;
+        sessionId = null;
+
+        try {
+          if (previousSession) await bridge.close(previousSession);
+        } catch (error) {
+          sessionId = previousSession;
+
+          throw error;
+        }
+
+        // Drain old output before clearing the existing terminal view.
+        await new Promise<void>((resolve) => terminal.write("", resolve));
+        terminal.reset();
+        terminal.clear();
+        startPromise = null;
+        start();
+        await startPromise;
+
+        if (!["running"].includes(state.phase)) {
+          throw new Error(state.message || "Unable to restart the terminal.");
+        }
+      })()
+        .catch((error) => {
+          fail(error);
+
+          throw error;
+        })
+        .finally(() => {
+          restartPromise = null;
+          updateInput();
+        });
+
+      return restartPromise;
+    },
     close() {
       if (closePromise) return closePromise;
 
@@ -311,6 +382,7 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
       updateInput();
 
       closePromise = (async () => {
+        await restartPromise?.catch(() => {});
         await startPromise;
 
         if (sessionId) await bridge.close(sessionId);

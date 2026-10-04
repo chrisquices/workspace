@@ -75,6 +75,10 @@ test('the app opens without an account', function () {
             ->missing('sidebarOpen'));
 });
 
+test('the retired terminal page is unavailable', function () {
+    $this->get('/terminal')->assertNotFound();
+});
+
 test('starter kit endpoints are unavailable', function (string $method, string $uri) {
     $this->call($method, $uri)->assertNotFound();
 })->with([

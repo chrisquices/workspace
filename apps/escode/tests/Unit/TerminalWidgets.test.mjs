@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { useTerminalWidgets } from "../../resources/js/composables/useTerminalWidgets.ts";
 
+function createWidgets(closeSession = async function () {}, restartSession = async function () {}) {
+  return useTerminalWidgets(closeSession, restartSession);
+}
+
 test("adding appends independent sheet terminals", function () {
-  const widgets = useTerminalWidgets(async function () {});
+  const widgets = createWidgets(async function () {});
   assert.deepEqual(widgets.state.widgets, []);
   const first = widgets.addSheetTerminal();
   const second = widgets.addSheetTerminal();
@@ -27,7 +31,7 @@ test("adding appends independent sheet terminals", function () {
 
 test("renaming updates only the selected terminal without restarting sessions", function () {
   let closes = 0;
-  const widgets = useTerminalWidgets(async function () {
+  const widgets = createWidgets(async function () {
     closes++;
   });
   const first = widgets.addSheetTerminal();
@@ -48,7 +52,7 @@ test("renaming updates only the selected terminal without restarting sessions", 
 
 test("reopening the sheet preserves its terminals, names, and sessions", function () {
   let closes = 0;
-  const widgets = useTerminalWidgets(async function () {
+  const widgets = createWidgets(async function () {
     closes++;
   });
   widgets.initializeSheet();
@@ -73,7 +77,7 @@ test("reopening the sheet preserves its terminals, names, and sessions", functio
 test("closing waits for shell cleanup, prevents duplicate closes, and removes only that terminal", async function () {
   let finish;
   const calls = [];
-  const widgets = useTerminalWidgets(function (id) {
+  const widgets = createWidgets(function (id) {
     calls.push(id);
 
     return new Promise(function (resolve) {
@@ -103,10 +107,11 @@ test("closing waits for shell cleanup, prevents duplicate closes, and removes on
 
 test("a failed close preserves the terminal for retry", async function () {
   let fail = true;
-  const widgets = useTerminalWidgets(async function () {
+  const widgets = createWidgets(async function () {
     if (fail) throw new Error("Connection interrupted");
   });
   const id = widgets.addSheetTerminal();
+  widgets.addSheetTerminal();
   await assert.rejects(widgets.close(id), /Connection interrupted/);
   assert.equal(
     widgets.state.widgets.find(function (widget) {
@@ -124,39 +129,92 @@ test("a failed close preserves the terminal for retry", async function () {
   );
 });
 
-test("all terminals can be removed and adding again never reuses an old session", async function () {
-  const calls = [];
-  const widgets = useTerminalWidgets(async function (id) {
-    calls.push(id);
-  });
-  const id = widgets.addSheetTerminal();
-  await widgets.close(id);
-  await widgets.close(id);
-  assert.equal(widgets.state.widgets.length, 0);
-  assert.deepEqual(calls, [id]);
-  const next = widgets.addSheetTerminal();
-  assert.ok(next < id);
+test("closing the last terminal restarts it in place without changing its name or ID", async function () {
+  const closes = [];
+  const restarts = [];
+  let finish;
+  const widgets = createWidgets(
+    async function (id) {
+      closes.push(id);
+    },
+    function (id) {
+      restarts.push(id);
+
+      return new Promise(function (resolve) {
+        finish = resolve;
+      });
+    },
+  );
+  widgets.initializeSheet();
+  const widget = widgets.sheetWidgets.value[0];
+  widgets.rename(widget.id, "Server");
+
+  const restarting = widgets.close(widget.id);
+  await widgets.close(widget.id);
+  widgets.initializeSheet();
+  assert.equal(widgets.sheetWidgets.value.length, 1);
+  assert.equal(widgets.sheetWidgets.value[0], widget);
+  assert.equal(widget.closing, true);
+  finish();
+  await restarting;
+
+  assert.deepEqual(closes, []);
+  assert.deepEqual(restarts, [widget.id]);
+  assert.equal(widget.name, "Server");
+  assert.equal(widget.closing, false);
+  assert.equal(widgets.canAddSheetTerminal.value, true);
 });
 
-test("the sheet starts with one terminal only on first opening and stays empty after closing it", async function () {
-  const widgets = useTerminalWidgets(async function () {});
-  assert.equal(widgets.sheetWidgets.value.length, 0);
-
+test("a failed last-terminal restart leaves it available to retry", async function () {
+  let fail = true;
+  const widgets = createWidgets(undefined, async function () {
+    if (fail) throw new Error("Restart failed");
+  });
   widgets.initializeSheet();
-  const first = widgets.sheetWidgets.value[0];
-  widgets.initializeSheet();
+  const widget = widgets.sheetWidgets.value[0];
 
+  await assert.rejects(widgets.close(widget.id), /Restart failed/);
+
+  assert.equal(widgets.sheetWidgets.value[0], widget);
+  assert.equal(widget.closing, false);
+  fail = false;
+  await widgets.close(widget.id);
   assert.equal(widgets.sheetWidgets.value.length, 1);
-  assert.equal(first.name, "Terminal");
-  await widgets.close(first.id);
-  widgets.initializeSheet();
-  assert.equal(widgets.sheetWidgets.value.length, 0);
-  assert.equal(widgets.canAddSheetTerminal.value, true);
+});
+
+test("simultaneous closes preserve and restart the last terminal", async function () {
+  let finishClose;
+  const restarts = [];
+  const widgets = createWidgets(
+    function () {
+      return new Promise(function (resolve) {
+        finishClose = resolve;
+      });
+    },
+    async function (id) {
+      restarts.push(id);
+    },
+  );
+  const first = widgets.addSheetTerminal();
+  const last = widgets.addSheetTerminal();
+
+  const closing = widgets.close(first);
+  await widgets.close(last);
+  finishClose();
+  await closing;
+
+  assert.deepEqual(
+    widgets.sheetWidgets.value.map(function (widget) {
+      return widget.id;
+    }),
+    [last],
+  );
+  assert.deepEqual(restarts, [last]);
 });
 
 test("the sheet limits additions to four and releases a slot only after closing finishes", async function () {
   let finish;
-  const widgets = useTerminalWidgets(function () {
+  const widgets = createWidgets(function () {
     return new Promise(function (resolve) {
       finish = resolve;
     });
@@ -192,7 +250,7 @@ test("the sheet limits additions to four and releases a slot only after closing 
 });
 
 test("sheet names can be edited independently and failed closes preserve the terminal and limit", async function () {
-  const widgets = useTerminalWidgets(async function () {
+  const widgets = createWidgets(async function () {
     throw new Error("Shell unavailable");
   });
   const ids = Array.from({ length: 4 }, function () {

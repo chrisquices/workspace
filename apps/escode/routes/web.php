@@ -3,7 +3,6 @@
 use App\Http\Controllers\CodeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SettingController;
-use App\Http\Controllers\TerminalController;
 use Illuminate\Support\Facades\Route;
 
 // Web
@@ -25,11 +24,6 @@ Route::middleware('web')->group(function () {
         Route::post('/{conversationId}/messages', [CodeController::class, 'sendMessage'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('messages.store');
         Route::post('/{conversationId}/messages/{messageId}/retry', [CodeController::class, 'retryMessage'])->where(['conversationId' => 'ses_[A-Za-z0-9]{1,251}', 'messageId' => 'msg_[A-Za-z0-9-]{1,251}'])->name('messages.retry');
         Route::post('/{conversationId}/messages/{messageId}/edit', [CodeController::class, 'editMessage'])->where(['conversationId' => 'ses_[A-Za-z0-9]{1,251}', 'messageId' => 'msg_[A-Za-z0-9-]{1,251}'])->name('messages.edit');
-    });
-
-    // Terminal
-    Route::prefix('terminal')->name('terminal.')->group(function () {
-        Route::get('/', [TerminalController::class, 'index'])->name('index');
     });
 
     // Settings

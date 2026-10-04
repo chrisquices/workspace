@@ -498,7 +498,7 @@ function closeProjectPicker(): void {
 <template>
 
   <!-- Agent -->
-  <Card class="relative h-full w-full overflow-hidden rounded-2xl pt-0">
+  <Card class="relative h-full w-full overflow-hidden rounded-2xl pt-0 bg-transparent!">
     <CardHeader class="contents">
       <CardTitle class="sr-only">Agent</CardTitle>
       <CardAction class="contents">

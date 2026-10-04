@@ -42,6 +42,16 @@
     --bg-ambient-section-top-left: oklch(clamp(0%, calc(5% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 }
 
+@utility bg-noise {
+    background-image: var(--noise-texture);
+    background-repeat: repeat;
+    background-size: 180px 180px;
+}
+
+@utility noise-none {
+    --noise-texture: none;
+}
+
 @layer components {
     :root[data-theme='escode'] [data-slot='card'] {
         position: relative;

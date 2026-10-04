@@ -4,18 +4,19 @@ type TerminalWidget = { id: number; name: string; closing: boolean };
 type WidgetState = {
   widgets: TerminalWidget[];
   nextId: number;
-  sheetInitialized: boolean;
 };
 
 export const MAX_SHEET_TERMINALS = 4;
 
-export function useTerminalWidgets(closeSession: (id: number) => Promise<void>) {
+export function useTerminalWidgets(
+  closeSession: (id: number) => Promise<void>,
+  restartSession: (id: number) => Promise<void>,
+) {
   const state: WidgetState =
     import.meta.hot?.data.terminalWidgets ??
     reactive<WidgetState>({
       widgets: [],
       nextId: -1,
-      sheetInitialized: false,
     });
 
   const sheetWidgets = computed(function () {
@@ -44,9 +45,6 @@ export function useTerminalWidgets(closeSession: (id: number) => Promise<void>) 
   function addSheetTerminal(): number | null {
     if (!canAddSheetTerminal.value) return null;
 
-    state.sheetInitialized = true;
-
-    // Widget IDs stay separate from the terminal workspace's positive IDs.
     const id = state.nextId--;
     state.widgets.push({ id, name: "Terminal", closing: false });
 
@@ -54,7 +52,7 @@ export function useTerminalWidgets(closeSession: (id: number) => Promise<void>) 
   }
 
   function initializeSheet(): void {
-    if (!state.sheetInitialized) addSheetTerminal();
+    if (!state.widgets.length) addSheetTerminal();
   }
 
   async function close(id: number): Promise<void> {
@@ -64,13 +62,21 @@ export function useTerminalWidgets(closeSession: (id: number) => Promise<void>) 
 
     if (!widget || widget.closing) return;
 
+    const isLast =
+      state.widgets.filter(function (item) {
+        return !item.closing;
+      }).length === 1;
     widget.closing = true;
 
     try {
-      await closeSession(id);
-      state.widgets = state.widgets.filter(function (item) {
-        return item.id !== id;
-      });
+      if (isLast) {
+        await restartSession(id);
+      } else {
+        await closeSession(id);
+        state.widgets = state.widgets.filter(function (item) {
+          return item.id !== id;
+        });
+      }
     } finally {
       widget.closing = false;
     }
