@@ -365,14 +365,13 @@ function selectFile(path: string): void {
                   </div>
 
                   <!-- File Path -->
-
-                  <!-- prettier-ignore -->
                   <TruncateMiddle class="mt-1 block text-xs text-foreground-subtle">{{ file.path }}</TruncateMiddle>
                 </div>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+
         <p v-if="files.length && !filteredFiles.length" class="p-4 text-sm text-foreground-muted">
           No matching files.
         </p>
@@ -390,12 +389,10 @@ function selectFile(path: string): void {
             </TabsList>
 
             <!-- Unstaged changes -->
-            <TabsContent value="unstaged" class="sr-only">{{ changes.unstaged.length }} unstaged files</TabsContent
-            >
+            <TabsContent value="unstaged" class="sr-only">{{ changes.unstaged.length }} unstaged files</TabsContent>
 
             <!-- Staged changes -->
-            <TabsContent value="staged" class="sr-only">{{ changes.staged.length }} staged files</TabsContent
-            >
+            <TabsContent value="staged" class="sr-only">{{ changes.staged.length }} staged files</TabsContent>
           </Tabs>
         </Header>
       </SidebarFooter>
@@ -412,12 +409,7 @@ function selectFile(path: string): void {
         <HeaderActions>
 
           <!-- Search -->
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            :disabled="!editor?.ready"
-            @click="editor?.find()">
+          <Button type="button" variant="ghost" size="icon-xs" :disabled="!editor?.ready" @click="editor?.find()">
             <Search />
           </Button>
 
@@ -434,10 +426,7 @@ function selectFile(path: string): void {
             <ToggleGroupItem v-slot="{ pressed }" value="read" as-child>
 
               <!-- Read -->
-              <Button
-                type="button"
-                :variant="pressed ? 'secondary' : 'ghost'"
-                size="sm">
+              <Button type="button" :variant="pressed ? 'secondary' : 'ghost'" size="sm">
                 <Eye />
                 Read
               </Button>
@@ -447,10 +436,7 @@ function selectFile(path: string): void {
             <ToggleGroupItem v-slot="{ pressed }" value="edit" as-child>
 
               <!-- Edit -->
-              <Button
-                type="button"
-                :variant="pressed ? 'secondary' : 'ghost'"
-                size="sm">
+              <Button type="button" :variant="pressed ? 'secondary' : 'ghost'" size="sm">
                 <SquarePen />
                 Edit
               </Button>
@@ -459,9 +445,7 @@ function selectFile(path: string): void {
         </HeaderActions>
       </Header>
 
-      <p
-        v-if="error || actionError"
-        class="shrink-0 border-b border-border px-3 py-2 text-xs text-destructive">
+      <p v-if="error || actionError" class="shrink-0 border-b border-border px-3 py-2 text-xs text-destructive">
         {{ actionError || error }}
       </p>
 
@@ -477,9 +461,7 @@ function selectFile(path: string): void {
             :read-only="changeGroup === 'staged' || readOnly"
             @stack-comment="comments.push($event)"
             class="flex-1" />
-          <p
-            v-if="selectedFile.notice"
-            class="flex flex-1 items-center justify-center p-6 text-center text-sm text-foreground-muted">
+          <p v-if="selectedFile.notice" class="flex flex-1 items-center justify-center p-6 text-center text-sm text-foreground-muted">
             {{ selectedFile.notice }}
           </p>
         </div>
@@ -500,12 +482,7 @@ function selectFile(path: string): void {
         </p>
 
         <!-- Try again -->
-        <Button
-          type="button"
-          v-if="!loading && error"
-          variant="ghost"
-          size="xs"
-          @click="refresh">
+        <Button type="button" v-if="!loading && error" variant="ghost" size="xs" @click="refresh">
           Try again
         </Button>
       </div>
@@ -514,12 +491,7 @@ function selectFile(path: string): void {
         <HeaderActions class="ml-0">
 
           <!-- Stage File -->
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            :loading="changingStage"
-            @click="changeFileStage">
+          <Button type="button" variant="secondary" size="sm" :loading="changingStage" @click="changeFileStage">
             <Bot />
             Send Comments
           </Button>
@@ -529,10 +501,7 @@ function selectFile(path: string): void {
             <HoverCardTrigger as-child>
 
               <!-- Comment -->
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs">
+              <Button type="button" variant="ghost" size="icon-xs">
                 <Sparkles class="size-4 text-accent" />
               </Button>
             </HoverCardTrigger>
@@ -556,11 +525,7 @@ function selectFile(path: string): void {
               </p>
 
               <!-- Delete -->
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                class="self-end">
+              <Button type="button" variant="destructive" size="sm" class="self-end">
                 <Trash2 />
                 Delete
               </Button>
@@ -571,12 +536,7 @@ function selectFile(path: string): void {
         <HeaderActions>
 
           <!-- Stage File -->
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            :loading="changingStage"
-            @click="changeFileStage">
+          <Button type="button" variant="primary" size="sm" :loading="changingStage" @click="changeFileStage">
             <ArrowLeft v-if="changeGroup === 'staged'" />
             {{ changeGroup === "unstaged" ? "Stage" : "Unstage" }}
             <ArrowRight v-if="changeGroup === 'unstaged'" />

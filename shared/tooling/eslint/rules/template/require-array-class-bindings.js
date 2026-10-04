@@ -54,13 +54,14 @@ function unorderedDefaults(array) {
 export default {
     meta: {
         type: 'suggestion',
-        docs: {description: 'Require class arrays with count-based line layout, literal defaults first, single-line ternaries, and no separate static class attribute.'},
+        docs: {description: 'Require class arrays with count-based line layout, literal defaults first, single-line ternaries and object entries, and no separate static class attribute.'},
         fixable: 'code',
         schema: [],
         messages: {
             array: 'Use an array for :class on <{{ element }}>: :class="[defaultClasses, dynamicClasses]".',
             mixed: 'Do not combine class and :class on <{{ element }}>. Move default classes to the beginning of the :class array and remove class.',
             order: 'Move literal default classes before dynamic entries in the :class array on <{{ element }}>; preserve the order of dynamic entries.',
+            object: 'Keep each object entry in :class on <{{ element }}> on one line, without an internal trailing comma. Preserve its properties and values.',
             ternary: 'Keep the entire ternary in :class on <{{ element }}> on one line: condition ? classes : classes.',
             singleItem: 'Keep :class with zero or one array item on one line on <{{ element }}>.',
             multipleItems: 'Put each item of the :class array on its own line on <{{ element }}>, with the brackets on the surrounding lines.',
@@ -237,6 +238,46 @@ export default {
         }
 
         return services.defineTemplateBodyVisitor({
+            ObjectExpression(expression) {
+                let entry = expression;
+
+                while (entry.parent && unwrap(entry.parent) === expression) entry = entry.parent;
+
+                const array = entry.parent;
+
+                if (array?.type !== 'ArrayExpression' || !array.elements.includes(entry)) return;
+
+                let container = array;
+
+                while (container.parent && unwrap(container.parent) === array) container = container.parent;
+
+                const attribute = container.parent?.parent;
+
+                if (container.parent?.type !== 'VExpressionContainer' || attribute?.type !== 'VAttribute'
+                    || !attribute.directive || !isClass(attribute)) return;
+
+                const parts = tokens.getTokens(expression);
+                const trailingComma = parts.at(-2)?.value === ',' ? parts.at(-2) : undefined;
+
+                if (expression.loc.start.line === expression.loc.end.line && !trailingComma) return;
+
+                context.report({
+                    node: expression,
+                    messageId: 'object',
+                    data: {element: attribute.parent.parent.rawName},
+                    fix(fixer) {
+                        const edits = singleLineEdits(expression);
+
+                        if (!edits) return null;
+
+                        const fixes = edits.map(({range, text}) => fixer.replaceTextRange(range, text));
+
+                        if (trailingComma) fixes.push(fixer.remove(trailingComma));
+
+                        return fixes;
+                    },
+                });
+            },
             ConditionalExpression(expression) {
                 if (expression.loc.start.line === expression.loc.end.line) return;
 

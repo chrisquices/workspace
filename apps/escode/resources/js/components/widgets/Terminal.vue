@@ -227,11 +227,7 @@ async function closeWidget(id: number): Promise<void> {
   <!-- Terminals -->
   <Tooltip :delay-duration="500">
     <TooltipTrigger as-child>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        @click="toggleCheat">
+      <Button type="button" variant="ghost" size="icon" @click="toggleCheat">
         <SquareTerminal />
         <span class="sr-only">Terminals</span>
       </Button>
@@ -284,12 +280,7 @@ async function closeWidget(id: number): Promise<void> {
           </Editable>
 
           <!-- Close terminal -->
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            :disabled="widget.closing"
-            @click="closeWidget(widget.id)">
+          <Button type="button" variant="ghost" size="icon-xs" :disabled="widget.closing" @click="closeWidget(widget.id)">
             <X />
             <span class="sr-only">Close terminal</span>
           </Button>
@@ -299,13 +290,10 @@ async function closeWidget(id: number): Promise<void> {
           class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-0 text-foreground">
           <div v-terminal="widget.id" class="min-h-0 min-w-0 flex-1 text-foreground" />
 
-          <p
-            v-if="terminalMessage(widget.id)"
-            :class="[
+          <p v-if="terminalMessage(widget.id)" :class="[
               'shrink-0 pt-2 text-xs break-words',
               terminalHasError(widget.id) ? 'text-destructive' : 'text-foreground-muted',
-            ]"
-            :role="terminalHasError(widget.id) ? 'alert' : 'status'">
+            ]" :role="terminalHasError(widget.id) ? 'alert' : 'status'">
             {{ terminalMessage(widget.id) }}
           </p>
 
@@ -317,11 +305,14 @@ async function closeWidget(id: number): Promise<void> {
             "
             class="absolute inset-0 flex items-center justify-center p-3 text-center text-xs text-foreground-muted"
             role="status">
-            <span v-if="terminalViews.get(widget.id)?.available === false">Open Escode in the desktop app to use the terminal.</span
-            >
-            <span v-else>{{
-              terminalPhase(widget.id) === "closing" ? "Closing terminal…" : "Starting terminal…"
-            }}</span>
+            <span v-if="terminalViews.get(widget.id)?.available === false">Open Escode in the desktop app to use the terminal.</span>
+            <span v-else>
+              {{
+                terminalPhase(widget.id) === "closing"
+                  ? "Closing terminal…"
+                  : "Starting terminal…"
+              }}
+            </span>
           </div>
         </div>
       </div>
@@ -329,13 +320,7 @@ async function closeWidget(id: number): Promise<void> {
       <div class="p-2">
 
         <!-- Add terminal -->
-        <Button
-          v-if="canAddSheetTerminal"
-          type="button"
-          variant="ghost"
-          size="default"
-          class="w-full shrink-0"
-          @click="addSheetWidget">
+        <Button v-if="canAddSheetTerminal" type="button" variant="ghost" size="default" class="w-full shrink-0" @click="addSheetWidget">
           <Plus />
           <span class="sr-only">Add terminal</span>
         </Button>

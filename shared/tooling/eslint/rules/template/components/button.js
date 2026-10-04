@@ -3,7 +3,7 @@ import createComponentRules from '../../../helpers/components/create-rules.js';
 export const structure = [
     {Comment: {flags: ['required', 'not-within:TooltipTrigger']}},
     {Button: {
-        flags: ['required', 'comment-source', 'multi-liner', 'multi-liner-attributes', 'non-empty'],
+        flags: ['required', 'comment-source', 'multi-liner', 'single-liner-attributes', 'non-empty'],
         attributes: {
             type: ['required', 'non-empty'],
             variant: ['required', 'non-empty'],

@@ -41,14 +41,7 @@ const navigationItems = [
       <nav class="flex min-w-0 items-center gap-1 overflow-x-auto [-webkit-app-region:no-drag]">
 
         <!-- Navigation -->
-        <Button
-          v-for="item in navigationItems"
-          :key="item.id"
-          type="button"
-          :as-child="!!item.href"
-          variant="link"
-          size="xs"
-          :class="[activeSection === item.id ? '' : 'text-foreground-muted']">
+        <Button v-for="item in navigationItems" :key="item.id" type="button" :as-child="!!item.href" variant="link" size="xs" :class="[activeSection === item.id ? '' : 'text-foreground-muted']">
           <Link v-if="item.href" :href="moduleUrl(item.id, item.href)">
             <component :is="item.icon" />
             {{ item.label }}

@@ -6,7 +6,7 @@ export const structure = [
         Collapsible: {
             flags: ['required', 'single-liner-attributes'],
             children: [
-                {CollapsibleTrigger: {flags: ['optional', 'comment-source', 'non-empty']}},
+                {CollapsibleTrigger: {flags: ['optional', 'comment-source', 'non-empty', 'single-liner-attributes']}},
                 {BlankLine: {flags: ['required']}},
                 {CollapsibleContent: {flags: ['required', 'non-empty']}},
             ],

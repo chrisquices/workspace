@@ -69,15 +69,11 @@ function selectProject(projectId: string): void {
       <PopoverTrigger as-child>
 
         <!-- Choose project and conversation -->
-        <Button
-          size="default"
-          type="button"
-          variant="input"
-          class="w-128 max-w-full gap-2">
+        <Button size="default" type="button" variant="input" class="w-128 max-w-full gap-2">
           <FolderOpen />
-          <span class="max-w-32 truncate text-foreground-muted">{{
-            triggerProject?.name ?? "Select project"
-          }}</span>
+          <span class="max-w-32 truncate text-foreground-muted">
+            {{ triggerProject?.name ?? "Select project" }}
+          </span>
           <span class="text-foreground-subtle">/</span>
           <span class="min-w-0 flex-1 truncate text-left">
             {{
@@ -145,10 +141,7 @@ function selectProject(projectId: string): void {
               </InputGroup>
 
               <!-- New conversation -->
-              <Button
-                type="button"
-                variant="outline"
-                size="icon">
+              <Button type="button" variant="outline" size="icon">
                 <Plus />
               </Button>
             </div>

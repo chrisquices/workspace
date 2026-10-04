@@ -1,3 +1,9 @@
+const explicitElementLayouts = new WeakMap();
+
+export function hasExplicitElementLayout(sourceCode, node) {
+    return explicitElementLayouts.get(sourceCode)?.has(node) ?? false;
+}
+
 // Adapted from eslint-old's one-line and multiline helpers. Only change layout
 // when attribute values, expressions, comments, and whitespace-sensitive text survive.
 function preservesWhitespace(node) {
@@ -39,9 +45,24 @@ function fixOneLine(fixer, sourceCode, node) {
     const tokenStore = sourceCode.parserServices.getTemplateBodyTokenStore?.();
     if (!tokenStore) return null;
     const attributes = node.startTag.attributes.map((attribute) => sourceCode.getText(attribute));
+    const interpolations = new Map();
+
+    for (const child of node.children) {
+        if (child.type !== 'VExpressionContainer' || !child.expression
+            || child.loc.start.line === child.loc.end.line) continue;
+
+        const expression = sourceCode.getText(child).slice(2, -2).trim();
+        const tokens = tokenStore.getTokens(child, {includeComments: true});
+        if (!expression || /[\r\n\u2028\u2029]/u.test(expression)
+            || tokens.some((token) => ['Line', 'Block', 'HTMLComment'].includes(token.type))) continue;
+
+        interpolations.set(child, `{{ ${expression} }}`);
+    }
+
     if (node.startTag.attributes.some((attribute) => /[\r\n]/.test(sourceCode.getText(attribute)) && !multilineClassArray(attribute))
         || node.children.some((child) => child.type !== 'VText'
-            && (child.type !== 'VExpressionContainer' || child.loc.start.line !== child.loc.end.line))
+            && (child.type !== 'VExpressionContainer'
+                || (child.loc.start.line !== child.loc.end.line && !interpolations.has(child))))
         || tokenStore.getTokens(node, {includeComments: true}).some((token) => token.type === 'HTMLComment')) {
         return null;
     }
@@ -53,7 +74,7 @@ function fixOneLine(fixer, sourceCode, node) {
 
     let content = node.children.map((child) => child.type === 'VText'
         ? sourceCode.getText(child).replace(/[\t \r\n]+/g, ' ')
-        : sourceCode.getText(child)).join('');
+        : interpolations.get(child) ?? sourceCode.getText(child)).join('');
 
     // Remove newline padding for standalone elements, as in <Description>\ntext\n</Description>.
     // Inline elements keep boundary spaces so adjacent words are not joined.
@@ -126,6 +147,74 @@ function checkMultiLine(context, node) {
     });
 }
 
+function singleLineAttribute(sourceCode, attribute) {
+    const original = sourceCode.getText(attribute);
+    if (!/[\r\n\u2028\u2029]/u.test(original)) return original;
+
+    const value = attribute.value;
+    const expression = value?.expression;
+    const key = sourceCode.getText(attribute.key);
+    if (!attribute.directive || !expression || /[\r\n\u2028\u2029]/u.test(key)) return undefined;
+
+    const raw = sourceCode.getText(value);
+    if (!['"', "'"].includes(raw[0]) || raw.at(-1) !== raw[0]) return undefined;
+
+    // Multiple event-handler statements may depend on automatic semicolon insertion.
+    if (expression.type === 'VOnExpression'
+        && (expression.body.length !== 1 || expression.body[0].type !== 'ExpressionStatement')) return undefined;
+
+    const tokenStore = sourceCode.parserServices.getTemplateBodyTokenStore();
+    const parts = tokenStore.getTokens(value, {includeComments: true});
+    if (parts.some((token) => ['Line', 'Block', 'HTMLComment'].includes(token.type)
+        || /[\r\n\u2028\u2029]/u.test(sourceCode.getText(token)))) return undefined;
+
+    const trailingCommas = new Set();
+    const pending = [expression.type === 'VOnExpression' ? expression.body[0].expression : expression];
+
+    while (pending.length) {
+        const node = pending.pop();
+        if (!sourceCode.visitorKeys[node.type]
+            || ['FunctionExpression', 'ArrowFunctionExpression', 'ClassExpression'].includes(node.type)) return undefined;
+
+        if (node.type === 'ObjectExpression' || (node.type === 'ArrayExpression' && node.elements.at(-1) !== null)) {
+            const closing = tokenStore.getLastToken(node);
+            const previous = closing && tokenStore.getTokenBefore(closing);
+            if (previous?.value === ',') trailingCommas.add(previous.range[0]);
+        }
+
+        for (const name of sourceCode.visitorKeys[node.type] ?? []) {
+            const children = Array.isArray(node[name]) ? node[name] : [node[name]];
+            pending.push(...children.filter((child) => child?.type));
+        }
+    }
+
+    const kept = parts.filter((token) => !trailingCommas.has(token.range[0]));
+    let compact = '';
+
+    for (let index = 0; index < kept.length; index++) {
+        const token = kept[index];
+        if (index) {
+            const previous = kept[index - 1];
+            let gap = sourceCode.text.slice(previous.range[1], token.range[0]);
+            const removedComma = [...trailingCommas].some((start) => start >= previous.range[1] && start < token.range[0]);
+
+            if (removedComma || /[\r\n\u2028\u2029]/u.test(gap)) {
+                if (!/^[\t \r\n\f\u2028\u2029,]*$/u.test(gap)) return undefined;
+                const tight = index === 1 || index === kept.length - 1
+                    || (previous.type === 'Punctuator' && ['(', '[', '.', '?.'].includes(previous.value))
+                    || (token.type === 'Punctuator' && [')', ']', '.', '?.', ',', ';', ':'].includes(token.value))
+                    || (previous.value === '{' && token.value === '}');
+                gap = tight ? '' : ' ';
+            }
+
+            compact += gap;
+        }
+        compact += sourceCode.getText(token);
+    }
+
+    return `${key}=${compact}`;
+}
+
 function checkAttributeLayout(context, instance) {
     const {node, entry} = instance;
     const {startTag} = node;
@@ -154,12 +243,25 @@ function checkAttributeLayout(context, instance) {
     }
     gaps.push({range: [end, closing.range[0]], text: startTag.selfClosing ? ' ' : ''});
     const edits = gaps.filter(({range, text}) => sourceCode.text.slice(...range) !== text);
+    let attributesSafe = true;
+
+    if (oneLine) {
+        for (const attribute of attributes) {
+            if (multilineClassArray(attribute)) continue;
+            const compact = singleLineAttribute(sourceCode, attribute);
+            if (compact === undefined) {
+                attributesSafe = false;
+            } else if (compact !== sourceCode.getText(attribute)) {
+                edits.push({range: attribute.range, text: compact});
+            }
+        }
+    }
     if (!oneLine && !edits.length) return;
     if (oneLine && !edits.length && attributes.every((attribute) => attribute.loc.start.line === attribute.loc.end.line || multilineClassArray(attribute))) return;
 
     const safe = !preservesWhitespace(node)
         && gaps.every(({range}) => /^[\t \r\n\f]*$/.test(sourceCode.text.slice(...range)))
-        && (!oneLine || attributes.every((attribute) => !/[\r\n]/.test(sourceCode.getText(attribute)) || multilineClassArray(attribute)));
+        && attributesSafe;
 
     context.report({
         loc: startTag.loc,
@@ -170,6 +272,11 @@ function checkAttributeLayout(context, instance) {
 }
 
 export function checkLayout(context, instance) {
+    if (instance.entry.layout || instance.entry.selfClosing) {
+        if (!explicitElementLayouts.has(context.sourceCode)) explicitElementLayouts.set(context.sourceCode, new WeakSet());
+        explicitElementLayouts.get(context.sourceCode).add(instance.node);
+    }
+
     if (instance.entry.attributeLayout) checkAttributeLayout(context, instance);
     if (instance.entry.selfClosing && !instance.node.startTag.selfClosing) {
         const {node} = instance;

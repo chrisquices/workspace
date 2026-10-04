@@ -276,11 +276,7 @@ onUnmounted(function () {
         ]">
 
           <!-- Attach files -->
-          <Button
-            type="button"
-            variant="ghost"
-            :size="isReply ? 'icon-sm' : 'icon'"
-            :disabled="!isReply">
+          <Button type="button" variant="ghost" :size="isReply ? 'icon-sm' : 'icon'" :disabled="!isReply">
             <Paperclip v-if="isReply" />
             <Plus v-else />
           </Button>
@@ -336,24 +332,12 @@ onUnmounted(function () {
         <div class="flex items-center gap-1">
 
           <!-- Cancel -->
-          <Button
-            v-if="editingMessageId"
-            type="button"
-            variant="ghost"
-            size="sm"
-            :disabled="sendMessageForm.processing"
-            @click="cancelEdit">
+          <Button v-if="editingMessageId" type="button" variant="ghost" size="sm" :disabled="sendMessageForm.processing" @click="cancelEdit">
             Cancel
           </Button>
 
           <!-- Send message -->
-          <Button
-            variant="primary"
-            type="button"
-            :size="editingMessageId ? 'sm' : 'icon-sm'"
-            class="rounded-full"
-            :disabled="!canSend"
-            @click="sendMessageForm.submit">
+          <Button variant="primary" type="button" :size="editingMessageId ? 'sm' : 'icon-sm'" class="rounded-full" :disabled="!canSend" @click="sendMessageForm.submit">
             <span v-if="editingMessageId">Save &amp; send</span>
             <ArrowUp v-else />
           </Button>

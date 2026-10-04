@@ -7,14 +7,12 @@
     "build": "vp build",
     "build:ssr": "vp build && vp build --ssr",
     "dev": "vp dev",
-    "check": "vp check",
-    "check:fix": "vp check --fix",
     "types:check": "vue-tsc --noEmit",
     "lint": "npm run lint:fix",
     "lint:check": "eslint . --config=../../shared/tooling/eslint/eslint.config.js",
     "lint:fix": "eslint . --fix --config=../../shared/tooling/eslint/eslint.config.js",
-    "quality:check": "quality_status=0; npm run check || quality_status=1; npm run lint:check || quality_status=1; npm run types:check || quality_status=1; exit \"$quality_status\"",
-    "quality:fix": "quality_status=0; npm run check:fix || quality_status=1; npm run lint:fix || quality_status=1; npm run types:check || quality_status=1; exit \"$quality_status\""
+    "quality:check": "quality_status=0; npm run lint:check || quality_status=1; npm run types:check || quality_status=1; exit \"$quality_status\"",
+    "quality:fix": "quality_status=0; npm run lint:fix || quality_status=1; npm run types:check || quality_status=1; exit \"$quality_status\""
   },
   "dependencies": {
     "@inertiajs/core": "^3.0.0",

@@ -57,7 +57,6 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -667,14 +666,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
   <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden">
 
     <!-- Expand projects -->
-    <Button
-      v-if="navigation.collapsed"
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      data-agent-sidebar-toggle
-      class="absolute left-2 top-[calc((var(--header-height)-var(--control-height-sm)-1px)/2)] z-10"
-      @click="navigation.toggleSidebar()">
+    <Button v-if="navigation.collapsed" type="button" variant="ghost" size="icon-sm" data-agent-sidebar-toggle class="absolute left-2 top-[calc((var(--header-height)-var(--control-height-sm)-1px)/2)] z-10" @click="navigation.toggleSidebar()">
       <PanelLeftOpen />
       <span class="sr-only">Expand projects</span>
     </Button>
@@ -689,44 +681,27 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       ]">
 
       <!-- Sidebar Toolbar -->
-      <SidebarHeader class="gap-2 border-b">
-        <div class="flex items-center gap-1">
+      <SidebarHeader class="gap-2 border-b flex-row">
 
-          <!-- Collapse Projects -->
-          <Button
-            v-if="!navigation.collapsed"
-            data-agent-sidebar-toggle
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            @click="navigation.toggleSidebar()">
-            <PanelLeftClose />
-            <span class="sr-only">Collapse Projects</span>
-          </Button>
+        <!-- Collapse Projects -->
+        <Button v-if="!navigation.collapsed" data-agent-sidebar-toggle type="button" variant="ghost" size="icon-sm" @click="navigation.toggleSidebar()">
+          <PanelLeftClose />
+          <span class="sr-only">Collapse Projects</span>
+        </Button>
 
-          <!-- New Conversation -->
-          <Button
-            v-if="!navigation.collapsed"
-            type="button"
-            as-child
-            variant="ghost"
-            size="icon-sm">
-            <Link :href="CodeController.index()" preserve-state @click="navigation.newConversation()">
-              <Plus />
-              <span class="sr-only">New Conversation</span>
-            </Link>
-          </Button>
+        <!-- New Conversation -->
+        <Button v-if="!navigation.collapsed" type="button" as-child variant="ghost" size="icon-sm">
+          <Link :href="CodeController.index()" preserve-state @click="navigation.newConversation()">
+            <Plus />
+            <span class="sr-only">New Conversation</span>
+          </Link>
+        </Button>
 
-          <!-- Search -->
-          <Button
-            v-if="!navigation.collapsed"
-            type="button"
-            variant="ghost"
-            size="icon-sm">
-            <Search />
-            <span class="sr-only">Search</span>
-          </Button>
-        </div>
+        <!-- Search -->
+        <Button v-if="!navigation.collapsed" type="button" variant="ghost" size="icon-sm">
+          <Search />
+          <span class="sr-only">Search</span>
+        </Button>
       </SidebarHeader>
 
       <!-- Projects and Conversations -->
@@ -740,12 +715,16 @@ function elapsed(startedAt: number, endedAt: number | null): string {
         <!-- Projects -->
         <SidebarGroup v-for="section in navigation.sections" :key="section.title">
 
-          <!-- Project Name -->
-          <SidebarGroupLabel>{{ section.title }}</SidebarGroupLabel>
+          <!-- Project Section -->
+          <SidebarGroupLabel>
+            {{ section.title }}
+          </SidebarGroupLabel>
 
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem v-for="group in section.groups" :key="group.id">
+
+                <!-- Project Name -->
                 <SidebarMenuButton v-if="group.project" as-child :is-active="group.project.id === navigation.currentProject?.id">
                   <Link :href="CodeController.index()" preserve-state @click="navigation.selectProject(group.project.id)">
                     <FolderOpen />
@@ -755,10 +734,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
                 <SidebarMenuSub :class="[{ 'mx-0 border-l-0 px-0': !group.project }]">
                   <SidebarMenuSubItem v-for="conversation in group.conversations" :key="conversation.id">
-                    <SidebarMenuSubButton
-                      as="div"
-                      :is-active="conversation.id === activeConversationId"
-                      class="pr-14">
+                    <SidebarMenuSubButton as="div" :is-active="conversation.id === activeConversationId" class="pr-14">
 
                       <!-- Conversation -->
                       <ContextMenu :modal="false">
@@ -769,25 +745,21 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                               group.project ? 'pl-10' : 'pl-2',
                             ]">
                             <Link :href="CodeController.index(conversation.id)" preserve-state class="flex h-full min-w-0 flex-1 items-center">
-                              <span class="truncate">{{
-                                conversation.title || "Untitled conversation"
-                              }}</span>
+                              <span class="truncate">
+                                {{ conversation.title || "Untitled conversation" }}
+                              </span>
                             </Link>
 
                             <!-- Pin conversation -->
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              class="absolute right-7 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100"
-                              :disabled="
-                                pinConversationForm.processing || unpinConversationForm.processing
-                              "
-                              @click="navigation.togglePin(conversation)">
+                            <Button type="button" variant="ghost" size="icon-xs" class="absolute right-7 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100" :disabled="pinConversationForm.processing || unpinConversationForm.processing" @click="navigation.togglePin(conversation)">
                               <Pin :class="[{ 'fill-current': conversation.isPinned }]" />
-                              <span class="sr-only">{{
-                                conversation.isPinned ? "Unpin conversation" : "Pin conversation"
-                              }}</span>
+                              <span class="sr-only">
+                                {{
+                                  conversation.isPinned
+                                    ? "Unpin conversation"
+                                    : "Pin conversation"
+                                }}
+                              </span>
                             </Button>
 
                             <!-- Conversation actions -->
@@ -795,26 +767,23 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                               <DropdownMenuTrigger as-child>
 
                                 <!-- Conversation actions -->
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon-xs"
-                                  class="absolute right-1 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 data-[state=open]:opacity-100"
-                                  :disabled="renameConversationDialog.processing">
+                                <Button type="button" variant="ghost" size="icon-xs" class="absolute right-1 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 data-[state=open]:opacity-100" :disabled="renameConversationDialog.processing">
                                   <Ellipsis />
                                   <span class="sr-only">Conversation actions</span>
                                 </Button>
                               </DropdownMenuTrigger>
 
-                              <!-- prettier-ignore -->
                               <DropdownMenuContent
                                 align="start"
-                                @close-auto-focus="
-                                  renameConversationDialog.isOpen && $event.preventDefault()
-                                ">
+                                @close-auto-focus="renameConversationDialog.isOpen && $event.preventDefault()">
 
                                 <!-- Label -->
-                                <DropdownMenuLabel class="flex max-w-64 items-center gap-2"><MessageSquare class="size-4 shrink-0" /><span class="truncate">{{ conversation.title || "Untitled conversation" }}</span></DropdownMenuLabel>
+                                <DropdownMenuLabel class="flex max-w-64 items-center gap-2">
+                                  <MessageSquare class="size-4 shrink-0" />
+                                  <span class="truncate">
+                                    {{ conversation.title || "Untitled conversation" }}
+                                  </span>
+                                </DropdownMenuLabel>
 
                                 <!-- Separator -->
                                 <DropdownMenuSeparator />
@@ -835,18 +804,15 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                           </div>
                         </ContextMenuTrigger>
 
-                        <!-- prettier-ignore -->
                         <ContextMenuContent
-                          @close-auto-focus="
-                            renameConversationDialog.isOpen && $event.preventDefault()
-                          ">
+                          @close-auto-focus="renameConversationDialog.isOpen && $event.preventDefault()">
 
                           <!-- Label -->
                           <ContextMenuLabel class="max-w-64">
                             <MessageSquare />
-                            <span class="truncate">{{
-                              conversation.title || "Untitled conversation"
-                            }}</span>
+                            <span class="truncate">
+                              {{ conversation.title || "Untitled conversation" }}
+                            </span>
                           </ContextMenuLabel>
 
                           <!-- Separator -->
@@ -861,20 +827,16 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                       </ContextMenu>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
+
                   <SidebarMenuSubItem v-if="group.hasMore">
-                    <SidebarMenuSubButton
-                      as="button"
-                      type="button"
-                      @click="navigation.showMore(group.id)">
+                    <SidebarMenuSubButton as="button" type="button" @click="navigation.showMore(group.id)">
                       <span>Show more</span>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                 </SidebarMenuSub>
               </SidebarMenuItem>
             </SidebarMenu>
-            <p
-              v-if="section.title === 'Projects' && !projects.length"
-              class="px-4 py-2 text-xs text-foreground-muted">
+            <p v-if="section.title === 'Projects' && !projects.length" class="px-4 py-2 text-xs text-foreground-muted">
               No projects
             </p>
           </SidebarGroupContent>
@@ -883,23 +845,24 @@ function elapsed(startedAt: number, endedAt: number | null): string {
     </Sidebar>
 
     <!-- Agent -->
-    <Card
-      class="relative h-full min-w-0 flex-1 overflow-hidden pt-0 bg-transparent noise-texture-none border-0">
+    <Card class="relative h-full min-w-0 flex-1 overflow-hidden pt-0 bg-transparent noise-texture-none border-0">
       <CardHeader class="contents">
         <CardTitle class="sr-only">Agent</CardTitle>
         <CardAction class="contents">
           <Header
             :class="[{ 'pl-[calc(--spacing(4)+var(--control-height-sm))]': navigation.collapsed }]">
             <div class="flex min-w-0 flex-1 items-center gap-2 text-sm">
-              <span class="max-w-32 truncate">{{
-                navigation.currentProject?.name ?? "Select project"
-              }}</span>
+              <span class="max-w-32 truncate">
+                {{ navigation.currentProject?.name ?? "Select project" }}
+              </span>
               <span class="text-foreground-subtle">/</span>
-              <span class="min-w-0 truncate">{{
-                activeConversationId
-                  ? navigation.activeConversation?.title || "Untitled Conversation"
-                  : "New Conversation"
-              }}</span>
+              <span class="min-w-0 truncate">
+                {{
+                  activeConversationId
+                    ? navigation.activeConversation?.title || "Untitled Conversation"
+                    : "New Conversation"
+                }}
+              </span>
             </div>
           </Header>
         </CardAction>
@@ -944,9 +907,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                     <BubbleContent>
 
                       <!-- Text -->
-                      <p v-if="turn.user.text">
-                        {{ turn.user.text }}
-                      </p>
+                      <p v-if="turn.user.text">{{ turn.user.text }}</p>
 
                       <!-- Files/Attachments
 
@@ -959,31 +920,20 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
                   <!-- Timestamp & Actions -->
                   <Bubble variant="link" class="contents">
-                    <BubbleContent
-                      as-child
-                      class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
+                    <BubbleContent as-child class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
                       <div
                         :class="[
                           'flex items-center text-foreground-subtle transition-opacity',
-                          {
-                            'opacity-0 group-hover/message:opacity-100':
-                              turn.id !== agent.latestTurnId,
-                          },
+                          { 'opacity-0 group-hover/message:opacity-100': turn.id !== agent.latestTurnId },
                         ]">
 
                         <!-- Started At -->
-                        <time class="pr-2 text-xs tracking-widest">{{
-                          turn.startedAtFormatted
-                        }}</time>
+                        <time class="pr-2 text-xs tracking-widest">
+                          {{ turn.startedAtFormatted }}
+                        </time>
 
                         <!-- Copy Message -->
-                        <Button
-                          v-if="turn.user.text"
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          class="text-inherit hover:text-inherit"
-                          @click="copyMessage.submit(turn.user)">
+                        <Button v-if="turn.user.text" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" @click="copyMessage.submit(turn.user)">
                           <Check
                             v-if="copyMessage.copied && copyMessage.messageId === turn.user.id" />
                           <Copy
@@ -991,14 +941,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                         </Button>
 
                         <!-- Edit Message -->
-                        <Button
-                          v-if="turn.id === agent.latestTurnId"
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          class="text-inherit hover:text-inherit"
-                          :disabled="agent.messageActionsDisabled"
-                          @click="composer?.editMessage(turn.user)">
+                        <Button v-if="turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="composer?.editMessage(turn.user)">
                           <Pencil />
                         </Button>
                       </div>
@@ -1013,44 +956,34 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
                   <!-- Turn Activity -->
                   <Bubble v-if="turn.showActivity" variant="link" class="contents">
-                    <BubbleContent
-                      class="w-full max-w-none overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
+                    <BubbleContent class="w-full max-w-none overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
 
                       <!-- Turn activity details -->
                       <Collapsible v-model:open="agent.expandedTurns[turn.id]" class="group/work">
 
                         <!-- Turn Status -->
-                        <CollapsibleTrigger
-                          class="mb-1 flex w-full cursor-pointer items-center gap-1 py-1 text-xs text-foreground-subtle">
+                        <CollapsibleTrigger class="mb-1 flex w-full cursor-pointer items-center gap-1 py-1 text-xs text-foreground-subtle">
 
                           <!-- Working indicator -->
                           <Spinner v-if="turn.running" class="size-3" />
-                          <span v-if="turn.running">Working for {{ elapsed(turn.startedAt, agent.now) }}</span
-                          >
-                          <span v-if="turn.stopped">Stopped after {{ elapsed(turn.startedAt, turn.endedAt) }}</span
-                          >
-                          <span v-if="!turn.running && !turn.stopped">Worked for {{ elapsed(turn.startedAt, turn.endedAt) }}</span
-                          >
+                          <span v-if="turn.running">Working for {{ elapsed(turn.startedAt, agent.now) }}</span>
+                          <span v-if="turn.stopped">Stopped after {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
+                          <span v-if="!turn.running && !turn.stopped">Worked for {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
                         </CollapsibleTrigger>
 
                         <!-- Activity Log -->
                         <CollapsibleContent>
                           <div class="mt-2 mb-4 space-y-2 text-sm">
-                            <p
-                              v-if="!turn.running && !turn.activity.length"
-                              class="text-foreground-muted">
+                            <p v-if="!turn.running && !turn.activity.length" class="text-foreground-muted">
                               No activity recorded
                             </p>
 
                             <!-- Activity details -->
                             <Collapsible v-for="activity in turn.activity" :key="activity.id" class="group/activity min-w-0 space-y-2">
-                              <CollapsibleTrigger
-                                class="flex cursor-pointer items-center gap-2 text-left text-foreground-muted">
+                              <CollapsibleTrigger class="flex cursor-pointer items-center gap-2 text-left text-foreground-muted">
 
                                 <!-- Pending / Running Indicator -->
-
-                                <!-- prettier-ignore -->
-                                <Spinner v-if=" turn.running && (activity.status === 'pending' || activity.status === 'running') " class="size-3" />
+                                <Spinner v-if="turn.running && (activity.status === 'pending' || activity.status === 'running')" class="size-3" />
 
                                 <!-- Collapsible Chevron -->
                                 <ChevronRight
@@ -1064,34 +997,24 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                                 <span>{{ activity.label }}</span>
 
                                 <!-- Activity Status -->
-                                <span v-if="activity.status === 'failed'" class="text-destructive">Failed</span
-                                >
-                                <span
-                                  v-if="activity.status === 'stopped'"
-                                  class="text-foreground-subtle">Stopped</span
-                                >
+                                <span v-if="activity.status === 'failed'" class="text-destructive">Failed</span>
+                                <span v-if="activity.status === 'stopped'" class="text-foreground-subtle">Stopped</span>
                               </CollapsibleTrigger>
 
                               <CollapsibleContent class="pb-2 pl-5 text-foreground-subtle">
 
                                 <!-- Activity Text -->
-                                <p
-                                  v-if="activity.text"
-                                  :class="[
+                                <p v-if="activity.text" :class="[
                                     'whitespace-pre-wrap',
-                                    {
-                                      'text-destructive': activity.status === 'failed',
-                                    },
+                                    { 'text-destructive': activity.status === 'failed' },
                                   ]">
                                   {{ activity.text }}
                                 </p>
 
                                 <!-- Activity Details -->
-                                <pre
-                                  v-if="activity.details"
-                                  class="max-h-96 overflow-auto rounded-lg bg-surface p-4 wrap-break-word whitespace-pre-wrap">
-                                    {{ activity.details }}
-                                  </pre>
+                                <pre v-if="activity.details" class="max-h-96 overflow-auto rounded-lg bg-surface p-4 wrap-break-word whitespace-pre-wrap">
+                                  {{ activity.details }}
+                                </pre>
                               </CollapsibleContent>
                             </Collapsible>
                           </div>
@@ -1105,8 +1028,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
                   <!-- Response Text -->
                   <Bubble v-if="turn.result" variant="link" class="contents">
-                    <BubbleContent
-                      class="w-full max-w-none space-y-4 overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
+                    <BubbleContent class="w-full max-w-none space-y-4 overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
                       <p v-if="turn.result.text" class="whitespace-pre-wrap">
                         {{ turn.result.text }}
                       </p>
@@ -1118,26 +1040,15 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                     v-if="!turn.running && turn.result && turn.endedAt !== null"
                     variant="link"
                     class="contents">
-                    <BubbleContent
-                      as-child
-                      class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
+                    <BubbleContent as-child class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
                       <div
                         :class="[
                           'flex items-center text-foreground-subtle transition-opacity',
-                          {
-                            'opacity-0 group-hover/message:opacity-100':
-                              turn.id !== agent.latestTurnId,
-                          },
+                          { 'opacity-0 group-hover/message:opacity-100': turn.id !== agent.latestTurnId },
                         ]">
 
                         <!-- Copy Message -->
-                        <Button
-                          v-if="turn.result.text"
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          class="text-inherit hover:text-inherit"
-                          @click="copyMessage.submit(turn.result)">
+                        <Button v-if="turn.result.text" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" @click="copyMessage.submit(turn.result)">
                           <Check
                             v-if="copyMessage.copied && copyMessage.messageId === turn.result.id" />
                           <Copy
@@ -1145,21 +1056,14 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                         </Button>
 
                         <!-- Retry Message -->
-                        <Button
-                          v-if="turn.user && turn.id === agent.latestTurnId"
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          class="text-inherit hover:text-inherit"
-                          :disabled="agent.messageActionsDisabled"
-                          @click="retryMessageForm.submit(turn.user)">
+                        <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="retryMessageForm.submit(turn.user)">
                           <RotateCcw />
                         </Button>
 
                         <!-- Ended At -->
-                        <time class="pl-2 text-xs tracking-widest">{{
-                          turn.endedAtFormatted
-                        }}</time>
+                        <time class="pl-2 text-xs tracking-widest">
+                          {{ turn.endedAtFormatted }}
+                        </time>
                       </div>
                     </BubbleContent>
                   </Bubble>
@@ -1177,35 +1081,6 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       <CardFooter class="contents">
         <div class="absolute inset-x-0 bottom-4 px-4">
           <div class="mx-auto w-full max-w-3xl">
-
-            <!--        &lt;!&ndash; Stacked Comments &ndash;&gt;-->
-
-            <!--        <div class="mb-0.25 flex max-h-128 flex-col gap-1 overflow-y-auto overscroll-contain rounded-t-xl bg-surface px-2 pb-1">-->
-
-            <!--          <div v-for="comment in placeholderComments" :key="comment.id" class="flex shrink-0 items-center gap-3 rounded-lg border border-border bg-background p-3 shadow-sm last:pb-5">-->
-
-            <!--            <div class="flex size-10 shrink-0 items-center justify-center rounded-sm bg-accent/5">-->
-
-            <!--              <Sparkles class="size-4 text-accent"/>-->
-
-            <!--            </div>-->
-
-            <!--            <div class="min-w-0 flex-1">-->
-
-            <!--              <TruncateMiddle class="block text-sm font-medium text-foreground">-->
-
-            <!--                {{ comment.file }} L{{ comment.rangeLoc.startLine }} - L{{ comment.rangeLoc.endLine }} /{{ comment.path }}-->
-
-            <!--              </TruncateMiddle>-->
-
-            <!--              <p class="mt-1 truncate text-sm text-foreground-muted" :title="comment.comment">{{ comment.comment }}</p>-->
-
-            <!--            </div>-->
-
-            <!--          </div>-->
-
-            <!--        </div>-->
-
             <Composer
               ref="composer"
               mode="reply"
@@ -1221,7 +1096,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
     </Card>
   </div>
 
-  <!-- Rename conversation -->
+  <!-- Rename Conversation -->
   <Dialog
     :open="renameConversationDialog.isOpen"
     :dismissible="!renameConversationDialog.processing"
@@ -1229,8 +1104,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
     @update:open="renameConversationDialog.setOpen">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Rename conversation</DialogTitle>
-        <DialogDescription>Change the conversation name.</DialogDescription>
+        <DialogTitle>Rename Conversation</DialogTitle>
       </DialogHeader>
 
       <!-- Rename conversation -->
@@ -1257,22 +1131,12 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       <DialogFooter>
 
         <!-- Cancel -->
-        <Button
-          type="button"
-          variant="ghost"
-          size="default"
-          :disabled="renameConversationDialog.processing"
-          @click="renameConversationDialog.hide()">
+        <Button type="button" variant="ghost" size="default" :disabled="renameConversationDialog.processing" @click="renameConversationDialog.hide()">
           Cancel
         </Button>
 
         <!-- Save -->
-        <Button
-          type="submit"
-          variant="primary"
-          size="default"
-          form="rename-conversation"
-          :disabled="renameConversationDialog.processing">
+        <Button type="submit" variant="primary" size="default" form="rename-conversation" :disabled="renameConversationDialog.processing">
           Save
         </Button>
       </DialogFooter>

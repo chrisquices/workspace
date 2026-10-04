@@ -1,10 +1,11 @@
 export default {
     meta: {
         type: 'layout',
-        docs: {description: 'Keep opening-tag closing markers on the final attribute or tag-name line.'},
+        docs: {description: 'Keep opening-tag closing markers on the final attribute or tag-name line and remove whitespace before closing-tag markers.'},
         fixable: 'whitespace',
         schema: [],
         messages: {
+            closingWhitespace: 'Write the closing tag as </{{ element }}> without spaces or line breaks before >.',
             standalone: 'Move {{ marker }} to the end of the preceding attribute or tag-name line on <{{ element }}>; do not put it on its own line.',
         },
     },
@@ -18,6 +19,21 @@ export default {
         const tokens = services.getTemplateBodyTokenStore();
 
         return services.defineTemplateBodyVisitor({
+            VEndTag(node) {
+                const text = sourceCode.getText(node);
+                const whitespace = text.match(/[\t \r\n\f]+(?=>$)/u);
+
+                if (!whitespace) return;
+
+                const start = node.range[1] - 1 - whitespace[0].length;
+
+                context.report({
+                    node,
+                    messageId: 'closingWhitespace',
+                    data: {element: node.parent.rawName},
+                    fix: (fixer) => fixer.removeRange([start, node.range[1] - 1]),
+                });
+            },
             VStartTag(node) {
                 const closing = tokens.getLastToken(node);
 

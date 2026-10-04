@@ -13,7 +13,7 @@ export const structure = [
                         flags: ['required', 'unordered', 'non-empty', 'blank-line-between-children'],
                         children: [
                             {Comment: {flags: ['required', 'text:Label']}},
-                            {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
+                            {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                             {Comment: {flags: ['required']}},
                             {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
@@ -35,7 +35,7 @@ export const structure = [
                                     flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                     children: [
                                         {Comment: {flags: ['required', 'text:Label']}},
-                                        {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
+                                        {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
                                         {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                         {Comment: {flags: ['required']}},

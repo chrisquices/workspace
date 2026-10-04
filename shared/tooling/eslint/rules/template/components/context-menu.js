@@ -35,7 +35,7 @@ export const structure = [
                                     flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                     children: [
                                         {Comment: {flags: ['required', 'text:Label']}},
-                                        {ContextMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
+                                        {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
                                         {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                         {Comment: {flags: ['required']}},

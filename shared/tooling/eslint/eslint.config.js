@@ -4,7 +4,10 @@ import noNativeInput from './rules/template/no-native-input.js';
 import noNativeLabel from './rules/template/no-native-label.js';
 import noLabelInForm from './rules/template/no-label-in-form.js';
 import requireSingleCallClickHandler from './rules/template/require-single-call-click-handler.js';
-import requireSingleLineInterpolation from './rules/template/require-single-line-interpolation.js';
+import requireConsistentElementLayout from './rules/template/require-consistent-element-layout.js';
+import requireInterpolationLayout from './rules/template/require-interpolation-layout.js';
+import requireInterpolationTernaryLayout from './rules/template/require-interpolation-ternary-layout.js';
+import requireSingleLineAttributeExpressions from './rules/template/require-single-line-attribute-expressions.js';
 import requireFieldLabelInputAssociation from './rules/template/require-field-label-input-association.js';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
@@ -59,21 +62,24 @@ for (const file of inertiaPlusFiles) {
     inertiaPlusRules[name] = rule;
 }
 
-// Component files export rule maps generated from their structure definitions.
-const componentDirectory = new URL('./rules/template/components/', import.meta.url);
-const componentFiles = (await readdir(componentDirectory, {withFileTypes: true}))
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
-    .map((entry) => entry.name)
-    .sort();
-const componentRules = {};
+// Component and native-element files export rule maps generated from structure definitions.
+const structureRules = {};
 
-for (const file of componentFiles) {
-    const {default: rules} = await import(new URL(file, componentDirectory).href);
-    for (const [name, rule] of Object.entries(rules)) {
-        if (Object.hasOwn(componentRules, name) || Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name) || Object.hasOwn(inertiaPlusRules, name)) {
-            throw new Error(`Duplicate component rule: ${name} (${file}).`);
+for (const folder of ['components', 'elements']) {
+    const directory = new URL(`./rules/template/${folder}/`, import.meta.url);
+    const files = (await readdir(directory, {withFileTypes: true}))
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
+        .map((entry) => entry.name)
+        .sort();
+
+    for (const file of files) {
+        const {default: rules} = await import(new URL(file, directory).href);
+        for (const [name, rule] of Object.entries(rules)) {
+            if (Object.hasOwn(structureRules, name) || Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name) || Object.hasOwn(inertiaPlusRules, name)) {
+                throw new Error(`Duplicate structure rule: ${name} (${folder}/${file}).`);
+            }
+            structureRules[name] = rule;
         }
-        componentRules[name] = rule;
     }
 }
 
@@ -83,10 +89,13 @@ const templateRules = {
     'no-native-label': noNativeLabel,
     'no-label-in-form': noLabelInForm,
     'require-single-call-click-handler': requireSingleCallClickHandler,
-    'require-single-line-interpolation': requireSingleLineInterpolation,
+    'require-consistent-element-layout': requireConsistentElementLayout,
+    'require-interpolation-layout': requireInterpolationLayout,
+    'require-interpolation-ternary-layout': requireInterpolationTernaryLayout,
+    'require-single-line-attribute-expressions': requireSingleLineAttributeExpressions,
     'require-field-label-input-association': requireFieldLabelInputAssociation,
 };
-const strata = {rules: {...generalRules, ...scriptRules, ...inertiaPlusRules, ...componentRules, ...templateRules}};
+const strata = {rules: {...generalRules, ...scriptRules, ...inertiaPlusRules, ...structureRules, ...templateRules}};
 
 const projectDirectory = process.cwd();
 
@@ -194,7 +203,7 @@ export default defineConfigWithVueTs(
         plugins: {
             strata
         },
-        rules: Object.fromEntries(Object.keys({...scriptRules, ...componentRules, ...templateRules}).map((name) => [`strata/${name}`, 'error']))
+        rules: Object.fromEntries(Object.keys({...scriptRules, ...structureRules, ...templateRules}).map((name) => [`strata/${name}`, 'error']))
     },
     {
         plugins: {

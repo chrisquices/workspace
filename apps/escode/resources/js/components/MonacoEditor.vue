@@ -322,38 +322,23 @@ function closeComment(): void {
         <div class="flex justify-end gap-2">
 
           <!-- Cancel -->
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            @click="closeComment">
+          <Button type="button" variant="ghost" size="sm" @click="closeComment">
             Cancel
           </Button>
 
           <!-- Stack -->
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            :disabled="!commentText.trim()"
-            @click="stackComment">
+          <Button type="button" variant="secondary" size="sm" :disabled="!commentText.trim()" @click="stackComment">
             Stack
           </Button>
 
           <!-- Save -->
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled>
+          <Button type="button" variant="primary" size="sm" disabled>
             Save
           </Button>
         </div>
       </PopoverContent>
     </Popover>
-    <p
-      v-if="failed"
-      class="absolute inset-0 flex items-center justify-center p-4 text-sm text-foreground-muted">
+    <p v-if="failed" class="absolute inset-0 flex items-center justify-center p-4 text-sm text-foreground-muted">
       Unable to load the editor.
     </p>
   </div>

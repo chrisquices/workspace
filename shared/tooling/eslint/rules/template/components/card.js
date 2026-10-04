@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Card: {
-            flags: ['required'],
+            flags: ['required', 'multi-liner', 'single-liner-attributes'],
             children: [
                 {
                     CardHeader: {

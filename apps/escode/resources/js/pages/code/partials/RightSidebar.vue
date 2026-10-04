@@ -42,9 +42,10 @@ import {
 
       <!-- Needs review 3 -->
       <SidebarGroup>
+        <SidebarGroupLabel class="justify-between">
+          Needs review <span class="font-mono tracking-normal">3</span>
+        </SidebarGroupLabel>
 
-        <!-- prettier-ignore -->
-        <SidebarGroupLabel class="justify-between"> Needs review <span class="font-mono tracking-normal">3</span> </SidebarGroupLabel>
         <SidebarGroupContent class="contents">
           <SidebarMenu>
             <SidebarMenuItem>
@@ -76,9 +77,10 @@ import {
 
       <!-- Approved 0 -->
       <SidebarGroup>
+        <SidebarGroupLabel class="justify-between">
+          Approved <span class="font-mono tracking-normal">0</span>
+        </SidebarGroupLabel>
 
-        <!-- prettier-ignore -->
-        <SidebarGroupLabel class="justify-between"> Approved <span class="font-mono tracking-normal">0</span> </SidebarGroupLabel>
         <SidebarGroupContent class="contents">
           <p class="px-4 py-1 text-xs leading-5 text-foreground-subtle">
             Reviewed files will appear here.
@@ -91,7 +93,10 @@ import {
 
       <!-- Project context -->
       <SidebarGroup>
-        <SidebarGroupLabel>Project context</SidebarGroupLabel>
+        <SidebarGroupLabel>
+          Project context
+        </SidebarGroupLabel>
+
         <SidebarGroupContent class="contents">
           <SidebarMenu>
             <SidebarMenuItem>
@@ -126,11 +131,7 @@ import {
       </div>
 
       <!-- Open terminal -->
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        class="w-full font-normal">
+      <Button type="button" variant="outline" size="sm" class="w-full font-normal">
         <SquareTerminal />
         Open terminal
       </Button>

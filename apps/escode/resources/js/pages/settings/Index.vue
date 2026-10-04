@@ -75,11 +75,7 @@ const updateEditorForm = useInertiaPlusForm( { openable: false, minimumLoading: 
               <SelectItem value="cursor">Cursor</SelectItem>
             </SelectContent>
           </Select>
-          <p
-            v-if="updateEditorForm.errors.editor"
-            id="editor-error"
-            role="alert"
-            class="mt-2 text-sm text-destructive">
+          <p v-if="updateEditorForm.errors.editor" id="editor-error" role="alert" class="mt-2 text-sm text-destructive">
             {{ updateEditorForm.errors.editor }}
           </p>
         </div>

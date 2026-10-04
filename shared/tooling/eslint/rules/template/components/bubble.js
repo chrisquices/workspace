@@ -5,7 +5,7 @@ export const structure = [
         Bubble: {
             flags: ['required'],
             children: [
-                {BubbleContent: {flags: ['required', 'comment-source']}},
+                {BubbleContent: {flags: ['required', 'comment-source', 'single-liner-attributes']}},
                 {BlankLine: {flags: ['required']}},
                 {BubbleReactions: {flags: ['optional']}},
             ],

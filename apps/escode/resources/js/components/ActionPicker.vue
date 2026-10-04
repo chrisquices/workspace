@@ -141,9 +141,7 @@ onBeforeUnmount(deactivate);
             <component :is="toRaw(action.icon)" class="size-4 shrink-0" />
             <span class="min-w-0 flex-1 truncate">{{ action.name }}</span>
           </ListboxItem>
-          <p
-            v-if="!filteredActions.length"
-            class="px-3 py-6 text-center text-sm text-foreground-muted">
+          <p v-if="!filteredActions.length" class="px-3 py-6 text-center text-sm text-foreground-muted">
             No actions found.
           </p>
         </ListboxContent>
