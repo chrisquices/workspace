@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPcsFixer;
+namespace Workspace\PHPcsFixer;
 
 use PhpCsFixer\Fixer\WhitespacesAwareFixerInterface;
 use PhpCsFixer\FixerDefinition\CodeSample;
@@ -22,7 +22,7 @@ final class RequireMultiLineQueryChains implements WhitespacesAwareFixerInterfac
 
     public function getName(): string
     {
-        return 'Strata/require_multi_line_query_chains';
+        return 'Workspace/require_multi_line_query_chains';
     }
 
     public function getDefinition(): FixerDefinitionInterface
@@ -86,7 +86,7 @@ final class RequireMultiLineQueryChains implements WhitespacesAwareFixerInterfac
                 continue;
             }
 
-            $indent = $this->lineIndent($tokens, $index) . $this->whitespaces->getIndent();
+            $indent = $this->lineIndent($tokens, $index).$this->whitespaces->getIndent();
             $calls = $this->chainedCalls($tokens, $close);
 
             // Insert from right to left to keep the collected call indexes valid.
@@ -95,7 +95,7 @@ final class RequireMultiLineQueryChains implements WhitespacesAwareFixerInterfac
                 $this->indentArguments($tokens, $argumentsOpen, $argumentsClose, $originalIndent, $indent);
 
                 $before = $operator - 1;
-                $whitespace = $this->whitespaces->getLineEnding() . $indent;
+                $whitespace = $this->whitespaces->getLineEnding().$indent;
 
                 if ($tokens[$before]->isWhitespace()) {
 
@@ -103,7 +103,7 @@ final class RequireMultiLineQueryChains implements WhitespacesAwareFixerInterfac
                     $content = $tokens[$before]->getContent();
 
                     if (preg_match('/\r\n|\n|\r/', $content)) {
-                        $whitespace = -multi - line - query - chains . phprtrim($content, " \t") . $indent;
+                        $whitespace = rtrim($content, " \t").$indent;
                     }
 
                     $tokens[$before] = new Token([T_WHITESPACE, $whitespace]);
@@ -158,7 +158,7 @@ final class RequireMultiLineQueryChains implements WhitespacesAwareFixerInterfac
             $newline = max($lf === false ? -1 : $lf, $cr === false ? -1 : $cr);
 
             if ($newline >= 0) {
-                $line = -multi - line - query - chains . phpsubstr($content, $newline + 1) . $line;
+                $line = substr($content, $newline + 1).$line;
 
                 break;
             }

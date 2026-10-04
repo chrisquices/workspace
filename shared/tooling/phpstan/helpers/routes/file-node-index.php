@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Routes;
+namespace Workspace\PHPStan\Routes;
 
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;

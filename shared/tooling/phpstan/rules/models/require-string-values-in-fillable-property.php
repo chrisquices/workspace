@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -68,7 +68,7 @@ class RequireStringValuesInFillableProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$fillable must contain only string values.')
-                ->identifier('strata.model.requirePropertyFillableToContainOnlyStrings')
+                ->identifier('workspace.model.requirePropertyFillableToContainOnlyStrings')
                 ->line($default->getStartLine())
                 ->build(),
         ];

@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Controller;
@@ -58,7 +58,7 @@ class NoRouteModelBinding implements Rule
                     array_push($types, ...$type->types);
                 } elseif ($type instanceof Name && $modelType->isSuperTypeOf($scope->resolveTypeByName($type))->yes()) {
                     $errors[] = RuleErrorBuilder::message("Controller action parameter \${$parameter->var->name} must receive a scalar route identifier. Move the Eloquent model lookup to a service.")
-                        ->identifier('strata.controller.noRouteModelBinding')
+                        ->identifier('workspace.controller.noRouteModelBinding')
                         ->line($parameter->getStartLine())
                         ->build();
 

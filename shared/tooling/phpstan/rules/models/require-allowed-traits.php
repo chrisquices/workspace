@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -49,7 +49,7 @@ class RequireAllowedTraits implements Rule
                 }
 
                 $errors[] = RuleErrorBuilder::message('Model trait '.$name.' is not supported by the model rules. Keep this trait and add support for it in require-allowed-traits.php, including any required dedicated rules. Do not remove the trait to silence this violation.')
-                    ->identifier('strata.model.requireTraitsToBeAllowed')
+                    ->identifier('workspace.model.requireTraitsToBeAllowed')
                     ->line($trait->getStartLine())
                     ->build();
             }

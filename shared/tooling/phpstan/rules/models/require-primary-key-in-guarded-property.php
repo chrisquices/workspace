@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -141,7 +141,7 @@ class RequirePrimaryKeyInGuardedProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$guarded must explicitly include the primary-key column "'.$primaryKey.'".')
-                ->identifier('strata.model.requirePropertyGuardedToContainPrimaryKey')
+                ->identifier('workspace.model.requirePropertyGuardedToContainPrimaryKey')
                 ->line(($default ?? $declaration)->getStartLine())
                 ->build(),
         ];

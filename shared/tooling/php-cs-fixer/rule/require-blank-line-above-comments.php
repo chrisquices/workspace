@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPcsFixer;
+namespace Workspace\PHPcsFixer;
 
 use PhpCsFixer\Fixer\FixerInterface;
 use PhpCsFixer\FixerDefinition\CodeSample;
@@ -14,7 +14,7 @@ final class RequireBlankLineAboveComments implements FixerInterface
 {
     public function getName(): string
     {
-        return 'Strata/require_blank_line_above_comments';
+        return 'Workspace/require_blank_line_above_comments';
     }
 
     public function getDefinition(): FixerDefinitionInterface

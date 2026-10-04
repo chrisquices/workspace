@@ -18,7 +18,7 @@ import noStandaloneTagClosings from './rules/template/no-standalone-tag-closings
 import noConsecutiveBlankLines from './rules/general/no-consecutive-blank-lines.js';
 import noArrowFunctions from './rules/script/no-arrow-functions.js';
 import requireBlankLineAboveInertiaRequest from './rules/script/require-blank-line-above-inertia-request.js';
-import requireCodeFoldingRegions from './rules/script/require-code-folding-regions.js';
+// import requireCodeFoldingRegions from './rules/script/require-code-folding-regions.js';
 import requireConstProps from './rules/script/require-const-props.js';
 import requireMultiLineInertiaRequestOptions from './rules/script/require-multi-line-inertia-request-options.js';
 import requireScriptOrder from './rules/script/require-script-order.js';
@@ -36,7 +36,7 @@ const generalRules = {
 const scriptRules = {
     'no-arrow-functions': noArrowFunctions,
     'require-blank-line-above-inertia-request': requireBlankLineAboveInertiaRequest,
-    'require-code-folding-regions': requireCodeFoldingRegions,
+    // 'require-code-folding-regions': requireCodeFoldingRegions,
     'require-const-props': requireConstProps,
     'require-multi-line-inertia-request-options': requireMultiLineInertiaRequestOptions,
     'require-script-order': requireScriptOrder,

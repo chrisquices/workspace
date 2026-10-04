@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -63,7 +63,7 @@ class RequireArrayAttributesProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$attributes must have an array default.')
-                ->identifier('strata.model.requirePropertyAttributesToBeArray')
+                ->identifier('workspace.model.requirePropertyAttributesToBeArray')
                 ->line(($default ?? $declaration)->getStartLine())
                 ->build(),
         ];

@@ -1,354 +1,356 @@
-import { join } from 'path';
-import { fileURLToPath } from 'url';
-import type { UtilityProcess } from 'electron';
-import { utilityProcess } from 'electron';
-import express from 'express';
-import killSync from 'kill-sync';
-import { getAppPath, getDefaultEnvironmentVariables, getDefaultPhpIniSettings, runningSecureBuild } from '../php.js';
-import state from '../state.js';
-import { notifyLaravel } from '../utils.js';
+import { join } from "path";
+import { fileURLToPath } from "url";
+import type { UtilityProcess } from "electron";
+import { utilityProcess } from "electron";
+import express from "express";
+import killSync from "kill-sync";
+import {
+  getAppPath,
+  getDefaultEnvironmentVariables,
+  getDefaultPhpIniSettings,
+  runningSecureBuild,
+} from "../php.js";
+import state from "../state.js";
+import { notifyLaravel } from "../utils.js";
 
 const router = express.Router();
 
 function startProcess(settings, useNodeRuntime = false) {
-    const { alias, cmd, cwd, env, spawnTimeout = 30000 } = settings;
+  const { alias, cmd, cwd, env, spawnTimeout = 30000 } = settings;
 
-    if (getProcess(alias) !== undefined) {
-        return state.processes[alias];
-    }
+  if (getProcess(alias) !== undefined) {
+    return state.processes[alias];
+  }
 
-    try {
-        const proc = utilityProcess.fork(
-            fileURLToPath(new URL('../../electron-plugin/dist/server/childProcess.js', import.meta.url)),
-            cmd,
-            {
-                cwd,
-                stdio: 'pipe',
-                serviceName: alias,
-                env: {
-                    ...process.env,
-                    ...env,
-                    USE_NODE_RUNTIME: useNodeRuntime ? '1' : '0',
-                },
-            },
-        );
+  try {
+    const proc = utilityProcess.fork(
+      fileURLToPath(new URL("../../electron-plugin/dist/server/childProcess.js", import.meta.url)),
+      cmd,
+      {
+        cwd,
+        stdio: "pipe",
+        serviceName: alias,
+        env: {
+          ...process.env,
+          ...env,
+          USE_NODE_RUNTIME: useNodeRuntime ? "1" : "0",
+        },
+      },
+    );
 
-        // Set timeout to detect if process never spawns
-        const startTimeout = setTimeout(() => {
-            if (!state.processes[alias] || !state.processes[alias].pid) {
-                console.error(`Process [${alias}] failed to start within timeout period`);
+    // Set timeout to detect if process never spawns
+    const startTimeout = setTimeout(() => {
+      if (!state.processes[alias] || !state.processes[alias].pid) {
+        console.error(`Process [${alias}] failed to start within timeout period`);
 
-                // Attempt to clean up
-                try {
-                    proc.kill();
-                } catch {
+        // Attempt to clean up
+        try {
+          proc.kill();
+        } catch {
+          // Ignore kill errors
+        }
 
-                    // Ignore kill errors
-                }
-
-                notifyLaravel('events', {
-                    event: 'Native\\Desktop\\Events\\ChildProcess\\StartupError',
-                    payload: {
-                        alias,
-                        error: 'Startup timeout exceeded',
-                    },
-                });
-            }
-        }, spawnTimeout);
-
-        proc.stdout.on('data', (data) => {
-            notifyLaravel('events', {
-                event: 'Native\\Desktop\\Events\\ChildProcess\\MessageReceived',
-                payload: {
-                    alias,
-                    data: data.toString(),
-                },
-            });
+        notifyLaravel("events", {
+          event: "Native\\Desktop\\Events\\ChildProcess\\StartupError",
+          payload: {
+            alias,
+            error: "Startup timeout exceeded",
+          },
         });
+      }
+    }, spawnTimeout);
 
-        proc.stderr.on('data', (data) => {
-            console.error('Process [' + alias + '] ERROR:', data.toString().trim());
+    proc.stdout.on("data", (data) => {
+      notifyLaravel("events", {
+        event: "Native\\Desktop\\Events\\ChildProcess\\MessageReceived",
+        payload: {
+          alias,
+          data: data.toString(),
+        },
+      });
+    });
 
-            notifyLaravel('events', {
-                event: 'Native\\Desktop\\Events\\ChildProcess\\ErrorReceived',
-                payload: {
-                    alias,
-                    data: data.toString(),
-                },
-            });
-        });
+    proc.stderr.on("data", (data) => {
+      console.error("Process [" + alias + "] ERROR:", data.toString().trim());
 
-        // Experimental feature on Electron,
+      notifyLaravel("events", {
+        event: "Native\\Desktop\\Events\\ChildProcess\\ErrorReceived",
+        payload: {
+          alias,
+          data: data.toString(),
+        },
+      });
+    });
 
-        // I keep this here to remember and retry when we upgrade
+    // Experimental feature on Electron,
 
-        // https://www.electronjs.org/docs/latest/api/utility-process#event-error-experimental
+    // I keep this here to remember and retry when we upgrade
 
-        // proc.on('error', (error) => {
+    // https://www.electronjs.org/docs/latest/api/utility-process#event-error-experimental
 
-        //     clearTimeout(startTimeout);
+    // proc.on('error', (error) => {
 
-        //     console.error(`Process [${alias}] error: ${error.message}`);
+    //     clearTimeout(startTimeout);
 
-        //
+    //     console.error(`Process [${alias}] error: ${error.message}`);
 
-        //     notifyLaravel('events', {
+    //
 
-        //         event: 'Native\\Desktop\\Events\\ChildProcess\\StartupError',
+    //     notifyLaravel('events', {
 
-        //         payload: {
+    //         event: 'Native\\Desktop\\Events\\ChildProcess\\StartupError',
 
-        //             alias,
+    //         payload: {
 
-        //             error: error.toString(),
+    //             alias,
 
-        //         }
+    //             error: error.toString(),
 
-        //     });
+    //         }
 
-        // });
+    //     });
 
-        proc.on('spawn', () => {
-            clearTimeout(startTimeout);
-            console.log('Process [' + alias + '] spawned!');
+    // });
 
-            state.processes[alias] = {
-                pid: proc.pid,
-                proc,
-                settings,
-            };
+    proc.on("spawn", () => {
+      clearTimeout(startTimeout);
+      console.log("Process [" + alias + "] spawned!");
 
-            notifyLaravel('events', {
-                event: 'Native\\Desktop\\Events\\ChildProcess\\ProcessSpawned',
-                payload: [alias, proc.pid],
-            });
-        });
+      state.processes[alias] = {
+        pid: proc.pid,
+        proc,
+        settings,
+      };
 
-        proc.on('exit', (code) => {
-            clearTimeout(startTimeout);
-            console.log(`Process [${alias}] exited with code [${code}].`);
+      notifyLaravel("events", {
+        event: "Native\\Desktop\\Events\\ChildProcess\\ProcessSpawned",
+        payload: [alias, proc.pid],
+      });
+    });
 
-            notifyLaravel('events', {
-                event: 'Native\\Desktop\\Events\\ChildProcess\\ProcessExited',
-                payload: {
-                    alias,
-                    code,
-                },
-            });
+    proc.on("exit", (code) => {
+      clearTimeout(startTimeout);
+      console.log(`Process [${alias}] exited with code [${code}].`);
 
-            const settings = { ...getSettings(alias) };
-            delete state.processes[alias];
+      notifyLaravel("events", {
+        event: "Native\\Desktop\\Events\\ChildProcess\\ProcessExited",
+        payload: {
+          alias,
+          code,
+        },
+      });
 
-            if (settings?.persistent) {
-                console.log('Process [' + alias + '] watchdog restarting...');
+      const settings = { ...getSettings(alias) };
+      delete state.processes[alias];
 
-                // Add delay to prevent rapid restart loops
-                setTimeout(() => startProcess(settings), 1000);
-            }
-        });
+      if (settings?.persistent) {
+        console.log("Process [" + alias + "] watchdog restarting...");
 
-        return {
-            pid: null,
-            proc,
-            settings,
-        };
-    } catch (error) {
-        console.error(`Failed to create process [${alias}]: ${error.message}`);
+        // Add delay to prevent rapid restart loops
+        setTimeout(() => startProcess(settings), 1000);
+      }
+    });
 
-        notifyLaravel('events', {
-            event: 'Native\\Desktop\\Events\\ChildProcess\\StartupError',
-            payload: {
-                alias,
-                error: error.toString(),
-            },
-        });
+    return {
+      pid: null,
+      proc,
+      settings,
+    };
+  } catch (error) {
+    console.error(`Failed to create process [${alias}]: ${error.message}`);
 
-        return {
-            pid: null,
-            proc: null,
-            settings,
-            error: error.message,
-        };
-    }
+    notifyLaravel("events", {
+      event: "Native\\Desktop\\Events\\ChildProcess\\StartupError",
+      payload: {
+        alias,
+        error: error.toString(),
+      },
+    });
+
+    return {
+      pid: null,
+      proc: null,
+      settings,
+      error: error.message,
+    };
+  }
 }
 
 function startPhpProcess(settings) {
-    const defaultEnv = getDefaultEnvironmentVariables(state.randomSecret, state.electronApiPort);
+  const defaultEnv = getDefaultEnvironmentVariables(state.randomSecret, state.electronApiPort);
 
-    // Construct command args from ini settings
-    const customIniSettings = settings.iniSettings || {};
-    const iniSettings = {
-        ...getDefaultPhpIniSettings(),
-        ...state.phpIni,
-        ...customIniSettings,
-    };
-    const iniArgs = Object.keys(iniSettings)
-        .map((key) => {
-            return ['-d', `${key}=${iniSettings[key]}`];
-        })
-        .flat();
+  // Construct command args from ini settings
+  const customIniSettings = settings.iniSettings || {};
+  const iniSettings = {
+    ...getDefaultPhpIniSettings(),
+    ...state.phpIni,
+    ...customIniSettings,
+  };
+  const iniArgs = Object.keys(iniSettings)
+    .map((key) => {
+      return ["-d", `${key}=${iniSettings[key]}`];
+    })
+    .flat();
 
-    if (settings.cmd[0] === 'artisan' && runningSecureBuild()) {
-        settings.cmd.unshift(join(getAppPath(), 'build', '__nativephp_app_bundle'));
-    }
+  if (settings.cmd[0] === "artisan" && runningSecureBuild()) {
+    settings.cmd.unshift(join(getAppPath(), "build", "__nativephp_app_bundle"));
+  }
 
-    settings = {
-        ...settings,
+  settings = {
+    ...settings,
 
-        // Prepend cmd with php executable path & ini settings
-        cmd: [state.php, ...iniArgs, ...settings.cmd],
+    // Prepend cmd with php executable path & ini settings
+    cmd: [state.php, ...iniArgs, ...settings.cmd],
 
-        // Mix in the internal NativePHP env
-        env: { ...settings.env, ...defaultEnv },
-    };
+    // Mix in the internal NativePHP env
+    env: { ...settings.env, ...defaultEnv },
+  };
 
-    return startProcess(settings);
+  return startProcess(settings);
 }
 
 function stopProcess(alias) {
-    const proc = getProcess(alias);
+  const proc = getProcess(alias);
 
-    if (proc === undefined) {
-        return;
+  if (proc === undefined) {
+    return;
+  }
+
+  // Set persistent to false and prevent the process from restarting.
+  const settings = state.processes[alias].settings;
+  settings.persistent = false;
+
+  console.log("Process [" + alias + "] stopping with PID [" + proc.pid + "].");
+
+  try {
+    if (settings.handlesOwnShutdown && process.platform !== "win32") {
+      // Signal this process alone, leaving its children untouched. A
+
+      // process that manages its own long-running children can then shut
+
+      // them down on its own terms before it exits, rather than having
+
+      // them killed underneath it by a tree-kill. Windows has no real
+
+      // signals (a kill there is always immediate), so we fall back to
+
+      // the tree-kill below instead of leaving the children orphaned.
+      process.kill(proc.pid, "SIGTERM");
+    } else {
+      // @ts-ignore
+      killSync(proc.pid, "SIGTERM", true); // Kill tree
+      proc.kill(); // Does not work but just in case. (do not put before killSync)
     }
-
-    // Set persistent to false and prevent the process from restarting.
-    const settings = state.processes[alias].settings;
-    settings.persistent = false;
-
-    console.log('Process [' + alias + '] stopping with PID [' + proc.pid + '].');
-
-    try {
-        if (settings.handlesOwnShutdown && process.platform !== 'win32') {
-
-            // Signal this process alone, leaving its children untouched. A
-
-            // process that manages its own long-running children can then shut
-
-            // them down on its own terms before it exits, rather than having
-
-            // them killed underneath it by a tree-kill. Windows has no real
-
-            // signals (a kill there is always immediate), so we fall back to
-
-            // the tree-kill below instead of leaving the children orphaned.
-            process.kill(proc.pid, 'SIGTERM');
-        } else {
-
-            // @ts-ignore
-            killSync(proc.pid, 'SIGTERM', true); // Kill tree
-            proc.kill(); // Does not work but just in case. (do not put before killSync)
-        }
-    } catch {
-        console.log('Process [' + alias + '] already exited — nothing to kill.');
-    }
+  } catch {
+    console.log("Process [" + alias + "] already exited — nothing to kill.");
+  }
 }
 
 export function stopAllProcesses() {
-    for (const alias in state.processes) {
-        stopProcess(alias);
-    }
+  for (const alias in state.processes) {
+    stopProcess(alias);
+  }
 }
 
 function getProcess(alias: string): UtilityProcess | undefined {
-    return state.processes[alias]?.proc;
+  return state.processes[alias]?.proc;
 }
 
 function getSettings(alias) {
-    return state.processes[alias]?.settings;
+  return state.processes[alias]?.settings;
 }
 
-router.post('/start', (req, res) => {
-    const proc = startProcess(req.body);
+router.post("/start", (req, res) => {
+  const proc = startProcess(req.body);
 
-    res.json(proc);
+  res.json(proc);
 });
 
-router.post('/start-node', (req, res) => {
-    const proc = startProcess(req.body, true);
+router.post("/start-node", (req, res) => {
+  const proc = startProcess(req.body, true);
 
-    res.json(proc);
+  res.json(proc);
 });
 
-router.post('/start-php', (req, res) => {
-    const proc = startPhpProcess(req.body);
+router.post("/start-php", (req, res) => {
+  const proc = startPhpProcess(req.body);
 
-    res.json(proc);
+  res.json(proc);
 });
 
-router.post('/stop', (req, res) => {
-    const { alias } = req.body;
+router.post("/stop", (req, res) => {
+  const { alias } = req.body;
 
-    stopProcess(alias);
+  stopProcess(alias);
 
+  res.sendStatus(200);
+});
+
+router.post("/restart", async (req, res) => {
+  const { alias } = req.body;
+
+  const settings = { ...getSettings(alias) };
+
+  stopProcess(alias);
+
+  if (settings === undefined) {
+    res.sendStatus(410);
+
+    return;
+  }
+
+  // Wait for the process to stop with a timeout of 5s
+  const waitForProcessDeletion = async (timeout, retry) => {
+    const start = Date.now();
+
+    while (state.processes[alias] !== undefined) {
+      if (Date.now() - start > timeout) {
+        return;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, retry));
+    }
+  };
+
+  await waitForProcessDeletion(5000, 100);
+
+  console.log("Process [" + alias + "] restarting...");
+  const proc = startProcess(settings);
+  res.json(proc);
+});
+
+router.get("/get/:alias", (req, res) => {
+  const { alias } = req.params;
+
+  const proc = state.processes[alias];
+
+  if (proc === undefined) {
+    res.sendStatus(410);
+
+    return;
+  }
+
+  res.json(proc);
+});
+
+router.get("/", (req, res) => {
+  res.json(state.processes);
+});
+
+router.post("/message", (req, res) => {
+  const { alias, message } = req.body;
+
+  const proc = getProcess(alias);
+
+  if (proc === undefined) {
     res.sendStatus(200);
-});
 
-router.post('/restart', async (req, res) => {
-    const { alias } = req.body;
+    return;
+  }
 
-    const settings = { ...getSettings(alias) };
+  proc.postMessage(message);
 
-    stopProcess(alias);
-
-    if (settings === undefined) {
-        res.sendStatus(410);
-
-        return;
-    }
-
-    // Wait for the process to stop with a timeout of 5s
-    const waitForProcessDeletion = async (timeout, retry) => {
-        const start = Date.now();
-
-        while (state.processes[alias] !== undefined) {
-            if (Date.now() - start > timeout) {
-                return;
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, retry));
-        }
-    };
-
-    await waitForProcessDeletion(5000, 100);
-
-    console.log('Process [' + alias + '] restarting...');
-    const proc = startProcess(settings);
-    res.json(proc);
-});
-
-router.get('/get/:alias', (req, res) => {
-    const { alias } = req.params;
-
-    const proc = state.processes[alias];
-
-    if (proc === undefined) {
-        res.sendStatus(410);
-
-        return;
-    }
-
-    res.json(proc);
-});
-
-router.get('/', (req, res) => {
-    res.json(state.processes);
-});
-
-router.post('/message', (req, res) => {
-    const { alias, message } = req.body;
-
-    const proc = getProcess(alias);
-
-    if (proc === undefined) {
-        res.sendStatus(200);
-
-        return;
-    }
-
-    proc.postMessage(message);
-
-    res.sendStatus(200);
+  res.sendStatus(200);
 });
 
 export default router;

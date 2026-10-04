@@ -101,7 +101,7 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
       :get-children="getChildren"
       selection-behavior="replace"
   >
-    <TransitionGroup name="strata-tree-row" tag="div" class="flex flex-col">
+    <TransitionGroup name="tree-row" tag="div" class="flex flex-col">
       <TreeNode
           v-for="item in flattenItems"
           :key="item._id"
@@ -113,8 +113,8 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
 </template>
 
 <style>
-.strata-tree-row-enter-active,
-.strata-tree-row-leave-active {
+.tree-row-enter-active,
+.tree-row-leave-active {
   max-height: 2rem;
   overflow: hidden;
   transition: max-height 200ms ease-out,
@@ -122,23 +122,23 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
   transform 200ms ease-out;
 }
 
-.strata-tree-row-enter-from,
-.strata-tree-row-leave-to {
+.tree-row-enter-from,
+.tree-row-leave-to {
   max-height: 0;
   opacity: 0;
   transform: translateY(-0.25rem);
 }
 
-.strata-tree-row-enter-to,
-.strata-tree-row-leave-from {
+.tree-row-enter-to,
+.tree-row-leave-from {
   max-height: 2rem;
   opacity: 1;
   transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strata-tree-row-enter-active,
-  .strata-tree-row-leave-active {
+  .tree-row-enter-active,
+  .tree-row-leave-active {
     transition: none;
   }
 }

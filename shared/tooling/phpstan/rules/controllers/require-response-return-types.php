@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Routing\Controller;
@@ -50,7 +50,7 @@ class RequireResponseReturnTypes implements Rule
 
         $error = static function (string $reason, int $line): RuleError {
             return RuleErrorBuilder::message($reason.' Controller actions must return Symfony\Component\HttpFoundation\Response, Inertia\Response, or Illuminate\Http\Resources\Json\JsonResource (including subclasses and resource collections). Wrap data in an approved response or resource.')
-                ->identifier('strata.controller.allowedReturnTypes')
+                ->identifier('workspace.controller.allowedReturnTypes')
                 ->line($line)
                 ->build();
         };

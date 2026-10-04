@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\General;
+namespace Workspace\PHPStan\General;
 
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -47,7 +47,7 @@ class RequireNamedVariablesInReturnedArrays implements Rule
                 : 'Explicitly keyed values in returned arrays must be plain named variables. Assign this value to a variable before returning the array.';
 
             $errors[] = RuleErrorBuilder::message($message)
-                ->identifier('strata.general.requireNamedVariablesInReturnedArrays')
+                ->identifier('workspace.general.requireNamedVariablesInReturnedArrays')
                 ->line($item->value->getStartLine())
                 ->build();
         }

@@ -1,242 +1,245 @@
-import { enable } from '@electron/remote/main/index.js';
-import { app, Menu, Tray } from 'electron';
-import express from 'express';
-import { menubar } from '../../libs/menubar/index.js';
-import state from '../state.js';
-import { notifyLaravel } from '../utils.js';
-import mergePreferences from '../webPreferences.js';
-import { compileMenu } from './helper/index.js';
+import { enable } from "@electron/remote/main/index.js";
+import { app, Menu, Tray } from "electron";
+import express from "express";
+import { menubar } from "../../libs/menubar/index.js";
+import state from "../state.js";
+import { notifyLaravel } from "../utils.js";
+import mergePreferences from "../webPreferences.js";
+import { compileMenu } from "./helper/index.js";
 
 const router = express.Router();
 
-router.post('/label', (req, res) => {
-    res.sendStatus(200);
+router.post("/label", (req, res) => {
+  res.sendStatus(200);
 
-    const { label } = req.body;
+  const { label } = req.body;
 
-    state.tray?.setTitle(label);
+  state.tray?.setTitle(label);
 });
 
-router.post('/tooltip', (req, res) => {
-    res.sendStatus(200);
+router.post("/tooltip", (req, res) => {
+  res.sendStatus(200);
 
-    const { tooltip } = req.body;
+  const { tooltip } = req.body;
 
-    state.tray?.setToolTip(tooltip);
+  state.tray?.setToolTip(tooltip);
 });
 
-router.post('/icon', (req, res) => {
-    res.sendStatus(200);
+router.post("/icon", (req, res) => {
+  res.sendStatus(200);
 
-    const { icon } = req.body;
+  const { icon } = req.body;
 
-    state.tray?.setImage(icon);
+  state.tray?.setImage(icon);
 });
 
-router.post('/context-menu', (req, res) => {
-    res.sendStatus(200);
+router.post("/context-menu", (req, res) => {
+  res.sendStatus(200);
 
-    const { contextMenu } = req.body;
+  const { contextMenu } = req.body;
 
-    state.tray?.setContextMenu(buildMenu(contextMenu));
+  state.tray?.setContextMenu(buildMenu(contextMenu));
 });
 
-router.post('/show-context-menu', (req, res) => {
-    res.sendStatus(200);
+router.post("/show-context-menu", (req, res) => {
+  res.sendStatus(200);
 
-    state.tray?.popUpContextMenu();
+  state.tray?.popUpContextMenu();
 });
 
-router.post('/show', (req, res) => {
-    res.sendStatus(200);
+router.post("/show", (req, res) => {
+  res.sendStatus(200);
 
-    state.activeMenuBar.showWindow();
+  state.activeMenuBar.showWindow();
 });
 
-router.post('/hide', (req, res) => {
-    res.sendStatus(200);
+router.post("/hide", (req, res) => {
+  res.sendStatus(200);
 
-    state.activeMenuBar.hideWindow();
+  state.activeMenuBar.hideWindow();
 });
 
-router.post('/resize', (req, res) => {
-    res.sendStatus(200);
+router.post("/resize", (req, res) => {
+  res.sendStatus(200);
 
-    const { width, height } = req.body;
+  const { width, height } = req.body;
 
-    state.activeMenuBar.window.setSize(width, height);
+  state.activeMenuBar.window.setSize(width, height);
 });
 
-router.post('/create', (req, res) => {
-    res.sendStatus(200);
+router.post("/create", (req, res) => {
+  res.sendStatus(200);
 
-    let shouldSendCreatedEvent = true;
+  let shouldSendCreatedEvent = true;
 
-    if (state.activeMenuBar) {
-        state.activeMenuBar.tray.destroy();
-        shouldSendCreatedEvent = false;
+  if (state.activeMenuBar) {
+    state.activeMenuBar.tray.destroy();
+    shouldSendCreatedEvent = false;
+  }
+
+  const {
+    width,
+    height,
+    minWidth,
+    minHeight,
+    maxWidth,
+    maxHeight,
+    url,
+    label,
+    alwaysOnTop,
+    vibrancy,
+    backgroundColor,
+    transparency,
+    icon,
+    showDockIcon,
+    onlyShowContextMenu,
+    windowPosition,
+    showOnAllWorkspaces,
+    contextMenu,
+    tooltip,
+    resizable,
+    webPreferences,
+  } = req.body;
+
+  if (onlyShowContextMenu) {
+    // Create a tray icon
+    const tray = new Tray(icon || state.icon.replace("icon.png", "IconTemplate.png"));
+
+    // Set the context menu
+    tray.setContextMenu(buildMenu(contextMenu));
+    tray.setToolTip(tooltip);
+    tray.setTitle(label);
+
+    // Set the event listeners + send created event
+    eventsForTray(tray, onlyShowContextMenu, contextMenu, shouldSendCreatedEvent);
+
+    // Set the tray to the state
+    state.tray = tray;
+
+    if (!showDockIcon) {
+      app.dock.hide();
     }
-
-    const {
+  } else {
+    state.activeMenuBar = menubar({
+      icon: icon || state.icon.replace("icon.png", "IconTemplate.png"),
+      preloadWindow: true,
+      tooltip,
+      index: url,
+      showDockIcon,
+      showOnAllWorkspaces: showOnAllWorkspaces ?? false,
+      windowPosition: windowPosition ?? "trayCenter",
+      activateWithApp: false,
+      browserWindow: {
         width,
         height,
         minWidth,
         minHeight,
         maxWidth,
         maxHeight,
-        url,
-        label,
+        resizable,
         alwaysOnTop,
         vibrancy,
         backgroundColor,
-        transparency,
-        icon,
-        showDockIcon,
+        transparent: transparency,
+        visualEffectState: vibrancy ? "active" : undefined,
+        webPreferences: mergePreferences(webPreferences),
+      },
+    });
+
+    state.activeMenuBar.on("after-create-window", () => {
+      enable(state.activeMenuBar.window.webContents);
+    });
+
+    state.activeMenuBar.on("ready", () => {
+      // Set the event listeners
+      eventsForTray(
+        state.activeMenuBar.tray,
         onlyShowContextMenu,
-        windowPosition,
-        showOnAllWorkspaces,
         contextMenu,
-        tooltip,
-        resizable,
-        webPreferences,
-    } = req.body;
+        shouldSendCreatedEvent,
+      );
 
-    if (onlyShowContextMenu) {
+      // Set the tray to the state
+      state.tray = state.activeMenuBar.tray;
 
-        // Create a tray icon
-        const tray = new Tray(icon || state.icon.replace('icon.png', 'IconTemplate.png'));
+      // Set the title
+      state.tray.setTitle(label);
 
-        // Set the context menu
-        tray.setContextMenu(buildMenu(contextMenu));
-        tray.setToolTip(tooltip);
-        tray.setTitle(label);
-
-        // Set the event listeners + send created event
-        eventsForTray(tray, onlyShowContextMenu, contextMenu, shouldSendCreatedEvent);
-
-        // Set the tray to the state
-        state.tray = tray;
-
-        if (!showDockIcon) {
-            app.dock.hide();
-        }
-    } else {
-        state.activeMenuBar = menubar({
-            icon: icon || state.icon.replace('icon.png', 'IconTemplate.png'),
-            preloadWindow: true,
-            tooltip,
-            index: url,
-            showDockIcon,
-            showOnAllWorkspaces: showOnAllWorkspaces ?? false,
-            windowPosition: windowPosition ?? 'trayCenter',
-            activateWithApp: false,
-            browserWindow: {
-                width,
-                height,
-                minWidth,
-                minHeight,
-                maxWidth,
-                maxHeight,
-                resizable,
-                alwaysOnTop,
-                vibrancy,
-                backgroundColor,
-                transparent: transparency,
-                visualEffectState: vibrancy ? 'active' : undefined,
-                webPreferences: mergePreferences(webPreferences),
-            },
+      state.activeMenuBar.on("hide", () => {
+        notifyLaravel("events", {
+          event: "\\Native\\Desktop\\Events\\MenuBar\\MenuBarHidden",
         });
+      });
 
-        state.activeMenuBar.on('after-create-window', () => {
-            enable(state.activeMenuBar.window.webContents);
+      state.activeMenuBar.on("show", () => {
+        notifyLaravel("events", {
+          event: "\\Native\\Desktop\\Events\\MenuBar\\MenuBarShown",
         });
-
-        state.activeMenuBar.on('ready', () => {
-
-            // Set the event listeners
-            eventsForTray(state.activeMenuBar.tray, onlyShowContextMenu, contextMenu, shouldSendCreatedEvent);
-
-            // Set the tray to the state
-            state.tray = state.activeMenuBar.tray;
-
-            // Set the title
-            state.tray.setTitle(label);
-
-            state.activeMenuBar.on('hide', () => {
-                notifyLaravel('events', {
-                    event: '\\Native\\Desktop\\Events\\MenuBar\\MenuBarHidden',
-                });
-            });
-
-            state.activeMenuBar.on('show', () => {
-                notifyLaravel('events', {
-                    event: '\\Native\\Desktop\\Events\\MenuBar\\MenuBarShown',
-                });
-            });
-        });
-    }
+      });
+    });
+  }
 });
 
 function eventsForTray(tray, onlyShowContextMenu, contextMenu, shouldSendCreatedEvent) {
-    if (shouldSendCreatedEvent) {
-        notifyLaravel('events', {
-            event: '\\Native\\Desktop\\Events\\MenuBar\\MenuBarCreated',
-        });
+  if (shouldSendCreatedEvent) {
+    notifyLaravel("events", {
+      event: "\\Native\\Desktop\\Events\\MenuBar\\MenuBarCreated",
+    });
+  }
+
+  tray.on("drop-files", (event, files) => {
+    notifyLaravel("events", {
+      event: "\\Native\\Desktop\\Events\\MenuBar\\MenuBarDroppedFiles",
+      payload: [files],
+    });
+  });
+
+  tray.on("click", (combo, bounds, position) => {
+    notifyLaravel("events", {
+      event: "\\Native\\Desktop\\Events\\MenuBar\\MenuBarClicked",
+      payload: {
+        combo,
+        bounds,
+        position,
+      },
+    });
+  });
+
+  tray.on("right-click", (combo, bounds) => {
+    notifyLaravel("events", {
+      event: "\\Native\\Desktop\\Events\\MenuBar\\MenuBarRightClicked",
+      payload: {
+        combo,
+        bounds,
+      },
+    });
+
+    if (!onlyShowContextMenu) {
+      state.activeMenuBar.hideWindow();
+      tray.popUpContextMenu(buildMenu(contextMenu));
     }
+  });
 
-    tray.on('drop-files', (event, files) => {
-        notifyLaravel('events', {
-            event: '\\Native\\Desktop\\Events\\MenuBar\\MenuBarDroppedFiles',
-            payload: [files],
-        });
+  tray.on("double-click", (combo, bounds) => {
+    notifyLaravel("events", {
+      event: "\\Native\\Desktop\\Events\\MenuBar\\MenuBarDoubleClicked",
+      payload: {
+        combo,
+        bounds,
+      },
     });
-
-    tray.on('click', (combo, bounds, position) => {
-        notifyLaravel('events', {
-            event: '\\Native\\Desktop\\Events\\MenuBar\\MenuBarClicked',
-            payload: {
-                combo,
-                bounds,
-                position,
-            },
-        });
-    });
-
-    tray.on('right-click', (combo, bounds) => {
-        notifyLaravel('events', {
-            event: '\\Native\\Desktop\\Events\\MenuBar\\MenuBarRightClicked',
-            payload: {
-                combo,
-                bounds,
-            },
-        });
-
-        if (!onlyShowContextMenu) {
-            state.activeMenuBar.hideWindow();
-            tray.popUpContextMenu(buildMenu(contextMenu));
-        }
-    });
-
-    tray.on('double-click', (combo, bounds) => {
-        notifyLaravel('events', {
-            event: '\\Native\\Desktop\\Events\\MenuBar\\MenuBarDoubleClicked',
-            payload: {
-                combo,
-                bounds,
-            },
-        });
-    });
+  });
 }
 
 function buildMenu(contextMenu) {
-    let menu = Menu.buildFromTemplate([{ role: 'quit' }]);
+  let menu = Menu.buildFromTemplate([{ role: "quit" }]);
 
-    if (contextMenu) {
-        const menuEntries = contextMenu.map(compileMenu);
-        menu = Menu.buildFromTemplate(menuEntries);
-    }
+  if (contextMenu) {
+    const menuEntries = contextMenu.map(compileMenu);
+    menu = Menu.buildFromTemplate(menuEntries);
+  }
 
-    return menu;
+  return menu;
 }
 
 export default router;

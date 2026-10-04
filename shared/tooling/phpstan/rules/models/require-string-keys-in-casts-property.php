@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -68,7 +68,7 @@ class RequireStringKeysInCastsProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$casts must use string attribute names as array keys.')
-                ->identifier('strata.model.requirePropertyCastsToHaveStringKeys')
+                ->identifier('workspace.model.requirePropertyCastsToHaveStringKeys')
                 ->line($default->getStartLine())
                 ->build(),
         ];

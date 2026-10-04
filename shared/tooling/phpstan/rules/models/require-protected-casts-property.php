@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -48,7 +48,7 @@ class RequireProtectedCastsProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$casts must be protected.')
-                ->identifier('strata.model.requirePropertyCastsToBeProtected')
+                ->identifier('workspace.model.requirePropertyCastsToBeProtected')
                 ->line($property->getStartLine())
                 ->build(),
         ];

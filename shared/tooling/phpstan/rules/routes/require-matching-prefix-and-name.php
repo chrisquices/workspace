@@ -1,10 +1,10 @@
 <?php
 
-namespace Strata\PHPStan\Routes;
+namespace Workspace\PHPStan\Routes;
 
 use Illuminate\Routing\Route;
-use Illuminate\Routing\RouteRegistrar;
 use Illuminate\Routing\Router;
+use Illuminate\Routing\RouteRegistrar;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -26,6 +26,7 @@ use PHPStan\Type\TypeCombinator;
 
 /**
  * @implements Rule<Node>
+ *
  * @phpstan-type RouteCall StaticCall|MethodCall|NullsafeMethodCall
  * @phpstan-type Attributes array{values: array<string, Type>, unknown: bool}
  * @phpstan-type Group array{call: RouteCall, attributes: Attributes, callback: Expr|null}
@@ -115,7 +116,7 @@ class RequireMatchingPrefixAndName implements Rule
      * Classify the receiver, not the result: Route::get(...)->fallback()
      * modifies a Route and must not be mistaken for Router::fallback(...).
      *
-     * @param RouteCall $call
+     * @param  RouteCall  $call
      * @return 'router'|'registrar'|null
      */
     private function receiverKind(Expr $call, Scope $scope): ?string
@@ -161,7 +162,7 @@ class RequireMatchingPrefixAndName implements Rule
     }
 
     /**
-     * @param RouteCall $call
+     * @param  RouteCall  $call
      * @return Group
      */
     private function describeGroup(Expr $call, Scope $scope): array
@@ -201,7 +202,7 @@ class RequireMatchingPrefixAndName implements Rule
      * Return attributes in effect BEFORE a registration. Registrar writes
      * overwrite earlier values; modifiers after group() cannot affect it.
      *
-     * @param RouteCall $call
+     * @param  RouteCall  $call
      * @return Attributes
      */
     private function fluentAttributes(Expr $call, Scope $scope): array
@@ -264,8 +265,8 @@ class RequireMatchingPrefixAndName implements Rule
     }
 
     /**
-     * @param RouteCall $call
-     * @param list<string> $names
+     * @param  RouteCall  $call
+     * @param  list<string>  $names
      */
     private function argument(Expr $call, int $position, array $names): ?Expr
     {
@@ -288,7 +289,7 @@ class RequireMatchingPrefixAndName implements Rule
     }
 
     /**
-     * @param Group $group
+     * @param  Group  $group
      * @return list<RuleError>
      */
     private function enforcePrefixNameMatch(array $group): array
@@ -314,7 +315,7 @@ class RequireMatchingPrefixAndName implements Rule
             return [$this->error($group['call'], __FUNCTION__, 'Cannot determine whether this group name matches its local prefix. Use statically determinable string values.')];
         }
 
-        $expected = $prefix->getConstantStrings()[0]->getValue() === '' ? '' : $prefix->getConstantStrings()[0]->getValue() . 'routes';
+        $expected = $prefix->getConstantStrings()[0]->getValue() === '' ? '' : $prefix->getConstantStrings()[0]->getValue().'.';
 
         if ($name->getConstantStrings()[0]->getValue() === $expected) {
             return [];
@@ -326,7 +327,7 @@ class RequireMatchingPrefixAndName implements Rule
     private function error(Node $node, string $method, string $message): RuleError
     {
         return RuleErrorBuilder::message($message)
-            ->identifier('strata.route.'.$method)
+            ->identifier('workspace.route.'.$method)
             ->line($node->getStartLine())
             ->build();
     }

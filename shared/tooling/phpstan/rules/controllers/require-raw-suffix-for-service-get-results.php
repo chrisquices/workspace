@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use PhpParser\Node;
@@ -59,7 +59,7 @@ class RequireRawSuffixForServiceGetResults implements Rule
 
         return [
             RuleErrorBuilder::message("Variables assigned service get*() results in controllers must end in Raw. Rename \${$node->var->name} to \${$node->var->name}Raw.")
-                ->identifier('strata.controller.requireRawSuffixForServiceGetResults')
+                ->identifier('workspace.controller.requireRawSuffixForServiceGetResults')
                 ->line($node->var->getStartLine())
                 ->build(),
         ];

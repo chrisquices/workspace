@@ -81,7 +81,7 @@ test('video persisted caption choices use current configured metadata and reject
         [[], 'en.vtt'], [1, 'en.vtt'], [{}, 'en.vtt'], [{src: 3}, 'en.vtt'],
     ];
     for (const [selectedCaption, expected] of cases) {
-        const f = createFixture(t, {captions, persistSettings: true}, createHost({storage: {'strata-settings': JSON.stringify({selectedCaption})}}));
+        const f = createFixture(t, {captions, persistSettings: true}, createHost({storage: {'settings': JSON.stringify({selectedCaption})}}));
         const state = f.engine.getState().captions;
         assert.equal(state.src, expected);
         assert.equal(state.enabled, Boolean(expected));
@@ -92,9 +92,9 @@ test('video persisted caption choices use current configured metadata and reject
     const f = createFixture(t, {captions, persistSettings: true});
     const selected = f.engine.getState().captions.tracks[1];
     f.engine.setCaption(selected);
-    assert.deepEqual(JSON.parse(f.storage.values.get('strata-settings')).selectedCaption, selected);
+    assert.deepEqual(JSON.parse(f.storage.values.get('settings')).selectedCaption, selected);
     f.engine.setCaption(null);
-    assert.equal(JSON.parse(f.storage.values.get('strata-settings')).selectedCaption, null);
+    assert.equal(JSON.parse(f.storage.values.get('settings')).selectedCaption, null);
 });
 
 test('video source changes preserve tracks and teardown removes only owned caption nodes', function (t) {

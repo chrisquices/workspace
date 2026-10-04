@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Contracts\Validation\ValidatesWhenResolved;
@@ -102,7 +102,7 @@ class NoRequestValidation implements Rule
 
         return [
             RuleErrorBuilder::message("Move request validation into the action's Form Request and read validated input in the controller with validated() or safe().")
-                ->identifier('strata.controller.noRequestValidation')
+                ->identifier('workspace.controller.noRequestValidation')
                 ->build(),
         ];
     }

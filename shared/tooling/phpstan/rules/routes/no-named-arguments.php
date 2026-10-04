@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Routes;
+namespace Workspace\PHPStan\Routes;
 
 use Illuminate\Routing\PendingResourceRegistration;
 use Illuminate\Routing\PendingSingletonResourceRegistration;
@@ -170,7 +170,7 @@ class NoNamedArguments implements Rule
     private function error(Node $node, string $method, string $message): RuleError
     {
         return RuleErrorBuilder::message($message)
-            ->identifier('strata.route.'.$method)
+            ->identifier('workspace.route.'.$method)
             ->line($node->getStartLine())
             ->build();
     }

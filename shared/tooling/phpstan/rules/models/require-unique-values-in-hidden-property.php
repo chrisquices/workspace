@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -80,7 +80,7 @@ class RequireUniqueValuesInHiddenProperty implements Rule
             if (in_array($value, $seen, true)) {
                 return [
                     RuleErrorBuilder::message('$hidden must contain unique values. Remove the repeated "'.$value.'" entry.')
-                        ->identifier('strata.model.requirePropertyHiddenToHaveUniqueValues')
+                        ->identifier('workspace.model.requirePropertyHiddenToHaveUniqueValues')
                         ->line($default->getStartLine())
                         ->build(),
                 ];

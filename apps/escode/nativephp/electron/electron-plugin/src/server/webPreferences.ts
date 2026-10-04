@@ -1,23 +1,25 @@
-import { fileURLToPath } from 'url';
+import { fileURLToPath } from "url";
 
-const preloadPath = fileURLToPath(new URL('../../electron-plugin/dist/preload/index.mjs', import.meta.url));
+const preloadPath = fileURLToPath(
+  new URL("../../electron-plugin/dist/preload/index.mjs", import.meta.url),
+);
 
 const defaultWebPreferences = {
-    spellcheck: false,
-    nodeIntegration: false,
-    backgroundThrottling: false,
+  spellcheck: false,
+  nodeIntegration: false,
+  backgroundThrottling: false,
 };
 
 const requiredWebPreferences = {
-    sandbox: false,
-    preload: preloadPath,
-    contextIsolation: true,
+  sandbox: false,
+  preload: preloadPath,
+  contextIsolation: true,
 };
 
 export default function (userWebPreferences: object = {}): object {
-    return {
-        ...defaultWebPreferences,
-        ...userWebPreferences,
-        ...requiredWebPreferences,
-    };
+  return {
+    ...defaultWebPreferences,
+    ...userWebPreferences,
+    ...requiredWebPreferences,
+  };
 }

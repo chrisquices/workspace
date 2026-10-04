@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -80,7 +80,7 @@ class RequireUniqueValuesInFillableProperty implements Rule
             if (in_array($value, $seen, true)) {
                 return [
                     RuleErrorBuilder::message('$fillable must contain unique values. Remove the repeated "'.$value.'" entry.')
-                        ->identifier('strata.model.requirePropertyFillableToHaveUniqueValues')
+                        ->identifier('workspace.model.requirePropertyFillableToHaveUniqueValues')
                         ->line($default->getStartLine())
                         ->build(),
                 ];

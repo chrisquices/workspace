@@ -1,19 +1,19 @@
-import { Menu } from 'electron';
-import express from 'express';
-import { compileMenu } from './helper/index.js';
+import { Menu } from "electron";
+import express from "express";
+import { compileMenu } from "./helper/index.js";
 
 const router = express.Router();
 
-router.post('/', (req, res) => {
-    Menu.setApplicationMenu(null);
+router.post("/", (req, res) => {
+  Menu.setApplicationMenu(null);
 
-    const menuEntries = req.body.items.map(compileMenu);
+  const menuEntries = req.body.items.map(compileMenu);
 
-    const menu = Menu.buildFromTemplate(menuEntries);
+  const menu = Menu.buildFromTemplate(menuEntries);
 
-    Menu.setApplicationMenu(menu);
+  Menu.setApplicationMenu(menu);
 
-    res.sendStatus(200);
+  res.sendStatus(200);
 });
 
 export default router;

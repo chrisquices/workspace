@@ -1,4 +1,3 @@
-
 /**
  * Entry point of menubar
  * @example
@@ -9,12 +8,12 @@
 
 /** */
 
-import { app } from 'electron';
+import { app } from "electron";
 
-import { Menubar } from './Menubar.js';
-import type { Options } from './types.js';
+import { Menubar } from "./Menubar.js";
+import type { Options } from "./types.js";
 
-export * from './util/getWindowPosition.js';
+export * from "./util/getWindowPosition.js";
 export { Menubar };
 
 /**
@@ -24,5 +23,5 @@ export { Menubar };
  * {@link Options}
  */
 export function menubar(options?: Partial<Options>): Menubar {
-    return new Menubar(app, options);
+  return new Menubar(app, options);
 }

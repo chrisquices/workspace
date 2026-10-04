@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -53,7 +53,7 @@ class RequireAllowedProperties implements Rule
             }
 
             $errors[] = RuleErrorBuilder::message('Model property $'.$declaration['name'].' is not supported by the model rules. Keep this property and add support for it in require-allowed-properties.php, including any required dedicated rules. Do not remove the property to silence this violation.')
-                ->identifier('strata.model.requirePropertiesToBeAllowed')
+                ->identifier('workspace.model.requirePropertiesToBeAllowed')
                 ->line($declaration['line'])
                 ->build();
         }

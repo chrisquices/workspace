@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -76,7 +76,7 @@ class RequireRawValuesInAttributesProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$attributes must contain raw database values: strings, integers, floats, booleans, or null. Encode arrays and cast objects before using them as defaults.')
-                ->identifier('strata.model.requirePropertyAttributesToContainRawValues')
+                ->identifier('workspace.model.requirePropertyAttributesToContainRawValues')
                 ->line($default->getStartLine())
                 ->build(),
         ];

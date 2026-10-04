@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Scope as LocalScope;
 use Illuminate\Database\Eloquent\Model;
@@ -71,7 +71,7 @@ class RequireAllowedMethods implements Rule
             }
 
             $errors[] = RuleErrorBuilder::message('Model method '.$name.'() is not supported by the model rules. Use a Relation return type for relationships or declare a local scope. Add explicit support for other legitimate model behavior in require-allowed-methods.php, or move business logic into a service. Preserve required behavior; do not delete it to silence this violation.')
-                ->identifier('strata.model.requireMethodsToBEAllowed')
+                ->identifier('workspace.model.requireMethodsToBEAllowed')
                 ->line($method->getStartLine())
                 ->build();
         }

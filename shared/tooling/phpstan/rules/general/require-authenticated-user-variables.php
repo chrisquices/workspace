@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\General;
+namespace Workspace\PHPStan\General;
 
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\Guard;
@@ -89,7 +89,7 @@ class RequireAuthenticatedUserVariables implements Rule
 
         return [
             RuleErrorBuilder::message("Assign the {$value} to \${$variableName} in a separate statement before using it.")
-                ->identifier('strata.general.requireAuthenticatedUserVariables')
+                ->identifier('workspace.general.requireAuthenticatedUserVariables')
                 ->line($node->getStartLine())
                 ->build(),
         ];

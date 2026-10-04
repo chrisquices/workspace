@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Eloquent;
+namespace Workspace\PHPStan\Eloquent;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -72,7 +72,7 @@ class RequireQueryStartForLongChains implements Rule
 
         return [
             RuleErrorBuilder::message('Begin Eloquent query chains of three or more calls with Model::query().')
-                ->identifier('strata.eloquent.enforceQueryUsage')
+                ->identifier('workspace.eloquent.enforceQueryUsage')
                 ->line($root->getStartLine())
                 ->build(),
         ];

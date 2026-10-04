@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -61,7 +61,7 @@ class RequireMemberOrder implements Rule
         foreach ($declarations as $declaration) {
             if ($declaration['rank'] < $highestRank) {
                 $errors[] = RuleErrorBuilder::message('Model '.$declaration['name'].' is out of order. Arrange declared members in this order: direct trait uses, $table, optional $primaryKey, $guarded, $fillable, $hidden, optional $attributes, $casts, then all methods in any order. Constants are ignored. Move declarations without removing behavior.')
-                    ->identifier('strata.model.requireMemberOrder')
+                    ->identifier('workspace.model.requireMemberOrder')
                     ->line($declaration['line'])
                     ->build();
             }

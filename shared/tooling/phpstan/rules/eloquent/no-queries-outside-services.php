@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Eloquent;
+namespace Workspace\PHPStan\Eloquent;
 
 use Illuminate\Database\Eloquent\Attributes\Scope as LocalScope;
 use Illuminate\Database\Eloquent\Builder;
@@ -96,7 +96,7 @@ class NoQueriesOutsideServices implements Rule
 
         return [
             RuleErrorBuilder::message("Eloquent queries must run in App\\Services. Move this {$methodName}() call into a service and call that service using an ID, UID, slug, or equivalent identifier. Model relationship and local-scope definitions may construct queries, but must not retrieve data.")
-                ->identifier('strata.general.noEloquentQueriesOutsideServices')
+                ->identifier('workspace.general.noEloquentQueriesOutsideServices')
                 ->build(),
         ];
     }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use PhpParser\Node;
@@ -49,7 +49,7 @@ class RequireNamedMethodArguments implements Rule
                 : 'Method calls in controllers must use named arguments. Replace this positional argument with a named argument using the actual declared parameter name.';
 
             $errors[] = RuleErrorBuilder::message($message)
-                ->identifier('strata.controller.noPositionalArguments')
+                ->identifier('workspace.controller.noPositionalArguments')
                 ->line($argument->getStartLine())
                 ->build();
         }

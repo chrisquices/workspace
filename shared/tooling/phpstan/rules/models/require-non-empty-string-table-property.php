@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -63,7 +63,7 @@ class RequireNonEmptyStringTableProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$table must have a nonempty string default.')
-                ->identifier('strata.model.requirePropertyTableToBeNonEmptyString')
+                ->identifier('workspace.model.requirePropertyTableToBeNonEmptyString')
                 ->line(($default ?? $declaration)->getStartLine())
                 ->build(),
         ];

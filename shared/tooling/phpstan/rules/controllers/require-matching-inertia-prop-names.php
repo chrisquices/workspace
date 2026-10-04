@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -66,7 +66,7 @@ class RequireMatchingInertiaPropNames implements Rule
             }
 
             $errors[] = RuleErrorBuilder::message("Inertia prop \"{$propName}\" must use the matching local variable \${$propName}. Rename or assign to \${$propName} before rendering, preserving the prop key because it is the frontend contract.")
-                ->identifier('strata.controller.noMismatchedInertiaPropNames')
+                ->identifier('workspace.controller.noMismatchedInertiaPropNames')
                 ->line($item->value->getStartLine())
                 ->build();
         }

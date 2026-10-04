@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createFixture, createHost} from './helpers/video.ts';
 
-const settingsKey = 'strata-settings';
+const settingsKey = 'settings';
 const progressKey = 'video-watch-progress:episode';
 
 test('video restores global preferences after source load and saves only explicit preferences', function (t) {

@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Eloquent;
+namespace Workspace\PHPStan\Eloquent;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -70,7 +70,7 @@ class RequireArraySelectArguments implements Rule
 
         return [
             RuleErrorBuilder::message("Pass select() columns as a single array, e.g. select(['id', 'name']).")
-                ->identifier('strata.eloquent.enforceArraySelectArguments')
+                ->identifier('workspace.eloquent.enforceArraySelectArguments')
                 ->line($node->getStartLine())
                 ->build(),
         ];

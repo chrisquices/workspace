@@ -39,7 +39,7 @@ Paths below are relative to `shared/tooling/eslint`.
 
 Each `rules/template/components/<family>.js` contains the family's structure definition and separately named rules. Required children, allowed children, nesting, and child order belong to the structure rule. Keep spacing checks separate; shared helpers implement the checks and fixes.
 
-Component prop checks use `shared/packages-js/ui/tsconfig.json` by default. Set `settings.strata.componentTsconfig` to override that path.
+Component prop checks use `shared/packages-js/ui/tsconfig.json` by default. Set `settings.workspace.componentTsconfig` to override that path.
 
 ## Before creating a rule
 

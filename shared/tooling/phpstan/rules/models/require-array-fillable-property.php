@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -63,7 +63,7 @@ class RequireArrayFillableProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$fillable must have an array default.')
-                ->identifier('strata.model.requirePropertyFillableToBeArray')
+                ->identifier('workspace.model.requirePropertyFillableToBeArray')
                 ->line(($default ?? $declaration)->getStartLine())
                 ->build(),
         ];

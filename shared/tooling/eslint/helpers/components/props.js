@@ -277,7 +277,7 @@ export function checkProps(context, instance) {
     let project = sources.get(sourceCode);
     if (!project) {
         project = readProject(resolve(
-            context.settings.strata?.componentTsconfig
+            context.settings.workspace?.componentTsconfig
                 ?? defaultConfig
         ));
         sources.set(sourceCode, project);

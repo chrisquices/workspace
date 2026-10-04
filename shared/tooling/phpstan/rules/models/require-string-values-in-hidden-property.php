@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -68,7 +68,7 @@ class RequireStringValuesInHiddenProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$hidden must contain only string values.')
-                ->identifier('strata.model.requirePropertyHiddenToContainOnlyStrings')
+                ->identifier('workspace.model.requirePropertyHiddenToContainOnlyStrings')
                 ->line($default->getStartLine())
                 ->build(),
         ];

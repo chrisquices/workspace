@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -48,7 +48,7 @@ class RequireProtectedHiddenProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$hidden must be protected.')
-                ->identifier('strata.model.requirePropertyHiddenToBeProtected')
+                ->identifier('workspace.model.requirePropertyHiddenToBeProtected')
                 ->line($property->getStartLine())
                 ->build(),
         ];

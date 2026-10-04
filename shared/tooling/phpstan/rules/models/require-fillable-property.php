@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -43,7 +43,7 @@ class RequireFillableProperty implements Rule
 
         return [
             RuleErrorBuilder::message('Model must explicitly declare a $fillable property.')
-                ->identifier('strata.model.requirePropertyFillable')
+                ->identifier('workspace.model.requirePropertyFillable')
                 ->line($node->getStartLine())
                 ->build(),
         ];

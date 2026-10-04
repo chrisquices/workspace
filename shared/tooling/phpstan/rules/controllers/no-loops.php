@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use PhpParser\Node;
@@ -35,7 +35,7 @@ class NoLoops implements Rule
 
         return [
             RuleErrorBuilder::message('Controllers must delegate iteration to a service or helper. Move this loop there and call a single service operation from the controller.')
-                ->identifier('strata.controller.noLoopStatements')
+                ->identifier('workspace.controller.noLoopStatements')
                 ->line($node->getStartLine())
                 ->build(),
         ];

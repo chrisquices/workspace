@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -48,7 +48,7 @@ class RequireProtectedTableProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$table must be protected.')
-                ->identifier('strata.model.requirePropertyTableToBeProtected')
+                ->identifier('workspace.model.requirePropertyTableToBeProtected')
                 ->line($property->getStartLine())
                 ->build(),
         ];

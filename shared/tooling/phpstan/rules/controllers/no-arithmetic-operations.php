@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use PhpParser\Node;
@@ -59,7 +59,7 @@ class NoArithmeticOperations implements Rule
 
         return [
             RuleErrorBuilder::message('Controllers must delegate arithmetic operations. Move this calculation into a service or helper.')
-                ->identifier('strata.controller.noArithmeticOperations')
+                ->identifier('workspace.controller.noArithmeticOperations')
                 ->line($node->getStartLine())
                 ->build(),
         ];

@@ -8,65 +8,65 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 /** @type {import('eslint').Linter.Config[]} */
 export default defineConfig([
-    globalIgnores([
-        "electron-plugin/dist/**/*",
-        "out/**/*",
-        'electron-plugin/src/preload/livewire-dispatcher.js'
-    ]),
-    {
-        files: ["**/*.{js,mjs,cjs,ts}"],
+  globalIgnores([
+    "electron-plugin/dist/**/*",
+    "out/**/*",
+    "electron-plugin/src/preload/livewire-dispatcher.js",
+  ]),
+  {
+    files: ["**/*.{js,mjs,cjs,ts}"],
+  },
+  {
+    languageOptions: {
+      globals: {
+        ...globals.builtin,
+        ...globals.browser,
+        ...globals.node,
+      },
     },
-    {
-        languageOptions: {
-            globals: {
-                ...globals.builtin,
-                ...globals.browser,
-                ...globals.node,
-            },
+  },
+  pluginJs.configs.recommended,
+  ...tseslint.configs.recommended,
+  eslintPluginPrettierRecommended,
+  {
+    rules: {
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        {
+          "ts-ignore": false,
+          "ts-expect-error": false,
+          "ts-nocheck": false,
+          "ts-check": false,
         },
+      ],
+      "prettier/prettier": [
+        "error",
+        {
+          singleQuote: true,
+        },
+      ],
     },
-    pluginJs.configs.recommended,
-    ...tseslint.configs.recommended,
-    eslintPluginPrettierRecommended,
-    {
-        rules: {
-            "@typescript-eslint/ban-ts-comment": [
-                "error",
-                {
-                    "ts-ignore": false,
-                    "ts-expect-error": false,
-                    "ts-nocheck": false,
-                    "ts-check": false
-                }
-            ],
-            "prettier/prettier": [
-                "error",
-                {
-                    "singleQuote": true
-                }
-            ]
-        }
-    },
+  },
 
-    // {
+  // {
 
-    //     languageOptions: {
+  //     languageOptions: {
 
-    //         globals: globals.builtin,
+  //         globals: globals.builtin,
 
-    //     },
+  //     },
 
-    //     plugins: {
+  //     plugins: {
 
-    //         unicorn: eslintPluginUnicorn,
+  //         unicorn: eslintPluginUnicorn,
 
-    //     },
+  //     },
 
-    //     rules: {
+  //     rules: {
 
-    //         'unicorn/prefer-module': 'error',
+  //         'unicorn/prefer-module': 'error',
 
-    //     },
+  //     },
 
-    // },
+  // },
 ]);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createFixture, createHost} from './helpers/audio.ts';
 
-const settingsKey = 'strata-audio-settings';
+const settingsKey = 'audio-settings';
 const progressKey = 'audio-watch-progress:episode';
 
 test('audio restores global preferences after source load and saves only explicit preferences', function (t) {

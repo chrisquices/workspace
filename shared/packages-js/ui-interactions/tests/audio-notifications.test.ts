@@ -174,7 +174,7 @@ test('audio silent configured and restored setup becomes the notification baseli
     for (const item of cases) {
         for (const initialEcho of [false, true]) {
             await t.test(`${item.name}, initial echo ${initialEcho}`, function (t) {
-                const host = createHost({storage: {'strata-audio-settings': JSON.stringify(item.settings || {})}});
+                const host = createHost({storage: {'audio-settings': JSON.stringify(item.settings || {})}});
                 const f = createFixture(t, item.config || {persistSettings: true}, host);
                 assert.deepEqual(f.events, []);
                 assert.equal(f.engine.getState()[item.field], item.initial);
@@ -209,7 +209,7 @@ test('audio initial autoplay completion retains the published attempt baseline',
 
 test('audio silent restored pitch still notifies when its pending initialization completes', async function (t) {
     const ready = createDeferred();
-    const host = createHost({storage: {'strata-audio-settings': JSON.stringify({pitchSemitones: 4})}});
+    const host = createHost({storage: {'audio-settings': JSON.stringify({pitchSemitones: 4})}});
     const webAudio = createAudioContext(t, host, {failWorklet: true, modulePromise: ready.promise});
     const f = createFixture(t, {pitchShift: true, persistSettings: true}, host);
     assert.deepEqual(f.events, []);

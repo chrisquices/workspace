@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\General;
+namespace Workspace\PHPStan\General;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -26,7 +26,7 @@ class NoArrowFunctions implements Rule
 
         return [
             RuleErrorBuilder::message('Use an anonymous function with an explicit return statement. Capture any required outer variables using use (...).')
-                ->identifier('strata.general.noArrowFunctions')
+                ->identifier('workspace.general.noArrowFunctions')
                 ->build(),
         ];
     }

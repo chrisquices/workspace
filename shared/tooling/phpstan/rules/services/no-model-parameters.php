@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Services;
+namespace Workspace\PHPStan\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -56,7 +56,7 @@ class NoModelParameters implements Rule
                     array_push($types, ...$type->types);
                 } elseif ($type instanceof Name && $modelType->isSuperTypeOf($scope->resolveTypeByName($type))->yes()) {
                     $errors[] = RuleErrorBuilder::message("Service method parameter \${$parameter->var->name} must receive an ID, UID, slug, or equivalent identifier. Look up the Eloquent model inside the service.")
-                        ->identifier('strata.service.noModelUsageInMethodParameters')
+                        ->identifier('workspace.service.noModelUsageInMethodParameters')
                         ->line($parameter->getStartLine())
                         ->build();
 

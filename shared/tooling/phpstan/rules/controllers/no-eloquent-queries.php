@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -115,7 +115,7 @@ class NoEloquentQueries implements Rule
 
         return [
             RuleErrorBuilder::message("Controllers must delegate Eloquent queries to services. Move this {$methodName}() call into a service.")
-                ->identifier('strata.controller.noEloquentQueries')
+                ->identifier('workspace.controller.noEloquentQueries')
                 ->build(),
         ];
     }

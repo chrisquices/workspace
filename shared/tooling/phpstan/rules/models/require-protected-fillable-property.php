@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -48,7 +48,7 @@ class RequireProtectedFillableProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$fillable must be protected.')
-                ->identifier('strata.model.requirePropertyFillableToBeProtected')
+                ->identifier('workspace.model.requirePropertyFillableToBeProtected')
                 ->line($property->getStartLine())
                 ->build(),
         ];

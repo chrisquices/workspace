@@ -2,7 +2,7 @@
 
 This document defines package integration and implementation rules for framework-independent controllers under `packages/js/ui-interactions`.
 
-Public package subpaths resolve directly to TypeScript source. Consumers keep the same `workspace-packages/ui-interactions/*` imports and use their existing TypeScript-capable bundler; no Strata build or watch process is required. Public types are exported from the implementation modules.
+Public package subpaths resolve directly to TypeScript source. Consumers keep the same `workspace-packages/ui-interactions/*` imports and use their existing TypeScript-capable bundler; no Workspace build or watch process is required. Public types are exported from the implementation modules.
 
 ---
 

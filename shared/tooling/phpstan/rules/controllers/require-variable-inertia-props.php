@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -60,7 +60,7 @@ class RequireVariableInertiaProps implements Rule
             }
 
             $errors[] = RuleErrorBuilder::message('Inertia prop values in controllers must be plain named variables. Assign this value to a variable before rendering the Inertia response.')
-                ->identifier('strata.controller.noNonVariableInertiaProps')
+                ->identifier('workspace.controller.noNonVariableInertiaProps')
                 ->line($item->value->getStartLine())
                 ->build();
         }

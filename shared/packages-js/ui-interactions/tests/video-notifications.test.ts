@@ -168,7 +168,7 @@ test('video subscriptions can change membership during synchronous delivery', fu
 
 test('video silent configured and restored setup becomes the notification baseline', function (t) {
     for (const mode of ['configured', 'restored']) {
-        const host = createHost({storage: {'strata-settings': JSON.stringify({loop: true, volume: 0.4, playbackRate: 1.5})}});
+        const host = createHost({storage: {'settings': JSON.stringify({loop: true, volume: 0.4, playbackRate: 1.5})}});
         const f = createFixture(t, mode === 'configured' ? {loop: true, poster: 'cover.jpg'} : {persistSettings: true}, host);
         assert.deepEqual(f.events, []);
         f.video.dispatch('progress');

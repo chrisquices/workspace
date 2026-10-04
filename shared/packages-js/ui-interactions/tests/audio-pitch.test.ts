@@ -99,7 +99,7 @@ test('audio failed worklet builds keep an audible fallback and successful retry 
 });
 
 test('audio pitch restores saved settings and resumes suspended contexts on play gestures', async function (t) {
-    const host = createHost({storage: {'strata-audio-settings': JSON.stringify({pitchSemitones: 4, volume: 0.6, playbackRate: 1.25})}});
+    const host = createHost({storage: {'audio-settings': JSON.stringify({pitchSemitones: 4, volume: 0.6, playbackRate: 1.25})}});
     const webAudio = createAudioContext(t, host, {failResume: true});
     const f = createFixture(t, {pitchShift: true, persistSettings: true}, host);
     await settle();
@@ -107,7 +107,7 @@ test('audio pitch restores saved settings and resumes suspended contexts on play
     assert.equal(f.engine.getState().pitchShift.active, true);
     assert.equal(f.audio.volume, 0.6);
     assert.equal(f.audio.playbackRate, 1.25);
-    assert.equal(JSON.parse(f.storage.values.get('strata-audio-settings')).pitchSemitones, 4);
+    assert.equal(JSON.parse(f.storage.values.get('audio-settings')).pitchSemitones, 4);
     const context = webAudio.contexts[0];
     assert.equal(context.resumes, 1);
     f.audio.dispatch('play');

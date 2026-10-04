@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Controller;
@@ -147,7 +147,7 @@ class NoModelUsage implements Rule
     private function modelUsageError(Node $node): RuleError
     {
         return RuleErrorBuilder::message('Controllers must obtain models or data through services and only pass them along. Move this model reference or operation into a service.')
-            ->identifier('strata.controller.noModelUsage')
+            ->identifier('workspace.controller.noModelUsage')
             ->line($node->getStartLine())
             ->build();
     }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Requests;
+namespace Workspace\PHPStan\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Controller;
@@ -137,7 +137,7 @@ class RequireMatchingControllerModule implements Rule
     private function error(Node $node, string $method, string $message): RuleError
     {
         return RuleErrorBuilder::message($message)
-            ->identifier('strata.request.'.$method)
+            ->identifier('workspace.request.'.$method)
             ->line($node->getStartLine())
             ->build();
     }

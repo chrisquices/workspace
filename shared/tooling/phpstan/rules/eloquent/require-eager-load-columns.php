@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Eloquent;
+namespace Workspace\PHPStan\Eloquent;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -138,7 +138,7 @@ class RequireEagerLoadColumns implements Rule
             }
 
             $errors[] = RuleErrorBuilder::message("Select columns for eager-loaded relationship '{$name}' using column notation, a query callback, or the relationship definition.")
-                ->identifier('strata.eloquent.enforceEagerLoadColumns')
+                ->identifier('workspace.eloquent.enforceEagerLoadColumns')
                 ->line($node->getStartLine())
                 ->build();
         }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use PhpParser\Node;
@@ -36,7 +36,7 @@ class NoInvokableControllers implements Rule
 
         return [
             RuleErrorBuilder::message('Invokable controllers are forbidden. Do not define or inherit __invoke(). Move the action into an explicitly named method on a controller for its model, module, or domain.')
-                ->identifier('strata.controller.noInvokableControllers')
+                ->identifier('workspace.controller.noInvokableControllers')
                 ->line($node->getStartLine())
                 ->build(),
         ];

@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -78,7 +78,7 @@ class NoOverlappingFillableAndGuarded implements Rule
             }
 
             $errors[] = RuleErrorBuilder::message('Attribute "'.$column.'" is both fillable and guarded. Laravel allows it through fillable. Remove it from the list that contradicts your intended behavior.')
-                ->identifier('strata.model.noOverlappingFillableAndGuarded')
+                ->identifier('workspace.model.noOverlappingFillableAndGuarded')
                 ->line($node->getStartLine())
                 ->build();
         }

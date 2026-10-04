@@ -1650,7 +1650,7 @@ export function createAudio(audio: HTMLAudioElement, config: AudioConfig = {}): 
     // endregion
 
     // region ===== Persisted Settings =================================================================================
-    const persistSettingsKey = "strata-audio-settings";
+    const persistSettingsKey = "audio-settings";
 
     function getPersistedSettings() {
         if (!isPersistSettingsEnabled()) return null;

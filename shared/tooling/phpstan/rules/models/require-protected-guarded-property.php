@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -48,7 +48,7 @@ class RequireProtectedGuardedProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$guarded must be protected.')
-                ->identifier('strata.model.requirePropertyGuardedToBeProtected')
+                ->identifier('workspace.model.requirePropertyGuardedToBeProtected')
                 ->line($property->getStartLine())
                 ->build(),
         ];

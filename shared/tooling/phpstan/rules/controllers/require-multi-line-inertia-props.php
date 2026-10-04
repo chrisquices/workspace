@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Controllers;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -54,7 +54,7 @@ class RequireMultiLineInertiaProps implements Rule
                 || $item->getEndLine() >= $props->getEndLine()) {
                 return [
                     RuleErrorBuilder::message('Put each Inertia prop on its own line between the opening and closing array brackets, with the closing bracket on its own line.')
-                        ->identifier('strata.controller.noInlineInertiaProps')
+                        ->identifier('workspace.controller.noInlineInertiaProps')
                         ->line($item->getStartLine())
                         ->build(),
                 ];

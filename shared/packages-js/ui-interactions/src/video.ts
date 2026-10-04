@@ -2349,7 +2349,7 @@ export function createVideo(video: VideoElement, config: VideoConfig = {}): Vide
     // endregion
 
     // region ===== Persisted Settings =================================================================================
-    const persistSettingsKey = "strata-settings";
+    const persistSettingsKey = "settings";
 
     function getPersistedSettings() {
         if (!isPersistSettingsEnabled()) return null;

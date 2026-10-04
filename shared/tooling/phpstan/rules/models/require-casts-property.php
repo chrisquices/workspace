@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -43,7 +43,7 @@ class RequireCastsProperty implements Rule
 
         return [
             RuleErrorBuilder::message('Model must explicitly declare a $casts property.')
-                ->identifier('strata.model.requirePropertyCasts')
+                ->identifier('workspace.model.requirePropertyCasts')
                 ->line($node->getStartLine())
                 ->build(),
         ];

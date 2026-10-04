@@ -1,6 +1,6 @@
 <?php
 
-namespace Strata\PHPStan\Models;
+namespace Workspace\PHPStan\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node;
@@ -63,7 +63,7 @@ class RequireArrayHiddenProperty implements Rule
 
         return [
             RuleErrorBuilder::message('$hidden must have an array default.')
-                ->identifier('strata.model.requirePropertyHiddenToBeArray')
+                ->identifier('workspace.model.requirePropertyHiddenToBeArray')
                 ->line(($default ?? $declaration)->getStartLine())
                 ->build(),
         ];

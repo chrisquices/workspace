@@ -5,82 +5,82 @@ includes:
     - %currentWorkingDirectory%/vendor/pestphp/pest-plugin-phpstan/extension.neon
 
 rules:
-    - Strata\PHPStan\Eloquent\RequireQueryStartForLongChains
-    - Strata\PHPStan\Eloquent\RequireArraySelectArguments
-    - Strata\PHPStan\General\NoArrowFunctions
-    - Strata\PHPStan\General\RequireNamedVariablesInReturnedArrays
-    - Strata\PHPStan\Eloquent\NoQueriesOutsideServices
-    - Strata\PHPStan\Controllers\NoModelUsage
-    - Strata\PHPStan\Controllers\NoEloquentQueries
-    - Strata\PHPStan\Controllers\NoRequestValidation
-    - Strata\PHPStan\Controllers\NoRouteModelBinding
-    - Strata\PHPStan\Controllers\NoArithmeticOperations
-    - Strata\PHPStan\Controllers\NoLoops
-    - Strata\PHPStan\Controllers\RequireNamedMethodArguments
-    - Strata\PHPStan\Controllers\RequireResponseReturnTypes
-    - Strata\PHPStan\Controllers\RequireMultiLineInertiaProps
-    - Strata\PHPStan\Controllers\RequireVariableInertiaProps
-    - Strata\PHPStan\Controllers\RequireMatchingInertiaPropNames
-    - Strata\PHPStan\Controllers\RequireRawSuffixForServiceGetResults
-    - Strata\PHPStan\Controllers\NoInvokableControllers
-    - Strata\PHPStan\Services\NoModelParameters
-    - Strata\PHPStan\Models\RequireAllowedProperties
-    - Strata\PHPStan\Models\RequireAllowedMethods
-    - Strata\PHPStan\Models\RequireAllowedTraits
-    - Strata\PHPStan\Models\RequireMemberOrder
-    - Strata\PHPStan\Models\NoOverlappingFillableAndGuarded
-    - Strata\PHPStan\Models\RequireTableProperty
-    - Strata\PHPStan\Models\RequireProtectedTableProperty
-    - Strata\PHPStan\Models\RequireNonEmptyStringTableProperty
-    - Strata\PHPStan\Models\RequireGuardedProperty
-    - Strata\PHPStan\Models\RequireProtectedGuardedProperty
-    - Strata\PHPStan\Models\RequirePrimaryKeyInGuardedProperty
-    - Strata\PHPStan\Models\RequireFillableProperty
-    - Strata\PHPStan\Models\RequireProtectedFillableProperty
-    - Strata\PHPStan\Models\RequireArrayFillableProperty
-    - Strata\PHPStan\Models\RequireStringValuesInFillableProperty
-    - Strata\PHPStan\Models\RequireUniqueValuesInFillableProperty
-    - Strata\PHPStan\Models\RequireHiddenProperty
-    - Strata\PHPStan\Models\RequireProtectedHiddenProperty
-    - Strata\PHPStan\Models\RequireArrayHiddenProperty
-    - Strata\PHPStan\Models\RequireStringValuesInHiddenProperty
-    - Strata\PHPStan\Models\RequireUniqueValuesInHiddenProperty
-    - Strata\PHPStan\Models\RequireProtectedAttributesProperty
-    - Strata\PHPStan\Models\RequireArrayAttributesProperty
-    - Strata\PHPStan\Models\RequireStringKeysInAttributesProperty
-    - Strata\PHPStan\Models\RequireRawValuesInAttributesProperty
-    - Strata\PHPStan\Models\RequireCastsProperty
-    - Strata\PHPStan\Models\RequireProtectedCastsProperty
-    - Strata\PHPStan\Models\RequireArrayCastsProperty
-    - Strata\PHPStan\Models\RequireStringKeysInCastsProperty
-    - Strata\PHPStan\Routes\NoNamedArguments
-    - Strata\PHPStan\Routes\RequirePrefixGroup
-    - Strata\PHPStan\Routes\RequireGroupName
-    - Strata\PHPStan\Routes\RequireMatchingPrefixAndName
-    - Strata\PHPStan\Routes\NoPrefixInMiddlewareGroups
-    - Strata\PHPStan\Routes\RequireGroupComment
-    - Strata\PHPStan\Routes\RequireControllerAction
-    - Strata\PHPStan\Routes\NoMixedControllersInGroups
-    - Strata\PHPStan\Routes\NoInertiaControllerUsage
-    - Strata\PHPStan\Routes\RequireRouteName
-    - Strata\PHPStan\Routes\RequireTopLevelMiddlewareGroup
-    - Strata\PHPStan\Requests\RequireModuleDirectory
-    - Strata\PHPStan\Requests\RequireActionFirstName
-    - Strata\PHPStan\Requests\RequireMatchingControllerModule
+    - Workspace\PHPStan\Eloquent\RequireQueryStartForLongChains
+    - Workspace\PHPStan\Eloquent\RequireArraySelectArguments
+    - Workspace\PHPStan\General\NoArrowFunctions
+    - Workspace\PHPStan\General\RequireNamedVariablesInReturnedArrays
+    - Workspace\PHPStan\Eloquent\NoQueriesOutsideServices
+    - Workspace\PHPStan\Controllers\NoModelUsage
+    - Workspace\PHPStan\Controllers\NoEloquentQueries
+    - Workspace\PHPStan\Controllers\NoRequestValidation
+    - Workspace\PHPStan\Controllers\NoRouteModelBinding
+    - Workspace\PHPStan\Controllers\NoArithmeticOperations
+    - Workspace\PHPStan\Controllers\NoLoops
+    - Workspace\PHPStan\Controllers\RequireNamedMethodArguments
+    - Workspace\PHPStan\Controllers\RequireResponseReturnTypes
+    - Workspace\PHPStan\Controllers\RequireMultiLineInertiaProps
+    - Workspace\PHPStan\Controllers\RequireVariableInertiaProps
+    - Workspace\PHPStan\Controllers\RequireMatchingInertiaPropNames
+    - Workspace\PHPStan\Controllers\RequireRawSuffixForServiceGetResults
+    - Workspace\PHPStan\Controllers\NoInvokableControllers
+    - Workspace\PHPStan\Services\NoModelParameters
+    - Workspace\PHPStan\Models\RequireAllowedProperties
+    - Workspace\PHPStan\Models\RequireAllowedMethods
+    - Workspace\PHPStan\Models\RequireAllowedTraits
+    - Workspace\PHPStan\Models\RequireMemberOrder
+    - Workspace\PHPStan\Models\NoOverlappingFillableAndGuarded
+    - Workspace\PHPStan\Models\RequireTableProperty
+    - Workspace\PHPStan\Models\RequireProtectedTableProperty
+    - Workspace\PHPStan\Models\RequireNonEmptyStringTableProperty
+    - Workspace\PHPStan\Models\RequireGuardedProperty
+    - Workspace\PHPStan\Models\RequireProtectedGuardedProperty
+    - Workspace\PHPStan\Models\RequirePrimaryKeyInGuardedProperty
+    - Workspace\PHPStan\Models\RequireFillableProperty
+    - Workspace\PHPStan\Models\RequireProtectedFillableProperty
+    - Workspace\PHPStan\Models\RequireArrayFillableProperty
+    - Workspace\PHPStan\Models\RequireStringValuesInFillableProperty
+    - Workspace\PHPStan\Models\RequireUniqueValuesInFillableProperty
+    - Workspace\PHPStan\Models\RequireHiddenProperty
+    - Workspace\PHPStan\Models\RequireProtectedHiddenProperty
+    - Workspace\PHPStan\Models\RequireArrayHiddenProperty
+    - Workspace\PHPStan\Models\RequireStringValuesInHiddenProperty
+    - Workspace\PHPStan\Models\RequireUniqueValuesInHiddenProperty
+    - Workspace\PHPStan\Models\RequireProtectedAttributesProperty
+    - Workspace\PHPStan\Models\RequireArrayAttributesProperty
+    - Workspace\PHPStan\Models\RequireStringKeysInAttributesProperty
+    - Workspace\PHPStan\Models\RequireRawValuesInAttributesProperty
+    - Workspace\PHPStan\Models\RequireCastsProperty
+    - Workspace\PHPStan\Models\RequireProtectedCastsProperty
+    - Workspace\PHPStan\Models\RequireArrayCastsProperty
+    - Workspace\PHPStan\Models\RequireStringKeysInCastsProperty
+    - Workspace\PHPStan\Routes\NoNamedArguments
+    - Workspace\PHPStan\Routes\RequirePrefixGroup
+    - Workspace\PHPStan\Routes\RequireGroupName
+    - Workspace\PHPStan\Routes\RequireMatchingPrefixAndName
+    - Workspace\PHPStan\Routes\NoPrefixInMiddlewareGroups
+    - Workspace\PHPStan\Routes\RequireGroupComment
+    - Workspace\PHPStan\Routes\RequireControllerAction
+    - Workspace\PHPStan\Routes\NoMixedControllersInGroups
+    - Workspace\PHPStan\Routes\NoInertiaControllerUsage
+    - Workspace\PHPStan\Routes\RequireRouteName
+    - Workspace\PHPStan\Routes\RequireTopLevelMiddlewareGroup
+    - Workspace\PHPStan\Requests\RequireModuleDirectory
+    - Workspace\PHPStan\Requests\RequireActionFirstName
+    - Workspace\PHPStan\Requests\RequireMatchingControllerModule
 
 services:
     -
-        class: Strata\PHPStan\Routes\FileNodeIndex
+        class: Workspace\PHPStan\Routes\FileNodeIndex
         tags:
             - phpstan.rules.rule
     -
-        class: Strata\PHPStan\General\RequireAuthenticatedUserVariables
+        class: Workspace\PHPStan\General\RequireAuthenticatedUserVariables
         arguments:
             parser: @defaultAnalysisParser
         tags:
             - phpstan.rules.rule
     -
-        class: Strata\PHPStan\Eloquent\RequireEagerLoadColumns
+        class: Workspace\PHPStan\Eloquent\RequireEagerLoadColumns
         arguments:
             parser: @defaultAnalysisParser
         tags:
