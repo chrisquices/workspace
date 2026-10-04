@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\CodeController;
-use App\Http\Controllers\DesktopController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TerminalController;
 use Illuminate\Support\Facades\Route;
@@ -9,10 +9,9 @@ use Illuminate\Support\Facades\Route;
 // Web
 Route::middleware('web')->group(function () {
 
-    // Desktop
+    // Home
     Route::prefix('')->name('')->group(function () {
-        Route::any('/', [DesktopController::class, 'redirectToCode'])->name('home');
-        Route::get('/desktop', [DesktopController::class, 'index'])->name('desktop');
+        Route::any('/', [HomeController::class, 'index'])->name('home');
     });
 
     // Code
