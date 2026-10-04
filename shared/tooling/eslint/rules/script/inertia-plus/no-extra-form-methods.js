@@ -6,7 +6,7 @@ export default {
     docs: { description: 'restrict custom Inertia Plus form method names' },
     schema: [],
     messages: {
-      extra: 'The custom method {{ name }} is not allowed on useInertiaPlusForm. Keep data fields, submit(), and optional beforeSubmit(); place preparation in beforeSubmit() and request logic in submit(). Preserve the behavior when restructuring. Use useInertiaPlus for broader domain state that needs additional methods.',
+      extra: 'The custom method {{ name }} is not allowed on useInertiaPlusForm. Keep data fields, submit(), and handleSubmit(); place the processing guard, validation, and preparation in handleSubmit() and request logic in submit(). Preserve the behavior when restructuring. Use useInertiaPlus for broader domain state that needs additional methods.',
     },
   },
 
@@ -22,7 +22,7 @@ export default {
           if (property.type !== 'Property') continue;
 
           const name = propertyName(property);
-          if (name === undefined || name === 'submit' || name === 'beforeSubmit') continue;
+          if (name === undefined || name === 'submit' || name === 'handleSubmit') continue;
 
           if (functionValue(sourceCode, property.value) || property.method || property.kind !== 'init') {
             context.report({ node: property, messageId: 'extra', data: { name } });

@@ -17,21 +17,20 @@ const props = defineProps<{ settings: Settings }>();
 const updateEditorForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
     editor: props.settings.editor,
 
-    beforeSubmit(value: unknown): boolean {
-      if (value === props.settings.editor) return false;
+    handleSubmit(value: unknown): void {
+      if (this.processing) return;
+
+      if (value === props.settings.editor) return;
       if (value !== "phpstorm" && value !== "vscode" && value !== "cursor") {
-        return false;
+        return;
       }
 
       this.editor = value;
 
-      return true;
+      this.submit();
     },
 
-    submit(value: unknown): void {
-      if (this.processing) return;
-      if (!this.beforeSubmit(value)) return;
-
+    submit(): void {
       this.patch(SettingController.updateEditor().url, {
         preserveScroll: true,
         onError: () => {
@@ -62,7 +61,7 @@ const updateEditorForm = useInertiaPlusForm( { openable: false, minimumLoading: 
           <Select
             :model-value="updateEditorForm.editor ?? undefined"
             :disabled="updateEditorForm.processing"
-            @update:model-value="updateEditorForm.submit">
+            @update:model-value="updateEditorForm.handleSubmit">
             <SelectTrigger id="editor" class="w-48">
               <SelectValue placeholder="Select an editor" />
             </SelectTrigger>

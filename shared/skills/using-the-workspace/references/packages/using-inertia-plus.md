@@ -13,12 +13,14 @@ Import from `workspace-packages/inertia-plus`. Reuse Workspace's behavior instea
   - Alert Dialogs: `deleteKeyAlertDialog`, `deleteKeyFileAlertDialog`. 
   - Use `Dialog` for dialogs with forms in them. Use `Alert Dialogs` for dialogs with confirmations.
 - Avoid vague names such as `form`, `dialog`, or `uploadForm`. Dialog consts do not need an additional `Form` suffix.
-- By default, give each form or dialog action its own const with one responsibility. Usually define only `submit()` and optional `beforeSubmit()`. Extra methods or a larger domain object are valid when needed, but are not the standard form/dialog pattern.
-- Call the object's methods directly from the UI, including `show(values)` and `submit()`. Do not add standalone functions that only forward calls or duplicate managed state.
-- Put preparation in the corresponding `before<Action>()` method, such as `beforeSubmit()`, called by the action itself. These are application conventions, not automatic library hooks.
-- `beforeSubmit()` owns **all preparation before the request**: trimming, normalization, conversion, payload preparation, local validation, and configuring `this.transform(...)`. Even a single preparation statement belongs here. This method is optional only when no preparation is needed.
-- `submit()` handles **only the processing guard, calling `beforeSubmit()` when present, sending the request, and handling its result callbacks**. Do not prepare or transform data inline in `submit()`.
-- Buttons and form events call `submit()`. If preparation is needed, `submit()` calls `this.beforeSubmit()` after its processing guard and before the request. `beforeSubmit()` never calls `submit()` and is not called directly by the UI or automatically by the library.
+- Give each form or dialog action its own const with one responsibility. Every `useInertiaPlusForm` definition must declare exactly two custom methods: `handleSubmit()` and `submit()`, in that order. Data fields and inherited form methods remain available. Use `useInertiaPlus` for broader domain state with additional methods.
+- Buttons, form events, keyboard handlers, callbacks, and other callers must invoke `handleSubmit(...)`. Never call, pass, or extract the form's `submit` method externally.
+- `handleSubmit()` must start with `if (this.processing) return;` on one line, regardless of `minimumLoading`. It owns all validation, normalization, payload preparation, error clearing, and `this.transform(...)` setup.
+- Stop failed validation with an early return. Show a toast or set a field error when appropriate. There is no boolean-return contract: success proceeds to the request.
+- The final statement of `handleSubmit()` must be `this.submit(...);`. Pass whatever prepared context the request needs. This is the only permitted call site for that form's `submit()`; calls inside branches or nested callbacks do not satisfy it.
+- `submit()` sends the request and handles result callbacks. It has no processing guard and never calls `handleSubmit()` before sending its own request. A callback scheduling a later submission must enter through `handleSubmit()` again.
+- Open dialogs using `show(values)` or separate opening logic. Opening a confirmation dialog must not trigger submission. Keep queue intake and other domain operations outside the form's two custom methods.
+- These methods are explicit application conventions, not automatic library hooks. `handleSubmit()` is required even when no validation or preparation is needed.
 - Use method syntax with `this`; use arrow callbacks inside methods to retain `this`.
 
 ## Capabilities
@@ -41,7 +43,7 @@ These are rules of thumb. Preserve explicit user overrides.
 | `toastFlashMessages(page)` | Displays `page.props.flash.success` and `.error` through `toast.success()` and `toast.error()`. | Show server-provided success/error feedback, usually in `onSuccess`. | No; explicitly called. | `vue-sonner` and a mounted Toaster. |
 | `toastFirstValidationError(errors)` | Displays the first validation error through `toast.error()`. | Show validation feedback, usually in `onError`. | No; explicitly called. | `vue-sonner` and a mounted Toaster. |
 
-Set `minimumLoading` explicitly; it is required. With `false`, add a processing guard when needed. 
+Set `minimumLoading` explicitly; it is required. Always begin `handleSubmit()` with the processing guard, whether this option is `true` or `false`. 
 
 Plain `useInertiaPlus` has no form processing or open/close lifecycle. 
 
@@ -85,14 +87,15 @@ Use one const per action, with separate form and dialog versions. Examples assum
 const addKeyForm = useInertiaPlusForm({ openable: false, minimumLoading: false }, {
     name: '',
 
-    beforeSubmit(): void {
+    handleSubmit(): void {
+        if (this.processing) return;
+
         this.name = this.name.trim();
+
+        this.submit();
     },
 
     submit(): void {
-        if (this.processing) return;
-        this.beforeSubmit();
-        
         this.post(KeyController.store().url, {
             onSuccess: () => { this.resetAndClearErrors(); },
             onError: toastFirstValidationError,
@@ -103,14 +106,15 @@ const addKeyForm = useInertiaPlusForm({ openable: false, minimumLoading: false }
 const deleteKeyForm = useInertiaPlusForm({ openable: false, minimumLoading: false }, {
     uid: '',
 
-    beforeSubmit(key: Key): void {
+    handleSubmit(key: Key): void {
+        if (this.processing) return;
+
         this.uid = key.uid;
+
+        this.submit();
     },
 
-    submit(key: Key): void {
-        if (this.processing) return;
-        this.beforeSubmit(key);
-        
+    submit(): void {
         this.delete(KeyController.deleteMethod(this.uid).url, {
             onSuccess: () => { this.resetAndClearErrors(); },
             onError: toastFirstValidationError,
@@ -119,7 +123,7 @@ const deleteKeyForm = useInertiaPlusForm({ openable: false, minimumLoading: fals
 });
 ```
 
-The UI calls `addKeyForm.submit()` or `deleteKeyForm.submit(key)`. Each method calls its own preparation before sending the request.
+The UI calls `addKeyForm.handleSubmit()` or `deleteKeyForm.handleSubmit(key)`. The handler guards processing, prepares the form, and finishes with `this.submit()`.
 
 #### Dialogs
 
@@ -127,14 +131,15 @@ The UI calls `addKeyForm.submit()` or `deleteKeyForm.submit(key)`. Each method c
 const addKeyDialog = useInertiaPlusForm({ openable: true, minimumLoading: true }, {
     name: '',
 
-    beforeSubmit(): void {
+    handleSubmit(): void {
+        if (this.processing) return;
+
         this.name = this.name.trim();
+
+        this.submit();
     },
 
     submit(): void {
-        if (this.processing) return;
-        this.beforeSubmit();
-
         this.post(KeyController.store().url, {
             onSuccess: () => this.hide(),
             onError: toastFirstValidationError,
@@ -146,14 +151,15 @@ const editKeyDialog = useInertiaPlusForm({ openable: true, minimumLoading: true 
     uid: '',
     name: '',
 
-    beforeSubmit(): void {
+    handleSubmit(): void {
+        if (this.processing) return;
+
         this.name = this.name.trim();
+
+        this.submit();
     },
 
     submit(): void {
-        if (this.processing) return;
-        this.beforeSubmit();
-        
         this.patch(KeyController.update(this.uid).url, {
             onSuccess: () => this.hide(),
             onError: toastFirstValidationError,
@@ -165,9 +171,13 @@ const deleteKeyAlertDialog = useInertiaPlusForm({ openable: true, minimumLoading
     uid: '',
     name: '',
 
-    submit(): void {
+    handleSubmit(): void {
         if (this.processing) return;
-        
+
+        this.submit();
+    },
+
+    submit(): void {
         this.delete(KeyController.deleteMethod(this.uid).url, {
             onSuccess: () => this.hide(),
             onError: toastFirstValidationError,
@@ -185,4 +195,4 @@ Open with:
 1. `show()` opens the dialog; `show(values)` also populates the supplied fields.
 2. The user edits or confirms the values.
 3. The submit/confirm button calls `submit()`.
-4. `submit()` calls `beforeSubmit()` if preparation is needed, then sends the request.
+4. The confirm action calls `handleSubmit()`, which checks processing, validates and prepares data, and finishes with `this.submit()` to send the request.

@@ -3,9 +3,9 @@ import { unwrapExpression, propertyName, formDefinition, functionValue } from '.
 export default {
   meta: {
     type: 'problem',
-    docs: { description: 'require a processing guard at the start of form submit methods' },
+    docs: { description: 'require a processing guard at the start of form handleSubmit methods' },
     schema: [],
-    messages: { guard: 'Start submit() with if (this.processing) return; before any other work.' },
+    messages: { guard: 'Start handleSubmit() with if (this.processing) return; before any other work.' },
   },
 
   create(context) {
@@ -16,23 +16,21 @@ export default {
         const definition = formDefinition(sourceCode, node);
         if (definition?.type !== 'ObjectExpression') return;
 
-        const submit = definition.properties
-          .filter((property) => property.type === 'Property' && propertyName(property) === 'submit')
+        const handleSubmit = definition.properties
+          .filter((property) => property.type === 'Property' && propertyName(property) === 'handleSubmit')
           .at(-1);
-        const fn = functionValue(sourceCode, submit?.value);
+        const fn = functionValue(sourceCode, handleSubmit?.value);
 
         // Missing/invalid methods are handled by their own rules.
-        if (!fn || submit?.kind !== 'init' || fn.type === 'ArrowFunctionExpression'
+        if (!fn || handleSubmit?.kind !== 'init' || fn.type === 'ArrowFunctionExpression'
           || fn.body?.type !== 'BlockStatement') return;
 
         const first = fn.body.body[0];
         const condition = unwrapExpression(first?.test);
-        const consequent = first?.consequent;
-        const exit = consequent?.type === 'BlockStatement' && consequent.body.length === 1
-          ? consequent.body[0]
-          : consequent;
+        const exit = first?.consequent;
 
         const hasGuard = first?.type === 'IfStatement'
+          && first.loc.start.line === first.loc.end.line
           && !first.alternate
           && condition?.type === 'MemberExpression'
           && !condition.computed
@@ -43,7 +41,7 @@ export default {
           && exit.argument === null;
 
         if (!hasGuard) {
-          context.report({ node: submit, messageId: 'guard' });
+          context.report({ node: handleSubmit, messageId: 'guard' });
         }
       },
     };

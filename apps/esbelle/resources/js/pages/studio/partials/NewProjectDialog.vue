@@ -24,19 +24,7 @@ const createProject = useInertiaPlusForm({openable: true, minimumLoading: false}
   color: '#ffffff',
   format: 'png' as ProjectSettings['format'],
 
-  beforeSubmit(dimensions: ProjectDimensions = {width: 1920, height: 1080}): void {
-    this.defaults({width: dimensions.width, height: dimensions.height, background: 'transparent', color: '#ffffff', format: 'png'});
-    this.resetAndClearErrors();
-    this.show();
-  },
-
-  setPreset(dimensions: ProjectDimensions): void {
-    this.width = dimensions.width;
-    this.height = dimensions.height;
-    this.clearErrors('width', 'height');
-  },
-
-  submit(): void {
+  handleSubmit(): void {
     if (this.processing) return;
 
     this.clearErrors();
@@ -59,13 +47,17 @@ const createProject = useInertiaPlusForm({openable: true, minimumLoading: false}
 
     if (this.hasErrors) return;
 
-    emit('create', {
+    this.submit({
       width,
       height,
       background: this.format === 'jpg' && this.background === 'transparent' ? 'white' : this.background,
       color: this.color,
       format: this.format,
     });
+  },
+
+  submit(settings: ProjectSettings): void {
+    emit('create', settings);
     this.hide();
   },
 });
@@ -76,7 +68,19 @@ watch(() => createProject.format, format => {
   }
 });
 
-defineExpose({beforeSubmit: (dimensions?: ProjectDimensions) => createProject.beforeSubmit(dimensions)});
+function show(dimensions: ProjectDimensions = {width: 1920, height: 1080}): void {
+  createProject.defaults({width: dimensions.width, height: dimensions.height, background: 'transparent', color: '#ffffff', format: 'png'});
+  createProject.resetAndClearErrors();
+  createProject.show();
+}
+
+function setPreset(dimensions: ProjectDimensions): void {
+  createProject.width = dimensions.width;
+  createProject.height = dimensions.height;
+  createProject.clearErrors('width', 'height');
+}
+
+defineExpose({show});
 </script>
 
 <template>
@@ -89,7 +93,7 @@ defineExpose({beforeSubmit: (dimensions?: ProjectDimensions) => createProject.be
         <DialogDescription>Choose a starting size and background for your canvas.</DialogDescription>
       </DialogHeader>
 
-      <Form id="new-project-form" class="min-h-0 overflow-y-auto pr-1" novalidate @submit.prevent="createProject.submit()">
+      <Form id="new-project-form" class="min-h-0 overflow-y-auto pr-1" novalidate @submit.prevent="createProject.handleSubmit()">
 
         <!-- Presets -->
         <div class="space-y-3">
@@ -102,7 +106,7 @@ defineExpose({beforeSubmit: (dimensions?: ProjectDimensions) => createProject.be
               class="h-auto! flex-col gap-2 py-3 font-medium"
               :class="{'border-primary/50 bg-primary/10': createProject.width === preset.width && createProject.height === preset.height}"
               :aria-pressed="createProject.width === preset.width && createProject.height === preset.height"
-              @click="createProject.setPreset(preset)"
+              @click="setPreset(preset)"
             >
               <component :is="preset.icon" aria-hidden="true"/>
               <span class="text-xs">{{ preset.label }}</span>

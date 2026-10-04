@@ -13,6 +13,11 @@ for (const minimumLoading of [false, true]) {
         await renderToString(createSSRApp({setup() {
             form = useInertiaPlusForm({minimumLoading, minimumLoadingDuration: 0, openable: true}, {
                 name: '',
+                handleSubmit() {
+                    if (this.processing) return;
+
+                    this.submit();
+                },
                 submit() { this.post('/save'); },
             });
             return () => h('div');
@@ -21,7 +26,7 @@ for (const minimumLoading of [false, true]) {
         form.show({name: 'Example'});
         assert.equal(form.name, 'Example');
         assert.equal(form.isOpen, true);
-        form.submit();
+        form.handleSubmit();
         assert.equal(request.url, '/save');
         assert.deepEqual(request.data, {name: 'Example'});
         await request.options.onError({name: 'Invalid name'});

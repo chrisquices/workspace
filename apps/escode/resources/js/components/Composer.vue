@@ -48,7 +48,9 @@ const sendMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: f
       variant: undefined as string | undefined,
     },
 
-    beforeSubmit(): { url: string; id: string } | undefined {
+    handleSubmit(): void {
+      if (this.processing) return;
+
       if (!canSend.value || !selectedModel.value) return;
       if (editingMessageId.value && !props.conversationId) return;
 
@@ -73,16 +75,10 @@ const sendMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: f
               }).url
             : CodeController.sendMessage["/code"]().url;
 
-      return { url, id: this.id };
+      this.submit({ url, id: this.id });
     },
 
-    submit(): void {
-      if (this.processing) return;
-
-      const request = this.beforeSubmit();
-
-      if (!request) return;
-
+    submit(request: { url: string; id: string }): void {
       this.post(request.url, {
         showProgress: false,
         preserveScroll: true,
@@ -201,7 +197,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
 
   event.preventDefault();
-  sendMessageForm.submit();
+  sendMessageForm.handleSubmit();
 }
 
 function onBackgroundKeydown(event: KeyboardEvent): void {
@@ -337,7 +333,7 @@ onUnmounted(function () {
           </Button>
 
           <!-- Send message -->
-          <Button variant="primary" type="button" :size="editingMessageId ? 'sm' : 'icon-sm'" class="rounded-full" :disabled="!canSend" @click="sendMessageForm.submit">
+          <Button variant="primary" type="button" :size="editingMessageId ? 'sm' : 'icon-sm'" class="rounded-full" :disabled="!canSend" @click="sendMessageForm.handleSubmit">
             <span v-if="editingMessageId">Save &amp; send</span>
             <ArrowUp v-else />
           </Button>

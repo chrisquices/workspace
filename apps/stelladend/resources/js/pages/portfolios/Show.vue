@@ -29,12 +29,16 @@ const editPortfolioForm = useInertiaPlusForm({ openable: true, minimumLoading: t
     isDefault: false,
     isPublic: false,
 
-    submit() {
+    handleSubmit() {
         if (this.processing) return;
         if (!this.isDirty) {
             return;
         }
 
+        this.submit();
+    },
+
+    submit() {
         this.patch(PortfolioController.update(this.uid).url, {
             preserveScroll: true,
             preserveState: true,
@@ -47,9 +51,13 @@ const editPortfolioForm = useInertiaPlusForm({ openable: true, minimumLoading: t
 const deletePortfolioForm = useInertiaPlusForm({ openable: true, minimumLoading: false }, {
     uid: '',
 
-    submit() {
+    handleSubmit() {
         if (this.processing) return;
 
+        this.submit();
+    },
+
+    submit() {
         this.delete(PortfolioController.deleteMethod(this.uid).url, {
             preserveScroll: 'errors',
             preserveState: 'errors',
@@ -207,7 +215,7 @@ const incomeView = useInertiaPlus({
                 <DialogDescription>Manage this portfolio’s settings.</DialogDescription>
             </DialogHeader>
 
-            <Form id="edit-portfolio-form" @submit.prevent="editPortfolioForm.submit()">
+            <Form id="edit-portfolio-form" @submit.prevent="editPortfolioForm.handleSubmit()">
 
                 <!-- Name -->
                 <Field :data-invalid="Boolean(editPortfolioForm.errors.name)">
@@ -260,7 +268,7 @@ const incomeView = useInertiaPlus({
                 </DialogClose>
 
                 <!-- Delete Portfolio -->
-                <Button type="button" variant="destructive" :loading="deletePortfolioForm.processing" @click="deletePortfolioForm.submit()" size="default">
+                <Button type="button" variant="destructive" :loading="deletePortfolioForm.processing" @click="deletePortfolioForm.handleSubmit()" size="default">
                     Delete Portfolio
                 </Button>
             </DialogFooter>

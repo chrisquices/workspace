@@ -104,7 +104,7 @@ const openImage = useInertiaPlus({
   processing: false,
   error: '',
 
-  beforeSubmit(files: File[] = []): void {
+  handleSubmit(files: File[] = []): void {
     if (this.processing) return;
 
     this.hide();
@@ -376,7 +376,7 @@ watch(launcherTarget, element => {
       if (!state.files.length) return;
 
       importDropzone?.clearFiles();
-      openImage.beforeSubmit(state.files);
+      openImage.handleSubmit(state.files);
     },
     onError(error) {
       openImage.error = error.message;
@@ -501,13 +501,13 @@ const historyActions = [
           <div class="mt-8 flex flex-wrap justify-center gap-3">
 
             <!-- New Project -->
-            <Button size="lg" :disabled="openImage.processing" @click="newProjectDialog?.beforeSubmit()">
+            <Button size="lg" :disabled="openImage.processing" @click="newProjectDialog?.show()">
               <Plus aria-hidden="true"/>
               New Project
             </Button>
 
             <!-- Open Image -->
-            <Button variant="outline" size="lg" :loading="openImage.processing" @click="openImage.beforeSubmit()">
+            <Button variant="outline" size="lg" :loading="openImage.processing" @click="openImage.handleSubmit()">
               <ImagePlus aria-hidden="true"/>
               Open Image
             </Button>
@@ -539,7 +539,7 @@ const historyActions = [
               <Button
                 v-for="preset in projectPresets" :key="preset.label" variant="outline"
                 class="h-auto! flex-col gap-3 bg-surface/50 px-3 py-5 font-medium"
-                :disabled="openImage.processing" @click="newProjectDialog?.beforeSubmit(preset)"
+                :disabled="openImage.processing" @click="newProjectDialog?.show(preset)"
               >
                 <component :is="preset.icon" class="size-5 text-foreground-muted" aria-hidden="true"/>
                 <span>{{ preset.label }}</span>
@@ -547,7 +547,7 @@ const historyActions = [
               </Button>
 
               <!-- Custom -->
-              <Button variant="outline" class="h-auto! flex-col gap-3 bg-surface/50 px-3 py-5 font-medium" :disabled="openImage.processing" @click="newProjectDialog?.beforeSubmit()">
+              <Button variant="outline" class="h-auto! flex-col gap-3 bg-surface/50 px-3 py-5 font-medium" :disabled="openImage.processing" @click="newProjectDialog?.show()">
                 <Settings2 class="size-5 text-foreground-muted" aria-hidden="true"/>
                 <span>Custom</span>
                 <span class="text-[11px] text-foreground-subtle">Your dimensions</span>

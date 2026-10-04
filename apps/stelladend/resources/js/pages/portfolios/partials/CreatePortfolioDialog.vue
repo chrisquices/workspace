@@ -14,12 +14,16 @@ const createPortfolioDialog = useInertiaPlusForm({ openable: true, minimumLoadin
     name: '',
     mode: null as PortfolioMode | null,
 
-    submit() {
+    handleSubmit() {
         if (this.processing) return;
         if (!this.isDirty || !this.mode) {
             return;
         }
 
+        this.submit();
+    },
+
+    submit() {
         this.post(PortfolioController.store().url, {
             preserveScroll: true,
             preserveState: 'errors',
@@ -49,7 +53,7 @@ const createPortfolioDialog = useInertiaPlusForm({ openable: true, minimumLoadin
                 <DialogDescription>Name your portfolio and choose how its holdings will be managed.</DialogDescription>
             </DialogHeader>
 
-            <Form id="create-portfolio-form" @submit.prevent="createPortfolioDialog.submit()">
+            <Form id="create-portfolio-form" @submit.prevent="createPortfolioDialog.handleSubmit()">
 
                 <!-- Name -->
                 <Field :data-invalid="Boolean(createPortfolioDialog.errors.name)">

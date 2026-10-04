@@ -212,9 +212,9 @@ const navigation = useInertiaPlus({
 
   togglePin(conversation: OpenCodeConversation): void {
     if (conversation.isPinned) {
-      unpinConversationForm.submit(conversation.id);
+      unpinConversationForm.handleSubmit(conversation.id);
     } else {
-      pinConversationForm.submit(conversation.id);
+      pinConversationForm.handleSubmit(conversation.id);
     }
   },
 
@@ -246,25 +246,24 @@ const renameConversationDialog = useInertiaPlusForm( { openable: true, minimumLo
     conversationId: "",
     title: "",
 
-    beforeSubmit(): boolean {
+    handleSubmit(): void {
+      if (this.processing) return;
+
       this.title = this.title.trim();
       this.clearErrors();
 
       if (!this.title) {
         this.setError("title", "Enter a conversation name.");
 
-        return false;
+        return;
       }
 
       this.transform(() => ({ title: this.title }));
 
-      return true;
+      this.submit();
     },
 
     submit(): void {
-      if (this.processing) return;
-      if (!this.beforeSubmit()) return;
-
       this.patch(CodeController.renameConversation(this.conversationId).url, {
         only: ["projects"],
         preserveScroll: true,
@@ -281,18 +280,19 @@ const renameConversationDialog = useInertiaPlusForm( { openable: true, minimumLo
 const pinConversationForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
     conversationId: "",
 
-    beforeSubmit(conversationId: string): void {
-      this.conversationId = conversationId;
-      this.clearErrors();
-    },
-
-    submit(conversationId: string): void {
+    handleSubmit(conversationId: string): void {
       if (this.processing) return;
       if (unpinConversationForm.processing) return;
 
-      this.beforeSubmit(conversationId);
+      this.conversationId = conversationId;
+      this.clearErrors();
 
+      this.submit();
+    },
+
+    submit(): void {
       this.post(PinnedConversationController.store().url, {
+        showProgress: false,
         only: ["projects"],
         preserveScroll: true,
         preserveState: true,
@@ -305,18 +305,19 @@ const pinConversationForm = useInertiaPlusForm( { openable: false, minimumLoadin
 const unpinConversationForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
     conversationId: "",
 
-    beforeSubmit(conversationId: string): void {
-      this.conversationId = conversationId;
-      this.clearErrors();
-    },
-
-    submit(conversationId: string): void {
+    handleSubmit(conversationId: string): void {
       if (this.processing) return;
       if (pinConversationForm.processing) return;
 
-      this.beforeSubmit(conversationId);
+      this.conversationId = conversationId;
+      this.clearErrors();
 
+      this.submit();
+    },
+
+    submit(): void {
       this.delete(PinnedConversationController.delete().url, {
+        showProgress: false,
         only: ["projects"],
         preserveScroll: true,
         preserveState: true,
@@ -438,7 +439,9 @@ const copyMessage = useInertiaPlus({
 const retryMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
     id: "",
 
-    beforeSubmit(message: ConversationMessage): { url: string; id: string } | undefined {
+    handleSubmit(message: ConversationMessage): void {
+      if (this.processing) return;
+
       const conversationId = props.activeConversationId;
 
       if (!conversationId || agent.messageActionsDisabled) return;
@@ -451,16 +454,10 @@ const retryMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: 
         messageId: encodeURIComponent(message.id),
       }).url;
 
-      return { url, id: this.id };
+      this.submit({ url, id: this.id });
     },
 
-    submit(message: ConversationMessage): void {
-      if (this.processing) return;
-
-      const request = this.beforeSubmit(message);
-
-      if (!request) return;
-
+    submit(request: { url: string; id: string }): void {
       this.post(request.url, {
         showProgress: false,
         preserveScroll: true,
@@ -751,7 +748,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                             </Link>
 
                             <!-- Pin conversation -->
-                            <Button type="button" variant="ghost" size="icon-xs" class="absolute right-7 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100" :disabled="pinConversationForm.processing || unpinConversationForm.processing" @click="navigation.togglePin(conversation)">
+                            <Button type="button" variant="ghost" size="icon-xs" class="absolute right-7 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 md:disabled:opacity-0 md:disabled:group-hover/menu-sub-item:opacity-50 md:disabled:group-focus-within/menu-sub-item:opacity-50" :disabled="pinConversationForm.processing || unpinConversationForm.processing" @click="navigation.togglePin(conversation)">
                               <Pin :class="[{ 'fill-current': conversation.isPinned }]" />
                               <span class="sr-only">
                                 {{
@@ -1056,7 +1053,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                         </Button>
 
                         <!-- Retry Message -->
-                        <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="retryMessageForm.submit(turn.user)">
+                        <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="retryMessageForm.handleSubmit(turn.user)">
                           <RotateCcw />
                         </Button>
 
@@ -1108,7 +1105,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       </DialogHeader>
 
       <!-- Rename conversation -->
-      <Form id="rename-conversation" @submit.prevent="renameConversationDialog.submit()">
+      <Form id="rename-conversation" @submit.prevent="renameConversationDialog.handleSubmit()">
 
         <!-- Name -->
         <Field orientation="vertical" :data-invalid="!!renameConversationDialog.errors.title">

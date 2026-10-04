@@ -7,7 +7,7 @@ export default {
     schema: [],
     messages: {
       definition: 'Define useInertiaPlusForm fields and methods in an inline object.',
-      unknown: 'Declare this form\'s data fields and methods explicitly in the inline object instead of using spreads or computed member names. Data fields are allowed; the only custom methods are submit() and optional beforeSubmit().',
+      unknown: 'Declare this form\'s data fields and methods explicitly in the inline object instead of using spreads or computed member names. Data fields are allowed; the only custom methods are submit() and handleSubmit().',
     },
   },
 

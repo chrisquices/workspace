@@ -32,9 +32,13 @@ const props = defineProps<SettingsPageProps>();
 const updateEmailForm = useInertiaPlusForm({ openable: false, minimumLoading: true }, {
   email: props.user.email,
 
-  submit() {
+  handleSubmit() {
     if (this.processing) return;
 
+    this.submit();
+  },
+
+  submit() {
     this.patch(SettingController.updateEmail().url, {
       preserveScroll: true,
       preserveState: true,
@@ -51,9 +55,13 @@ const updatePasswordForm = useInertiaPlusForm({ openable: false, minimumLoading:
   password: '',
   password_confirmation: '',
 
-  submit() {
+  handleSubmit() {
     if (this.processing) return;
 
+    this.submit();
+  },
+
+  submit() {
     this.patch(SettingController.updatePassword().url, {
       preserveScroll: true,
       preserveState: true,
@@ -74,18 +82,19 @@ const updateNotificationsForm = useInertiaPlusForm({ openable: false, minimumLoa
   isPaymentReminderNotificationEnabled: props.preferences.isPaymentReminderNotificationEnabled,
   isDividendRaiseNotificationEnabled: props.preferences.isDividendRaiseNotificationEnabled,
 
-  beforeSubmit(key: NotificationPreferenceKey, value: boolean) {
+  handleSubmit(key: NotificationPreferenceKey, value: boolean) {
+    if (this.processing) return;
+    if (this[key] === value) return;
+
     this.transform((data) => ({
       ...data,
       [key]: value
     }));
+
+    this.submit(key, value);
   },
 
   submit(key: NotificationPreferenceKey, value: boolean) {
-    if (this.processing) return;
-    if (this[key] === value) return;
-
-    this.beforeSubmit(key, value);
     this.patch(SettingController.updateNotifications().url, {
       preserveScroll: true,
       preserveState: true,
@@ -103,18 +112,19 @@ const updateNotificationsForm = useInertiaPlusForm({ openable: false, minimumLoa
 const updateSecondaryCurrencyForm = useInertiaPlusForm({ openable: false, minimumLoading: true }, {
   secondaryCurrencyCode: props.preferences.secondaryCurrency?.code ?? null,
 
-  beforeSubmit(value: unknown) {
-    this.secondaryCurrencyCode = typeof value === 'string' && value !== 'none' ? value : null;
-  },
-
-  submit(value: unknown) {
+  handleSubmit(value: unknown) {
     if (this.processing) return;
 
     const secondaryCurrencyCode = typeof value === 'string' && value !== 'none' ? value : null;
 
     if (this.secondaryCurrencyCode === secondaryCurrencyCode) return;
 
-    this.beforeSubmit(value);
+    this.secondaryCurrencyCode = typeof value === 'string' && value !== 'none' ? value : null;
+
+    this.submit();
+  },
+
+  submit() {
     this.patch(SettingController.updateSecondaryCurrency().url, {
       preserveScroll: true,
       preserveState: true,
@@ -140,15 +150,16 @@ const themeOptions = [
 const updateThemeForm = useInertiaPlusForm({ openable: false, minimumLoading: true }, {
   theme: props.preferences.theme,
 
-  beforeSubmit(theme: ThemeId) {
-    this.theme = theme;
-  },
-
-  submit(theme: ThemeId) {
+  handleSubmit(theme: ThemeId) {
     if (this.processing) return;
     if (this.theme === theme) return;
 
-    this.beforeSubmit(theme);
+    this.theme = theme;
+
+    this.submit();
+  },
+
+  submit() {
     this.patch(SettingController.updateTheme().url, {
       preserveScroll: true,
       preserveState: true,
@@ -166,9 +177,13 @@ const updateThemeForm = useInertiaPlusForm({ openable: false, minimumLoading: tr
 const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoading: true }, {
   confirmation: '',
 
-  submit() {
+  handleSubmit() {
     if (this.processing) return;
 
+    this.submit();
+  },
+
+  submit() {
     this.delete(SettingController.deleteAccount().url, {
       preserveScroll: 'errors',
       preserveState: 'errors'
@@ -201,7 +216,7 @@ const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoad
             </CardHeader>
 
             <CardContent>
-              <Form @submit.prevent="updateEmailForm.submit()">
+              <Form @submit.prevent="updateEmailForm.handleSubmit()">
 
                 <!-- Email -->
                 <Field :data-invalid="Boolean(updateEmailForm.errors.email)">
@@ -245,7 +260,7 @@ const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoad
             </CardHeader>
 
             <CardContent>
-              <Form @submit.prevent="updatePasswordForm.submit()" class="grid-cols-1 sm:grid-cols-2">
+              <Form @submit.prevent="updatePasswordForm.handleSubmit()" class="grid-cols-1 sm:grid-cols-2">
 
                 <!-- Current Password -->
                 <Field class="sm:col-span-2" :data-invalid="Boolean(updatePasswordForm.errors.currentPassword)">
@@ -339,7 +354,7 @@ const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoad
                     id="ex-dividend-reminders"
                     :model-value="updateNotificationsForm.isExDividendReminderNotificationEnabled"
                     :disabled="updateNotificationsForm.processing"
-                    @update:model-value="updateNotificationsForm.submit('isExDividendReminderNotificationEnabled', $event)"
+                    @update:model-value="updateNotificationsForm.handleSubmit('isExDividendReminderNotificationEnabled', $event)"
                   />
                 </Field>
 
@@ -354,7 +369,7 @@ const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoad
                     id="payment-reminders"
                     :model-value="updateNotificationsForm.isPaymentReminderNotificationEnabled"
                     :disabled="updateNotificationsForm.processing"
-                    @update:model-value="updateNotificationsForm.submit('isPaymentReminderNotificationEnabled', $event)"
+                    @update:model-value="updateNotificationsForm.handleSubmit('isPaymentReminderNotificationEnabled', $event)"
                   />
                 </Field>
 
@@ -369,7 +384,7 @@ const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoad
                     id="dividend-raises"
                     :model-value="updateNotificationsForm.isDividendRaiseNotificationEnabled"
                     :disabled="updateNotificationsForm.processing"
-                    @update:model-value="updateNotificationsForm.submit('isDividendRaiseNotificationEnabled', $event)"
+                    @update:model-value="updateNotificationsForm.handleSubmit('isDividendRaiseNotificationEnabled', $event)"
                   />
                 </Field>
               </Form>
@@ -432,7 +447,7 @@ const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoad
                       :spacing="2"
                       :disabled="updateSecondaryCurrencyForm.processing"
                       class="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-                      @update:model-value="updateSecondaryCurrencyForm.submit($event)"
+                      @update:model-value="updateSecondaryCurrencyForm.handleSubmit($event)"
                     >
                       <ToggleGroupItem :value="'none'" class="rounded-full">
                         <span class="text-xs font-semibold">None</span>
@@ -479,7 +494,7 @@ const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoad
                   type="button"
                   :aria-pressed="updateThemeForm.theme === themeOption.id"
                   :disabled="updateThemeForm.processing"
-                  @click="updateThemeForm.submit(themeOption.id)"
+                  @click="updateThemeForm.handleSubmit(themeOption.id)"
                 >
                   <Card
                     :data-theme="themeOption.id"
@@ -531,7 +546,7 @@ const deleteAccountDialogForm = useInertiaPlusForm({ openable: true, minimumLoad
         <AlertDialogDescription>Enter <span class="text-primary">delete</span> to confirm</AlertDialogDescription>
       </AlertDialogHeader>
 
-      <Form @submit.prevent="deleteAccountDialogForm.submit()">
+      <Form @submit.prevent="deleteAccountDialogForm.handleSubmit()">
 
         <!-- Delete account confirmation -->
         <Field :data-invalid="Boolean(deleteAccountDialogForm.errors.confirmation)">

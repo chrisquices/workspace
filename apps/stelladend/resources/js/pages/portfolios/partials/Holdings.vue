@@ -83,10 +83,14 @@ const importPortfolioForm = useInertiaPlusForm({ openable: true, minimumLoading:
     brokerage: null as string | null,
     file: null as File | null,
 
-    submit() {
+    handleSubmit() {
         if (this.processing) return;
         if (!this.isDirty || !this.file) return;
 
+        this.submit();
+    },
+
+    submit() {
         this.post(PortfolioController.importFromCsv(props.portfolio.uid).url, {
             forceFormData: true,
             preserveScroll: true,
@@ -132,7 +136,7 @@ const manageHoldingsForm = useInertiaPlusForm({ openable: true, minimumLoading: 
         averagePrice: ''
     },
 
-    submit() {
+    handleSubmit() {
         if (this.processing) return;
         if (!this.isDirty) return;
 
@@ -142,7 +146,13 @@ const manageHoldingsForm = useInertiaPlusForm({ openable: true, minimumLoading: 
                 shares: holding.currentSharesOwned,
                 averagePrice: holding.currentAveragePrice
             }))
-        })).post(PortfolioHoldingController.update(props.portfolio.uid).url, {
+        }));
+
+        this.submit();
+    },
+
+    submit() {
+        this.post(PortfolioHoldingController.update(props.portfolio.uid).url, {
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => {
@@ -508,7 +518,7 @@ const securitySearch = useInertiaPlus({
                 </DialogClose>
 
                 <!-- Import Portfolio -->
-                <Button v-if="importPortfolioForm.file" type="button" :loading="importPortfolioForm.processing" :disabled="importPortfolioForm.processing" @click="importPortfolioForm.submit()"
+                <Button v-if="importPortfolioForm.file" type="button" :loading="importPortfolioForm.processing" :disabled="importPortfolioForm.processing" @click="importPortfolioForm.handleSubmit()"
                         size="default" variant="primary">
                     <Upload />
                     Import Portfolio
@@ -676,7 +686,7 @@ const securitySearch = useInertiaPlus({
                 </DialogClose>
 
                 <!-- Save -->
-                <Button type="button" :loading="manageHoldingsForm.processing" :disabled="!manageHoldingsForm.isDirty || manageHoldingsForm.processing" @click="manageHoldingsForm.submit()"
+                <Button type="button" :loading="manageHoldingsForm.processing" :disabled="!manageHoldingsForm.isDirty || manageHoldingsForm.processing" @click="manageHoldingsForm.handleSubmit()"
                         size="default" variant="primary">
                     Save
                 </Button>

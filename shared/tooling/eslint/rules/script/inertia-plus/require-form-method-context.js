@@ -22,7 +22,7 @@ export default {
           if (property.type !== 'Property') continue;
 
           const name = propertyName(property);
-          if (name !== 'submit' && name !== 'beforeSubmit') continue;
+          if (name !== 'submit' && name !== 'handleSubmit') continue;
 
           const fn = functionValue(sourceCode, property.value);
           if (property.kind !== 'init' || !fn || fn.type === 'ArrowFunctionExpression') {

@@ -110,9 +110,15 @@ const calendar = useInertiaPlus({
 const togglePortfolioInclusionForm = useInertiaPlusForm({ openable: false, minimumLoading: false }, {
   portfolioUid: '',
 
-  submit() {
+  handleSubmit(portfolioUid: string) {
     if (this.processing) return;
 
+    this.portfolioUid = portfolioUid;
+
+    this.submit();
+  },
+
+  submit() {
     this.patch(CalendarController.togglePortfolioInclusion().url, {
       preserveScroll: true,
       preserveState: true,
@@ -122,8 +128,7 @@ const togglePortfolioInclusionForm = useInertiaPlusForm({ openable: false, minim
 });
 
 const togglePortfolioInclusion = (portfolioUid: string): void => {
-  togglePortfolioInclusionForm.portfolioUid = portfolioUid;
-  togglePortfolioInclusionForm.submit();
+  togglePortfolioInclusionForm.handleSubmit(portfolioUid);
 };
 
 // endregion

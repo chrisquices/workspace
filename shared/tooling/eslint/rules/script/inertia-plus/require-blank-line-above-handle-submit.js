@@ -3,11 +3,11 @@ import { formDefinition, propertyName } from '../../../helpers/inertia-plus.js';
 export default {
   meta: {
     type: 'layout',
-    docs: { description: `Require a blank line above beforeSubmit() in Inertia Plus form definitions.` },
+    docs: { description: `Require a blank line above handleSubmit() in Inertia Plus form definitions.` },
     fixable: 'whitespace',
     schema: [],
     messages: {
-      spacing: `Add a blank line above beforeSubmit() in this useInertiaPlusForm definition. Keep any leading comments attached to the method.`,
+      spacing: `Add a blank line above handleSubmit() in this useInertiaPlusForm definition. Keep any leading comments attached to the method.`,
     },
   },
 
@@ -22,7 +22,7 @@ export default {
         if (definition?.type !== 'ObjectExpression') return;
 
         for (const [index, property] of definition.properties.entries()) {
-          if (property.type !== 'Property' || propertyName(property) !== 'beforeSubmit') continue;
+          if (property.type !== 'Property' || propertyName(property) !== 'handleSubmit') continue;
 
           let anchor = sourceCode.getFirstToken(property);
           let previous = sourceCode.getTokenBefore(anchor, { includeComments: true });

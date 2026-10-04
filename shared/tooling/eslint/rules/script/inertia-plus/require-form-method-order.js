@@ -3,10 +3,10 @@ import { formDefinition, propertyName } from '../../../helpers/inertia-plus.js';
 export default {
   meta: {
     type: 'layout',
-    docs: { description: 'Declare beforeSubmit before submit in Inertia Plus form definitions when both exist.' },
+    docs: { description: 'Declare handleSubmit before submit in Inertia Plus form definitions.' },
     schema: [],
     messages: {
-      order: 'Declare beforeSubmit() above submit() in this useInertiaPlusForm definition. Move the entire preparation member with its comments while preserving its behavior.',
+      order: 'Declare handleSubmit() above submit() in this useInertiaPlusForm definition. Move the entire handler with its comments while preserving its behavior.',
     },
   },
 
@@ -20,7 +20,7 @@ export default {
         if (!submit) return;
 
         for (const property of definition.properties) {
-          if (property.type === 'Property' && propertyName(property) === 'beforeSubmit'
+          if (property.type === 'Property' && propertyName(property) === 'handleSubmit'
             && property.range[0] > submit.range[0]) {
             context.report({ node: property, messageId: 'order' });
           }

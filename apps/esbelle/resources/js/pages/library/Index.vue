@@ -205,38 +205,38 @@ const upload = useInertiaPlus({
     file.progress = 0;
     file.error = undefined;
     this.pendingUploads.push(file);
-    this.uploadForm.submit();
+    this.uploadForm.handleSubmit();
+  },
+
+  addFiles(files: globalThis.File[]): void {
+    if (!files.length) return;
+
+    for (const file of files) {
+      const type = file.type.split('/')[0];
+      const item: LibraryUploadFile = {
+        id: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join(''),
+        file,
+        name: file.name,
+        size: file.size,
+        sizeFormatted: dropzone.value?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B`,
+        icon: markRaw(mediaIcons[type === 'image' || type === 'video' || type === 'audio' ? type : 'file']),
+        state: 'queued',
+        progress: 0,
+      };
+
+      upload.files.push(item);
+      upload.pendingUploads.push(item);
+    }
+
+    dropzone.value?.engine?.clearFiles();
+    this.uploadForm.handleSubmit();
   },
 
   uploadForm: useInertiaPlusForm({openable: false, minimumLoading: false}, {
     file: null as globalThis.File | null,
     clientId: '',
 
-    beforeSubmit(files: globalThis.File[]): void {
-      if (!files.length) return;
-
-      for (const file of files) {
-        const type = file.type.split('/')[0];
-        const item: LibraryUploadFile = {
-          id: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join(''),
-          file,
-          name: file.name,
-          size: file.size,
-          sizeFormatted: dropzone.value?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B`,
-          icon: markRaw(mediaIcons[type === 'image' || type === 'video' || type === 'audio' ? type : 'file']),
-          state: 'queued',
-          progress: 0,
-        };
-
-        upload.files.push(item);
-        upload.pendingUploads.push(item);
-      }
-
-      dropzone.value?.engine?.clearFiles();
-      this.submit();
-    },
-
-    submit(): void {
+    handleSubmit(): void {
       if (this.processing) return;
 
       const item = upload.pendingUploads.shift();
@@ -249,6 +249,10 @@ const upload = useInertiaPlus({
 
       this.clearErrors();
 
+      this.submit(item);
+    },
+
+    submit(item: LibraryUploadFile): void {
       this.post(UploadController.store().url, {
         preserveScroll: true,
         preserveState: true,
@@ -281,7 +285,7 @@ const upload = useInertiaPlus({
         },
         onFinish: () => {
           this.file = null;
-          this.submit();
+          this.handleSubmit();
         },
       });
     },
@@ -295,16 +299,13 @@ const deleteFileAlertDialog = useInertiaPlusForm({openable: true, minimumLoading
   uid: '',
   name: '',
 
-  beforeSubmit(item: LibraryItem): void {
-    this.uid = item.uid;
-    this.name = item.name;
+  handleSubmit(): void {
+    if (this.processing) return;
 
-    this.show();
+    this.submit();
   },
 
   submit(): void {
-    if (this.processing) return;
-
     this.delete(FileController.deleteMethod(this.uid).url, {
       preserveScroll: true,
       preserveState: true,
@@ -322,18 +323,14 @@ const deleteMultipleCount = ref(0);
 const deleteMultipleFilesAlertDialog = useInertiaPlusForm({openable: true, minimumLoading: false}, {
   uids: [] as string[],
 
-  beforeSubmit(): void {
-    if (this.processing || !selectedUids.value.length) return;
+  handleSubmit(): void {
+    if (this.processing) return;
+    if (!this.uids.length) return;
 
-    this.uids = [...selectedUids.value];
-    deleteMultipleCount.value = this.uids.length;
-    this.clearErrors();
-    this.show();
+    this.submit();
   },
 
   submit(): void {
-    if (this.processing || !this.uids.length) return;
-
     this.delete(FileController.deleteMultiple().url, {
       preserveScroll: true,
       preserveState: true,
@@ -352,6 +349,15 @@ const deleteMultipleFilesAlertDialog = useInertiaPlusForm({openable: true, minim
     });
   },
 });
+
+function showDeleteMultipleFilesAlertDialog(): void {
+  if (deleteMultipleFilesAlertDialog.processing || !selectedUids.value.length) return;
+
+  const uids = [...selectedUids.value];
+  deleteMultipleCount.value = uids.length;
+  deleteMultipleFilesAlertDialog.clearErrors();
+  deleteMultipleFilesAlertDialog.show({uids});
+}
 
 // endregion
 
@@ -393,7 +399,7 @@ const copyImageToClipboard = useInertiaPlus({
   <Head title="Library"/>
 
   <!-- Library Dropzone -->
-  <DropzoneProvider ref="dropzone" @files-added="upload.uploadForm.beforeSubmit($event)" @error="error => toast.error(error.message)">
+  <DropzoneProvider ref="dropzone" @files-added="upload.addFiles($event)" @error="error => toast.error(error.message)">
     <DropzoneOverlay>
       <Dropzone/>
     </DropzoneOverlay>
@@ -450,7 +456,7 @@ const copyImageToClipboard = useInertiaPlus({
 
                 <!-- Delete -->
                 <Button variant="outline" size="sm" class="text-destructive" :disabled="deleteMultipleFilesAlertDialog.processing"
-                        @click="deleteMultipleFilesAlertDialog.beforeSubmit()">
+                        @click="showDeleteMultipleFilesAlertDialog()">
                   <Trash2 aria-hidden="true"/>
                   <span class="sr-only sm:not-sr-only">Delete</span>
                 </Button>
@@ -575,7 +581,7 @@ const copyImageToClipboard = useInertiaPlus({
 
                 <!-- Delete -->
                 <ContextMenuItem variant="destructive" :disabled="deleteMultipleFilesAlertDialog.processing"
-                                 @select="deleteMultipleFilesAlertDialog.beforeSubmit()">
+                                 @select="showDeleteMultipleFilesAlertDialog()">
                   <Trash2 aria-hidden="true"/>
                   Delete
                 </ContextMenuItem>
@@ -700,7 +706,7 @@ const copyImageToClipboard = useInertiaPlus({
 
                 <!-- Delete -->
                 <ContextMenuItem variant="destructive" :disabled="deleteFileAlertDialog.processing"
-                                 @select="deleteFileAlertDialog.beforeSubmit(item)">
+                                 @select="deleteFileAlertDialog.show({uid: item.uid, name: item.name})">
                   <Trash2 aria-hidden="true"/>
                   Delete
                 </ContextMenuItem>
@@ -744,7 +750,7 @@ const copyImageToClipboard = useInertiaPlus({
         </AlertDialogCancel>
 
         <!-- Delete -->
-        <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.submit()">
+        <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
           <Button type="button" variant="destructive" :loading="deleteFileAlertDialog.processing">
             <Trash2 aria-hidden="true"/>
             Delete
@@ -778,7 +784,7 @@ const copyImageToClipboard = useInertiaPlus({
         </AlertDialogCancel>
 
         <!-- Delete -->
-        <AlertDialogAction as-child variant="destructive" @click.prevent="deleteMultipleFilesAlertDialog.submit()">
+        <AlertDialogAction as-child variant="destructive" @click.prevent="deleteMultipleFilesAlertDialog.handleSubmit()">
 
           <!-- Delete -->
           <Button type="button" variant="destructive" :loading="deleteMultipleFilesAlertDialog.processing">
