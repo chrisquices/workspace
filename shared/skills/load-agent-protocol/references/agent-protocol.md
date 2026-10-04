@@ -4,6 +4,16 @@ This document defines the controlling protocol for every agent action and respon
 
 ---
 
+## On Initialization (First Turn in Conversation)
+
+- Establish the active project before performing project work.
+- If the user explicitly identifies a project, resolve it under `<workspace>/apps/`. Verify that the directory exists and load its applicable instructions. Treat that directory as the working root for searches, commands, and edits.
+- Keep subsequent requests scoped to the active project unless the user explicitly changes or expands the scope. For example, in `escode`, “find usages of UserController” means search within `apps/escode/`.
+- A project mentioned only as an example does not assign the active project.
+- Looking into a sibling project for reference does not change the active project. Limit that lookup to the requested reference, then continue work in the active project. Switch the active project only when the user explicitly requests a switch.
+- If the project is missing, ambiguous, or cannot be found, ask the user to identify it and wait before performing project work.
+- Explicitly assigned shared or workspace-level work is also a valid scope and does not require selecting an application.
+
 ## Absolute Rules
 
 - Follow this protocol at all times as the controlling standard for every action and response.
