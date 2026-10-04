@@ -17,11 +17,11 @@ export const buttonVariants = cva(
         outline: "border tone-outline hover:bg-primary/5",
         input: "text-foreground border border-input-border bg-input shadow-xs font-normal justify-start",
         ghost: "text-foreground border hover:text-foreground bg-transparent border-transparent hover:bg-secondary",
-        link: "text-foreground border hover:text-foreground bg-transparent border-transparent hover:underline",
+        link: "text-foreground border hover:text-foreground bg-transparent border-transparent",
       },
       size: {
         "xs": "h-control-height-xs rounded-[6px] gap-1.5 px-2 has-[>svg]:px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
-        "sm": "h-control-height-sm rounded-sm gap-1.5 px-3 has-[>svg]:px-3 text-xs [&_svg:not([class*='size-'])]:size-3",
+        "sm": "h-control-height-sm rounded-sm gap-1.5 px-2.5 has-[>svg]:px-3 text-xs [&_svg:not([class*='size-'])]:size-2.5",
         "default": "h-control-height rounded-sm px-3 py-2 has-[>svg]:px-3",
         "lg": "h-control-height-lg rounded-md px-4 has-[>svg]:px-4",
         "icon-xs": "size-control-height-xs [&_svg:not([class*='size-'])]:size-3",

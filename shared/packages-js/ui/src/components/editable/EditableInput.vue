@@ -3,11 +3,15 @@ import type { EditableInputProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { EditableInput, useForwardProps } from "reka-ui"
+import { inputVariants, type InputVariants } from "workspace-packages/ui/input"
 import { cn } from "workspace-packages/ui/utils"
 
-const props = defineProps<EditableInputProps & { class?: HTMLAttributes["class"] }>()
+const props = defineProps<EditableInputProps & {
+  class?: HTMLAttributes["class"]
+  size?: InputVariants["size"]
+}>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class", "size")
 const forwarded = useForwardProps(delegatedProps)
 </script>
 
@@ -16,9 +20,7 @@ const forwarded = useForwardProps(delegatedProps)
     data-slot="editable-input"
     v-bind="forwarded"
     :class="cn(
-      'placeholder:text-foreground-muted selection:bg-primary selection:text-primary-foreground border-input-border h-control-height w-full min-w-0 rounded-md border bg-input px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed md:text-sm',
-      'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3',
-      'aria-invalid:ring-destructive/20 aria-invalid:border-destructive',
+      inputVariants({ size: props.size }),
       props.class,
     )"
   >

@@ -4,11 +4,13 @@ import { useVModel } from "@vueuse/core"
 import { computed, useAttrs } from "vue"
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip"
 import { cn } from "workspace-packages/ui/utils"
+import { inputVariants, type InputVariants } from "."
 
 const props = defineProps<{
   defaultValue?: string | number
   modelValue?: string | number
   class?: HTMLAttributes["class"]
+  size?: InputVariants["size"]
   error?: string
 }>()
 
@@ -23,9 +25,7 @@ const modelValue = useVModel(props, "modelValue", emits, {
 const attrs = useAttrs()
 const inputIsFile = computed(() => attrs.type === "file")
 const inputClass = computed(() => cn(
-  'file:text-foreground placeholder:text-foreground-muted selection:bg-primary selection:text-primary-foreground border-input-border h-control-height w-full min-w-0 rounded-md border bg-input px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-input file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
-  'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3',
-  'aria-invalid:ring-destructive/20 aria-invalid:border-destructive',
+  inputVariants({ size: props.size }),
   props.class,
 ))
 </script>

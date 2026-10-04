@@ -53,7 +53,7 @@
   --popover-foreground: var(--foreground);
   --overlay: oklch(0 0 0 / 0.5);
 
-  --heading-height: 4rem;
+  --header-height: 3rem;
   --control-height-xs: 1.75rem;
   --control-height-sm: 2rem;
   --control-height: 2.5rem;
@@ -234,7 +234,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --spacing-sidebar-width: var(--sidebar-width);
   --spacing-sidebar-width-compact: var(--sidebar-width-compact);
-  --spacing-heading-height: var(--heading-height);
+  --spacing-header-height: var(--header-height);
   --spacing-control-height-xs: var(--control-height-xs);
   --spacing-control-height-sm: var(--control-height-sm);
   --spacing-control-height: var(--control-height);

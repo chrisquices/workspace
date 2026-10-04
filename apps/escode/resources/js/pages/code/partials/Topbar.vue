@@ -136,7 +136,7 @@ function selectProject(projectId: string): void {
           <!-- Conversations -->
           <div class="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
-              class="flex h-heading-height w-full shrink-0 items-center gap-2 border-b border-border px-3">
+              class="flex h-header-height w-full shrink-0 items-center gap-2 border-b border-border px-3">
 
               <!-- Search conversations -->
               <InputGroup class="min-w-0 flex-1">

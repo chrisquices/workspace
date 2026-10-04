@@ -18,7 +18,7 @@ const delegatedProps = reactiveOmit(props, "class")
   <Primitive
     data-slot="page-section-heading-title"
     v-bind="delegatedProps"
-    :class="cn('text-lg sm:text-2xl leading-tight font-bold tracking-tight gap-4 flex h-heading-height items-center', props.class)"
+    :class="cn('text-lg sm:text-2xl leading-tight font-bold tracking-tight gap-4 flex h-header-height items-center', props.class)"
   >
     <slot />
   </Primitive>

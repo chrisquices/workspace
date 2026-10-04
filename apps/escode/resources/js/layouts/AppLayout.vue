@@ -67,7 +67,7 @@ useEventListener(
 </script>
 
 <template>
-  <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden">
+  <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
 
     <!-- Window Title Bar -->
     <Topbar class="pl-24 select-none [-webkit-app-region:drag]">
@@ -77,9 +77,9 @@ useEventListener(
         <Button
             type="button"
             as-child
-            variant="ghost"
+            variant="link"
             size="xs"
-            :class="[activeSection === 'home' ? 'opacity-100' : 'opacity-50']">
+            :class="[activeSection === 'home' ? '' : 'text-foreground-muted']">
           <Link
               :href="moduleUrl('home', homeIndex.url())">
             <SquareTerminal/>
@@ -91,9 +91,9 @@ useEventListener(
         <Button
             type="button"
             as-child
-            variant="ghost"
+            variant="link"
             size="xs"
-            :class="[activeSection === 'terminal' ? 'opacity-100' : 'opacity-50']">
+            :class="[activeSection === 'terminal' ? '' : 'text-foreground-muted']">
           <Link
               :href="moduleUrl('terminal', terminalIndex.url())">
             <SquareTerminal/>
@@ -105,7 +105,7 @@ useEventListener(
         <Button
             type="button"
             as-child
-            variant="ghost"
+            variant="link"
             size="xs"
             :class="[activeSection === 'code' ? 'opacity-100' : 'opacity-50']">
           <Link
@@ -172,7 +172,7 @@ useEventListener(
     </Topbar>
 
     <!-- Content -->
-    <SidebarProvider :open="false" class="min-h-0 min-w-0 flex-1 overflow-hidden">
+    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 overflow-hidden">
 
       <!-- Left Sidebar (Tools) -->
 
@@ -285,25 +285,26 @@ useEventListener(
       <!--      </Sidebar>-->
 
       <!-- Content -->
-      <div class="relative mb-2 min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted">
+      <div class="mb-2 min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted">
         <div class="h-full overflow-auto overscroll-contain">
-          <slot />
+          <slot/>
         </div>
-        <div ref="sidebarFlyoutTarget" class="pointer-events-none absolute inset-0 z-40 overflow-hidden" />
       </div>
+
+      <div ref="sidebarFlyoutTarget"
+           class="pointer-events-none absolute inset-y-0 left-0 right-(--sidebar-width-compact) z-40 overflow-hidden"/>
 
       <!-- Global right sidebar -->
       <Sidebar
-         
           collapsed
           side="right"
           collapsible="none"
-          class="w-sidebar-width-compact shrink-0 border-l border-sidebar-border">
+          class="w-sidebar-width-compact">
 
         <!-- Content -->
-        <SidebarContent class="overflow-hidden py-2">
+        <SidebarContent class="overflow-hidden py-2 flex items-center flex-col">
 
-          <TerminalWidget :sheet-target="sidebarFlyoutTarget" />
+          <TerminalWidget :sheet-target="sidebarFlyoutTarget"/>
 
         </SidebarContent>
       </Sidebar>

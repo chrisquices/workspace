@@ -1,43 +1,60 @@
-import { reactive } from "vue";
+import { computed, reactive } from "vue";
 
 type TerminalWidget = { id: number; name: string; closing: boolean };
-type WidgetState = { widgets: TerminalWidget[]; activeId: number | null; nextId: number };
+type WidgetState = {
+  widgets: TerminalWidget[];
+  nextId: number;
+  sheetInitialized: boolean;
+};
+
+export const MAX_SHEET_TERMINALS = 4;
 
 export function useTerminalWidgets(closeSession: (id: number) => Promise<void>) {
   const state: WidgetState =
     import.meta.hot?.data.terminalWidgets ??
     reactive<WidgetState>({
       widgets: [],
-      activeId: null,
       nextId: -1,
+      sheetInitialized: false,
     });
 
-  for (const widget of state.widgets) {
-    widget.name ??= "Terminal";
-  }
+  const sheetWidgets = computed(function () {
+    return state.widgets;
+  });
+  const canAddSheetTerminal = computed(function () {
+    return sheetWidgets.value.length < MAX_SHEET_TERMINALS;
+  });
 
+  // Retire popover sessions retained by a development hot reload.
   if (import.meta.hot) {
+    state.widgets = state.widgets.filter(function (widget: TerminalWidget & { surface?: string }) {
+      if (widget.surface !== "popover") return true;
+
+      void closeSession(widget.id).catch(function (error) {
+        console.error("Unable to close retired terminal", error);
+      });
+
+      return false;
+    });
     import.meta.hot.dispose(function (data) {
       data.terminalWidgets = state;
     });
   }
 
-  // Widget IDs stay separate from the terminal workspace's positive IDs.
-  function add(): number {
+  function addSheetTerminal(): number | null {
+    if (!canAddSheetTerminal.value) return null;
+
+    state.sheetInitialized = true;
+
+    // Widget IDs stay separate from the terminal workspace's positive IDs.
     const id = state.nextId--;
     state.widgets.push({ id, name: "Terminal", closing: false });
-    state.activeId = id;
 
     return id;
   }
 
-  function setOpen(id: number, open: boolean): void {
-    if (open) state.activeId = id;
-    else if (state.activeId === id) state.activeId = null;
-  }
-
-  function toggle(id: number): void {
-    setOpen(id, state.activeId !== id);
+  function initializeSheet(): void {
+    if (!state.sheetInitialized) addSheetTerminal();
   }
 
   async function close(id: number): Promise<void> {
@@ -51,7 +68,6 @@ export function useTerminalWidgets(closeSession: (id: number) => Promise<void>) 
 
     try {
       await closeSession(id);
-      setOpen(id, false);
       state.widgets = state.widgets.filter(function (item) {
         return item.id !== id;
       });
@@ -73,5 +89,13 @@ export function useTerminalWidgets(closeSession: (id: number) => Promise<void>) 
     return true;
   }
 
-  return { state, add, toggle, setOpen, close, rename };
+  return {
+    state,
+    sheetWidgets,
+    canAddSheetTerminal,
+    addSheetTerminal,
+    initializeSheet,
+    close,
+    rename,
+  };
 }
