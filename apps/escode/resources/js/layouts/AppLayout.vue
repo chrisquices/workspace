@@ -345,12 +345,16 @@ useEventListener(
         <ModulePages v-else />
       </div>
 
-      <!-- Right Sidebar (Widgets)-->
-      <Sidebar collapsible="none" class="w-sidebar-width-compact shrink-0">
+      <!-- Global right sidebar -->
+      <Sidebar
+        v-if="!isModuleView"
+        side="right"
+        collapsible="none"
+        class="w-sidebar-width-compact shrink-0 border-l border-sidebar-border">
 
         <!-- Content -->
         <SidebarContent class="overflow-hidden py-2">
-          <div id="page-widgets" class="contents" />
+          <div class="flex-1" />
         </SidebarContent>
       </Sidebar>
     </SidebarProvider>

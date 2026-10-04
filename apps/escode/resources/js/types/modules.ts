@@ -17,7 +17,7 @@ export interface ModuleViewState {
 
 export interface ModuleViewsBridge {
   module: ModuleName | null;
-  attach(top: number, initialUrl: string, preloadModules: ModuleName[]): Promise<ModuleViewState>;
+  attach(top: number, initialUrl: string, preloadModules: ModuleName[], rightInset: number): Promise<ModuleViewState>;
   open(module: ModuleName, url?: string): Promise<ModuleViewState>;
   navigate(url: string): Promise<void>;
   onState(listener: (state: ModuleViewState) => void): () => void;

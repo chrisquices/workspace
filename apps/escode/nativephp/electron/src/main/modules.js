@@ -52,10 +52,12 @@ export function registerModuleViews(getAppOrigin) {
         if (workspace.window.isDestroyed()) return;
 
         const [width, height] = workspace.window.getContentSize();
-        const top = Math.min(height, Math.round(workspace.top * workspace.window.webContents.getZoomFactor()));
+        const zoom = workspace.window.webContents.getZoomFactor();
+        const top = Math.min(height, Math.round(workspace.top * zoom));
+        const contentWidth = Math.max(0, width - Math.round(workspace.rightInset * zoom));
 
         for (const [module, entry] of workspace.views) {
-            entry.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
+            entry.view.setBounds({ x: 0, y: top, width: contentWidth, height: Math.max(0, height - top) });
             entry.view.setVisible(module === workspace.activeModule && entry.ready && !entry.error);
         }
     }
@@ -235,13 +237,14 @@ export function registerModuleViews(getAppOrigin) {
         filePath: join(import.meta.dirname, '../preload/modules.cjs'),
     });
 
-    ipcMain.handle(`${channel}:attach`, (event, top, initialUrl = '/code', preloadModules = []) => {
+    ipcMain.handle(`${channel}:attach`, (event, top, initialUrl = '/code', preloadModules = [], rightInset = 0) => {
         if (!trusted(event)) throw new Error('Module access is restricted to Escode.');
 
         const window = BrowserWindow.fromWebContents(event.sender);
 
         if (!window || window.webContents !== event.sender) throw new Error('Only the app window can host modules.');
         if (!Number.isFinite(top) || top < 0 || top > 300) throw new Error('Invalid module position.');
+        if (!Number.isFinite(rightInset) || rightInset < 0) throw new Error('Invalid module width.');
         if (!Array.isArray(preloadModules) || preloadModules.some((module) => !modules.has(module))) {
             throw new Error('Unknown Escode module.');
         }
@@ -254,6 +257,7 @@ export function registerModuleViews(getAppOrigin) {
             workspace = {
                 window,
                 top,
+                rightInset,
                 views: new Map(),
                 activeModule: null,
                 windowId: new URL(event.sender.getURL()).searchParams.get('_windowId'),
@@ -276,6 +280,7 @@ export function registerModuleViews(getAppOrigin) {
         }
 
         workspace.top = top;
+        workspace.rightInset = rightInset;
 
         if (!workspace.activeModule) {
             const target = destination(initialUrl);

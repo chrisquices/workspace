@@ -28,9 +28,13 @@ export function useNativeModuleViews(
     if (!isNativeShell || !bridge || !viewport.value) return;
 
     try {
-      state.value = await bridge.attach(viewport.value.getBoundingClientRect().top, initialUrl(), [
-        ...preloadModules(),
-      ]);
+      const bounds = viewport.value.getBoundingClientRect();
+      state.value = await bridge.attach(
+        bounds.top,
+        initialUrl(),
+        [...preloadModules()],
+        Math.max(0, window.innerWidth - bounds.right),
+      );
       error.value = "";
     } catch (reason) {
       report(reason);
