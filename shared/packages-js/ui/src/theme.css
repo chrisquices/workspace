@@ -361,7 +361,7 @@
 @utility tone-secondary {
   background: linear-gradient(0deg, color-mix(in oklab, var(--secondary) 97%, var(--secondary-foreground) 3%), var(--secondary));
   color: var(--secondary-foreground);
-  border-color: color-mix(in oklab, var(--secondary) 95%, var(--secondary-foreground) 5%);
+  border-color: color-mix(in oklab, var(--secondary) 1%, var(--secondary-foreground) 0%);
 }
 
 @utility tone-accent {

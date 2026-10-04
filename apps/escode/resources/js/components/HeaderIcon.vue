@@ -9,7 +9,7 @@ const props = defineProps<{
 
 <template>
   <div
-    :class="[cn( 'flex size-6 shrink-0 items-center justify-center text-accent [&_svg:not([class*=\'size-\'])]:size-4', props.class, )]">
+    :class="[cn( 'flex size-6 shrink-0 items-center justify-center text-accent [&_svg:not([class*=\'size-\'])]:size-4 text-foreground-muted', props.class, )]">
     <slot />
   </div>
 </template>

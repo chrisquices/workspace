@@ -36,7 +36,7 @@ export default defineConfig({
     dedupe: ["vue", "@inertiajs/vue3", "@inertiajs/core"],
   },
   ssr: {
-    noExternal: ["reka-ui"],
+    noExternal: ["reka-ui", "@lucide/vue"],
   },
   server: {
     host: "127.0.0.1",

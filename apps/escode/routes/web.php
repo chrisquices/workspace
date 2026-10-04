@@ -21,6 +21,7 @@ Route::middleware('web')->group(function () {
         Route::post('/{conversationId}/stage', [CodeController::class, 'stageFile'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('stage');
         Route::post('/{conversationId}/unstage', [CodeController::class, 'unstageFile'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('unstage');
         Route::post('/{conversationId}/editor', [CodeController::class, 'openEditor'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('editor.open');
+        Route::patch('/{conversationId}/title', [CodeController::class, 'renameConversation'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('rename');
         Route::post('/{conversationId}/messages', [CodeController::class, 'sendMessage'])->where('conversationId', 'ses_[A-Za-z0-9]{1,251}')->name('messages.store');
         Route::post('/{conversationId}/messages/{messageId}/retry', [CodeController::class, 'retryMessage'])->where(['conversationId' => 'ses_[A-Za-z0-9]{1,251}', 'messageId' => 'msg_[A-Za-z0-9-]{1,251}'])->name('messages.retry');
         Route::post('/{conversationId}/messages/{messageId}/edit', [CodeController::class, 'editMessage'])->where(['conversationId' => 'ses_[A-Za-z0-9]{1,251}', 'messageId' => 'msg_[A-Za-z0-9-]{1,251}'])->name('messages.edit');

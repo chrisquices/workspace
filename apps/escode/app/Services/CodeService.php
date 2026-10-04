@@ -40,6 +40,11 @@ class CodeService
         $this->openCodeIntegration->sendMessage(conversationId: $conversationId, id: $id, text: $text, model: $model);
     }
 
+    public function renameConversation(string $conversationId, string $title): void
+    {
+        $this->openCodeIntegration->renameConversation(conversationId: $conversationId, title: $title);
+    }
+
     public function retryMessage(string $conversationId, string $messageId, string $id): void
     {
         $this->openCodeIntegration->retryMessage(conversationId: $conversationId, messageId: $messageId, id: $id);

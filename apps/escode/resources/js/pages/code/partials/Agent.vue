@@ -6,11 +6,14 @@ import {
   Bot,
   Check,
   ChevronRight,
-  ChevronsUpDown,
   Copy,
   FolderOpen,
+  Ellipsis,
   Pencil,
   RotateCcw,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
   Search,
 } from "@lucide/vue";
 import { useClipboard } from "@vueuse/core";
@@ -30,19 +33,29 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "workspace-packages/ui/collapsible";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
+import { Field, FieldContent, FieldError, FieldLabel } from "workspace-packages/ui/field";
+import { Form } from "workspace-packages/ui/form";
+import { Input } from "workspace-packages/ui/input";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-packages/ui/empty";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "workspace-packages/ui/input-group";
 import { Message, MessageContent, MessageGroup } from "workspace-packages/ui/message";
-import { Popover, PopoverContent, PopoverTrigger } from "workspace-packages/ui/popover";
-import { ScrollArea } from "workspace-packages/ui/scroll-area";
 import { Separator } from "workspace-packages/ui/separator";
 import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarSeparator,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "workspace-packages/ui/sidebar";
 import { Spinner } from "workspace-packages/ui/spinner";
 
@@ -59,7 +72,6 @@ import {
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import Composer from "@/components/Composer.vue";
 import Header from "@/components/Header.vue";
-import HeaderIcon from "@/components/HeaderIcon.vue";
 import type { OpenCodeConversation, OpenCodeProject, PreferredModel } from "@/types/opencode";
 
 // endregion
@@ -101,11 +113,12 @@ const props = defineProps<{
 
 // endregion
 
-// region --- Project And Conversation Picker ----------------------------------------------------------------------------------------------
-const picker = useInertiaPlus({
-  open: false,
-  search: "",
+// region --- Project Navigation ----------------------------------------------------------------------------------------------------------
+const agentContainer = ref<HTMLElement>();
+const navigation = useInertiaPlus({
+  collapsed: false,
   selectedProjectId: null as string | null,
+  expandedProjects: {} as Record<string, boolean>,
 
   get activeProject(): OpenCodeProject | undefined {
     return props.projects.find(function (project) {
@@ -113,14 +126,10 @@ const picker = useInertiaPlus({
     });
   },
 
-  get triggerProject(): OpenCodeProject | undefined {
-    if (!props.activeConversationId) {
-      return (
-        props.projects.find((project) => project.id === this.selectedProjectId) ?? props.projects[0]
-      );
-    }
+  get currentProject(): OpenCodeProject | undefined {
+    if (props.activeConversationId) return this.activeProject;
 
-    return this.activeProject ?? props.projects[0];
+    return props.projects.find((project) => project.id === this.selectedProjectId) ?? props.projects[0];
   },
 
   get activeConversation(): OpenCodeConversation | undefined {
@@ -129,27 +138,64 @@ const picker = useInertiaPlus({
     });
   },
 
-  get selectedProject(): OpenCodeProject | undefined {
-    return (
-      props.projects.find((project) => project.id === this.selectedProjectId) ?? this.triggerProject
-    );
+  conversations(project: OpenCodeProject): OpenCodeConversation[] {
+    return this.expandedProjects[project.id] ? project.conversations : project.conversations.slice(0, 5);
   },
 
-  get conversations(): OpenCodeConversation[] {
-    const query = this.search.trim().toLowerCase();
+  selectProject(projectId: string): void {
+    this.selectedProjectId = projectId;
+  },
 
-    return (this.selectedProject?.conversations ?? []).filter(function (conversation) {
-      return (conversation.title || "Untitled conversation").toLowerCase().includes(query);
+  showMore(projectId: string): void {
+    this.expandedProjects[projectId] = true;
+  },
+
+  async toggleSidebar(): Promise<void> {
+    this.collapsed = !this.collapsed;
+    await nextTick();
+    agentContainer.value?.querySelector<HTMLButtonElement>("[data-agent-sidebar-toggle]")?.focus({ preventScroll: true });
+  },
+
+  newConversation(): void {
+    this.selectedProjectId = this.currentProject?.id ?? null;
+  },
+});
+
+// endregion
+
+// region --- Rename Conversation ---------------------------------------------------------------------------------------------------------
+const renameConversationDialog = useInertiaPlusForm({ openable: true, minimumLoading: true }, {
+  conversationId: "",
+  title: "",
+
+  beforeSubmit(): string | undefined {
+    this.title = this.title.trim();
+    this.clearErrors();
+
+    if (!this.title) {
+      this.setError("title", "Enter a conversation name.");
+
+      return;
+    }
+
+    this.transform(() => ({ title: this.title }));
+
+    return CodeController.renameConversation(this.conversationId).url;
+  },
+
+  submit(): void {
+    if (this.processing) return;
+
+    const url = this.beforeSubmit();
+
+    if (!url) return;
+
+    this.patch(url, {
+      only: ["projects"],
+      preserveScroll: true,
+      preserveState: true,
+      onSuccess: () => this.hide(),
     });
-  },
-
-  setOpen(value: boolean): void {
-    this.open = value;
-
-    if (!value) return;
-
-    this.selectedProjectId = this.triggerProject?.id ?? null;
-    this.search = "";
   },
 });
 
@@ -486,468 +532,562 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
 // endregion
 
-function selectProject(projectId: string): void {
-  picker.selectedProjectId = projectId;
-}
-
-function closeProjectPicker(): void {
-  picker.open = false;
-}
 </script>
 
 <template>
 
-  <!-- Agent -->
-  <Card class="relative h-full w-full overflow-hidden rounded-2xl pt-0 bg-transparent!">
-    <CardHeader class="contents">
-      <CardTitle class="sr-only">Agent</CardTitle>
-      <CardAction class="contents">
-        <Header>
-          <HeaderIcon>
-            <Bot />
-          </HeaderIcon>
+  <!-- Agent workspace -->
+  <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden">
 
-          <div class="min-w-0 flex-1 text-sm">
+    <!-- Expand projects -->
+    <Button
+      v-if="navigation.collapsed"
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      data-agent-sidebar-toggle
+      class="absolute left-2 top-[calc((var(--header-height)-var(--control-height-sm)-1px)/2)] z-10"
+      @click="navigation.toggleSidebar()">
+      <PanelLeftOpen />
+      <span class="sr-only">Expand projects</span>
+    </Button>
 
-            <!-- Project And Conversation Picker -->
-            <Popover :open="picker.open" @update:open="picker.setOpen($event)">
+    <!-- Local project navigation -->
+    <Sidebar
+      collapsible="none"
+      :inert="navigation.collapsed"
+      :class="[
+        'min-w-0 shrink-0 overflow-hidden border-sidebar-border motion-safe:transition-[width] motion-safe:duration-200',
+        navigation.collapsed ? 'w-0 border-r-0' : 'w-60 border-r',
+      ]">
+        <SidebarHeader class="gap-2 border-b">
+          <div class="flex items-center gap-1">
 
-              <!-- Project And Conversation -->
-              <PopoverTrigger as-child>
-                <div type="button" size="xs" class="flex w-full items-center gap-2 text-sm">
+            <!-- Collapse projects -->
+            <Button
+              v-if="!navigation.collapsed"
+              data-agent-sidebar-toggle
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              @click="navigation.toggleSidebar()">
+              <PanelLeftClose />
+              <span class="sr-only">Collapse projects</span>
+            </Button>
 
-                  <!-- Project -->
-                  <span class="max-w-32 truncate text-foreground-muted">{{
-                    picker.triggerProject?.name ?? "Select project"
-                  }}</span>
+            <!-- New conversation -->
+            <Button
+              v-if="!navigation.collapsed"
+              type="button"
+              as-child
+              variant="ghost"
+              size="icon-sm">
+              <Link :href="CodeController.index()" preserve-state @click="navigation.newConversation()">
+                <Plus />
+                <span class="sr-only">New conversation</span>
+              </Link>
+            </Button>
 
-                  <!-- Slash -->
-                  <span class="text-foreground-subtle">/</span>
-
-                  <!-- Conversation -->
-                  <span class="min-w-0 truncate text-left">
-                    {{
-                      activeConversationId
-                        ? picker.activeConversation?.title || "Untitled Conversation"
-                        : "New Conversation"
-                    }}
-                  </span>
-                  <ChevronsUpDown class="size-3" />
-                </div>
-              </PopoverTrigger>
-
-              <PopoverContent
-                side="bottom"
-                align="start"
-                :side-offset="8"
-                :collision-padding="12"
-                class="w-[min(48rem,calc(100vw-2rem))] overflow-hidden p-0 [&>[data-slot=card]]:border-0 [&>[data-slot=card]]:p-0 [&>[data-slot=card]>[data-slot=card-content]]:p-0">
-                <div
-                  class="flex h-[min(24rem,calc(100svh-var(--topbar-height)-2rem))] min-h-0 overflow-hidden">
-
-                  <!-- Projects -->
-                  <Sidebar
-                    size="sm"
-                    collapsible="none"
-                    class="w-2/5 shrink-0 border-r border-sidebar-border sm:w-(--sidebar-width-sm)">
-                    <SidebarHeader class="shrink-0 border-b border-sidebar-border px-4">
-                      <h2 class="text-sm font-medium">Projects</h2>
-                    </SidebarHeader>
-
-                    <!-- Project list -->
-                    <SidebarContent class="py-2">
-                      <SidebarMenu v-if="projects.length">
-                        <SidebarMenuItem v-for="project in projects" :key="project.id">
-                          <SidebarMenuButton
-                            type="button"
-                            :is-active="project.id === picker.selectedProject?.id"
-                            @click="selectProject(project.id)">
-                            <FolderOpen />
-                            <span>
-                              {{ project.name }}
-                            </span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      </SidebarMenu>
-
-                      <!-- No projects -->
-                      <Empty
-                        v-if="!projects.length"
-                        class="mx-2 rounded-sm bg-foreground/5 p-4 md:p-4">
-                        <EmptyHeader class="contents">
-                          <EmptyTitle class="text-xs text-foreground-muted">No projects</EmptyTitle>
-                          <EmptyDescription class="sr-only">Add a project to start a conversation.</EmptyDescription>
-                        </EmptyHeader>
-                      </Empty>
-                    </SidebarContent>
-                  </Sidebar>
-
-                  <!-- Conversations -->
-                  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-                    <div
-                      class="flex h-header-height shrink-0 items-center border-b border-border px-3">
-
-                      <!-- Search conversations -->
-                      <InputGroup class="min-w-0 flex-1">
-                        <InputGroupAddon>
-                          <Search />
-                        </InputGroupAddon>
-
-                        <InputGroupInput v-model="picker.search" type="search" placeholder="Search conversations…" />
-                      </InputGroup>
-                    </div>
-
-                    <!-- Scrollable conversations -->
-                    <ScrollArea v-if="picker.conversations.length" class="min-h-0 flex-1 py-2">
-                      <SidebarMenu>
-                        <SidebarMenuItem
-                          v-for="conversation in picker.conversations"
-                          :key="conversation.id">
-                          <SidebarMenuButton
-                            as-child
-                            :is-active="conversation.id === activeConversationId">
-                            <Link
-                              :href="CodeController.index(conversation.id)"
-                              @click="closeProjectPicker">
-                              <span>
-                                {{ conversation.title || "Untitled conversation" }}
-                              </span>
-                            </Link>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      </SidebarMenu>
-                    </ScrollArea>
-
-                    <!-- Choose another project or search to find a conversation. -->
-                    <Empty
-                      v-if="!picker.conversations.length"
-                      class="m-2 rounded-sm bg-foreground/5 p-4 md:p-4">
-                      <EmptyHeader class="contents">
-
-                        <!-- prettier-ignore -->
-                        <EmptyTitle class="text-xs text-foreground-muted">{{ picker.search.trim() ? "No matching conversations" : "No conversations" }}</EmptyTitle>
-                        <EmptyDescription class="sr-only">Choose another project or search to find a conversation.</EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
+            <!-- Search -->
+            <Button
+              v-if="!navigation.collapsed"
+              type="button"
+              variant="ghost"
+              size="icon-sm">
+              <Search />
+              <span class="sr-only">Search</span>
+            </Button>
           </div>
-        </Header>
-      </CardAction>
-    </CardHeader>
+        </SidebarHeader>
 
-    <!-- Conversation -->
-    <CardContent class="contents">
-      <section
-        ref="scrollContainer"
-        data-slot="agent-content"
-        :class="[
-          'min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto [overflow-anchor:none]',
-          { invisible: !agent.contentReady },
-        ]"
-        @scroll="scroll.onScroll($event)"
-        @wheel.passive="scroll.stop()"
-        @touchstart.passive="scroll.stop()"
-        @pointerdown="scroll.stop()"
-        @keydown="scroll.stop()">
+        <!-- Projects and conversations -->
+        <SidebarContent
+          :inert="navigation.collapsed"
+          :class="[
+            'w-[calc(--spacing(60)-1px)] motion-safe:transition-[opacity,visibility] motion-safe:duration-150',
+            { 'invisible opacity-0': navigation.collapsed },
+          ]">
 
-        <!-- What should we work on? -->
-        <Empty v-if="!activeConversationId" class="h-full">
-          <EmptyHeader>
-            <EmptyTitle>What should we work on?</EmptyTitle>
-            <EmptyDescription>Describe a task or ask a question in the composer below.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-
-        <div
-          v-if="activeConversationId"
-          class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-2 px-6 py-8">
-
-          <!-- Conversation Turns -->
-          <MessageGroup v-for="turn in agent.turns" :key="turn.id" class="contents">
-
-            <!-- User Message -->
-            <Message v-if="turn.user" :data-user-message-id="turn.user.id" align="end">
-              <MessageContent class="items-end">
-
-                <!-- Message -->
-                <Bubble variant="secondary">
-                  <BubbleContent>
-
-                    <!-- Text -->
-                    <p v-if="turn.user.text">
-                      {{ turn.user.text }}
-                    </p>
-
-                    <!-- Files/Attachments
-
-                    <p v-for="(file, index) in turn.user.files" :key="index" class="mt-2 text-xs text-foreground-muted">
-                      {{ file.name ?? (file.source.type === 'uri' ? file.source.uri : file.mime) }}
-                    </p>
-                    -->
-                  </BubbleContent>
-                </Bubble>
-
-                <!-- Timestamp & Actions -->
-                <Bubble variant="link" class="contents">
-                  <BubbleContent
+          <!-- Projects -->
+          <SidebarGroup>
+            <SidebarGroupLabel>Projects</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem v-for="project in projects" :key="project.id">
+                  <SidebarMenuButton
                     as-child
-                    class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
-                    <div
-                      :class="[
-                        'flex items-center text-foreground-subtle transition-opacity',
-                        {
-                          'opacity-0 group-hover/message:opacity-100':
-                            turn.id !== agent.latestTurnId,
-                        },
-                      ]">
+                    :is-active="project.id === navigation.currentProject?.id">
+                    <Link
+                      :href="CodeController.index()"
+                      preserve-state
+                      @click="navigation.selectProject(project.id)">
+                      <FolderOpen />
+                      <span>{{ project.name }}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                  <SidebarMenuSub>
+                    <SidebarMenuSubItem v-for="conversation in navigation.conversations(project)" :key="conversation.id">
+                      <SidebarMenuSubButton as="div" :is-active="conversation.id === activeConversationId" class="pr-8">
 
-                      <!-- Started At -->
-                      <time class="pr-2 text-xs tracking-widest">{{
-                        turn.startedAtFormatted
-                      }}</time>
+                        <!-- Conversation -->
+                        <ContextMenu :modal="false">
+                          <ContextMenuTrigger as-child>
+                            <Link :href="CodeController.index(conversation.id)" preserve-state class="min-w-0 flex-1 truncate">
+                              {{ conversation.title || "Untitled conversation" }}
+                            </Link>
+                          </ContextMenuTrigger>
 
-                      <!-- Copy Message -->
-                      <Button
-                        v-if="turn.user.text"
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        class="text-inherit hover:text-inherit"
-                        @click="copyMessage.submit(turn.user)">
-                        <Check
-                          v-if="copyMessage.copied && copyMessage.messageId === turn.user.id" />
-                        <Copy
-                          v-if="!copyMessage.copied || copyMessage.messageId !== turn.user.id" />
-                      </Button>
+                          <ContextMenuContent @close-auto-focus="renameConversationDialog.isOpen && $event.preventDefault()">
 
-                      <!-- Edit Message -->
-                      <Button
-                        v-if="turn.id === agent.latestTurnId"
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        class="text-inherit hover:text-inherit"
-                        :disabled="agent.messageActionsDisabled"
-                        @click="composer?.editMessage(turn.user)">
-                        <Pencil />
-                      </Button>
-                    </div>
-                  </BubbleContent>
-                </Bubble>
-              </MessageContent>
-            </Message>
+                            <!-- Label -->
+                            <ContextMenuLabel class="max-w-64 truncate">
+                              {{ conversation.title || "Untitled conversation" }}
+                            </ContextMenuLabel>
 
-            <!-- Agent Response -->
-            <Message v-if="turn.showActivity || turn.result">
-              <MessageContent>
+                            <!-- Separator -->
+                            <ContextMenuSeparator />
 
-                <!-- Turn Activity -->
-                <Bubble v-if="turn.showActivity" variant="link" class="contents">
-                  <BubbleContent
-                    class="w-full max-w-none overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
+                            <!-- Rename -->
+                            <ContextMenuItem @select="renameConversationDialog.show({ conversationId: conversation.id, title: conversation.title || '' })">
+                              <Pencil />
+                              Rename
+                            </ContextMenuItem>
+                          </ContextMenuContent>
+                        </ContextMenu>
 
-                    <!-- Turn activity details -->
-                    <Collapsible v-model:open="agent.expandedTurns[turn.id]" class="group/work">
+                        <!-- Conversation actions -->
+                        <DropdownMenu :modal="false">
+                          <DropdownMenuTrigger as-child>
 
-                      <!-- Turn Status -->
-                      <CollapsibleTrigger
-                        class="mb-1 flex w-full cursor-pointer items-center gap-1 py-1 text-xs text-foreground-subtle">
+                            <!-- Conversation actions -->
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              class="absolute right-1 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 data-[state=open]:opacity-100"
+                              :disabled="renameConversationDialog.processing">
+                              <Ellipsis />
+                              <span class="sr-only">Conversation actions</span>
+                            </Button>
+                          </DropdownMenuTrigger>
 
-                        <!-- Working indicator -->
-                        <Spinner v-if="turn.running" class="size-3" />
-                        <span v-if="turn.running">Working for {{ elapsed(turn.startedAt, agent.now) }}</span
-                        >
-                        <span v-if="turn.stopped">Stopped after {{ elapsed(turn.startedAt, turn.endedAt) }}</span
-                        >
-                        <span v-if="!turn.running && !turn.stopped">Worked for {{ elapsed(turn.startedAt, turn.endedAt) }}</span
-                        >
-                      </CollapsibleTrigger>
+                          <DropdownMenuContent align="start" @close-auto-focus="renameConversationDialog.isOpen && $event.preventDefault()">
 
-                      <!-- Activity Log -->
-                      <CollapsibleContent>
-                        <div class="mt-2 mb-4 space-y-2 text-sm">
-                          <p
-                            v-if="!turn.running && !turn.activity.length"
-                            class="text-foreground-muted">
-                            No activity recorded
-                          </p>
+                            <!-- Label -->
+                            <DropdownMenuLabel class="max-w-64 truncate">
+                              {{ conversation.title || "Untitled conversation" }}
+                            </DropdownMenuLabel>
 
-                          <!-- Activity details -->
-                          <Collapsible v-for="activity in turn.activity" :key="activity.id" class="group/activity min-w-0 space-y-2">
-                            <CollapsibleTrigger
-                              class="flex cursor-pointer items-center gap-2 text-left text-foreground-muted">
+                            <!-- Separator -->
+                            <DropdownMenuSeparator />
 
-                              <!-- Pending / Running Indicator -->
+                            <!-- Rename -->
+                            <DropdownMenuItem @select="renameConversationDialog.show({ conversationId: conversation.id, title: conversation.title || '' })">
+                              <Pencil />
+                              Rename
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                    <SidebarMenuSubItem v-if="project.conversations.length > 5 && !navigation.expandedProjects[project.id]">
+                      <SidebarMenuSubButton as="button" type="button" @click="navigation.showMore(project.id)">
+                        <span>Show more</span>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  </SidebarMenuSub>
+                </SidebarMenuItem>
+              </SidebarMenu>
+              <p v-if="!projects.length" class="px-4 py-2 text-xs text-foreground-muted">No projects</p>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
 
-                              <!-- prettier-ignore -->
-                              <Spinner v-if=" turn.running && (activity.status === 'pending' || activity.status === 'running') " class="size-3" />
+      <!-- Agent -->
+      <Card class="relative h-full min-w-0 flex-1 overflow-hidden pt-0 bg-transparent noise-texture-none border-0">
+        <CardHeader class="contents">
+          <CardTitle class="sr-only">Agent</CardTitle>
+          <CardAction class="contents">
+            <Header :class="[{ 'pl-[calc(--spacing(4)+var(--control-height-sm))]': navigation.collapsed }]">
+              <div class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                <span class="max-w-32 truncate">{{ navigation.currentProject?.name ?? "Select project" }}</span>
+                <span class="text-foreground-subtle">/</span>
+                <span class="min-w-0 truncate">{{ activeConversationId ? navigation.activeConversation?.title || "Untitled Conversation" : "New Conversation" }}</span>
+              </div>
+            </Header>
+          </CardAction>
+        </CardHeader>
 
-                              <!-- Collapsible Chevron -->
-                              <ChevronRight
-                                v-if="
-                                  !turn.running ||
-                                  (activity.status !== 'pending' && activity.status !== 'running')
-                                "
-                                class="size-3 shrink-0 transition-transform group-data-[state=open]/activity:rotate-90" />
+        <!-- Conversation -->
+        <CardContent class="contents">
+          <section
+            ref="scrollContainer"
+            data-slot="agent-content"
+            :class="[
+              'min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto [overflow-anchor:none]',
+              { invisible: !agent.contentReady },
+            ]"
+            @scroll="scroll.onScroll($event)"
+            @wheel.passive="scroll.stop()"
+            @touchstart.passive="scroll.stop()"
+            @pointerdown="scroll.stop()"
+            @keydown="scroll.stop()">
 
-                              <!-- Activity Label -->
-                              <span>{{ activity.label }}</span>
+            <!-- What should we work on? -->
+            <Empty v-if="!activeConversationId" class="h-full">
+              <EmptyHeader>
+                <EmptyTitle>What should we work on?</EmptyTitle>
+                <EmptyDescription>Describe a task or ask a question in the composer below.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
 
-                              <!-- Activity Status -->
-                              <span v-if="activity.status === 'failed'" class="text-destructive">Failed</span
-                              >
-                              <span
-                                v-if="activity.status === 'stopped'"
-                                class="text-foreground-subtle">Stopped</span
-                              >
-                            </CollapsibleTrigger>
+            <div
+              v-if="activeConversationId"
+              class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-2 px-6 py-8">
 
-                            <CollapsibleContent class="pb-2 pl-5 text-foreground-subtle">
+              <!-- Conversation Turns -->
+              <MessageGroup v-for="turn in agent.turns" :key="turn.id" class="contents">
 
-                              <!-- Activity Text -->
+                <!-- User Message -->
+                <Message v-if="turn.user" :data-user-message-id="turn.user.id" align="end">
+                  <MessageContent class="items-end">
+
+                    <!-- Message -->
+                    <Bubble variant="secondary">
+                      <BubbleContent>
+
+                        <!-- Text -->
+                        <p v-if="turn.user.text">
+                          {{ turn.user.text }}
+                        </p>
+
+                        <!-- Files/Attachments
+
+                        <p v-for="(file, index) in turn.user.files" :key="index" class="mt-2 text-xs text-foreground-muted">
+                          {{ file.name ?? (file.source.type === 'uri' ? file.source.uri : file.mime) }}
+                        </p>
+                        -->
+                      </BubbleContent>
+                    </Bubble>
+
+                    <!-- Timestamp & Actions -->
+                    <Bubble variant="link" class="contents">
+                      <BubbleContent
+                        as-child
+                        class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
+                        <div
+                          :class="[
+                            'flex items-center text-foreground-subtle transition-opacity',
+                            {
+                              'opacity-0 group-hover/message:opacity-100':
+                                turn.id !== agent.latestTurnId,
+                            },
+                          ]">
+
+                          <!-- Started At -->
+                          <time class="pr-2 text-xs tracking-widest">{{
+                            turn.startedAtFormatted
+                          }}</time>
+
+                          <!-- Copy Message -->
+                          <Button
+                            v-if="turn.user.text"
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            class="text-inherit hover:text-inherit"
+                            @click="copyMessage.submit(turn.user)">
+                            <Check
+                              v-if="copyMessage.copied && copyMessage.messageId === turn.user.id" />
+                            <Copy
+                              v-if="!copyMessage.copied || copyMessage.messageId !== turn.user.id" />
+                          </Button>
+
+                          <!-- Edit Message -->
+                          <Button
+                            v-if="turn.id === agent.latestTurnId"
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            class="text-inherit hover:text-inherit"
+                            :disabled="agent.messageActionsDisabled"
+                            @click="composer?.editMessage(turn.user)">
+                            <Pencil />
+                          </Button>
+                        </div>
+                      </BubbleContent>
+                    </Bubble>
+                  </MessageContent>
+                </Message>
+
+                <!-- Agent Response -->
+                <Message v-if="turn.showActivity || turn.result">
+                  <MessageContent>
+
+                    <!-- Turn Activity -->
+                    <Bubble v-if="turn.showActivity" variant="link" class="contents">
+                      <BubbleContent
+                        class="w-full max-w-none overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
+
+                        <!-- Turn activity details -->
+                        <Collapsible v-model:open="agent.expandedTurns[turn.id]" class="group/work">
+
+                          <!-- Turn Status -->
+                          <CollapsibleTrigger
+                            class="mb-1 flex w-full cursor-pointer items-center gap-1 py-1 text-xs text-foreground-subtle">
+
+                            <!-- Working indicator -->
+                            <Spinner v-if="turn.running" class="size-3" />
+                            <span v-if="turn.running">Working for {{ elapsed(turn.startedAt, agent.now) }}</span
+                            >
+                            <span v-if="turn.stopped">Stopped after {{ elapsed(turn.startedAt, turn.endedAt) }}</span
+                            >
+                            <span v-if="!turn.running && !turn.stopped">Worked for {{ elapsed(turn.startedAt, turn.endedAt) }}</span
+                            >
+                          </CollapsibleTrigger>
+
+                          <!-- Activity Log -->
+                          <CollapsibleContent>
+                            <div class="mt-2 mb-4 space-y-2 text-sm">
                               <p
-                                v-if="activity.text"
-                                :class="[
-                                  'whitespace-pre-wrap',
-                                  {
-                                    'text-destructive': activity.status === 'failed',
-                                  },
-                                ]">
-                                {{ activity.text }}
+                                v-if="!turn.running && !turn.activity.length"
+                                class="text-foreground-muted">
+                                No activity recorded
                               </p>
 
-                              <!-- Activity Details -->
-                              <pre
-                                v-if="activity.details"
-                                class="max-h-96 overflow-auto rounded-lg bg-surface p-4 wrap-break-word whitespace-pre-wrap">
-                                {{ activity.details }}
-                              </pre>
-                            </CollapsibleContent>
-                          </Collapsible>
+                              <!-- Activity details -->
+                              <Collapsible v-for="activity in turn.activity" :key="activity.id" class="group/activity min-w-0 space-y-2">
+                                <CollapsibleTrigger
+                                  class="flex cursor-pointer items-center gap-2 text-left text-foreground-muted">
+
+                                  <!-- Pending / Running Indicator -->
+
+                                  <!-- prettier-ignore -->
+                                  <Spinner v-if=" turn.running && (activity.status === 'pending' || activity.status === 'running') " class="size-3" />
+
+                                  <!-- Collapsible Chevron -->
+                                  <ChevronRight
+                                    v-if="
+                                      !turn.running ||
+                                      (activity.status !== 'pending' && activity.status !== 'running')
+                                    "
+                                    class="size-3 shrink-0 transition-transform group-data-[state=open]/activity:rotate-90" />
+
+                                  <!-- Activity Label -->
+                                  <span>{{ activity.label }}</span>
+
+                                  <!-- Activity Status -->
+                                  <span v-if="activity.status === 'failed'" class="text-destructive">Failed</span
+                                  >
+                                  <span
+                                    v-if="activity.status === 'stopped'"
+                                    class="text-foreground-subtle">Stopped</span
+                                  >
+                                </CollapsibleTrigger>
+
+                                <CollapsibleContent class="pb-2 pl-5 text-foreground-subtle">
+
+                                  <!-- Activity Text -->
+                                  <p
+                                    v-if="activity.text"
+                                    :class="[
+                                      'whitespace-pre-wrap',
+                                      {
+                                        'text-destructive': activity.status === 'failed',
+                                      },
+                                    ]">
+                                    {{ activity.text }}
+                                  </p>
+
+                                  <!-- Activity Details -->
+                                  <pre
+                                    v-if="activity.details"
+                                    class="max-h-96 overflow-auto rounded-lg bg-surface p-4 wrap-break-word whitespace-pre-wrap">
+                                    {{ activity.details }}
+                                  </pre>
+                                </CollapsibleContent>
+                              </Collapsible>
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
+
+                        <!-- Separator -->
+                        <Separator />
+                      </BubbleContent>
+                    </Bubble>
+
+                    <!-- Response Text -->
+                    <Bubble v-if="turn.result" variant="link" class="contents">
+                      <BubbleContent
+                        class="w-full max-w-none space-y-4 overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
+                        <p v-if="turn.result.text" class="whitespace-pre-wrap">
+                          {{ turn.result.text }}
+                        </p>
+                      </BubbleContent>
+                    </Bubble>
+
+                    <!-- Timestamps & Actions -->
+                    <Bubble
+                      v-if="!turn.running && turn.result && turn.endedAt !== null"
+                      variant="link"
+                      class="contents">
+                      <BubbleContent
+                        as-child
+                        class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
+                        <div
+                          :class="[
+                            'flex items-center text-foreground-subtle transition-opacity',
+                            {
+                              'opacity-0 group-hover/message:opacity-100':
+                                turn.id !== agent.latestTurnId,
+                            },
+                          ]">
+
+                          <!-- Copy Message -->
+                          <Button
+                            v-if="turn.result.text"
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            class="text-inherit hover:text-inherit"
+                            @click="copyMessage.submit(turn.result)">
+                            <Check
+                              v-if="copyMessage.copied && copyMessage.messageId === turn.result.id" />
+                            <Copy
+                              v-if="!copyMessage.copied || copyMessage.messageId !== turn.result.id" />
+                          </Button>
+
+                          <!-- Retry Message -->
+                          <Button
+                            v-if="turn.user && turn.id === agent.latestTurnId"
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            class="text-inherit hover:text-inherit"
+                            :disabled="agent.messageActionsDisabled"
+                            @click="retryMessageForm.submit(turn.user)">
+                            <RotateCcw />
+                          </Button>
+
+                          <!-- Ended At -->
+                          <time class="pl-2 text-xs tracking-widest">{{ turn.endedAtFormatted }}</time>
                         </div>
-                      </CollapsibleContent>
-                    </Collapsible>
+                      </BubbleContent>
+                    </Bubble>
+                  </MessageContent>
+                </Message>
+              </MessageGroup>
+            </div>
 
-                    <!-- Separator -->
-                    <Separator />
-                  </BubbleContent>
-                </Bubble>
+            <!-- Scroll Buffer -->
+            <div v-if="activeConversationId" :style="{ height: `${scroll.buffer + 128}px` }" />
+          </section>
+        </CardContent>
 
-                <!-- Response Text -->
-                <Bubble v-if="turn.result" variant="link" class="contents">
-                  <BubbleContent
-                    class="w-full max-w-none space-y-4 overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
-                    <p v-if="turn.result.text" class="whitespace-pre-wrap">
-                      {{ turn.result.text }}
-                    </p>
-                  </BubbleContent>
-                </Bubble>
+        <!-- Composer -->
+        <CardFooter class="contents">
+          <div class="absolute inset-x-0 bottom-4 px-4">
+            <div class="mx-auto w-full max-w-3xl">
 
-                <!-- Timestamps & Actions -->
-                <Bubble
-                  v-if="!turn.running && turn.result && turn.endedAt !== null"
-                  variant="link"
-                  class="contents">
-                  <BubbleContent
-                    as-child
-                    class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
-                    <div
-                      :class="[
-                        'flex items-center text-foreground-subtle transition-opacity',
-                        {
-                          'opacity-0 group-hover/message:opacity-100':
-                            turn.id !== agent.latestTurnId,
-                        },
-                      ]">
+              <!--        &lt;!&ndash; Stacked Comments &ndash;&gt;-->
 
-                      <!-- Copy Message -->
-                      <Button
-                        v-if="turn.result.text"
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        class="text-inherit hover:text-inherit"
-                        @click="copyMessage.submit(turn.result)">
-                        <Check
-                          v-if="copyMessage.copied && copyMessage.messageId === turn.result.id" />
-                        <Copy
-                          v-if="!copyMessage.copied || copyMessage.messageId !== turn.result.id" />
-                      </Button>
+              <!--        <div class="mb-0.25 flex max-h-128 flex-col gap-1 overflow-y-auto overscroll-contain rounded-t-xl bg-surface px-2 pb-1">-->
 
-                      <!-- Retry Message -->
-                      <Button
-                        v-if="turn.user && turn.id === agent.latestTurnId"
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        class="text-inherit hover:text-inherit"
-                        :disabled="agent.messageActionsDisabled"
-                        @click="retryMessageForm.submit(turn.user)">
-                        <RotateCcw />
-                      </Button>
+              <!--          <div v-for="comment in placeholderComments" :key="comment.id" class="flex shrink-0 items-center gap-3 rounded-lg border border-border bg-background p-3 shadow-sm last:pb-5">-->
 
-                      <!-- Ended At -->
-                      <time class="pl-2 text-xs tracking-widest">{{ turn.endedAtFormatted }}</time>
-                    </div>
-                  </BubbleContent>
-                </Bubble>
-              </MessageContent>
-            </Message>
-          </MessageGroup>
-        </div>
+              <!--            <div class="flex size-10 shrink-0 items-center justify-center rounded-sm bg-accent/5">-->
 
-        <!-- Scroll Buffer -->
-        <div v-if="activeConversationId" :style="{ height: `${scroll.buffer + 128}px` }" />
-      </section>
-    </CardContent>
+              <!--              <Sparkles class="size-4 text-accent"/>-->
 
-    <!-- Composer -->
-    <CardFooter class="contents">
-      <div class="absolute inset-x-0 bottom-4 px-4">
-        <div class="mx-auto w-full max-w-3xl">
+              <!--            </div>-->
 
-          <!--        &lt;!&ndash; Stacked Comments &ndash;&gt;-->
+              <!--            <div class="min-w-0 flex-1">-->
 
-          <!--        <div class="mb-0.25 flex max-h-128 flex-col gap-1 overflow-y-auto overscroll-contain rounded-t-xl bg-surface px-2 pb-1">-->
+              <!--              <TruncateMiddle class="block text-sm font-medium text-foreground">-->
 
-          <!--          <div v-for="comment in placeholderComments" :key="comment.id" class="flex shrink-0 items-center gap-3 rounded-lg border border-border bg-background p-3 shadow-sm last:pb-5">-->
+              <!--                {{ comment.file }} L{{ comment.rangeLoc.startLine }} - L{{ comment.rangeLoc.endLine }} /{{ comment.path }}-->
 
-          <!--            <div class="flex size-10 shrink-0 items-center justify-center rounded-sm bg-accent/5">-->
+              <!--              </TruncateMiddle>-->
 
-          <!--              <Sparkles class="size-4 text-accent"/>-->
+              <!--              <p class="mt-1 truncate text-sm text-foreground-muted" :title="comment.comment">{{ comment.comment }}</p>-->
 
-          <!--            </div>-->
+              <!--            </div>-->
 
-          <!--            <div class="min-w-0 flex-1">-->
+              <!--          </div>-->
 
-          <!--              <TruncateMiddle class="block text-sm font-medium text-foreground">-->
+              <!--        </div>-->
 
-          <!--                {{ comment.file }} L{{ comment.rangeLoc.startLine }} - L{{ comment.rangeLoc.endLine }} /{{ comment.path }}-->
+              <Composer
+                ref="composer"
+                mode="reply"
+                :conversation-id="activeConversationId"
+                :project-id="navigation.currentProject?.id"
+                :key="activeConversationId ?? 'new'"
+                :preferred-models="preferredModels"
+                :busy="agent.isBusy"
+                @sent="agent.messageSent($event)" />
+            </div>
+          </div>
+        </CardFooter>
+      </Card>
+  </div>
 
-          <!--              </TruncateMiddle>-->
+  <!-- Rename conversation -->
+  <Dialog
+    :open="renameConversationDialog.isOpen"
+    :dismissible="!renameConversationDialog.processing"
+    :processing="renameConversationDialog.processing"
+    @update:open="renameConversationDialog.setOpen">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Rename conversation</DialogTitle>
+        <DialogDescription>Change the conversation name.</DialogDescription>
+      </DialogHeader>
 
-          <!--              <p class="mt-1 truncate text-sm text-foreground-muted" :title="comment.comment">{{ comment.comment }}</p>-->
+      <!-- Rename conversation -->
+      <Form id="rename-conversation" @submit.prevent="renameConversationDialog.submit()">
 
-          <!--            </div>-->
+        <!-- Name -->
+        <Field orientation="vertical" :data-invalid="!!renameConversationDialog.errors.title">
+          <FieldLabel for="conversation-title">Name</FieldLabel>
+          <FieldContent>
 
-          <!--          </div>-->
+            <!-- Name -->
+            <Input
+              id="conversation-title"
+              name="title"
+              type="text"
+              v-model="renameConversationDialog.title"
+              :maxlength="255"
+              :disabled="renameConversationDialog.processing" />
+            <FieldError :errors="[renameConversationDialog.errors.title]" />
+          </FieldContent>
+        </Field>
+      </Form>
 
-          <!--        </div>-->
+      <DialogFooter>
 
-          <Composer
-            ref="composer"
-            mode="reply"
-            :conversation-id="activeConversationId"
-            :project-id="picker.triggerProject?.id"
-            :key="activeConversationId ?? 'new'"
-            :preferred-models="preferredModels"
-            :busy="agent.isBusy"
-            @sent="agent.messageSent($event)" />
-        </div>
-      </div>
-    </CardFooter>
-  </Card>
+        <!-- Cancel -->
+        <Button
+          type="button"
+          variant="ghost"
+          size="default"
+          :disabled="renameConversationDialog.processing"
+          @click="renameConversationDialog.hide()">
+          Cancel
+        </Button>
+
+        <!-- Save -->
+        <Button
+          type="submit"
+          variant="primary"
+          size="default"
+          form="rename-conversation"
+          :disabled="renameConversationDialog.processing">
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>

@@ -21,7 +21,7 @@ test('the app opens without an account', function () {
         'projectID' => 'project-workspace',
         'title' => 'Conversation '.$updated,
         'time' => ['updated' => $updated],
-    ], range(10, 1));
+    ], range(12, 1));
 
     Process::preventStrayProcesses();
     fakeOpenCode(function (array $arguments) use ($projects, $conversations) {
@@ -34,7 +34,14 @@ test('the app opens without an account', function () {
                 'enabled' => true,
                 'settings' => ['baseURL' => 'https://example.test/api'],
             ]]],
-            '/api/session?parentID=null&project=project-workspace&limit=10&order=desc' => ['data' => $conversations],
+            '/api/session?parentID=null&project=project-workspace&limit=10&order=desc' => [
+                'data' => array_slice($conversations, 0, 10),
+                'cursor' => ['next' => 'older+/=&?'],
+            ],
+            '/api/session?parentID=null&project=project-workspace&cursor=older%2B%2F%3D%26%3F&limit=10' => [
+                'data' => array_slice($conversations, 10),
+                'cursor' => ['next' => null],
+            ],
             '/api/session?parentID=null&project=project-sandbox&limit=10&order=desc' => ['data' => []],
         };
 

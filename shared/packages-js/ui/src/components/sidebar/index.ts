@@ -55,10 +55,10 @@ const sidebarMenuButtonBase = [
 
 const sidebarMenuButtonDefault = [
   "text-foreground-muted",
-  "hover:bg-sidebar-accent/10 hover:text-foreground",
-  "active:bg-sidebar-accent/18 active:text-foreground",
-  "data-[active=true]:bg-sidebar-accent/15 hover:data-[active=true]:bg-sidebar-accent/20 data-[active=true]:font-medium data-[active=true]:text-foreground",
-  // "data-[state=open]:bg-sidebar-accent/15 data-[state=open]:text-foreground",
+  "hover:bg-secondary/10 hover:text-foreground",
+  "active:bg-secondary/18 active:text-foreground",
+  "data-[active=true]:bg-secondary hover:data-[active=true]:bg-secondary data-[active=true]:font-medium data-[active=true]:text-foreground",
+  // "data-[state=open]:bg-secondary/15 data-[state=open]:text-foreground",
 ]
 
 export const sidebarMenuButtonVariants = cva(

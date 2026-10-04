@@ -49,7 +49,24 @@ class OpenCodeIntegration
         $projects = [];
 
         foreach ($response as $project) {
-            $project['conversations'] = $this->getConversations(projectId: $project['id'], limit: 10)['data'];
+            $project['conversations'] = [];
+            $cursor = null;
+            $seenCursors = [];
+
+            do {
+                $page = $this->getConversations(cursor: $cursor, projectId: $project['id'], limit: 10);
+                $project['conversations'] = array_merge($project['conversations'], $page['data']);
+                $cursor = $page['cursor']['next'] ?? null;
+
+                if ($cursor !== null) {
+                    if (! is_string($cursor) || $cursor === '' || isset($seenCursors[$cursor])) {
+                        throw new UnexpectedValueException('OpenCode returned an invalid conversations cursor.');
+                    }
+
+                    $seenCursors[$cursor] = true;
+                }
+            } while ($cursor !== null);
+
             $projects[] = $project;
         }
 
@@ -57,7 +74,7 @@ class OpenCodeIntegration
     }
 
     /**
-     * @return array{data: array<array-key, array<string, mixed>>}
+     * @return array{data: array<array-key, array<string, mixed>>, cursor?: array{next?: mixed, previous?: mixed}|null}
      */
     public function getConversations(?string $cursor = null, ?string $projectId = null, ?int $limit = null): array
     {
@@ -66,7 +83,7 @@ class OpenCodeIntegration
             'project' => $projectId,
             'cursor' => $cursor,
             'limit' => $limit,
-            'order' => 'desc',
+            'order' => $cursor === null ? 'desc' : null,
         ], '', '&', PHP_QUERY_RFC3986);
 
         $output = $this->run([
@@ -168,6 +185,16 @@ class OpenCodeIntegration
 
         $this->run(['post', $path.'/model', '--data', json_encode(['model' => $model], JSON_THROW_ON_ERROR)]);
         $this->run(['post', $path.'/prompt', '--data', json_encode(['id' => $id, 'text' => $text], JSON_THROW_ON_ERROR)]);
+    }
+
+    public function renameConversation(string $conversationId, string $title): void
+    {
+        $this->run([
+            'post',
+            '/api/session/'.rawurlencode($conversationId).'/rename',
+            '--data',
+            json_encode(['title' => $title], JSON_THROW_ON_ERROR),
+        ]);
     }
 
     public function retryMessage(string $conversationId, string $messageId, string $id): void

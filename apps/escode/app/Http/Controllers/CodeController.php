@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Code\ChangeFileCodeRequest;
 use App\Http\Requests\Code\EditMessageCodeRequest;
 use App\Http\Requests\Code\IndexCodeRequest;
+use App\Http\Requests\Code\RenameConversationCodeRequest;
 use App\Http\Requests\Code\RetryMessageCodeRequest;
 use App\Http\Requests\Code\SendMessageCodeRequest;
 use App\Http\Resources\OpenCode\ConversationResource;
@@ -108,6 +109,19 @@ class CodeController extends Controller
         }
 
         return to_route('code.index', ['conversationId' => $conversationId]);
+    }
+
+    public function renameConversation(RenameConversationCodeRequest $request, string $conversationId): RedirectResponse
+    {
+        try {
+            $this->codeService->renameConversation(conversationId: $conversationId, title: $request->validated(key: 'title'));
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: ['title' => 'Unable to rename the conversation. Please try again.']);
+        }
+
+        return back();
     }
 
     public function retryMessage(RetryMessageCodeRequest $request, string $conversationId, string $messageId): RedirectResponse

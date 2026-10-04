@@ -44,8 +44,7 @@ const isLocalPortal = computed(() => Boolean(inheritedPortalTo?.value))
     <DialogContent
       data-slot="sheet-content"
       :class="cn(
-        'bg-surface data-[state=open]:animate-in data-[state=closed]:animate-out z-50 flex flex-col shadow-surface transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500',
-        'bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--background),var(--background))]',
+        'bg-surface noise-texture surface-opaque data-[state=open]:animate-in data-[state=closed]:animate-out z-50 flex flex-col shadow-surface transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500',
         isLocalPortal ? 'absolute' : 'fixed',
         side === 'right'
           && 'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm',

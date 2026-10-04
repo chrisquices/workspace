@@ -34,14 +34,14 @@ const props = defineProps<{
         :active-conversation-id="props.activeConversationId" />
     </ResizablePanel>
 
-    <!-- Handle -->
-    <ResizableHandle />
+<!--    &lt;!&ndash; Handle &ndash;&gt;-->
+<!--    <ResizableHandle />-->
 
-    <!-- Review -->
-    <ResizablePanel :default-size="75" :min-size="25" class="min-w-0">
-      <Review
-        :key="props.activeConversationId ?? 'new'"
-        :conversation-id="props.activeConversationId" />
-    </ResizablePanel>
+<!--    &lt;!&ndash; Review &ndash;&gt;-->
+<!--    <ResizablePanel :default-size="75" :min-size="25" class="min-w-0">-->
+<!--      <Review-->
+<!--        :key="props.activeConversationId ?? 'new'"-->
+<!--        :conversation-id="props.activeConversationId" />-->
+<!--    </ResizablePanel>-->
   </ResizablePanelGroup>
 </template>

@@ -107,6 +107,25 @@ SH);
     'configured executable' => true,
 ]);
 
+test('project conversation pagination rejects invalid or repeated cursors', function (mixed $cursor) {
+    config(['services.opencode.binary' => 'opencode']);
+    Process::preventStrayProcesses();
+    fakeOpenCode(function (array $arguments) use ($cursor) {
+        $response = $arguments[3] === '/api/project'
+            ? [['id' => 'project-workspace']]
+            : ['data' => [], 'cursor' => ['next' => $cursor]];
+
+        return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
+    });
+
+    expect(fn () => app(OpenCodeIntegration::class)->getProjects())
+        ->toThrow(UnexpectedValueException::class, 'OpenCode returned an invalid conversations cursor.');
+})->with([
+    'empty cursor' => [''],
+    'non-string cursor' => [42],
+    'repeating cursor' => ['same-page'],
+]);
+
 test('invalid conversation metadata is rejected before using its project ID', function (string $output, string $exception) {
     config(['services.opencode.binary' => 'opencode']);
     Process::preventStrayProcesses();
