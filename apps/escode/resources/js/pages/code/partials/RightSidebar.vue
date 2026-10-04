@@ -17,11 +17,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "workspace-packages/ui/sidebar";
-import type { OpenCodeProject } from "@/types/opencode";
-
-const props = defineProps<{
-  projects: OpenCodeProject[];
-}>();
 </script>
 
 <template>
@@ -47,9 +42,9 @@ const props = defineProps<{
 
       <!-- Needs review 3 -->
       <SidebarGroup>
-        <SidebarGroupLabel class="justify-between">
-          Needs review <span class="font-mono tracking-normal">3</span>
-        </SidebarGroupLabel>
+
+        <!-- prettier-ignore -->
+        <SidebarGroupLabel class="justify-between"> Needs review <span class="font-mono tracking-normal">3</span> </SidebarGroupLabel>
         <SidebarGroupContent class="contents">
           <SidebarMenu>
             <SidebarMenuItem>
@@ -81,9 +76,9 @@ const props = defineProps<{
 
       <!-- Approved 0 -->
       <SidebarGroup>
-        <SidebarGroupLabel class="justify-between">
-          Approved <span class="font-mono tracking-normal">0</span>
-        </SidebarGroupLabel>
+
+        <!-- prettier-ignore -->
+        <SidebarGroupLabel class="justify-between"> Approved <span class="font-mono tracking-normal">0</span> </SidebarGroupLabel>
         <SidebarGroupContent class="contents">
           <p class="px-4 py-1 text-xs leading-5 text-foreground-subtle">
             Reviewed files will appear here.

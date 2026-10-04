@@ -55,7 +55,7 @@ export function useNativeModuleViews(
     return (
       Boolean(bridge) &&
       (url.origin !== window.location.origin ||
-        url.pathname.split("/")[1] !== (bridge!.module ?? "desktop"))
+        (url.pathname.split("/")[1] || "home") !== (bridge!.module ?? "home"))
     );
   }
 

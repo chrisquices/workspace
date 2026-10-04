@@ -13,9 +13,9 @@ export const structure = [
                         flags: ['required', 'unordered', 'non-empty', 'blank-line-between-children'],
                         children: [
                             {Comment: {flags: ['required', 'text:Label']}},
-                            {ContextMenuLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                            {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                             {Comment: {flags: ['required']}},
-                            {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                            {ContextMenuItem: {flags: ['optional', 'repeatable', 'one-liner-attributes', 'multi-liner', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
                             {ContextMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},

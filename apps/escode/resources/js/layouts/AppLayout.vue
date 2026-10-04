@@ -11,15 +11,11 @@ import {
 } from "@lucide/vue";
 import { useEventListener } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarMenu,
-  SidebarProvider,
-} from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { cloneVNode, computed, h, KeepAlive, ref, useSlots } from "vue";
 import "vue-sonner/style.css";
 import { Toaster } from "vue-sonner";
+import { index as homeIndex } from "@/actions/App/Http/Controllers/HomeController";
 import Topbar from "@/components/Topbar.vue";
 import { useModuleNavigation } from "@/composables/useModuleNavigation";
 import { useNativeModuleViews } from "@/composables/useNativeModuleViews";
@@ -120,6 +116,21 @@ useEventListener(
     <Topbar v-if="!isModuleView" class="pl-24 select-none [-webkit-app-region:drag]">
       <nav class="flex min-w-0 items-center gap-1 overflow-x-auto [-webkit-app-region:no-drag]">
 
+        <!-- Home -->
+        <Button
+          type="button"
+          as-child
+          variant="ghost"
+          size="xs"
+          :class="[activeSection === 'home' ? 'opacity-100' : 'opacity-50']">
+          <Link
+              :href="moduleUrl('home', homeIndex.url())"
+              @click.capture="onModuleClick($event, 'home')">
+            <SquareTerminal />
+            Home
+          </Link>
+        </Button>
+
         <!-- Terminal -->
         <Button
           type="button"
@@ -128,8 +139,8 @@ useEventListener(
           size="xs"
           :class="[activeSection === 'terminal' ? 'opacity-100' : 'opacity-50']">
           <Link
-            :href="moduleUrl('terminal', terminalIndex.url())"
-            @click.capture="onModuleClick($event, 'terminal')">
+              :href="moduleUrl('terminal', terminalIndex.url())"
+              @click.capture="onModuleClick($event, 'terminal')">
             <SquareTerminal />
             Terminal
           </Link>

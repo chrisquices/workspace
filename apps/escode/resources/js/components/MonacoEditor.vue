@@ -295,7 +295,9 @@ function closeComment(): void {
       <ContextMenuContent @close-auto-focus="commentOpen && $event.preventDefault()">
 
         <!-- Label -->
-        <ContextMenuLabel> <FileDiff /> Review Changes </ContextMenuLabel>
+        <ContextMenuLabel>
+          <FileDiff /> Review Changes
+        </ContextMenuLabel>
 
         <!-- Separator -->
         <ContextMenuSeparator />

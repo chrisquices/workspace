@@ -371,9 +371,9 @@ function selectFile(path: string): void {
                   </div>
 
                   <!-- File Path -->
-                  <TruncateMiddle class="mt-1 block text-xs text-foreground-subtle">{{
-                    file.path
-                  }}</TruncateMiddle>
+
+                  <!-- prettier-ignore -->
+                  <TruncateMiddle class="mt-1 block text-xs text-foreground-subtle">{{ file.path }}</TruncateMiddle>
                 </div>
               </div>
             </SidebarMenuButton>

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { LayoutGrid, Maximize2, Minimize2, Plus, SquareTerminal, X } from "@lucide/vue";
+import {
+  LayoutGrid,
+  Maximize2,
+  Minimize2,
+  Plus,
+  SquareTerminal as TerminalIcon,
+  X,
+} from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import {
   ContextMenu,
@@ -56,7 +63,7 @@ const emit = defineEmits<{
             props.preview ? 'h-control-height-sm px-2' : 'h-topbar-height-sm px-3',
           ]"
           @dblclick="emit('toggle-maximize')">
-          <SquareTerminal
+          <TerminalIcon
             :class="[
                 'shrink-0 text-foreground-muted',
                 props.preview ? 'size-3' : 'size-4',
@@ -92,6 +99,7 @@ const emit = defineEmits<{
           size="default"
           class="absolute inset-0 h-full w-full border-0 p-0 hover:bg-transparent active:scale-100 active:brightness-100 cursor-pointer rounded-lg outline-none hover:ring-1 hover:ring-ring/50 hover:ring-inset focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           @click="emit('activate')">
+          <span class="sr-only">Focus {{ name }}</span>
         </Button>
       </div>
     </ContextMenuTrigger>
@@ -100,7 +108,7 @@ const emit = defineEmits<{
 
       <!-- Label -->
       <ContextMenuLabel>
-        <SquareTerminal /> <span class="truncate">{{ name }}</span>
+        <TerminalIcon /> <span class="truncate">{{ name }}</span>
       </ContextMenuLabel>
 
       <!-- Separator -->
@@ -129,10 +137,7 @@ const emit = defineEmits<{
       <ContextMenuSeparator />
 
       <!-- Close terminal window -->
-      <ContextMenuItem
-        variant="destructive"
-        :disabled="!props.canCloseWindow"
-        @select="emit('close-window')">
+      <ContextMenuItem variant="destructive" :disabled="!props.canCloseWindow" @select="emit('close-window')">
         <X />
         Close
       </ContextMenuItem>

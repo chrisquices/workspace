@@ -218,6 +218,7 @@ class RequireMatchingPrefixAndName implements Rule
 
         if (! $this->isCall($previous) || $previous->isFirstClassCallable()
             || $this->receiverKind($previous, $scope) === null) {
+
             // A registrar supplied by a variable/helper has unproven state.
             $values = [];
             $unknown = true;
@@ -236,6 +237,7 @@ class RequireMatchingPrefixAndName implements Rule
         }
 
         $key = $method === 'name' ? 'as' : $method;
+
         // Router/registrar magic attribute methods consume numeric argument
         // zero; unlike real methods they do not bind a named argument.
         $value = $this->argument($previous, 0, []);
@@ -248,6 +250,7 @@ class RequireMatchingPrefixAndName implements Rule
             $value = $this->argument($previous, 1, ['value']);
 
             if ($key === null) {
+
                 // An unknown write could replace any previously set value.
                 $attributes['unknown'] = true;
 
@@ -299,6 +302,7 @@ class RequireMatchingPrefixAndName implements Rule
         $name = $attributes['values']['as'] ?? null;
 
         if ($prefix !== null && $name === null) {
+
             // Missing names belong exclusively to enforceGroupName().
             return [];
         }

@@ -1,4 +1,5 @@
 export type ModuleName =
+  | "home"
   | "code"
   | "terminal"
   | "review"

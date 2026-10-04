@@ -623,9 +623,9 @@ function closeProjectPicker(): void {
                       v-if="!picker.conversations.length"
                       class="m-2 rounded-sm bg-foreground/5 p-4 md:p-4">
                       <EmptyHeader class="contents">
-                        <EmptyTitle class="text-xs text-foreground-muted">{{
-                          picker.search.trim() ? "No matching conversations" : "No conversations"
-                        }}</EmptyTitle>
+
+                        <!-- prettier-ignore -->
+                        <EmptyTitle class="text-xs text-foreground-muted">{{ picker.search.trim() ? "No matching conversations" : "No conversations" }}</EmptyTitle>
                         <EmptyDescription class="sr-only">Choose another project or search to find a conversation.</EmptyDescription>
                       </EmptyHeader>
                     </Empty>
@@ -781,12 +781,9 @@ function closeProjectPicker(): void {
                               class="flex cursor-pointer items-center gap-2 text-left text-foreground-muted">
 
                               <!-- Pending / Running Indicator -->
-                              <Spinner
-                                v-if="
-                                  turn.running &&
-                                  (activity.status === 'pending' || activity.status === 'running')
-                                "
-                                class="size-3" />
+
+                              <!-- prettier-ignore -->
+                              <Spinner v-if=" turn.running && (activity.status === 'pending' || activity.status === 'running') " class="size-3" />
 
                               <!-- Collapsible Chevron -->
                               <ChevronRight

@@ -64,7 +64,7 @@ final class RequireBlankLineAboveComments implements FixerInterface
         $cursor = 0;
 
         foreach ($offsets as $offset) {
-            $fixed .= -blank - line - above - comments . phpsubstr($source, $cursor, $offset - $cursor) . $newline;
+            $fixed .= substr($source, $cursor, $offset - $cursor).$newline;
             $cursor = $offset;
         }
 
