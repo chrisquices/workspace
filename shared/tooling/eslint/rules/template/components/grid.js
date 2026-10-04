@@ -13,7 +13,7 @@ export const structure = [
                         children: [
                             {GridItemContent: {flags: ['required', 'non-empty']}},
                             {GridItemOverlay: {flags: ['optional']}},
-                            {GridItemLabel: {flags: ['optional', 'comment-source', 'comment-source:name', 'one-liner']}},
+                            {GridItemLabel: {flags: ['optional', 'comment-source', 'comment-source:name', 'single-liner']}},
                         ],
                     },
                 },

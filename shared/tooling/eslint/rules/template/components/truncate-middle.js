@@ -2,7 +2,7 @@ import createComponentRules from '../../../helpers/components/create-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
-    {TruncateMiddle: {flags: ['required', 'comment-source', 'one-liner', 'non-empty']}},
+    {TruncateMiddle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
 ];
 
 export default createComponentRules(structure);

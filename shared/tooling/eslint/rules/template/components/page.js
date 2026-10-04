@@ -15,7 +15,7 @@ export const structure = [
                                 PageSectionHeading: {
                                     flags: ['optional'],
                                     children: [
-                                        {PageSectionHeadingTitle: {flags: ['required', 'comment-source', 'one-liner', 'non-empty']}},
+                                        {PageSectionHeadingTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
                                         {PageSectionHeadingActions: {flags: ['optional', 'non-empty']}},
                                     ],
                                 },

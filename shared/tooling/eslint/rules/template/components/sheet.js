@@ -7,7 +7,7 @@ export const structure = [
             flags: ['required', 'top-level', 'last-in-template'],
             children: [
                 {SheetTrigger: {flags: ['forbidden']}},
-                {SheetOverlay: {flags: ['optional', 'one-liner']}},
+                {SheetOverlay: {flags: ['optional', 'single-liner']}},
                 {
                     SheetContent: {
                         flags: ['required'],
@@ -16,8 +16,8 @@ export const structure = [
                                 SheetHeader: {
                                     flags: ['required'],
                                     children: [
-                                        {SheetTitle: {flags: ['required', 'comment-source', 'one-liner', 'non-empty']}},
-                                        {SheetDescription: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                                        {SheetTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
+                                        {SheetDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                                     ],
                                 },
                             },

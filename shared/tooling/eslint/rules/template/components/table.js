@@ -7,7 +7,7 @@ export const structure = [
         Table: {
             flags: ['required', 'blank-line-between-children'],
             children: [
-                {TableCaption: {flags: ['optional', 'comment-source', 'one-liner']}},
+                {TableCaption: {flags: ['optional', 'comment-source', 'single-liner']}},
                 {
                     TableHeader: {
                         flags: ['required', 'blank-line-between-children'],

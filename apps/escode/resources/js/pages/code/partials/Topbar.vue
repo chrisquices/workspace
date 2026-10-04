@@ -113,10 +113,7 @@ function selectProject(projectId: string): void {
             <SidebarContent class="py-2">
               <SidebarMenu v-if="projects.length">
                 <SidebarMenuItem v-for="project in projects" :key="project.id">
-                  <SidebarMenuButton
-                    type="button"
-                    :is-active="project.id === selectedProject?.id"
-                    @click="selectProject(project.id)">
+                  <SidebarMenuButton type="button" :is-active="project.id === selectedProject?.id" @click="selectProject(project.id)">
                     <FolderOpen />
                     <span>{{ project.name }}</span>
                   </SidebarMenuButton>

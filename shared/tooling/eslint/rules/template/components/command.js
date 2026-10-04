@@ -12,7 +12,7 @@ export const dialogStructure = [
 ];
 
 export const inputStructure = [
-    {CommandInput: {flags: ['required', 'one-liner']}},
+    {CommandInput: {flags: ['required', 'single-liner']}},
 ];
 
 export const listStructure = [
@@ -24,7 +24,7 @@ export const listStructure = [
                 {Comment: {flags: ['required']}},
                 {CommandItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                 {Comment: {flags: ['required', 'text:Separator']}},
-                {CommandSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                {CommandSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                 {Comment: {flags: ['required']}},
                 {
                     CommandGroup: {
@@ -41,7 +41,7 @@ export const listStructure = [
 ];
 
 export const shortcutStructure = [
-    {CommandShortcut: {flags: ['required', 'one-liner', 'non-empty']}},
+    {CommandShortcut: {flags: ['required', 'single-liner', 'non-empty']}},
 ];
 
 export default {

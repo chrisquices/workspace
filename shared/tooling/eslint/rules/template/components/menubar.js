@@ -18,7 +18,7 @@ export const structure = [
                                     flags: ['required', 'unordered', 'non-empty'],
                                     children: [
                                         {Comment: {flags: ['required', 'text:Label']}},
-                                        {MenubarLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                        {MenubarLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
                                         {MenubarItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                         {MenubarCheckboxItem: {flags: ['optional', 'repeatable', 'non-empty']}},
@@ -32,13 +32,13 @@ export const structure = [
                                             },
                                         },
                                         {Comment: {flags: ['required', 'text:Separator']}},
-                                        {MenubarSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                        {MenubarSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                         {
                                             MenubarGroup: {
                                                 flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                                 children: [
                                                     {Comment: {flags: ['required', 'text:Label']}},
-                                                    {MenubarLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                                    {MenubarLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                     {Comment: {flags: ['required']}},
                                                     {MenubarItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                     {MenubarCheckboxItem: {flags: ['optional', 'repeatable', 'non-empty']}},
@@ -51,7 +51,7 @@ export const structure = [
                                                         },
                                                     },
                                                     {Comment: {flags: ['required', 'text:Separator']}},
-                                                    {MenubarSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                                    {MenubarSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                 ],
                                             },
                                         },
@@ -65,7 +65,7 @@ export const structure = [
                                                             flags: ['required', 'unordered', 'non-empty'],
                                                             children: [
                                                                 {Comment: {flags: ['required', 'text:Label']}},
-                                                                {MenubarLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                                                {MenubarLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                                 {Comment: {flags: ['required']}},
                                                                 {MenubarItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                                 {MenubarCheckboxItem: {flags: ['optional', 'repeatable', 'non-empty']}},
@@ -78,13 +78,13 @@ export const structure = [
                                                                     },
                                                                 },
                                                                 {Comment: {flags: ['required', 'text:Separator']}},
-                                                                {MenubarSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                                                {MenubarSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                                 {
                                                                     MenubarGroup: {
                                                                         flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                                                         children: [
                                                                             {Comment: {flags: ['required', 'text:Label']}},
-                                                                            {MenubarLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                                                            {MenubarLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                                             {Comment: {flags: ['required']}},
                                                                             {MenubarItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                                             {MenubarCheckboxItem: {flags: ['optional', 'repeatable', 'non-empty']}},
@@ -97,7 +97,7 @@ export const structure = [
                                                                                 },
                                                                             },
                                                                             {Comment: {flags: ['required', 'text:Separator']}},
-                                                                            {MenubarSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                                                            {MenubarSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                                         ],
                                                                     },
                                                                 },
@@ -120,7 +120,7 @@ export const structure = [
 ];
 
 export const shortcutStructure = [
-    {MenubarShortcut: {flags: ['required', 'one-liner', 'non-empty']}},
+    {MenubarShortcut: {flags: ['required', 'single-liner', 'non-empty']}},
 ];
 
 export default {

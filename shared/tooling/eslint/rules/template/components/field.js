@@ -7,8 +7,8 @@ export const structure = [
             flags: ['required', 'unordered', 'non-empty'],
             attributes: {'data-invalid': ['required', 'bound']},
             children: [
-                {FieldLabel: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},
-                {FieldTitle: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                {FieldLabel: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},
+                {FieldTitle: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                 {Checkbox: {flags: ['optional']}},
                 {RadioGroup: {flags: ['optional']}},
                 {RadioGroupItem: {flags: ['optional']}},
@@ -22,8 +22,8 @@ export const structure = [
                     FieldContent: {
                         flags: ['required', 'unordered', 'non-empty'],
                         children: [
-                            {FieldLabel: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},
-                            {FieldTitle: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                            {FieldLabel: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},
+                            {FieldTitle: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                             {Input: {flags: ['optional']}},
                             {Textarea: {flags: ['optional']}},
                             {Select: {flags: ['optional']}},
@@ -34,7 +34,7 @@ export const structure = [
                             {InputGroup: {flags: ['optional']}},
                             {InputOTP: {flags: ['optional']}},
                             {TagsInput: {flags: ['optional']}},
-                            {FieldDescription: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                            {FieldDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                             {FieldError: {flags: ['optional'], attributes: {errors: ['required', 'bound']}}},
                             {div: {flags: ['optional', 'repeatable']}},
                         ],
@@ -52,7 +52,7 @@ export const groupStructure = [
             children: [
                 {Field: {flags: ['optional', 'repeatable']}},
                 {FieldSet: {flags: ['optional', 'repeatable']}},
-                {FieldSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                {FieldSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
             ],
         },
     },
@@ -64,7 +64,7 @@ export const setStructure = [
         FieldSet: {
             flags: ['required'],
             children: [
-                {FieldLegend: {flags: ['required', 'comment-source', 'one-liner', 'non-empty']}},
+                {FieldLegend: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
                 {BlankLine: {flags: ['required']}},
                 {FieldGroup: {flags: ['required']}},
             ],

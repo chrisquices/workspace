@@ -6,12 +6,12 @@ export const structure = [
         NativeSelect: {
             flags: ['required', 'unordered', 'non-empty'],
             children: [
-                {NativeSelectOption: {flags: ['optional', 'repeatable', 'one-liner']}},
+                {NativeSelectOption: {flags: ['optional', 'repeatable', 'single-liner']}},
                 {
                     NativeSelectOptGroup: {
                         flags: ['optional', 'repeatable'],
                         children: [
-                            {NativeSelectOption: {flags: ['required', 'repeatable', 'one-liner']}},
+                            {NativeSelectOption: {flags: ['required', 'repeatable', 'single-liner']}},
                         ],
                     },
                 },

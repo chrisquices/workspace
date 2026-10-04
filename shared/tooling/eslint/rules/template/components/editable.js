@@ -11,7 +11,7 @@ export const structure = [
                         flags: ['required'],
                         children: [
                             {EditablePreview: {flags: ['required']}},
-                            {EditableInput: {flags: ['required', 'one-liner']}},
+                            {EditableInput: {flags: ['required', 'single-liner']}},
                         ],
                     },
                 },

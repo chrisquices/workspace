@@ -25,8 +25,8 @@ export const structure = [
                                             DialogHeader: {
                                                 flags: ['required'],
                                                 children: [
-                                                    {DialogTitle: {flags: ['required', 'comment-source', 'one-liner', 'non-empty']}},
-                                                    {DialogDescription: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                                                    {DialogTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
+                                                    {DialogDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                                                 ],
                                             },
                                         },
@@ -55,8 +55,8 @@ export const structure = [
                                             DialogHeader: {
                                                 flags: ['required'],
                                                 children: [
-                                                    {DialogTitle: {flags: ['required', 'comment-source', 'one-liner', 'non-empty']}},
-                                                    {DialogDescription: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                                                    {DialogTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
+                                                    {DialogDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                                                 ],
                                             },
                                         },

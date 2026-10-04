@@ -6,8 +6,8 @@ export const structure = [
         Avatar: {
             flags: ['required'],
             children: [
-                {AvatarImage: {flags: ['required', 'comment-source:alt', 'one-liner']}},
-                {AvatarFallback: {flags: ['required', 'comment-source', 'one-liner']}},
+                {AvatarImage: {flags: ['required', 'comment-source:alt', 'single-liner']}},
+                {AvatarFallback: {flags: ['required', 'comment-source', 'single-liner']}},
             ],
         },
     },

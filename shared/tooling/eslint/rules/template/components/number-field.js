@@ -11,9 +11,9 @@ export const structure = [
                     NumberFieldContent: {
                         flags: ['required'],
                         children: [
-                            {NumberFieldDecrement: {flags: ['optional', 'one-liner']}},
-                            {NumberFieldInput: {flags: ['required', 'one-liner']}},
-                            {NumberFieldIncrement: {flags: ['optional', 'one-liner']}},
+                            {NumberFieldDecrement: {flags: ['optional', 'single-liner']}},
+                            {NumberFieldInput: {flags: ['required', 'single-liner']}},
+                            {NumberFieldIncrement: {flags: ['optional', 'single-liner']}},
                         ],
                     },
                 },

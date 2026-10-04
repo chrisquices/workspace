@@ -73,5 +73,5 @@ Implement after approval. Honor approval already given for the agreed behavior; 
 - Specify targets explicitly: `<Input>` and native `<input>` are separate targets. State whether static attributes, bindings (`:open`), or events (`@update:open`) satisfy the rule.
 - Attribute presence does not imply a nonempty value. Add value validation only when required. Component rules should not absorb unrelated label/field responsibilities.
 - Autofix only when the correction is unambiguous. Preserve values, expressions, rendered whitespace, and binding precedence. Otherwise report the repair needed.
-- Use narrow source edits. Repeated fixes must produce no further changes, and overlapping rules must agree. For example, generic one-liner formatting must not undo a component's attribute layout.
+- Use narrow source edits. Repeated fixes must produce no further changes, and overlapping rules must agree. For example, generic single-liner formatting must not undo a component's attribute layout.
 - Do not invent labels, IDs, imports, or move component trees to satisfy structural rules; report those violations.

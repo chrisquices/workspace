@@ -10,12 +10,12 @@ export const structure = [
                     TagsInputItem: {
                         flags: ['optional', 'repeatable', 'multi-liner'],
                         children: [
-                            {TagsInputItemText: {flags: ['required', 'one-liner']}},
-                            {TagsInputItemDelete: {flags: ['optional', 'one-liner']}},
+                            {TagsInputItemText: {flags: ['required', 'single-liner']}},
+                            {TagsInputItemDelete: {flags: ['optional', 'single-liner']}},
                         ],
                     },
                 },
-                {TagsInputInput: {flags: ['required', 'one-liner']}},
+                {TagsInputInput: {flags: ['required', 'single-liner']}},
             ],
         },
     },

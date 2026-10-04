@@ -20,8 +20,8 @@ export const headerStructure = [
         PopoverHeader: {
             flags: ['required'],
             children: [
-                {PopoverTitle: {flags: ['required', 'one-liner', 'non-empty']}},
-                {PopoverDescription: {flags: ['optional', 'one-liner', 'non-empty']}},
+                {PopoverTitle: {flags: ['required', 'single-liner', 'non-empty']}},
+                {PopoverDescription: {flags: ['optional', 'single-liner', 'non-empty']}},
                 {BlankLine: {flags: ['required']}},
                 {PopoverAction: {flags: ['optional', 'non-empty']}},
             ],

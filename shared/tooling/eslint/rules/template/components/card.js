@@ -10,8 +10,8 @@ export const structure = [
                     CardHeader: {
                         flags: ['required'],
                         children: [
-                            {CardTitle: {flags: ['required', 'comment-source', 'one-liner', 'non-empty']}},
-                            {CardDescription: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                            {CardTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
+                            {CardDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                             {CardAction: {flags: ['optional', 'non-empty', 'multi-liner']}},
                         ],
                     },

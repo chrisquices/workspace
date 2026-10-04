@@ -10,7 +10,7 @@ export const structure = [
                     TabsList: {
                         flags: ['required'],
                         children: [
-                            {TabsTrigger: {flags: ['required', 'repeatable', 'comment-source', 'one-liner', 'non-empty']}},
+                            {TabsTrigger: {flags: ['required', 'repeatable', 'comment-source', 'single-liner', 'non-empty']}},
                         ],
                     },
                 },

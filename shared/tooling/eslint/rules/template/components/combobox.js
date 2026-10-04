@@ -10,7 +10,7 @@ export const structure = [
                     ComboboxAnchor: {
                         flags: ['required', 'unordered', 'non-empty'],
                         children: [
-                            {ComboboxInput: {flags: ['optional', 'one-liner']}},
+                            {ComboboxInput: {flags: ['optional', 'single-liner']}},
                             {ComboboxTrigger: {flags: ['optional', 'comment-source', 'non-empty']}},
                         ],
                     },
@@ -20,16 +20,16 @@ export const structure = [
                     ComboboxList: {
                         flags: ['required', 'unordered', 'non-empty'],
                         children: [
-                            {ComboboxInput: {flags: ['optional', 'one-liner']}},
+                            {ComboboxInput: {flags: ['optional', 'single-liner']}},
                             {
                                 ComboboxViewport: {
                                     flags: ['optional', 'unordered', 'non-empty'],
                                     children: [
-                                        {ComboboxEmpty: {flags: ['optional', 'one-liner']}},
+                                        {ComboboxEmpty: {flags: ['optional', 'single-liner']}},
                                         {Comment: {flags: ['required']}},
                                         {ComboboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                         {Comment: {flags: ['required', 'text:Separator']}},
-                                        {ComboboxSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                        {ComboboxSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                         {
                                             ComboboxGroup: {
                                                 flags: ['optional', 'repeatable'],
@@ -42,11 +42,11 @@ export const structure = [
                                     ],
                                 },
                             },
-                            {ComboboxEmpty: {flags: ['optional', 'one-liner']}},
+                            {ComboboxEmpty: {flags: ['optional', 'single-liner']}},
                             {Comment: {flags: ['required']}},
                             {ComboboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required', 'text:Separator']}},
-                            {ComboboxSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                            {ComboboxSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                             {
                                 ComboboxGroup: {
                                     flags: ['optional', 'repeatable'],

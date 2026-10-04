@@ -197,9 +197,7 @@ const navigation = useInertiaPlus({
       {
         title: "Projects",
         groups: props.projects.map((project) => {
-          const conversations = project.conversations.filter(function (conversation) {
-            return !conversation.isPinned;
-          });
+          const conversations = project.conversations;
           const expanded = this.expandedProjects[project.id];
 
           return {
@@ -689,10 +687,12 @@ function elapsed(startedAt: number, endedAt: number | null): string {
         'min-w-0 shrink-0 overflow-hidden border-sidebar-border motion-safe:transition-[width] motion-safe:duration-200',
         navigation.collapsed ? 'w-0 border-r-0' : 'w-60 border-r',
       ]">
+
+      <!-- Sidebar Toolbar -->
       <SidebarHeader class="gap-2 border-b">
         <div class="flex items-center gap-1">
 
-          <!-- Collapse projects -->
+          <!-- Collapse Projects -->
           <Button
             v-if="!navigation.collapsed"
             data-agent-sidebar-toggle
@@ -701,22 +701,19 @@ function elapsed(startedAt: number, endedAt: number | null): string {
             size="icon-sm"
             @click="navigation.toggleSidebar()">
             <PanelLeftClose />
-            <span class="sr-only">Collapse projects</span>
+            <span class="sr-only">Collapse Projects</span>
           </Button>
 
-          <!-- New conversation -->
+          <!-- New Conversation -->
           <Button
             v-if="!navigation.collapsed"
             type="button"
             as-child
             variant="ghost"
             size="icon-sm">
-            <Link
-              :href="CodeController.index()"
-              preserve-state
-              @click="navigation.newConversation()">
+            <Link :href="CodeController.index()" preserve-state @click="navigation.newConversation()">
               <Plus />
-              <span class="sr-only">New conversation</span>
+              <span class="sr-only">New Conversation</span>
             </Link>
           </Button>
 
@@ -732,7 +729,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
         </div>
       </SidebarHeader>
 
-      <!-- Projects and conversations -->
+      <!-- Projects and Conversations -->
       <SidebarContent
         :inert="navigation.collapsed"
         :class="[
@@ -740,28 +737,24 @@ function elapsed(startedAt: number, endedAt: number | null): string {
           { 'invisible opacity-0': navigation.collapsed },
         ]">
 
-        <!-- Conversations -->
+        <!-- Projects -->
         <SidebarGroup v-for="section in navigation.sections" :key="section.title">
+
+          <!-- Project Name -->
           <SidebarGroupLabel>{{ section.title }}</SidebarGroupLabel>
+
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem v-for="group in section.groups" :key="group.id">
-                <SidebarMenuButton
-                  v-if="group.project"
-                  as-child
-                  :is-active="group.project.id === navigation.currentProject?.id">
-                  <Link
-                    :href="CodeController.index()"
-                    preserve-state
-                    @click="navigation.selectProject(group.project.id)">
+                <SidebarMenuButton v-if="group.project" as-child :is-active="group.project.id === navigation.currentProject?.id">
+                  <Link :href="CodeController.index()" preserve-state @click="navigation.selectProject(group.project.id)">
                     <FolderOpen />
                     <span>{{ group.project.name }}</span>
                   </Link>
                 </SidebarMenuButton>
+
                 <SidebarMenuSub :class="[{ 'mx-0 border-l-0 px-0': !group.project }]">
-                  <SidebarMenuSubItem
-                    v-for="conversation in group.conversations"
-                    :key="conversation.id">
+                  <SidebarMenuSubItem v-for="conversation in group.conversations" :key="conversation.id">
                     <SidebarMenuSubButton
                       as="div"
                       :is-active="conversation.id === activeConversationId"
@@ -775,10 +768,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                               'absolute inset-0 flex items-center pr-14',
                               group.project ? 'pl-10' : 'pl-2',
                             ]">
-                            <Link
-                              :href="CodeController.index(conversation.id)"
-                              preserve-state
-                              class="flex h-full min-w-0 flex-1 items-center">
+                            <Link :href="CodeController.index(conversation.id)" preserve-state class="flex h-full min-w-0 flex-1 items-center">
                               <span class="truncate">{{
                                 conversation.title || "Untitled conversation"
                               }}</span>
@@ -794,9 +784,9 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                                 pinConversationForm.processing || unpinConversationForm.processing
                               "
                               @click="navigation.togglePin(conversation)">
-                              <Pin :class="[{ 'fill-current': !group.project }]" />
+                              <Pin :class="[{ 'fill-current': conversation.isPinned }]" />
                               <span class="sr-only">{{
-                                group.project ? "Pin conversation" : "Unpin conversation"
+                                conversation.isPinned ? "Unpin conversation" : "Pin conversation"
                               }}</span>
                             </Button>
 

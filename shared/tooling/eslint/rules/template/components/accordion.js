@@ -10,7 +10,7 @@ export const structure = [
                     AccordionItem: {
                         flags: ['required', 'repeatable'],
                         children: [
-                            {AccordionTrigger: {flags: ['required', 'comment-source', 'one-liner']}},
+                            {AccordionTrigger: {flags: ['required', 'comment-source', 'single-liner']}},
                             {BlankLine: {flags: ['required']}},
                             {AccordionContent: {flags: ['required']}},
                         ],

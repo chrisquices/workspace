@@ -1,4 +1,4 @@
-const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'one-liner', 'multi-liner', 'one-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'top-level', 'last-in-template', 'once-per-file']);
+const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'top-level', 'last-in-template', 'once-per-file']);
 const attributeCommentSource = /^comment-source:[a-zA-Z_][\w.:-]*$/;
 const specialNames = new Set(['Comment', 'BlankLine']);
 const attributeName = /^@?[a-zA-Z_][\w:-]*$/;
@@ -71,16 +71,16 @@ export function compileStructure(structure) {
             if (forbidden && (specialNames.has(name) || group || options.flags.length !== 1 || 'children' in options)) {
                 invalid(position, 'forbidden components cannot be Comment or BlankLine, declare children, or use other flags.');
             }
-            if (options.flags.includes('one-liner') && options.flags.includes('multi-liner')) {
-                invalid(position, 'one-liner and multi-liner cannot be used together.');
+            if (options.flags.includes('single-liner') && options.flags.includes('multi-liner')) {
+                invalid(position, 'single-liner and multi-liner cannot be used together.');
             }
-            const layout = options.flags.find((flag) => flag === 'one-liner' || flag === 'multi-liner');
-            const attributeLayout = options.flags.find((flag) => flag === 'one-liner-attributes' || flag === 'multi-liner-attributes');
-            if (options.flags.includes('one-liner-attributes') && options.flags.includes('multi-liner-attributes')) {
-                invalid(position, 'one-liner-attributes and multi-liner-attributes cannot be used together.');
+            const layout = options.flags.find((flag) => flag === 'single-liner' || flag === 'multi-liner');
+            const attributeLayout = options.flags.find((flag) => flag === 'single-liner-attributes' || flag === 'multi-liner-attributes');
+            if (options.flags.includes('single-liner-attributes') && options.flags.includes('multi-liner-attributes')) {
+                invalid(position, 'single-liner-attributes and multi-liner-attributes cannot be used together.');
             }
-            if (layout === 'one-liner' && attributeLayout === 'multi-liner-attributes') {
-                invalid(position, 'one-liner and multi-liner-attributes cannot be used together.');
+            if (layout === 'single-liner' && attributeLayout === 'multi-liner-attributes') {
+                invalid(position, 'single-liner and multi-liner-attributes cannot be used together.');
             }
             const nonEmpty = options.flags.includes('non-empty');
             const selfClosing = options.flags.includes('self-closing');
@@ -146,8 +146,8 @@ export function compileStructure(structure) {
             if (blankLineBetweenChildren && noBlankLineBetweenChildren) {
                 invalid(position, 'blank-line-between-children and no-blank-line-between-children cannot be used together.');
             }
-            if (blankLineBetweenChildren && (selfClosing || layout === 'one-liner')) {
-                invalid(position, 'blank-line-between-children cannot be combined with self-closing or one-liner.');
+            if (blankLineBetweenChildren && (selfClosing || layout === 'single-liner')) {
+                invalid(position, 'blank-line-between-children cannot be combined with self-closing or single-liner.');
             }
             if (selfClosing && (special || group)) {
                 invalid(position, 'self-closing can only be declared on a component.');

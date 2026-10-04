@@ -21,8 +21,8 @@ export const structure = [
                                     flags: ['required'],
                                     children: [
                                         {AlertDialogIcon: {flags: ['optional']}},
-                                        {AlertDialogTitle: {flags: ['required', 'comment-source', 'one-liner']}},
-                                        {AlertDialogDescription: {flags: ['required', 'comment-source', 'one-liner']}},
+                                        {AlertDialogTitle: {flags: ['required', 'comment-source', 'single-liner']}},
+                                        {AlertDialogDescription: {flags: ['required', 'comment-source', 'single-liner']}},
                                     ],
                                 },
                             },

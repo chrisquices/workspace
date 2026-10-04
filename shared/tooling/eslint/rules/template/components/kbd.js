@@ -1,7 +1,7 @@
 import createComponentRules from '../../../helpers/components/create-rules.js';
 
 export const structure = [
-    {Kbd: {flags: ['required', 'one-liner', 'non-empty']}},
+    {Kbd: {flags: ['required', 'single-liner', 'non-empty']}},
 ];
 
 export const groupStructure = [

@@ -16,7 +16,7 @@ export const structure = [
                         children: [
                             {
                                 RadioGroupItem: {
-                                    flags: ['required', 'one-liner'],
+                                    flags: ['required', 'single-liner'],
                                     attributes: {
                                         id: ['non-empty'],
                                     },
@@ -28,13 +28,13 @@ export const structure = [
                                     children: [
                                         {
                                             FieldLabel: {
-                                                flags: ['required', 'comment-source', 'one-liner', 'non-empty'],
+                                                flags: ['required', 'comment-source', 'single-liner', 'non-empty'],
                                                 attributes: {
                                                     for: ['non-empty', 'matches:RadioGroupItem.id'],
                                                 },
                                             },
                                         },
-                                        {FieldDescription: {flags: ['optional', 'one-liner', 'non-empty']}},
+                                        {FieldDescription: {flags: ['optional', 'single-liner', 'non-empty']}},
                                         {FieldError: {flags: ['optional']}},
                                     ],
                                 },
@@ -48,7 +48,7 @@ export const structure = [
 ];
 
 export const itemStructure = [
-    {RadioGroupItem: {flags: ['required', 'one-liner']}},
+    {RadioGroupItem: {flags: ['required', 'single-liner']}},
 ];
 
 export default {

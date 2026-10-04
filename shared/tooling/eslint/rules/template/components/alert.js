@@ -6,8 +6,8 @@ export const structure = [
         Alert: {
             flags: ['required'],
             children: [
-                {AlertTitle: {flags: ['required', 'comment-source', 'one-liner']}},
-                {AlertDescription: {flags: ['required', 'comment-source', 'one-liner']}},
+                {AlertTitle: {flags: ['required', 'comment-source', 'single-liner']}},
+                {AlertDescription: {flags: ['required', 'comment-source', 'single-liner']}},
             ],
         },
     },

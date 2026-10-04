@@ -15,8 +15,8 @@ export const structure = [
                                 DrawerHeader: {
                                     flags: ['required'],
                                     children: [
-                                        {DrawerTitle: {flags: ['required', 'comment-source', 'one-liner', 'non-empty']}},
-                                        {DrawerDescription: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                                        {DrawerTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
+                                        {DrawerDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                                     ],
                                 },
                             },

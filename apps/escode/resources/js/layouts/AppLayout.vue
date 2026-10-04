@@ -71,12 +71,7 @@ const navigationItems = [
         <SidebarContent class="overflow-hidden py-2">
           <SidebarMenu>
             <SidebarMenuItem v-for="item in navigationItems" :key="item.id">
-              <SidebarMenuButton
-                type="button"
-                :as-child="!!item.href"
-                size="icon"
-                :is-active="activeSection === item.id"
-                :tooltip="item.label">
+              <SidebarMenuButton type="button" :as-child="!!item.href" size="icon" :is-active="activeSection === item.id" :tooltip="item.label">
                 <Link v-if="item.href" :href="moduleUrl(item.id, item.href)">
                   <component :is="item.icon" />
                   <span class="sr-only">{{ item.label }}</span>

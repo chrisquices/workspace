@@ -11,10 +11,10 @@ export const structure = [
                     MessageContent: {
                         flags: ['required'],
                         children: [
-                            {MessageHeader: {flags: ['optional', 'comment-source', 'one-liner']}},
+                            {MessageHeader: {flags: ['optional', 'comment-source', 'single-liner']}},
                             {Bubble: {flags: ['optional', 'repeatable']}},
                             {BubbleGroup: {flags: ['optional']}},
-                            {MessageFooter: {flags: ['optional', 'one-liner']}},
+                            {MessageFooter: {flags: ['optional', 'single-liner']}},
                         ],
                     },
                 },

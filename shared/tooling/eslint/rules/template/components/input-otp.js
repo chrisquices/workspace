@@ -10,7 +10,7 @@ export const structure = [
                     InputOTPGroup: {
                         flags: ['required'],
                         children: [
-                            {InputOTPSlot: {flags: ['required', 'repeatable', 'one-liner']}},
+                            {InputOTPSlot: {flags: ['required', 'repeatable', 'single-liner']}},
                         ],
                     },
                 },
@@ -19,12 +19,12 @@ export const structure = [
                         flags: ['optional', 'repeatable'],
                         children: [
                             {Comment: {flags: ['required', 'text:Separator']}},
-                            {InputOTPSeparator: {flags: ['required', 'one-liner']}},
+                            {InputOTPSeparator: {flags: ['required', 'single-liner']}},
                             {
                                 InputOTPGroup: {
                                     flags: ['required'],
                                     children: [
-                                        {InputOTPSlot: {flags: ['required', 'repeatable', 'one-liner']}},
+                                        {InputOTPSlot: {flags: ['required', 'repeatable', 'single-liner']}},
                                     ],
                                 },
                             },

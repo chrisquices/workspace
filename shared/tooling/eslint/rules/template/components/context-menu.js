@@ -15,7 +15,7 @@ export const structure = [
                             {Comment: {flags: ['required', 'text:Label']}},
                             {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                             {Comment: {flags: ['required']}},
-                            {ContextMenuItem: {flags: ['optional', 'repeatable', 'one-liner-attributes', 'multi-liner', 'comment-source', 'non-empty']}},
+                            {ContextMenuItem: {flags: ['optional', 'repeatable', 'single-liner-attributes', 'multi-liner', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
                             {ContextMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
@@ -28,14 +28,14 @@ export const structure = [
                                 },
                             },
                             {Comment: {flags: ['required', 'text:Separator']}},
-                            {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                            {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                             {BlankLine: {flags: ['required']}},
                             {
                                 ContextMenuGroup: {
                                     flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                     children: [
                                         {Comment: {flags: ['required', 'text:Label']}},
-                                        {ContextMenuLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                        {ContextMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
                                         {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
@@ -50,7 +50,7 @@ export const structure = [
                                             },
                                         },
                                         {Comment: {flags: ['required', 'text:Separator']}},
-                                        {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                        {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                     ],
                                 },
                             },
@@ -65,7 +65,7 @@ export const structure = [
                                                 flags: ['required', 'unordered', 'non-empty'],
                                                 children: [
                                                     {Comment: {flags: ['required', 'text:Label']}},
-                                                    {ContextMenuLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                                    {ContextMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                     {Comment: {flags: ['required']}},
                                                     {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                     {Comment: {flags: ['required']}},
@@ -80,14 +80,14 @@ export const structure = [
                                                         },
                                                     },
                                                     {Comment: {flags: ['required', 'text:Separator']}},
-                                                    {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                                    {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                     {BlankLine: {flags: ['required']}},
                                                     {
                                                         ContextMenuGroup: {
                                                             flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                                             children: [
                                                                 {Comment: {flags: ['required', 'text:Label']}},
-                                                                {ContextMenuLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                                                {ContextMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                                 {Comment: {flags: ['required']}},
                                                                 {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                                 {Comment: {flags: ['required']}},
@@ -102,7 +102,7 @@ export const structure = [
                                                                     },
                                                                 },
                                                                 {Comment: {flags: ['required', 'text:Separator']}},
-                                                                {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                                                {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                             ],
                                                         },
                                                     },
@@ -131,7 +131,7 @@ export const structure = [
 ];
 
 export const shortcutStructure = [
-    {ContextMenuShortcut: {flags: ['required', 'one-liner', 'non-empty']}},
+    {ContextMenuShortcut: {flags: ['required', 'single-liner', 'non-empty']}},
 ];
 
 export default {

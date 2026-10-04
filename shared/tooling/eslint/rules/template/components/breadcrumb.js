@@ -23,8 +23,8 @@ export const structure = [
                                                         Group: {
                                                             flags: ['required', 'one-of'],
                                                             children: [
-                                                                {BreadcrumbLink: {flags: ['required', 'comment-source', 'one-liner']}},
-                                                                {BreadcrumbEllipsis: {flags: ['required', 'one-liner']}},
+                                                                {BreadcrumbLink: {flags: ['required', 'comment-source', 'single-liner']}},
+                                                                {BreadcrumbEllipsis: {flags: ['required', 'single-liner']}},
                                                             ],
                                                         },
                                                     },
@@ -32,7 +32,7 @@ export const structure = [
                                             },
                                         },
                                         {Comment: {flags: ['required', 'text:Separator']}},
-                                        {BreadcrumbSeparator: {flags: ['required', 'one-liner']}},
+                                        {BreadcrumbSeparator: {flags: ['required', 'single-liner']}},
                                     ],
                                 },
                             },
@@ -41,7 +41,7 @@ export const structure = [
                                 BreadcrumbItem: {
                                     flags: ['required'],
                                     children: [
-                                        {BreadcrumbPage: {flags: ['required', 'comment-source', 'one-liner']}},
+                                        {BreadcrumbPage: {flags: ['required', 'comment-source', 'single-liner']}},
                                     ],
                                 },
                             },

@@ -13,8 +13,8 @@ export const structure = [
                     AttachmentContent: {
                         flags: ['required'],
                         children: [
-                            {AttachmentTitle: {flags: ['required', 'comment-source', 'one-liner']}},
-                            {AttachmentDescription: {flags: ['optional', 'comment-source', 'one-liner']}},
+                            {AttachmentTitle: {flags: ['required', 'comment-source', 'single-liner']}},
+                            {AttachmentDescription: {flags: ['optional', 'comment-source', 'single-liner']}},
                         ],
                     },
                 },

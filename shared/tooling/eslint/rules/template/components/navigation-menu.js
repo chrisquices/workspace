@@ -11,11 +11,11 @@ export const structure = [
                         flags: ['required'],
                         children: [
                             {NavigationMenuItem: {flags: ['required', 'repeatable', 'non-empty']}},
-                            {NavigationMenuIndicator: {flags: ['optional', 'one-liner']}},
+                            {NavigationMenuIndicator: {flags: ['optional', 'single-liner']}},
                         ],
                     },
                 },
-                {NavigationMenuViewport: {flags: ['optional', 'one-liner']}},
+                {NavigationMenuViewport: {flags: ['optional', 'single-liner']}},
             ],
         },
     },

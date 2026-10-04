@@ -13,7 +13,7 @@ export const structure = [
                         flags: ['required', 'repeatable'],
                         children: [
                             {Comment: {flags: ['required', 'text:Handle']}},
-                            {ResizableHandle: {flags: ['required', 'one-liner']}},
+                            {ResizableHandle: {flags: ['required', 'single-liner']}},
                             {ResizablePanel: {flags: ['required', 'non-empty']}},
                         ],
                     },

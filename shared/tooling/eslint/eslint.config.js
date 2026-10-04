@@ -4,6 +4,7 @@ import noNativeInput from './rules/template/no-native-input.js';
 import noNativeLabel from './rules/template/no-native-label.js';
 import noLabelInForm from './rules/template/no-label-in-form.js';
 import requireSingleCallClickHandler from './rules/template/require-single-call-click-handler.js';
+import requireSingleLineInterpolation from './rules/template/require-single-line-interpolation.js';
 import requireFieldLabelInputAssociation from './rules/template/require-field-label-input-association.js';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
@@ -82,6 +83,7 @@ const templateRules = {
     'no-native-label': noNativeLabel,
     'no-label-in-form': noLabelInForm,
     'require-single-call-click-handler': requireSingleCallClickHandler,
+    'require-single-line-interpolation': requireSingleLineInterpolation,
     'require-field-label-input-association': requireFieldLabelInputAssociation,
 };
 const strata = {rules: {...generalRules, ...scriptRules, ...inertiaPlusRules, ...componentRules, ...templateRules}};

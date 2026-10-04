@@ -7,7 +7,7 @@ export const structure = [
             flags: ['required'],
             children: [
                 {MarkerIcon: {flags: ['optional']}},
-                {MarkerContent: {flags: ['required', 'comment-source', 'one-liner-attributes', 'non-empty']}},
+                {MarkerContent: {flags: ['required', 'comment-source', 'single-liner-attributes', 'non-empty']}},
             ],
         },
     },

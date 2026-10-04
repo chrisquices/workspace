@@ -13,7 +13,7 @@ export const structure = [
                         flags: ['required', 'unordered', 'non-empty', 'blank-line-between-children'],
                         children: [
                             {Comment: {flags: ['required', 'text:Label']}},
-                            {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                            {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                             {Comment: {flags: ['required']}},
                             {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
@@ -28,14 +28,14 @@ export const structure = [
                                 },
                             },
                             {Comment: {flags: ['required', 'text:Separator']}},
-                            {DropdownMenuSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                            {DropdownMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                             {BlankLine: {flags: ['required']}},
                             {
                                 DropdownMenuGroup: {
                                     flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                     children: [
                                         {Comment: {flags: ['required', 'text:Label']}},
-                                        {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                        {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
                                         {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
@@ -50,7 +50,7 @@ export const structure = [
                                             },
                                         },
                                         {Comment: {flags: ['required', 'text:Separator']}},
-                                        {DropdownMenuSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                        {DropdownMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                     ],
                                 },
                             },
@@ -65,7 +65,7 @@ export const structure = [
                                                 flags: ['required', 'unordered', 'non-empty'],
                                                 children: [
                                                     {Comment: {flags: ['required', 'text:Label']}},
-                                                    {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                                    {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                     {Comment: {flags: ['required']}},
                                                     {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                     {Comment: {flags: ['required']}},
@@ -80,14 +80,14 @@ export const structure = [
                                                         },
                                                     },
                                                     {Comment: {flags: ['required', 'text:Separator']}},
-                                                    {DropdownMenuSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                                    {DropdownMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                     {BlankLine: {flags: ['required']}},
                                                     {
                                                         DropdownMenuGroup: {
                                                             flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                                             children: [
                                                                 {Comment: {flags: ['required', 'text:Label']}},
-                                                                {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'one-liner', 'non-empty']}},
+                                                                {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                                 {Comment: {flags: ['required']}},
                                                                 {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                                 {Comment: {flags: ['required']}},
@@ -102,7 +102,7 @@ export const structure = [
                                                                     },
                                                                 },
                                                                 {Comment: {flags: ['required', 'text:Separator']}},
-                                                                {DropdownMenuSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                                                                {DropdownMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                             ],
                                                         },
                                                     },
@@ -131,7 +131,7 @@ export const structure = [
 ];
 
 export const shortcutStructure = [
-    {DropdownMenuShortcut: {flags: ['required', 'one-liner', 'non-empty']}},
+    {DropdownMenuShortcut: {flags: ['required', 'single-liner', 'non-empty']}},
 ];
 
 export default {

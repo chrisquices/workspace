@@ -11,8 +11,8 @@ export const structure = [
                     Group: {
                         flags: ['required', 'one-of'],
                         children: [
-                            {InputGroupInput: {flags: ['required', 'one-liner']}},
-                            {InputGroupTextarea: {flags: ['required', 'one-liner']}},
+                            {InputGroupInput: {flags: ['required', 'single-liner']}},
+                            {InputGroupTextarea: {flags: ['required', 'single-liner']}},
                         ],
                     },
                 },
@@ -28,7 +28,7 @@ export const buttonStructure = [
 ];
 
 export const textStructure = [
-    {InputGroupText: {flags: ['required', 'one-liner', 'non-empty']}},
+    {InputGroupText: {flags: ['required', 'single-liner', 'non-empty']}},
 ];
 
 export default {

@@ -10,7 +10,7 @@ export const structure = [
                     SelectTrigger: {
                         flags: ['required'],
                         children: [
-                            {SelectValue: {flags: ['required', 'one-liner']}},
+                            {SelectValue: {flags: ['required', 'single-liner']}},
                         ],
                     },
                 },
@@ -19,16 +19,16 @@ export const structure = [
                     SelectContent: {
                         flags: ['required', 'unordered', 'non-empty', 'blank-line-between-children'],
                         children: [
-                            {SelectLabel: {flags: ['optional', 'one-liner', 'non-empty']}},
+                            {SelectLabel: {flags: ['optional', 'single-liner', 'non-empty']}},
                             {SelectItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required', 'text:Separator']}},
-                            {SelectSeparator: {flags: ['optional', 'repeatable', 'one-liner']}},
+                            {SelectSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                             {BlankLine: {flags: ['required']}},
                             {
                                 SelectGroup: {
                                     flags: ['optional', 'repeatable', 'no-blank-line-between-children', 'no-direct-child-comments'],
                                     children: [
-                                        {SelectLabel: {flags: ['optional', 'one-liner', 'non-empty']}},
+                                        {SelectLabel: {flags: ['optional', 'single-liner', 'non-empty']}},
                                         {SelectItem: {flags: ['required', 'repeatable', 'comment-source', 'non-empty']}},
                                     ],
                                 },

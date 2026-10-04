@@ -10,12 +10,12 @@ export const structure = [
                     PaginationContent: {
                         flags: ['required', 'unordered'],
                         children: [
-                            {PaginationFirst: {flags: ['optional', 'one-liner']}},
-                            {PaginationPrevious: {flags: ['optional', 'one-liner']}},
+                            {PaginationFirst: {flags: ['optional', 'single-liner']}},
+                            {PaginationPrevious: {flags: ['optional', 'single-liner']}},
                             {PaginationItem: {flags: ['required', 'repeatable', 'non-empty']}},
-                            {PaginationEllipsis: {flags: ['optional', 'repeatable', 'one-liner']}},
-                            {PaginationNext: {flags: ['optional', 'one-liner']}},
-                            {PaginationLast: {flags: ['optional', 'one-liner']}},
+                            {PaginationEllipsis: {flags: ['optional', 'repeatable', 'single-liner']}},
+                            {PaginationNext: {flags: ['optional', 'single-liner']}},
+                            {PaginationLast: {flags: ['optional', 'single-liner']}},
                         ],
                     },
                 },

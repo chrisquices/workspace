@@ -130,7 +130,7 @@ function checkAttributeLayout(context, instance) {
     const {node, entry} = instance;
     const {startTag} = node;
     const attributes = startTag.attributes;
-    const oneLine = entry.attributeLayout === 'one-liner-attributes';
+    const oneLine = entry.attributeLayout === 'single-liner-attributes';
     if (oneLine && startTag.loc.start.line === startTag.loc.end.line) return;
     if (!oneLine && !attributes.length) return;
 
@@ -188,7 +188,7 @@ export function checkLayout(context, instance) {
     }
     if (instance.entry.layout === 'multi-liner') {
         checkMultiLine(context, instance.node);
-    } else if (instance.entry.layout === 'one-liner'
+    } else if (instance.entry.layout === 'single-liner'
         && instance.node.loc.end.line - instance.node.loc.start.line > classArrayLines(instance.node)) {
         context.report({
             loc: instance.node.loc,

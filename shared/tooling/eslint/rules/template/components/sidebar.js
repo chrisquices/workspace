@@ -8,15 +8,15 @@ export const structure = [
             children: [
                 {SidebarHeader: {flags: ['optional']}},
                 {Comment: {flags: ['required', 'text:Separator']}},
-                {SidebarSeparator: {flags: ['optional', 'one-liner']}},
+                {SidebarSeparator: {flags: ['optional', 'single-liner']}},
                 {Comment: {flags: ['required']}},
                 {SidebarContent: {flags: ['required', 'non-empty']}},
                 {Comment: {flags: ['required', 'text:Separator']}},
-                {SidebarSeparator: {flags: ['optional', 'one-liner']}},
+                {SidebarSeparator: {flags: ['optional', 'single-liner']}},
                 {Comment: {flags: ['required']}},
                 {SidebarFooter: {flags: ['optional']}},
                 {Comment: {flags: ['required']}},
-                {SidebarRail: {flags: ['optional', 'one-liner']}},
+                {SidebarRail: {flags: ['optional', 'single-liner']}},
             ],
         },
     },
@@ -31,11 +31,11 @@ export const insetStructure = [
 ];
 
 export const triggerStructure = [
-    {SidebarTrigger: {flags: ['required', 'one-liner']}},
+    {SidebarTrigger: {flags: ['required', 'single-liner']}},
 ];
 
 export const inputStructure = [
-    {SidebarInput: {flags: ['required', 'one-liner']}},
+    {SidebarInput: {flags: ['required', 'single-liner']}},
 ];
 
 export const groupStructure = [
@@ -44,7 +44,7 @@ export const groupStructure = [
         SidebarGroup: {
             flags: ['required'],
             children: [
-                {SidebarGroupLabel: {flags: ['optional', 'comment-source', 'one-liner', 'non-empty']}},
+                {SidebarGroupLabel: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                 {SidebarGroupAction: {flags: ['optional', 'non-empty']}},
                 {SidebarGroupContent: {flags: ['required', 'non-empty']}},
             ],
@@ -59,26 +59,26 @@ export const menuStructure = [
             children: [
                 {
                     SidebarMenuItem: {
-                        flags: ['required', 'repeatable'],
+                        flags: ['required', 'repeatable', 'blank-line-between-children'],
                         children: [
                             {
                                 Group: {
                                     flags: ['required', 'one-of'],
                                     children: [
-                                        {SidebarMenuButton: {flags: ['required', 'non-empty']}},
-                                        {SidebarMenuSkeleton: {flags: ['required', 'one-liner']}},
+                                        {SidebarMenuButton: {flags: ['required', 'non-empty', 'single-liner-attributes']}},
+                                        {SidebarMenuSkeleton: {flags: ['required', 'single-liner']}},
                                     ],
                                 },
                             },
                             {SidebarMenuAction: {flags: ['optional', 'non-empty']}},
-                            {SidebarMenuBadge: {flags: ['optional', 'one-liner', 'non-empty']}},
+                            {SidebarMenuBadge: {flags: ['optional', 'single-liner', 'non-empty']}},
                             {
                                 SidebarMenuSub: {
-                                    flags: ['optional'],
+                                    flags: ['optional', 'single-liner-attributes'],
                                     children: [
                                         {
                                             SidebarMenuSubItem: {
-                                                flags: ['required', 'repeatable'],
+                                                flags: ['required', 'repeatable', 'single-liner-attributes'],
                                                 children: [
                                                     {SidebarMenuSubButton: {flags: ['required', 'non-empty']}},
                                                 ],
