@@ -11,8 +11,8 @@ beforeEach(function () {
         'model' => ['id' => 'test-model', 'providerID' => 'test-provider', 'variant' => 'high'],
     ];
     $this->projects = [
-        ['id' => 'project-other', 'canonical' => '/projects/other'],
-        ['id' => 'project-selected', 'canonical' => '/projects/selected'],
+        ['id' => 'project-other', 'canonical' => '/projects/other', 'conversations' => []],
+        ['id' => 'project-selected', 'canonical' => '/projects/selected', 'conversations' => []],
     ];
 });
 

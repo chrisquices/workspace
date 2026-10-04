@@ -70,6 +70,7 @@ test('the app opens without an account', function () {
                 [...$projects[0], 'name' => 'workspace', 'conversations' => array_map(fn (array $conversation) => [
                     'id' => $conversation['id'],
                     'title' => $conversation['title'],
+                    'isPinned' => false,
                     'updatedAt' => $conversation['time']['updated'],
                 ], $conversations)],
                 [...$projects[1], 'name' => 'sandbox', 'conversations' => []],

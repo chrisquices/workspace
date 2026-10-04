@@ -224,8 +224,9 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
     updateInput();
   });
 
-  function start(): void {
-    if (startPromise || closed || closing) return;
+  function start(): Promise<void> {
+    if (startPromise) return startPromise;
+    if (closed || closing) return Promise.resolve();
 
     startPromise = (async () => {
       try {
@@ -259,6 +260,8 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
         }
       }
     })();
+
+    return startPromise;
   }
 
   function detach(owner: HTMLElement): void {
@@ -316,7 +319,7 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
       resizeObserver = new ResizeObserver(scheduleFit);
       resizeObserver.observe(owner);
       void document.fonts.ready.then(scheduleFit);
-      start();
+      void start();
     },
     detach,
     setPreview,
@@ -354,8 +357,7 @@ async function createTerminal(bridge: TerminalBridge): Promise<TerminalHandle> {
         terminal.reset();
         terminal.clear();
         startPromise = null;
-        start();
-        await startPromise;
+        await start();
 
         if (!["running"].includes(state.phase)) {
           throw new Error(state.message || "Unable to restart the terminal.");

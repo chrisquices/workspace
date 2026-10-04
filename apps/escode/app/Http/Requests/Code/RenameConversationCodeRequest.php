@@ -10,8 +10,8 @@ class RenameConversationCodeRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return [
-            'title' => ['required', 'string', 'max:255'],
-        ];
+        $title = ['required', 'string', 'max:255'];
+
+        return ['title' => $title];
     }
 }

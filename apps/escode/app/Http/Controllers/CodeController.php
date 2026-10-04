@@ -38,6 +38,7 @@ class CodeController extends Controller
 
             return ProjectResource::collection(resource: $projectsRaw)->resolve();
         };
+
         $preferredModels = function () {
             $preferredModelsRaw = $this->codeService->getPreferredModels();
 
