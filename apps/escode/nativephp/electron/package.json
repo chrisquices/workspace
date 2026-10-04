@@ -2,13 +2,14 @@
   "name": "laravel-dev",
   "version": "1.0.0",
   "description": "Escode desktop terminal integration",
-  "main": "./out/main/index.js",
-  "author": null,
   "homepage": "https://nativephp.com",
+  "author": null,
   "type": "module",
-  "engines": {
-    "node": ">=22.0.0"
+  "main": "./out/main/index.js",
+  "imports": {
+    "#plugin": "./electron-plugin/dist/index.js"
   },
+  "exports": "./electron-plugin/dist/index.js",
   "scripts": {
     "start": "electron-vite preview",
     "dev": "node prepare.mjs && node php.js && electron-vite dev --watch",
@@ -50,12 +51,12 @@
     "fs-extra": "^11.3.5",
     "get-port": "^7.2.0",
     "kill-sync": "^1.0.4",
+    "node-pty": "^1.1.0",
     "nodemon": "^3.1.14",
     "play-sound": "^1.1.6",
     "ps-node": "^0.1.6",
     "tree-kill": "^1.2.2",
-    "yauzl": "^3.3.2",
-    "node-pty": "^1.1.0"
+    "yauzl": "^3.3.2"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.1",
@@ -65,8 +66,7 @@
     "electron-vite": "^4.0.1",
     "vite": "^7.3.5"
   },
-  "exports": "./electron-plugin/dist/index.js",
-  "imports": {
-    "#plugin": "./electron-plugin/dist/index.js"
+  "engines": {
+    "node": ">=22.0.0"
   }
 }

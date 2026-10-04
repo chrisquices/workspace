@@ -6,7 +6,7 @@ function createWidgets(closeSession = async function () {}, restartSession = asy
   return useTerminalWidgets(closeSession, restartSession);
 }
 
-test("adding appends independent sheet terminals", function () {
+await test("adding appends independent sheet terminals", function () {
   const widgets = createWidgets(async function () {});
   assert.deepEqual(widgets.state.widgets, []);
   const first = widgets.addSheetTerminal();
@@ -29,7 +29,7 @@ test("adding appends independent sheet terminals", function () {
   assert.ok(second < first);
 });
 
-test("renaming updates only the selected terminal without restarting sessions", function () {
+await test("renaming updates only the selected terminal without restarting sessions", function () {
   let closes = 0;
   const widgets = createWidgets(async function () {
     closes++;
@@ -50,7 +50,7 @@ test("renaming updates only the selected terminal without restarting sessions", 
   assert.equal(widgets.rename(-99, "Missing"), false);
 });
 
-test("reopening the sheet preserves its terminals, names, and sessions", function () {
+await test("reopening the sheet preserves its terminals, names, and sessions", function () {
   let closes = 0;
   const widgets = createWidgets(async function () {
     closes++;
@@ -74,7 +74,7 @@ test("reopening the sheet preserves its terminals, names, and sessions", functio
   assert.equal(closes, 0);
 });
 
-test("closing waits for shell cleanup, prevents duplicate closes, and removes only that terminal", async function () {
+await test("closing waits for shell cleanup, prevents duplicate closes, and removes only that terminal", async function () {
   let finish;
   const calls = [];
   const widgets = createWidgets(function (id) {
@@ -105,7 +105,7 @@ test("closing waits for shell cleanup, prevents duplicate closes, and removes on
   );
 });
 
-test("a failed close preserves the terminal for retry", async function () {
+await test("a failed close preserves the terminal for retry", async function () {
   let fail = true;
   const widgets = createWidgets(async function () {
     if (fail) throw new Error("Connection interrupted");
@@ -129,7 +129,7 @@ test("a failed close preserves the terminal for retry", async function () {
   );
 });
 
-test("closing the last terminal restarts it in place without changing its name or ID", async function () {
+await test("closing the last terminal restarts it in place without changing its name or ID", async function () {
   const closes = [];
   const restarts = [];
   let finish;
@@ -165,7 +165,7 @@ test("closing the last terminal restarts it in place without changing its name o
   assert.equal(widgets.canAddSheetTerminal.value, true);
 });
 
-test("a failed last-terminal restart leaves it available to retry", async function () {
+await test("a failed last-terminal restart leaves it available to retry", async function () {
   let fail = true;
   const widgets = createWidgets(undefined, async function () {
     if (fail) throw new Error("Restart failed");
@@ -182,7 +182,7 @@ test("a failed last-terminal restart leaves it available to retry", async functi
   assert.equal(widgets.sheetWidgets.value.length, 1);
 });
 
-test("simultaneous closes preserve and restart the last terminal", async function () {
+await test("simultaneous closes preserve and restart the last terminal", async function () {
   let finishClose;
   const restarts = [];
   const widgets = createWidgets(
@@ -212,7 +212,7 @@ test("simultaneous closes preserve and restart the last terminal", async functio
   assert.deepEqual(restarts, [last]);
 });
 
-test("the sheet limits additions to four and releases a slot only after closing finishes", async function () {
+await test("the sheet limits additions to four and releases a slot only after closing finishes", async function () {
   let finish;
   const widgets = createWidgets(function () {
     return new Promise(function (resolve) {
@@ -249,7 +249,7 @@ test("the sheet limits additions to four and releases a slot only after closing 
   assert.equal(widgets.canAddSheetTerminal.value, false);
 });
 
-test("sheet names can be edited independently and failed closes preserve the terminal and limit", async function () {
+await test("sheet names can be edited independently and failed closes preserve the terminal and limit", async function () {
   const widgets = createWidgets(async function () {
     throw new Error("Shell unavailable");
   });

@@ -2,7 +2,8 @@ import { join, resolve } from "node:path";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 
 const appPath = process.env.APP_PATH || resolve(import.meta.dirname, "../..");
-const buildPath = process.env.NATIVEPHP_BUILD_PATH || join(appPath, "vendor/nativephp/desktop/resources/build");
+const buildPath =
+  process.env.NATIVEPHP_BUILD_PATH || join(appPath, "vendor/nativephp/desktop/resources/build");
 
 export default defineConfig({
   main: {

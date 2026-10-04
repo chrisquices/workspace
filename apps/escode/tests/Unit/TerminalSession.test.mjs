@@ -159,7 +159,7 @@ async function setup(t) {
   };
 }
 
-test("restart replaces the shell and clears output without replacing the view", async (t) => {
+await test("restart replaces the shell and clears output without replacing the view", async (t) => {
   const app = await setup(t);
   app.data({ id: "1", data: "old output" });
   await restartTerminal(app.id);
@@ -183,9 +183,9 @@ test("restart replaces the shell and clears output without replacing the view", 
   assert.equal(app.handle.state.phase, "running");
 });
 
-test("failed shell cleanup preserves the session for a restart retry", async (t) => {
+await test("failed shell cleanup preserves the session for a restart retry", async (t) => {
   const app = await setup(t);
-  const close = app.bridge.close;
+  const close = app.bridge.close.bind(app.bridge);
   app.bridge.close = async () => {
     throw new Error("Close failed");
   };
@@ -201,9 +201,9 @@ test("failed shell cleanup preserves the session for a restart retry", async (t)
   );
 });
 
-test("failed shell creation leaves the same view available to retry", async (t) => {
+await test("failed shell creation leaves the same view available to retry", async (t) => {
   const app = await setup(t);
-  const create = app.bridge.create;
+  const create = app.bridge.create.bind(app.bridge);
   app.bridge.create = async () => {
     throw new Error("Create failed");
   };
@@ -215,9 +215,9 @@ test("failed shell creation leaves the same view available to retry", async (t) 
   assert.equal(app.renderer.opens, 1);
 });
 
-test("duplicate restarts share one operation and closing during restart cleans up", async (t) => {
+await test("duplicate restarts share one operation and closing during restart cleans up", async (t) => {
   const app = await setup(t);
-  const close = app.bridge.close;
+  const close = app.bridge.close.bind(app.bridge);
   let release;
   let entered;
   const closingShell = new Promise((resolve) => {

@@ -40,7 +40,9 @@ async function run() {
     await app.whenReady();
     app.dock?.hide();
     const chunks = join(import.meta.dirname, "../out/main");
-    const host = readdirSync(chunks).find((file) => file.startsWith("terminal-host-") && file.endsWith(".js"));
+    const host = readdirSync(chunks).find(
+      (file) => file.startsWith("terminal-host-") && file.endsWith(".js"),
+    );
     assert.ok(host, "The terminal utility process must be included in the build");
     worker = utilityProcess.fork(join(chunks, host), [], { serviceName: "Escode Terminal Test" });
     worker.on("message", (message) => {
@@ -53,7 +55,11 @@ async function run() {
         else callback.resolve(message.result);
       } else if (message.type === "data") {
         outputs.set(message.id, (outputs.get(message.id) || "") + message.data);
-        worker.postMessage({ action: "acknowledge", id: message.id, payload: { length: message.data.length } });
+        worker.postMessage({
+          action: "acknowledge",
+          id: message.id,
+          payload: { length: message.data.length },
+        });
       } else if (message.type === "exit") {
         exits.set(message.id, message);
       }
@@ -66,16 +72,29 @@ async function run() {
     const terminal = await request("create", id, { cwd: directory, cols: 80, rows: 24 });
     assert.equal(terminal.cwd, directory);
     assert.ok(terminal.pid > 0);
-    assert.equal(outputs.has(id), false, "Output waits until the frontend subscribes and starts the session");
+    assert.equal(
+      outputs.has(id),
+      false,
+      "Output waits until the frontend subscribes and starts the session",
+    );
     await request("start", id);
     await request("write", id, { data: "printf '\\n%s%s\\n' ESCODE_ READY\r" });
-    await waitFor(() => outputs.get(id)?.includes("ESCODE_READY"), "Shell input must produce output");
+    await waitFor(
+      () => outputs.get(id)?.includes("ESCODE_READY"),
+      "Shell input must produce output",
+    );
     await request("write", id, { data: "printf '\\n%s\\n' \"$PWD\"\r" });
-    await waitFor(() => outputs.get(id)?.includes(directory), "Shell must use the requested directory");
+    await waitFor(
+      () => outputs.get(id)?.includes(directory),
+      "Shell must use the requested directory",
+    );
 
     await request("resize", id, { cols: 101, rows: 37 });
     await request("write", id, { data: "stty size\r" });
-    await waitFor(() => outputs.get(id)?.includes("37 101"), "Resizing must update the real pseudo-terminal");
+    await waitFor(
+      () => outputs.get(id)?.includes("37 101"),
+      "Resizing must update the real pseudo-terminal",
+    );
     await assert.rejects(request("resize", id, { cols: -1, rows: 37 }), /dimensions/);
     await assert.rejects(request("write", id, { data: "x", encoding: "invalid" }), /encoding/);
 
@@ -91,11 +110,17 @@ async function run() {
     const [exitCode] = await workerExit;
     assert.equal(exitCode, 0);
     await waitFor(() => {
-      try { process.kill(next.pid, 0); return false; }
-      catch (error) { return error.code === "ESRCH"; }
+      try {
+        process.kill(next.pid, 0);
+        return false;
+      } catch (error) {
+        return error.code === "ESRCH";
+      }
     }, "Shutting down must clean up live shells");
     worker = null;
-    console.log("Terminal integration passed: input, output, cwd, resize, validation, close, and shutdown.");
+    console.log(
+      "Terminal integration passed: input, output, cwd, resize, validation, close, and shutdown.",
+    );
   } catch (error) {
     result = 1;
     console.error(error);

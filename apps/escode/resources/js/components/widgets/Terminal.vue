@@ -1,18 +1,31 @@
 <script setup lang="ts">
 import "@xterm/xterm/css/xterm.css";
-import {Plus, SquareTerminal, X} from "@lucide/vue";
-import {Button} from "workspace-packages/ui/button";
-import {Editable, EditableArea, EditableInput, EditablePreview} from "workspace-packages/ui/editable";
-import {Sheet, SheetContent} from "workspace-packages/ui/sheet";
-import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
-import {nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, shallowReactive, watch} from "vue";
-import type {Directive} from "vue";
-import {toast} from "vue-sonner";
-import {createDraggable} from "workspace-packages/ui-interactions/draggable";
-import type {DraggableEngine} from "workspace-packages/ui-interactions/draggable";
-import {useTerminalWidgets} from "@/composables/useTerminalWidgets";
-import {closeTerminal, getTerminal, restartTerminal} from "@/services/terminal";
-import type {TerminalHandle} from "@/services/terminal";
+import { Plus, SquareTerminal, X } from "@lucide/vue";
+import { Button } from "workspace-packages/ui/button";
+import {
+  Editable,
+  EditableArea,
+  EditableInput,
+  EditablePreview,
+} from "workspace-packages/ui/editable";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "workspace-packages/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+import {
+  nextTick,
+  onActivated,
+  onBeforeUnmount,
+  onDeactivated,
+  ref,
+  shallowReactive,
+  watch,
+} from "vue";
+import type { Directive } from "vue";
+import { toast } from "vue-sonner";
+import { createDraggable } from "workspace-packages/ui-interactions/draggable";
+import type { DraggableEngine } from "workspace-packages/ui-interactions/draggable";
+import { useTerminalWidgets } from "@/composables/useTerminalWidgets";
+import { closeTerminal, getTerminal, restartTerminal } from "@/services/terminal";
+import type { TerminalHandle } from "@/services/terminal";
 
 type TerminalView = {
   container: HTMLElement;
@@ -23,14 +36,8 @@ type TerminalView = {
 };
 
 const props = defineProps<{ sheetTarget?: HTMLElement | null }>();
-const {
-  sheetWidgets,
-  canAddSheetTerminal,
-  addSheetTerminal,
-  initializeSheet,
-  close,
-  rename
-} = useTerminalWidgets(closeTerminal, restartTerminal);
+const { sheetWidgets, canAddSheetTerminal, addSheetTerminal, initializeSheet, close, rename } =
+  useTerminalWidgets(closeTerminal, restartTerminal);
 const cheatOpen = ref(false);
 const cheatTrigger = ref<HTMLElement | null>(null);
 const cheatResizeHandle = ref<HTMLElement | null>(null);
@@ -50,7 +57,7 @@ function detachTerminal(id: number): void {
 }
 
 const vTerminal: Directive<HTMLElement, number> = {
-  async mounted(container, {value: id}) {
+  async mounted(container, { value: id }) {
     const view = shallowReactive<TerminalView>({
       container,
       handle: null,
@@ -70,18 +77,22 @@ const vTerminal: Directive<HTMLElement, number> = {
 
       if (active) handle.attach(container, false);
 
-      view.stopWatching = watch(function () {
-        return handle.state.phase;
-      }, function (phase) {
-        if (phase === "running" && active && sheetWidgets.value.at(-1)?.id === id) handle.focus();
-      }, {immediate: true});
+      view.stopWatching = watch(
+        function () {
+          return handle.state.phase;
+        },
+        function (phase) {
+          if (phase === "running" && active && sheetWidgets.value.at(-1)?.id === id) handle.focus();
+        },
+        { immediate: true },
+      );
     } catch (reason) {
       if (terminalViews.get(id) === view) {
         view.error = reason instanceof Error ? reason.message : "Unable to open the terminal.";
       }
     }
   },
-  beforeUnmount(container, {value: id}) {
+  beforeUnmount(container, { value: id }) {
     if (terminalViews.get(id)?.container === container) detachTerminal(id);
   },
 };
@@ -135,7 +146,9 @@ async function addSheetWidget(): Promise<void> {
   if (addSheetTerminal() === null) return;
 
   await nextTick();
-  props.sheetTarget?.querySelector('[data-slot="sheet-content"]')?.lastElementChild?.scrollIntoView({block: "nearest"});
+  props.sheetTarget
+    ?.querySelector('[data-slot="sheet-content"]')
+    ?.lastElementChild?.scrollIntoView({ block: "nearest" });
 }
 
 function onCheatCloseAutoFocus(event: Event): void {
@@ -143,53 +156,62 @@ function onCheatCloseAutoFocus(event: Event): void {
   cheatTrigger.value?.focus();
 }
 
-watch([cheatResizeHandle, cheatOpen, function () {
-  return props.sheetTarget;
-}], function ([handle, open, target], _, onCleanup) {
-  const panel = handle?.closest<HTMLElement>('[data-slot="sheet-content"]');
+watch(
+  [
+    cheatResizeHandle,
+    cheatOpen,
+    function () {
+      return props.sheetTarget;
+    },
+  ],
+  function ([handle, open, target], _, onCleanup) {
+    const panel = handle?.closest<HTMLElement>('[data-slot="sheet-content"]');
 
-  if (!handle || !panel || !open || !target) return;
+    if (!handle || !panel || !open || !target) return;
 
-  let resize: DraggableEngine | undefined;
+    let resize: DraggableEngine | undefined;
 
-  function createResize(): void {
-    resize?.destroy();
-    resize = createDraggable(panel!, {
-      handle: handle,
-      bounds: target!,
-      resizable: true,
-      resizeHandles: ["w"],
-      minWidth: Math.min(320, target!.clientWidth),
-      onChange: function (state) {
+    function createResize(): void {
+      resize?.destroy();
+      resize = createDraggable(panel!, {
+        handle: handle,
+        bounds: target!,
+        resizable: true,
+        resizeHandles: ["w"],
+        minWidth: Math.min(320, target!.clientWidth),
+        onChange: function (state) {
 
-        // The sheet's right anchor supplies its position; only apply the width.
-        if (state.resizing) cheatWidth.value = state.width;
-      },
+          // The sheet's right anchor supplies its position; only apply the width.
+          if (state.resizing) cheatWidth.value = state.width;
+        },
+      });
+    }
+
+    function onResizeKeydown(event: KeyboardEvent): void {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+      event.preventDefault();
+      const available = target!.clientWidth;
+      const step = event.shiftKey ? 64 : 16;
+      const nextWidth =
+        panel!.getBoundingClientRect().width + (event.key === "ArrowLeft" ? step : -step);
+      cheatWidth.value = Math.min(available, Math.max(Math.min(320, available), nextWidth));
+      resize?.setSize(cheatWidth.value, panel!.getBoundingClientRect().height);
+    }
+
+    createResize();
+    const observer = new ResizeObserver(createResize);
+    observer.observe(target);
+    handle.addEventListener("keydown", onResizeKeydown);
+
+    onCleanup(function () {
+      observer.disconnect();
+      resize?.destroy();
+      handle.removeEventListener("keydown", onResizeKeydown);
     });
-  }
-
-  function onResizeKeydown(event: KeyboardEvent): void {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-
-    event.preventDefault();
-    const available = target!.clientWidth;
-    const step = event.shiftKey ? 64 : 16;
-    const nextWidth = panel!.getBoundingClientRect().width + (event.key === "ArrowLeft" ? step : -step);
-    cheatWidth.value = Math.min(available, Math.max(Math.min(320, available), nextWidth));
-    resize?.setSize(cheatWidth.value, panel!.getBoundingClientRect().height);
-  }
-
-  createResize();
-  const observer = new ResizeObserver(createResize);
-  observer.observe(target);
-  handle.addEventListener("keydown", onResizeKeydown);
-
-  onCleanup(function () {
-    observer.disconnect();
-    resize?.destroy();
-    handle.removeEventListener("keydown", onResizeKeydown);
-  });
-}, {flush: "post"});
+  },
+  { flush: "post" },
+);
 
 async function closeWidget(id: number): Promise<void> {
   try {
@@ -198,20 +220,19 @@ async function closeWidget(id: number): Promise<void> {
     toast.error(error instanceof Error ? error.message : "Unable to close terminal.");
   }
 }
-
 </script>
 
 <template>
 
-  <!-- Terminal Trigger -->
+  <!-- Terminals -->
   <Tooltip :delay-duration="500">
     <TooltipTrigger as-child>
       <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          @click="toggleCheat">
-        <SquareTerminal/>
+        type="button"
+        variant="ghost"
+        size="icon"
+        @click="toggleCheat">
+        <SquareTerminal />
         <span class="sr-only">Terminals</span>
       </Button>
     </TooltipTrigger>
@@ -220,47 +241,62 @@ async function closeWidget(id: number): Promise<void> {
   </Tooltip>
 
   <!-- Terminals -->
-  <Sheet v-if="props.sheetTarget" v-model:open="cheatOpen" :modal="false" :portal-to="props.sheetTarget">
+  <Sheet
+    v-if="props.sheetTarget"
+    v-model:open="cheatOpen"
+    :modal="false"
+    :portal-to="props.sheetTarget">
     <SheetContent
-        side="right"
-        :show-close-button="false"
-        class="pointer-events-auto bg-popover min-h-0 max-w-full gap-2 overflow-y-auto overscroll-contain sm:max-w-none top-2 bottom-6 right-2 h-auto rounded-2xl border border-border"
-        :style="{ width: `min(${cheatWidth}px, calc(100% - 1rem))` }"
-        @interact-outside.prevent
-        @open-auto-focus.prevent
-        @close-auto-focus="onCheatCloseAutoFocus">
+      side="right"
+      :show-close-button="false"
+      class="pointer-events-auto bg-popover min-h-0 max-w-full gap-2 overflow-y-auto overscroll-contain sm:max-w-none top-2 bottom-6 right-2 h-auto rounded-2xl border border-border"
+      :style="{ width: `min(${cheatWidth}px, calc(100% - 1rem))` }"
+      @interact-outside.prevent
+      @open-auto-focus.prevent
+      @close-auto-focus="onCheatCloseAutoFocus">
+      <SheetHeader class="sr-only">
+        <SheetTitle>Terminals</SheetTitle>
+      </SheetHeader>
 
-      <section v-for="(widget, index) in sheetWidgets" :key="widget.id" class="flex min-h-48 min-w-0 flex-1 flex-col overflow-hidden">
+      <div
+        v-for="(widget, index) in sheetWidgets"
+        :key="widget.id"
+        class="flex min-h-48 min-w-0 flex-1 flex-col overflow-hidden">
 
         <!-- Terminal Header -->
-        <header class="flex shrink-0 items-center gap-2 border-b border-border h-header-height px-2" :class="{ 'border-t': index > 0 }">
+        <header
+          :class="[
+            'flex shrink-0 items-center gap-2 border-b border-border h-header-height px-2',
+            { 'border-t': index > 0 },
+          ]">
 
           <!-- Rename terminal -->
           <Editable
-              :model-value="widget.name"
-              :disabled="widget.closing"
-              select-on-focus
-              class="min-w-0 flex-1 "
-              @update:model-value="rename(widget.id, $event)">
+            :model-value="widget.name"
+            :disabled="widget.closing"
+            select-on-focus
+            class="min-w-0 flex-1"
+            @update:model-value="rename(widget.id, $event)">
             <EditableArea>
-              <EditablePreview as="h2" size="sm" class="truncate text-xs font-medium"/>
-              <EditableInput size="sm" class="text-xs font-medium" @keydown.esc.stop/>
+              <EditablePreview as="h2" size="sm" class="truncate text-xs font-medium" />
+              <EditableInput size="sm" class="text-xs font-medium" @keydown.esc.stop />
             </EditableArea>
           </Editable>
 
           <!-- Close terminal -->
           <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              :disabled="widget.closing"
-              @click="closeWidget(widget.id)">
-            <X/>
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            :disabled="widget.closing"
+            @click="closeWidget(widget.id)">
+            <X />
             <span class="sr-only">Close terminal</span>
           </Button>
         </header>
 
-        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-0 text-foreground">
+        <div
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-0 text-foreground">
           <div v-terminal="widget.id" class="min-h-0 min-w-0 flex-1 text-foreground" />
 
           <p
@@ -274,29 +310,35 @@ async function closeWidget(id: number): Promise<void> {
           </p>
 
           <div
-            v-if="terminalViews.get(widget.id)?.available === false || (!terminalMessage(widget.id) && ['starting', 'closing'].includes(terminalPhase(widget.id)))"
+            v-if="
+              terminalViews.get(widget.id)?.available === false ||
+              (!terminalMessage(widget.id) &&
+                ['starting', 'closing'].includes(terminalPhase(widget.id)))
+            "
             class="absolute inset-0 flex items-center justify-center p-3 text-center text-xs text-foreground-muted"
             role="status">
-            <span v-if="terminalViews.get(widget.id)?.available === false">Open Escode in the desktop app to use the terminal.</span>
-            <span v-else>{{ terminalPhase(widget.id) === "closing" ? "Closing terminal…" : "Starting terminal…" }}</span>
+            <span v-if="terminalViews.get(widget.id)?.available === false">Open Escode in the desktop app to use the terminal.</span
+            >
+            <span v-else>{{
+              terminalPhase(widget.id) === "closing" ? "Closing terminal…" : "Starting terminal…"
+            }}</span>
           </div>
         </div>
-
-      </section>
+      </div>
 
       <div class="p-2">
+
         <!-- Add terminal -->
         <Button
-            v-if="canAddSheetTerminal"
-            type="button"
-            variant="ghost"
-            size="default"
-            class="w-full shrink-0"
-            @click="addSheetWidget">
-          <Plus/>
+          v-if="canAddSheetTerminal"
+          type="button"
+          variant="ghost"
+          size="default"
+          class="w-full shrink-0"
+          @click="addSheetWidget">
+          <Plus />
           <span class="sr-only">Add terminal</span>
         </Button>
-
       </div>
     </SheetContent>
   </Sheet>
