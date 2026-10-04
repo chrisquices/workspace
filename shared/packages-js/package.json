@@ -25,13 +25,13 @@
   "scripts": {
     "quality:check": "npm run typecheck:ui && npm run typecheck:ui-interactions && npm run typecheck:inertia-plus && npm run typecheck:extension-reloader && npm run test:ui-interactions && npm run test:inertia-plus && npm run test:extension-reloader",
     "quality:fix": "npm run quality:check",
-    "typecheck:extension-reloader": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext ../../../workspace/shared/packages-js/extension-reloader/index.ts",
-    "test:extension-reloader": "node --test ../../../workspace/shared/packages-js/extension-reloader/tests/*.test.ts",
-    "typecheck:ui": "vue-tsc --noEmit -p ../../../workspace/shared/packages-js/ui/tsconfig.json",
-    "typecheck:ui-interactions": "tsc --noEmit -p ../../../workspace/shared/packages-js/ui-interactions/tsconfig.json",
-    "typecheck:inertia-plus": "tsc --noEmit -p ../../../workspace/shared/packages-js/inertia-plus/tsconfig.json",
-    "test:ui-interactions": "node --test ../../../workspace/shared/packages-js/ui-interactions/tests/*.test.ts",
-    "test:inertia-plus": "node --test ../../../workspace/shared/packages-js/inertia-plus/tests/*.test.ts"
+    "typecheck:extension-reloader": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext extension-reloader/index.ts",
+    "test:extension-reloader": "node --test extension-reloader/tests/*.test.ts",
+    "typecheck:ui": "vue-tsc --noEmit -p ui/tsconfig.json",
+    "typecheck:ui-interactions": "tsc --noEmit -p ui-interactions/tsconfig.json",
+    "typecheck:inertia-plus": "tsc --noEmit -p inertia-plus/tsconfig.json",
+    "test:ui-interactions": "node --test ui-interactions/tests/*.test.ts",
+    "test:inertia-plus": "node --test inertia-plus/tests/*.test.ts"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.2",

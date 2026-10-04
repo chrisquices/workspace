@@ -1,14 +1,14 @@
 # Laravel New Post-Install
 
-This guide applies after a brand new Laravel installation, when the user asks the agent to complete setup for a standalone application using a separate local Strata checkout.
+This guide applies after a brand new Laravel installation, when the user asks the agent to complete setup for an application under `apps/` in the workspace monorepo.
 
 Apply the setup below to the existing application. Preserve the user’s installer choices.
 
 Do not create or recreate the application or run the Laravel installer.
 
-## Strata Setup
+## Workspace Setup
 
-Invoke the [using-the-workspace](../skills/using-the-workspace/SKILL.md) skill to complete the Strata setup in this application, installing all dependencies and configuring both packages and tooling.
+Invoke the [using-the-workspace](../skills/using-the-workspace/SKILL.md) skill to complete the applicable setup sections for this application. Configure Laravel tooling, Vue tooling when Vue is installed, and shared packages when consumed.
 
 ## Laravel Boost
 
@@ -30,12 +30,12 @@ After installation, delete the application-local file containing only generated 
 
 Set `"guidelines": false` in the application's `boost.json`, preserving all other settings, so `boost:update` does not recreate the generated guidelines. For subsequent installations, use `php artisan boost:install --mcp --skills`.
 
-Add this instruction to the application's instruction file for each selected agent, preserving existing instructions:
+Make this the first line of the application's `AGENTS.md`, preserving app-specific instructions below it:
 
 ```md
-Read and apply [Laravel Boost Guidelines](../strata/docs/laravel-boost-guidelines.md).
+Read and follow: ../../AGENTS.md
 ```
 
-Adjust the reference relative to the instruction file and the actual Strata checkout location. Read and apply those shared guidelines during setup as well.
+For other selected agents, reference the same workspace root instructions from their application-local instruction files, adjusting relative paths as needed. The root instructions load the shared [Laravel Boost guidelines](laravel-boost-guidelines.md); read and apply them during setup as well.
 
-The Strata guidelines are permanently frozen. Never modify, regenerate, or replace them, or merge generated Boost guidelines into them. Always use the Strata guidelines instead of generated application guidelines.
+The shared Laravel Boost guidelines are permanently frozen. Never modify, regenerate, or replace them, or merge generated Boost guidelines into them. Always use the shared guidelines instead of generated application guidelines.

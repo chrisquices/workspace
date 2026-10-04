@@ -129,7 +129,7 @@ The editor integrations live in [apps/strata-ide-plugin/](apps/strata-ide-plugin
 
 - [Agent protocol](shared/skills/load-agent-protocol/SKILL.md)
 - [Using the workspace](shared/skills/using-the-workspace/SKILL.md)
-- [Using Laravel](shared/skills/using-laravel/SKILL.md)
+- [Laravel best practices](shared/skills/laravel-best-practices/SKILL.md)
 - [Resolve pending items](shared/skills/resolve-pending-items/SKILL.md)
 - [Laravel Boost guidelines](shared/docs/laravel-boost-guidelines.md)
 - [Laravel post-install guide](shared/docs/laravel-new-post-install.md)

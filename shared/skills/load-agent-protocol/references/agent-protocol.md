@@ -86,11 +86,11 @@ This document defines the controlling protocol for every agent action and respon
 
 ---
 
-### Strata UI
+### Shared UI
 
-- When working on UI in a project using `workspace-packages`, use Strata’s UI kit, UI interactions, and shared libraries as the default building blocks.
-- Check the relevant implementations in `strata/packages/js` before creating components, interactions, or utilities.
-- Do not hand-roll or duplicate functionality already provided by Strata.
-- You may access the sibling Strata project even when it is outside the current workspace.
+- When working on UI in a project using `workspace-packages`, use the shared UI kit, UI interactions, and libraries as the default building blocks.
+- Check the relevant implementations in `shared/packages-js` before creating components, interactions, or utilities.
+- Do not hand-roll or duplicate functionality already provided by the shared packages.
+- Shared packages live inside this monorepo; apps under `apps/` access them through `../../shared/packages-js`.
 
 ---
