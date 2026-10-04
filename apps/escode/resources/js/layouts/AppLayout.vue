@@ -11,15 +11,12 @@ import {
 } from "@lucide/vue";
 import {useEventListener} from "@vueuse/core";
 import {Button} from "workspace-packages/ui/button";
+import {ref} from "vue";
 import {
   Sidebar,
   SidebarContent,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarProvider,
 } from "workspace-packages/ui/sidebar";
-import {ref} from "vue";
 import "vue-sonner/style.css";
 import {Toaster} from "vue-sonner";
 import {index as homeIndex} from "@/actions/App/Http/Controllers/HomeController";
@@ -31,10 +28,8 @@ import {index as settingsIndex} from "@/routes/settings";
 import {index as terminalIndex} from "@/routes/terminal";
 
 const page = usePage();
+const sidebarFlyoutTarget = ref<HTMLElement | null>(null);
 const {activeModule: activeSection, moduleUrl} = useModuleNavigation();
-const terminalWidgetOpen = ref(false);
-const terminalWidgetAnchor = ref<HTMLElement>();
-const terminalWidgetWidth = "min(40rem, calc(100vw - var(--sidebar-width-compact) - 2rem))";
 const navigationShortcuts: Record<string, () => string> = {
   "1": function () {
     return moduleUrl("terminal", terminalIndex.url());
@@ -43,13 +38,6 @@ const navigationShortcuts: Record<string, () => string> = {
     return moduleUrl("code", index.url());
   },
 };
-
-function toggleTerminalWidget(event: MouseEvent): void {
-  if (!(event.currentTarget instanceof HTMLElement)) return;
-
-  terminalWidgetAnchor.value = event.currentTarget;
-  terminalWidgetOpen.value = !terminalWidgetOpen.value;
-}
 
 useEventListener(
     "keydown",
@@ -297,9 +285,11 @@ useEventListener(
       <!--      </Sidebar>-->
 
       <!-- Content -->
-      <div
-          class="mb-2 min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain bg-surface-muted rounded-2xl">
-        <slot />
+      <div class="relative mb-2 min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted">
+        <div class="h-full overflow-auto overscroll-contain">
+          <slot />
+        </div>
+        <div ref="sidebarFlyoutTarget" class="pointer-events-none absolute inset-0 z-40 overflow-hidden" />
       </div>
 
       <!-- Global right sidebar -->
@@ -312,30 +302,12 @@ useEventListener(
 
         <!-- Content -->
         <SidebarContent class="overflow-hidden py-2">
-            <SidebarMenu>
-              <SidebarMenuItem>
 
-                <!-- Terminal -->
-                <SidebarMenuButton
-                    type="button"
-                    size="icon"
-                    :is-active="terminalWidgetOpen"
-                    tooltip="Terminal"
-                    @click="toggleTerminalWidget">
-                    <SquareTerminal/>
-                    <span class="sr-only">Terminal</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
+          <TerminalWidget :sheet-target="sidebarFlyoutTarget" />
+
         </SidebarContent>
       </Sidebar>
     </SidebarProvider>
-
-    <TerminalWidget
-       
-        v-model:open="terminalWidgetOpen"
-        :width="terminalWidgetWidth"
-        :anchor="terminalWidgetAnchor" />
 
     <Toaster/>
   </div>

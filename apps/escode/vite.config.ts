@@ -35,7 +35,11 @@ export default defineConfig({
   resolve: {
     dedupe: ["vue", "@inertiajs/vue3", "@inertiajs/core"],
   },
+  ssr: {
+    noExternal: ["reka-ui"],
+  },
   server: {
+    host: "127.0.0.1",
     fs: {
       allow: [
         fileURLToPath(new URL(".", import.meta.url)),

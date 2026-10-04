@@ -17,6 +17,7 @@ import type { TerminalHandle } from "@/services/terminal";
 const props = defineProps<{
   windowId: number;
   preview: boolean;
+  autofocus?: boolean;
 }>();
 
 const container = ref<HTMLDivElement | null>(null);
@@ -31,6 +32,10 @@ const message = computed(function () {
 });
 let disposed = false;
 let active = true;
+
+watch(phase, function (value) {
+  if (value === "running" && props.autofocus && active) terminal.value?.focus();
+});
 
 onMounted(async function () {
   available.value = !!window.escodeTerminal;
@@ -90,7 +95,7 @@ onBeforeUnmount(function () {
   <div
     :class="[
       'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden text-foreground',
-      props.preview ? 'p-1.5' : 'p-3',
+      props.preview ? 'p-1.5' : 'p-0',
     ]">
     <div ref="container" class="min-h-0 min-w-0 flex-1 text-foreground" />
 
