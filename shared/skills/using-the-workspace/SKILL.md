@@ -14,7 +14,7 @@ Read and apply only the files relevant to the current task in hand, do not read 
 Match guidance to the project’s actual dependencies and runtime. Strata usage does not imply Laravel or Inertia; use the project’s existing state, routing, and request patterns when Inertia is absent.
 
 - If the current task involves setting up Strata (Strata Packages, Strata Tooling, or any other Strata-related flow):
-    - Read and apply [Setting Up Strata](references/setting-up-strata.md) completely.
+    - Read and apply [Setting Up Strata](references/setting-up-the-workspace.md) completely.
 
 - If the current task involves adding, editing, refactoring, or reading Strata's ESLint tooling files (`tooling/eslint/`) to work on the tooling itself:
     - Read and apply [ESLint](references/tooling/eslint.md) completely.

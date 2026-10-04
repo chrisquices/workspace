@@ -1,0 +1,239 @@
+# Setting Up The Workspace
+
+Follow every section that applies to the app.
+
+- Every app’s `AGENTS.md` must start with: `Read and follow: ../../AGENTS.md`.
+- Run commands from the app’s root directory under `apps/`.
+- Reuse existing implementations from `shared/` before adding app-local equivalents.
+- Merge examples into existing configuration, preserving unrelated entries.
+- Examples use npm. Preserve the app’s existing package manager and lockfile.
+
+---
+
+## For Apps Using Shared Packages (JS)
+
+### Packages
+
+#### 1. Add to `package.json` under the `dependencies` section:
+
+```json
+"workspace-packages": "file:../../shared/packages-js"
+```
+
+---
+
+#### 2. Install dependencies
+
+```sh
+npm --prefix ../../shared/packages-js install --ignore-scripts
+npm install --install-links=false --ignore-scripts
+npm add @lucide/vue
+```
+
+`workspace-packages` requires compatible versions of `vue`, `tailwindcss`, `@inertiajs/vue3`, and `vue-sonner`, as declared in its `peerDependencies`. These requirements currently apply even when consuming only UI or interaction exports.
+
+---
+
+#### 3. Add to `vite.config.ts`
+
+Apply this step only when the app uses Vite. Otherwise, configure the existing bundler to consume the shared package source.
+
+```ts
+import { fileURLToPath } from 'node:url';
+```
+
+Merge into the existing `defineConfig` options, keeping other settings:
+
+```ts
+resolve: {
+    dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core'],
+},
+server: {
+    fs: {
+        allow: [
+            fileURLToPath(new URL('.', import.meta.url)),
+            fileURLToPath(new URL('../../shared/packages-js', import.meta.url)),
+        ],
+    },
+},
+```
+
+Keep dedupe entries for the libraries the project uses; a Vue project without Inertia needs only `vue` here.
+
+---
+
+#### 4. Add to `app.css` (or whatever your main CSS file is)
+
+When using the shared UI, replace:
+
+```css
+@import 'tailwindcss';
+```
+
+with:
+
+```css
+@import 'workspace-packages/ui/theme.css';
+```
+
+---
+
+#### 5. Component usage
+
+Use package exports in components, for example:
+
+```ts
+import { Button } from 'workspace-packages/ui/button';
+```
+
+Exports and dependencies are managed in `shared/packages-js/package.json`.
+
+Use `workspace-packages/inertia-plus` only in Inertia apps; follow [Using Inertia Plus](packages/using-inertia-plus.md).
+
+For interaction engines, follow [UI Interactions](../../../packages-js/ui-interactions/README.md).
+
+No TypeScript aliases are needed with bundler module resolution.
+
+## For Laravel
+
+### Tooling
+
+#### 1. Install tooling dependencies
+
+```sh
+composer require --dev deptrac/deptrac phpstan/phpstan larastan/larastan laravel/pint friendsofphp/php-cs-fixer rector/rector pestphp/pest-plugin-phpstan nesbot/carbon
+```
+
+---
+
+#### 2. Add to `composer.json` under the `scripts` section:
+
+```json
+"architecture:check": "deptrac analyse --config-file=../../shared/tooling/deptrac/deptrac.php",
+"lint:check": [
+    "pint --test --config=../../shared/tooling/pint/pint.json",
+    "php-cs-fixer fix --config=../../shared/tooling/php-cs-fixer/php-cs-fixer.php --dry-run --diff"
+],
+"lint:fix": [
+    "pint --config=../../shared/tooling/pint/pint.json",
+    "php-cs-fixer fix --config=../../shared/tooling/php-cs-fixer/php-cs-fixer.php"
+],
+"types:check": "phpstan analyse --configuration=../../shared/tooling/phpstan/phpstan.neon",
+"refactor:check": "rector process --dry-run --config=../../shared/tooling/rector/rector.php",
+"refactor:fix": "rector process --config=../../shared/tooling/rector/rector.php",
+
+"quality:check": [
+    "@lint:check",
+    "@types:check",
+    "@refactor:check",
+    "@architecture:check"
+],
+"quality:fix": [
+    "@refactor:fix",
+    "@lint:fix",
+    "@types:check",
+    "@architecture:check"
+]
+```
+
+Include the app’s other configured PHP tools in both aggregates. Keep Composer scripts limited to Composer-managed tools.
+
+`quality:check` runs each tool in check mode. `quality:fix` runs each tool once, using fix mode when available and check mode otherwise. Do not append `@quality:check` or repeat a fixer in check mode.
+
+---
+
+#### 3. Usage
+
+Note: `tool` is a placeholder for the relevant script prefix, such as `lint`, `refactor`, or `quality`.
+
+- `tool:check` will run the tooling in read-only mode.
+- `tool:fix` will attempt to auto-fix violations.
+
+To run Deptrac:
+
+```sh
+composer architecture:check
+```
+
+To run Pint and PHP-CS-Fixer:
+
+```sh
+composer lint:check
+composer lint:fix
+```
+
+To run PHPStan:
+
+```sh
+composer types:check
+```
+
+To run Rector:
+
+```sh
+composer refactor:check
+composer refactor:fix
+```
+
+To run all of the above:
+
+```sh
+composer quality:check
+composer quality:fix
+```
+
+## For Vue
+
+### Tooling
+
+#### 1. Install tooling dependencies
+
+```sh
+npm install --save-dev eslint @stylistic/eslint-plugin @vue/eslint-config-typescript eslint-import-resolver-typescript eslint-plugin-import-x eslint-plugin-vue typescript typescript-eslint vue-tsc
+```
+
+---
+
+#### 2. Add to `package.json` under the `scripts` section:
+
+```json
+"lint:check": "eslint --config ../../shared/tooling/eslint/eslint.config.js .",
+"lint:fix": "eslint --config ../../shared/tooling/eslint/eslint.config.js . --fix",
+"types:check": "vue-tsc --noEmit",
+
+"quality:check": "npm run lint:check && npm run types:check",
+"quality:fix": "npm run lint:fix && npm run types:check"
+```
+
+Include the app’s other configured JavaScript/TypeScript tools in both aggregates. Do not invoke Composer, development servers, or watchers.
+
+`quality:check` runs each tool in check mode. `quality:fix` runs each tool once, using fix mode when available and check mode otherwise. Do not append `quality:check` or repeat a fixer in check mode.
+
+---
+
+#### 3. Usage
+
+Note: `tool` is a placeholder for the relevant script prefix, such as `lint`, `refactor`, or `quality`.
+
+- `tool:check` will run the tooling in read-only mode.
+- `tool:fix` will attempt to auto-fix violations.
+
+To run ESLint:
+
+```sh
+npm run lint:check
+npm run lint:fix
+```
+
+To run Vue TypeScript checking:
+
+```sh
+npm run types:check
+```
+
+To run all of the above:
+
+```sh
+npm run quality:check
+npm run quality:fix
+```
