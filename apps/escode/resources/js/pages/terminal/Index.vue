@@ -28,14 +28,22 @@ const { rows, focusedWindowId, closingWindowId, maxWindows, createWindow, create
   useTerminalWorkspace();
 const rowPanels = new Map<number, PanelInstance>();
 const windowPanels = new Map<number, PanelInstance>();
-const windows = computed(() => rows.value.flatMap((row) => row.windows));
-const windowCount = computed(() => windows.value.length);
-const previewWindows = computed(() =>
-  windows.value.filter((window) => window.id !== focusedWindowId.value),
-);
+const windows = computed(function () {
+  return rows.value.flatMap(function (row) {
+    return row.windows;
+  });
+});
+const windowCount = computed(function () {
+  return windows.value.length;
+});
+const previewWindows = computed(function () {
+  return windows.value.filter(function (window) {
+    return window.id !== focusedWindowId.value;
+  });
+});
 
 // region --- Action Picker --------------------------------------------------------------------------------------------------------------------------
-const actionPickerData = computed(() => {
+const actionPickerData = computed(function () {
   const data: ActionPickerAction[] = [];
 
   // New Window
@@ -108,42 +116,45 @@ function TerminalPanels(): VNode {
     ResizablePanelGroup,
     { direction: "vertical", class: "min-h-0 min-w-0" },
     {
-      default: () =>
-        rows.value.flatMap((row, rowIndex) => {
+      default: function () {
+        return rows.value.flatMap(function (row, rowIndex) {
           const panel = h(
             ResizablePanel,
             {
               key: `row-${row.id}`,
-              ref: (instance: Element | ComponentPublicInstance | null) =>
-                setPanelRef(rowPanels, row.id, instance),
+              ref: function (instance: Element | ComponentPublicInstance | null) {
+                return setPanelRef(rowPanels, row.id, instance);
+              },
               order: row.id,
               defaultSize: 100 / rows.value.length,
               minSize: 20,
             },
             {
-              default: () =>
-                h(
+              default: function () {
+                return h(
                   ResizablePanelGroup,
                   { direction: "horizontal" },
                   {
-                    default: () =>
-                      row.windows.flatMap((terminalWindow, windowIndex) => {
+                    default: function () {
+                      return row.windows.flatMap(function (terminalWindow, windowIndex) {
                         const windowPanel = h(
                           ResizablePanel,
                           {
                             key: `window-${terminalWindow.id}`,
-                            ref: (instance: Element | ComponentPublicInstance | null) =>
-                              setPanelRef(windowPanels, terminalWindow.id, instance),
+                            ref: function (instance: Element | ComponentPublicInstance | null) {
+                              return setPanelRef(windowPanels, terminalWindow.id, instance);
+                            },
                             order: terminalWindow.id,
                             defaultSize: 100 / row.windows.length,
                             minSize: 20,
                           },
                           {
-                            default: () =>
-                              h("div", {
+                            default: function () {
+                              return h("div", {
                                 id: `grid-${terminalWindow.id}`,
                                 class: "h-full min-h-0 min-w-0",
-                              }),
+                              });
+                            },
                           },
                         );
 
@@ -157,9 +168,11 @@ function TerminalPanels(): VNode {
                               }),
                               windowPanel,
                             ];
-                      }),
+                      });
+                    },
                   },
-                ),
+                );
+              },
             },
           );
 
@@ -173,7 +186,8 @@ function TerminalPanels(): VNode {
                 }),
                 panel,
               ];
-        }),
+        });
+      },
     },
   );
 }
@@ -187,10 +201,16 @@ async function newWindow(preferredWindowId?: number): Promise<void> {
   }
 
   let row =
-    rows.value.find(
-      (row) =>
-        row.windows.some((window) => window.id === preferredWindowId) && row.windows.length < 2,
-    ) ?? rows.value.find((row) => row.windows.length < 2);
+    rows.value.find(function (row) {
+      return (
+        row.windows.some(function (window) {
+          return window.id === preferredWindowId;
+        }) && row.windows.length < 2
+      );
+    }) ??
+    rows.value.find(function (row) {
+      return row.windows.length < 2;
+    });
 
   if (!row) {
     row = createRow();
@@ -204,7 +224,11 @@ async function newWindow(preferredWindowId?: number): Promise<void> {
 async function closeWindow(windowId: number): Promise<void> {
   if (windowCount.value <= 1 || closingWindowId.value !== null) return;
 
-  const row = rows.value.find((row) => row.windows.some((window) => window.id === windowId));
+  const row = rows.value.find(function (row) {
+    return row.windows.some(function (window) {
+      return window.id === windowId;
+    });
+  });
 
   if (!row) {
     return;
@@ -215,8 +239,12 @@ async function closeWindow(windowId: number): Promise<void> {
   try {
     await closeTerminal(windowId);
 
-    row.windows = row.windows.filter((window) => window.id !== windowId);
-    rows.value = rows.value.filter((row) => row.windows.length > 0);
+    row.windows = row.windows.filter(function (window) {
+      return window.id !== windowId;
+    });
+    rows.value = rows.value.filter(function (row) {
+      return row.windows.length > 0;
+    });
 
     if (focusedWindowId.value === windowId) {
       enterFocusMode(windows.value[0]?.id);

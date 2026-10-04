@@ -40,15 +40,23 @@ const {
   openModule,
 } = useNativeModuleViews(
   moduleViewport,
-  () => moduleUrl("code", index.url()),
-  () => page.props.preloadModules ?? [],
+  function () {
+    return moduleUrl("code", index.url());
+  },
+  function () {
+    return page.props.preloadModules ?? [];
+  },
 );
-const activeSection = computed(() =>
-  isNativeShell ? (moduleState.value?.activeModule ?? "code") : activeModule.value,
-);
+const activeSection = computed(function () {
+  return isNativeShell ? (moduleState.value?.activeModule ?? "code") : activeModule.value;
+});
 const navigationShortcuts: Record<string, () => string> = {
-  "1": () => moduleUrl("terminal", terminalIndex.url()),
-  "2": () => moduleUrl("code", index.url()),
+  "1": function () {
+    return moduleUrl("terminal", terminalIndex.url());
+  },
+  "2": function () {
+    return moduleUrl("code", index.url());
+  },
 };
 
 function ModulePages() {
@@ -62,7 +70,11 @@ function ModulePages() {
     key: `${page.component}:${page.url}`,
   });
 
-  return h(KeepAlive, null, { default: () => cachedPage });
+  return h(KeepAlive, null, {
+    default: function () {
+      return cachedPage;
+    },
+  });
 }
 
 function onModuleClick(event: MouseEvent, module: ModuleName): void {
@@ -74,7 +86,7 @@ function onModuleClick(event: MouseEvent, module: ModuleName): void {
 
 useEventListener(
   "keydown",
-  (event) => {
+  function (event) {
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing) {
       return;
     }
@@ -110,6 +122,7 @@ useEventListener(
 
         <!-- Terminal -->
         <Button
+          type="button"
           as-child
           variant="ghost"
           size="xs"
@@ -124,6 +137,7 @@ useEventListener(
 
         <!-- Code -->
         <Button
+          type="button"
           as-child
           variant="ghost"
           size="xs"
@@ -178,6 +192,7 @@ useEventListener(
 
         <!-- Settings -->
         <Button
+          type="button"
           as-child
           variant="ghost"
           size="xs"
@@ -324,7 +339,7 @@ useEventListener(
 
         <!-- Content -->
         <SidebarContent class="overflow-hidden py-2">
-          <SidebarMenu id="page-widgets" />
+          <div id="page-widgets" class="contents" />
         </SidebarContent>
       </Sidebar>
     </SidebarProvider>

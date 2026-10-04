@@ -66,12 +66,16 @@ function fileLanguage(): string {
 
   const languages = monaco!.languages.getLanguages();
   const match =
-    languages.find((language) =>
-      language.filenames?.some((filename) => filename.toLowerCase() === name),
-    ) ??
-    languages.find((language) =>
-      language.extensions?.some((extension) => name.endsWith(extension.toLowerCase())),
-    );
+    languages.find(function (language) {
+      return language.filenames?.some(function (filename) {
+        return filename.toLowerCase() === name;
+      });
+    }) ??
+    languages.find(function (language) {
+      return language.extensions?.some(function (extension) {
+        return name.endsWith(extension.toLowerCase());
+      });
+    });
 
   return match?.id ?? "plaintext";
 }
@@ -126,7 +130,11 @@ function goToChange(direction: "previous" | "next"): void {
 
 function setCommentAnchor(event: MouseEvent): void {
   const position = new DOMRect(event.clientX, event.clientY, 0, 0);
-  commentAnchor.value = { getBoundingClientRect: () => position };
+  commentAnchor.value = {
+    getBoundingClientRect: function () {
+      return position;
+    },
+  };
 }
 
 function captureCommentContext(target: editor.IStandaloneCodeEditor): void {
@@ -223,7 +231,9 @@ async function mountEditor(): Promise<void> {
     instance.getModifiedEditor().addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyF, find);
 
     for (const target of [instance.getOriginalEditor(), instance.getModifiedEditor()]) {
-      target.onContextMenu(() => captureCommentContext(target));
+      target.onContextMenu(function () {
+        return captureCommentContext(target);
+      });
     }
 
     updateModels();
@@ -234,14 +244,18 @@ async function mountEditor(): Promise<void> {
   }
 }
 
-watch(() => [props.path, props.original, props.modified], updateModels);
+watch(function () {
+  return [props.path, props.original, props.modified];
+}, updateModels);
 
 watch(sideBySide, function (renderSideBySide) {
   instance?.updateOptions({ renderSideBySide });
 });
 
 watch(
-  () => props.readOnly,
+  function () {
+    return props.readOnly;
+  },
   function (readOnly) {
     instance?.updateOptions({ readOnly });
   },
@@ -263,6 +277,10 @@ onBeforeUnmount(function () {
 });
 
 defineExpose({ find, goToChange, ready });
+
+function closeComment(): void {
+  commentOpen.value = false;
+}
 </script>
 
 <template>
@@ -303,14 +321,16 @@ defineExpose({ find, goToChange, ready });
 
           <!-- Cancel -->
           <Button
+            type="button"
             variant="ghost"
             size="sm"
-            @click="commentOpen = false">
+            @click="closeComment">
             Cancel
           </Button>
 
           <!-- Stack -->
           <Button
+            type="button"
             variant="secondary"
             size="sm"
             :disabled="!commentText.trim()"
@@ -320,6 +340,8 @@ defineExpose({ find, goToChange, ready });
 
           <!-- Save -->
           <Button
+            type="button"
+            variant="primary"
             size="sm"
             disabled>
             Save

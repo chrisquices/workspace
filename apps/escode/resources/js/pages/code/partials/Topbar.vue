@@ -26,20 +26,26 @@ const props = defineProps<{
 
 const open = ref(false);
 const selectedProjectId = ref<string | null>(null);
-const activeProject = computed(() =>
-  props.projects.find((project) => project.id === props.activeProjectId),
-);
-const triggerProject = computed(() => activeProject.value ?? props.projects[0]);
-const activeConversation = computed(() =>
-  activeProject.value?.conversations.find(
-    (conversation) => conversation.id === props.activeConversationId,
-  ),
-);
-const selectedProject = computed(
-  () =>
-    props.projects.find((project) => project.id === selectedProjectId.value) ??
-    triggerProject.value,
-);
+const activeProject = computed(function () {
+  return props.projects.find(function (project) {
+    return project.id === props.activeProjectId;
+  });
+});
+const triggerProject = computed(function () {
+  return activeProject.value ?? props.projects[0];
+});
+const activeConversation = computed(function () {
+  return activeProject.value?.conversations.find(function (conversation) {
+    return conversation.id === props.activeConversationId;
+  });
+});
+const selectedProject = computed(function () {
+  return (
+    props.projects.find(function (project) {
+      return project.id === selectedProjectId.value;
+    }) ?? triggerProject.value
+  );
+});
 
 function setOpen(value: boolean): void {
   open.value = value;
@@ -47,6 +53,10 @@ function setOpen(value: boolean): void {
   if (value) {
     selectedProjectId.value = triggerProject.value?.id ?? null;
   }
+}
+
+function selectProject(projectId: string): void {
+  selectedProjectId.value = projectId;
 }
 </script>
 
@@ -60,6 +70,7 @@ function setOpen(value: boolean): void {
 
         <!-- Choose project and conversation -->
         <Button
+          size="default"
           type="button"
           variant="input"
           class="w-128 max-w-full gap-2">
@@ -105,7 +116,7 @@ function setOpen(value: boolean): void {
                   <SidebarMenuButton
                     type="button"
                     :is-active="project.id === selectedProject?.id"
-                    @click="selectedProjectId = project.id">
+                    @click="selectProject(project.id)">
                     <FolderOpen />
                     <span>{{ project.name }}</span>
                   </SidebarMenuButton>
@@ -152,7 +163,7 @@ function setOpen(value: boolean): void {
                   v-for="conversation in selectedProject.conversations"
                   :key="conversation.id">
                   <SidebarMenuButton as-child :is-active="conversation.id === activeConversationId">
-                    <Link :href="CodeController.index(conversation.id).url" @click="open = false">
+                    <Link :href="CodeController.index(conversation.id).url" @click="setOpen(false)">
                       <span>{{ conversation.title || "Untitled conversation" }}</span>
                     </Link>
                   </SidebarMenuButton>

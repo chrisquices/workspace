@@ -41,20 +41,25 @@ import HeaderActions from "@/components/HeaderActions.vue";
 import HeaderTitle from "@/components/HeaderTitle.vue";
 import HeaderIcon from "@/components/HeaderIcon.vue";
 
-const props = defineProps<{ conversationId: string | null }>();
 type ChangeGroup = "unstaged" | "staged";
+
+const props = defineProps<{ conversationId: string | null }>();
 const changes = ref<Record<ChangeGroup, OpenCodeFileDiff[]>>({
   unstaged: [],
   staged: [],
 });
 const comments = ref<ReviewComment[]>([]);
 const changeGroup = ref<ChangeGroup>("unstaged");
-const files = computed(() => changes.value[changeGroup.value]);
+const files = computed(function () {
+  return changes.value[changeGroup.value];
+});
 const search = ref("");
-const filteredFiles = computed(() => {
+const filteredFiles = computed(function () {
   const query = search.value.trim().toLowerCase();
 
-  return files.value.filter((file) => file.path.toLowerCase().includes(query));
+  return files.value.filter(function (file) {
+    return file.path.toLowerCase().includes(query);
+  });
 });
 const selectedPath = ref<string>();
 const loading = ref(false);
@@ -65,7 +70,11 @@ const actionError = ref("");
 const sideBySide = ref(false);
 const readOnly = ref(true);
 const editor = ref<InstanceType<typeof MonacoEditor>>();
-const selectedFile = computed(() => files.value.find((file) => file.path === selectedPath.value));
+const selectedFile = computed(function () {
+  return files.value.find(function (file) {
+    return file.path === selectedPath.value;
+  });
+});
 let request: AbortController | undefined;
 let poll: ReturnType<typeof setInterval> | undefined;
 let refreshPending = false;
@@ -74,7 +83,11 @@ let active = false;
 watch(
   files,
   function (files) {
-    if (!files.some((file) => file.path === selectedPath.value)) {
+    if (
+      !files.some(function (file) {
+        return file.path === selectedPath.value;
+      })
+    ) {
       selectedPath.value = files[0]?.path;
     }
   },
@@ -297,6 +310,10 @@ const placeholderComments = [
     comment: "Keep the newest review comments at the top so I can scan the latest feedback first.",
   },
 ].reverse();
+
+function selectFile(path: string): void {
+  selectedPath.value = path;
+}
 </script>
 
 <template>
@@ -327,7 +344,7 @@ const placeholderComments = [
               class="h-auto items-start gap-2 p-2"
               :is-active="selectedPath === file.path"
               :disabled="changingStage"
-              @click="selectedPath = file.path"
+              @click="selectFile(file.path)"
               @dblclick="openInEditor(file.path)">
               <div class="flex w-full min-w-0 items-start gap-2">
                 <span
@@ -424,6 +441,7 @@ const placeholderComments = [
 
               <!-- Read -->
               <Button
+                type="button"
                 :variant="pressed ? 'secondary' : 'ghost'"
                 size="sm">
                 <Eye />
@@ -436,6 +454,7 @@ const placeholderComments = [
 
               <!-- Edit -->
               <Button
+                type="button"
                 :variant="pressed ? 'secondary' : 'ghost'"
                 size="sm">
                 <SquarePen />
@@ -488,6 +507,7 @@ const placeholderComments = [
 
         <!-- Try again -->
         <Button
+          type="button"
           v-if="!loading && error"
           variant="ghost"
           size="xs"
@@ -501,6 +521,7 @@ const placeholderComments = [
 
           <!-- Stage File -->
           <Button
+            type="button"
             variant="secondary"
             size="sm"
             :loading="changingStage"
@@ -515,6 +536,7 @@ const placeholderComments = [
 
               <!-- Comment -->
               <Button
+                type="button"
                 variant="ghost"
                 size="icon-xs">
                 <Sparkles class="size-4 text-accent" />
@@ -541,6 +563,7 @@ const placeholderComments = [
 
               <!-- Delete -->
               <Button
+                type="button"
                 variant="destructive"
                 size="sm"
                 class="self-end">
@@ -555,6 +578,7 @@ const placeholderComments = [
 
           <!-- Stage File -->
           <Button
+            type="button"
             variant="primary"
             size="sm"
             :loading="changingStage"

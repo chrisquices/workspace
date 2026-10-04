@@ -53,7 +53,9 @@ const sendMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: f
       if (editingMessageId.value && !props.conversationId) return;
 
       this.projectId = props.projectId ?? "";
-      this.id ||= `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+      this.id ||= `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      }).join("")}`;
       this.model = {
         id: selectedModel.value.modelId,
         providerID: selectedModel.value.providerId,
@@ -100,48 +102,60 @@ const selectedVariant = ref<string>();
 const composerInput = ref<InstanceType<typeof InputGroupTextarea>>();
 const editingMessageId = ref<string>();
 let previousDraft = { id: "", text: "" };
-const isReply = computed(() => props.mode === "reply");
-const availableModels = computed(() =>
-  props.preferredModels.filter((preferredModel) => preferredModel.metadata?.enabled === true),
-);
-const variants = computed(() => selectedModel.value?.metadata?.variants ?? []);
-const modelPlaceholder = computed(() =>
-  props.preferredModels.length ? "No models available" : "No preferred models",
-);
-const canSend = computed(() =>
-  Boolean(
+const isReply = computed(function () {
+  return props.mode === "reply";
+});
+const availableModels = computed(function () {
+  return props.preferredModels.filter(function (preferredModel) {
+    return preferredModel.metadata?.enabled === true;
+  });
+});
+const variants = computed(function () {
+  return selectedModel.value?.metadata?.variants ?? [];
+});
+const modelPlaceholder = computed(function () {
+  return props.preferredModels.length ? "No models available" : "No preferred models";
+});
+const canSend = computed(function () {
+  return Boolean(
     (props.conversationId || props.projectId) &&
     sendMessageForm.text.trim() &&
     selectedModel.value &&
     !props.busy &&
     !sendMessageForm.processing,
-  ),
-);
+  );
+});
 
 watch(
   availableModels,
-  (models) => {
+  function (models) {
     selectedModel.value =
-      models.find((preferredModel) => preferredModel.id === selectedModel.value?.id) ?? models[0];
+      models.find(function (preferredModel) {
+        return preferredModel.id === selectedModel.value?.id;
+      }) ?? models[0];
   },
   { immediate: true },
 );
 
 watch(
-  () => selectedModel.value?.id,
-  () => {
+  function () {
+    return selectedModel.value?.id;
+  },
+  function () {
     selectedVariant.value = undefined;
   },
 );
 
-watch(variants, (values) => {
+watch(variants, function (values) {
   if (!values.includes(selectedVariant.value ?? "")) {
     selectedVariant.value = undefined;
   }
 });
 
 function selectModel(value: AcceptableValue): void {
-  selectedModel.value = availableModels.value.find((preferredModel) => preferredModel.id === value);
+  selectedModel.value = availableModels.value.find(function (preferredModel) {
+    return preferredModel.id === value;
+  });
 }
 
 function selectVariant(value: AcceptableValue): void {
@@ -173,8 +187,12 @@ function cancelEdit(): void {
 
 defineExpose({
   editMessage,
-  processing: computed(() => sendMessageForm.processing),
-  editing: computed(() => Boolean(editingMessageId.value)),
+  processing: computed(function () {
+    return sendMessageForm.processing;
+  }),
+  editing: computed(function () {
+    return Boolean(editingMessageId.value);
+  }),
 });
 
 function onKeydown(event: KeyboardEvent): void {
@@ -219,10 +237,18 @@ function onBackgroundKeydown(event: KeyboardEvent): void {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-onMounted(() => document.addEventListener("keydown", onBackgroundKeydown));
-onActivated(() => document.addEventListener("keydown", onBackgroundKeydown));
-onDeactivated(() => document.removeEventListener("keydown", onBackgroundKeydown));
-onUnmounted(() => document.removeEventListener("keydown", onBackgroundKeydown));
+onMounted(function () {
+  return document.addEventListener("keydown", onBackgroundKeydown);
+});
+onActivated(function () {
+  return document.addEventListener("keydown", onBackgroundKeydown);
+});
+onDeactivated(function () {
+  return document.removeEventListener("keydown", onBackgroundKeydown);
+});
+onUnmounted(function () {
+  return document.removeEventListener("keydown", onBackgroundKeydown);
+});
 </script>
 
 <template>
@@ -322,6 +348,7 @@ onUnmounted(() => document.removeEventListener("keydown", onBackgroundKeydown));
 
           <!-- Send message -->
           <Button
+            variant="primary"
             type="button"
             :size="editingMessageId ? 'sm' : 'icon-sm'"
             class="rounded-full"

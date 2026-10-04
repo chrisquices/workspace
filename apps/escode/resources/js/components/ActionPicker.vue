@@ -30,10 +30,12 @@ const dialog = ref<HTMLDialogElement>();
 const listbox = ref<{ highlightFirstItem(): void }>();
 const search = ref("");
 
-const filteredActions = computed(() => {
+const filteredActions = computed(function () {
   const query = search.value.trim().toLocaleLowerCase();
 
-  return props.data.filter((action) => action.name.toLocaleLowerCase().includes(query));
+  return props.data.filter(function (action) {
+    return action.name.toLocaleLowerCase().includes(query);
+  });
 });
 
 function syncOpen(): void {
@@ -93,9 +95,15 @@ function deactivate(): void {
 }
 
 watch(open, syncOpen, { flush: "post" });
-watch(filteredActions, () => listbox.value?.highlightFirstItem(), {
-  flush: "post",
-});
+watch(
+  filteredActions,
+  function () {
+    return listbox.value?.highlightFirstItem();
+  },
+  {
+    flush: "post",
+  },
+);
 onMounted(syncOpen);
 onMounted(activate);
 onActivated(activate);

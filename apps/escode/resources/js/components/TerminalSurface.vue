@@ -23,12 +23,16 @@ const container = ref<HTMLDivElement | null>(null);
 const terminal = shallowRef<TerminalHandle | null>(null);
 const available = ref(true);
 const error = ref("");
-const phase = computed(() => terminal.value?.state.phase ?? "starting");
-const message = computed(() => error.value || terminal.value?.state.message);
+const phase = computed(function () {
+  return terminal.value?.state.phase ?? "starting";
+});
+const message = computed(function () {
+  return error.value || terminal.value?.state.message;
+});
 let disposed = false;
 let active = true;
 
-onMounted(async () => {
+onMounted(async function () {
   available.value = !!window.escodeTerminal;
 
   if (!available.value) return;
@@ -48,21 +52,23 @@ onMounted(async () => {
   }
 });
 
-onActivated(() => {
+onActivated(function () {
   active = true;
 
   if (container.value) terminal.value?.attach(container.value, props.preview);
 });
 
-onDeactivated(() => {
+onDeactivated(function () {
   active = false;
 
   if (container.value) terminal.value?.detach(container.value);
 });
 
 watch(
-  () => props.preview,
-  async (preview, wasPreview) => {
+  function () {
+    return props.preview;
+  },
+  async function (preview, wasPreview) {
     await nextTick();
 
     if (disposed || !active) return;
@@ -73,7 +79,7 @@ watch(
   },
 );
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   disposed = true;
 
   if (container.value) terminal.value?.detach(container.value);

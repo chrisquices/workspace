@@ -108,7 +108,9 @@ const picker = useInertiaPlus({
   selectedProjectId: null as string | null,
 
   get activeProject(): OpenCodeProject | undefined {
-    return props.projects.find((project) => project.id === props.activeProjectId);
+    return props.projects.find(function (project) {
+      return project.id === props.activeProjectId;
+    });
   },
 
   get triggerProject(): OpenCodeProject | undefined {
@@ -122,9 +124,9 @@ const picker = useInertiaPlus({
   },
 
   get activeConversation(): OpenCodeConversation | undefined {
-    return this.activeProject?.conversations.find(
-      (conversation) => conversation.id === props.activeConversationId,
-    );
+    return this.activeProject?.conversations.find(function (conversation) {
+      return conversation.id === props.activeConversationId;
+    });
   },
 
   get selectedProject(): OpenCodeProject | undefined {
@@ -136,9 +138,9 @@ const picker = useInertiaPlus({
   get conversations(): OpenCodeConversation[] {
     const query = this.search.trim().toLowerCase();
 
-    return (this.selectedProject?.conversations ?? []).filter((conversation) =>
-      (conversation.title || "Untitled conversation").toLowerCase().includes(query),
-    );
+    return (this.selectedProject?.conversations ?? []).filter(function (conversation) {
+      return (conversation.title || "Untitled conversation").toLowerCase().includes(query);
+    });
   },
 
   setOpen(value: boolean): void {
@@ -163,8 +165,8 @@ const agent = useInertiaPlus({
   now: Date.now(),
   expandedTurns: {} as Record<string, boolean>,
   pendingMessageId: undefined as string | undefined,
-  turns: computed(() =>
-    (props.conversation?.data.turns ?? []).map((turn) => {
+  turns: computed(function () {
+    return (props.conversation?.data.turns ?? []).map(function (turn) {
       const running = turn.status === "running";
       const stopped = turn.status === "stopped" || turn.status === "failed";
 
@@ -174,8 +176,8 @@ const agent = useInertiaPlus({
         stopped,
         showActivity: Boolean(turn.user || turn.result || running || stopped),
       };
-    }),
-  ),
+    });
+  }),
 
   get latestTurnId(): string | undefined {
     return this.turns.at(-1)?.id;
@@ -184,7 +186,10 @@ const agent = useInertiaPlus({
   get isWorking(): boolean {
     return (
       Boolean(props.activeConversationId) &&
-      (Boolean(this.pendingMessageId) || this.turns.some((turn) => turn.running))
+      (Boolean(this.pendingMessageId) ||
+        this.turns.some(function (turn) {
+          return turn.running;
+        }))
     );
   },
 
@@ -197,7 +202,11 @@ const agent = useInertiaPlus({
   },
 
   messageSent(id: string): void {
-    if (!this.turns.some((turn) => turn.user?.id === id)) {
+    if (
+      !this.turns.some(function (turn) {
+        return turn.user?.id === id;
+      })
+    ) {
       this.pendingMessageId = id;
 
       return;
@@ -261,7 +270,9 @@ const retryMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: 
 
       if (!conversationId || agent.messageActionsDisabled) return;
 
-      this.id = `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+      this.id = `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      }).join("")}`;
       const url = CodeController.retryMessage({
         conversationId: encodeURIComponent(conversationId),
         messageId: encodeURIComponent(message.id),
@@ -281,7 +292,9 @@ const retryMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: 
         showProgress: false,
         preserveScroll: true,
         preserveState: true,
-        onSuccess: () => agent.messageSent(request.id),
+        onSuccess: function () {
+          return agent.messageSent(request.id);
+        },
       });
     },
   },
@@ -371,28 +384,42 @@ const scroll = useInertiaPlus({
 
 // region --- Conversation Updates ---------------------------------------------------------------------------------------------------------
 watch(
-  () => props.activeConversationId,
-  () => agent.reset(),
+  function () {
+    return props.activeConversationId;
+  },
+  function () {
+    return agent.reset();
+  },
 );
 
 watch(
-  () => agent.turns,
-  (current, previous = []) => {
-    const previousRunning = new Map(previous.map((turn) => [turn.id, turn.running]));
+  function () {
+    return agent.turns;
+  },
+  function (current, previous = []) {
+    const previousRunning = new Map(
+      previous.map(function (turn) {
+        return [turn.id, turn.running];
+      }),
+    );
 
     // Preserve manual expansion until a turn starts or stops running.
     agent.expandedTurns = Object.fromEntries(
-      current.map((turn) => {
+      current.map(function (turn) {
         const unchanged = previousRunning.get(turn.id) === turn.running;
         const expanded = unchanged ? (agent.expandedTurns[turn.id] ?? turn.running) : turn.running;
 
         return [turn.id, expanded];
       }),
     );
-
     const pendingId = agent.pendingMessageId;
 
-    if (pendingId && current.some((turn) => turn.user?.id === pendingId)) {
+    if (
+      pendingId &&
+      current.some(function (turn) {
+        return turn.user?.id === pendingId;
+      })
+    ) {
       agent.pendingMessageId = undefined;
       void scroll.toMessage(pendingId);
     }
@@ -410,15 +437,18 @@ const { start: startPolling, stop: stopPolling } = usePoll(
 );
 
 watch(
-  () => agent.active && agent.isWorking,
-  (working, _, onCleanup) => {
+  function () {
+    return agent.active && agent.isWorking;
+  },
+  function (working, _, onCleanup) {
     if (!working) return;
 
     agent.now = Date.now();
     startPolling();
-    const clock = setInterval(() => (agent.now = Date.now()), 1000);
-
-    onCleanup(() => {
+    const clock = setInterval(function () {
+      return (agent.now = Date.now());
+    }, 1000);
+    onCleanup(function () {
       stopPolling();
       clearInterval(clock);
     });
@@ -426,10 +456,18 @@ watch(
   { flush: "sync" },
 );
 
-onMounted(() => agent.activate());
-onActivated(() => agent.activate());
-onDeactivated(() => agent.deactivate());
-onBeforeUnmount(() => agent.deactivate());
+onMounted(function () {
+  return agent.activate();
+});
+onActivated(function () {
+  return agent.activate();
+});
+onDeactivated(function () {
+  return agent.deactivate();
+});
+onBeforeUnmount(function () {
+  return agent.deactivate();
+});
 
 // endregion
 
@@ -447,6 +485,14 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 }
 
 // endregion
+
+function selectProject(projectId: string): void {
+  picker.selectedProjectId = projectId;
+}
+
+function closeProjectPicker(): void {
+  picker.open = false;
+}
 </script>
 
 <template>
@@ -515,7 +561,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                           <SidebarMenuButton
                             type="button"
                             :is-active="project.id === picker.selectedProject?.id"
-                            @click="picker.selectedProjectId = project.id">
+                            @click="selectProject(project.id)">
                             <FolderOpen />
                             <span>
                               {{ project.name }}
@@ -562,7 +608,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                             :is-active="conversation.id === activeConversationId">
                             <Link
                               :href="CodeController.index(conversation.id)"
-                              @click="picker.open = false">
+                              @click="closeProjectPicker">
                               <span>
                                 {{ conversation.title || "Untitled conversation" }}
                               </span>

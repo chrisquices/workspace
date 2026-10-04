@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LayoutGrid, Maximize2, Minimize2, Plus, SquareTerminal, X } from "@lucide/vue";
+import { Button } from "workspace-packages/ui/button";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -83,11 +84,15 @@ const emit = defineEmits<{
 
         <TerminalSurface :window-id="props.windowId" :preview="props.preview" />
 
-        <button
+        <!-- Focus terminal preview -->
+        <Button
           v-if="props.preview"
           type="button"
-          class="absolute inset-0 cursor-pointer rounded-lg outline-none hover:ring-1 hover:ring-ring/50 hover:ring-inset focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          @click="emit('activate')" />
+          variant="ghost"
+          size="default"
+          class="absolute inset-0 h-full w-full border-0 p-0 hover:bg-transparent active:scale-100 active:brightness-100 cursor-pointer rounded-lg outline-none hover:ring-1 hover:ring-ring/50 hover:ring-inset focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          @click="emit('activate')">
+        </Button>
       </div>
     </ContextMenuTrigger>
 

@@ -19,7 +19,7 @@ import {
 } from "workspace-packages/ui/sidebar";
 import type { OpenCodeProject } from "@/types/opencode";
 
-defineProps<{
+const props = defineProps<{
   projects: OpenCodeProject[];
 }>();
 </script>

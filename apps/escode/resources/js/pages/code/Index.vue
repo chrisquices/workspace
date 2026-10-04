@@ -12,7 +12,7 @@ import type { ConversationTurn } from "@/pages/code/partials/Agent.vue";
 import type { OpenCodeProject, PreferredModel } from "@/types/opencode";
 import Review from "@/pages/code/partials/Review.vue";
 
-defineProps<{
+const props = defineProps<{
   projects: OpenCodeProject[];
   preferredModels: PreferredModel[];
   conversation: { data: { turns: ConversationTurn[] } } | null;
@@ -23,20 +23,38 @@ defineProps<{
 const pageActive = ref(false);
 const resizing = ref(false);
 const hasOpenWidgets = ref(true);
-const panelClasses = computed(() => [
-  "min-w-0",
-  !resizing.value &&
-    "transition-[flex-grow] duration-300 ease-in-out motion-reduce:transition-none",
-]);
+const panelClasses = computed(function () {
+  return [
+    "min-w-0",
+    !resizing.value &&
+      "transition-[flex-grow] duration-300 ease-in-out motion-reduce:transition-none",
+  ];
+});
 
 function onLayout(layout: number[]): void {
-  hasOpenWidgets.value = layout.slice(1).some((size) => size > 0);
+  hasOpenWidgets.value = layout.slice(1).some(function (size) {
+    return size > 0;
+  });
 }
 
 // Cached pages should only contribute sidebar buttons while active.
-onMounted(() => (pageActive.value = true));
-onActivated(() => (pageActive.value = true));
-onDeactivated(() => (pageActive.value = false));
+onMounted(function () {
+  return (pageActive.value = true);
+});
+onActivated(function () {
+  return (pageActive.value = true);
+});
+onDeactivated(function () {
+  return (pageActive.value = false);
+});
+
+function toggleReview(isCollapsed: boolean, expand: () => void, collapse: () => void): void {
+  if (isCollapsed) {
+    expand();
+  } else {
+    collapse();
+  }
+}
 </script>
 
 <template>
@@ -53,11 +71,11 @@ onDeactivated(() => (pageActive.value = false));
     <!-- Agent -->
     <ResizablePanel :default-size="25" :min-size="25" :class="[panelClasses]">
       <Agent
-        :projects="projects"
-        :preferred-models="preferredModels"
-        :conversation="conversation"
-        :active-project-id="activeProjectId"
-        :active-conversation-id="activeConversationId" />
+        :projects="props.projects"
+        :preferred-models="props.preferredModels"
+        :conversation="props.conversation"
+        :active-project-id="props.activeProjectId"
+        :active-conversation-id="props.activeConversationId" />
     </ResizablePanel>
 
     <!-- Handle -->
@@ -81,7 +99,7 @@ onDeactivated(() => (pageActive.value = false));
               size="icon"
               :is-active="!isCollapsed"
               tooltip="Review"
-              @click="isCollapsed ? expand() : collapse()">
+              @click="toggleReview(isCollapsed, expand, collapse)">
               <FileCheck />
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -95,8 +113,8 @@ onDeactivated(() => (pageActive.value = false));
         leave-to-class="opacity-0">
         <Review
           v-show="!isCollapsed"
-          :key="activeConversationId ?? 'new'"
-          :conversation-id="activeConversationId"
+          :key="props.activeConversationId ?? 'new'"
+          :conversation-id="props.activeConversationId"
           :inert="isCollapsed" />
       </Transition>
     </ResizablePanel>
