@@ -17,6 +17,23 @@ declare module "@inertiajs/core" {
   export interface InertiaConfig {
     sharedPageProps: {
       name: string;
+      config: {
+        composer: {
+          code: {
+            attachmentsAllowedExtensions: {
+              extensions: string[];
+              extensionsFormatted: string[];
+              maxSize: number;
+              maxSizeFormatted: string;
+              maxTotalSize: number | null;
+              maxTotalSizeFormatted: string;
+              maxFiles: number;
+              maxFilesFormatted: string;
+              multiple: boolean;
+            };
+          };
+        };
+      };
       [key: string]: unknown;
     };
   }

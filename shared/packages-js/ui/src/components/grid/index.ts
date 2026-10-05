@@ -85,7 +85,7 @@ export const gridItemLabelVariants = cva(
   {
     variants: {
       variant: {
-        overlay: "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-overlay/90 via-overlay/50 to-transparent px-3 pb-3 pt-10 text-white",
+        overlay: "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-overlay/90 via-overlay/50 to-transparent px-3 pb-2 pt-10 text-white",
         below: "relative z-20 border-t border-border px-3 py-3 text-foreground",
       },
     },

@@ -1,3 +1,4 @@
+
 <script setup lang="ts">
 import { Link, usePoll } from "@inertiajs/vue3";
 import { Check, ChevronRight, Copy, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, PanelLeftClose, PanelLeftOpen, Plus, Search } from "@lucide/vue";

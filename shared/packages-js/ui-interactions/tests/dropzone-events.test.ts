@@ -96,7 +96,7 @@ test('dropzone flat drops clear highlight then synchronously publish accepted fi
     const event = f.element.emit('drop', {dataTransfer: transfer([value], {items: undefined})});
     assert.equal(event.defaultPrevented, true);
     assert.deepEqual(f.events.map(state => [state.draggingOver, state.count]), [[true, 0], [false, 0], [false, 1]]);
-    assert.equal(f.engine.getState().files[0], value);
+    assert.equal(f.engine.getState().files[0].file, value);
     f.element.emit('dragleave');
     assert.equal(f.events.length, 3);
 });
@@ -119,7 +119,7 @@ test('dropzone picker changes use normal validation and reset input even for rep
     f.picker.value = 'chosen';
     f.picker.emit('change');
     assert.equal(f.picker.value, '');
-    assert.deepEqual(f.engine.getState().files, [value]);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), [value]);
     f.picker.value = 'chosen again';
     f.picker.emit('change');
     assert.equal(f.errors[0].id, 'duplicate');
@@ -138,7 +138,7 @@ test('dropzone recursively extracts every directory batch in order and prefers i
     f.element.emit('drop', {dataTransfer});
     assert.equal(f.events.length, 0);
     await settle();
-    assert.deepEqual(f.engine.getState().files, files);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), files);
     assert.equal(f.events.length, 1);
 });
 
@@ -152,7 +152,7 @@ test('dropzone item fallback handles absent/null entry APIs, ignores strings and
         {kind: 'file', getAsFile: () => null},
     ]})});
     await settle();
-    assert.deepEqual(f.engine.getState().files, files);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), files);
 });
 
 test('dropzone unreadable entries are skipped and later directory failures preserve earlier batches', async function (t) {
@@ -161,7 +161,7 @@ test('dropzone unreadable entries are skipped and later directory failures prese
     const directory = directoryEntry([[fileEntry(file('lost'), true), fileEntry(kept)], new Error('cannot read next batch')]);
     f.element.emit('drop', {dataTransfer: transfer([], {items: [entryItem(directory), entryItem(directoryEntry([new Error('unreadable directory')]))]})});
     await settle();
-    assert.deepEqual(f.engine.getState().files, [kept]);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), [kept]);
     assert.deepEqual(f.errors, []);
 });
 

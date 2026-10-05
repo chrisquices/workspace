@@ -16,7 +16,7 @@ test('dropzone destruction removes each exact acquisition listener once and sile
         for (const handlers of target.handlers.values()) assert.equal(handlers.size, 0);
     }
     assert.equal(f.events.length, count);
-    assert.deepEqual(f.engine.getState(), {files: [value], count: 1, totalSize: value.size, draggingOver: false, disabled: false});
+    assert.deepEqual(f.engine.getState(), {files: [{file: value, thumbnail: null, videoPreview: null}], count: 1, totalSize: value.size, draggingOver: false, disabled: false});
 });
 
 test('dropzone public APIs and saved event handlers stay inert after destruction while reads remain available', async function (t) {
@@ -50,7 +50,7 @@ test('dropzone public APIs and saved event handlers stay inert after destruction
     assert.deepEqual(f.engine.getState(), before);
     const state = f.engine.getState();
     state.files.length = 0;
-    assert.equal(f.engine.getState().files[0], value);
+    assert.equal(f.engine.getState().files[0].file, value);
     assert.equal(f.picker.value, 'late-selection');
     assert.equal(f.picker.clicks, 0);
     assert.equal(f.events.length, 1);
@@ -67,7 +67,7 @@ test('dropzone destruction during onChange stops pending listeners and rejection
     const result = f.engine.addFiles([good, file('empty', 0)]);
     assert.deepEqual(result.accepted, [good]);
     assert.equal(result.errors.length, 1);
-    assert.deepEqual(f.engine.getState().files, [good]);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), [good]);
     assert.equal(f.events.length, 1);
     assert.deepEqual(later, []);
     assert.deepEqual(f.errors, []);
@@ -87,7 +87,7 @@ test('dropzone rejected replacement is restored before its error callback destro
     const value = file();
     f.engine.addFiles(value);
     assert.equal(f.engine.replaceFile(value, file('empty', 0)), false);
-    assert.deepEqual(f.engine.getState().files, [value]);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), [value]);
     assert.equal(f.errors.length, 1);
     assert.equal(f.events.length, 1);
 });
@@ -240,7 +240,7 @@ test('dropzone instances sharing a document keep listeners, state, and resources
     assert.equal(second.engine.createVideoPreview(video), secondPreview);
     assert.equal(await second.engine.createThumbnail(value), secondUrl);
     second.engine.removeFile(value);
-    assert.deepEqual(first.engine.getState().files, [value, video]);
+    assert.deepEqual(first.engine.getState().files.map(entry => entry.file), [value, video]);
     second.engine.destroy();
     await settle();
     assert.deepEqual(new Set(urls.revoked), new Set([firstUrl, secondUrl, firstPreview, secondPreview]));

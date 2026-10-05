@@ -44,7 +44,7 @@ test('dropzone validates count integrality and compatible size limits', function
     createFixture(t, {minSize: 1.5, maxSize: 1.5, maxTotalSize: 1.5, maxFiles: 1});
 });
 
-for (const name of ['multiple', 'openOnClick', 'disabled', 'dedupe', 'videoPreview', 'generateImageThumbnail', 'generateVideoThumbnail']) {
+for (const name of ['multiple', 'openOnClick', 'disabled', 'dedupe', 'videoPreview', 'generateImageThumbnail', 'generateVideoThumbnail', 'generateAudioThumbnail']) {
     test(`dropzone requires boolean ${name}`, function (t) {
         for (const value of [null, 0, 1, 'true', [], {}]) {
             assert.throws(() => createDropzone(createHost().element, {[name]: value}), new RegExp(`${name}.*boolean`));

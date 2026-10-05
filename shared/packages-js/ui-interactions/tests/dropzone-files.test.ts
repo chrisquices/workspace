@@ -11,8 +11,8 @@ test('dropzone accepts File, FileList and File arrays, preserving order and iden
     const result = f.engine.addFiles(batch);
     batch.length = 0;
     result.accepted.length = 0;
-    assert.deepEqual(f.engine.getState().files, files);
-    files.forEach((value, index) => assert.equal(f.engine.getState().files[index], value));
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), files);
+    files.forEach((value, index) => assert.equal(f.engine.getState().files[index].file, value));
     assert.equal(f.engine.getState().count, 4);
     assert.equal(f.engine.getState().totalSize, 10);
     assert.equal(f.events.length, 3);
@@ -68,7 +68,7 @@ test('dropzone rejects every same-batch name collision and groups each name once
     assert.deepEqual(result.accepted, [good]);
     assert.deepEqual(result.errors.map(error => error.id), ['duplicate', 'duplicate']);
     assert.deepEqual(result.errors.map(error => error.metadata.files), [collisions.slice(0, 2), collisions.slice(2)]);
-    assert.deepEqual(f.engine.getState().files, [kept, good]);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), [kept, good]);
 });
 
 test('dropzone dedupes only surviving candidates and supports disabled dedupe', function (t) {
@@ -97,7 +97,7 @@ for (const [config, id] of [
         assert.deepEqual(result.accepted, []);
         assert.deepEqual(result.errors.map(error => error.id), [id]);
         assert.deepEqual(result.errors[0].metadata.files, batch);
-        assert.deepEqual(f.engine.getState().files, [existing]);
+        assert.deepEqual(f.engine.getState().files.map(entry => entry.file), [existing]);
         assert.equal(f.events.length, 1);
     });
 }
@@ -131,7 +131,7 @@ test('dropzone removes by File identity and clear resets totals once', function 
     assert.equal(f.engine.removeFile(file('one')), false);
     assert.equal(f.engine.removeFile(first), true);
     assert.equal(f.engine.removeFile(first), false);
-    assert.deepEqual(f.engine.getState().files, [second]);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), [second]);
     f.engine.clearFiles();
     f.engine.clearFiles();
     assert.equal(f.engine.getState().totalSize, 0);
@@ -145,7 +145,7 @@ test('dropzone replacement preserves position and validates against the remainin
     f.engine.addFiles(files);
     const replacement = file('MIDDLE', 4);
     assert.equal(f.engine.replaceFile(files[1], replacement), true);
-    assert.deepEqual(f.engine.getState().files, [files[0], replacement, files[2]]);
+    assert.deepEqual(f.engine.getState().files.map(entry => entry.file), [files[0], replacement, files[2]]);
     assert.equal(f.engine.getState().totalSize, 8);
     assert.equal(f.engine.replaceFile(file('missing'), replacement), false);
 });
@@ -162,11 +162,11 @@ test('dropzone failed replacement is atomic for validation, duplicates, totals a
     ]) {
         assert.equal(f.engine.replaceFile(files[0], replacement), false);
         assert.equal(f.errors.at(-1).id, id);
-        assert.deepEqual(f.engine.getState().files, files);
+        assert.deepEqual(f.engine.getState().files.map(entry => entry.file), files);
     }
     for (const value of [null, new Blob(['data']), {}, 'file']) {
         assert.throws(() => f.engine.replaceFile(files[0], value), /replacement must be a File/);
-        assert.deepEqual(f.engine.getState().files, files);
+        assert.deepEqual(f.engine.getState().files.map(entry => entry.file), files);
     }
     assert.equal(f.events.length, 1);
 });

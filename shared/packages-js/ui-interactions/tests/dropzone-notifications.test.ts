@@ -13,7 +13,7 @@ test('dropzone construction, subscriptions and state reads remain silent until a
     const value = file();
     f.engine.addFiles(value);
     assert.equal(received.length, 1);
-    assert.equal(received[0].files[0], value);
+    assert.equal(received[0].files[0].file, value);
     assert.deepEqual(received[0], f.engine.getState());
 });
 
@@ -47,8 +47,8 @@ test('dropzone distinct equal-name/equal-size File replacement notifies; same Fi
     assert.equal(f.events.length, 1);
     assert.equal(f.engine.replaceFile(first, replacement), true);
     assert.equal(f.events.length, 2);
-    assert.equal(f.events[1].files[0], replacement);
-    assert.equal(f.events[0].files[0], first);
+    assert.equal(f.events[1].files[0].file, replacement);
+    assert.equal(f.events[0].files[0].file, first);
 });
 
 test('dropzone successful mutations and notifications never serialize state or Files', function (t) {
@@ -82,7 +82,7 @@ test('dropzone each subscriber and state read owns its snapshot and files array'
     const first = f.engine.getState();
     const second = f.engine.getState();
     assert.deepEqual(received[0], first);
-    assert.equal(received[0].files[0], value);
+    assert.equal(received[0].files[0].file, value);
     assert.notEqual(first, second);
     assert.notEqual(first.files, second.files);
     assert.notEqual(first.files, received[0].files);
@@ -150,7 +150,7 @@ test('dropzone reentrant changes deliver only the latest snapshot to remaining l
     const first = file('first');
     f.engine.addFiles(first);
     assert.deepEqual(f.events.map(state => state.count), [1, 2]);
-    assert.deepEqual(received.map(state => state.files), [[first, second]]);
+    assert.deepEqual(received.map(state => state.files.map(entry => entry.file)), [[first, second]]);
 });
 
 test('dropzone a reentrant no-op keeps the current notification available to remaining listeners', function (t) {

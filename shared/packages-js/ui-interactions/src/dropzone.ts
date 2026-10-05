@@ -1,7 +1,13 @@
 import {createErrorReporter, createNotifier} from 'workspace-packages/ui-interactions/internal/core';
 
+export interface DropzoneFile {
+    file: File
+    thumbnail: string | null
+    videoPreview: string | null
+}
+
 export interface DropzoneState {
-    files: File[]
+    files: DropzoneFile[]
     count: number
     totalSize: number
     draggingOver: boolean
@@ -37,6 +43,7 @@ export interface DropzoneConfig {
     videoPreview?: boolean
     generateImageThumbnail?: boolean
     generateVideoThumbnail?: boolean
+    generateAudioThumbnail?: boolean
 }
 
 export interface DropzoneEngine {
@@ -177,7 +184,7 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
         minSize, maxSize, maxFiles, maxTotalSize,
         multiple = true, openOnClick = true, disabled = false, dedupe = true,
         videoPreview = false,
-        generateImageThumbnail = false, generateVideoThumbnail = false
+        generateImageThumbnail = false, generateVideoThumbnail = false, generateAudioThumbnail = false
     } = config;
 
     validateConfig();
@@ -284,6 +291,10 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
 
         if (typeof generateVideoThumbnail !== "boolean") {
             throw new TypeError("createDropzone: the 'generateVideoThumbnail' option must be a boolean.");
+        }
+
+        if (typeof generateAudioThumbnail !== "boolean") {
+            throw new TypeError("createDropzone: the 'generateAudioThumbnail' option must be a boolean.");
         }
     }
 
@@ -421,7 +432,13 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
     // A snapshot of what the dropzone currently holds — consumers render from this.
     function getState(): DropzoneState {
         return {
-            files: acceptedFiles.slice(), // a copy, so callers can't mutate the collection
+            files: acceptedFiles.map(function (file) {
+                return {
+                    file,
+                    thumbnail: thumbnailUrls.get(file) ?? null,
+                    videoPreview: videoPreviews.get(file) ?? null
+                };
+            }),
             count: acceptedFiles.length,
             totalSize: acceptedFiles.reduce(function (total, file) {
                 return total + file.size;
@@ -442,7 +459,7 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
         let wrapped = subscriptions.get(listener);
         if (!wrapped) {
             wrapped = function (state) {
-                listener({...state, files: state.files.slice()});
+                listener({...state, files: state.files.map(entry => ({...entry}))});
             };
             subscriptions.set(listener, wrapped);
         }
@@ -507,6 +524,7 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
         // A plain loop rather than push(...accepted), because spreading a very large batch into push() can overflow the argument-count limit.
         for (const file of accepted) {
             acceptedFiles.push(file);
+            if (videoPreview) createVideoPreview(file);
             generateThumbnailIfEnabled(file);
         }
 
@@ -548,6 +566,7 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
                 revokeThumbnail(oldFile); // release previews when the last reference leaves
                 revokeVideoPreview(oldFile);
             }
+            if (videoPreview) createVideoPreview(newFile);
             generateThumbnailIfEnabled(newFile);
             notify();
             return true;
@@ -757,11 +776,13 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
     // region ===== Previews ===========================================================================================
     const pendingThumbnails = new Set<(url: string | null) => void>(); // in-flight video-thumbnail finishers, so destroy() can cancel a decode mid-flight
     const thumbnails = new Map<File, Promise<string | null>>(); // file -> Promise of its thumbnail url; the dropzone revokes these when files leave
+    const thumbnailUrls = new Map<File, string>();
     const videoPreviews = new Map<File, string>(); // file -> video object url; the dropzone revokes these when files leave
 
     function generateThumbnailIfEnabled(file: File) {
         if ((generateImageThumbnail && file.type.startsWith("image/")) ||
-            (generateVideoThumbnail && file.type.startsWith("video/"))) {
+            (generateVideoThumbnail && file.type.startsWith("video/")) ||
+            (generateAudioThumbnail && file.type.startsWith("audio/"))) {
             createThumbnail(file);
         }
     }
@@ -778,7 +799,16 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
                 URL.revokeObjectURL(url);
                 return null;
             }
+            if (url) {
+                thumbnailUrls.set(file, url);
+                notify();
+            }
             return url;
+        }, function () {
+            if (!destroyed && acceptedFiles.includes(file) && thumbnails.get(file) === thumbnail) {
+                reportError("thumbnail-failed", `Unable to preview ${file.name}.`, {files: [file]});
+            }
+            return null;
         });
 
         thumbnails.set(file, thumbnail);
@@ -817,6 +847,7 @@ export function createDropzone(element: HTMLElement, config: DropzoneConfig = {}
 
     // Revoke and forget a file's thumbnail — called when the file leaves the collection.
     function revokeThumbnail(file: File) {
+        thumbnailUrls.delete(file);
         const thumbnail = thumbnails.get(file);
         if (!thumbnail) return;
 

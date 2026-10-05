@@ -38,10 +38,12 @@ class HandleInertiaRequests extends Middleware
     {
         $shared = parent::share($request);
         $name = config('app.name');
+        $config = config('escode');
 
         return [
             ...$shared,
             'name' => $name,
+            'config' => $config,
         ];
     }
 }

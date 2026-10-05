@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { ArrowUp, Image, Paperclip, Plus } from "@lucide/vue";
+import { usePage } from "@inertiajs/vue3";
+import { ArrowUp, File as FileIcon, Paperclip, Plus, Upload, X } from "@lucide/vue";
 import { useInertiaPlus, useInertiaPlusForm } from "workspace-packages/inertia-plus";
+import { createDropzone } from "workspace-packages/ui-interactions/dropzone";
+import type { DropzoneEngine, DropzoneState } from "workspace-packages/ui-interactions/dropzone";
 import { Button } from "workspace-packages/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "workspace-packages/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "workspace-packages/ui/select";
 import type { AcceptableValue } from "reka-ui";
-import { nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from "vue";
+import { nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
+import { toast } from "vue-sonner";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import type { PreferredModel } from "@/types/opencode";
 
@@ -24,6 +29,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{ sent: [id: string] }>();
+const page = usePage();
 
 // region --- Send Message ---------------------------------------------------------------------------------------------------------------
 const sendMessageForm = useInertiaPlusForm(
@@ -177,6 +183,49 @@ watch(
 
 // endregion
 
+// region --- Attachments -----------------------------------------------------------------------------------------------------------------
+const attachments = useInertiaPlus({
+  engine: shallowRef<DropzoneEngine>(),
+  state: shallowRef<DropzoneState>(),
+});
+
+onMounted(function () {
+  const config = page.props.config.composer.code.attachmentsAllowedExtensions;
+
+  attachments.engine = createDropzone(document.body, {
+    accept: config.extensions.map(function (extension) {
+      return `.${extension}`;
+    }),
+    exclude: undefined,
+    minSize: undefined,
+    maxSize: config.maxSize,
+    maxFiles: config.maxFiles,
+    maxTotalSize: config.maxTotalSize ?? undefined,
+    multiple: config.multiple,
+    openOnClick: false,
+    disabled: false,
+    dedupe: true,
+    videoPreview: true,
+    generateImageThumbnail: true,
+    generateVideoThumbnail: true,
+    generateAudioThumbnail: true,
+    onChange(state) {
+      attachments.state = state;
+    },
+    onError(error) {
+      toast.error(error.message);
+    },
+  });
+  attachments.state = attachments.engine.getState();
+});
+
+onUnmounted(function () {
+  attachments.engine?.destroy();
+  attachments.engine = undefined;
+});
+
+// endregion
+
 defineExpose({
   editMessage: composer.editMessage.bind(composer),
 
@@ -253,24 +302,56 @@ onUnmounted(function () {
       'relative z-10 bg-surface noise-texture surface-opaque',
       mode === 'reply' ? 'rounded-xl' : 'mb-4 rounded-2xl',
   ]">
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0">
+        <div
+          v-if="attachments.state?.draggingOver"
+          data-slot="dropzone-overlay"
+          class="pointer-events-none fixed inset-3 z-modal flex items-center justify-center rounded-2xl border border-dashed border-accent/40 bg-overlay p-6 backdrop-blur-xs"
+          role="status">
+
+          <!-- Drop files to attach -->
+          <Empty class="max-w-md">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Upload />
+              </EmptyMedia>
+              <EmptyTitle>Drop files to attach</EmptyTitle>
+              <EmptyDescription>Release anywhere to add files to your message.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </div>
+      </Transition>
+    </Teleport>
 
     <!-- Message composer -->
-    <InputGroup :class="[
-        mode === 'reply' ? 'rounded-xl' : 'rounded-2xl',
-    ]">
-      <InputGroupAddon align="block-start" class="min-w-0 px-3 pt-3">
+    <InputGroup :class="[mode === 'reply' ? 'rounded-xl' : 'rounded-2xl']">
+      <InputGroupAddon v-if="attachments.state?.count" align="block-start" class="min-w-0 px-3 pt-3">
 
         <!-- Attachment previews -->
         <Grid gap="sm" class="flex w-full overflow-x-auto pb-1">
 
           <!-- Preview tile -->
-          <GridItem v-for="index in 6" :key="index" class="w-24 shrink-0">
+          <GridItem v-for="file in attachments.state.files" :key="file.file.name" class="w-24 shrink-0">
             <GridItemContent aspect="square" class="flex items-center justify-center">
-              <Image class="size-6 text-foreground-muted" />
+              <video v-if="file.videoPreview" :src="file.videoPreview" :poster="file.thumbnail ?? undefined" class="size-full object-cover" autoplay muted loop playsinline />
+              <img v-else-if="file.thumbnail" :src="file.thumbnail" :alt="file.file.name" class="size-full object-cover" />
+              <FileIcon v-else class="size-6 text-foreground-muted" />
+
+              <!-- Remove Attachment -->
+              <Button type="button" variant="secondary" size="icon-sm" class="absolute top-2 right-2" :disabled="state.disabled" :aria-label="`Remove ${preview.file.name}`" @click.stop="engine?.removeFile(preview.file)">
+                <X aria-hidden="true"/>
+              </Button>
             </GridItemContent>
 
             <!-- Attachment name -->
-            <GridItemLabel :name="`Attachment ${index}`" variant="below" class="px-2 py-2" />
+            <GridItemLabel :name="file.file.name"/>
           </GridItem>
         </Grid>
       </InputGroupAddon>
