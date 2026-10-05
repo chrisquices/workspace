@@ -297,7 +297,7 @@ function selectFile(path: string): void {
 </script>
 
 <template>
-  <div class="flex h-full items-center rounded-2xl bg-surface">
+  <div class="flex h-full items-center bg-surface">
 
     <!-- Review file browser -->
     <Sidebar collapsible="none" class="min-h-0 shrink-0 border-r border-border">
@@ -318,8 +318,8 @@ function selectFile(path: string): void {
       <!-- Changed files -->
       <SidebarContent>
         <SidebarMenu>
-          <SidebarMenuItem v-for="file in filteredFiles" :key="file.path" class="h-auto!">
-            <SidebarMenuButton type="button" class="h-auto items-start gap-2 p-2" :is-active="selectedPath === file.path" :disabled="changingStage" @click="selectFile(file.path)" @dblclick="openInEditor(file.path)">
+          <SidebarMenuItem v-for="file in filteredFiles" :key="file.path">
+            <SidebarMenuButton type="button" class="h-auto! items-start gap-2 p-2" :is-active="selectedPath === file.path" :disabled="changingStage" @click="selectFile(file.path)" @dblclick="openInEditor(file.path)">
               <div class="flex w-full min-w-0 items-start gap-2">
                 <span
                   v-if="file.status === 'added'"

@@ -16,12 +16,18 @@ import { index as settingsIndex } from "@/routes/settings";
 
 const sidebarFlyoutTarget = ref<HTMLElement | null>(null);
 const { activeModule: activeSection, moduleUrl } = useModuleNavigation();
+const topbarItems = [
+  { label: "Code", icon: CodeXml },
+  { label: "Generation", icon: Sparkles },
+  { label: "Skills", icon: FileCheck },
+  { label: "Docs", icon: BookOpen },
+  { label: "Settings", icon: Settings },
+] as const;
 const navigationItems = [
   { id: "home", label: "Home", icon: House, href: homeIndex.url() },
   { id: "code", label: "Code", icon: CodeXml, href: index.url() },
-  { id: "code", label: "Code", icon: CodeXml, href: index.url() },
-  { id: "code", label: "Code", icon: CodeXml, href: index.url() },
-  { id: "code", label: "Code", icon: CodeXml, href: index.url() },
+  { id: "code3", label: "Code3", icon: CodeXml, href: index.url() },
+  { id: "code4", label: "Code4", icon: CodeXml, href: index.url() },
 ] as const;
 </script>
 
@@ -30,7 +36,15 @@ const navigationItems = [
   <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
 
     <!-- Window Title Bar -->
-    <Topbar class="pl-24 select-none [-webkit-app-region:drag] ">
+    <Topbar class="pl-24 select-none [-webkit-app-region:drag]">
+      <nav class="flex items-center gap-1 [-webkit-app-region:no-drag]">
+
+        <!-- Navigation -->
+        <Button v-for="item in topbarItems" :key="item.label" type="button" variant="link" size="sm" :class="[item.label !== 'Code' && 'text-foreground-muted']">
+          <component :is="item.icon" />
+          {{ item.label }}
+        </Button>
+      </nav>
     </Topbar>
 
     <!-- Content -->

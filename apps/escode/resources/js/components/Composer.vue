@@ -337,10 +337,7 @@ onUnmounted(function () {
 </script>
 
 <template>
-  <div :class="[
-      'relative z-10 bg-surface noise-texture solid-surface',
-      mode === 'reply' ? 'rounded-xl' : 'mb-4 rounded-2xl',
-  ]">
+  <div  class="relative z-10 bg-input noise-texture solid-surface rounded-2xl">
     <Teleport to="body">
       <Transition
         enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
@@ -370,7 +367,7 @@ onUnmounted(function () {
     </Teleport>
 
     <!-- Message composer -->
-    <InputGroup :class="[mode === 'reply' ? 'rounded-xl' : 'rounded-2xl']">
+    <InputGroup class="rounded-2xl">
       <InputGroupAddon v-if="attachments.state?.count" align="block-start" class="min-w-0 px-3 pt-3">
 
         <!-- Attachments -->
@@ -404,7 +401,7 @@ onUnmounted(function () {
         </Grid>
       </InputGroupAddon>
 
-      <InputGroupTextarea ref="composerInput" v-model="sendMessageForm.text" :disabled="sendMessageForm.processing" placeholder="Type here..." class="text-smm max-h-64 min-h-18 p-5" @keydown="onKeydown" />
+      <InputGroupTextarea ref="composerInput" v-model="sendMessageForm.text" :disabled="sendMessageForm.processing" placeholder="Type here..." class="text-sm max-h-64 min-h-18 p-5 rounded-2xl" @keydown="onKeydown" />
 
       <InputGroupAddon
         align="block-end"

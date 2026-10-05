@@ -232,7 +232,7 @@ async function closeWidget(id: number): Promise<void> {
     <SheetContent
       side="right"
       :show-close-button="false"
-      class="pointer-events-auto bg-red-50 min-h-0 max-w-full gap-2 overflow-y-auto overscroll-contain sm:max-w-none top-2 bottom-6 right-2 h-auto rounded-2xl border border-border shadow-surface"
+      class="pointer-events-auto bg-popover min-h-0 max-w-full gap-2 overflow-y-auto overscroll-contain sm:max-w-none top-2 bottom-6 right-2 h-auto rounded-2xl border border-border shadow-surface"
       :style="{ width: `min(${cheatWidth}px, calc(100% - 1rem))` }"
       @interact-outside.prevent
       @open-auto-focus.prevent

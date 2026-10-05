@@ -63,7 +63,7 @@ export const gridItemVariants = cva(
 export type GridItemVariants = VariantProps<typeof gridItemVariants>
 
 export const gridItemContentVariants = cva(
-  "relative w-full overflow-hidden bg-input",
+  "relative w-full overflow-hidden bg-input noise-texture solid-surface",
   {
     variants: {
       aspect: {

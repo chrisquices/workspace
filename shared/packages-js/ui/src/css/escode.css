@@ -13,48 +13,79 @@
     /* Base */
     --background: transparent;
     --foreground: oklch(100% 0 0 / 75%);
-    --foreground-muted: oklch(70% 0 0 / 60%);
-    --foreground-subtle: oklch(50% 0 0 / 50%);
+    --foreground-muted: oklch(70% 0 0 / 70%);
+    --foreground-subtle: oklch(50% 0 0 / 65%);
 
     /* Surfaces */
     --surface: oklch(0% 0 0 / 16%);
     --surface-muted: oklch(100% 0 0 / 1%);
     --popover: oklch(0% 0 0 / 80%);
+    --overlay: oklch(0.15 0 0 / 0.5);
 
     /* Colors */
     --primary: oklch(100% 0 0 / 75%);
     --primary-foreground: oklch(10% 0 0 / 100%);
-    --secondary: oklch(20% 0 0 / 100%);
+    --secondary: oklch(15% 0 0 / 100%);
     --secondary-foreground: oklch(100% 0 0 / 75%);
     --accent: oklch(100% 0 0 / 75%);
     --accent-foreground: oklch(10% 0 0 / 100%);
 
     /* Borders & Shadows */
-    --border: oklch(100% 0 0 / 4%);
+    --border: oklch(100% 0 0 / 5%);
     --border-faint: oklch(100% 0 0 / 3%);
     --shadow-surface: 0 6px 8px 0 color-mix(in srgb, var(--accent-foreground) 30%, transparent);
     --shadow-popover: 0 0px 12px 4px color-mix(in srgb, var(--accent-foreground) 30%, transparent);
-    --input: oklch(0% 0 0 / 30%);
+    --input: oklch(0% 0 0 / 100%);
     --input-border: oklch(22% 0 0 / 0.8);
     --ring: oklch(95% 0 0 / 0.3);
 
     /* Ambient Background */
-    --bg-ambient-section-center: oklch(10.5% 0 0);
-    --bg-ambient-section-top-right: oklch(8.5% 0 0);
-    --bg-ambient-section-bottom-right: oklch(10.5% 0 0);
-    --bg-ambient-section-bottom-left: oklch(8.5% 0 0);
-    --bg-ambient-section-top-left: oklch(10.5% 0 0);
+    --bg-ambient-section-center: oklch(11.5% 0 0);
+    --bg-ambient-section-top-right: oklch(9.5% 0 0);
+    --bg-ambient-section-bottom-right: oklch(11.5% 0 0);
+    --bg-ambient-section-bottom-left: oklch(9.5% 0 0);
+    --bg-ambient-section-top-left: oklch(11.5% 0 0);
 }
 
 @utility solid-surface {
-    background-image: linear-gradient(oklch(10.5% 0 0), oklch(10.5% 0 0)), linear-gradient(oklch(20% 0 0 / 100%), oklch(20% 0 0 / 100%));
+    position: relative;
+    isolation: isolate;
+
+    &::before,
+    &::after {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: inherit;
+        content: '';
+    }
+
+    &::before {
+        z-index: -2;
+        background-color: oklch(10.5% 0 0);
+    }
+
+    &::after {
+        z-index: -1;
+        background: inherit;
+    }
 }
 
 @utility noise-texture {
     position: relative;
     isolation: isolate;
 
-    &::before {
+    &:is(input, textarea, select) {
+        background-image: var(--noise-texture);
+        background-repeat: repeat;
+        background-size: 180px 180px;
+
+        &::after {
+            content: none;
+        }
+    }
+
+    &::after {
         position: absolute;
         inset: 0;
         z-index: -1;
@@ -68,7 +99,11 @@
 }
 
 @utility noise-texture-none {
-    &::before {
+    &:is(input, textarea, select) {
+        background-image: none;
+    }
+
+    &::after {
         background-image: none;
     }
 }

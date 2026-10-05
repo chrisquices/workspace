@@ -1095,7 +1095,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       </CardContent>
 
       <!-- Composer -->
-      <CardFooter class="contents">
+      <CardFooter class="contents bg-transparent">
         <div class="absolute inset-x-0 bottom-4 px-4">
           <div ref="composerContainer" class="mx-auto w-full max-w-3xl">
             <Composer

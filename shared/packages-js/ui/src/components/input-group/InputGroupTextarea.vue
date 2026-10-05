@@ -12,7 +12,7 @@ const props = defineProps<{
   <Textarea
     data-slot="input-group-control"
     :class="cn(
-      'flex-1 resize-none rounded-none border-0 bg-transparent py-3 shadow-none focus-visible:ring-0',
+      'flex-1 resize-none border-0 bg-none py-3 shadow-none focus-visible:ring-0',
       props.class,
     )"
   />
