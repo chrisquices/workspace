@@ -731,7 +731,8 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                               'absolute inset-0 flex items-center pr-14',
                               group.project ? 'pl-10' : 'pl-2',
                             ]">
-                            <Link :href="CodeController.index(conversation.id)" preserve-state class="flex h-full min-w-0 flex-1 items-center">
+                            <Link :href="CodeController.index(conversation.id)" preserve-state class="flex h-full min-w-0 flex-1 items-center gap-2">
+                              <Pin v-if="group.id === 'pinned'" class="size-4 shrink-0" />
                               <span class="truncate">
                                 {{ conversation.title || "Untitled conversation" }}
                               </span>
@@ -791,8 +792,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                           </div>
                         </ContextMenuTrigger>
 
-                        <ContextMenuContent
-                          @close-auto-focus="renameConversationDialog.isOpen && $event.preventDefault()">
+                        <ContextMenuContent @close-auto-focus="renameConversationDialog.isOpen && $event.preventDefault()">
 
                           <!-- Label -->
                           <ContextMenuLabel class="max-w-64">

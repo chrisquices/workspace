@@ -14,9 +14,9 @@ export const toggleVariants = cva(
         info: "border tone-info hover:brightness-90 brightness-50 data-[state=on]:brightness-100",
         warning: "border tone-warning hover:brightness-90 brightness-50 data-[state=on]:brightness-100",
         destructive: "border tone-destructive hover:brightness-90 brightness-50 data-[state=on]:brightness-100",
-        outline: "border tone-outline hover:bg-primary/5 data-[state=on]:border-accent/30 data-[state=on]:bg-accent/3",
+        outline: "border tone-outline hover:tone-outline-soft data-[state=on]:tone-outline-soft",
         input: "text-foreground border border-input-border bg-input shadow-xs font-normal justify-start brightness-50 data-[state=on]:brightness-100",
-        ghost: "text-foreground border hover:text-foreground bg-transparent border-transparent hover:bg-secondary brightness-50 data-[state=on]:brightness-100",
+        ghost: "border tone-ghost brightness-50 data-[state=on]:brightness-100",
         link: "text-foreground border hover:text-foreground bg-transparent border-transparent hover:underline data-[state=on]:text-accent data-[state=on]:underline",
       },
       size: {

@@ -338,7 +338,7 @@ onUnmounted(function () {
 
 <template>
   <div :class="[
-      'relative z-10 bg-surface noise-texture surface-opaque',
+      'relative z-10 bg-surface noise-texture solid-surface',
       mode === 'reply' ? 'rounded-xl' : 'mb-4 rounded-2xl',
   ]">
     <Teleport to="body">

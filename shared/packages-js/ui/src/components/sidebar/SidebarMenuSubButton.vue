@@ -3,10 +3,12 @@ import type { PrimitiveProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { Primitive } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
+import type { SidebarMenuButtonVariants } from "."
 import { sidebarMenuButtonVariants } from "."
 
 const props = withDefaults(defineProps<PrimitiveProps & {
-  size?: "sm" | "md"
+  variant?: SidebarMenuButtonVariants["variant"]
+  size?: SidebarMenuButtonVariants["size"] | "md"
   isActive?: boolean
   class?: HTMLAttributes["class"]
 }>(), {
@@ -24,7 +26,7 @@ const props = withDefaults(defineProps<PrimitiveProps & {
     :data-size="size"
     :data-active="isActive"
     :class="cn(
-      sidebarMenuButtonVariants({ size: size === 'md' ? 'default' : size }),
+      sidebarMenuButtonVariants({ variant, size: size === 'md' ? 'default' : size, isActive }),
       'min-w-0 pl-10 group-data-[collapsible=icon]:hidden',
       props.class,
     )"

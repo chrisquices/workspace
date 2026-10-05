@@ -19,6 +19,9 @@ const { activeModule: activeSection, moduleUrl } = useModuleNavigation();
 const navigationItems = [
   { id: "home", label: "Home", icon: House, href: homeIndex.url() },
   { id: "code", label: "Code", icon: CodeXml, href: index.url() },
+  { id: "code", label: "Code", icon: CodeXml, href: index.url() },
+  { id: "code", label: "Code", icon: CodeXml, href: index.url() },
+  { id: "code", label: "Code", icon: CodeXml, href: index.url() },
 ] as const;
 </script>
 
@@ -27,25 +30,11 @@ const navigationItems = [
   <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
 
     <!-- Window Title Bar -->
-    <Topbar class="pl-24 select-none [-webkit-app-region:drag]">
-      <nav class="flex min-w-0 items-center gap-1 overflow-x-auto [-webkit-app-region:no-drag]">
-
-        <!-- Navigation -->
-        <Button v-for="item in navigationItems" :key="item.id" type="button" :as-child="!!item.href" variant="link" size="xs" :class="[activeSection === item.id ? '' : 'text-foreground-muted']">
-          <Link v-if="item.href" :href="moduleUrl(item.id, item.href)">
-            <component :is="item.icon" />
-            {{ item.label }}
-          </Link>
-          <template v-else>
-            <component :is="item.icon" />
-            {{ item.label }}
-          </template>
-        </Button>
-      </nav>
+    <Topbar class="pl-24 select-none [-webkit-app-region:drag] ">
     </Topbar>
 
     <!-- Content -->
-    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 overflow-hidden py-3">
+    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 pb-4">
 
       <!-- Left Sidebar (Tools) -->
       <Sidebar collapsible="none" class="w-sidebar-width-compact">
@@ -70,7 +59,7 @@ const navigationItems = [
       </Sidebar>
 
       <!-- Content -->
-      <div class="min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted border border-border-faint shadow-[0_0_12px_4px] shadow-primary-foreground/30">
+      <div class="min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted border border-border-faint shadow-popover">
         <div class="h-full overflow-auto overscroll-contain">
           <slot />
         </div>

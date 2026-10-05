@@ -1,6 +1,7 @@
 import type { HTMLAttributes } from "vue"
-import type {VariantProps} from "workspace-packages/ui/utils"
-import {cva} from "workspace-packages/ui/utils"
+import type { ButtonVariants } from "workspace-packages/ui/button"
+import { buttonVariants } from "workspace-packages/ui/button"
+import { cn } from "workspace-packages/ui/utils"
 
 export interface SidebarProps {
   side?: "left" | "right"
@@ -38,10 +39,8 @@ export { default as SidebarTrigger } from "./SidebarTrigger.vue"
 export { useSidebar } from "./utils"
 
 const sidebarMenuButtonBase = [
-  "peer/menu-button relative mx-2 flex w-[calc(100%-1rem)] cursor-pointer select-none items-center gap-2.5 overflow-hidden rounded-sm pl-3 pr-3 text-left text-sm whitespace-nowrap",
-  "outline-none transition-colors duration-200 motion-reduce:transition-none",
-  "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring/40",
-  "disabled:pointer-events-none disabled:opacity-50",
+  "peer/menu-button relative mx-2 w-[calc(100%-1rem)] select-none justify-start overflow-hidden text-left",
+  "motion-reduce:transition-none focus-visible:ring-inset",
   "aria-disabled:pointer-events-none aria-disabled:opacity-50",
   "group-has-data-[sidebar=menu-action]/menu-item:pr-8",
   "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge])>&:not([data-size=icon])]:pr-8",
@@ -50,43 +49,26 @@ const sidebarMenuButtonBase = [
   "group-data-[collapsible=icon]:w-[calc(100%-0.5rem)]!",
   "group-data-[collapsible=icon]:px-2.5!",
   "[&>span:last-child]:flex-1 [&>span:last-child]:truncate",
-  "[&>svg]:size-4 [&>svg]:shrink-0",
 ]
 
-const sidebarMenuButtonDefault = [
-  "text-foreground-muted",
-  "hover:bg-secondary/10 hover:text-foreground",
-  "active:bg-secondary/18 active:text-foreground",
-  "data-[active=true]:bg-secondary hover:data-[active=true]:bg-secondary data-[active=true]:font-medium data-[active=true]:text-foreground",
-  // "data-[state=open]:bg-secondary/15 data-[state=open]:text-foreground",
-]
+export type SidebarMenuButtonVariants = Omit<ButtonVariants, "variant"> & {
+  variant?: ButtonVariants["variant"] | "default"
+  isActive?: boolean
+}
 
-export const sidebarMenuButtonVariants = cva(
-  sidebarMenuButtonBase,
-  {
-    variants: {
-      variant: {
-        default: sidebarMenuButtonDefault,
-        primary: "border tone-primary hover:brightness-90 active:brightness-90",
-        secondary: "border tone-secondary hover:brightness-90 active:brightness-90",
-        accent: "border tone-accent hover:brightness-90 active:brightness-90",
-      },
-      size: {
-        icon: [
-          "h-[calc(var(--control-height)-0.25rem)] mx-auto aspect-square w-auto shrink-0 justify-center px-0",
-          "group-has-data-[sidebar=menu-action]/menu-item:pr-0",
-          "group-data-[collapsible=icon]:w-auto! group-data-[collapsible=icon]:px-0!",
-        ],
-        sm: "h-[calc(var(--control-height-sm)-0.25rem)] text-xs",
-        default: "h-[calc(var(--control-height)-0.25rem)]",
-        lg: "h-[calc(var(--control-height-lg)-0.25rem)] text-base group-data-[collapsible=icon]:p-0!",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  },
-)
-
-export type SidebarMenuButtonVariants = VariantProps<typeof sidebarMenuButtonVariants>
+export function sidebarMenuButtonVariants({
+  variant = "default",
+  size = "default",
+  isActive = false,
+}: SidebarMenuButtonVariants = {}) {
+  return cn(
+    buttonVariants({ variant: variant === "default" ? (isActive ? "secondary" : "ghost") : variant, size }),
+    sidebarMenuButtonBase,
+    variant === "default" && !isActive && "text-foreground-muted",
+    size?.startsWith("icon") && [
+      "mx-auto w-auto aspect-square justify-center px-0",
+      "group-has-data-[sidebar=menu-action]/menu-item:pr-0",
+      "group-data-[collapsible=icon]:w-auto! group-data-[collapsible=icon]:px-0!",
+    ],
+  )
+}

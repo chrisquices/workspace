@@ -355,43 +355,86 @@
 
 /* region - Tones (For Badge, Bubbles and Buttons) */
 @utility tone-primary {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--primary) 97%, var(--primary-foreground) 3%), var(--primary));
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--primary) 97%, var(--primary-foreground) 3%), var(--primary));
+  background-size: 180px 180px, auto;
   color: var(--primary-foreground);
   border-color: color-mix(in oklab, var(--primary) 95%, var(--primary-foreground) 5%);
 }
 
 @utility tone-secondary {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--secondary) 97%, var(--secondary-foreground) 3%), var(--secondary));
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--secondary) 97%, var(--secondary-foreground) 3%), var(--secondary));
+  background-size: 180px 180px, auto;
   color: var(--secondary-foreground);
   border-color: color-mix(in oklab, var(--secondary) 1%, var(--secondary-foreground) 0%);
 }
 
+@utility tone-ghost {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  color: var(--foreground);
+  border-color: transparent;
+
+  &::before {
+    @apply tone-secondary;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 150ms ease-in-out;
+    content: '';
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--secondary-foreground);
+    }
+
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      transition: none;
+    }
+  }
+}
+
 @utility tone-accent {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--accent) 97%, var(--accent-foreground) 3%), var(--accent));
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--accent) 97%, var(--accent-foreground) 3%), var(--accent));
+  background-size: 180px 180px, auto;
   color: var(--accent-foreground);
   border-color: color-mix(in oklab, var(--accent) 95%, var(--accent-foreground) 5%);
 }
 
 @utility tone-success {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--success) 97%, var(--success-foreground) 3%), var(--success));
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--success) 97%, var(--success-foreground) 3%), var(--success));
+  background-size: 180px 180px, auto;
   color: var(--success-foreground);
   border-color: color-mix(in oklab, var(--success) 95%, var(--success-foreground) 5%);
 }
 
 @utility tone-info {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--info) 97%, var(--info-foreground) 3%), var(--info));
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--info) 97%, var(--info-foreground) 3%), var(--info));
+  background-size: 180px 180px, auto;
   color: var(--info-foreground);
   border-color: color-mix(in oklab, var(--info) 95%, var(--info-foreground) 5%);
 }
 
 @utility tone-warning {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--warning) 97%, var(--warning-foreground) 3%), var(--warning));
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--warning) 97%, var(--warning-foreground) 3%), var(--warning));
+  background-size: 180px 180px, auto;
   color: var(--warning-foreground);
   border-color: color-mix(in oklab, var(--warning) 95%, var(--warning-foreground) 5%);
 }
 
 @utility tone-destructive {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--destructive) 97%, var(--destructive-foreground) 3%), var(--destructive));
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--destructive) 97%, var(--destructive-foreground) 3%), var(--destructive));
+  background-size: 180px 180px, auto;
   color: var(--destructive-foreground);
   border-color: color-mix(in oklab, var(--destructive) 95%, var(--destructive-foreground) 5%);
 }
@@ -406,49 +449,57 @@
 
 /* region - Tones (For Alerts) */
 @utility tone-primary-soft {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--primary) 20%, transparent), color-mix(in oklab, var(--primary) 20%, transparent)), var(--surface);
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--primary) 20%, transparent), color-mix(in oklab, var(--primary) 20%, transparent)), var(--surface);
+  background-size: 180px 180px, auto;
   color: color-mix(in oklab, var(--primary) 75%, var(--foreground) 25%);
   border-color: color-mix(in oklab, var(--primary) 40%, transparent);
 }
 
 @utility tone-secondary-soft {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--secondary) 20%, transparent), color-mix(in oklab, var(--secondary) 20%, transparent)), var(--surface);
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--secondary) 20%, transparent), color-mix(in oklab, var(--secondary) 20%, transparent)), var(--surface);
+  background-size: 180px 180px, auto;
   color: color-mix(in oklab, var(--secondary) 75%, var(--foreground) 25%);
   border-color: color-mix(in oklab, var(--secondary) 40%, transparent);
 }
 
 @utility tone-accent-soft {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--accent) 20%, transparent), color-mix(in oklab, var(--accent) 20%, transparent)), var(--surface);
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--accent) 20%, transparent), color-mix(in oklab, var(--accent) 20%, transparent)), var(--surface);
+  background-size: 180px 180px, auto;
   color: color-mix(in oklab, var(--accent) 75%, var(--foreground) 25%);
   border-color: color-mix(in oklab, var(--accent) 40%, transparent);
 }
 
 @utility tone-success-soft {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--success) 20%, transparent), color-mix(in oklab, var(--success) 20%, transparent)), var(--surface);
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--success) 20%, transparent), color-mix(in oklab, var(--success) 20%, transparent)), var(--surface);
+  background-size: 180px 180px, auto;
   color: color-mix(in oklab, var(--success) 75%, var(--foreground) 25%);
   border-color: color-mix(in oklab, var(--success) 40%, transparent);
 }
 
 @utility tone-info-soft {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--info) 20%, transparent), color-mix(in oklab, var(--info) 20%, transparent)), var(--surface);
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--info) 20%, transparent), color-mix(in oklab, var(--info) 20%, transparent)), var(--surface);
+  background-size: 180px 180px, auto;
   color: color-mix(in oklab, var(--info) 75%, var(--foreground) 25%);
   border-color: color-mix(in oklab, var(--info) 40%, transparent);
 }
 
 @utility tone-warning-soft {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--warning) 20%, transparent), color-mix(in oklab, var(--warning) 20%, transparent)), var(--surface);
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--warning) 20%, transparent), color-mix(in oklab, var(--warning) 20%, transparent)), var(--surface);
+  background-size: 180px 180px, auto;
   color: color-mix(in oklab, var(--warning) 75%, var(--foreground) 25%);
   border-color: color-mix(in oklab, var(--warning) 40%, transparent);
 }
 
 @utility tone-destructive-soft {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 20%, transparent)), var(--surface);
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 20%, transparent)), var(--surface);
+  background-size: 180px 180px, auto;
   color: color-mix(in oklab, var(--destructive) 50%, var(--foreground) 50%);
   border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
 @utility tone-outline-soft {
-  background: linear-gradient(0deg, color-mix(in oklab, var(--primary) 8%, transparent), color-mix(in oklab, var(--primary) 8%, transparent)), var(--surface);
+  background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--primary) 8%, transparent), color-mix(in oklab, var(--primary) 8%, transparent)), var(--surface);
+  background-size: 180px 180px, auto;
   color: var(--foreground);
   border-color: color-mix(in oklab, var(--primary) 20%, transparent);
 }

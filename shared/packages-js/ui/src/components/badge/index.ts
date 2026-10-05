@@ -14,7 +14,7 @@ export const badgeVariants = cva(
         info: 'border tone-info [a&]:hover:brightness-90',
         warning: 'border tone-warning [a&]:hover:brightness-90',
         destructive: 'border tone-destructive [a&]:hover:brightness-90',
-        ghost: "border-transparent bg-transparent text-foreground [a&]:hover:bg-secondary [a&]:hover:text-foreground",
+        ghost: "border-transparent bg-transparent text-foreground [a&]:tone-ghost",
         link: 'bg-transparent border-transparent text-foreground [a&]:hover:text-foreground [a&]:hover:underline'
       },
       size: {
