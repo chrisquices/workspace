@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Code\ChangeFileCodeRequest;
 use App\Http\Requests\Code\ChangesCodeRequest;
+use App\Http\Requests\Code\ConversationCodeRequest;
 use App\Http\Requests\Code\EditMessageCodeRequest;
-use App\Http\Requests\Code\IndexCodeRequest;
 use App\Http\Requests\Code\RenameConversationCodeRequest;
 use App\Http\Requests\Code\RetryMessageCodeRequest;
 use App\Http\Requests\Code\SendMessageCodeRequest;
@@ -18,7 +18,6 @@ use App\Services\EditorService;
 use App\Services\GitService;
 use App\Services\SettingService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -31,52 +30,59 @@ class CodeController extends Controller
 {
     public function __construct(private readonly CodeService $codeService, private readonly GitService $gitService) {}
 
-    public function index(IndexCodeRequest $request, ?string $conversationId = null): InertiaResponse
+    public function index(): InertiaResponse
     {
-        $conversationId = $request->validated(key: 'conversationId');
-
-        $projects = function () {
-            $projectsRaw = $this->codeService->getProjects();
-
-            return ProjectResource::collection(resource: $projectsRaw)->resolve();
-        };
-
-        $preferredModels = function () {
-            $preferredModelsRaw = $this->codeService->getPreferredModels();
-
-            return PreferredModelResource::collection(resource: $preferredModelsRaw)->resolve();
-        };
-        $conversation = function () use ($request, $conversationId) {
-            if ($conversationId) {
-                $cursor = $request->validated(key: 'cursor');
-                $limit = $request->validated(key: 'limit') ?? 50;
-
-                return ConversationResource::make(resource: $this->codeService->getConversation(conversationId: $conversationId, cursor: $cursor, limit: $limit));
-            }
-
-            return null;
-        };
-        $activeProjectId = function () use ($conversationId) {
-            if ($conversationId) {
-                $conversationMetadataRaw = $this->codeService->getConversationMetadata(conversationId: $conversationId);
-
-                return $conversationMetadataRaw['projectID'];
-            }
-
-            return null;
-        };
-        $activeConversationId = $conversationId;
+        $projectsRaw = $this->codeService->getProjects();
+        $projects = ProjectResource::collection(resource: $projectsRaw)->resolve();
+        $preferredModelsRaw = $this->codeService->getPreferredModels();
+        $preferredModels = PreferredModelResource::collection(resource: $preferredModelsRaw)->resolve();
 
         return Inertia::render(component: 'code/Index', props: [
             'projects' => $projects,
             'preferredModels' => $preferredModels,
-            'conversation' => $conversation,
-            'activeProjectId' => $activeProjectId,
-            'activeConversationId' => $activeConversationId,
         ]);
     }
 
-    public function sendMessage(SendMessageCodeRequest $request, ?string $conversationId = null): RedirectResponse
+    public function projects(): JsonResponse
+    {
+        try {
+            return response()->json(data: [
+                'projects' => ProjectResource::collection(resource: $this->codeService->getProjects())->resolve(),
+            ]);
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to load the projects. Please try again.',
+            ], status: 502);
+        }
+    }
+
+    public function conversation(ConversationCodeRequest $request, string $conversationId): JsonResponse
+    {
+        $conversationId = $request->validated(key: 'conversationId');
+
+        try {
+            $conversationRaw = $this->codeService->getConversation(conversationId: $conversationId, cursor: $request->validated(key: 'cursor'), limit: $request->validated(key: 'limit') ?? 50);
+            $metadataRaw = $this->codeService->getConversationMetadata(conversationId: $conversationId);
+
+            return response()->json(data: [
+                'conversation' => [
+                    'data' => ConversationResource::make(resource: $conversationRaw)->resolve(request: $request),
+                ],
+                'projectId' => $metadataRaw['projectID'],
+                'conversationId' => $conversationId,
+            ]);
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to load the conversation. Please try again.',
+            ], status: 502);
+        }
+    }
+
+    public function sendMessage(SendMessageCodeRequest $request, ?string $conversationId = null): JsonResponse
     {
         $conversationId = $request->validated(key: 'conversationId');
 
@@ -108,21 +114,26 @@ class CodeController extends Controller
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: [
-                'text' => 'Unable to send your message. Please try again.',
-            ]);
+            return response()->json(data: [
+                'conversationId' => $conversationId,
+                'message' => 'Unable to send your message. Please try again.',
+                'errors' => [
+                    'text' => ['Unable to send your message. Please try again.'],
+                ],
+            ], status: 502);
         }
 
         if ($pendingConversationKey !== null) {
             $request->session()->forget(keys: $pendingConversationKey);
         }
 
-        return to_route('code.index', [
+        return response()->json(data: [
             'conversationId' => $conversationId,
+            'messageId' => $data['id'],
         ]);
     }
 
-    public function renameConversation(RenameConversationCodeRequest $request, string $conversationId): RedirectResponse
+    public function renameConversation(RenameConversationCodeRequest $request, string $conversationId): JsonResponse
     {
         $conversationId = $request->validated(key: 'conversationId');
 
@@ -131,15 +142,18 @@ class CodeController extends Controller
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: [
+            throw ValidationException::withMessages(messages: [
                 'title' => 'Unable to rename the conversation. Please try again.',
             ]);
         }
 
-        return back();
+        return response()->json(data: [
+            'conversationId' => $conversationId,
+            'title' => $request->validated(key: 'title'),
+        ]);
     }
 
-    public function retryMessage(RetryMessageCodeRequest $request, string $conversationId, string $messageId): RedirectResponse
+    public function retryMessage(RetryMessageCodeRequest $request, string $conversationId, string $messageId): JsonResponse
     {
         $conversationId = $request->validated(key: 'conversationId');
         $messageId = $request->validated(key: 'messageId');
@@ -148,20 +162,21 @@ class CodeController extends Controller
 
         try {
             $this->codeService->retryMessage(conversationId: $conversationId, messageId: $messageId, id: $data['id']);
-        } catch (RuntimeException $exception) {
+        } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: [
+            throw ValidationException::withMessages(messages: [
                 'id' => 'Unable to retry your message. Please try again.',
             ]);
         }
 
-        return to_route('code.index', [
+        return response()->json(data: [
             'conversationId' => $conversationId,
+            'messageId' => $data['id'],
         ]);
     }
 
-    public function editMessage(EditMessageCodeRequest $request, string $conversationId, string $messageId): RedirectResponse
+    public function editMessage(EditMessageCodeRequest $request, string $conversationId, string $messageId): JsonResponse
     {
         $conversationId = $request->validated(key: 'conversationId');
         $messageId = $request->validated(key: 'messageId');
@@ -170,16 +185,17 @@ class CodeController extends Controller
 
         try {
             $this->codeService->editMessage(conversationId: $conversationId, messageId: $messageId, id: $data['id'], text: $data['text'] ?? '', model: $data['model'], files: $data['files'] ?? []);
-        } catch (RuntimeException $exception) {
+        } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: [
+            throw ValidationException::withMessages(messages: [
                 'text' => 'Unable to edit your message. Only the latest message can be edited while the agent is idle.',
             ]);
         }
 
-        return to_route('code.index', [
+        return response()->json(data: [
             'conversationId' => $conversationId,
+            'messageId' => $data['id'],
         ]);
     }
 

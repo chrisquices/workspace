@@ -5,6 +5,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PinnedConversationController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TestController;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Support\Facades\Route;
 
 // Web
@@ -22,20 +23,25 @@ Route::middleware('web')->group(function () {
 
     // Code
     Route::prefix('code')->name('code.')->group(function () {
-        Route::post('/', [CodeController::class, 'sendMessage'])->name('store');
-        Route::get('/{conversationId?}', [CodeController::class, 'index'])->name('index');
-        Route::get('/{conversationId}/changes', [CodeController::class, 'changes'])->name('changes');
-        Route::post('/{conversationId}/stage', [CodeController::class, 'stageFile'])->name('stage');
-        Route::post('/{conversationId}/unstage', [CodeController::class, 'unstageFile'])->name('unstage');
-        Route::post('/{conversationId}/editor', [CodeController::class, 'openEditor'])->name('editor.open');
-        Route::patch('/{conversationId}/title', [CodeController::class, 'renameConversation'])->name('rename');
-        Route::post('/{conversationId}/messages', [CodeController::class, 'sendMessage'])->name('messages.store');
-        Route::post('/{conversationId}/messages/{messageId}/retry', [CodeController::class, 'retryMessage'])->name('messages.retry');
-        Route::post('/{conversationId}/messages/{messageId}/edit', [CodeController::class, 'editMessage'])->name('messages.edit');
+        Route::get('/', [CodeController::class, 'index'])->name('index');
+
+        Route::withoutMiddleware(HandleInertiaRequests::class)->group(function () {
+            Route::post('/', [CodeController::class, 'sendMessage'])->name('store');
+            Route::get('/projects', [CodeController::class, 'projects'])->name('projects');
+            Route::get('/{conversationId}', [CodeController::class, 'conversation'])->name('conversation');
+            Route::get('/{conversationId}/changes', [CodeController::class, 'changes'])->name('changes');
+            Route::post('/{conversationId}/stage', [CodeController::class, 'stageFile'])->name('stage');
+            Route::post('/{conversationId}/unstage', [CodeController::class, 'unstageFile'])->name('unstage');
+            Route::post('/{conversationId}/editor', [CodeController::class, 'openEditor'])->name('editor.open');
+            Route::patch('/{conversationId}/title', [CodeController::class, 'renameConversation'])->name('rename');
+            Route::post('/{conversationId}/messages', [CodeController::class, 'sendMessage'])->name('messages.store');
+            Route::post('/{conversationId}/messages/{messageId}/retry', [CodeController::class, 'retryMessage'])->name('messages.retry');
+            Route::post('/{conversationId}/messages/{messageId}/edit', [CodeController::class, 'editMessage'])->name('messages.edit');
+        });
     });
 
     // Pinned conversations
-    Route::prefix('pinned-conversations')->name('pinned-conversations.')->group(function () {
+    Route::prefix('pinned-conversations')->name('pinned-conversations.')->withoutMiddleware(HandleInertiaRequests::class)->group(function () {
         Route::post('/', [PinnedConversationController::class, 'store'])->name('store');
         Route::delete('/', [PinnedConversationController::class, 'delete'])->name('delete');
     });

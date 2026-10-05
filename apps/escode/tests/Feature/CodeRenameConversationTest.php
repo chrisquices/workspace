@@ -1,8 +1,6 @@
 <?php
 
-use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\PinnedConversation;
-use Illuminate\Http\Request;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 
@@ -46,11 +44,11 @@ test('renaming a pinned conversation updates its live title and preserves its pi
         return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
     });
 
-    $this->from('/code/ses_current')->patch(route('code.rename', [
+    $this->patch(route('code.rename', [
         'conversationId' => 'ses_renamed',
     ]), [
         'title' => '  '.$title.'  ',
-    ])->assertRedirect('/code/ses_current')->assertSessionHasNoErrors();
+    ])->assertOk()->assertHeaderMissing('Location');
 
     Process::assertRanTimes(fn (PendingProcess $process) => openCodeArguments($process) === [
         'opencode',
@@ -63,15 +61,10 @@ test('renaming a pinned conversation updates its live title and preserves its pi
         ], JSON_THROW_ON_ERROR),
     ], 1);
 
-    $this->withHeaders([
-        'X-Inertia' => 'true',
-        'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create('/code/ses_current')) ?? '',
-        'X-Inertia-Partial-Component' => 'code/Index',
-        'X-Inertia-Partial-Data' => 'projects',
-    ])->get('/code/ses_current')->assertOk()
-        ->assertJsonPath('props.projects.0.conversations.0.title', $title)
-        ->assertJsonPath('props.projects.0.conversations.0.isPinned', true)
-        ->assertJsonMissingPath('props.pinnedConversationIds');
+    $this->get('/code/projects')->assertOk()
+        ->assertJsonPath('projects.0.conversations.0.title', $title)
+        ->assertJsonPath('projects.0.conversations.0.isPinned', true)
+        ->assertJsonMissingPath('pinnedConversationIds');
 });
 
 test('invalid conversation names are rejected without calling OpenCode', function (array $payload, string $message) {
@@ -131,13 +124,13 @@ test('an OpenCode rename failure preserves the pin and returns a field error', f
     ]);
     fakeOpenCode(fn () => Process::result(errorOutput: 'OpenCode unavailable', exitCode: 1));
 
-    $this->from('/code/ses_current')->patch(route('code.rename', [
+    $this->patch(route('code.rename', [
         'conversationId' => 'ses_test',
     ]), [
         'title' => 'New name',
     ])
-        ->assertRedirect('/code/ses_current')
-        ->assertSessionHasErrors([
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([
             'title' => 'Unable to rename the conversation. Please try again.',
         ]);
 

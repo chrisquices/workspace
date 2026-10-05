@@ -1,69 +1,27 @@
 <?php
 
+use App\Integrations\OpenCodeIntegration;
 use App\Models\PreferredModel;
 use Illuminate\Support\Facades\Process;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery\MockInterface;
 
-test('the conversation is returned with validated pagination', function (array $parameters, string $endpoint) {
-    config([
-        'services.opencode.binary' => 'opencode',
-        'app.timezone' => 'UTC',
-    ]);
+test('code landing renders an unselected page regardless of the Accept header', function (string $accept) {
     $preferredModel = PreferredModel::create([
         'provider_id' => 'openrouter',
         'model_id' => 'openai/gpt-6-luna',
         'name' => 'GPT-6 Luna',
     ]);
-    $conversation = [
-        'data' => [
-            [
-                'id' => 'msg_latest',
-                'type' => 'user',
-                'time' => [
-                    'created' => 1000,
-                ],
-                'text' => 'Hi',
-            ],
-        ],
-        'cursor' => [
-            'next' => 'older-page',
-            'previous' => null,
-        ],
-    ];
-
-    Process::preventStrayProcesses();
-    fakeOpenCode(function (array $arguments) use ($conversation, $endpoint) {
-        $response = match ($arguments[3]) {
-            '/api/project' => [],
-            '/api/model' => [
-                'data' => [],
-            ],
-            '/api/session/ses_test' => [
-                'data' => [
-                    'id' => 'ses_test',
-                    'projectID' => 'project-workspace',
-                ],
-            ],
-            $endpoint => [
-                ...$conversation,
-                'data' => [
-                    [
-                        ...$conversation['data'][0],
-                        'internal' => 'excluded',
-                    ],
-                ],
-                'cursor' => [
-                    ...$conversation['cursor'],
-                    'internal' => 'excluded',
-                ],
-                'internal' => 'excluded',
-            ],
-        };
-
-        return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
+    $this->mock(OpenCodeIntegration::class, function (MockInterface $mock) {
+        $mock->shouldReceive('getProjects')->once()->andReturn([]);
+        $mock->shouldReceive('getModels')->once()->andReturn([
+            'data' => [],
+        ]);
     });
 
-    $this->get(route('code.index', $parameters))
+    $this->get('/code?conversationId=ses_ignored', [
+        'Accept' => $accept,
+    ])
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('code/Index')
@@ -77,7 +35,56 @@ test('the conversation is returned with validated pagination', function (array $
                     'metadata' => [],
                 ],
             ])
-            ->where('conversation', [
+            ->missing('conversation')
+            ->missing('activeProjectId')
+            ->missing('activeConversationId'));
+})->with(['text/html', 'application/json']);
+
+test('the conversation data route returns JSON with validated pagination without an Accept header', function (array $parameters, string $endpoint) {
+    config([
+        'services.opencode.binary' => 'opencode',
+        'app.timezone' => 'UTC',
+    ]);
+    fakeOpenCode(function (array $arguments) use ($endpoint) {
+        $response = match ($arguments[3]) {
+            '/api/session/ses_test' => [
+                'data' => [
+                    'id' => 'ses_test',
+                    'projectID' => 'project-workspace',
+                ],
+            ],
+            $endpoint => [
+                'data' => [
+                    [
+                        'id' => 'msg_latest',
+                        'type' => 'user',
+                        'time' => [
+                            'created' => 1000,
+                        ],
+                        'text' => 'Hi',
+                        'internal' => 'excluded',
+                    ],
+                ],
+                'cursor' => [
+                    'next' => 'older-page',
+                    'previous' => null,
+                    'internal' => 'excluded',
+                ],
+                'internal' => 'excluded',
+            ],
+        };
+
+        return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
+    });
+
+    $this->get(route('code.conversation', $parameters))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/json')
+        ->assertHeaderMissing('X-Inertia')
+        ->assertExactJson([
+            'conversationId' => 'ses_test',
+            'projectId' => 'project-workspace',
+            'conversation' => [
                 'data' => [
                     'turns' => [
                         [
@@ -101,10 +108,12 @@ test('the conversation is returned with validated pagination', function (array $
                         'previous' => null,
                     ],
                 ],
-            ])
-            ->where('activeProjectId', 'project-workspace')
-            ->where('activeConversationId', 'ses_test')
-            ->missing('selectedConversation'));
+            ],
+        ]);
+
+    Process::assertRanTimes(function (): bool {
+        return true;
+    }, 2);
 })->with([
     'latest messages by default' => [
         [
@@ -122,57 +131,35 @@ test('the conversation is returned with validated pagination', function (array $
     ],
 ]);
 
-test('the active project is identified when the conversation is outside the latest ten', function () {
-    config([
-        'services.opencode.binary' => 'opencode',
-    ]);
-    Process::preventStrayProcesses();
-    fakeOpenCode(function (array $arguments) {
-        $response = match ($arguments[3]) {
-            '/api/project' => [
-                [
-                    'id' => 'project-workspace',
-                    'canonical' => '/projects/workspace',
-                ],
-            ],
-            '/api/model' => [
-                'data' => [],
-            ],
-            '/api/session?parentID=null&project=project-workspace&limit=10&order=desc' => [
-                'data' => array_map(fn (int $id) => [
-                    'id' => 'ses_recent'.$id,
-                ], range(1, 10)),
-            ],
-            '/api/session/ses_older' => [
-                'data' => [
-                    'id' => 'ses_older',
-                    'projectID' => 'project-workspace',
-                ],
-            ],
-            '/api/session/ses_older/message?limit=50&order=desc' => [
-                'data' => [],
-            ],
-        };
-
-        return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
+test('a conversation outside the sidebar list can be fetched without a page visit', function () {
+    $this->mock(OpenCodeIntegration::class, function (MockInterface $mock) {
+        $mock->shouldReceive('getConversation')->once()->with('ses_older', null, 50)->andReturn([
+            'data' => [],
+        ]);
+        $mock->shouldReceive('getConversationMetadata')->once()->with('ses_older')->andReturn([
+            'id' => 'ses_older',
+            'projectID' => 'project-workspace',
+        ]);
     });
 
-    $this->get(route('code.index', [
-        'conversationId' => 'ses_older',
-    ]))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('code/Index')
-            ->has('projects.0.conversations', 10)
-            ->where('activeProjectId', 'project-workspace')
-            ->where('activeConversationId', 'ses_older'));
+    $this->get('/code/ses_older')->assertOk()
+        ->assertExactJson([
+            'conversationId' => 'ses_older',
+            'projectId' => 'project-workspace',
+            'conversation' => [
+                'data' => [
+                    'turns' => [],
+                ],
+            ],
+        ])
+        ->assertHeaderMissing('X-Inertia');
 });
 
 test('invalid conversation pagination is rejected before OpenCode is called', function (array $parameters, string $field) {
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->getJson(route('code.index', [
+    $this->getJson(route('code.conversation', [
         'conversationId' => 'ses_test',
         ...$parameters,
     ]))
@@ -217,7 +204,7 @@ test('invalid conversation IDs are rejected before OpenCode is called', function
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->getJson(route('code.index', [
+    $this->getJson(route('code.conversation', [
         'conversationId' => $conversationId,
     ]))->assertStatus($status);
 

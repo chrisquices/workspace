@@ -50,10 +50,11 @@ test('messages upload originals to OpenCode using readable local URLs', function
         'projectId' => 'project-test',
         'text' => $text,
         'files' => [$file],
-    ])->assertRedirectToRoute('code.index', [
+    ])->assertOk()->assertExactJson([
         'conversationId' => 'ses_upload',
+        'messageId' => 'msg_upload',
     ])
-        ->assertSessionHasNoErrors();
+        ->assertHeaderMissing('Location');
 
     expect($prompt['text'])->toBe($text);
     expect($prompt['files'][0]['name'])->toBe('screen shot #1.png');
@@ -142,10 +143,10 @@ test('OpenCode upload failures return a message error instead of a successful se
         return Process::result(errorOutput: 'Cannot read attachment', exitCode: 1);
     });
 
-    $this->from('/code/ses_upload')->post('/code/ses_upload/messages', [
+    $this->post('/code/ses_upload/messages', [
         ...$this->message,
         'files' => [UploadedFile::fake()->image('image.png')],
-    ])->assertRedirect('/code/ses_upload')->assertSessionHasErrors([
+    ])->assertStatus(502)->assertJsonValidationErrors([
         'text' => 'Unable to send your message. Please try again.',
     ]);
 
@@ -189,10 +190,11 @@ test('editing preserves original attachments and adds the newly uploaded files',
     $this->post('/code/ses_upload/messages/msg_original/edit', [
         ...$this->message,
         'files' => [$file],
-    ])->assertRedirectToRoute('code.index', [
+    ])->assertOk()->assertExactJson([
         'conversationId' => 'ses_upload',
+        'messageId' => 'msg_upload',
     ])
-        ->assertSessionHasNoErrors();
+        ->assertHeaderMissing('Location');
 
     expect($prompt['files'])->toHaveCount(2);
     expect($prompt['files'][0])->toBe([

@@ -28,7 +28,7 @@ beforeEach(function () {
     ];
 });
 
-test('a first message creates a conversation in the selected project and redirects to it', function () {
+test('a first message creates a conversation in the selected project and returns its identifier as JSON', function () {
     $this->mock(OpenCodeIntegration::class, function (MockInterface $mock) {
         $mock->shouldReceive('getProjects')->once()->andReturn($this->projects);
         $mock->shouldReceive('newConversation')->once()->with('/projects/selected')
@@ -41,11 +41,12 @@ test('a first message creates a conversation in the selected project and redirec
             ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model'], []);
     });
 
-    $this->from('/code')->post('/code', $this->message)
-        ->assertRedirectToRoute('code.index', [
+    $this->post('/code', $this->message)
+        ->assertOk()->assertExactJson([
             'conversationId' => 'ses_created',
+            'messageId' => 'msg_first',
         ])
-        ->assertSessionHasNoErrors()
+        ->assertHeaderMissing('Location')
         ->assertSessionMissing('code.pending.'.hash('sha256', 'project-selected:msg_first'));
 });
 
@@ -53,9 +54,9 @@ test('a new conversation validates the project and first message before contacti
     $this->mock(OpenCodeIntegration::class);
     unset($this->message[$field]);
 
-    $this->from('/code')->post('/code', $this->message)
-        ->assertRedirect('/code')
-        ->assertSessionHasErrors($field);
+    $this->post('/code', $this->message)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
 })->with(['projectId', 'id', 'text', 'model']);
 
 test('an unavailable project cannot create a conversation', function () {
@@ -63,9 +64,9 @@ test('an unavailable project cannot create a conversation', function () {
         $mock->shouldReceive('getProjects')->once()->andReturn([]);
     });
 
-    $this->from('/code')->post('/code', $this->message)
-        ->assertRedirect('/code')
-        ->assertSessionHasErrors('projectId');
+    $this->post('/code', $this->message)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('projectId');
 });
 
 test('conversation creation failures return an inline message error', function () {
@@ -75,9 +76,9 @@ test('conversation creation failures return an inline message error', function (
             ->andThrow(new RuntimeException('OpenCode is unavailable.'));
     });
 
-    $this->from('/code')->post('/code', $this->message)
-        ->assertRedirect('/code')
-        ->assertSessionHasErrors('text');
+    $this->post('/code', $this->message)
+        ->assertStatus(502)
+        ->assertJsonValidationErrors('text');
 });
 
 test('retrying a failed first message reuses the conversation already created', function () {
@@ -96,13 +97,14 @@ test('retrying a failed first message reuses the conversation already created', 
             ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model'], []);
     });
 
-    $this->from('/code')->post('/code', $this->message)
-        ->assertRedirect('/code')
-        ->assertSessionHasErrors('text');
+    $this->post('/code', $this->message)
+        ->assertStatus(502)
+        ->assertJsonValidationErrors('text');
 
-    $this->from('/code')->post('/code', $this->message)
-        ->assertRedirectToRoute('code.index', [
+    $this->post('/code', $this->message)
+        ->assertOk()->assertExactJson([
             'conversationId' => 'ses_created',
+            'messageId' => 'msg_first',
         ]);
 });
 
@@ -114,8 +116,9 @@ test('an existing conversation can still receive messages without selecting a pr
     });
 
     $this->post('/code/ses_existing/messages', $this->message)
-        ->assertRedirectToRoute('code.index', [
+        ->assertOk()->assertExactJson([
             'conversationId' => 'ses_existing',
+            'messageId' => 'msg_first',
         ])
-        ->assertSessionHasNoErrors();
+        ->assertHeaderMissing('Location');
 });

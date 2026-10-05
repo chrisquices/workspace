@@ -5,7 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PinnedConversation\DeletePinnedConversationRequest;
 use App\Http\Requests\PinnedConversation\StorePinnedConversationRequest;
 use App\Services\PinnedConversationService;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 use JsonException;
 use RuntimeException;
 
@@ -13,7 +14,7 @@ class PinnedConversationController extends Controller
 {
     public function __construct(private readonly PinnedConversationService $pinnedConversationService) {}
 
-    public function store(StorePinnedConversationRequest $request): RedirectResponse
+    public function store(StorePinnedConversationRequest $request): JsonResponse
     {
         $conversationId = $request->validated(key: 'conversationId');
 
@@ -22,18 +23,25 @@ class PinnedConversationController extends Controller
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: [
+            throw ValidationException::withMessages(messages: [
                 'conversationId' => 'Unable to pin this conversation. Please try again.',
             ]);
         }
 
-        return back();
+        return response()->json(data: [
+            'conversationId' => $conversationId,
+            'isPinned' => true,
+        ]);
     }
 
-    public function delete(DeletePinnedConversationRequest $request): RedirectResponse
+    public function delete(DeletePinnedConversationRequest $request): JsonResponse
     {
-        $this->pinnedConversationService->delete(conversationId: $request->validated(key: 'conversationId'));
+        $conversationId = $request->validated(key: 'conversationId');
+        $this->pinnedConversationService->delete(conversationId: $conversationId);
 
-        return back();
+        return response()->json(data: [
+            'conversationId' => $conversationId,
+            'isPinned' => false,
+        ]);
     }
 }

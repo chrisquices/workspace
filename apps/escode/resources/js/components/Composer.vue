@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePage } from "@inertiajs/vue3";
 import { ArrowUp, File as FileIcon, Paperclip, Plus, Upload, X } from "@lucide/vue";
-import { useInertiaPlus, useInertiaPlusForm } from "workspace-packages/inertia-plus";
+import { useInertiaPlus } from "workspace-packages/inertia-plus";
 import { createDropzone } from "workspace-packages/ui-interactions/dropzone";
 import type { DropzoneEngine, DropzoneState } from "workspace-packages/ui-interactions/dropzone";
 import { Button } from "workspace-packages/ui/button";
@@ -15,7 +15,9 @@ import type { AcceptableValue } from "reka-ui";
 import { nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { toast } from "vue-sonner";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
-import type { PreferredModel } from "@/types/opencode";
+import { useChatMessage } from "@/composables/useChatMessage";
+import { handleChatTyping } from "@/composables/chatKeyboard";
+import type { ChatMessageResult, PreferredModel } from "@/types/opencode";
 
 const props = withDefaults(
   defineProps<{
@@ -24,79 +26,66 @@ const props = withDefaults(
     conversationId?: string | null;
     projectId?: string | null;
     busy?: boolean;
+    focused: boolean;
+    selectionRevision: number;
+    dropTarget?: HTMLElement;
   }>(),
   {
     mode: "new",
   },
 );
 
-const emit = defineEmits<{ sent: [id: string] }>();
+const emit = defineEmits<{ sent: [result: ChatMessageResult, revision: number]; created: [] }>();
 const page = usePage();
 
 // region --- Send Message ---------------------------------------------------------------------------------------------------------------
-const sendMessageForm = useInertiaPlusForm(
-  { openable: false, minimumLoading: false },
-  {
-    projectId: "",
-    id: "",
-    text: "",
-    files: [] as File[],
-    model: {
-      id: "",
-      providerID: "",
-      variant: undefined as string | undefined,
-    },
+const messageRequest = useChatMessage();
+const sendMessageForm = messageRequest.form;
+const sendMessage = useInertiaPlus({
+  async handleSubmit(): Promise<void> {
+    if (!composer.canSend || !composer.selectedModel) return;
+    if (composer.editingMessageId && !props.conversationId) return;
 
-    handleSubmit(): void {
-      if (this.processing) return;
+    sendMessageForm.projectId = props.projectId ?? "";
+    sendMessageForm.files = attachments.state?.files.map(function (entry) {
+      return entry.file;
+    }) ?? [];
+    sendMessageForm.id ||= `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
+      return byte.toString(16).padStart(2, "0");
+    }).join("")}`;
+    sendMessageForm.model = {
+      id: composer.selectedModel.modelId,
+      providerID: composer.selectedModel.providerId,
+      variant: composer.selectedVariant,
+    };
+    const conversationId = props.conversationId ?? messageRequest.pendingConversationId.value;
+    const url = composer.editingMessageId && conversationId
+      ? CodeController.editMessage({
+          conversationId: encodeURIComponent(conversationId),
+          messageId: encodeURIComponent(composer.editingMessageId),
+        }).url
+      : conversationId
+        ? CodeController.sendMessage["/code/{conversationId}/messages"]({ conversationId: encodeURIComponent(conversationId) }).url
+        : CodeController.sendMessage["/code"]().url;
 
-      if (!composer.canSend || !composer.selectedModel) return;
-      if (composer.editingMessageId && !props.conversationId) return;
+    const revision = props.selectionRevision;
+    const result = await messageRequest.submit(url);
 
-      this.projectId = props.projectId ?? "";
-      this.files = attachments.state?.files.map(function (entry) {
-        return entry.file;
-      }) ?? [];
-      this.id ||= `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
-        return byte.toString(16).padStart(2, "0");
-      }).join("")}`;
-      this.model = {
-        id: composer.selectedModel.modelId,
-        providerID: composer.selectedModel.providerId,
-        variant: composer.selectedVariant,
-      };
-      const url =
-        composer.editingMessageId && props.conversationId
-          ? CodeController.editMessage({
-              conversationId: encodeURIComponent(props.conversationId),
-              messageId: encodeURIComponent(composer.editingMessageId),
-            }).url
-          : props.conversationId
-            ? CodeController.sendMessage["/code/{conversationId}/messages"]({
-                conversationId: encodeURIComponent(props.conversationId),
-              }).url
-            : CodeController.sendMessage["/code"]().url;
+    if (!result) {
+      if (messageRequest.pendingConversationId.value) emit("created");
 
-      this.submit({ url, id: this.id });
-    },
+      return;
+    }
 
-    submit(request: { url: string; id: string }): void {
-      this.post(request.url, {
-        showProgress: false,
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: () => {
-          attachments.engine?.clearFiles();
-          this.reset("files");
-          emit("sent", request.id);
+    attachments.engine?.clearFiles();
 
-          if (composer.editingMessageId) composer.cancelEdit();
-          else this.reset("id", "text");
-        },
-      });
-    },
-  }
-);
+    if (composer.editingMessageId) composer.cancelEdit();
+
+    emit("sent", result, revision);
+  },
+});
+
+onUnmounted(messageRequest.dispose);
 
 // endregion
 
@@ -228,10 +217,14 @@ watch(
   { flush: "sync" },
 );
 
-onMounted(function () {
+onMounted(async function () {
+  await nextTick();
+
+  if (!props.dropTarget) return;
+
   const config = page.props.config.composer.code.attachmentsAllowedExtensions;
 
-  attachments.engine = createDropzone(document.body, {
+  attachments.engine = createDropzone(props.dropTarget, {
     accept: config.extensions.map(function (extension) {
       return `.${extension}`;
     }),
@@ -242,7 +235,7 @@ onMounted(function () {
     maxTotalSize: config.maxTotalSize ?? undefined,
     multiple: config.multiple,
     openOnClick: false,
-    disabled: false,
+    disabled: sendMessageForm.processing,
     dedupe: true,
     videoPreview: true,
     generateImageThumbnail: true,
@@ -284,40 +277,12 @@ function onKeydown(event: KeyboardEvent): void {
   }
 
   event.preventDefault();
-  sendMessageForm.handleSubmit();
+  sendMessage.handleSubmit();
 }
 
 function onBackgroundKeydown(event: KeyboardEvent): void {
-  if (
-    event.defaultPrevented ||
-    event.isComposing ||
-    event.ctrlKey ||
-    event.metaKey ||
-    event.altKey ||
-    event.key.length !== 1
-  ) {
-    return;
-  }
-
-  const target = event.target;
-
-  if (!(target instanceof HTMLElement) || target.isContentEditable) return;
-  if (
-    target.closest(
-      'input, textarea, select, button, a, summary, [role="dialog"], [role="menu"], [role="listbox"], [role="combobox"], [role="textbox"]',
-    )
-  ) {
-    return;
-  }
-
   const input = composerInput.value?.$el as HTMLTextAreaElement | undefined;
-
-  if (!input || input.disabled) return;
-
-  event.preventDefault();
-  input.focus({ preventScroll: true });
-  input.setRangeText(event.key, input.value.length, input.value.length, "end");
-  input.dispatchEvent(new Event("input", { bubbles: true }));
+  handleChatTyping(event, props.focused, input);
 }
 
 onMounted(function () {
@@ -338,7 +303,7 @@ onUnmounted(function () {
 
 <template>
   <div  class="relative z-10 bg-input noise-texture solid-surface rounded-2xl">
-    <Teleport to="body">
+    <Teleport v-if="dropTarget" :to="dropTarget">
       <Transition
         enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
         enter-from-class="opacity-0"
@@ -349,7 +314,7 @@ onUnmounted(function () {
         <div
           v-if="attachments.state?.draggingOver"
           data-slot="dropzone-overlay"
-          class="pointer-events-none fixed inset-3 z-modal flex items-center justify-center rounded-2xl border border-dashed border-accent/40 bg-overlay p-6 backdrop-blur-xs"
+          class="pointer-events-none absolute inset-3 z-modal flex items-center justify-center rounded-2xl border border-dashed border-accent/40 bg-overlay p-6 backdrop-blur-xs"
           role="status">
 
           <!-- Drop files to attach -->
@@ -476,7 +441,7 @@ onUnmounted(function () {
           </Button>
 
           <!-- Send message -->
-          <Button variant="primary" type="button" :size="composer.editingMessageId ? 'sm' : 'icon-sm'" class="rounded-full" :disabled="!composer.canSend" @click="sendMessageForm.handleSubmit">
+          <Button variant="primary" type="button" :size="composer.editingMessageId ? 'sm' : 'icon-sm'" class="rounded-full" :disabled="!composer.canSend" @click="sendMessage.handleSubmit">
             <span v-if="composer.editingMessageId">Save &amp; send</span>
             <ArrowUp v-else />
           </Button>

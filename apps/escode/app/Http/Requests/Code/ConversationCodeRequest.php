@@ -6,7 +6,7 @@ use App\Rules\OpenCodeConversationId;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class IndexCodeRequest extends FormRequest
+class ConversationCodeRequest extends FormRequest
 {
 
     /** @return array<string, mixed> */
@@ -23,7 +23,7 @@ class IndexCodeRequest extends FormRequest
      */
     public function rules(): array
     {
-        $conversationId = ['nullable', 'string', 'max:255', new OpenCodeConversationId];
+        $conversationId = ['required', 'string', 'max:255', new OpenCodeConversationId];
         $cursor = ['nullable', 'string', 'max:4096'];
         $limit = ['nullable', 'integer', 'min:1', 'max:100'];
 

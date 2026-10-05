@@ -1,12 +1,10 @@
 <?php
 
-use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\PinnedConversation;
-use Illuminate\Http\Request;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 
-test('pinning stores the OpenCode conversation identifier once and returns to the current conversation', function () {
+test('pinning stores the OpenCode conversation identifier once and returns JSON without navigation', function () {
     config([
         'services.opencode.binary' => 'opencode',
     ]);
@@ -18,11 +16,11 @@ test('pinning stores the OpenCode conversation identifier once and returns to th
     ], JSON_THROW_ON_ERROR)));
 
     foreach (range(1, 2) as $attempt) {
-        $this->from('/code/ses_current')->post(route('pinned-conversations.store'), [
+        $this->post(route('pinned-conversations.store'), [
             'conversationId' => 'ses_pinned',
             'title' => 'Ignored client title',
             'id' => 123,
-        ])->assertRedirect('/code/ses_current')->assertSessionHasNoErrors();
+        ])->assertOk()->assertHeaderMissing('Location');
     }
 
     $this->assertDatabaseCount('pinned_conversations', 1);
@@ -79,25 +77,20 @@ test('conversation resources include persisted pin state across projects and aft
         return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
     });
 
-    $this->withHeaders([
-        'X-Inertia' => 'true',
-        'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create('/code')) ?? '',
-        'X-Inertia-Partial-Component' => 'code/Index',
-        'X-Inertia-Partial-Data' => 'projects',
-    ])->get('/code')->assertOk()
-        ->assertJsonPath('props.projects.0.conversations.0.isPinned', true)
-        ->assertJsonPath('props.projects.0.conversations.1.isPinned', false)
-        ->assertJsonPath('props.projects.1.conversations.0.isPinned', true)
-        ->assertJsonMissingPath('props.pinnedConversationIds');
+    $this->get('/code/projects')->assertOk()
+        ->assertJsonPath('projects.0.conversations.0.isPinned', true)
+        ->assertJsonPath('projects.0.conversations.1.isPinned', false)
+        ->assertJsonPath('projects.1.conversations.0.isPinned', true)
+        ->assertJsonMissingPath('pinnedConversationIds');
 
-    $this->from('/code')->delete(route('pinned-conversations.delete'), [
+    $this->delete(route('pinned-conversations.delete'), [
         'conversationId' => 'ses_first',
     ])
-        ->assertRedirect('/code')->assertSessionHasNoErrors();
+        ->assertOk()->assertHeaderMissing('Location');
 
-    $this->get('/code')->assertOk()
-        ->assertJsonPath('props.projects.0.conversations.0.isPinned', false)
-        ->assertJsonPath('props.projects.1.conversations.0.isPinned', true);
+    $this->get('/code/projects')->assertOk()
+        ->assertJsonPath('projects.0.conversations.0.isPinned', false)
+        ->assertJsonPath('projects.1.conversations.0.isPinned', true);
 
     Process::assertRanTimes(fn (PendingProcess $process) => openCodeArguments($process)[3] === '/api/project', 2);
 });
@@ -113,10 +106,10 @@ test('unpinning removes only the selected pin even if OpenCode is unavailable', 
     Process::fake();
 
     foreach (range(1, 2) as $attempt) {
-        $this->from('/code/ses_current')->delete(route('pinned-conversations.delete'), [
+        $this->delete(route('pinned-conversations.delete'), [
             'conversationId' => 'ses_remove',
         ])
-            ->assertRedirect('/code/ses_current')->assertSessionHasNoErrors();
+            ->assertOk()->assertHeaderMissing('Location');
     }
 
     $this->assertModelMissing($pin);
@@ -168,11 +161,11 @@ test('an unavailable or mismatched OpenCode conversation is not pinned', functio
     ]);
     fakeOpenCode(fn () => Process::result(output: $output, errorOutput: 'Unavailable', exitCode: $exitCode));
 
-    $this->from('/code')->post(route('pinned-conversations.store'), [
+    $this->post(route('pinned-conversations.store'), [
         'conversationId' => 'ses_missing',
     ])
-        ->assertRedirect('/code')
-        ->assertSessionHasErrors([
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([
             'conversationId' => 'Unable to pin this conversation. Please try again.',
         ]);
 

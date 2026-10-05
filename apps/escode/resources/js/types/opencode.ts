@@ -130,3 +130,39 @@ export type PreferredModel = {
     enabled?: boolean | null;
   };
 };
+
+export interface ConversationMessage {
+  id: string;
+  text: string;
+  files: NonNullable<OpenCodeConversationMessage["files"]>;
+}
+
+export interface ConversationActivity {
+  id: string;
+  label: string;
+  status: "pending" | "running" | "completed" | "stopped" | "failed";
+  text: string;
+  details: string;
+}
+
+export interface ConversationTurn {
+  id: string;
+  status: "running" | "completed" | "stopped" | "failed";
+  startedAt: number;
+  startedAtFormatted: string;
+  endedAt: number | null;
+  endedAtFormatted: string | null;
+  user: ConversationMessage | null;
+  activity: ConversationActivity[];
+  result: ConversationMessage | null;
+}
+
+export type ConversationData = { data: { turns: ConversationTurn[] } };
+
+export type ChatSnapshot = {
+  conversation: ConversationData;
+  projectId: string;
+  conversationId: string;
+};
+
+export type ChatMessageResult = { conversationId: string; messageId: string };

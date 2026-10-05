@@ -122,9 +122,9 @@ test('the app opens without an account', function () {
                     'conversations' => [],
                 ],
             ])
-            ->where('conversation', null)
-            ->where('activeProjectId', null)
-            ->where('activeConversationId', null)
+            ->missing('conversation')
+            ->missing('activeProjectId')
+            ->missing('activeConversationId')
             ->missing('selectedConversation')
             ->missing('auth')
             ->missing('sidebarOpen'));

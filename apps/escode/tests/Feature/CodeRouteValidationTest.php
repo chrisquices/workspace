@@ -4,11 +4,11 @@ use App\Integrations\OpenCodeIntegration;
 use Illuminate\Support\Facades\Process;
 use Mockery\MockInterface;
 
-test('each code endpoint validates the route conversation before external operations', function (string $method, string $suffix) {
+test('code data endpoints return JSON validation errors without content negotiation', function (string $method, string $suffix) {
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->json($method, '/code/not-a-session'.$suffix, [
+    $this->call($method, '/code/not-a-session'.$suffix, [
         'conversationId' => 'ses_spoofed',
         'messageId' => 'msg_spoofed',
         'id' => 'msg_new',
@@ -20,13 +20,15 @@ test('each code endpoint validates the route conversation before external operat
             'providerID' => 'provider',
         ],
     ])->assertUnprocessable()
+        ->assertHeader('Content-Type', 'application/json')
+        ->assertHeaderMissing('Location')
         ->assertJsonValidationErrors([
             'conversationId' => 'The conversation id field format is invalid.',
         ]);
 
     Process::assertNothingRan();
 })->with([
-    'index' => ['GET', ''],
+    'conversation' => ['GET', ''],
     'changes' => ['GET', '/changes'],
     'stage' => ['POST', '/stage'],
     'unstage' => ['POST', '/unstage'],
@@ -70,9 +72,10 @@ test('retry uses validated URL IDs and keeps the new message ID from the body', 
         'conversationId' => 'ses_spoofed',
         'messageId' => 'msg_spoofed',
         'id' => 'msg_new-2',
-    ])->assertRedirectToRoute('code.index', [
+    ])->assertOk()->assertExactJson([
         'conversationId' => 'ses_original',
-    ])->assertSessionHasNoErrors();
+        'messageId' => 'msg_new-2',
+    ])->assertHeaderMissing('Location');
 });
 
 test('edit uses validated URL IDs and keeps the replacement content', function () {
@@ -90,20 +93,22 @@ test('edit uses validated URL IDs and keeps the replacement content', function (
         'id' => 'msg_new-2',
         'text' => 'Edited text',
         'model' => $model,
-    ])->assertRedirectToRoute('code.index', [
+    ])->assertOk()->assertExactJson([
         'conversationId' => 'ses_original',
-    ])->assertSessionHasNoErrors();
+        'messageId' => 'msg_new-2',
+    ])->assertHeaderMissing('Location');
 });
 
-test('browser validation redirects with errors before renaming', function () {
+test('validation returns JSON errors without an Accept header before renaming', function () {
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->from('/code')->patch('/code/invalid/title', [
+    $this->patch('/code/invalid/title', [
         'title' => 'Title',
     ])
-        ->assertRedirect('/code')
-        ->assertSessionHasErrors([
+        ->assertUnprocessable()
+        ->assertHeaderMissing('Location')
+        ->assertJsonValidationErrors([
             'conversationId' => 'The conversation id field format is invalid.',
         ]);
 
@@ -115,8 +120,11 @@ test('valid conversation ID boundaries reach the rename operation', function (st
         $mock->shouldReceive('renameConversation')->once()->with($conversationId, 'Title');
     });
 
-    $this->from('/code')->patch('/code/'.$conversationId.'/title', [
+    $this->patch('/code/'.$conversationId.'/title', [
         'title' => 'Title',
     ])
-        ->assertRedirect('/code')->assertSessionHasNoErrors();
+        ->assertOk()->assertExactJson([
+            'conversationId' => $conversationId,
+            'title' => 'Title',
+        ])->assertHeaderMissing('Location');
 })->with(['ses_a', 'ses_'.str_repeat('a', 251)]);

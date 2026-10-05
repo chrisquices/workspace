@@ -1,9 +1,10 @@
 
 <script setup lang="ts">
-import { Link, usePoll } from "@inertiajs/vue3";
+import { HttpCancelledError } from "@inertiajs/core";
+import { useHttp } from "@inertiajs/vue3";
 import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, PanelLeftClose, PanelLeftOpen, Plus, Search } from "@lucide/vue";
 import { useClipboard, useElementSize } from "@vueuse/core";
-import { toastFirstValidationError, useInertiaPlus, useInertiaPlusForm } from "workspace-packages/inertia-plus";
+import { toastFirstValidationError, useInertiaPlus } from "workspace-packages/inertia-plus";
 import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
 import { Button } from "workspace-packages/ui/button";
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "workspace-packages/ui/card";
@@ -26,35 +27,10 @@ import { Spinner } from "workspace-packages/ui/spinner";
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from "vue";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import PinnedConversationController from "@/actions/App/Http/Controllers/PinnedConversationController";
+import type { ChatPanel } from "@/composables/useChatPanels";
 import Composer from "@/components/Composer.vue";
 import Header from "@/components/Header.vue";
-import type { OpenCodeConversation, OpenCodeConversationMessage, OpenCodeProject, PreferredModel } from "@/types/opencode";
-
-export interface ConversationMessage {
-  id: string;
-  text: string;
-  files: NonNullable<OpenCodeConversationMessage["files"]>;
-}
-
-export interface ConversationActivity {
-  id: string;
-  label: string;
-  status: "pending" | "running" | "completed" | "stopped" | "failed";
-  text: string;
-  details: string;
-}
-
-export interface ConversationTurn {
-  id: string;
-  status: "running" | "completed" | "stopped" | "failed";
-  startedAt: number;
-  startedAtFormatted: string;
-  endedAt: number | null;
-  endedAtFormatted: string | null;
-  user: ConversationMessage | null;
-  activity: ConversationActivity[];
-  result: ConversationMessage | null;
-}
+import type { ChatMessageResult, ConversationMessage, OpenCodeConversation, OpenCodeProject, PreferredModel } from "@/types/opencode";
 
 export interface ConversationGroup {
   id: string;
@@ -71,10 +47,14 @@ export interface ConversationSection {
 const props = defineProps<{
   projects: OpenCodeProject[];
   preferredModels: PreferredModel[];
-  conversation: { data: { turns: ConversationTurn[] } } | null;
-  activeProjectId: string | null;
-  activeConversationId: string | null;
+  panel: ChatPanel;
+  focused: boolean;
+  metadataError: string;
 }>();
+const emit = defineEmits<{ focus: []; metadataChanged: [] }>();
+const activeConversationId = computed(function () {
+  return props.panel.state.conversationId;
+});
 
 // region --- Attachment Preview ---------------------------------------------------------------------------------------------------------
 const preview = usePreview();
@@ -99,26 +79,23 @@ function openAttachmentPreview(message: ConversationMessage, index: number): voi
 const agentContainer = ref<HTMLElement>();
 const navigation = useInertiaPlus({
   collapsed: false,
-  selectedProjectId: null as string | null,
   expandedProjects: {} as Record<string, boolean>,
 
   get activeProject(): OpenCodeProject | undefined {
     return props.projects.find(function (project) {
-      return project.id === props.activeProjectId;
+      return project.id === props.panel.state.projectId;
     });
   },
 
   get currentProject(): OpenCodeProject | undefined {
-    if (props.activeConversationId) return this.activeProject;
+    if (props.panel.state.conversationId) return this.activeProject;
 
-    return (
-      props.projects.find((project) => project.id === this.selectedProjectId) ?? props.projects[0]
-    );
+    return this.activeProject ?? props.projects[0];
   },
 
   get activeConversation(): OpenCodeConversation | undefined {
     return this.activeProject?.conversations.find(function (conversation) {
-      return conversation.id === props.activeConversationId;
+      return conversation.id === props.panel.state.conversationId;
     });
   },
 
@@ -155,16 +132,17 @@ const navigation = useInertiaPlus({
     ];
   },
 
-  togglePin(conversation: OpenCodeConversation): void {
-    if (conversation.isPinned) {
-      unpinConversationForm.handleSubmit(conversation.id);
-    } else {
-      pinConversationForm.handleSubmit(conversation.id);
-    }
+  selectProject(projectId: string): void {
+    props.panel.select(projectId);
   },
 
-  selectProject(projectId: string): void {
-    this.selectedProjectId = projectId;
+  selectConversation(conversationId: string): void {
+    const project = props.projects.find(function (project) {
+      return project.conversations.some(function (conversation) {
+        return conversation.id === conversationId;
+      });
+    });
+    props.panel.select(project?.id ?? null, conversationId);
   },
 
   showMore(projectId: string): void {
@@ -180,138 +158,98 @@ const navigation = useInertiaPlus({
   },
 
   newConversation(): void {
-    this.selectedProjectId = this.currentProject?.id ?? null;
+    props.panel.select(this.currentProject?.id ?? null);
   },
 });
 
 // endregion
 
 // region --- Rename Conversation ---------------------------------------------------------------------------------------------------------
-const renameConversationForm = useInertiaPlusForm(
-  { openable: false, minimumLoading: false },
-  {
-    title: "",
+const renameConversationForm = useHttp({ title: "" });
+const renameConversationDialog = useHttp({ title: "" });
+const renameDialog = useInertiaPlus({
+  isOpen: false,
+  conversationId: "",
 
-    handleSubmit(title: string | null | undefined): void {
-      if (this.processing) return;
-      if (renameConversationDialog.processing || !props.activeConversationId) return;
+  show(values: { conversationId: string; title: string }): void {
+    this.conversationId = values.conversationId;
+    renameConversationDialog.title = values.title;
+    renameConversationDialog.clearErrors();
+    this.isOpen = true;
+  },
 
-      this.title = title?.trim() ?? "";
-      this.clearErrors();
+  hide(): void {
+    this.isOpen = false;
+    renameConversationDialog.resetAndClearErrors();
+  },
 
-      if (!this.title) {
-        this.setError("title", "Enter a conversation name.");
-        toastFirstValidationError(this.errors);
+  setOpen(open: boolean): void {
+    this.isOpen = open;
+  },
+});
 
-        return;
-      }
+async function renameConversation(title: string | null | undefined): Promise<void> {
+  const conversationId = props.panel.state.conversationId;
 
-      if (this.title === navigation.activeConversation?.title) return;
+  if (!conversationId || renameConversationForm.processing || renameConversationDialog.processing) return;
 
-      this.submit();
-    },
+  renameConversationForm.title = title?.trim() ?? "";
 
-    submit(): void {
-      this.patch(CodeController.renameConversation(props.activeConversationId!).url, {
-        only: ["projects"],
-        preserveScroll: true,
-        preserveState: true,
-        onError: toastFirstValidationError,
-      });
-    },
+  if (renameConversationForm.title === navigation.activeConversation?.title) return;
+
+  try {
+    const result = await renameConversationForm.patch(CodeController.renameConversation(conversationId).url);
+
+    if (result) emit("metadataChanged");
+  } catch (error) {
+    if (error instanceof HttpCancelledError) return;
+
+    renameConversationForm.setError("title", "Unable to rename the conversation. Please try again.");
   }
-);
 
-const renameConversationDialog = useInertiaPlusForm(
-  { openable: true, minimumLoading: true },
-  {
-    conversationId: "",
-    title: "",
+  toastFirstValidationError(renameConversationForm.errors);
+}
 
-    handleSubmit(): void {
-      if (this.processing) return;
+async function renameFromDialog(): Promise<void> {
+  if (renameConversationDialog.processing) return;
 
-      this.title = this.title.trim();
-      this.clearErrors();
+  try {
+    const result = await renameConversationDialog.patch(CodeController.renameConversation(renameDialog.conversationId).url);
 
-      if (!this.title) {
-        this.setError("title", "Enter a conversation name.");
+    if (result) {
+      renameDialog.hide();
+      emit("metadataChanged");
+    }
+  } catch (error) {
+    if (error instanceof HttpCancelledError) return;
 
-        return;
-      }
-
-      this.transform(() => ({ title: this.title }));
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.patch(CodeController.renameConversation(this.conversationId).url, {
-        only: ["projects"],
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: () => this.hide(),
-      });
-    },
+    renameConversationDialog.setError("title", "Unable to rename the conversation. Please try again.");
   }
-);
+}
 
 // endregion
 
 // region --- Pinned Conversations -------------------------------------------------------------------------------------------------------
-const pinConversationForm = useInertiaPlusForm(
-  { openable: false, minimumLoading: false },
-  {
-    conversationId: "",
+const pinConversationForm = useHttp({ conversationId: "" });
 
-    handleSubmit(conversationId: string): void {
-      if (this.processing) return;
-      if (unpinConversationForm.processing) return;
+async function togglePin(conversation: OpenCodeConversation): Promise<void> {
+  if (pinConversationForm.processing) return;
 
-      this.conversationId = conversationId;
-      this.clearErrors();
+  pinConversationForm.conversationId = conversation.id;
+  const route = conversation.isPinned ? PinnedConversationController.delete() : PinnedConversationController.store();
 
-      this.submit();
-    },
+  try {
+    const result = await pinConversationForm.submit(route);
 
-    submit(): void {
-      this.post(PinnedConversationController.store().url, {
-        showProgress: false,
-        only: ["projects"],
-        preserveScroll: true,
-        preserveState: true,
-        onError: toastFirstValidationError,
-      });
-    },
+    if (result) emit("metadataChanged");
+  } catch (error) {
+    if (error instanceof HttpCancelledError) return;
+
+    pinConversationForm.setError("conversationId", "Unable to update this pin. Please try again.");
   }
-);
 
-const unpinConversationForm = useInertiaPlusForm(
-  { openable: false, minimumLoading: false },
-  {
-    conversationId: "",
-
-    handleSubmit(conversationId: string): void {
-      if (this.processing) return;
-      if (pinConversationForm.processing) return;
-
-      this.conversationId = conversationId;
-      this.clearErrors();
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.delete(PinnedConversationController.delete().url, {
-        showProgress: false,
-        only: ["projects"],
-        preserveScroll: true,
-        preserveState: true,
-        onError: toastFirstValidationError,
-      });
-    },
-  }
-);
+  toastFirstValidationError(pinConversationForm.errors);
+}
 
 // endregion
 
@@ -326,9 +264,8 @@ const agent = useInertiaPlus({
   contentReady: false,
   now: Date.now(),
   expandedTurns: {} as Record<string, boolean>,
-  pendingMessageId: undefined as string | undefined,
   turns: computed(function () {
-    return (props.conversation?.data.turns ?? []).map(function (turn) {
+    return (props.panel.state.conversation?.data.turns ?? []).map(function (turn) {
       const running = turn.status === "running";
       const stopped = turn.status === "stopped" || turn.status === "failed";
 
@@ -347,8 +284,8 @@ const agent = useInertiaPlus({
 
   get isWorking(): boolean {
     return (
-      Boolean(props.activeConversationId) &&
-      (Boolean(this.pendingMessageId) ||
+      Boolean(props.panel.state.conversationId) &&
+      (Boolean(props.panel.state.pendingMessageId) ||
         this.turns.some(function (turn) {
           return turn.running;
         }))
@@ -356,30 +293,21 @@ const agent = useInertiaPlus({
   },
 
   get isBusy(): boolean {
-    return this.isWorking || retryMessageForm.processing;
+    return this.isWorking || retryMessageForm.processing || props.panel.state.loading || Boolean(props.panel.state.error);
   },
 
   get messageActionsDisabled(): boolean {
     return this.isBusy || Boolean(composer.value?.processing || composer.value?.editing);
   },
 
-  messageSent(id: string): void {
-    if (
-      !this.turns.some(function (turn) {
-        return turn.user?.id === id;
-      })
-    ) {
-      this.pendingMessageId = id;
+  messageSent(result: ChatMessageResult, revision: number): void {
+    emit("metadataChanged");
 
-      return;
-    }
-
-    void scroll.toMessage(id);
+    props.panel.messageSent(result, revision);
   },
 
   reset(): void {
     this.expandedTurns = {};
-    this.pendingMessageId = undefined;
     copyMessage.messageId = undefined;
     scroll.stop();
     scroll.buffer = 0;
@@ -390,6 +318,7 @@ const agent = useInertiaPlus({
     if (this.active) return;
 
     this.active = true;
+    props.panel.resume();
     await nextTick();
     const content = scrollContainer.value;
 
@@ -403,6 +332,7 @@ const agent = useInertiaPlus({
 
   deactivate(): void {
     this.active = false;
+    props.panel.pause();
     scroll.stop();
   },
 });
@@ -424,41 +354,31 @@ const copyMessage = useInertiaPlus({
 // endregion
 
 // region --- Retry Message ----------------------------------------------------------------------------------------------------------------
-const retryMessageForm = useInertiaPlusForm(
-  { openable: false, minimumLoading: false },
-  {
-    id: "",
+const retryMessageForm = useHttp<{ id: string }, ChatMessageResult>({ id: "" });
 
-    handleSubmit(message: ConversationMessage): void {
-      if (this.processing) return;
+async function retryMessage(message: ConversationMessage): Promise<void> {
+  const conversationId = props.panel.state.conversationId;
+  const revision = props.panel.state.revision;
 
-      const conversationId = props.activeConversationId;
+  if (!conversationId || agent.messageActionsDisabled) return;
 
-      if (!conversationId || agent.messageActionsDisabled) return;
+  retryMessageForm.id = `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
+    return byte.toString(16).padStart(2, "0");
+  }).join("")}`;
 
-      this.id = `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
-        return byte.toString(16).padStart(2, "0");
-      }).join("")}`;
-      const url = CodeController.retryMessage({
-        conversationId: encodeURIComponent(conversationId),
-        messageId: encodeURIComponent(message.id),
-      }).url;
+  try {
+    const result = await retryMessageForm.post(CodeController.retryMessage({
+      conversationId: encodeURIComponent(conversationId),
+      messageId: encodeURIComponent(message.id),
+    }).url);
 
-      this.submit({ url, id: this.id });
-    },
-
-    submit(request: { url: string; id: string }): void {
-      this.post(request.url, {
-        showProgress: false,
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: function () {
-          return agent.messageSent(request.id);
-        },
-      });
-    },
+    if (result) agent.messageSent(result, revision);
+  } catch {
+    if (revision === props.panel.state.revision) {
+      retryMessageForm.setError("id", "Unable to retry your message. Please try again.");
+    }
   }
-);
+}
 
 // endregion
 
@@ -500,11 +420,11 @@ const scroll = useInertiaPlus({
   },
 
   async toMessage(messageId: string): Promise<void> {
-    const conversationId = props.activeConversationId;
+    const conversationId = props.panel.state.conversationId;
     await nextTick();
     const content = scrollContainer.value;
 
-    if (!content || !agent.active || conversationId !== props.activeConversationId) {
+    if (!content || !agent.active || conversationId !== props.panel.state.conversationId) {
       return;
     }
 
@@ -531,7 +451,7 @@ const scroll = useInertiaPlus({
     if (
       !agent.active ||
       content !== scrollContainer.value ||
-      conversationId !== props.activeConversationId
+      conversationId !== props.panel.state.conversationId
     ) {
       return;
     }
@@ -545,10 +465,12 @@ const scroll = useInertiaPlus({
 // region --- Conversation Updates ---------------------------------------------------------------------------------------------------------
 watch(
   function () {
-    return props.activeConversationId;
+    return props.panel.state.revision;
   },
   function () {
-    return agent.reset();
+    retryMessageForm.cancel();
+    renameConversationForm.cancel();
+    agent.reset();
   },
 );
 
@@ -572,30 +494,28 @@ watch(
         return [turn.id, expanded];
       }),
     );
-    const pendingId = agent.pendingMessageId;
-
-    if (
-      pendingId &&
-      current.some(function (turn) {
-        return turn.user?.id === pendingId;
-      })
-    ) {
-      agent.pendingMessageId = undefined;
-      void scroll.toMessage(pendingId);
-    }
   },
   { immediate: true },
+);
+
+watch(
+  function () {
+    return props.panel.state.pendingMessageId;
+  },
+  function (pendingId, previousId) {
+    const messageId = pendingId ?? previousId;
+
+    if (messageId && agent.turns.some(function (turn) {
+      return turn.user?.id === messageId;
+    })) {
+      void scroll.toMessage(messageId);
+    }
+  },
 );
 
 // endregion
 
 // region --- Polling And Lifecycle --------------------------------------------------------------------------------------------------------
-const { start: startPolling, stop: stopPolling } = usePoll(
-  2000,
-  { only: ["conversation"] },
-  { autoStart: false, mode: "rest" },
-);
-
 watch(
   function () {
     return agent.active && agent.isWorking;
@@ -604,12 +524,10 @@ watch(
     if (!working) return;
 
     agent.now = Date.now();
-    startPolling();
     const clock = setInterval(function () {
       return (agent.now = Date.now());
     }, 1000);
     onCleanup(function () {
-      stopPolling();
       clearInterval(clock);
     });
   },
@@ -626,8 +544,21 @@ onDeactivated(function () {
   return agent.deactivate();
 });
 onBeforeUnmount(function () {
-  return agent.deactivate();
+  agent.deactivate();
+  retryMessageForm.cancel();
+  renameConversationForm.cancel();
+  renameConversationDialog.cancel();
+  pinConversationForm.cancel();
 });
+
+watch(
+  function () {
+    return agent.isWorking;
+  },
+  function (working, wasWorking) {
+    if (wasWorking && !working) emit("metadataChanged");
+  },
+);
 
 // endregion
 
@@ -650,7 +581,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 <template>
 
   <!-- Agent workspace -->
-  <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-surface border border-border rounded-2xl shadow-popover!">
+  <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-surface border border-border rounded-2xl shadow-popover!" @pointerdown.capture="emit('focus')" @focusin="emit('focus')">
 
     <!-- Expand projects -->
     <Button v-if="navigation.collapsed" type="button" variant="ghost" size="icon-sm" data-agent-sidebar-toggle class="absolute left-2 top-[calc((var(--header-height)-var(--control-height-sm)-1px)/2)] z-10" @click="navigation.toggleSidebar()">
@@ -677,11 +608,9 @@ function elapsed(startedAt: number, endedAt: number | null): string {
         </Button>
 
         <!-- New Conversation -->
-        <Button v-if="!navigation.collapsed" type="button" as-child variant="ghost" size="icon-sm">
-          <Link :href="CodeController.index()" preserve-state @click="navigation.newConversation()">
-            <Plus />
-            <span class="sr-only">New Conversation</span>
-          </Link>
+        <Button v-if="!navigation.collapsed" type="button" variant="ghost" size="icon-sm" @click="navigation.newConversation()">
+          <Plus />
+          <span class="sr-only">New Conversation</span>
         </Button>
 
         <!-- Search -->
@@ -699,6 +628,8 @@ function elapsed(startedAt: number, endedAt: number | null): string {
           { 'invisible opacity-0': navigation.collapsed },
         ]">
 
+        <p v-if="metadataError" class="px-4 text-xs text-destructive">{{ metadataError }}</p>
+
         <!-- Projects -->
         <SidebarGroup v-for="section in navigation.sections" :key="section.title">
 
@@ -712,11 +643,9 @@ function elapsed(startedAt: number, endedAt: number | null): string {
               <SidebarMenuItem v-for="group in section.groups" :key="group.id">
 
                 <!-- Project Name -->
-                <SidebarMenuButton v-if="group.project" as-child :is-active="group.project.id === navigation.currentProject?.id">
-                  <Link :href="CodeController.index()" preserve-state @click="navigation.selectProject(group.project.id)">
-                    <FolderOpen />
-                    <span>{{ group.project.name }}</span>
-                  </Link>
+                <SidebarMenuButton v-if="group.project" type="button" :is-active="group.project.id === navigation.currentProject?.id" @click="navigation.selectProject(group.project.id)">
+                  <FolderOpen />
+                  <span>{{ group.project.name }}</span>
                 </SidebarMenuButton>
 
                 <SidebarMenuSub :class="[{ 'mx-0 border-l-0 px-0': !group.project }]">
@@ -731,15 +660,17 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                               'absolute inset-0 flex items-center pr-14',
                               group.project ? 'pl-10' : 'pl-2',
                             ]">
-                            <Link :href="CodeController.index(conversation.id)" preserve-state class="flex h-full min-w-0 flex-1 items-center gap-2">
+
+                            <!-- Select conversation -->
+                            <Button type="button" variant="ghost" size="default" class="flex h-full min-w-0 flex-1 justify-start gap-2 px-0" @click="navigation.selectConversation(conversation.id)">
                               <Pin v-if="group.id === 'pinned'" class="size-4 shrink-0" />
                               <span class="truncate">
                                 {{ conversation.title || "Untitled conversation" }}
                               </span>
-                            </Link>
+                            </Button>
 
                             <!-- Pin conversation -->
-                            <Button type="button" variant="ghost" size="icon-xs" class="absolute right-7 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 md:disabled:opacity-0 md:disabled:group-hover/menu-sub-item:opacity-50 md:disabled:group-focus-within/menu-sub-item:opacity-50" :disabled="pinConversationForm.processing || unpinConversationForm.processing" @click="navigation.togglePin(conversation)">
+                            <Button type="button" variant="ghost" size="icon-xs" class="absolute right-7 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 md:disabled:opacity-0 md:disabled:group-hover/menu-sub-item:opacity-50 md:disabled:group-focus-within/menu-sub-item:opacity-50" :disabled="pinConversationForm.processing" @click="togglePin(conversation)">
                               <Pin :class="[{ 'fill-current': conversation.isPinned }]" />
                               <span class="sr-only">
                                 {{
@@ -763,7 +694,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
                               <DropdownMenuContent
                                 align="start"
-                                @close-auto-focus="renameConversationDialog.isOpen && $event.preventDefault()">
+                                @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
 
                                 <!-- Label -->
                                 <DropdownMenuLabel class="flex max-w-64 items-center gap-2">
@@ -779,7 +710,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                                 <!-- Rename -->
                                 <DropdownMenuItem
                                   @select="
-                                    renameConversationDialog.show({
+                                    renameDialog.show({
                                       conversationId: conversation.id,
                                       title: conversation.title || '',
                                     })
@@ -792,7 +723,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                           </div>
                         </ContextMenuTrigger>
 
-                        <ContextMenuContent @close-auto-focus="renameConversationDialog.isOpen && $event.preventDefault()">
+                        <ContextMenuContent @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
 
                           <!-- Label -->
                           <ContextMenuLabel class="max-w-64">
@@ -806,7 +737,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                           <ContextMenuSeparator />
 
                           <!-- Rename -->
-                          <ContextMenuItem @select="renameConversationDialog.show({ conversationId: conversation.id, title: conversation.title || '' })">
+                          <ContextMenuItem @select="renameDialog.show({ conversationId: conversation.id, title: conversation.title || '' })">
                             <Pencil />
                             Rename
                           </ContextMenuItem>
@@ -854,7 +785,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                 placeholder="Untitled Conversation"
                 select-on-focus
                 class="min-w-0 max-w-full"
-                @submit="renameConversationForm.handleSubmit">
+                @submit="renameConversation">
                 <EditableArea>
                   <EditablePreview size="sm" class="truncate" />
                   <EditableInput size="sm" :maxlength="255" @keydown.esc.stop />
@@ -880,6 +811,10 @@ function elapsed(startedAt: number, endedAt: number | null): string {
           @touchstart.passive="scroll.stop()"
           @pointerdown="scroll.stop()"
           @keydown="scroll.stop()">
+
+          <p v-if="panel.state.loading" class="p-4 text-sm text-foreground-muted">Loading conversation…</p>
+          <p v-if="panel.state.error" class="p-4 text-sm text-destructive">{{ panel.state.error }}</p>
+          <p v-if="retryMessageForm.hasErrors" class="p-4 text-sm text-destructive">{{ Object.values(retryMessageForm.errors)[0] }}</p>
 
           <!-- What should we work on? -->
           <Empty v-if="!activeConversationId" class="h-full">
@@ -1073,7 +1008,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                         </Button>
 
                         <!-- Retry Message -->
-                        <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="retryMessageForm.handleSubmit(turn.user)">
+                        <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="retryMessage(turn.user)">
                           <RotateCcw />
                         </Button>
 
@@ -1103,10 +1038,14 @@ function elapsed(startedAt: number, endedAt: number | null): string {
               mode="reply"
               :conversation-id="activeConversationId"
               :project-id="navigation.currentProject?.id"
-              :key="activeConversationId ?? 'new'"
+              :key="panel.state.revision"
+              :focused="focused"
+              :selection-revision="panel.state.revision"
+              :drop-target="agentContainer"
               :preferred-models="preferredModels"
               :busy="agent.isBusy"
-              @sent="agent.messageSent($event)" />
+              @sent="agent.messageSent"
+              @created="emit('metadataChanged')" />
           </div>
         </div>
       </CardFooter>
@@ -1115,26 +1054,26 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
   <!-- Rename Conversation -->
   <Dialog
-    :open="renameConversationDialog.isOpen"
+    :open="renameDialog.isOpen"
     :dismissible="!renameConversationDialog.processing"
     :processing="renameConversationDialog.processing"
-    @update:open="renameConversationDialog.setOpen">
+    @update:open="renameDialog.setOpen">
     <DialogContent>
       <DialogHeader>
         <DialogTitle>Rename Conversation</DialogTitle>
       </DialogHeader>
 
       <!-- Rename conversation -->
-      <Form id="rename-conversation" @submit.prevent="renameConversationDialog.handleSubmit()">
+      <Form :id="`${panel.id}-rename-conversation`" @submit.prevent="renameFromDialog()">
 
         <!-- Name -->
         <Field orientation="vertical" :data-invalid="!!renameConversationDialog.errors.title">
-          <FieldLabel for="conversation-title">Name</FieldLabel>
+          <FieldLabel :for="`${panel.id}-conversation-title`">Name</FieldLabel>
           <FieldContent>
 
             <!-- Name -->
             <Input
-              id="conversation-title"
+              :id="`${panel.id}-conversation-title`"
               name="title"
               type="text"
               v-model="renameConversationDialog.title"
@@ -1148,12 +1087,12 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       <DialogFooter>
 
         <!-- Cancel -->
-        <Button type="button" variant="ghost" size="default" :disabled="renameConversationDialog.processing" @click="renameConversationDialog.hide()">
+        <Button type="button" variant="ghost" size="default" :disabled="renameConversationDialog.processing" @click="renameDialog.hide()">
           Cancel
         </Button>
 
         <!-- Save -->
-        <Button type="submit" variant="primary" size="default" form="rename-conversation" :disabled="renameConversationDialog.processing">
+        <Button type="submit" variant="primary" size="default" :form="`${panel.id}-rename-conversation`" :disabled="renameConversationDialog.processing">
           Save
         </Button>
       </DialogFooter>
