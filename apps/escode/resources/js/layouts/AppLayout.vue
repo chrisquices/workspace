@@ -3,14 +3,7 @@ import { Link } from "@inertiajs/vue3";
 import { BookOpen, CodeXml, FileCheck, House, KeyRound, Settings, Sparkles } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { ref } from "vue";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-} from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import "vue-sonner/style.css";
 import { Toaster } from "vue-sonner";
 import { index as homeIndex } from "@/actions/App/Http/Controllers/HomeController";
@@ -25,11 +18,6 @@ const { activeModule: activeSection, moduleUrl } = useModuleNavigation();
 const navigationItems = [
   { id: "home", label: "Home", icon: House, href: homeIndex.url() },
   { id: "code", label: "Code", icon: CodeXml, href: index.url() },
-  { id: "review", label: "Review", icon: FileCheck, href: null },
-  { id: "generation", label: "Generation", icon: Sparkles, href: null },
-  { id: "skills", label: "Skills", icon: BookOpen, href: null },
-  { id: "secrets", label: "Secrets", icon: KeyRound, href: null },
-  { id: "settings", label: "Settings", icon: Settings, href: settingsIndex.url() },
 ] as const;
 </script>
 
@@ -61,7 +49,7 @@ const navigationItems = [
       <Sidebar collapsible="none" class="w-sidebar-width-compact">
 
         <!-- Navigation -->
-        <SidebarContent class="overflow-hidden py-2">
+        <SidebarContent class="overflow-hidden pt-[5px]">
           <SidebarMenu>
             <SidebarMenuItem v-for="item in navigationItems" :key="item.id">
               <SidebarMenuButton type="button" :as-child="!!item.href" size="icon" :is-active="activeSection === item.id" :tooltip="item.label">
@@ -80,7 +68,7 @@ const navigationItems = [
       </Sidebar>
 
       <!-- Content -->
-      <div class="mb-4 min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted">
+      <div class="mb-4 min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted border border-border-faint">
         <div class="h-full overflow-auto overscroll-contain">
           <slot />
         </div>

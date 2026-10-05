@@ -20,6 +20,7 @@ import requireArrayClassBindings from './rules/template/require-array-class-bind
 import noStandaloneTagClosings from './rules/template/no-standalone-tag-closings.js';
 
 import noConsecutiveBlankLines from './rules/general/no-consecutive-blank-lines.js';
+import requireSingleLineImports from './rules/general/require-single-line-imports.js';
 import noArrowFunctions from './rules/script/no-arrow-functions.js';
 import requireBlankLineAboveInertiaRequest from './rules/script/require-blank-line-above-inertia-request.js';
 // import requireCodeFoldingRegions from './rules/script/require-code-folding-regions.js';
@@ -29,6 +30,7 @@ import requireScriptOrder from './rules/script/require-script-order.js';
 
 const generalRules = {
     'no-consecutive-blank-lines': noConsecutiveBlankLines,
+    'require-single-line-imports': requireSingleLineImports,
     'no-hardcoded-urls': noHardcodedUrls,
     'require-blank-line-above-comments': requireBlankLineAboveComments,
     'no-aria-attributes': noAriaAttributes,
@@ -54,7 +56,8 @@ const inertiaPlusFiles = (await readdir(inertiaPlusDirectory, {withFileTypes: tr
 const inertiaPlusRules = {};
 
 for (const file of inertiaPlusFiles) {
-    const name = file.slice(0, -3);
+    // The <Form> component already owns require-form-structure.
+    const name = file === 'require-form-structure.js' ? 'require-inertia-plus-form-structure' : file.slice(0, -3);
     if (Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name)) {
         throw new Error(`Duplicate Inertia Plus rule: ${name} (${file}).`);
     }

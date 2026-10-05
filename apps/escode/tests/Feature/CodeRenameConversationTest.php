@@ -16,10 +16,14 @@ test('renaming a pinned conversation updates its live title and preserves its pi
     $title = 'Plan "résumé" & review';
     $storedTitle = 'Original title';
     fakeOpenCode(function (array $arguments) use (&$storedTitle) {
-        if ($arguments[2] === 'post') {
+        if ($arguments[2] === 'patch' && $arguments[3] === '/api/session/ses_renamed') {
             $storedTitle = json_decode($arguments[5], true, flags: JSON_THROW_ON_ERROR)['title'];
 
             return Process::result();
+        }
+
+        if ($arguments[2] !== 'get') {
+            return Process::result(errorOutput: 'HTTP 404 Not Found', exitCode: 1);
         }
 
         $response = match ($arguments[3]) {
@@ -51,8 +55,8 @@ test('renaming a pinned conversation updates its live title and preserves its pi
     Process::assertRanTimes(fn (PendingProcess $process) => openCodeArguments($process) === [
         'opencode',
         'api',
-        'post',
-        '/api/session/ses_renamed/rename',
+        'patch',
+        '/api/session/ses_renamed',
         '--data',
         json_encode([
             'title' => $title,
@@ -138,5 +142,5 @@ test('an OpenCode rename failure preserves the pin and returns a field error', f
         ]);
 
     $this->assertModelExists($pin);
-    Process::assertRanTimes(fn (PendingProcess $process) => openCodeArguments($process)[3] === '/api/session/ses_test/rename', 1);
+    Process::assertRanTimes(fn (PendingProcess $process) => openCodeArguments($process)[3] === '/api/session/ses_test', 1);
 });

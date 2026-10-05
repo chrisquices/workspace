@@ -90,13 +90,17 @@ test('the app opens without an account', function () {
                         'cost' => [
                             [
                                 'input' => 0.1,
+                                'inputFormatted' => '$0.1',
                                 'output' => 0.5,
+                                'outputFormatted' => '$0.5',
                             ],
                         ],
                         'limit' => null,
                         'capabilities' => null,
                         'variants' => [],
+                        'variantsFormatted' => [],
                         'status' => null,
+                        'statusFormatted' => null,
                         'enabled' => true,
                     ],
                 ],

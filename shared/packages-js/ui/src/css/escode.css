@@ -12,14 +12,14 @@
 
     /* Base */
     --background: transparent;
-    --foreground: oklch(100% 0 0 / 90%);
-    --foreground-muted: oklch(100% 0 0 / 60%);
-    --foreground-subtle: oklch(100% 0 0 / 50%);
+    --foreground: oklch(100% 0 0 / 93%);
+    --foreground-muted: oklch(100% 0 0 / 66%);
+    --foreground-subtle: oklch(100% 0 0 / 55%);
 
     /* Surfaces */
-    --surface: oklch(0% 0 0 / 1%);
-    --surface-muted: oklch(100% 0 0 / 2%);
-    --popover: oklch(0% 0 0 / 70%);
+    --surface: oklch(0% 0 0 / 16%);
+    --surface-muted: oklch(100% 0 0 / 1%);
+    --popover: oklch(0% 0 0 / 60%);
 
     /* Colors */
     --primary: oklch(100% 0 0 / 90%);
@@ -31,15 +31,12 @@
 
     /* Borders & Shadows */
     --border: oklch(100% 0 0 / 5%);
-    --border-faint: oklch(100% 0 0 / 3%);
+    --border-faint: oklch(100% 0 0 / 1%);
     --shadow-surface: 0 6px 8px 0 color-mix(in srgb, var(--accent-foreground) 30%, transparent);
     --shadow-popover: 0 6px 8px 0 color-mix(in srgb, var(--accent-foreground) 30%, transparent);
-    --input: oklch(16% 0 0 / 100%);
+    --input: oklch(0% 0 0 / 16%);
     --input-border: oklch(22% 0 0 / 0.8);
     --ring: oklch(95% 0 0 / 0.3);
-
-
-
 
     /* Ambient Background */
     --bg-ambient-section-center: oklch(clamp(0%, calc(5% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));

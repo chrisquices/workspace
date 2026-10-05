@@ -2,23 +2,10 @@
 import "@xterm/xterm/css/xterm.css";
 import { Plus, SquareTerminal, X } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import {
-  Editable,
-  EditableArea,
-  EditableInput,
-  EditablePreview,
-} from "workspace-packages/ui/editable";
+import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "workspace-packages/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
-import {
-  nextTick,
-  onActivated,
-  onBeforeUnmount,
-  onDeactivated,
-  ref,
-  shallowReactive,
-  watch,
-} from "vue";
+import { nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, shallowReactive, watch } from "vue";
 import type { Directive } from "vue";
 import { toast } from "vue-sonner";
 import { createDraggable } from "workspace-packages/ui-interactions/draggable";
@@ -245,7 +232,7 @@ async function closeWidget(id: number): Promise<void> {
     <SheetContent
       side="right"
       :show-close-button="false"
-      class="pointer-events-auto bg-popover min-h-0 max-w-full gap-2 overflow-y-auto overscroll-contain sm:max-w-none top-2 bottom-6 right-2 h-auto rounded-2xl border border-border"
+      class="pointer-events-auto bg-popover min-h-0 max-w-full gap-2 overflow-y-auto overscroll-contain sm:max-w-none top-2 bottom-6 right-2 h-auto rounded-2xl border-2 border-border"
       :style="{ width: `min(${cheatWidth}px, calc(100% - 1rem))` }"
       @interact-outside.prevent
       @open-auto-focus.prevent

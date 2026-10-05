@@ -1,20 +1,8 @@
 <script setup lang="ts">
 import { FileDiff, MessageSquare } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "workspace-packages/ui/context-menu";
-import {
-  Popover,
-  PopoverAnchor,
-  PopoverContent,
-  PopoverTitle,
-} from "workspace-packages/ui/popover";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTitle } from "workspace-packages/ui/popover";
 import { Textarea } from "workspace-packages/ui/textarea";
 import type * as Monaco from "monaco-editor";
 import type { editor } from "monaco-editor";

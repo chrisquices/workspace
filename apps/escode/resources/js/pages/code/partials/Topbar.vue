@@ -6,14 +6,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-pack
 import { InputGroup, InputGroupAddon, InputGroupInput } from "workspace-packages/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "workspace-packages/ui/popover";
 import { ScrollArea } from "workspace-packages/ui/scroll-area";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { computed, ref } from "vue";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import type { OpenCodeProject } from "@/types/opencode";

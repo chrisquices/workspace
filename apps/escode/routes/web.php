@@ -4,10 +4,16 @@ use App\Http\Controllers\CodeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PinnedConversationController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\TestController;
 use Illuminate\Support\Facades\Route;
 
 // Web
 Route::middleware('web')->group(function () {
+
+    // Test
+    Route::prefix('test')->name('test.')->group(function () {
+        Route::get('/', [TestController::class, 'index'])->name('index');
+    });
 
     // Home
     Route::prefix('')->name('')->group(function () {

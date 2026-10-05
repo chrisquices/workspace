@@ -192,8 +192,8 @@ class OpenCodeIntegration
     public function renameConversation(string $conversationId, string $title): void
     {
         $this->run([
-            'post',
-            '/api/session/'.rawurlencode($conversationId).'/rename',
+            'patch',
+            '/api/session/'.rawurlencode($conversationId),
             '--data',
             json_encode([
                 'title' => $title,

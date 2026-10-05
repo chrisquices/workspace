@@ -13,16 +13,7 @@ export interface ActionPickerAction {
 import { Search } from "@lucide/vue";
 import { ScrollArea } from "workspace-packages/ui/scroll-area";
 import { ListboxContent, ListboxFilter, ListboxItem, ListboxRoot } from "reka-ui";
-import {
-  computed,
-  onActivated,
-  onBeforeUnmount,
-  onDeactivated,
-  onMounted,
-  ref,
-  toRaw,
-  watch,
-} from "vue";
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, toRaw, watch } from "vue";
 
 const props = defineProps<{ data: readonly ActionPickerAction[] }>();
 const open = defineModel<boolean>("open", { default: false });

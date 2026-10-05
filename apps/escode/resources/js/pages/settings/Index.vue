@@ -3,18 +3,14 @@ import { Head } from "@inertiajs/vue3";
 import { useInertiaPlusForm } from "workspace-packages/inertia-plus";
 import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { Label } from "workspace-packages/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "workspace-packages/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "workspace-packages/ui/select";
 import * as SettingController from "@/actions/App/Http/Controllers/SettingController";
 import type { Settings } from "@/types/settings";
 
 const props = defineProps<{ settings: Settings }>();
-const updateEditorForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
+const updateEditorForm = useInertiaPlusForm(
+  { openable: false, minimumLoading: false },
+  {
     editor: props.settings.editor,
 
     handleSubmit(value: unknown): void {
@@ -38,7 +34,7 @@ const updateEditorForm = useInertiaPlusForm( { openable: false, minimumLoading: 
         },
       });
     },
-  },
+  }
 );
 </script>
 

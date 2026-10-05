@@ -1,29 +1,9 @@
 <script setup lang="ts">
 import { HttpResponseError, xhrHttpClient } from "@inertiajs/core";
-import {
-  ArrowLeft,
-  FileDiff,
-  Eye,
-  Bot,
-  SquarePen,
-  ArrowRight,
-  Minus,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-} from "@lucide/vue";
+import { ArrowLeft, FileDiff, Eye, Bot, SquarePen, ArrowRight, Minus, Plus, Search, Sparkles, Trash2 } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "workspace-packages/ui/hover-card";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarFooter,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { Spinner } from "workspace-packages/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "workspace-packages/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group";

@@ -3,24 +3,9 @@ import { ArrowUp, Paperclip, Plus } from "@lucide/vue";
 import { useInertiaPlusForm } from "workspace-packages/inertia-plus";
 import { Button } from "workspace-packages/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "workspace-packages/ui/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "workspace-packages/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "workspace-packages/ui/select";
 import type { AcceptableValue } from "reka-ui";
-import {
-  computed,
-  nextTick,
-  onActivated,
-  onDeactivated,
-  onMounted,
-  onUnmounted,
-  ref,
-  watch,
-} from "vue";
+import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from "vue";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import type { PreferredModel } from "@/types/opencode";
 
@@ -38,7 +23,9 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{ sent: [id: string] }>();
-const sendMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
+const sendMessageForm = useInertiaPlusForm(
+  { openable: false, minimumLoading: false },
+  {
     projectId: "",
     id: "",
     text: "",
@@ -91,7 +78,7 @@ const sendMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: f
         },
       });
     },
-  },
+  }
 );
 const selectedModel = ref<PreferredModel>();
 const selectedVariant = ref<string>();

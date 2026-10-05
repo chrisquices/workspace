@@ -1,114 +1,38 @@
 <script setup lang="ts">
-
-// region --- Imports ----------------------------------------------------------------------------------------------------------------------
 import { Link, usePoll } from "@inertiajs/vue3";
-import {
-  Check,
-  ChevronRight,
-  Copy,
-  FolderOpen,
-  Ellipsis,
-  MessageSquare,
-  Pencil,
-  Pin,
-  RotateCcw,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plus,
-  Search,
-} from "@lucide/vue";
+import { Check, ChevronRight, Copy, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, PanelLeftClose, PanelLeftOpen, Plus, Search } from "@lucide/vue";
 import { useClipboard } from "@vueuse/core";
-import {
-  toastFirstValidationError,
-  useInertiaPlus,
-  useInertiaPlusForm,
-} from "workspace-packages/inertia-plus";
+import { toastFirstValidationError, useInertiaPlus, useInertiaPlusForm } from "workspace-packages/inertia-plus";
 import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
 import { Button } from "workspace-packages/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "workspace-packages/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "workspace-packages/ui/collapsible";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "workspace-packages/ui/context-menu";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "workspace-packages/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "workspace-packages/ui/dialog";
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "workspace-packages/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
+import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Field, FieldContent, FieldError, FieldLabel } from "workspace-packages/ui/field";
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-packages/ui/empty";
 import { Message, MessageContent, MessageGroup } from "workspace-packages/ui/message";
 import { Separator } from "workspace-packages/ui/separator";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-} from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from "workspace-packages/ui/sidebar";
 import { Spinner } from "workspace-packages/ui/spinner";
-
-import {
-  computed,
-  nextTick,
-  onActivated,
-  onBeforeUnmount,
-  onDeactivated,
-  onMounted,
-  ref,
-  watch,
-} from "vue";
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from "vue";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import PinnedConversationController from "@/actions/App/Http/Controllers/PinnedConversationController";
 import Composer from "@/components/Composer.vue";
 import Header from "@/components/Header.vue";
 import type { OpenCodeConversation, OpenCodeProject, PreferredModel } from "@/types/opencode";
 
-// endregion
-
-// region --- Types And Props --------------------------------------------------------------------------------------------------------------
-interface ConversationMessage {
+export interface ConversationMessage {
   id: string;
   text: string;
   files: unknown[];
 }
 
-interface ConversationActivity {
+export interface ConversationActivity {
   id: string;
   label: string;
   status: "pending" | "running" | "completed" | "stopped" | "failed";
@@ -128,14 +52,14 @@ export interface ConversationTurn {
   result: ConversationMessage | null;
 }
 
-interface ConversationGroup {
+export interface ConversationGroup {
   id: string;
   project: OpenCodeProject | null;
   conversations: OpenCodeConversation[];
   hasMore: boolean;
 }
 
-interface ConversationSection {
+export interface ConversationSection {
   title: string;
   groups: ConversationGroup[];
 }
@@ -147,8 +71,6 @@ const props = defineProps<{
   activeProjectId: string | null;
   activeConversationId: string | null;
 }>();
-
-// endregion
 
 // region --- Project Navigation ----------------------------------------------------------------------------------------------------------
 const agentContainer = ref<HTMLElement>();
@@ -242,7 +164,44 @@ const navigation = useInertiaPlus({
 // endregion
 
 // region --- Rename Conversation ---------------------------------------------------------------------------------------------------------
-const renameConversationDialog = useInertiaPlusForm( { openable: true, minimumLoading: true }, {
+const renameConversationForm = useInertiaPlusForm(
+  { openable: false, minimumLoading: false },
+  {
+    title: "",
+
+    handleSubmit(title: string | null | undefined): void {
+      if (this.processing) return;
+      if (renameConversationDialog.processing || !props.activeConversationId) return;
+
+      this.title = title?.trim() ?? "";
+      this.clearErrors();
+
+      if (!this.title) {
+        this.setError("title", "Enter a conversation name.");
+        toastFirstValidationError(this.errors);
+
+        return;
+      }
+
+      if (this.title === navigation.activeConversation?.title) return;
+
+      this.submit();
+    },
+
+    submit(): void {
+      this.patch(CodeController.renameConversation(props.activeConversationId!).url, {
+        only: ["projects"],
+        preserveScroll: true,
+        preserveState: true,
+        onError: toastFirstValidationError,
+      });
+    },
+  }
+);
+
+const renameConversationDialog = useInertiaPlusForm(
+  { openable: true, minimumLoading: true },
+  {
     conversationId: "",
     title: "",
 
@@ -271,13 +230,15 @@ const renameConversationDialog = useInertiaPlusForm( { openable: true, minimumLo
         onSuccess: () => this.hide(),
       });
     },
-  },
+  }
 );
 
 // endregion
 
 // region --- Pinned Conversations -------------------------------------------------------------------------------------------------------
-const pinConversationForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
+const pinConversationForm = useInertiaPlusForm(
+  { openable: false, minimumLoading: false },
+  {
     conversationId: "",
 
     handleSubmit(conversationId: string): void {
@@ -299,10 +260,12 @@ const pinConversationForm = useInertiaPlusForm( { openable: false, minimumLoadin
         onError: toastFirstValidationError,
       });
     },
-  },
+  }
 );
 
-const unpinConversationForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
+const unpinConversationForm = useInertiaPlusForm(
+  { openable: false, minimumLoading: false },
+  {
     conversationId: "",
 
     handleSubmit(conversationId: string): void {
@@ -324,7 +287,7 @@ const unpinConversationForm = useInertiaPlusForm( { openable: false, minimumLoad
         onError: toastFirstValidationError,
       });
     },
-  },
+  }
 );
 
 // endregion
@@ -436,7 +399,9 @@ const copyMessage = useInertiaPlus({
 // endregion
 
 // region --- Retry Message ----------------------------------------------------------------------------------------------------------------
-const retryMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: false }, {
+const retryMessageForm = useInertiaPlusForm(
+  { openable: false, minimumLoading: false },
+  {
     id: "",
 
     handleSubmit(message: ConversationMessage): void {
@@ -467,7 +432,7 @@ const retryMessageForm = useInertiaPlusForm( { openable: false, minimumLoading: 
         },
       });
     },
-  },
+  }
 );
 
 // endregion
@@ -654,6 +619,73 @@ function elapsed(startedAt: number, endedAt: number | null): string {
   return `${seconds}s`;
 }
 
+const data = [
+  {
+    id: 1,
+    providerId: "openrouter",
+    modelId: "openai/gpt-6-luna",
+    name: "GPT-6 Luna",
+    metadata: {
+      cost: [
+        {
+          input: 0.1,
+          inputFormatted: '$0.01',
+          output: 0.5,
+          outputFormatted: '$0.05',
+          cache: {
+            read: 0.01,
+            readFormatted: '$0.01',
+            write: 0.125,
+            writeFormatted: '$0.0125',
+          },
+        },
+        {
+          tier: {
+            type: "context",
+            size: 272000,
+          },
+          input: 0.2,
+          output: 0.75,
+          cache: {
+            read: 0.02,
+            write: 0.25,
+          },
+        },
+        {
+          tier: {
+            type: "context",
+            size: 200000,
+            sizeFormatted: '200K',
+          },
+          input: 0.2,
+          output: 0.75,
+          cache: {
+            read: 0.02,
+            write: 0.25,
+          },
+        },
+      ],
+      limit: {
+        context: 1050000,
+        contextFormatted: '1M',
+        input: 922000,
+        output: 128000,
+      },
+      capabilities: {
+        tools: true,
+        input: ["text", "image", "pdf"],
+        inputFormatted: ['Text', 'Image', 'PDF'],
+        output: ["text"],
+        outputFormatted: ['Text']
+      },
+      variants: ["none", "low", "medium", "high", "xhigh", "max"],
+      variantsFormatted: ['Auto', 'Low', 'Medium', 'High', 'XHigh', 'Max'],
+      status: "active",
+      statusFormatted: 'Active',
+      enabled: true,
+    },
+  },
+];
 // endregion
 </script>
 
@@ -673,12 +705,12 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       collapsible="none"
       :inert="navigation.collapsed"
       :class="[
-        'min-w-0 shrink-0 overflow-hidden border-sidebar-border motion-safe:transition-[width] motion-safe:duration-200',
+        'min-w-0 shrink-0 overflow-hidden border-sidebar-border motion-safe:transition-[width] motion-safe:duration-200 bg-surface',
         navigation.collapsed ? 'w-0 border-r-0' : 'w-60 border-r',
       ]">
 
       <!-- Sidebar Toolbar -->
-      <SidebarHeader class="gap-2 border-b flex-row">
+      <SidebarHeader class="gap-2 border-b flex-row items-center justify-start">
 
         <!-- Collapse Projects -->
         <Button v-if="!navigation.collapsed" data-agent-sidebar-toggle type="button" variant="ghost" size="icon-sm" @click="navigation.toggleSidebar()">
@@ -695,7 +727,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
         </Button>
 
         <!-- Search -->
-        <Button v-if="!navigation.collapsed" type="button" variant="ghost" size="icon-sm">
+        <Button v-if="!navigation.collapsed" type="button" variant="ghost" size="icon-sm" class="ml-auto">
           <Search />
           <span class="sr-only">Search</span>
         </Button>
@@ -852,14 +884,25 @@ function elapsed(startedAt: number, endedAt: number | null): string {
               <span class="max-w-32 truncate">
                 {{ navigation.currentProject?.name ?? "Select project" }}
               </span>
-              <span class="text-foreground-subtle">/</span>
-              <span class="min-w-0 truncate">
-                {{
-                  activeConversationId
-                    ? navigation.activeConversation?.title || "Untitled Conversation"
-                    : "New Conversation"
-                }}
-              </span>
+
+              <span class="text-foreground-subtle ml-2 font-bold">·</span>
+
+              <!-- Rename conversation -->
+              <Editable
+                v-if="activeConversationId"
+                :key="activeConversationId"
+                :model-value="navigation.activeConversation?.title ?? ''"
+                :disabled="renameConversationForm.processing || renameConversationDialog.processing"
+                placeholder="Untitled Conversation"
+                select-on-focus
+                class="min-w-0 max-w-full"
+                @submit="renameConversationForm.handleSubmit">
+                <EditableArea>
+                  <EditablePreview size="sm" class="truncate" />
+                  <EditableInput size="sm" :maxlength="255" @keydown.esc.stop />
+                </EditableArea>
+              </Editable>
+              <span v-else class="min-w-0 truncate">New Conversation</span>
             </div>
           </Header>
         </CardAction>

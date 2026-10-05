@@ -11,6 +11,12 @@ class CodeService
 {
     public function __construct(private readonly OpenCodeIntegration $openCodeIntegration) {}
 
+    /** @return array{data: list<array<string, mixed>>} */
+    public function getModels(): array
+    {
+        return $this->openCodeIntegration->getModels();
+    }
+
     /** @return list<array<string, mixed>> */
     public function getProjects(): array
     {
