@@ -30,7 +30,7 @@ export const gridVariants = cva(
 export type GridVariants = VariantProps<typeof gridVariants>
 
 export const gridItemVariants = cva(
-  "group/grid-item block w-full min-w-0 overflow-hidden rounded-lg border border-border bg-surface p-0 text-left text-foreground",
+  "group/grid-item block w-full min-w-0 overflow-hidden rounded-lg border border-border bg-surface noise-texture surface-opaque p-0 text-left text-foreground",
   {
     variants: {
       interactive: {

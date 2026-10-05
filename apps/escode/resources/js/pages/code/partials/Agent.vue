@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, usePoll } from "@inertiajs/vue3";
 import { Check, ChevronRight, Copy, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, PanelLeftClose, PanelLeftOpen, Plus, Search } from "@lucide/vue";
-import { useClipboard } from "@vueuse/core";
+import { useClipboard, useElementSize } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaPlus, useInertiaPlusForm } from "workspace-packages/inertia-plus";
 import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
 import { Button } from "workspace-packages/ui/button";
@@ -294,6 +294,8 @@ const unpinConversationForm = useInertiaPlusForm(
 
 // region --- Agent ------------------------------------------------------------------------------------------------------------------------
 const composer = ref<InstanceType<typeof Composer>>();
+const composerContainer = ref<HTMLElement>();
+const { height: composerHeight } = useElementSize(composerContainer);
 const scrollContainer = ref<HTMLElement>();
 
 const agent = useInertiaPlus({
@@ -1046,14 +1048,14 @@ function elapsed(startedAt: number, endedAt: number | null): string {
           </div>
 
           <!-- Scroll Buffer -->
-          <div v-if="activeConversationId" :style="{ height: `${scroll.buffer + 128}px` }" />
+          <div v-if="activeConversationId" :style="{ height: `${scroll.buffer + composerHeight + 16}px` }" />
         </section>
       </CardContent>
 
       <!-- Composer -->
       <CardFooter class="contents">
         <div class="absolute inset-x-0 bottom-4 px-4">
-          <div class="mx-auto w-full max-w-3xl">
+          <div ref="composerContainer" class="mx-auto w-full max-w-3xl">
             <Composer
               ref="composer"
               mode="reply"

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ArrowUp, Paperclip, Plus } from "@lucide/vue";
-import { useInertiaPlusForm } from "workspace-packages/inertia-plus";
+import { ArrowUp, Image, Paperclip, Plus } from "@lucide/vue";
+import { useInertiaPlus, useInertiaPlusForm } from "workspace-packages/inertia-plus";
 import { Button } from "workspace-packages/ui/button";
+import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "workspace-packages/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "workspace-packages/ui/select";
 import type { AcceptableValue } from "reka-ui";
-import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from "vue";
+import { nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from "vue";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import type { PreferredModel } from "@/types/opencode";
 
@@ -23,6 +24,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{ sent: [id: string] }>();
+
+// region --- Send Message ---------------------------------------------------------------------------------------------------------------
 const sendMessageForm = useInertiaPlusForm(
   { openable: false, minimumLoading: false },
   {
@@ -38,23 +41,23 @@ const sendMessageForm = useInertiaPlusForm(
     handleSubmit(): void {
       if (this.processing) return;
 
-      if (!canSend.value || !selectedModel.value) return;
-      if (editingMessageId.value && !props.conversationId) return;
+      if (!composer.canSend || !composer.selectedModel) return;
+      if (composer.editingMessageId && !props.conversationId) return;
 
       this.projectId = props.projectId ?? "";
       this.id ||= `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
         return byte.toString(16).padStart(2, "0");
       }).join("")}`;
       this.model = {
-        id: selectedModel.value.modelId,
-        providerID: selectedModel.value.providerId,
-        variant: selectedVariant.value,
+        id: composer.selectedModel.modelId,
+        providerID: composer.selectedModel.providerId,
+        variant: composer.selectedVariant,
       };
       const url =
-        editingMessageId.value && props.conversationId
+        composer.editingMessageId && props.conversationId
           ? CodeController.editMessage({
               conversationId: encodeURIComponent(props.conversationId),
-              messageId: encodeURIComponent(editingMessageId.value),
+              messageId: encodeURIComponent(composer.editingMessageId),
             }).url
           : props.conversationId
             ? CodeController.sendMessage["/code/{conversationId}/messages"]({
@@ -73,113 +76,122 @@ const sendMessageForm = useInertiaPlusForm(
         onSuccess: () => {
           emit("sent", request.id);
 
-          if (editingMessageId.value) cancelEdit();
+          if (composer.editingMessageId) composer.cancelEdit();
           else this.reset("id", "text");
         },
       });
     },
   }
 );
-const selectedModel = ref<PreferredModel>();
-const selectedVariant = ref<string>();
+
+// endregion
+
+// region --- Composer --------------------------------------------------------------------------------------------------------------------
 const composerInput = ref<InstanceType<typeof InputGroupTextarea>>();
-const editingMessageId = ref<string>();
-let previousDraft = { id: "", text: "" };
-const isReply = computed(function () {
-  return props.mode === "reply";
-});
-const availableModels = computed(function () {
-  return props.preferredModels.filter(function (preferredModel) {
-    return preferredModel.metadata?.enabled === true;
-  });
-});
-const variants = computed(function () {
-  return selectedModel.value?.metadata?.variants ?? [];
-});
-const modelPlaceholder = computed(function () {
-  return props.preferredModels.length ? "No models available" : "No preferred models";
-});
-const canSend = computed(function () {
-  return Boolean(
-    (props.conversationId || props.projectId) &&
-    sendMessageForm.text.trim() &&
-    selectedModel.value &&
-    !props.busy &&
-    !sendMessageForm.processing,
-  );
+const composer = useInertiaPlus({
+  selectedModel: undefined as PreferredModel | undefined,
+  selectedVariant: undefined as string | undefined,
+  editingMessageId: undefined as string | undefined,
+  previousDraft: { id: "", text: "" },
+
+  get availableModels(): PreferredModel[] {
+    return props.preferredModels.filter(function (preferredModel) {
+      return preferredModel.metadata?.enabled === true;
+    });
+  },
+
+  get canSend(): boolean {
+    return Boolean(
+      (props.conversationId || props.projectId) &&
+      sendMessageForm.text.trim() &&
+      this.selectedModel &&
+      !props.busy &&
+      !sendMessageForm.processing,
+    );
+  },
+
+  selectModel(value: AcceptableValue): void {
+    this.selectedModel = this.availableModels.find(function (preferredModel) {
+      return preferredModel.id === value;
+    });
+  },
+
+  selectVariant(value: AcceptableValue): void {
+    this.selectedVariant = typeof value === "string" ? value : undefined;
+  },
+
+  async editMessage(message: { id: string; text: string }): Promise<void> {
+    if (sendMessageForm.processing || props.busy) return;
+    if (!this.editingMessageId) {
+      this.previousDraft = { id: sendMessageForm.id, text: sendMessageForm.text };
+    }
+
+    this.editingMessageId = message.id;
+    sendMessageForm.id = "";
+    sendMessageForm.text = message.text;
+    sendMessageForm.clearErrors();
+
+    await nextTick();
+
+    const input = composerInput.value?.$el as HTMLTextAreaElement | undefined;
+    input?.focus({ preventScroll: true });
+    input?.setSelectionRange(input.value.length, input.value.length);
+  },
+
+  cancelEdit(): void {
+    this.editingMessageId = undefined;
+    sendMessageForm.id = this.previousDraft.id;
+    sendMessageForm.text = this.previousDraft.text;
+    sendMessageForm.clearErrors();
+  },
 });
 
 watch(
-  availableModels,
+  function () {
+    return composer.availableModels;
+  },
   function (models) {
-    selectedModel.value =
-      models.find(function (preferredModel) {
-        return preferredModel.id === selectedModel.value?.id;
-      }) ?? models[0];
+    composer.selectedModel = models.find(function (preferredModel) {
+      return preferredModel.id === composer.selectedModel?.id;
+    }) ?? models[0];
   },
   { immediate: true },
 );
 
 watch(
-  function () {
-    return selectedModel.value?.id;
+  [
+    function () {
+      return composer.selectedModel?.id;
+    },
+    function () {
+      return composer.selectedModel?.metadata?.variants;
+    },
+  ],
+  function ([modelId, variants], [previousModelId]) {
+    if (modelId !== previousModelId || !variants?.includes(composer.selectedVariant ?? "")) {
+      composer.selectedVariant = variants?.[0];
+    }
   },
-  function () {
-    selectedVariant.value = undefined;
-  },
+  { immediate: true },
 );
 
-watch(variants, function (values) {
-  if (!values.includes(selectedVariant.value ?? "")) {
-    selectedVariant.value = undefined;
-  }
-});
-
-function selectModel(value: AcceptableValue): void {
-  selectedModel.value = availableModels.value.find(function (preferredModel) {
-    return preferredModel.id === value;
-  });
-}
-
-function selectVariant(value: AcceptableValue): void {
-  selectedVariant.value = typeof value === "string" ? value : undefined;
-}
-
-async function editMessage(message: { id: string; text: string }): Promise<void> {
-  if (sendMessageForm.processing || props.busy) return;
-  if (!editingMessageId.value) {
-    previousDraft = { id: sendMessageForm.id, text: sendMessageForm.text };
-  }
-
-  editingMessageId.value = message.id;
-  sendMessageForm.id = "";
-  sendMessageForm.text = message.text;
-  sendMessageForm.clearErrors();
-  await nextTick();
-  const input = composerInput.value?.$el as HTMLTextAreaElement | undefined;
-  input?.focus({ preventScroll: true });
-  input?.setSelectionRange(input.value.length, input.value.length);
-}
-
-function cancelEdit(): void {
-  editingMessageId.value = undefined;
-  sendMessageForm.id = previousDraft.id;
-  sendMessageForm.text = previousDraft.text;
-  sendMessageForm.clearErrors();
-}
+// endregion
 
 defineExpose({
-  editMessage,
-  processing: computed(function () {
+  editMessage: composer.editMessage.bind(composer),
+
+  get processing(): boolean {
     return sendMessageForm.processing;
-  }),
-  editing: computed(function () {
-    return Boolean(editingMessageId.value);
-  }),
+  },
+
+  get editing(): boolean {
+    return Boolean(composer.editingMessageId);
+  },
 });
 
+// region --- Keyboard --------------------------------------------------------------------------------------------------------------------
 function onKeydown(event: KeyboardEvent): void {
-  if (!isReply.value || event.key !== "Enter" || event.shiftKey || event.isComposing) {
+  if (props.mode !== "reply" || event.key !== "Enter" || event.shiftKey || event.isComposing) {
     return;
   }
 
@@ -232,35 +244,53 @@ onDeactivated(function () {
 onUnmounted(function () {
   return document.removeEventListener("keydown", onBackgroundKeydown);
 });
+
+// endregion
 </script>
 
 <template>
   <div :class="[
-      'relative z-10 bg-surface',
-      isReply ? 'rounded-xl' : 'mb-4 rounded-2xl',
+      'relative z-10 bg-surface noise-texture surface-opaque',
+      mode === 'reply' ? 'rounded-xl' : 'mb-4 rounded-2xl',
   ]">
 
     <!-- Message composer -->
     <InputGroup :class="[
-        'bg-surface shadow-none',
-        isReply ? 'rounded-xl' : 'rounded-2xl',
+        mode === 'reply' ? 'rounded-xl' : 'rounded-2xl',
     ]">
+      <InputGroupAddon align="block-start" class="min-w-0 px-3 pt-3">
+
+        <!-- Attachment previews -->
+        <Grid gap="sm" class="flex w-full overflow-x-auto pb-1">
+
+          <!-- Preview tile -->
+          <GridItem v-for="index in 6" :key="index" class="w-24 shrink-0">
+            <GridItemContent aspect="square" class="flex items-center justify-center">
+              <Image class="size-6 text-foreground-muted" />
+            </GridItemContent>
+
+            <!-- Attachment name -->
+            <GridItemLabel :name="`Attachment ${index}`" variant="below" class="px-2 py-2" />
+          </GridItem>
+        </Grid>
+      </InputGroupAddon>
+
       <InputGroupTextarea ref="composerInput" v-model="sendMessageForm.text" :disabled="sendMessageForm.processing" placeholder="Type here..." class="text-smm max-h-64 min-h-18 p-5" @keydown="onKeydown" />
 
       <InputGroupAddon
         align="block-end"
         :class="[
             'justify-between px-3 pb-3',
-            !isReply && 'flex-wrap gap-2',
+            mode !== 'reply' && 'flex-wrap gap-2',
         ]">
         <div :class="[
             'flex items-center',
-            isReply ? 'gap-1' : 'flex-wrap gap-2',
+            mode === 'reply' ? 'gap-1' : 'flex-wrap gap-2',
         ]">
 
           <!-- Attach files -->
-          <Button type="button" variant="ghost" :size="isReply ? 'icon-sm' : 'icon'" :disabled="!isReply">
-            <Paperclip v-if="isReply" />
+          <Button type="button" variant="ghost" :size="mode === 'reply' ? 'icon-sm' : 'icon'" :disabled="mode !== 'reply'">
+            <Paperclip v-if="mode === 'reply'" />
             <Plus v-else />
           </Button>
 
@@ -268,13 +298,13 @@ onUnmounted(function () {
 
             <!-- Select model -->
             <Select
-              :model-value="selectedModel?.id ?? ''"
-              :disabled="!availableModels.length"
-              @update:model-value="selectModel">
+              :model-value="composer.selectedModel?.id ?? ''"
+              :disabled="!composer.availableModels.length"
+              @update:model-value="composer.selectModel($event)">
               <SelectTrigger
                 size="sm"
                 class="max-w-64 border-transparent bg-transparent font-normal shadow-none">
-                <SelectValue :placeholder="modelPlaceholder" />
+                <SelectValue :placeholder="preferredModels.length ? 'No models available' : 'No preferred models'" />
               </SelectTrigger>
 
               <SelectContent>
@@ -290,21 +320,21 @@ onUnmounted(function () {
 
             <!-- Select variant -->
             <Select
-              v-if="variants.length"
-              :model-value="selectedVariant ?? ''"
-              @update:model-value="selectVariant">
+              v-if="composer.selectedModel?.metadata?.variants?.length"
+              :model-value="composer.selectedVariant ?? ''"
+              @update:model-value="composer.selectVariant($event)">
               <SelectTrigger
                 size="sm"
                 class="border-transparent bg-transparent font-normal text-foreground-muted shadow-none">
-                <SelectValue placeholder="Default variant" />
+                <SelectValue placeholder="Auto" />
               </SelectTrigger>
 
               <SelectContent>
                 <SelectItem
-                  v-for="(variant, index) in variants"
+                  v-for="(variant, index) in composer.selectedModel?.metadata?.variants"
                   :key="variant"
                   :value="variant">
-                  {{ selectedModel?.metadata?.variantsFormatted?.[index] ?? variant }}
+                  {{ composer.selectedModel?.metadata?.variantsFormatted?.[index] ?? variant }}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -315,13 +345,13 @@ onUnmounted(function () {
         <div class="flex items-center gap-1">
 
           <!-- Cancel -->
-          <Button v-if="editingMessageId" type="button" variant="ghost" size="sm" :disabled="sendMessageForm.processing" @click="cancelEdit">
+          <Button v-if="composer.editingMessageId" type="button" variant="ghost" size="sm" :disabled="sendMessageForm.processing" @click="composer.cancelEdit()">
             Cancel
           </Button>
 
           <!-- Send message -->
-          <Button variant="primary" type="button" :size="editingMessageId ? 'sm' : 'icon-sm'" class="rounded-full" :disabled="!canSend" @click="sendMessageForm.handleSubmit">
-            <span v-if="editingMessageId">Save &amp; send</span>
+          <Button variant="primary" type="button" :size="composer.editingMessageId ? 'sm' : 'icon-sm'" class="rounded-full" :disabled="!composer.canSend" @click="sendMessageForm.handleSubmit">
+            <span v-if="composer.editingMessageId">Save &amp; send</span>
             <ArrowUp v-else />
           </Button>
         </div>
