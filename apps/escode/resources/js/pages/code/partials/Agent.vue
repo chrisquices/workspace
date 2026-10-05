@@ -650,7 +650,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 <template>
 
   <!-- Agent workspace -->
-  <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-surface-muted border border-border rounded-2xl shadow-popover!">
+  <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-surface border border-border rounded-2xl shadow-popover!">
 
     <!-- Expand projects -->
     <Button v-if="navigation.collapsed" type="button" variant="ghost" size="icon-sm" data-agent-sidebar-toggle class="absolute left-2 top-[calc((var(--header-height)-var(--control-height-sm)-1px)/2)] z-10" @click="navigation.toggleSidebar()">

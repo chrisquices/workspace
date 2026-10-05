@@ -61,7 +61,7 @@ const navigationItems = [
     </Topbar>
 
     <!-- Content -->
-    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 py-2">
+    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 py-4">
 
       <!-- Left Sidebar (Tools) -->
       <Sidebar collapsible="none" class="w-sidebar-width-compact">
@@ -86,8 +86,8 @@ const navigationItems = [
       </Sidebar>
 
       <!-- Content -->
-      <div class="min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl">
-        <div class="h-full overflow-auto overscroll-contain">
+      <div class="min-h-0 min-w-0 flex-1 rounded-2xl">
+        <div class="h-full">
           <slot />
         </div>
       </div>
