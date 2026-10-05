@@ -90,7 +90,42 @@ export type PreferredModel = {
   modelId: string;
   name: string;
   metadata?: {
+    cost?: {
+      tier?: {
+        type: "context";
+        size: number;
+        sizeFormatted: string;
+      };
+      input: number;
+      inputFormatted: string;
+      output: number;
+      outputFormatted: string;
+      cache?: {
+        read: number;
+        readFormatted: string;
+        write: number;
+        writeFormatted: string;
+      };
+    }[];
+    limit?: {
+      context: number;
+      contextFormatted: string;
+      input?: number;
+      inputFormatted?: string;
+      output: number;
+      outputFormatted: string;
+    } | null;
+    capabilities?: {
+      tools: boolean;
+      input: string[];
+      inputFormatted: string[];
+      output: string[];
+      outputFormatted: string[];
+    } | null;
     variants?: string[];
+    variantsFormatted?: string[];
+    status?: "alpha" | "beta" | "deprecated" | "active" | null;
+    statusFormatted?: string | null;
     enabled?: boolean | null;
   };
 };

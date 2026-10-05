@@ -301,10 +301,10 @@ onUnmounted(function () {
 
               <SelectContent>
                 <SelectItem
-                  v-for="modelVariant in variants"
-                  :key="modelVariant"
-                  :value="modelVariant">
-                  {{ modelVariant }}
+                  v-for="(variant, index) in variants"
+                  :key="variant"
+                  :value="variant">
+                  {{ selectedModel?.metadata?.variantsFormatted?.[index] ?? variant }}
                 </SelectItem>
               </SelectContent>
             </Select>
