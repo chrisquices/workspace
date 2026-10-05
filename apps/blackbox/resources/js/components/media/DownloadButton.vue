@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Check, Sparkles, CircleAlert} from '@lucide/vue';
-import {Button} from '@workspace/ui/button';
+import {Button} from 'workspace-packages/ui/button';
 
 defineProps<{
     state: {processing: boolean; status: string; outcome: string};

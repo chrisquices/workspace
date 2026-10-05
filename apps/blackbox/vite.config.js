@@ -17,7 +17,7 @@ const aliases = {
   '@services': resolve(import.meta.dirname, 'resources/js/services'),
 }
 
-const contentScripts = ['tiktok-main', 'tiktok-content', 'x-main', 'x-content', 'instagram-main', 'instagram-content', 'facebook-main', 'facebook-content']
+const contentScripts = ['tiktok-main', 'tiktok-content', 'x-main', 'x-content', 'instagram-main', 'instagram-content', 'facebook-main', 'facebook-content', 'whatsapp-main', 'whatsapp-content']
 
 export default defineConfig(({mode}) => ({
   define: {__BLACKBOX_DEVELOPMENT__: 'false'},

@@ -16,23 +16,11 @@ const props = defineProps<{
 
 <template>
 
-  <!-- Code workspace -->
-  <ResizablePanelGroup direction="horizontal" class="min-h-0 min-w-0">
-
-    <!-- Agent -->
-    <ResizablePanel :default-size="50" class="min-h-0 min-w-0">
-      <Agent
-        :projects="props.projects"
-        :preferred-models="props.preferredModels"
-        :conversation="props.conversation"
-        :active-project-id="props.activeProjectId"
-        :active-conversation-id="props.activeConversationId" />
-    </ResizablePanel>
-
-    <!-- Handle -->
-    <ResizableHandle />
-    <ResizablePanel :default-size="50" class="min-h-0 min-w-0">
-      <Review :conversation-id="props.activeConversationId" />
-    </ResizablePanel>
-  </ResizablePanelGroup>
+  <!-- Agent -->
+  <Agent
+    :projects="props.projects"
+    :preferred-models="props.preferredModels"
+    :conversation="props.conversation"
+    :active-project-id="props.activeProjectId"
+    :active-conversation-id="props.activeConversationId" />
 </template>

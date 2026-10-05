@@ -1,5 +1,5 @@
 /* Compiled into the content script and installed only inside each control's shadow root. */
-@import "@workspace/ui/theme.css";
+@import "workspace-packages/ui/theme.css";
 
 :host {
     all: initial;

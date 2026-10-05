@@ -26,7 +26,7 @@ const context = injectEditableRootContext()
     :data-readonly="context.readonly.value ? '' : undefined"
     :data-empty="context.isEmpty.value ? '' : undefined"
     :class="cn(
-      'inline-flex w-full min-w-0 cursor-text items-center rounded-md border border-transparent py-1 text-base transition-[color,box-shadow] outline-none hover:bg-surface data-[empty]:text-foreground-muted data-[disabled]:pointer-events-none data-[readonly]:cursor-default md:text-sm',
+      'inline-flex w-full min-w-0 cursor-text items-center rounded-md border border-transparent py-1 transition-[color,box-shadow] outline-none hover:bg-surface data-[empty]:text-foreground-muted data-[disabled]:pointer-events-none data-[readonly]:cursor-default',
       'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3',
       inputSizes[props.size ?? 'default'],
       props.class,

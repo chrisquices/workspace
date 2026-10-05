@@ -2,6 +2,7 @@ import {registerTikTokDownloads} from './resources/js/services/tiktok-service.js
 import {registerXDownloads} from './resources/js/services/x-service.js'
 import {registerInstagramDownloads} from './resources/js/services/instagram-service.js'
 import {registerFacebookDownloads} from './resources/js/services/facebook-service.js'
+import {registerWhatsAppDownloads} from './resources/js/services/whatsapp-service.js'
 import {startDevelopmentReload} from './resources/js/services/development-service.js'
 import {registerFeedScheduler} from './resources/js/services/feed-scheduler-service.js'
 
@@ -11,6 +12,7 @@ registerTikTokDownloads()
 registerXDownloads()
 registerInstagramDownloads()
 registerFacebookDownloads()
+registerWhatsAppDownloads()
 registerFeedScheduler()
 
 chrome.sidePanel

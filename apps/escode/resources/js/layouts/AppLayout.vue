@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { BookOpen, CodeXml, FileCheck, House, KeyRound, Settings, Sparkles } from "@lucide/vue";
+import { CodeXml, FileDiff, House, KeyRound, Sparkles } from "@lucide/vue";
+import { useInertiaPlus } from "workspace-packages/inertia-plus";
 import { Button } from "workspace-packages/ui/button";
+import { Kbd } from "workspace-packages/ui/kbd";
 import { PreviewProvider } from "workspace-packages/ui/preview";
-import { ref } from "vue";
+import { Separator } from "workspace-packages/ui/separator";
+import { markRaw, ref } from "vue";
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import "vue-sonner/style.css";
 import { Toaster } from "vue-sonner";
@@ -16,13 +19,18 @@ import { index as settingsIndex } from "@/routes/settings";
 
 const sidebarFlyoutTarget = ref<HTMLElement | null>(null);
 const { activeModule: activeSection, moduleUrl } = useModuleNavigation();
-const topbarItems = [
-  { label: "Code", icon: CodeXml },
-  { label: "Generation", icon: Sparkles },
-  { label: "Skills", icon: FileCheck },
-  { label: "Docs", icon: BookOpen },
-  { label: "Settings", icon: Settings },
-] as const;
+const projectTabs = useInertiaPlus({
+  active: "code",
+  items: [
+    { id: "code", label: "Code", icon: markRaw(CodeXml) },
+    { id: "review", label: "Review", icon: markRaw(FileDiff) },
+    { id: "generation", label: "Generation", icon: markRaw(Sparkles) },
+  ],
+
+  select(project: string): void {
+    this.active = project;
+  },
+});
 const navigationItems = [
   { id: "home", label: "Home", icon: House, href: homeIndex.url() },
   { id: "code", label: "Code", icon: CodeXml, href: index.url() },
@@ -36,19 +44,24 @@ const navigationItems = [
   <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
 
     <!-- Window Title Bar -->
-    <Topbar class="pl-24 select-none [-webkit-app-region:drag]">
-      <nav class="flex items-center gap-1 [-webkit-app-region:no-drag]">
+    <Topbar class="pl-24 select-none [-webkit-app-region:drag] bg-black/50! texture-noise">
 
-        <!-- Navigation -->
-        <Button v-for="item in topbarItems" :key="item.label" type="button" variant="link" size="sm" :class="[item.label !== 'Code' && 'text-foreground-muted']">
-          <component :is="item.icon" />
-          {{ item.label }}
-        </Button>
-      </nav>
+        <template v-for="(project, tabIndex) in projectTabs.items" :key="project.id">
+
+          <!-- Project tabs -->
+          <Button type="button" variant="secondary" :class="[
+            'w-40 justify-start px-3! gap-2',
+            projectTabs.active !== project.id && 'opacity-30',
+          ]" size="xs" @click="projectTabs.select(project.id)">
+            <component :is="project.icon" class="size-3.5" />
+            {{ project.label }}
+            <Kbd class="ml-auto bg-transparent">⌘ {{ tabIndex + 1 }}</Kbd>
+          </Button>
+        </template>
     </Topbar>
 
     <!-- Content -->
-    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 pb-4">
+    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 py-2">
 
       <!-- Left Sidebar (Tools) -->
       <Sidebar collapsible="none" class="w-sidebar-width-compact">
@@ -73,7 +86,7 @@ const navigationItems = [
       </Sidebar>
 
       <!-- Content -->
-      <div class="min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted border border-border-faint shadow-popover">
+      <div class="min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl">
         <div class="h-full overflow-auto overscroll-contain">
           <slot />
         </div>

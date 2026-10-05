@@ -297,22 +297,20 @@ function selectFile(path: string): void {
 </script>
 
 <template>
-  <div class="flex h-full items-center bg-surface">
+  <div class="flex h-full items-center">
 
     <!-- Review file browser -->
     <Sidebar collapsible="none" class="min-h-0 shrink-0 border-r border-border">
-      <SidebarHeader class="contents">
-        <Header>
+      <SidebarHeader class="border-b border-border">
 
           <!-- Search files -->
-          <InputGroup>
+          <InputGroup size="sm">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
 
             <InputGroupInput v-model="search" type="search" :placeholder="`Search ${changeGroup} files...`" />
           </InputGroup>
-        </Header>
       </SidebarHeader>
 
       <!-- Changed files -->
@@ -362,10 +360,14 @@ function selectFile(path: string): void {
         <Header>
 
           <!-- Change groups -->
-          <Tabs :model-value="changeGroup" @update:model-value="setChangeGroup" class="w-full">
+          <Tabs :model-value="changeGroup" @update:model-value="setChangeGroup" class="w-full h-control-height-sm">
             <TabsList class="w-full">
-              <TabsTrigger value="unstaged" class="text-xs" :disabled="changingStage">Unstaged ({{ changes.unstaged.length }})</TabsTrigger>
-              <TabsTrigger value="staged" class="text-xs" :disabled="changingStage">Staged ({{ changes.staged.length }})</TabsTrigger>
+              <TabsTrigger value="unstaged" class="text-xs bg-red!" :disabled="changingStage">
+                Unstaged ({{ changes.unstaged.length }})
+              </TabsTrigger>
+              <TabsTrigger value="staged" class="text-xs" :disabled="changingStage">
+                Staged ({{ changes.staged.length }})
+              </TabsTrigger>
             </TabsList>
 
             <!-- Unstaged changes -->
@@ -380,16 +382,13 @@ function selectFile(path: string): void {
 
     <section class="flex h-full min-h-0 min-w-0 grow flex-col">
       <Header v-if="selectedFile">
-        <HeaderIcon>
-          <FileDiff />
-        </HeaderIcon>
 
         <HeaderTitle :key="selectedFile.path">{{ selectedFile.path }}</HeaderTitle>
 
         <HeaderActions>
 
           <!-- Search -->
-          <Button type="button" variant="ghost" size="icon-xs" :disabled="!editor?.ready" @click="editor?.find()">
+          <Button type="button" variant="ghost" size="icon-sm" :disabled="!editor?.ready" @click="editor?.find()">
             <Search />
           </Button>
 
@@ -398,7 +397,7 @@ function selectFile(path: string): void {
             type="single"
             :model-value="changeGroup === 'staged' || readOnly ? 'read' : 'edit'"
             :spacing="0.5"
-            class="border border-border"
+            class="=border border-border"
             :disabled="!editor?.ready || changeGroup === 'staged'"
             @update:model-value="setEditorMode">
 
@@ -406,7 +405,7 @@ function selectFile(path: string): void {
             <ToggleGroupItem v-slot="{ pressed }" value="read" as-child>
 
               <!-- Read -->
-              <Button type="button" :variant="pressed ? 'secondary' : 'ghost'" size="sm">
+              <Button type="button" :variant="pressed ? 'secondary' : 'ghost'" size="xs">
                 <Eye />
                 Read
               </Button>
@@ -416,7 +415,7 @@ function selectFile(path: string): void {
             <ToggleGroupItem v-slot="{ pressed }" value="edit" as-child>
 
               <!-- Edit -->
-              <Button type="button" :variant="pressed ? 'secondary' : 'ghost'" size="sm">
+              <Button type="button" :variant="pressed ? 'secondary' : 'ghost'" size="xs">
                 <SquarePen />
                 Edit
               </Button>

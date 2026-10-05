@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
-import {Button} from '@workspace/ui/button'
-import {Card, CardContent} from '@workspace/ui/card'
-import {Field, FieldLabel} from '@workspace/ui/field'
-import {OverflowGroup} from '@workspace/ui/overflow-group'
-import {Separator} from '@workspace/ui/separator'
-import {Spinner} from '@workspace/ui/spinner'
-import {Switch} from '@workspace/ui/switch'
-import {Textarea} from '@workspace/ui/textarea'
+import {Button} from 'workspace-packages/ui/button'
+import {Card, CardContent} from 'workspace-packages/ui/card'
+import {Field, FieldLabel} from 'workspace-packages/ui/field'
+import {OverflowGroup} from 'workspace-packages/ui/overflow-group'
+import {Separator} from 'workspace-packages/ui/separator'
+import {Spinner} from 'workspace-packages/ui/spinner'
+import {Switch} from 'workspace-packages/ui/switch'
+import {Textarea} from 'workspace-packages/ui/textarea'
 import FileLibrary from '@components/files/FileLibrary.vue'
 import {
   SidepanelContent,

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, reactive, ref} from 'vue';
 import {ArrowUpRight, Plus, RefreshCw, Rss, Square, Trash2, Users} from '@lucide/vue';
-import {Button} from '@workspace/ui/button';
-import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from '@workspace/ui/dialog';
-import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle} from '@workspace/ui/page';
-import {Textarea} from '@workspace/ui/textarea';
+import {Button} from 'workspace-packages/ui/button';
+import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
+import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
+import {Textarea} from 'workspace-packages/ui/textarea';
 import {feedSites} from '@services/feed-service';
 import {listFeedAccounts, listFeedItems} from '@repositories/feed-repository';
 

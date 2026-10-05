@@ -16,6 +16,7 @@
   ],
   "host_permissions": [
     "https://chatgpt.com/*",
+    "https://web.whatsapp.com/*",
     "https://*.tiktok.com/*",
     "https://*.x.com/*",
     "https://*.twitter.com/*",
@@ -36,6 +37,17 @@
     "newtab": "newtab.html"
   },
   "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["whatsapp-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["whatsapp-content.js"],
+      "run_at": "document_idle"
+    },
     {
       "matches": ["https://*.facebook.com/*"],
       "js": ["facebook-main.js"],

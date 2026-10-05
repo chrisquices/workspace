@@ -1,6 +1,6 @@
 <template>
   <header
-    class="flex h-topbar-height-sm shrink-0 items-center gap-4 bg-topbar px-4 text-topbar-foreground">
+    class="flex h-topbar-height-xs shrink-0 items-center gap-1.5">
     <slot />
   </header>
 </template>

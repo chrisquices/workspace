@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
-import {OverflowGroup} from '@workspace/ui/overflow-group'
-import {Separator} from '@workspace/ui/separator'
+import {OverflowGroup} from 'workspace-packages/ui/overflow-group'
+import {Separator} from 'workspace-packages/ui/separator'
 import {
   SidepanelContent,
   SidepanelHeader,

@@ -7,11 +7,13 @@ import {isTikTokUrl} from '@services/tiktok-service'
 import {isXUrl} from '@services/x-service'
 import {isInstagramUrl} from '@services/instagram-service'
 import {isFacebookUrl} from '@services/facebook-service'
+import {isWhatsAppUrl} from '@services/whatsapp-service'
 import Chatgpt from '@pages/Chatgpt.vue'
 import Tiktok from '@pages/Tiktok.vue'
 import X from '@pages/X.vue'
 import Instagram from '@pages/Instagram.vue'
 import Facebook from '@pages/Facebook.vue'
+import Whatsapp from '@pages/Whatsapp.vue'
 
 const activeSite = ref(null)
 const activeTab = ref(null)
@@ -22,6 +24,7 @@ function resolveSiteFromUrl(url) {
   if (isXUrl(url)) return 'x'
   if (isInstagramUrl(url)) return 'instagram'
   if (isFacebookUrl(url)) return 'facebook'
+  if (isWhatsAppUrl(url)) return 'whatsapp'
 
   return null
 }
@@ -71,6 +74,7 @@ onUnmounted(function () {
       <X v-else-if="activeSite === 'x'"/>
       <Instagram v-else-if="activeSite === 'instagram'"/>
       <Facebook v-else-if="activeSite === 'facebook'"/>
+      <Whatsapp v-else-if="activeSite === 'whatsapp'"/>
     </KeepAlive>
 
     <SidepanelMain v-if="!activeSite">
@@ -85,7 +89,7 @@ onUnmounted(function () {
           <p class="text-foreground-muted text-[10px] font-semibold tracking-widest uppercase">No integration</p>
           <h1 class="mt-1 text-lg font-semibold">No controls for this page</h1>
           <p class="text-foreground-muted mt-2 max-w-72 text-sm leading-relaxed">
-            Open ChatGPT, TikTok, X, Instagram, or Facebook to see its control panel.
+            Open ChatGPT, TikTok, X, Instagram, Facebook, or WhatsApp to see its control panel.
           </p>
         </div>
       </SidepanelContent>
