@@ -5,9 +5,8 @@ namespace App\Http\Requests\Code;
 use App\Rules\OpenCodeConversationId;
 use App\Rules\OpenCodeMessageId;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
-class EditMessageCodeRequest extends FormRequest
+class EditMessageCodeRequest extends SendMessageCodeRequest
 {
 
     /** @return array<string, mixed> */
@@ -27,22 +26,11 @@ class EditMessageCodeRequest extends FormRequest
     {
         $conversationId = ['required', 'string', 'max:255', new OpenCodeConversationId];
         $messageId = ['required', 'string', 'max:255', new OpenCodeMessageId];
-        $id = ['required', 'string', 'max:255', new OpenCodeMessageId];
-        $text = ['required', 'string'];
-        $model = ['required', 'array:id,providerID,variant'];
-        $modelId = ['required', 'string'];
-        $modelProviderID = ['required', 'string'];
-        $modelVariant = ['sometimes', 'nullable', 'string'];
 
         return [
+            ...parent::rules(),
             'conversationId' => $conversationId,
             'messageId' => $messageId,
-            'id' => $id,
-            'text' => $text,
-            'model' => $model,
-            'model.id' => $modelId,
-            'model.providerID' => $modelProviderID,
-            'model.variant' => $modelVariant,
         ];
     }
 }

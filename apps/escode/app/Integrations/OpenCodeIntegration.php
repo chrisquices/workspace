@@ -161,8 +161,9 @@ class OpenCodeIntegration
 
     /**
      * @param  array{id: string, providerID: string, variant?: string|null}  $model
+     * @param  list<array{uri: string, name: string}>  $files
      */
-    public function sendMessage(string $conversationId, string $id, string $text, array $model): void
+    public function sendMessage(string $conversationId, string $id, string $text, array $model, array $files = []): void
     {
         if (($model['variant'] ?? null) === null) {
             unset($model['variant']);
@@ -185,6 +186,7 @@ class OpenCodeIntegration
             json_encode([
                 'id' => $id,
                 'text' => $text,
+                'files' => $files,
             ], JSON_THROW_ON_ERROR),
         ]);
     }
@@ -208,8 +210,9 @@ class OpenCodeIntegration
 
     /**
      * @param  array{id: string, providerID: string, variant?: string|null}  $model
+     * @param  list<array{uri: string, name: string}>  $files
      */
-    public function editMessage(string $conversationId, string $messageId, string $id, string $text, array $model): void
+    public function editMessage(string $conversationId, string $messageId, string $id, string $text, array $model, array $files = []): void
     {
         $path = '/api/session/'.rawurlencode($conversationId).'/message?type=user&order=desc&limit=1';
         $response = json_decode($this->run(['get', $path]), true, flags: JSON_THROW_ON_ERROR);
@@ -218,13 +221,14 @@ class OpenCodeIntegration
             throw new UnexpectedValueException('Only the latest user message can be edited.');
         }
 
-        $this->replaceMessage($conversationId, $messageId, $id, $text, $model);
+        $this->replaceMessage($conversationId, $messageId, $id, $text, $model, $files);
     }
 
     /**
      * @param  array{id: string, providerID: string, variant?: string|null}|null  $model
+     * @param  list<array{uri: string, name: string}>  $files
      */
-    private function replaceMessage(string $conversationId, string $messageId, string $id, ?string $text = null, ?array $model = null): void
+    private function replaceMessage(string $conversationId, string $messageId, string $id, ?string $text = null, ?array $model = null, array $files = []): void
     {
         $path = '/api/session/'.rawurlencode($conversationId);
         $response = json_decode($this->run(['get', $path.'/message/'.rawurlencode($messageId)]), true, flags: JSON_THROW_ON_ERROR);
@@ -258,6 +262,7 @@ class OpenCodeIntegration
             }
         }
 
+        $prompt['files'] = [...$prompt['files'], ...$files];
         $body = json_encode($prompt, JSON_THROW_ON_ERROR);
 
         $this->run([

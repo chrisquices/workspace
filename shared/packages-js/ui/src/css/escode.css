@@ -12,9 +12,9 @@
 
     /* Base */
     --background: transparent;
-    --foreground: oklch(100% 0 0 / 93%);
-    --foreground-muted: oklch(100% 0 0 / 66%);
-    --foreground-subtle: oklch(100% 0 0 / 55%);
+    --foreground: oklch(90% 0 0 / 100%);
+    --foreground-muted: oklch(70% 0 0 / 100%);
+    --foreground-subtle: oklch(50% 0 0 / 100%);
 
     /* Surfaces */
     --surface: oklch(0% 0 0 / 16%);
@@ -22,19 +22,19 @@
     --popover: oklch(0% 0 0 / 60%);
 
     /* Colors */
-    --primary: oklch(100% 0 0 / 90%);
-    --primary-foreground: oklch(10% 0 0 / 90%);
-    --secondary: oklch(100% 0 0 / 5%);
-    --secondary-foreground: oklch(100% 0 0 / 90%);
-    --accent: oklch(100% 0 0 / 90%);
-    --accent-foreground: oklch(10% 0 0 / 90%);
+    --primary: oklch(90% 0 0 / 100%);
+    --primary-foreground: oklch(10% 0 0 / 100%);
+    --secondary: oklch(20% 0 0 / 100%);
+    --secondary-foreground: oklch(80% 0 0 / 100%);
+    --accent: oklch(90% 0 0 / 100%);
+    --accent-foreground: oklch(10% 0 0 / 100%);
 
     /* Borders & Shadows */
-    --border: oklch(100% 0 0 / 5%);
-    --border-faint: oklch(100% 0 0 / 1%);
+    --border: oklch(100% 0 0 / 4%);
+    --border-faint: oklch(100% 0 0 / 3%);
     --shadow-surface: 0 6px 8px 0 color-mix(in srgb, var(--accent-foreground) 30%, transparent);
     --shadow-popover: 0 6px 8px 0 color-mix(in srgb, var(--accent-foreground) 30%, transparent);
-    --input: oklch(0% 0 0 / 16%);
+    --input: oklch(0% 0 0 / 30%);
     --input-border: oklch(22% 0 0 / 0.8);
     --ring: oklch(95% 0 0 / 0.3);
 

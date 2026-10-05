@@ -38,7 +38,7 @@ test('a first message creates a conversation in the selected project and redirec
                 ],
             ]);
         $mock->shouldReceive('sendMessage')->once()
-            ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model']);
+            ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model'], []);
     });
 
     $this->from('/code')->post('/code', $this->message)
@@ -90,10 +90,10 @@ test('retrying a failed first message reuses the conversation already created', 
                 ],
             ]);
         $mock->shouldReceive('sendMessage')->once()->ordered()
-            ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model'])
+            ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model'], [])
             ->andThrow(new RuntimeException('Prompt failed.'));
         $mock->shouldReceive('sendMessage')->once()->ordered()
-            ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model']);
+            ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model'], []);
     });
 
     $this->from('/code')->post('/code', $this->message)
@@ -110,7 +110,7 @@ test('an existing conversation can still receive messages without selecting a pr
     unset($this->message['projectId']);
     $this->mock(OpenCodeIntegration::class, function (MockInterface $mock) {
         $mock->shouldReceive('sendMessage')->once()
-            ->with('ses_existing', 'msg_first', $this->message['text'], $this->message['model']);
+            ->with('ses_existing', 'msg_first', $this->message['text'], $this->message['model'], []);
     });
 
     $this->post('/code/ses_existing/messages', $this->message)

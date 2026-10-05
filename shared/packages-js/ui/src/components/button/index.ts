@@ -20,10 +20,12 @@ export const buttonVariants = cva(
         link: "text-foreground border hover:text-foreground bg-transparent border-transparent",
       },
       size: {
+        "2xs": "h-control-height-2xs rounded-[4px] gap-1 px-1.5 has-[>svg]:px-1.5 text-xs [&_svg:not([class*='size-'])]:size-2.5",
         "xs": "h-control-height-xs rounded-[6px] gap-1.5 px-2 has-[>svg]:px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
         "sm": "h-control-height-sm rounded-sm gap-1.5 px-2.5 has-[>svg]:px-3 text-xs [&_svg:not([class*='size-'])]:size-2.5",
         "default": "h-control-height rounded-sm px-3 py-2 has-[>svg]:px-3",
         "lg": "h-control-height-lg rounded-md px-4 has-[>svg]:px-4",
+        "icon-2xs": "size-control-height-2xs [&_svg:not([class*='size-'])]:size-2.5",
         "icon-xs": "size-control-height-xs [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-control-height-sm [&_svg:not([class*='size-'])]:size-3",
         "icon": "size-control-height",

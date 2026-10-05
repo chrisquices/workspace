@@ -6,14 +6,18 @@ export const structure = [
         Grid: {
             flags: ['required'],
             children: [
-                {Comment: {flags: ['required']}},
                 {
                     GridItem: {
                         flags: ['required', 'repeatable'],
                         children: [
+                            {Comment: {flags: ['required']}},
                             {GridItemContent: {flags: ['required', 'non-empty']}},
+                            {Comment: {flags: ['required']}},
                             {GridItemOverlay: {flags: ['optional']}},
+                            {Comment: {flags: ['required']}},
                             {GridItemLabel: {flags: ['optional', 'comment-source', 'comment-source:name', 'single-liner']}},
+                            {Comment: {flags: ['required']}},
+                            {GridItemAction: {flags: ['optional', 'blank-line-between-children']}},
                         ],
                     },
                 },

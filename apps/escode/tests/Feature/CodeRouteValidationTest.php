@@ -81,7 +81,7 @@ test('edit uses validated URL IDs and keeps the replacement content', function (
         'providerID' => 'provider',
     ];
     $this->mock(OpenCodeIntegration::class, function (MockInterface $mock) use ($model) {
-        $mock->shouldReceive('editMessage')->once()->with('ses_original', 'msg_original-1', 'msg_new-2', 'Edited text', $model);
+        $mock->shouldReceive('editMessage')->once()->with('ses_original', 'msg_original-1', 'msg_new-2', 'Edited text', $model, []);
     });
 
     $this->post('/code/ses_original/messages/msg_original-1/edit', [

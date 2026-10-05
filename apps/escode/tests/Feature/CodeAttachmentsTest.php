@@ -1,0 +1,207 @@
+<?php
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Process;
+
+beforeEach(function () {
+    $this->message = [
+        'id' => 'msg_upload',
+        'text' => 'Describe the attachment',
+        'model' => [
+            'id' => 'vision-model',
+            'providerID' => 'provider',
+        ],
+    ];
+});
+
+test('messages upload originals to OpenCode using readable local URLs', function (bool $newConversation, string $text) {
+    $file = UploadedFile::fake()->image('screen shot #1.png');
+    $prompt = null;
+    fakeOpenCode(function (array $arguments) use ($file, &$prompt) {
+        $path = $arguments[3];
+
+        if ($path === '/api/project') {
+            return Process::result(output: json_encode([[
+                'id' => 'project-test',
+                'canonical' => '/projects/test',
+            ]]));
+        }
+        if (str_starts_with($path, '/api/session?')) {
+            return Process::result(output: '{"data":[]}');
+        }
+        if ($path === '/api/session') {
+            return Process::result(output: '{"data":{"id":"ses_upload"}}');
+        }
+        if ($path === '/api/session/ses_upload/model') {
+            return Process::result(output: '{}');
+        }
+
+        expect($path)->toBe('/api/session/ses_upload/prompt');
+        $prompt = json_decode($arguments[5], true, flags: JSON_THROW_ON_ERROR);
+        expect($prompt['files'])->toHaveCount(1);
+        expect($prompt['files'][0]['uri'])->toStartWith('file:///');
+        expect(file_get_contents($prompt['files'][0]['uri']))->toBe($file->getContent());
+
+        return Process::result(output: '{}');
+    });
+
+    $this->post($newConversation ? '/code' : '/code/ses_upload/messages', [
+        ...$this->message,
+        'projectId' => 'project-test',
+        'text' => $text,
+        'files' => [$file],
+    ])->assertRedirectToRoute('code.index', [
+        'conversationId' => 'ses_upload',
+    ])
+        ->assertSessionHasNoErrors();
+
+    expect($prompt['text'])->toBe($text);
+    expect($prompt['files'][0]['name'])->toBe('screen shot #1.png');
+    Process::assertRanTimes(function (): bool {
+        return true;
+    }, $newConversation ? 5 : 2);
+})->with([true, false])->with(['Describe the attachment', '']);
+
+test('attachment validation runs before any OpenCode operation', function (string $case, string $field, string $message, string $route) {
+    Process::preventStrayProcesses();
+    Process::fake();
+    $file = UploadedFile::fake()->image('image.png')->size(2);
+    $files = [$file];
+
+    switch ($case) {
+        case 'type':
+            $file = UploadedFile::fake()->createWithContent('image.png', 'This is text, not an image.');
+            $files = [new UploadedFile($file->getPathname(), 'image.png', test: true)];
+            break;
+        case 'extension':
+            $files = [UploadedFile::fake()->createWithContent('image.exe', $file->getContent())];
+            break;
+        case 'path':
+            $files = ['file:///etc/passwd'];
+            break;
+        case 'object':
+            $files = [[
+                'uri' => 'file:///etc/passwd',
+                'name' => 'image.png',
+            ]];
+            break;
+        case 'size':
+            config([
+                'escode.composer.code.attachmentsAllowedExtensions.maxSize' => 1024,
+            ]);
+            break;
+        case 'count':
+            config([
+                'escode.composer.code.attachmentsAllowedExtensions.maxFiles' => 1,
+            ]);
+            $files[] = UploadedFile::fake()->image('second.png');
+            break;
+        case 'multiple':
+            config([
+                'escode.composer.code.attachmentsAllowedExtensions.multiple' => false,
+            ]);
+            $files[] = UploadedFile::fake()->image('second.png');
+            break;
+        case 'total':
+            config([
+                'escode.composer.code.attachmentsAllowedExtensions.maxTotalSize' => 3072,
+            ]);
+            $files[] = UploadedFile::fake()->image('second.png')->size(2);
+            break;
+    }
+
+    $this->postJson($route, [
+        ...$this->message,
+        'projectId' => 'project-test',
+        'files' => $files,
+    ])
+        ->assertUnprocessable()->assertJsonValidationErrors([
+            $field => $message,
+        ]);
+
+    Process::assertNothingRan();
+})->with([
+    'disguised file' => ['type', 'files.0', 'The files.0 field must be a file of type: jpg, jpeg, png, webp, avif, gif, mp4, mov, mp3, wav, ogg.'],
+    'wrong extension' => ['extension', 'files.0', 'The files.0 field must have one of the following extensions: jpg, jpeg, png, webp, avif, gif, mp4, mov, mp3, wav, ogg.'],
+    'client path' => ['path', 'files.0', 'The files.0 field must be a file.'],
+    'client URI' => ['object', 'files.0', 'The files.0 field must be a file.'],
+    'per-file limit' => ['size', 'files.0', 'The files.0 field must not be greater than 1 kilobytes.'],
+    'file count' => ['count', 'files', 'The files field must not have more than 1 items.'],
+    'single-file mode' => ['multiple', 'files', 'The files field must not have more than 1 items.'],
+    'combined limit' => ['total', 'files', 'The attachments exceed the maximum total size.'],
+])->with(['/code', '/code/ses_upload/messages', '/code/ses_upload/messages/msg_original/edit']);
+
+test('OpenCode upload failures return a message error instead of a successful send', function () {
+    fakeOpenCode(function (array $arguments) {
+        if ($arguments[3] === '/api/session/ses_upload/model') {
+            return Process::result(output: '{}');
+        }
+
+        expect($arguments[3])->toBe('/api/session/ses_upload/prompt');
+
+        return Process::result(errorOutput: 'Cannot read attachment', exitCode: 1);
+    });
+
+    $this->from('/code/ses_upload')->post('/code/ses_upload/messages', [
+        ...$this->message,
+        'files' => [UploadedFile::fake()->image('image.png')],
+    ])->assertRedirect('/code/ses_upload')->assertSessionHasErrors([
+        'text' => 'Unable to send your message. Please try again.',
+    ]);
+
+    Process::assertRanTimes(function (): bool {
+        return true;
+    }, 2);
+});
+
+test('editing preserves original attachments and adds the newly uploaded files', function () {
+    $file = UploadedFile::fake()->image('new.png');
+    $prompt = null;
+    fakeOpenCode(function (array $arguments) use ($file, &$prompt) {
+        $path = $arguments[3];
+
+        if ($path === '/api/session/ses_upload/message?type=user&order=desc&limit=1') {
+            return Process::result(output: '{"data":[{"id":"msg_original"}]}');
+        }
+        if ($path === '/api/session/ses_upload/message/msg_original') {
+            return Process::result(output: json_encode([
+                'data' => [
+                    'type' => 'user',
+                    'text' => 'Old text',
+                    'files' => [[
+                        'mime' => 'image/png',
+                        'data' => 'b3JpZ2luYWw=',
+                        'name' => 'original.png',
+                    ]],
+                ],
+            ]));
+        }
+        if ($path === '/api/session/ses_upload/prompt') {
+            $prompt = json_decode($arguments[5], true, flags: JSON_THROW_ON_ERROR);
+            expect(file_get_contents($prompt['files'][1]['uri']))->toBe($file->getContent());
+        } else {
+            expect($path)->toBeIn(['/api/session/ses_upload/revert/stage', '/api/session/ses_upload/revert/commit', '/api/session/ses_upload/model']);
+        }
+
+        return Process::result(output: '{}');
+    });
+
+    $this->post('/code/ses_upload/messages/msg_original/edit', [
+        ...$this->message,
+        'files' => [$file],
+    ])->assertRedirectToRoute('code.index', [
+        'conversationId' => 'ses_upload',
+    ])
+        ->assertSessionHasNoErrors();
+
+    expect($prompt['files'])->toHaveCount(2);
+    expect($prompt['files'][0])->toBe([
+        'name' => 'original.png',
+        'uri' => 'data:image/png;base64,b3JpZ2luYWw=',
+    ]);
+    expect($prompt['files'][1]['name'])->toBe('new.png');
+    expect($prompt['text'])->toBe('Describe the attachment');
+    Process::assertRanTimes(function (): bool {
+        return true;
+    }, 6);
+});

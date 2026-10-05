@@ -1,7 +1,7 @@
 
 <script setup lang="ts">
 import { Link, usePoll } from "@inertiajs/vue3";
-import { Check, ChevronRight, Copy, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, PanelLeftClose, PanelLeftOpen, Plus, Search } from "@lucide/vue";
+import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, PanelLeftClose, PanelLeftOpen, Plus, Search } from "@lucide/vue";
 import { useClipboard, useElementSize } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaPlus, useInertiaPlusForm } from "workspace-packages/inertia-plus";
 import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
@@ -14,6 +14,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Field, FieldContent, FieldError, FieldLabel } from "workspace-packages/ui/field";
 import { Form } from "workspace-packages/ui/form";
+import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
+import { usePreview } from "workspace-packages/ui/preview";
+import type { PreviewFile } from "workspace-packages/ui/preview";
 import { Input } from "workspace-packages/ui/input";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-packages/ui/empty";
 import { Message, MessageContent, MessageGroup } from "workspace-packages/ui/message";
@@ -25,12 +28,12 @@ import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import PinnedConversationController from "@/actions/App/Http/Controllers/PinnedConversationController";
 import Composer from "@/components/Composer.vue";
 import Header from "@/components/Header.vue";
-import type { OpenCodeConversation, OpenCodeProject, PreferredModel } from "@/types/opencode";
+import type { OpenCodeConversation, OpenCodeConversationMessage, OpenCodeProject, PreferredModel } from "@/types/opencode";
 
 export interface ConversationMessage {
   id: string;
   text: string;
-  files: unknown[];
+  files: NonNullable<OpenCodeConversationMessage["files"]>;
 }
 
 export interface ConversationActivity {
@@ -72,6 +75,25 @@ const props = defineProps<{
   activeProjectId: string | null;
   activeConversationId: string | null;
 }>();
+
+// region --- Attachment Preview ---------------------------------------------------------------------------------------------------------
+const preview = usePreview();
+
+function openAttachmentPreview(message: ConversationMessage, index: number): void {
+  const files: PreviewFile[] = message.files.map(function (file, fileIndex) {
+    return {
+      uid: `${message.id}:${fileIndex}`,
+      name: file.name ?? "Attachment",
+      src: `data:${file.mime};base64,${file.data}`,
+      type: file.mime.startsWith("image/") ? "image" : file.mime.startsWith("video/") ? "video" : file.mime.startsWith("audio/") ? "audio" : "file",
+    };
+  });
+  const file = files[index];
+
+  if (file) preview.open(files, file.uid);
+}
+
+// endregion
 
 // region --- Project Navigation ----------------------------------------------------------------------------------------------------------
 const agentContainer = ref<HTMLElement>();
@@ -882,15 +904,34 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                   <Bubble variant="secondary">
                     <BubbleContent>
 
+                      <!-- Attachments -->
+                      <Grid v-if="turn.user.files.length" gap="sm" class="py-2 flex max-w-full flex-wrap">
+                        <GridItem v-for="(file, index) in turn.user.files" :key="index" interactive class="w-24 shrink-0" @click="openAttachmentPreview(turn.user, index)">
+
+                          <!-- Attachment Preview -->
+                          <GridItemContent aspect="square" class="flex items-center justify-center">
+                            <img
+                              v-if="file.data && file.mime.startsWith('image/')"
+                              :src="`data:${file.mime};base64,${file.data}`"
+                              :alt="file.name ?? 'Attachment'"
+                              class="size-full object-cover"
+                              loading="lazy" />
+                            <video
+                              v-else-if="file.data && file.mime.startsWith('video/')"
+                              :src="`data:${file.mime};base64,${file.data}`"
+                              class="size-full object-cover"
+                              autoplay muted loop playsinline />
+                            <FileIcon v-else class="size-6 text-foreground-muted" />
+                          </GridItemContent>
+
+                          <!-- Attachment Name -->
+                          <GridItemLabel :name="file.name ?? 'Attachment'" />
+                        </GridItem>
+                      </Grid>
+
                       <!-- Text -->
                       <p v-if="turn.user.text">{{ turn.user.text }}</p>
 
-                      <!-- Files/Attachments
-
-                        <p v-for="(file, index) in turn.user.files" :key="index" class="mt-2 text-xs text-foreground-muted">
-                          {{ file.name ?? (file.source.type === 'uri' ? file.source.uri : file.mime) }}
-                        </p>
-                        -->
                     </BubbleContent>
                   </Bubble>
 

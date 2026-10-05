@@ -104,7 +104,7 @@ class CodeController extends Controller
                 }
             }
 
-            $this->codeService->sendMessage(conversationId: $conversationId, id: $data['id'], text: $data['text'], model: $data['model']);
+            $this->codeService->sendMessage(conversationId: $conversationId, id: $data['id'], text: $data['text'] ?? '', model: $data['model'], files: $data['files'] ?? []);
         } catch (RuntimeException|JsonException $exception) {
             report($exception);
 
@@ -169,7 +169,7 @@ class CodeController extends Controller
         $data = $request->validated();
 
         try {
-            $this->codeService->editMessage(conversationId: $conversationId, messageId: $messageId, id: $data['id'], text: $data['text'], model: $data['model']);
+            $this->codeService->editMessage(conversationId: $conversationId, messageId: $messageId, id: $data['id'], text: $data['text'] ?? '', model: $data['model'], files: $data['files'] ?? []);
         } catch (RuntimeException $exception) {
             report($exception);
 

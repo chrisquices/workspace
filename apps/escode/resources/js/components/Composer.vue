@@ -6,7 +6,9 @@ import { createDropzone } from "workspace-packages/ui-interactions/dropzone";
 import type { DropzoneEngine, DropzoneState } from "workspace-packages/ui-interactions/dropzone";
 import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
-import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
+import { Grid, GridItem, GridItemAction, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
+import { usePreview } from "workspace-packages/ui/preview";
+import type { PreviewFile } from "workspace-packages/ui/preview";
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "workspace-packages/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "workspace-packages/ui/select";
 import type { AcceptableValue } from "reka-ui";
@@ -38,6 +40,7 @@ const sendMessageForm = useInertiaPlusForm(
     projectId: "",
     id: "",
     text: "",
+    files: [] as File[],
     model: {
       id: "",
       providerID: "",
@@ -51,6 +54,9 @@ const sendMessageForm = useInertiaPlusForm(
       if (composer.editingMessageId && !props.conversationId) return;
 
       this.projectId = props.projectId ?? "";
+      this.files = attachments.state?.files.map(function (entry) {
+        return entry.file;
+      }) ?? [];
       this.id ||= `msg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
         return byte.toString(16).padStart(2, "0");
       }).join("")}`;
@@ -80,6 +86,8 @@ const sendMessageForm = useInertiaPlusForm(
         preserveScroll: true,
         preserveState: true,
         onSuccess: () => {
+          attachments.engine?.clearFiles();
+          this.reset("files");
           emit("sent", request.id);
 
           if (composer.editingMessageId) composer.cancelEdit();
@@ -109,7 +117,7 @@ const composer = useInertiaPlus({
   get canSend(): boolean {
     return Boolean(
       (props.conversationId || props.projectId) &&
-      sendMessageForm.text.trim() &&
+      (sendMessageForm.text.trim() || attachments.state?.count) &&
       this.selectedModel &&
       !props.busy &&
       !sendMessageForm.processing,
@@ -184,10 +192,41 @@ watch(
 // endregion
 
 // region --- Attachments -----------------------------------------------------------------------------------------------------------------
+const preview = usePreview();
 const attachments = useInertiaPlus({
   engine: shallowRef<DropzoneEngine>(),
   state: shallowRef<DropzoneState>(),
+
+  get previewFiles(): PreviewFile[] {
+    return (this.state?.files ?? []).map(function (entry) {
+      const file = entry.file;
+
+      return {
+        uid: `${file.name}:${file.size}:${file.lastModified}:${file.type}`,
+        name: file.name,
+        src: file,
+        type: file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : file.type.startsWith("audio/") ? "audio" : "file",
+        thumbnailUrl: entry.thumbnail,
+      };
+    });
+  },
+
+  openPreview(index: number): void {
+    const file = this.previewFiles[index];
+
+    if (file) preview.open(() => this.previewFiles, file.uid);
+  },
 });
+
+watch(
+  function () {
+    return sendMessageForm.processing;
+  },
+  function (processing) {
+    attachments.engine?.setDisabled(processing);
+  },
+  { flush: "sync" },
+);
 
 onMounted(function () {
   const config = page.props.config.composer.code.attachmentsAllowedExtensions;
@@ -334,24 +373,33 @@ onUnmounted(function () {
     <InputGroup :class="[mode === 'reply' ? 'rounded-xl' : 'rounded-2xl']">
       <InputGroupAddon v-if="attachments.state?.count" align="block-start" class="min-w-0 px-3 pt-3">
 
-        <!-- Attachment previews -->
+        <!-- Attachments -->
         <Grid gap="sm" class="flex w-full overflow-x-auto pb-1">
+          <GridItem v-for="(file, index) in attachments.state.files" :key="`${file.file.name}:${file.file.size}:${file.file.lastModified}`" as="div" class="w-24 shrink-0">
 
-          <!-- Preview tile -->
-          <GridItem v-for="file in attachments.state.files" :key="file.file.name" class="w-24 shrink-0">
+            <!-- Attachment Preview -->
             <GridItemContent aspect="square" class="flex items-center justify-center">
-              <video v-if="file.videoPreview" :src="file.videoPreview" :poster="file.thumbnail ?? undefined" class="size-full object-cover" autoplay muted loop playsinline />
-              <img v-else-if="file.thumbnail" :src="file.thumbnail" :alt="file.file.name" class="size-full object-cover" />
-              <FileIcon v-else class="size-6 text-foreground-muted" />
 
-              <!-- Remove Attachment -->
-              <Button type="button" variant="secondary" size="icon-sm" class="absolute top-2 right-2" :disabled="state.disabled" :aria-label="`Remove ${preview.file.name}`" @click.stop="engine?.removeFile(preview.file)">
-                <X aria-hidden="true"/>
+              <!-- Preview Attachment -->
+              <Button type="button" variant="ghost" size="icon" class="size-full rounded-none p-0 hover:bg-transparent focus-visible:ring-inset" @click="attachments.openPreview(index)">
+                <video v-if="file.videoPreview" :src="file.videoPreview" :poster="file.thumbnail ?? undefined" class="size-full object-cover" autoplay muted loop playsinline />
+                <img v-else-if="file.thumbnail" :src="file.thumbnail" :alt="file.file.name" class="size-full object-cover" />
+                <FileIcon v-else class="size-6 text-foreground-muted" />
+                <span class="sr-only">Preview {{ file.file.name }}</span>
               </Button>
             </GridItemContent>
 
-            <!-- Attachment name -->
+            <!-- Attachment Name -->
             <GridItemLabel :name="file.file.name"/>
+
+            <!-- Attachment Actions -->
+            <GridItemAction>
+
+              <!-- Remove Attachment -->
+              <Button type="button" variant="secondary" size="icon-2xs" class="rounded-full" :disabled="attachments.state.disabled" @click.stop="attachments.engine?.removeFile(file.file)">
+                <X />
+              </Button>
+            </GridItemAction>
           </GridItem>
         </Grid>
       </InputGroupAddon>
@@ -370,7 +418,7 @@ onUnmounted(function () {
         ]">
 
           <!-- Attach files -->
-          <Button type="button" variant="ghost" :size="mode === 'reply' ? 'icon-sm' : 'icon'" :disabled="mode !== 'reply'">
+          <Button type="button" variant="ghost" :size="mode === 'reply' ? 'icon-sm' : 'icon'" :disabled="!attachments.engine || attachments.state?.disabled" @click="attachments.engine?.openFilePicker()">
             <Paperclip v-if="mode === 'reply'" />
             <Plus v-else />
           </Button>

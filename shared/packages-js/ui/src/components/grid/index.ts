@@ -2,6 +2,7 @@ import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
 export { default as Grid } from "./Grid.vue"
 export { default as GridItem } from "./GridItem.vue"
+export { default as GridItemAction } from "./GridItemAction.vue"
 export { default as GridItemContent } from "./GridItemContent.vue"
 export { default as GridItemLabel } from "./GridItemLabel.vue"
 export { default as GridItemOverlay } from "./GridItemOverlay.vue"

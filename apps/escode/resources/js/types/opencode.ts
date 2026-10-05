@@ -46,6 +46,7 @@ export type OpenCodeConversationMessage = {
   text?: string;
   content?: OpenCodeMessageContent[];
   files?: {
+    data: string;
     name?: string;
     mime: string;
     source: { type: "inline" } | { type: "uri"; uri: string };

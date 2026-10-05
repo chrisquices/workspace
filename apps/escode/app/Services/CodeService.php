@@ -6,6 +6,7 @@ use App\Integrations\OpenCodeIntegration;
 use App\Models\PinnedConversation;
 use App\Models\PreferredModel;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 
 class CodeService
 {
@@ -52,10 +53,13 @@ class CodeService
         return $this->openCodeIntegration->newConversation(directory: $directory);
     }
 
-    /** @param array{id: string, providerID: string, variant?: string|null} $model */
-    public function sendMessage(string $conversationId, string $id, string $text, array $model): void
+    /**
+     * @param  array{id: string, providerID: string, variant?: string|null}  $model
+     * @param  list<UploadedFile>  $files
+     */
+    public function sendMessage(string $conversationId, string $id, string $text, array $model, array $files = []): void
     {
-        $this->openCodeIntegration->sendMessage(conversationId: $conversationId, id: $id, text: $text, model: $model);
+        $this->openCodeIntegration->sendMessage(conversationId: $conversationId, id: $id, text: $text, model: $model, files: $this->prepareFiles($files));
     }
 
     public function renameConversation(string $conversationId, string $title): void
@@ -68,10 +72,30 @@ class CodeService
         $this->openCodeIntegration->retryMessage(conversationId: $conversationId, messageId: $messageId, id: $id);
     }
 
-    /** @param array{id: string, providerID: string, variant?: string|null} $model */
-    public function editMessage(string $conversationId, string $messageId, string $id, string $text, array $model): void
+    /**
+     * @param  array{id: string, providerID: string, variant?: string|null}  $model
+     * @param  list<UploadedFile>  $files
+     */
+    public function editMessage(string $conversationId, string $messageId, string $id, string $text, array $model, array $files = []): void
     {
-        $this->openCodeIntegration->editMessage(conversationId: $conversationId, messageId: $messageId, id: $id, text: $text, model: $model);
+        $this->openCodeIntegration->editMessage(conversationId: $conversationId, messageId: $messageId, id: $id, text: $text, model: $model, files: $this->prepareFiles($files));
+    }
+
+    /**
+     * @param  list<UploadedFile>  $files
+     * @return list<array{uri: string, name: string}>
+     */
+    private function prepareFiles(array $files): array
+    {
+        return array_map(function (UploadedFile $file): array {
+            $uri = 'file://'.str_replace('%2F', '/', rawurlencode($file->getPathname()));
+            $name = $file->getClientOriginalName();
+
+            return [
+                'uri' => $uri,
+                'name' => $name,
+            ];
+        }, $files);
     }
 
     /**

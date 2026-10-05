@@ -2,6 +2,7 @@
 import { Link } from "@inertiajs/vue3";
 import { BookOpen, CodeXml, FileCheck, House, KeyRound, Settings, Sparkles } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
+import { PreviewProvider } from "workspace-packages/ui/preview";
 import { ref } from "vue";
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import "vue-sonner/style.css";
@@ -22,6 +23,7 @@ const navigationItems = [
 </script>
 
 <template>
+  <PreviewProvider>
   <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
 
     <!-- Window Title Bar -->
@@ -43,7 +45,7 @@ const navigationItems = [
     </Topbar>
 
     <!-- Content -->
-    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+    <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 overflow-hidden py-3">
 
       <!-- Left Sidebar (Tools) -->
       <Sidebar collapsible="none" class="w-sidebar-width-compact">
@@ -68,7 +70,7 @@ const navigationItems = [
       </Sidebar>
 
       <!-- Content -->
-      <div class="mb-4 min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted border border-border-faint">
+      <div class="min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-muted border border-border-faint shadow-[0_0_12px_4px] shadow-primary-foreground/30">
         <div class="h-full overflow-auto overscroll-contain">
           <slot />
         </div>
@@ -90,4 +92,5 @@ const navigationItems = [
 
     <Toaster />
   </div>
+  </PreviewProvider>
 </template>
