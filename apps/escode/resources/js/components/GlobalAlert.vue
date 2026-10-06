@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { CircleCheck, CircleAlert, TriangleAlert, Info, X } from "@lucide/vue";
+import { CircleCheck, CircleAlert, TriangleAlert, Info } from "@lucide/vue";
 import { Alert, AlertTitle, AlertDescription } from "workspace-packages/ui/alert";
-import { Button } from "workspace-packages/ui/button";
 import { currentGlobalAlert } from "@/services/globalAlert";
 
 const appearance = {
@@ -18,5 +17,7 @@ const appearance = {
     <!-- Global alert -->
     <Alert :variant="appearance[currentGlobalAlert.type].variant" class="rounded-none border-0 text-center h-topbar-height-xs flex items-center justify-center p-0">
       <AlertTitle>{{ currentGlobalAlert.title }}</AlertTitle>
-    </Alert>  </div>
+      <AlertDescription v-if="currentGlobalAlert.description">{{ currentGlobalAlert.description }}</AlertDescription>
+    </Alert>
+  </div>
 </template>

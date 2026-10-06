@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { HttpResponseError, xhrHttpClient } from "@inertiajs/core";
-import { ArrowLeft, FileDiff, Eye, Bot, SquarePen, ArrowRight, Minus, Plus, Search, Sparkles, Trash2 } from "@lucide/vue";
+import { ArrowLeft, Eye, Bot, SquarePen, ArrowRight, Minus, Plus, Search, Sparkles, Trash2 } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "workspace-packages/ui/hover-card";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
@@ -19,7 +19,6 @@ import CodeController from "@/actions/App/Http/Controllers/CodeController";
 import Header from "@/components/Header.vue";
 import HeaderActions from "@/components/HeaderActions.vue";
 import HeaderTitle from "@/components/HeaderTitle.vue";
-import HeaderIcon from "@/components/HeaderIcon.vue";
 
 type ChangeGroup = "unstaged" | "staged";
 
@@ -362,12 +361,8 @@ function selectFile(path: string): void {
           <!-- Change groups -->
           <Tabs :model-value="changeGroup" @update:model-value="setChangeGroup" class="w-full h-control-height-sm">
             <TabsList class="w-full">
-              <TabsTrigger value="unstaged" class="text-xs bg-red!" :disabled="changingStage">
-                Unstaged ({{ changes.unstaged.length }})
-              </TabsTrigger>
-              <TabsTrigger value="staged" class="text-xs" :disabled="changingStage">
-                Staged ({{ changes.staged.length }})
-              </TabsTrigger>
+              <TabsTrigger value="unstaged" class="text-xs bg-red!" :disabled="changingStage">Unstaged ({{ changes.unstaged.length }})</TabsTrigger>
+              <TabsTrigger value="staged" class="text-xs" :disabled="changingStage">Staged ({{ changes.staged.length }})</TabsTrigger>
             </TabsList>
 
             <!-- Unstaged changes -->

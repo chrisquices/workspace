@@ -24,6 +24,9 @@ test('a panel loads only its requested conversation and validated pagination as 
             'id' => 'ses_panel',
             'projectID' => 'project-panel',
         ]);
+        $mock->shouldReceive('isConversationActive')->once()->with('ses_panel')->andReturn(false);
+        $mock->shouldReceive('getPermissions')->once()->with('ses_panel')->andReturn([]);
+        $mock->shouldReceive('getForms')->once()->with('ses_panel')->andReturn([]);
     });
 
     $this->getJson('/code/ses_panel?cursor=older&limit=25')
@@ -106,6 +109,9 @@ test('JSON reads ignore stale Inertia page headers', function (string $url) {
             'id' => 'ses_panel',
             'projectID' => 'project-panel',
         ]);
+        $mock->shouldReceive('isConversationActive')->once()->with('ses_panel')->andReturn(false);
+        $mock->shouldReceive('getPermissions')->once()->with('ses_panel')->andReturn([]);
+        $mock->shouldReceive('getForms')->once()->with('ses_panel')->andReturn([]);
     });
 
     $this->withHeaders([

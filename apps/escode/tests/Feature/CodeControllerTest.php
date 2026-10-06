@@ -53,6 +53,33 @@ test('the conversation data route returns JSON with validated pagination without
                     'projectID' => 'project-workspace',
                 ],
             ],
+            '/api/session/active' => [
+                'data' => [
+                    'ses_test' => [
+                        'type' => 'busy',
+                    ],
+                ],
+            ],
+            '/api/session/ses_test/permission' => [
+                'data' => [
+                    [
+                        'id' => 'per_test',
+                        'action' => 'read',
+                        'resources' => ['src/*'],
+                        'message' => 'Allow read?',
+                    ],
+                ],
+            ],
+            '/api/session/ses_test/form' => [
+                'data' => [
+                    [
+                        'id' => 'form_test',
+                        'title' => 'Question',
+                        'fields' => [],
+                        'internal' => 'excluded',
+                    ],
+                ],
+            ],
             $endpoint => [
                 'data' => [
                     [
@@ -89,6 +116,7 @@ test('the conversation data route returns JSON with validated pagination without
                     'turns' => [
                         [
                             'id' => 'msg_latest',
+                            'messageIds' => ['msg_latest'],
                             'status' => 'running',
                             'startedAt' => 1000,
                             'startedAtFormatted' => '12:00 AM',
@@ -109,11 +137,27 @@ test('the conversation data route returns JSON with validated pagination without
                     ],
                 ],
             ],
+            'working' => true,
+            'permissions' => [
+                [
+                    'id' => 'per_test',
+                    'action' => 'read',
+                    'resources' => ['src/*'],
+                    'message' => 'Allow read?',
+                ],
+            ],
+            'forms' => [
+                [
+                    'id' => 'form_test',
+                    'title' => 'Question',
+                    'fields' => [],
+                ],
+            ],
         ]);
 
     Process::assertRanTimes(function (): bool {
         return true;
-    }, 2);
+    }, 5);
 })->with([
     'latest messages by default' => [
         [
@@ -140,6 +184,9 @@ test('a conversation outside the sidebar list can be fetched without a page visi
             'id' => 'ses_older',
             'projectID' => 'project-workspace',
         ]);
+        $mock->shouldReceive('isConversationActive')->once()->with('ses_older')->andReturn(false);
+        $mock->shouldReceive('getPermissions')->once()->with('ses_older')->andReturn([]);
+        $mock->shouldReceive('getForms')->once()->with('ses_older')->andReturn([]);
     });
 
     $this->get('/code/ses_older')->assertOk()
@@ -151,6 +198,9 @@ test('a conversation outside the sidebar list can be fetched without a page visi
                     'turns' => [],
                 ],
             ],
+            'working' => false,
+            'permissions' => [],
+            'forms' => [],
         ])
         ->assertHeaderMissing('X-Inertia');
 });

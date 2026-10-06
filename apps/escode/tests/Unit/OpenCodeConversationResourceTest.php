@@ -56,6 +56,7 @@ test('conversations group messages into turns and preserve pagination cursors', 
         'turns' => [
             [
                 'id' => 'msg_previous',
+                'messageIds' => ['msg_previous', 'msg_latest'],
                 'status' => 'completed',
                 'startedAt' => 1000,
                 'startedAtFormatted' => '12:00 AM',

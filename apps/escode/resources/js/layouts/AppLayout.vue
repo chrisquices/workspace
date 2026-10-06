@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { CodeXml, FileDiff, House, KeyRound, Sparkles } from "@lucide/vue";
+import { CodeXml, FileDiff, House, Sparkles } from "@lucide/vue";
 import { useInertiaPlus } from "workspace-packages/inertia-plus";
 import { Button } from "workspace-packages/ui/button";
 import { Kbd } from "workspace-packages/ui/kbd";
 import { PreviewProvider } from "workspace-packages/ui/preview";
-import { Separator } from "workspace-packages/ui/separator";
 import { markRaw, ref } from "vue";
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import "vue-sonner/style.css";
@@ -16,7 +15,6 @@ import GlobalAlert from "@/components/GlobalAlert.vue";
 import TerminalWidget from "@/components/widgets/Terminal.vue";
 import { useModuleNavigation } from "@/composables/useModuleNavigation";
 import { index } from "@/routes/code";
-import { index as settingsIndex } from "@/routes/settings";
 
 const sidebarFlyoutTarget = ref<HTMLElement | null>(null);
 const { activeModule: activeSection, moduleUrl } = useModuleNavigation();
@@ -88,7 +86,6 @@ const navigationItems = [
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
-
 
       <!-- Content -->
       <div class="min-h-0 min-w-0 flex-1 rounded-2xl">

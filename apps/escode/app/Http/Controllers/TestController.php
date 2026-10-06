@@ -14,6 +14,6 @@ class TestController extends Controller
     {
         $preferredModelsRaw = $this->codeService->getPreferredModels();
 
-        return response()->json(PreferredModelResource::collection(resource: $preferredModelsRaw)->resolve());
+        return response()->json(data: PreferredModelResource::collection(resource: $preferredModelsRaw)->resolve());
     }
 }
