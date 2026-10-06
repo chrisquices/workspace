@@ -7,7 +7,6 @@ import type { AgentQuestion } from "@/types/opencode";
 export type OpenCodeUpdate = {
   type: string;
   connected?: boolean;
-  created?: number;
   data?: {
     sessionID?: string;
     assistantMessageID?: string;
@@ -32,7 +31,7 @@ type Subscriber = { updates(updates: OpenCodeUpdate[]): void; recover(): void; h
 type Configuration = { native: boolean; key: string; host: string; port: number; scheme: string; csrfToken: string };
 type NativeWindow = Window & {
   Native?: { on(event: string, callback: (batch: RealtimeBatch) => void): void };
-  escodeRealtime?: { registered: boolean; dispatch?: (batch: RealtimeBatch) => void };
+  escodeRealtime?: { dispatch?: (batch: RealtimeBatch) => void };
 };
 
 const subscribers = new Map<string, Set<Subscriber>>();
@@ -42,7 +41,6 @@ let echo: Echo<"reverb"> | undefined;
 let epoch = "";
 let online = false;
 let native = false;
-let transport = false;
 let lastHeartbeat = 0;
 let generation = 0;
 let retryDelay = 1000;
@@ -70,40 +68,56 @@ function recover(key?: string): void {
 
 function receive(batch: RealtimeBatch): void {
   const key = batch.conversationId ?? "control";
+  const newEpoch = epoch !== batch.epoch;
 
-  if (epoch !== batch.epoch) {
+  if (newEpoch) {
     epoch = batch.epoch;
     sequences.clear();
-    recover();
   }
 
   const previous = sequences.get(key);
 
   if (previous !== undefined && batch.sequence <= previous) return;
-  if (previous !== undefined && batch.sequence !== previous + 1) recover(key);
 
   sequences.set(key, batch.sequence);
 
-  for (const update of batch.updates) {
-    if (update.type !== "connection") continue;
+  const connection = batch.updates.find(function (update) {
+    return update.type === "connection";
+  });
+  const reconnected = connection?.connected === true && !online;
 
+  if (connection) {
     lastHeartbeat = Date.now();
-    const wasOnline = online;
-    health(transport && update.connected === true);
 
-    if (!wasOnline && online) recover();
+    if (connection.connected) retryDelay = 1000;
+
+    health(connection.connected === true);
   }
 
+  if (newEpoch || reconnected) recover();
+  else if (previous !== undefined && batch.sequence !== previous + 1) recover(key);
+
   for (const subscriber of subscribers.get(key) ?? []) subscriber.updates(batch.updates);
+}
+
+function retry(): void {
+  disconnect();
+  retryTimer = setTimeout(connect, retryDelay);
+  retryDelay = Math.min(30000, retryDelay * 2);
 }
 
 function join(key: string): void {
   if (!echo) return;
 
   const name = key === "control" ? "opencode.control" : `opencode.session.${key}`;
+  const current = generation;
   echo.private(name)
-    .listen(".opencode.updated", receive)
+    .listen(".opencode.updated", function (batch: RealtimeBatch) {
+      if (current === generation) receive(batch);
+    })
     .subscribed(function () {
+      if (current !== generation) return;
+
       subscribed.add(key);
 
       for (const subscriber of subscribers.get(key) ?? []) {
@@ -112,17 +126,7 @@ function join(key: string): void {
       }
     })
     .error(function () {
-      if (!retryTimer) {
-retryTimer = setTimeout(function () {
-        retryTimer = undefined;
-        disconnect();
-        void connect();
-      }, 5000);
-}
-
-      subscribed.delete(key);
-
-      for (const subscriber of subscribers.get(key) ?? []) subscriber.health(false);
+      if (current === generation) retry();
     });
 }
 
@@ -139,18 +143,16 @@ async function connect(): Promise<void> {
 
     if (native) {
       const target = window as NativeWindow;
-      target.escodeRealtime ??= { registered: false };
-      target.escodeRealtime.dispatch = receive;
       const attach = function () {
-        if (current !== generation || !target.Native || !target.escodeRealtime) return;
-        if (!target.escodeRealtime.registered) {
+        if (current !== generation || !target.Native) return;
+        if (!target.escodeRealtime) {
+          target.escodeRealtime = {};
           target.Native.on("opencode.updated", function (batch) {
             target.escodeRealtime?.dispatch?.(batch);
           });
-          target.escodeRealtime.registered = true;
         }
 
-        transport = true;
+        target.escodeRealtime.dispatch = receive;
       };
 
       // Native may initialize before or after the Vue app mounts.
@@ -179,18 +181,16 @@ async function connect(): Promise<void> {
                 headers: { Accept: "application/json", "X-CSRF-TOKEN": config.csrfToken },
                 data: { socket_id: socketId, channel_name: channel.name },
               }).then(function (result) {
- callback(null, JSON.parse(result.data)); 
-}).catch(function () {
- callback(new Error("Unable to authorize live updates."), null); 
-});
+                callback(null, JSON.parse(result.data));
+              }).catch(function () {
+                callback(new Error("Unable to authorize live updates."), null);
+              });
             },
           };
         },
       });
       echo.connector.pusher.connection.bind("state_change", function (state: { current: string }) {
-        transport = state.current === "connected";
-
-        if (!transport) {
+        if (current === generation && state.current !== "connected") {
           subscribed.clear();
           health(false);
         }
@@ -200,16 +200,13 @@ async function connect(): Promise<void> {
       for (const key of subscribers.keys()) if (key !== "control") join(key);
     }
 
-    retryDelay = 1000;
     watchdog = setInterval(function () {
       if (Date.now() - lastHeartbeat > 35000) health(false);
     }, 5000);
   } catch {
     if (current !== generation) return;
 
-    health(false);
-    retryTimer = setTimeout(connect, retryDelay);
-    retryDelay = Math.min(30000, retryDelay * 2);
+    retry();
   }
 }
 
@@ -227,7 +224,6 @@ function disconnect(): void {
   subscribed.clear();
   sequences.clear();
   epoch = "";
-  transport = false;
   health(false);
   lastHeartbeat = 0;
   const bridge = (window as NativeWindow).escodeRealtime;

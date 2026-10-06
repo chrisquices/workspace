@@ -17,7 +17,6 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
     error: "",
     permissions: [] as AgentPermission[],
     forms: [] as AgentQuestion[],
-    permissionsError: "",
     pendingMessageId: undefined as string | undefined,
   });
   let active = false;
@@ -25,8 +24,7 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
   let request: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let unsubscribe: (() => void) | undefined;
-  let streamRevision = 0;
-  let refreshAgain = false;
+  let readRevision = 0;
   let retryDelay = 2000;
   let deleted = false;
   const updates = createChatUpdates(state, scheduleRefresh);
@@ -45,7 +43,6 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
     timer = undefined;
     request?.abort();
     request = undefined;
-    refreshAgain = false;
   }
 
   function subscribe(): void {
@@ -57,7 +54,7 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
     unsubscribe = subscribeRealtime(state.conversationId, {
       updates(events) {
         for (const event of events) {
-          if (updates.apply(event)) streamRevision++;
+          if (updates.apply(event)) readRevision++;
           if (event.type === "session.deleted") {
             deleted = true;
             cancelRead();
@@ -66,7 +63,7 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
         }
       },
       recover() {
-        streamRevision++;
+        readRevision++;
         updates.reset();
         deleted = false;
         void refresh();
@@ -84,7 +81,7 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
 
     if (!active || !conversationId || deleted) return;
     if (request) {
-      refreshAgain = true;
+      readRevision++;
 
       return;
     }
@@ -93,55 +90,41 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
     timer = undefined;
     const controller = new AbortController();
     request = controller;
-    const revision = streamRevision;
+    const revision = readRevision;
     state.loading = state.conversation === null;
-    let failed = false;
 
     try {
       const snapshot = await load(conversationId, controller.signal);
 
       if (request !== controller) return;
 
-      // There is no atomic upstream snapshot cursor. A structural event during
-
-      // hydration invalidates this read; text uses complete-prefix replacement.
-      if (revision !== streamRevision) {
-        refreshAgain = true;
-
-        return;
-      }
+      // Structural updates invalidate snapshots in flight; text merges by complete prefix.
+      if (revision !== readRevision) return;
 
       state.conversation = snapshot.conversation;
       state.projectId = snapshot.projectId;
-      state.working = snapshot.working ?? null;
+      state.working = snapshot.working;
       state.error = "";
 
-      if (snapshot.permissions) state.permissions = snapshot.permissions;
-      if (snapshot.forms) state.forms = snapshot.forms;
-
-      state.permissionsError = snapshot.permissionsError ?? "";
-      updates.rebase();
-      updates.prune();
+      state.permissions = snapshot.permissions;
+      state.forms = snapshot.forms;
+      updates.mergeSnapshot();
 
       if (snapshot.conversation.data.turns.some(function (turn) {
         return turn.user?.id === state.pendingMessageId;
       })) state.pendingMessageId = undefined;
-
-      failed = Boolean(snapshot.permissionsError);
     } catch {
       if (request !== controller) return;
 
-      failed = true;
       state.error = "Unable to load this conversation. Retrying automatically.";
     } finally {
       if (request === controller) {
         request = undefined;
         state.loading = false;
 
-        if (refreshAgain) {
-          refreshAgain = false;
+        if (revision !== readRevision) {
           scheduleRefresh(250);
-        } else if (failed || !state.realtime) {
+        } else if (state.error || !state.realtime) {
           scheduleRefresh(retryDelay);
           retryDelay = Math.min(30000, retryDelay * 2);
         } else retryDelay = 2000;
@@ -162,7 +145,6 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
     state.pendingMessageId = undefined;
     state.permissions = [];
     state.forms = [];
-    state.permissionsError = "";
     state.error = "";
     state.loading = Boolean(conversationId);
     subscribe();
@@ -214,9 +196,7 @@ export function useChatPanels(
   projects: OpenCodeProject[],
   load: LoadConversation,
   loadProjects: (signal: AbortSignal) => Promise<OpenCodeProject[]>,
-  subscribeRealtime: typeof subscribeChatRealtime = function () {
- return function () {}; 
-},
+  subscribeRealtime: typeof subscribeChatRealtime,
 ) {
   const metadata = reactive({ projects, error: "", loading: false, realtime: false });
   const focusedPanelId = ref("left");
@@ -232,8 +212,8 @@ export function useChatPanels(
   const unsubscribeMetadata = subscribeRealtime(null, {
     updates(events) {
       if (!events.some(function (event) {
- return event.type === "metadata"; 
-}) || metadataTimer) return;
+        return event.type === "metadata";
+      }) || metadataTimer) return;
 
       metadataTimer = setTimeout(function () {
         metadataTimer = undefined;
@@ -241,11 +221,11 @@ export function useChatPanels(
       }, 800);
     },
     recover() {
- void refreshProjects(); 
-},
+      void refreshProjects();
+    },
     health(online) {
- metadata.realtime = online; 
-},
+      metadata.realtime = online;
+    },
   });
 
   async function refreshProjects(): Promise<void> {

@@ -986,7 +986,6 @@ function elapsed(startedAt: number, endedAt: number | null): string {
           </div>
 
           <p v-if="actionError" class="p-4 text-sm text-destructive" role="alert">{{ actionError }}</p>
-          <p v-if="panel.state.permissionsError" class="px-4 py-2 text-xs text-destructive">{{ panel.state.permissionsError }}</p>
           <div v-for="permission in panel.state.permissions" :key="permission.id" class="mx-4 my-2 space-y-3 rounded-lg border border-amber-400/40 bg-surface p-4 text-sm">
             <p class="font-medium">Approval required: {{ permission.action }}</p>
             <p v-if="permission.message" class="text-foreground-muted">{{ permission.message }}</p>

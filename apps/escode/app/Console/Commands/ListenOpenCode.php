@@ -2,8 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Services\OpenCodeBroadcastService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -28,11 +29,8 @@ class ListenOpenCode extends Command
 
     private int $pendingBytes = 0;
 
-    private OpenCodeBroadcastService $broadcast;
-
-    public function handle(OpenCodeBroadcastService $broadcast): int
+    public function handle(): int
     {
-        $this->broadcast = $broadcast;
 
         // An OS lock has no lease to expire while a stream is healthy, and is
         // released even after a crash. Desktop storage is isolated from web.
@@ -163,20 +161,20 @@ class ListenOpenCode extends Command
                             array_shift($seen);
                         }
                     }
+                    $frameSize = strlen($frame);
                     $body = $event['data'] ?? [];
                     $session = $body['sessionID'] ?? $body['form']['sessionID'] ?? null;
                     if (is_string($session) && preg_match('/^ses_[a-zA-Z0-9]+$/', $session)) {
-                        if (strlen($frame) > 128_000) {
+                        if ($frameSize > 128_000) {
                             $type = 'session.reconcile';
                             $body = [
                                 'sessionID' => $session,
                             ];
                         }
-                        $this->pendingBytes += min(strlen($frame), 128_000);
+                        $this->pendingBytes += min($frameSize, 128_000);
                         $this->pending[$session][] = [
                             'type' => $type,
                             'data' => $body,
-                            'created' => $event['created'] ?? (int) (microtime(true) * 1000),
                         ];
                     }
                     if (preg_match('/^session\.(created|renamed|metadata\.updated|moved|deleted|inbox\.|execution\.)/', $type)) {
@@ -184,7 +182,7 @@ class ListenOpenCode extends Command
                             'type' => 'metadata',
                         ]];
                     }
-                    if ($this->pendingBytes >= 512_000 || array_sum(array_map(count(...), $this->pending)) >= 100) {
+                    if ($this->pendingBytes >= 512_000) {
                         $this->flush();
                     }
                 }
@@ -210,10 +208,8 @@ class ListenOpenCode extends Command
                     ]]);
                     $heartbeatAt = microtime(true);
                 }
-                if ($running && ! $this->stopping) {
-                    if (curl_multi_select($multi, 0.1) === -1) {
-                        usleep(10_000);
-                    }
+                if ($running && ! $this->stopping && curl_multi_select($multi, 0.1) === -1) {
+                    usleep(10_000);
                 }
             } while ($running && ! $this->stopping);
             $this->flush();
@@ -240,6 +236,28 @@ class ListenOpenCode extends Command
     {
         $key = $session ?? 'control';
         $sequence = $this->sequences[$key] = ($this->sequences[$key] ?? 0) + 1;
-        $this->broadcast->send($this->epoch, $sequence, $session, $updates);
+        $payload = [
+            'epoch' => $this->epoch,
+            'sequence' => $sequence,
+            'conversationId' => $session,
+            'updates' => $updates,
+        ];
+
+        if (config('nativephp-internal.running')) {
+
+            // Bound IPC delivery so a hung desktop bridge cannot strand the stream.
+            Http::baseUrl(config('nativephp-internal.api_url'))
+                ->withHeaders([
+                    'X-NativePHP-Secret' => config('nativephp-internal.secret'),
+                ])
+                ->connectTimeout(2)->timeout(3)
+                ->post('broadcast', [
+                    'event' => 'opencode.updated',
+                    'payload' => $payload,
+                ])->throw();
+        } else {
+            $channel = $session === null ? 'opencode.control' : 'opencode.session.'.$session;
+            Broadcast::connection('reverb')->broadcast(['private-'.$channel], 'opencode.updated', $payload);
+        }
     }
 }
