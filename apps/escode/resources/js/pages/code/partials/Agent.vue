@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { HttpCancelledError } from "@inertiajs/core";
 import { useHttp } from "@inertiajs/vue3";
-import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, PanelLeftClose, PanelLeftOpen, Plus, Search } from "@lucide/vue";
+import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, Plus, Search, ChevronDown } from "@lucide/vue";
 import { useClipboard, useElementSize } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaPlus } from "workspace-packages/inertia-plus";
 import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
@@ -12,37 +12,24 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-p
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
-import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Field, FieldContent, FieldError, FieldLabel } from "workspace-packages/ui/field";
 import { Form } from "workspace-packages/ui/form";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import { usePreview } from "workspace-packages/ui/preview";
 import type { PreviewFile } from "workspace-packages/ui/preview";
 import { Input } from "workspace-packages/ui/input";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-packages/ui/empty";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "workspace-packages/ui/input-group";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { Message, MessageContent, MessageGroup } from "workspace-packages/ui/message";
 import { Separator } from "workspace-packages/ui/separator";
-import { Sidebar, SidebarContent, SidebarHeader, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { Spinner } from "workspace-packages/ui/spinner";
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from "vue";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import PinnedConversationController from "@/actions/App/Http/Controllers/PinnedConversationController";
 import type { ChatPanel } from "@/composables/useChatPanels";
 import Composer from "@/components/Composer.vue";
-import Header from "@/components/Header.vue";
 import type { ChatMessageResult, ConversationMessage, OpenCodeConversation, OpenCodeProject, PreferredModel } from "@/types/opencode";
-
-export interface ConversationGroup {
-  id: string;
-  project: OpenCodeProject | null;
-  conversations: OpenCodeConversation[];
-  hasMore: boolean;
-}
-
-export interface ConversationSection {
-  title: string;
-  groups: ConversationGroup[];
-}
 
 const props = defineProps<{
   projects: OpenCodeProject[];
@@ -78,94 +65,57 @@ function openAttachmentPreview(message: ConversationMessage, index: number): voi
 // region --- Project Navigation ----------------------------------------------------------------------------------------------------------
 const agentContainer = ref<HTMLElement>();
 const navigation = useInertiaPlus({
-  collapsed: false,
-  expandedProjects: {} as Record<string, boolean>,
-
-  get activeProject(): OpenCodeProject | undefined {
-    return props.projects.find(function (project) {
-      return project.id === props.panel.state.projectId;
-    });
-  },
+  open: false,
+  selectedProjectId: null as string | null,
+  search: "",
 
   get currentProject(): OpenCodeProject | undefined {
-    if (props.panel.state.conversationId) return this.activeProject;
+    const project = props.projects.find(function (project) {
+      return project.id === props.panel.state.projectId;
+    });
 
-    return this.activeProject ?? props.projects[0];
+    return props.panel.state.conversationId ? project : project ?? props.projects[0];
   },
 
-  get activeConversation(): OpenCodeConversation | undefined {
-    return this.activeProject?.conversations.find(function (conversation) {
-      return conversation.id === props.panel.state.conversationId;
+  get selectedProject(): OpenCodeProject | undefined {
+    return props.projects.find(function (project) {
+      return project.id === navigation.selectedProjectId;
     });
   },
 
-  get sections(): ConversationSection[] {
-    const pinned = props.projects.flatMap(function (project) {
-      return project.conversations.filter(function (conversation) {
-        return conversation.isPinned;
-      });
+  get conversations(): OpenCodeConversation[] {
+    const query = this.search.trim().toLocaleLowerCase();
+
+    return (this.selectedProject?.conversations ?? []).filter(function (conversation) {
+      return (conversation.title || "Untitled conversation").toLocaleLowerCase().includes(query);
     });
+  },
 
-    return [
-      ...(pinned.length
-        ? [
-            {
-              title: "Pinned",
-              groups: [{ id: "pinned", project: null, conversations: pinned, hasMore: false }],
-            },
-          ]
-        : []),
-      {
-        title: "Projects",
-        groups: props.projects.map((project) => {
-          const conversations = project.conversations;
-          const expanded = this.expandedProjects[project.id];
+  toggle(): void {
+    this.open = !this.open;
 
-          return {
-            id: project.id,
-            project,
-            conversations: expanded ? conversations : conversations.slice(0, 5),
-            hasMore: !expanded && conversations.length > 5,
-          };
-        }),
-      },
-    ];
+    if (this.open) {
+      this.selectedProjectId = this.currentProject?.id ?? null;
+      this.search = "";
+    }
   },
 
   selectProject(projectId: string): void {
-    props.panel.select(projectId);
+    this.selectedProjectId = projectId;
+    this.search = "";
   },
 
-  selectConversation(conversationId: string): void {
-    const project = props.projects.find(function (project) {
-      return project.conversations.some(function (conversation) {
-        return conversation.id === conversationId;
-      });
-    });
-    props.panel.select(project?.id ?? null, conversationId);
-  },
+  selectConversation(conversationId: string | null = null): void {
+    if (!this.selectedProject) return;
 
-  showMore(projectId: string): void {
-    this.expandedProjects[projectId] = true;
-  },
-
-  async toggleSidebar(): Promise<void> {
-    this.collapsed = !this.collapsed;
-    await nextTick();
-    agentContainer.value
-      ?.querySelector<HTMLButtonElement>("[data-agent-sidebar-toggle]")
-      ?.focus({ preventScroll: true });
-  },
-
-  newConversation(): void {
-    props.panel.select(this.currentProject?.id ?? null);
+    props.panel.select(this.selectedProject.id, conversationId);
+    this.open = false;
   },
 });
 
 // endregion
 
 // region --- Rename Conversation ---------------------------------------------------------------------------------------------------------
-const renameConversationForm = useHttp({ title: "" });
 const renameConversationDialog = useHttp({ title: "" });
 const renameDialog = useInertiaPlus({
   isOpen: false,
@@ -187,28 +137,6 @@ const renameDialog = useInertiaPlus({
     this.isOpen = open;
   },
 });
-
-async function renameConversation(title: string | null | undefined): Promise<void> {
-  const conversationId = props.panel.state.conversationId;
-
-  if (!conversationId || renameConversationForm.processing || renameConversationDialog.processing) return;
-
-  renameConversationForm.title = title?.trim() ?? "";
-
-  if (renameConversationForm.title === navigation.activeConversation?.title) return;
-
-  try {
-    const result = await renameConversationForm.patch(CodeController.renameConversation(conversationId).url);
-
-    if (result) emit("metadataChanged");
-  } catch (error) {
-    if (error instanceof HttpCancelledError) return;
-
-    renameConversationForm.setError("title", "Unable to rename the conversation. Please try again.");
-  }
-
-  toastFirstValidationError(renameConversationForm.errors);
-}
 
 async function renameFromDialog(): Promise<void> {
   if (renameConversationDialog.processing) return;
@@ -469,7 +397,6 @@ watch(
   },
   function () {
     retryMessageForm.cancel();
-    renameConversationForm.cancel();
     agent.reset();
   },
 );
@@ -546,7 +473,6 @@ onDeactivated(function () {
 onBeforeUnmount(function () {
   agent.deactivate();
   retryMessageForm.cancel();
-  renameConversationForm.cancel();
   renameConversationDialog.cancel();
   pinConversationForm.cancel();
 });
@@ -583,217 +509,162 @@ function elapsed(startedAt: number, endedAt: number | null): string {
   <!-- Agent workspace -->
   <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-surface border border-border rounded-2xl shadow-popover!" @pointerdown.capture="emit('focus')" @focusin="emit('focus')">
 
-    <!-- Expand projects -->
-    <Button v-if="navigation.collapsed" type="button" variant="ghost" size="icon-sm" data-agent-sidebar-toggle class="absolute left-2 top-[calc((var(--header-height)-var(--control-height-sm)-1px)/2)] z-10" @click="navigation.toggleSidebar()">
-      <PanelLeftOpen />
-      <span class="sr-only">Expand projects</span>
-    </Button>
-
-    <!-- Local project navigation -->
-    <Sidebar
-      collapsible="none"
-      :inert="navigation.collapsed"
-      :class="[
-        'min-w-0 shrink-0 overflow-hidden border-sidebar-border motion-safe:transition-[width] motion-safe:duration-200',
-        navigation.collapsed ? 'w-0 border-r-0' : 'w-60 border-r',
-      ]">
-
-      <!-- Sidebar Toolbar -->
-      <SidebarHeader class="gap-2 border-b flex-row items-center justify-start">
-
-        <!-- Collapse Projects -->
-        <Button v-if="!navigation.collapsed" data-agent-sidebar-toggle type="button" variant="ghost" size="icon-sm" @click="navigation.toggleSidebar()">
-          <PanelLeftClose />
-          <span class="sr-only">Collapse Projects</span>
-        </Button>
-
-        <!-- New Conversation -->
-        <Button v-if="!navigation.collapsed" type="button" variant="ghost" size="icon-sm" @click="navigation.newConversation()">
-          <Plus />
-          <span class="sr-only">New Conversation</span>
-        </Button>
-
-        <!-- Search -->
-        <Button v-if="!navigation.collapsed" type="button" variant="ghost" size="icon-sm" class="ml-auto">
-          <Search />
-          <span class="sr-only">Search</span>
-        </Button>
-      </SidebarHeader>
-
-      <!-- Projects and Conversations -->
-      <SidebarContent
-        :inert="navigation.collapsed"
-        :class="[
-          'w-[calc(--spacing(60)-1px)] motion-safe:transition-[opacity,visibility] motion-safe:duration-150',
-          { 'invisible opacity-0': navigation.collapsed },
+    <!-- Project and conversation -->
+    <Card class="relative h-full min-w-0 flex-1 overflow-hidden pt-0 bg-transparent noise-texture-none border-0">
+      <CardHeader class="relative flex h-header-height w-full min-h-0 shrink-0 flex-col gap-0 p-0 text-center text-foreground-muted">
+        <CardTitle class="sr-only">Project and conversation</CardTitle>
+        <CardAction :class="[
+            'absolute inset-x-0 top-0 z-20 flex w-full min-h-0 flex-col gap-0 overflow-hidden bg-black/30 transition-[height] duration-200 ease-in-out motion-reduce:transition-none',
+            navigation.open ? 'h-96' : 'h-header-height',
         ]">
 
-        <p v-if="metadataError" class="px-4 text-xs text-destructive">{{ metadataError }}</p>
+          <!-- Choose project and conversation -->
+          <Button type="button" variant="ghost" size="default" class="h-header-height w-full shrink-0 rounded-none text-foreground-muted font-normal gap-4" @click="navigation.toggle()">
+            <ChevronDown :class="[
+                'size-3 text-foreground-subtle transition-transform duration-200 motion-reduce:transition-none',
+                { 'rotate-180': navigation.open },
+            ]" />
+            <span class="truncate">{{ (navigation.open ? navigation.selectedProject : navigation.currentProject)?.name ?? "Select Project" }}</span>
+            <ChevronDown :class="[
+                'size-3 text-foreground-subtle transition-transform duration-200 motion-reduce:transition-none',
+                { 'rotate-180': navigation.open },
+            ]" />
+          </Button>
 
-        <!-- Projects -->
-        <SidebarGroup v-for="section in navigation.sections" :key="section.title">
+          <div :inert="!navigation.open" class="flex min-h-0 w-full flex-1 overflow-hidden border-t border-border bg-surface text-left">
 
-          <!-- Project Section -->
-          <SidebarGroupLabel>
-            {{ section.title }}
-          </SidebarGroupLabel>
+            <!-- Projects -->
+            <Sidebar size="sm" collapsible="none" class="min-w-0 w-2/5 shrink-0 border-r border-sidebar-border bg-transparent">
 
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem v-for="group in section.groups" :key="group.id">
+              <!-- Project list -->
+              <SidebarContent>
+                <SidebarMenu v-if="projects.length">
+                  <SidebarMenuItem v-for="project in projects" :key="project.id">
+                    <SidebarMenuButton type="button" :is-active="project.id === navigation.selectedProjectId" @click="navigation.selectProject(project.id)">
+                      <FolderOpen />
+                      <span>{{ project.name }}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
 
-                <!-- Project Name -->
-                <SidebarMenuButton v-if="group.project" type="button" :is-active="group.project.id === navigation.currentProject?.id" @click="navigation.selectProject(group.project.id)">
-                  <FolderOpen />
-                  <span>{{ group.project.name }}</span>
-                </SidebarMenuButton>
+                <!-- No projects -->
+                <Empty v-else class="p-4 md:p-4">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <FolderOpen />
+                    </EmptyMedia>
+                    <EmptyTitle>No projects</EmptyTitle>
+                    <EmptyDescription>Add a project to start a conversation.</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </SidebarContent>
+            </Sidebar>
 
-                <SidebarMenuSub :class="[{ 'mx-0 border-l-0 px-0': !group.project }]">
-                  <SidebarMenuSubItem v-for="conversation in group.conversations" :key="conversation.id">
-                    <SidebarMenuSubButton as="div" :is-active="conversation.id === activeConversationId" class="pr-14">
+            <div v-if="navigation.selectedProject" class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2">
 
-                      <!-- Conversation -->
-                      <ContextMenu :modal="false">
-                        <ContextMenuTrigger as-child>
-                          <div
-                            :class="[
-                              'absolute inset-0 flex items-center pr-14',
-                              group.project ? 'pl-10' : 'pl-2',
-                            ]">
+              <!-- Search conversations -->
+              <InputGroup size="sm" class="shrink-0">
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
 
-                            <!-- Select conversation -->
-                            <Button type="button" variant="ghost" size="default" class="flex h-full min-w-0 flex-1 justify-start gap-2 px-0" @click="navigation.selectConversation(conversation.id)">
-                              <Pin v-if="group.id === 'pinned'" class="size-4 shrink-0" />
-                              <span class="truncate">
-                                {{ conversation.title || "Untitled conversation" }}
-                              </span>
-                            </Button>
+                <InputGroupInput v-model="navigation.search" type="search" placeholder="Search conversations…" />
+              </InputGroup>
 
-                            <!-- Pin conversation -->
-                            <Button type="button" variant="ghost" size="icon-xs" class="absolute right-7 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 md:disabled:opacity-0 md:disabled:group-hover/menu-sub-item:opacity-50 md:disabled:group-focus-within/menu-sub-item:opacity-50" :disabled="pinConversationForm.processing" @click="togglePin(conversation)">
-                              <Pin :class="[{ 'fill-current': conversation.isPinned }]" />
-                              <span class="sr-only">
-                                {{
-                                  conversation.isPinned
-                                    ? "Unpin conversation"
-                                    : "Pin conversation"
-                                }}
-                              </span>
-                            </Button>
+              <!-- New Conversation -->
+              <Button type="button" variant="ghost" size="default" class="w-full shrink-0 justify-start" @click="navigation.selectConversation()">
+                <Plus />
+                New Conversation
+              </Button>
 
-                            <!-- Conversation actions -->
-                            <DropdownMenu :modal="false">
-                              <DropdownMenuTrigger as-child>
+              <p v-if="metadataError" class="text-xs text-destructive">{{ metadataError }}</p>
 
-                                <!-- Conversation actions -->
-                                <Button type="button" variant="ghost" size="icon-xs" class="absolute right-1 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 data-[state=open]:opacity-100" :disabled="renameConversationDialog.processing">
-                                  <Ellipsis />
-                                  <span class="sr-only">Conversation actions</span>
-                                </Button>
-                              </DropdownMenuTrigger>
+              <div class="min-h-0 flex-1 overflow-y-auto">
 
-                              <DropdownMenuContent
-                                align="start"
-                                @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
+                <!-- Conversation -->
+                <ContextMenu v-for="conversation in navigation.conversations" :key="conversation.id" :modal="false">
+                  <ContextMenuTrigger as-child>
+                    <div class="group/conversation relative">
 
-                                <!-- Label -->
-                                <DropdownMenuLabel class="flex max-w-64 items-center gap-2">
-                                  <MessageSquare class="size-4 shrink-0" />
-                                  <span class="truncate">
-                                    {{ conversation.title || "Untitled conversation" }}
-                                  </span>
-                                </DropdownMenuLabel>
+                      <!-- Open conversation -->
+                      <Button type="button" variant="ghost" size="default" :class="[
+                          'w-full justify-start pr-14',
+                          { 'bg-accent text-accent-foreground': conversation.id === activeConversationId },
+                      ]" @click="navigation.selectConversation(conversation.id)">
+                        <MessageSquare />
+                        <span class="truncate">{{ conversation.title || "Untitled conversation" }}</span>
+                      </Button>
 
-                                <!-- Separator -->
-                                <DropdownMenuSeparator />
+                      <!-- Pin conversation -->
+                      <Button type="button" variant="ghost" size="icon-xs" class="absolute right-7 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/conversation:opacity-100 group-focus-within/conversation:opacity-100 md:disabled:opacity-0 md:disabled:group-hover/conversation:opacity-50 md:disabled:group-focus-within/conversation:opacity-50" :disabled="pinConversationForm.processing" @click="togglePin(conversation)">
+                        <Pin :class="[{ 'fill-current': conversation.isPinned }]" />
+                        <span class="sr-only">{{ conversation.isPinned ? "Unpin conversation" : "Pin conversation" }}</span>
+                      </Button>
 
-                                <!-- Rename -->
-                                <DropdownMenuItem
-                                  @select="
-                                    renameDialog.show({
-                                      conversationId: conversation.id,
-                                      title: conversation.title || '',
-                                    })
-                                  ">
-                                  <Pencil />
-                                  Rename
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </ContextMenuTrigger>
+                      <!-- Conversation actions -->
+                      <DropdownMenu :modal="false">
+                        <DropdownMenuTrigger as-child>
 
-                        <ContextMenuContent @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
+                          <!-- Conversation actions -->
+                          <Button type="button" variant="ghost" size="icon-xs" class="absolute right-1 top-1/2 -translate-y-1/2 md:opacity-0 group-hover/conversation:opacity-100 group-focus-within/conversation:opacity-100 data-[state=open]:opacity-100" :disabled="renameConversationDialog.processing">
+                            <Ellipsis />
+                            <span class="sr-only">Conversation actions</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+
+                        <DropdownMenuContent align="start" @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
 
                           <!-- Label -->
-                          <ContextMenuLabel class="max-w-64">
-                            <MessageSquare />
-                            <span class="truncate">
-                              {{ conversation.title || "Untitled conversation" }}
-                            </span>
-                          </ContextMenuLabel>
+                          <DropdownMenuLabel class="flex max-w-64 items-center gap-2">
+                            <MessageSquare class="size-4 shrink-0" />
+                            <span class="truncate">{{ conversation.title || "Untitled conversation" }}</span>
+                          </DropdownMenuLabel>
 
                           <!-- Separator -->
-                          <ContextMenuSeparator />
+                          <DropdownMenuSeparator />
 
                           <!-- Rename -->
-                          <ContextMenuItem @select="renameDialog.show({ conversationId: conversation.id, title: conversation.title || '' })">
+                          <DropdownMenuItem @select="renameDialog.show({ conversationId: conversation.id, title: conversation.title || '' })">
                             <Pencil />
                             Rename
-                          </ContextMenuItem>
-                        </ContextMenuContent>
-                      </ContextMenu>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </ContextMenuTrigger>
 
-                  <SidebarMenuSubItem v-if="group.hasMore">
-                    <SidebarMenuSubButton as="button" type="button" @click="navigation.showMore(group.id)">
-                      <span>Show more</span>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                </SidebarMenuSub>
-              </SidebarMenuItem>
-            </SidebarMenu>
-            <p v-if="section.title === 'Projects' && !projects.length" class="px-4 py-2 text-xs text-foreground-muted">
-              No projects
-            </p>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-    </Sidebar>
+                  <ContextMenuContent @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
 
-    <!-- Agent -->
-    <Card class="relative h-full min-w-0 flex-1 overflow-hidden pt-0 bg-transparent noise-texture-none border-0">
-      <CardHeader class="contents">
-        <CardTitle class="sr-only">Agent</CardTitle>
-        <CardAction class="contents">
-          <Header
-            :class="[{ 'pl-[calc(--spacing(4)+var(--control-height-sm))]': navigation.collapsed }]">
-            <div class="flex min-w-0 flex-1 items-center gap-2 text-sm">
-              <span class="max-w-32 truncate">
-                {{ navigation.currentProject?.name ?? "Select project" }}
-              </span>
+                    <!-- Label -->
+                    <ContextMenuLabel class="max-w-64">
+                      <MessageSquare />
+                      <span class="truncate">{{ conversation.title || "Untitled conversation" }}</span>
+                    </ContextMenuLabel>
 
-              <span class="text-foreground-subtle ml-2 font-bold">·</span>
+                    <!-- Separator -->
+                    <ContextMenuSeparator />
 
-              <!-- Rename conversation -->
-              <Editable
-                v-if="activeConversationId"
-                :key="activeConversationId"
-                :model-value="navigation.activeConversation?.title ?? ''"
-                :disabled="renameConversationForm.processing || renameConversationDialog.processing"
-                placeholder="Untitled Conversation"
-                select-on-focus
-                class="min-w-0 max-w-full"
-                @submit="renameConversation">
-                <EditableArea>
-                  <EditablePreview size="sm" class="truncate" />
-                  <EditableInput size="sm" :maxlength="255" @keydown.esc.stop />
-                </EditableArea>
-              </Editable>
-              <span v-else class="min-w-0 truncate">New Conversation</span>
+                    <!-- Rename -->
+                    <ContextMenuItem @select="renameDialog.show({ conversationId: conversation.id, title: conversation.title || '' })">
+                      <Pencil />
+                      Rename
+                    </ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
+              </div>
             </div>
-          </Header>
+
+            <!-- Select a project -->
+            <Empty v-else class="p-4 md:p-4">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <MessageSquare />
+                </EmptyMedia>
+                <EmptyTitle>Select a project</EmptyTitle>
+                <EmptyDescription>Select a project to see its conversations.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </div>
         </CardAction>
       </CardHeader>
 

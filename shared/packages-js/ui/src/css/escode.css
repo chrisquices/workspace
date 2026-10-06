@@ -31,8 +31,8 @@
     --accent-foreground: oklch(10% var(--theme-chroma) var(--theme-hue) / 100%);
 
     /* Borders & Shadows */
-    --border: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
-    --border-faint: oklch(100% var(--theme-chroma) var(--theme-hue) / 0%);
+    --border: oklch(21% var(--theme-chroma) var(--theme-hue) / 100%);
+    --border-faint: oklch(15% var(--theme-chroma) var(--theme-hue) / 100%);
     --shadow-surface: 0 6px 8px 0 color-mix(in srgb, var(--accent-foreground) 20%, transparent);
     --shadow-popover: 0px 4px 12px 4px color-mix(in srgb, var(--primary-foreground) 60%, transparent);
     --input: oklch(0% var(--theme-chroma) var(--theme-hue) / 100%);

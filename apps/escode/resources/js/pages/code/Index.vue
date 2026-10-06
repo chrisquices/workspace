@@ -64,5 +64,18 @@ onBeforeUnmount(chats.dispose);
         @focus="chats.focus('right')"
         @metadata-changed="chats.refreshProjects()" />
     </ResizablePanel>
+
+    <!-- Handle -->
+    <ResizableHandle with-handle />
+    <ResizablePanel :default-size="50" class="min-h-0 min-w-0 overflow-visible!">
+      <Agent
+        :panel="chats.right"
+        :projects="chats.metadata.projects"
+        :preferred-models="props.preferredModels"
+        :focused="chats.focusedPanelId.value === 'right'"
+        :metadata-error="chats.metadata.error"
+        @focus="chats.focus('right')"
+        @metadata-changed="chats.refreshProjects()" />
+    </ResizablePanel>
   </ResizablePanelGroup>
 </template>
