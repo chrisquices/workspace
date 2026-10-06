@@ -49,7 +49,7 @@ return [
                     'scheme' => env('REVERB_SCHEME', 'http'),
                     'useTLS' => env('REVERB_SCHEME', 'http') === 'https',
                 ],
-                'allowed_origins' => array_filter(explode(',', env('REVERB_ALLOWED_ORIGINS', implode(',', [parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST), 'localhost', '127.0.0.1'])))),
+                'allowed_origins' => array_filter(explode(',', env('REVERB_ALLOWED_ORIGINS', implode(',', [parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST), 'localhost', '127.0.0.1', 'escode.test'])))),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),

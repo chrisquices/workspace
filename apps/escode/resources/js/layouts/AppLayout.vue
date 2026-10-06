@@ -12,6 +12,7 @@ import "vue-sonner/style.css";
 import { Toaster } from "vue-sonner";
 import { index as homeIndex } from "@/actions/App/Http/Controllers/HomeController";
 import Topbar from "@/components/Topbar.vue";
+import GlobalAlert from "@/components/GlobalAlert.vue";
 import TerminalWidget from "@/components/widgets/Terminal.vue";
 import { useModuleNavigation } from "@/composables/useModuleNavigation";
 import { index } from "@/routes/code";
@@ -61,6 +62,8 @@ const navigationItems = [
       </div>
     </Topbar>
 
+    <GlobalAlert />
+
     <!-- Content -->
     <SidebarProvider :open="false" class="relative min-h-0 min-w-0 flex-1 py-4">
 
@@ -85,6 +88,7 @@ const navigationItems = [
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
+
 
       <!-- Content -->
       <div class="min-h-0 min-w-0 flex-1 rounded-2xl">

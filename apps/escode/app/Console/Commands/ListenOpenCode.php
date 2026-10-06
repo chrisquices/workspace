@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -61,6 +62,7 @@ class ListenOpenCode extends Command
                     $this->warn('Realtime disconnected. Check OpenCode service, Reverb, and OPENCODE_SERVICE_FILE; reconnecting.');
                 }
 
+                Cache::forget('opencode.realtime.health');
                 try {
                     $this->publish(null, [[
                         'type' => 'connection',
@@ -77,6 +79,7 @@ class ListenOpenCode extends Command
                 $this->retryDelay = min(30, $this->retryDelay * 2);
             }
         } finally {
+            Cache::forget('opencode.realtime.health');
             flock($lock, LOCK_UN);
             fclose($lock);
         }
@@ -258,6 +261,13 @@ class ListenOpenCode extends Command
         } else {
             $channel = $session === null ? 'opencode.control' : 'opencode.session.'.$session;
             Broadcast::connection('reverb')->broadcast(['private-'.$channel], 'opencode.updated', $payload);
+        }
+
+        if ($session === null && isset($updates[0]['connected'])) {
+            Cache::put('opencode.realtime.health', [
+                'connected' => $updates[0]['connected'],
+                'timestamp' => (int) (microtime(true) * 1000),
+            ], 35);
         }
     }
 }

@@ -13,7 +13,7 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
     revision: 0,
     loading: false,
     working: null as boolean | null,
-    realtime: false,
+    realtime: null as boolean | null,
     error: "",
     permissions: [] as AgentPermission[],
     forms: [] as AgentQuestion[],
@@ -91,7 +91,7 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
     const controller = new AbortController();
     request = controller;
     const revision = readRevision;
-    state.loading = state.conversation === null;
+    state.loading = state.conversation === null && !state.error;
 
     try {
       const snapshot = await load(conversationId, controller.signal);
@@ -120,7 +120,7 @@ function useChatPanel(id: string, projectId: string | null, load: LoadConversati
     } finally {
       if (request === controller) {
         request = undefined;
-        state.loading = false;
+        state.loading = state.conversation === null && !state.error;
 
         if (revision !== readRevision) {
           scheduleRefresh(250);
@@ -198,7 +198,7 @@ export function useChatPanels(
   loadProjects: (signal: AbortSignal) => Promise<OpenCodeProject[]>,
   subscribeRealtime: typeof subscribeChatRealtime,
 ) {
-  const metadata = reactive({ projects, error: "", loading: false, realtime: false });
+  const metadata = reactive({ projects, error: "", loading: false, realtime: null as boolean | null });
   const focusedPanelId = ref("left");
   const left = useChatPanel("left", projects[0]?.id ?? null, load, 0, subscribeRealtime);
   const right = useChatPanel("right", projects[0]?.id ?? null, load, 1, subscribeRealtime);

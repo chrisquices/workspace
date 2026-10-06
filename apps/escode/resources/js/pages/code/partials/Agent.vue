@@ -3,7 +3,7 @@
 import { HttpCancelledError } from "@inertiajs/core";
 import { useHttp } from "@inertiajs/vue3";
 import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, Plus, Search, ChevronDown, Square, X } from "@lucide/vue";
-import { useClipboard, useElementSize } from "@vueuse/core";
+import { onClickOutside, useClipboard, useElementSize } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaPlus } from "workspace-packages/inertia-plus";
 import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
 import { Button } from "workspace-packages/ui/button";
@@ -109,6 +109,8 @@ function openAttachmentPreview(message: ConversationMessage, index: number): voi
 
 // region --- Project Navigation ----------------------------------------------------------------------------------------------------------
 const agentContainer = ref<HTMLElement>();
+const navigationContent = ref<HTMLElement>();
+const navigationTrigger = ref<InstanceType<typeof Button>>();
 const navigation = useInertiaPlus({
   open: false,
   selectedProjectId: null as string | null,
@@ -160,6 +162,12 @@ const navigation = useInertiaPlus({
 
     this.open = false;
   },
+});
+
+onClickOutside(navigationContent, function () {
+  navigation.open = false;
+}, {
+  ignore: [navigationTrigger, `[data-agent-picker-owner="${props.panel.id}"]`],
 });
 
 // endregion
@@ -568,14 +576,14 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       <CardHeader class="group/agent-header relative flex h-header-height w-full min-h-0 shrink-0 flex-col gap-0 p-0 text-center text-foreground-muted">
         <CardTitle class="sr-only">Project and conversation</CardTitle>
         <CardAction :class="[
-            'absolute inset-x-0 top-0 z-20 flex w-full min-h-0 flex-col gap-0 overflow-hidden bg-surface-muted transition-[height] duration-200 ease-in-out motion-reduce:transition-none',
+            'absolute inset-x-0 top-0 z-20 flex w-full min-h-0 flex-col gap-0 overflow-hidden transition-[height] duration-200 ease-in-out motion-reduce:transition-none',
             navigation.open ? 'h-96' : 'h-header-height',
         ]">
 
-          <div class="relative flex h-header-height w-full shrink-0 items-center justify-center">
+          <div class="relative flex h-header-height w-full shrink-0 items-center justify-center bg-surface-muted">
 
             <!-- Choose project and conversation -->
-            <Button type="button" variant="ghost" size="default" class="w-56 min-w-0 text-foreground-muted font-normal gap-4" @click="navigation.toggle()">
+            <Button ref="navigationTrigger" type="button" variant="ghost" size="default" class="w-56 min-w-0 text-foreground-muted font-normal gap-4" @click="navigation.toggle()">
               <ChevronDown :class="[
                   'size-3 text-foreground-subtle transition-transform duration-200 motion-reduce:transition-none',
                   { 'rotate-180': navigation.open },
@@ -594,10 +602,10 @@ function elapsed(startedAt: number, endedAt: number | null): string {
             </Button>
           </div>
 
-          <div :inert="!navigation.open" class="flex min-h-0 w-full flex-1 overflow-hidden border-t border-border bg-surface text-left">
+          <div ref="navigationContent" :inert="!navigation.open" class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 overflow-hidden border-t border-border bg-surface noise-texture solid-surface text-left">
 
             <!-- Projects -->
-            <Sidebar size="sm" collapsible="none" class="min-w-0 w-2/5 shrink-0 border-r border-sidebar-border bg-transparent">
+            <Sidebar size="sm" collapsible="none" class="min-w-0 shrink-0 border-r border-sidebar-border bg-transparent">
 
               <!-- Project list -->
               <SidebarContent>
@@ -675,7 +683,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                           </Button>
                         </DropdownMenuTrigger>
 
-                        <DropdownMenuContent align="start" @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
+                        <DropdownMenuContent :data-agent-picker-owner="panel.id" align="start" @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
 
                           <!-- Label -->
                           <DropdownMenuLabel class="flex max-w-64 items-center gap-2">
@@ -696,7 +704,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                     </div>
                   </ContextMenuTrigger>
 
-                  <ContextMenuContent @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
+                  <ContextMenuContent :data-agent-picker-owner="panel.id" @close-auto-focus="renameDialog.isOpen && $event.preventDefault()">
 
                     <!-- Label -->
                     <ContextMenuLabel class="max-w-64">
@@ -737,7 +745,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
           ref="scrollContainer"
           data-slot="agent-content"
           :class="[
-            'min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto [overflow-anchor:none]',
+            'relative min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto [overflow-anchor:none]',
             { invisible: !agent.contentReady },
           ]"
           @scroll="scroll.onScroll($event)"
@@ -746,7 +754,13 @@ function elapsed(startedAt: number, endedAt: number | null): string {
           @pointerdown="scroll.stop()"
           @keydown="scroll.stop()">
 
-          <p v-if="panel.state.loading" class="p-4 text-sm text-foreground-muted">Loading conversation…</p>
+          <Transition leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
+            <div v-if="panel.state.loading" class="pointer-events-none absolute inset-0 flex items-center justify-center">
+
+              <!-- Initial conversation loading -->
+              <Spinner class="size-5 text-foreground-muted" />
+            </div>
+          </Transition>
           <p v-if="panel.state.error" class="p-4 text-sm text-destructive">{{ panel.state.error }}</p>
           <p v-if="retryMessageForm.hasErrors" class="p-4 text-sm text-destructive">{{ Object.values(retryMessageForm.errors)[0] }}</p>
 
@@ -758,232 +772,234 @@ function elapsed(startedAt: number, endedAt: number | null): string {
             </EmptyHeader>
           </Empty>
 
-          <div
-            v-if="activeConversationId"
-            data-conversation-history
-            class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-2 px-6 py-8">
+          <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="hidden">
+            <div
+              v-if="activeConversationId && panel.state.conversation"
+              data-conversation-history
+              class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-2 px-6 py-8">
 
-            <!-- Conversation Turns -->
-            <MessageGroup v-for="turn in agent.turns" :key="turn.id" class="contents">
+              <!-- Conversation Turns -->
+              <MessageGroup v-for="turn in agent.turns" :key="turn.id" class="contents">
 
-              <!-- User Message -->
-              <Message v-if="turn.user" :data-user-message-id="turn.user.id" align="end">
-                <MessageContent class="items-end">
+                <!-- User Message -->
+                <Message v-if="turn.user" :data-user-message-id="turn.user.id" align="end">
+                  <MessageContent class="items-end">
 
-                  <!-- Message -->
-                  <Bubble variant="secondary">
-                    <BubbleContent>
+                    <!-- Message -->
+                    <Bubble variant="secondary">
+                      <BubbleContent>
 
-                      <!-- Attachments -->
-                      <Grid v-if="turn.user.files.length" gap="sm" class="py-2 flex max-w-full flex-wrap">
-                        <GridItem v-for="(file, index) in turn.user.files" :key="index" interactive class="w-24 shrink-0" @click="openAttachmentPreview(turn.user, index)">
+                        <!-- Attachments -->
+                        <Grid v-if="turn.user.files.length" gap="sm" class="py-2 flex max-w-full flex-wrap">
+                          <GridItem v-for="(file, index) in turn.user.files" :key="index" interactive class="w-24 shrink-0" @click="openAttachmentPreview(turn.user, index)">
 
-                          <!-- Attachment Preview -->
-                          <GridItemContent aspect="square" class="flex items-center justify-center">
-                            <img
-                              v-if="file.data && file.mime.startsWith('image/')"
-                              :src="`data:${file.mime};base64,${file.data}`"
-                              :alt="file.name ?? 'Attachment'"
-                              class="size-full object-cover"
-                              loading="lazy" />
-                            <video
-                              v-else-if="file.data && file.mime.startsWith('video/')"
-                              :src="`data:${file.mime};base64,${file.data}`"
-                              class="size-full object-cover"
-                              autoplay muted loop playsinline />
-                            <FileIcon v-else class="size-6 text-foreground-muted" />
-                          </GridItemContent>
+                            <!-- Attachment Preview -->
+                            <GridItemContent aspect="square" class="flex items-center justify-center">
+                              <img
+                                v-if="file.data && file.mime.startsWith('image/')"
+                                :src="`data:${file.mime};base64,${file.data}`"
+                                :alt="file.name ?? 'Attachment'"
+                                class="size-full object-cover"
+                                loading="lazy" />
+                              <video
+                                v-else-if="file.data && file.mime.startsWith('video/')"
+                                :src="`data:${file.mime};base64,${file.data}`"
+                                class="size-full object-cover"
+                                autoplay muted loop playsinline />
+                              <FileIcon v-else class="size-6 text-foreground-muted" />
+                            </GridItemContent>
 
-                          <!-- Attachment Name -->
-                          <GridItemLabel :name="file.name ?? 'Attachment'" />
-                        </GridItem>
-                      </Grid>
+                            <!-- Attachment Name -->
+                            <GridItemLabel :name="file.name ?? 'Attachment'" />
+                          </GridItem>
+                        </Grid>
 
-                      <!-- Text -->
-                      <p v-if="turn.user.text">{{ turn.user.text }}</p>
+                        <!-- Text -->
+                        <p v-if="turn.user.text">{{ turn.user.text }}</p>
 
-                    </BubbleContent>
-                  </Bubble>
+                      </BubbleContent>
+                    </Bubble>
 
-                  <!-- Timestamp & Actions -->
-                  <Bubble variant="link" class="contents">
-                    <BubbleContent as-child class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
-                      <div
-                        :class="[
-                          'flex items-center text-foreground-subtle transition-opacity',
-                          { 'opacity-0 group-hover/message:opacity-100': turn.id !== agent.latestTurnId },
-                        ]">
+                    <!-- Timestamp & Actions -->
+                    <Bubble variant="link" class="contents">
+                      <BubbleContent as-child class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
+                        <div
+                          :class="[
+                            'flex items-center text-foreground-subtle transition-opacity',
+                            { 'opacity-0 group-hover/message:opacity-100': turn.id !== agent.latestTurnId },
+                          ]">
 
-                        <!-- Started At -->
-                        <time class="pr-2 text-xs tracking-widest">
-                          {{ turn.startedAtFormatted }}
-                        </time>
+                          <!-- Started At -->
+                          <time class="pr-2 text-xs tracking-widest">
+                            {{ turn.startedAtFormatted }}
+                          </time>
 
-                        <!-- Copy Message -->
-                        <Button v-if="turn.user.text" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" @click="copyMessage.submit(turn.user)">
-                          <Check
-                            v-if="copyMessage.copied && copyMessage.messageId === turn.user.id" />
-                          <Copy
-                            v-if="!copyMessage.copied || copyMessage.messageId !== turn.user.id" />
-                        </Button>
+                          <!-- Copy Message -->
+                          <Button v-if="turn.user.text" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" @click="copyMessage.submit(turn.user)">
+                            <Check
+                              v-if="copyMessage.copied && copyMessage.messageId === turn.user.id" />
+                            <Copy
+                              v-if="!copyMessage.copied || copyMessage.messageId !== turn.user.id" />
+                          </Button>
 
-                        <!-- Edit Message -->
-                        <Button v-if="turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="composer?.editMessage(turn.user)">
-                          <Pencil />
-                        </Button>
-                      </div>
-                    </BubbleContent>
-                  </Bubble>
-                </MessageContent>
-              </Message>
-
-              <!-- Agent Response -->
-              <Message v-if="turn.showActivity || turn.result">
-                <MessageContent>
-
-                  <!-- Turn Activity -->
-                  <Bubble v-if="turn.showActivity" variant="link" class="contents">
-                    <BubbleContent class="w-full max-w-none overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
-
-                      <!-- Turn activity details -->
-                      <Collapsible v-model:open="agent.expandedTurns[turn.id]" class="group/work">
-
-                        <!-- Keep Stop beside the trigger without nesting buttons. -->
-
-                        <!-- eslint-disable strata/require-collapsible-structure -->
-                        <div class="mb-1 flex items-center gap-2">
-                          <CollapsibleTrigger class="flex min-w-0 cursor-pointer items-center gap-1 py-1 text-xs text-foreground-subtle">
-
-                            <!-- Working indicator -->
-                            <Spinner v-if="turn.running" class="size-3" />
-                            <span v-if="turn.running">Working for {{ elapsed(turn.startedAt, agent.now) }}</span>
-                            <span v-if="turn.stopped">Stopped after {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
-                            <span v-if="!turn.running && !turn.stopped">Worked for {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
-                          </CollapsibleTrigger>
-
-                          <!-- Stop agent -->
-                          <Button v-if="turn.running" type="button" variant="outline" size="sm" :disabled="stopForm.processing" @click="stopAgent()">
-                            <Square class="size-3" />
-                            {{ stopForm.processing ? "Stopping…" : "Stop" }}
+                          <!-- Edit Message -->
+                          <Button v-if="turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="composer?.editMessage(turn.user)">
+                            <Pencil />
                           </Button>
                         </div>
+                      </BubbleContent>
+                    </Bubble>
+                  </MessageContent>
+                </Message>
 
-                        <!-- eslint-enable strata/require-collapsible-structure -->
+                <!-- Agent Response -->
+                <Message v-if="turn.showActivity || turn.result">
+                  <MessageContent>
 
-                        <!-- Activity Log -->
-                        <CollapsibleContent>
-                          <div class="mt-2 mb-4 space-y-2 text-sm">
-                            <p v-if="!turn.running && !turn.activity.length" class="text-foreground-muted">
-                              No activity recorded
-                            </p>
+                    <!-- Turn Activity -->
+                    <Bubble v-if="turn.showActivity" variant="link" class="contents">
+                      <BubbleContent class="w-full max-w-none overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
 
-                            <!-- Activity details -->
-                            <Collapsible v-for="activity in turn.activity" :key="activity.id" class="group/activity min-w-0 space-y-2">
-                              <CollapsibleTrigger class="flex cursor-pointer items-center gap-2 text-left text-foreground-muted">
+                        <!-- Turn activity details -->
+                        <Collapsible v-model:open="agent.expandedTurns[turn.id]" class="group/work">
 
-                                <!-- Pending / Running Indicator -->
-                                <Spinner v-if="turn.running && (activity.status === 'pending' || activity.status === 'running')" class="size-3" />
+                          <!-- Keep Stop beside the trigger without nesting buttons. -->
 
-                                <!-- Collapsible Chevron -->
-                                <ChevronRight
-                                  v-if="
-                                    !turn.running ||
-                                    (activity.status !== 'pending' && activity.status !== 'running')
-                                  "
-                                  class="size-3 shrink-0 transition-transform group-data-[state=open]/activity:rotate-90" />
+                          <!-- eslint-disable strata/require-collapsible-structure -->
+                          <div class="mb-1 flex items-center gap-2">
+                            <CollapsibleTrigger class="flex min-w-0 cursor-pointer items-center gap-1 py-1 text-xs text-foreground-subtle">
 
-                                <!-- Activity Label -->
-                                <span>{{ activity.label }}</span>
+                              <!-- Working indicator -->
+                              <Spinner v-if="turn.running" class="size-3" />
+                              <span v-if="turn.running">Working for {{ elapsed(turn.startedAt, agent.now) }}</span>
+                              <span v-if="turn.stopped">Stopped after {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
+                              <span v-if="!turn.running && !turn.stopped">Worked for {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
+                            </CollapsibleTrigger>
 
-                                <!-- Activity Status -->
-                                <span v-if="activity.status === 'failed'" class="text-destructive">Failed</span>
-                                <span v-if="activity.status === 'stopped'" class="text-foreground-subtle">Stopped</span>
-                              </CollapsibleTrigger>
-
-                              <CollapsibleContent class="pb-2 pl-5 text-foreground-subtle">
-
-                                <!-- Activity Text -->
-                                <p v-if="activity.text" :class="[
-                                    'whitespace-pre-wrap',
-                                    { 'text-destructive': activity.status === 'failed' },
-                                  ]">
-                                  {{ activity.text }}
-                                </p>
-
-                                <!-- Activity Details -->
-                                <pre v-if="activity.details" class="max-h-96 overflow-auto rounded-lg bg-surface p-4 wrap-break-word whitespace-pre-wrap">
-                                  {{ activity.details }}
-                                </pre>
-                              </CollapsibleContent>
-                            </Collapsible>
+                            <!-- Stop agent -->
+                            <Button v-if="turn.running" type="button" variant="outline" size="sm" :disabled="stopForm.processing" @click="stopAgent()">
+                              <Square class="size-3" />
+                              {{ stopForm.processing ? "Stopping…" : "Stop" }}
+                            </Button>
                           </div>
-                        </CollapsibleContent>
-                      </Collapsible>
 
-                      <!-- Separator -->
-                      <Separator />
-                    </BubbleContent>
-                  </Bubble>
+                          <!-- eslint-enable strata/require-collapsible-structure -->
 
-                  <!-- Response Text -->
-                  <Bubble v-if="turn.result" variant="link" class="contents">
-                    <BubbleContent class="w-full max-w-none space-y-4 overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
-                      <p v-if="turn.result.text" class="whitespace-pre-wrap">
-                        {{ turn.result.text }}
-                      </p>
-                    </BubbleContent>
-                  </Bubble>
+                          <!-- Activity Log -->
+                          <CollapsibleContent>
+                            <div class="mt-2 mb-4 space-y-2 text-sm">
+                              <p v-if="!turn.running && !turn.activity.length" class="text-foreground-muted">
+                                No activity recorded
+                              </p>
 
-                  <!-- Timestamps & Actions -->
-                  <Bubble
-                    v-if="!turn.running && turn.result && turn.endedAt !== null"
-                    variant="link"
-                    class="contents">
-                    <BubbleContent as-child class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
-                      <div
-                        :class="[
-                          'flex items-center text-foreground-subtle transition-opacity',
-                          { 'opacity-0 group-hover/message:opacity-100': turn.id !== agent.latestTurnId },
-                        ]">
+                              <!-- Activity details -->
+                              <Collapsible v-for="activity in turn.activity" :key="activity.id" class="group/activity min-w-0 space-y-2">
+                                <CollapsibleTrigger class="flex cursor-pointer items-center gap-2 text-left text-foreground-muted">
 
-                        <!-- Copy Message -->
-                        <Button v-if="turn.result.text" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" @click="copyMessage.submit(turn.result)">
-                          <Check
-                            v-if="copyMessage.copied && copyMessage.messageId === turn.result.id" />
-                          <Copy
-                            v-if="!copyMessage.copied || copyMessage.messageId !== turn.result.id" />
-                        </Button>
+                                  <!-- Pending / Running Indicator -->
+                                  <Spinner v-if="turn.running && (activity.status === 'pending' || activity.status === 'running')" class="size-3" />
 
-                        <!-- Retry Message -->
-                        <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="retryMessage(turn.user)">
-                          <RotateCcw />
-                        </Button>
+                                  <!-- Collapsible Chevron -->
+                                  <ChevronRight
+                                    v-if="
+                                      !turn.running ||
+                                      (activity.status !== 'pending' && activity.status !== 'running')
+                                    "
+                                    class="size-3 shrink-0 transition-transform group-data-[state=open]/activity:rotate-90" />
 
-                        <!-- Ended At -->
-                        <time class="pl-2 text-xs tracking-widest">
-                          {{ turn.endedAtFormatted }}
-                        </time>
-                      </div>
-                    </BubbleContent>
-                  </Bubble>
-                </MessageContent>
-              </Message>
-            </MessageGroup>
+                                  <!-- Activity Label -->
+                                  <span>{{ activity.label }}</span>
 
-            <!-- Work awaiting the next conversation update -->
-            <div v-if="agent.isWorking && !agent.hasRunningTurn" class="flex items-center gap-2 text-xs text-foreground-subtle">
+                                  <!-- Activity Status -->
+                                  <span v-if="activity.status === 'failed'" class="text-destructive">Failed</span>
+                                  <span v-if="activity.status === 'stopped'" class="text-foreground-subtle">Stopped</span>
+                                </CollapsibleTrigger>
 
-              <!-- Working indicator -->
-              <Spinner class="size-3" />
-              <span>Working</span>
+                                <CollapsibleContent class="pb-2 pl-5 text-foreground-subtle">
 
-              <!-- Stop agent -->
-              <Button type="button" variant="outline" size="sm" :disabled="stopForm.processing" @click="stopAgent()">
-                <Square class="size-3" />
-                {{ stopForm.processing ? "Stopping…" : "Stop" }}
-              </Button>
+                                  <!-- Activity Text -->
+                                  <p v-if="activity.text" :class="[
+                                      'whitespace-pre-wrap',
+                                      { 'text-destructive': activity.status === 'failed' },
+                                    ]">
+                                    {{ activity.text }}
+                                  </p>
+
+                                  <!-- Activity Details -->
+                                  <pre v-if="activity.details" class="max-h-96 overflow-auto rounded-lg bg-surface p-4 wrap-break-word whitespace-pre-wrap">
+                                    {{ activity.details }}
+                                  </pre>
+                                </CollapsibleContent>
+                              </Collapsible>
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
+
+                        <!-- Separator -->
+                        <Separator />
+                      </BubbleContent>
+                    </Bubble>
+
+                    <!-- Response Text -->
+                    <Bubble v-if="turn.result" variant="link" class="contents">
+                      <BubbleContent class="w-full max-w-none space-y-4 overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-inherit!">
+                        <p v-if="turn.result.text" class="whitespace-pre-wrap">
+                          {{ turn.result.text }}
+                        </p>
+                      </BubbleContent>
+                    </Bubble>
+
+                    <!-- Timestamps & Actions -->
+                    <Bubble
+                      v-if="!turn.running && turn.result && turn.endedAt !== null"
+                      variant="link"
+                      class="contents">
+                      <BubbleContent as-child class="w-auto max-w-full overflow-visible rounded-none border-0 bg-transparent p-0 text-[length:inherit]! leading-[inherit]! text-foreground-subtle!">
+                        <div
+                          :class="[
+                            'flex items-center text-foreground-subtle transition-opacity',
+                            { 'opacity-0 group-hover/message:opacity-100': turn.id !== agent.latestTurnId },
+                          ]">
+
+                          <!-- Copy Message -->
+                          <Button v-if="turn.result.text" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" @click="copyMessage.submit(turn.result)">
+                            <Check
+                              v-if="copyMessage.copied && copyMessage.messageId === turn.result.id" />
+                            <Copy
+                              v-if="!copyMessage.copied || copyMessage.messageId !== turn.result.id" />
+                          </Button>
+
+                          <!-- Retry Message -->
+                          <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="retryMessage(turn.user)">
+                            <RotateCcw />
+                          </Button>
+
+                          <!-- Ended At -->
+                          <time class="pl-2 text-xs tracking-widest">
+                            {{ turn.endedAtFormatted }}
+                          </time>
+                        </div>
+                      </BubbleContent>
+                    </Bubble>
+                  </MessageContent>
+                </Message>
+              </MessageGroup>
+
+              <!-- Work awaiting the next conversation update -->
+              <div v-if="agent.isWorking && !agent.hasRunningTurn" class="flex items-center gap-2 text-xs text-foreground-subtle">
+
+                <!-- Working indicator -->
+                <Spinner class="size-3" />
+                <span>Working</span>
+
+                <!-- Stop agent -->
+                <Button type="button" variant="outline" size="sm" :disabled="stopForm.processing" @click="stopAgent()">
+                  <Square class="size-3" />
+                  {{ stopForm.processing ? "Stopping…" : "Stop" }}
+                </Button>
+              </div>
             </div>
-          </div>
+          </Transition>
 
           <p v-if="actionError" class="p-4 text-sm text-destructive" role="alert">{{ actionError }}</p>
           <div v-for="permission in panel.state.permissions" :key="permission.id" class="mx-4 my-2 space-y-3 rounded-lg border border-amber-400/40 bg-surface p-4 text-sm">
@@ -1042,7 +1058,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
     :dismissible="!renameConversationDialog.processing"
     :processing="renameConversationDialog.processing"
     @update:open="renameDialog.setOpen">
-    <DialogContent>
+    <DialogContent :data-agent-picker-owner="panel.id">
       <DialogHeader>
         <DialogTitle>Rename Conversation</DialogTitle>
       </DialogHeader>

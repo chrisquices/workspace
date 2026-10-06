@@ -9,6 +9,7 @@ import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import Agent from "@/pages/code/partials/Agent.vue";
 import { subscribeChatRealtime } from "@/composables/useChatRealtime";
 import { useChatPanels } from "@/composables/useChatPanels";
+import { globalAlert } from "@/services/globalAlert";
 import type { ChatSnapshot, OpenCodeAgent, OpenCodeProject, PreferredModel } from "@/types/opencode";
 
 const props = defineProps<{
@@ -20,6 +21,7 @@ const props = defineProps<{
 const agents = ref<OpenCodeAgent[]>([]);
 const preferredModels = ref(props.preferredModels);
 const reconnecting = ref(false);
+const panelsReady = ref(false);
 const splitterPanels = ref<(InstanceType<typeof ResizablePanel> & { resize(size: number): void })[]>([]);
 
 const chats = useChatPanels(props.projects, async function (conversationId, signal) {
@@ -68,7 +70,69 @@ async function loadAgents(): Promise<void> {
   }
 }
 
-onMounted(loadAgents);
+onMounted(function () {
+  const storageKey = "escode:agent-panels:v1";
+  let saved: unknown;
+
+  try {
+    saved = JSON.parse(window.localStorage.getItem(storageKey) ?? "null");
+  } catch {
+
+    // Unavailable storage or malformed data must not prevent opening Code.
+  }
+
+  if (Array.isArray(saved) && saved.length >= 1 && saved.length <= 3) {
+    while (chats.panels.value.length > saved.length) chats.close(chats.panels.value.at(-1)!.id);
+
+    while (chats.panels.value.length < saved.length) chats.add();
+
+    for (const [index, selection] of saved.entries()) {
+      if (!selection || typeof selection !== "object") continue;
+
+      const conversationId = typeof selection.conversationId === "string" && /^ses_[A-Za-z0-9]+$/.test(selection.conversationId) ? selection.conversationId : null;
+      const savedProjectId = typeof selection.projectId === "string" ? selection.projectId : null;
+      const conversationProject = chats.metadata.projects.find(function (project) {
+        return project.conversations.some(function (conversation) {
+          return conversation.id === conversationId;
+        });
+      });
+      const project = conversationProject ?? chats.metadata.projects.find(function (project) {
+        return project.id === savedProjectId;
+      });
+
+      // A failed project read cannot tell us whether a saved conversation was deleted.
+      const projectId = project?.id ?? (chats.metadata.error ? savedProjectId : chats.metadata.projects[0]?.id ?? null);
+      chats.panels.value[index].select(projectId, conversationProject || chats.metadata.error ? conversationId : null);
+    }
+  }
+
+  watch(function () {
+    return chats.panels.value.map(function (panel) {
+      return { projectId: panel.state.projectId, conversationId: panel.state.conversationId };
+    });
+  }, function (panels) {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(panels));
+    } catch {
+
+      // Panels remain usable when browser storage is blocked or full.
+    }
+  }, { immediate: true, flush: "sync" });
+
+  panelsReady.value = true;
+  void loadAgents();
+  watch(function () {
+    return chats.metadata.realtime;
+  }, function (online, _previous, onCleanup) {
+    if (online !== false) return;
+
+    const dismiss = globalAlert.warning({
+      title: "Live updates reconnecting",
+      description: "Changes are checked less frequently until the connection returns.",
+    });
+    onCleanup(dismiss);
+  }, { immediate: true });
+});
 
 async function reconnect(): Promise<void> {
   if (reconnecting.value) return;
@@ -104,9 +168,7 @@ onBeforeUnmount(chats.dispose);
       </Button>
     </div>
 
-    <p v-if="!chats.metadata.realtime" class="px-1 text-xs text-foreground-muted" role="status">Live updates reconnecting. Changes are checked less frequently until the connection returns.</p>
-
-    <div class="flex min-h-0 min-w-0 flex-1 gap-2">
+    <div v-if="panelsReady" class="flex min-h-0 min-w-0 flex-1 gap-2">
 
       <!-- Keyed template fragments preserve panel identity when siblings are removed or added. -->
 

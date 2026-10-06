@@ -27,8 +27,9 @@ export type OpenCodeUpdate = {
   };
 };
 export type RealtimeBatch = { epoch: string; sequence: number; conversationId: string | null; updates: OpenCodeUpdate[] };
-type Subscriber = { updates(updates: OpenCodeUpdate[]): void; recover(): void; health(online: boolean): void };
-type Configuration = { native: boolean; key: string; host: string; port: number; scheme: string; csrfToken: string };
+type Subscriber = { updates(updates: OpenCodeUpdate[]): void; recover(): void; health(online: boolean | null): void };
+type RelayHealth = { connected: boolean; timestamp: number };
+type Configuration = { native: boolean; key: string; host: string; port: number; scheme: string; csrfToken: string; health: RelayHealth | null };
 type NativeWindow = Window & {
   Native?: { on(event: string, callback: (batch: RealtimeBatch) => void): void };
   escodeRealtime?: { dispatch?: (batch: RealtimeBatch) => void };
@@ -39,7 +40,8 @@ const subscribed = new Set<string>();
 const sequences = new Map<string, number>();
 let echo: Echo<"reverb"> | undefined;
 let epoch = "";
-let online = false;
+let online: boolean | null = null;
+let subscriptionHealth: RelayHealth | null = null;
 let native = false;
 let lastHeartbeat = 0;
 let generation = 0;
@@ -48,14 +50,21 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let watchdog: ReturnType<typeof setInterval> | undefined;
 let nativeInitializer: (() => void) | undefined;
 
-function health(value: boolean): void {
+function health(value: boolean | null): void {
   if (online === value) return;
 
   online = value;
 
   for (const [key, listeners] of subscribers) {
-    for (const listener of listeners) listener.health(value && (native || subscribed.has(key)));
+    for (const listener of listeners) listener.health(value === null ? null : value && (native || subscribed.has(key)));
   }
+}
+
+function seedHealth(report: RelayHealth | null): void {
+  if (!report || report.timestamp < lastHeartbeat || Date.now() - report.timestamp >= 35000) return;
+
+  lastHeartbeat = report.timestamp;
+  health(report.connected);
 }
 
 function recover(key?: string): void {
@@ -87,6 +96,7 @@ function receive(batch: RealtimeBatch): void {
   const reconnected = connection?.connected === true && !online;
 
   if (connection) {
+    subscriptionHealth = null;
     lastHeartbeat = Date.now();
 
     if (connection.connected) retryDelay = 1000;
@@ -120,6 +130,11 @@ function join(key: string): void {
 
       subscribed.add(key);
 
+      if (key === "control") {
+        seedHealth(subscriptionHealth);
+        subscriptionHealth = null;
+      }
+
       for (const subscriber of subscribers.get(key) ?? []) {
         subscriber.health(online);
         subscriber.recover();
@@ -132,6 +147,12 @@ function join(key: string): void {
 
 async function connect(): Promise<void> {
   const current = ++generation;
+  const startedAt = Date.now();
+  watchdog = setInterval(function () {
+    const deadline = lastHeartbeat ? lastHeartbeat + 35000 : startedAt + 15000;
+
+    if (Date.now() >= deadline) health(false);
+  }, 5000);
 
   try {
     const response = await http.getClient().request({ method: "get", url: RealtimeController.configuration.url(), headers: { Accept: "application/json" } });
@@ -153,6 +174,7 @@ async function connect(): Promise<void> {
         }
 
         target.escodeRealtime.dispatch = receive;
+        seedHealth(config.health);
       };
 
       // Native may initialize before or after the Vue app mounts.
@@ -181,7 +203,13 @@ async function connect(): Promise<void> {
                 headers: { Accept: "application/json", "X-CSRF-TOKEN": config.csrfToken },
                 data: { socket_id: socketId, channel_name: channel.name },
               }).then(function (result) {
-                callback(null, JSON.parse(result.data));
+                const authorization = JSON.parse(result.data);
+
+                if (current === generation && echo?.socketId() === socketId && channel.name === "private-opencode.control") {
+                  subscriptionHealth = authorization.health ?? null;
+                }
+
+                callback(null, authorization);
               }).catch(function () {
                 callback(new Error("Unable to authorize live updates."), null);
               });
@@ -192,7 +220,12 @@ async function connect(): Promise<void> {
       echo.connector.pusher.connection.bind("state_change", function (state: { current: string }) {
         if (current === generation && state.current !== "connected") {
           subscribed.clear();
-          health(false);
+          subscriptionHealth = null;
+          lastHeartbeat = 0;
+
+          if (online !== null || state.current !== "connecting") health(false);
+
+          if (state.current === "disconnected" || state.current === "failed") retry();
         }
       });
       join("control");
@@ -200,9 +233,6 @@ async function connect(): Promise<void> {
       for (const key of subscribers.keys()) if (key !== "control") join(key);
     }
 
-    watchdog = setInterval(function () {
-      if (Date.now() - lastHeartbeat > 35000) health(false);
-    }, 5000);
   } catch {
     if (current !== generation) return;
 
@@ -223,6 +253,7 @@ function disconnect(): void {
   echo = undefined;
   subscribed.clear();
   sequences.clear();
+  subscriptionHealth = null;
   epoch = "";
   health(false);
   lastHeartbeat = 0;
@@ -232,8 +263,15 @@ function disconnect(): void {
 }
 
 export function subscribeChatRealtime(conversationId: string | null, subscriber: Subscriber): () => void {
+
+  // Inertia renders this page inside Vite too; connections belong to the browser.
+  if (typeof window === "undefined") return function () {};
+
   const key = conversationId ?? "control";
   const first = subscribers.size === 0;
+
+  if (first) online = null;
+
   let listeners = subscribers.get(key);
 
   if (!listeners) {
@@ -244,7 +282,7 @@ export function subscribeChatRealtime(conversationId: string | null, subscriber:
   }
 
   listeners.add(subscriber);
-  subscriber.health(online && (native || subscribed.has(key)));
+  subscriber.health(online === null ? null : online && (native || subscribed.has(key)));
 
   if (first) void connect();
 
@@ -263,4 +301,4 @@ export function subscribeChatRealtime(conversationId: string | null, subscriber:
   };
 }
 
-if (import.meta.hot) import.meta.hot.dispose(disconnect);
+if (typeof window !== "undefined" && import.meta.hot) import.meta.hot.dispose(disconnect);

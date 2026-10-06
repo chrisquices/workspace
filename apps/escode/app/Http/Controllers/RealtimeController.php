@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Realtime\AuthorizeRealtimeRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Cache;
 
 class RealtimeController extends Controller
 {
@@ -20,6 +21,7 @@ class RealtimeController extends Controller
             'port' => $connection['options']['port'],
             'scheme' => $connection['options']['scheme'],
             'csrfToken' => csrf_token(),
+            'health' => Cache::get(key: 'opencode.realtime.health'),
         ]);
     }
 
@@ -32,7 +34,10 @@ class RealtimeController extends Controller
         $broadcaster = Broadcast::connection(name: 'reverb');
         $result = $broadcaster->getPusher()->authorizeChannel(channel: $input['channel_name'], socket_id: $input['socket_id']);
 
-        return response()->json(data: json_decode($result, true, flags: JSON_THROW_ON_ERROR));
+        $authorization = json_decode($result, true, flags: JSON_THROW_ON_ERROR);
+        $authorization['health'] = Cache::get(key: 'opencode.realtime.health');
+
+        return response()->json(data: $authorization);
     }
 
 }
