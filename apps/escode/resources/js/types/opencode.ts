@@ -159,10 +159,47 @@ export interface ConversationTurn {
 
 export type ConversationData = { data: { turns: ConversationTurn[] } };
 
+export type AgentPermission = {
+  id: string;
+  action: string;
+  resources: string[];
+  message: string | null;
+};
+
 export type ChatSnapshot = {
+  permissions?: AgentPermission[];
+  forms?: AgentQuestion[];
+  permissionsError?: string;
   conversation: ConversationData;
   projectId: string;
   conversationId: string;
 };
 
 export type ChatMessageResult = { conversationId: string; messageId: string };
+
+export type OpenCodeAgent = { id: string; name: string; description: string };
+
+export type AgentFormValue = string | number | boolean | string[];
+export type AgentFormField = {
+  key: string;
+  type: "string" | "number" | "integer" | "boolean" | "multiselect" | "external";
+  title?: string;
+  description?: string;
+  required?: boolean;
+  hidden?: boolean;
+  default?: AgentFormValue;
+  when?: { key: string; op: "eq" | "neq"; value: AgentFormValue }[];
+  options?: { value: string; label: string; description?: string }[];
+  custom?: boolean;
+  placeholder?: string;
+  format?: "email" | "uri" | "date" | "date-time";
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  minimum?: number;
+  maximum?: number;
+  minItems?: number;
+  maxItems?: number;
+  url?: string;
+};
+export type AgentQuestion = { id: string; title: string; fields: AgentFormField[] };

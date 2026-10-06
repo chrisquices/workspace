@@ -6,7 +6,10 @@ use App\Http\Requests\Code\ChangeFileCodeRequest;
 use App\Http\Requests\Code\ChangesCodeRequest;
 use App\Http\Requests\Code\ConversationCodeRequest;
 use App\Http\Requests\Code\EditMessageCodeRequest;
+use App\Http\Requests\Code\FormCodeRequest;
 use App\Http\Requests\Code\RenameConversationCodeRequest;
+use App\Http\Requests\Code\ReplyFormCodeRequest;
+use App\Http\Requests\Code\ReplyPermissionCodeRequest;
 use App\Http\Requests\Code\RetryMessageCodeRequest;
 use App\Http\Requests\Code\SendMessageCodeRequest;
 use App\Http\Resources\OpenCode\ConversationResource;
@@ -32,14 +35,24 @@ class CodeController extends Controller
 
     public function index(): InertiaResponse
     {
-        $projectsRaw = $this->codeService->getProjects();
-        $projects = ProjectResource::collection(resource: $projectsRaw)->resolve();
-        $preferredModelsRaw = $this->codeService->getPreferredModels();
-        $preferredModels = PreferredModelResource::collection(resource: $preferredModelsRaw)->resolve();
+        $projects = [];
+        $preferredModels = [];
+        $connectionError = null;
+
+        try {
+            $projectsRaw = $this->codeService->getProjects();
+            $projects = ProjectResource::collection(resource: $projectsRaw)->resolve();
+            $preferredModelsRaw = $this->codeService->getPreferredModels();
+            $preferredModels = PreferredModelResource::collection(resource: $preferredModelsRaw)->resolve();
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+            $connectionError = 'Cannot connect to OpenCode. Check that it is running, then reconnect.';
+        }
 
         return Inertia::render(component: 'code/Index', props: [
             'projects' => $projects,
             'preferredModels' => $preferredModels,
+            'connectionError' => $connectionError,
         ]);
     }
 
@@ -54,6 +67,119 @@ class CodeController extends Controller
 
             return response()->json(data: [
                 'message' => 'Unable to load the projects. Please try again.',
+            ], status: 502);
+        }
+    }
+
+    public function agents(): JsonResponse
+    {
+        try {
+            $agentsRaw = $this->codeService->getAgents();
+
+            return response()->json(data: [
+                'agents' => $agentsRaw,
+            ]);
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to load agent choices.',
+            ], status: 502);
+        }
+    }
+
+    public function models(): JsonResponse
+    {
+        try {
+            return response()->json(data: [
+                'preferredModels' => PreferredModelResource::collection(resource: $this->codeService->getPreferredModels())->resolve(),
+            ]);
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to load models. Check the OpenCode connection.',
+            ], status: 502);
+        }
+    }
+
+    public function interruptConversation(ConversationCodeRequest $request, string $conversationId): JsonResponse
+    {
+        try {
+            $interrupted = $this->codeService->interruptConversation(conversationId: $request->validated(key: 'conversationId'));
+
+            return response()->json(data: [
+                'interrupted' => $interrupted,
+            ]);
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to stop the agent. Please try again.',
+            ], status: 502);
+        }
+    }
+
+    public function requests(ConversationCodeRequest $request, string $conversationId): JsonResponse
+    {
+        try {
+            $permissionsRaw = $this->codeService->getPermissions(conversationId: $request->validated(key: 'conversationId'));
+            $formsRaw = $this->codeService->getForms(conversationId: $request->validated(key: 'conversationId'));
+
+            return response()->json(data: [
+                'permissions' => $permissionsRaw,
+                'forms' => $formsRaw,
+            ]);
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to load agent requests.',
+            ], status: 502);
+        }
+    }
+
+    public function replyForm(ReplyFormCodeRequest $request, string $conversationId, string $formId): Response|JsonResponse
+    {
+        try {
+            $this->codeService->replyForm(conversationId: $request->validated(key: 'conversationId'), formId: $request->validated(key: 'formId'), answer: $request->validated(key: 'answer'));
+
+            return response()->noContent();
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to submit these answers. Review them and try again.',
+            ], status: 502);
+        }
+    }
+
+    public function cancelForm(FormCodeRequest $request, string $conversationId, string $formId): Response|JsonResponse
+    {
+        try {
+            $this->codeService->cancelForm(conversationId: $request->validated(key: 'conversationId'), formId: $request->validated(key: 'formId'));
+
+            return response()->noContent();
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to dismiss this question. Refresh and try again.',
+            ], status: 502);
+        }
+    }
+
+    public function replyPermission(ReplyPermissionCodeRequest $request, string $conversationId, string $permissionId): Response|JsonResponse
+    {
+        try {
+            $this->codeService->replyPermission(conversationId: $request->validated(key: 'conversationId'), permissionId: $request->validated(key: 'permissionId'), decision: $request->validated(key: 'decision'));
+
+            return response()->noContent();
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+
+            return response()->json(data: [
+                'message' => 'Unable to answer this approval. Refresh and try again.',
             ], status: 502);
         }
     }
@@ -108,6 +234,10 @@ class CodeController extends Controller
                     $conversationId = $this->codeService->newConversation(directory: $project['canonical'])['data']['id'];
                     $request->session()->put(key: $pendingConversationKey, value: $conversationId);
                 }
+            }
+
+            if (($data['agent'] ?? null) !== null) {
+                $this->codeService->switchAgent(conversationId: $conversationId, agent: $data['agent']);
             }
 
             $this->codeService->sendMessage(conversationId: $conversationId, id: $data['id'], text: $data['text'] ?? '', model: $data['model'], files: $data['files'] ?? []);
@@ -184,6 +314,10 @@ class CodeController extends Controller
         $data = $request->validated();
 
         try {
+            if (($data['agent'] ?? null) !== null) {
+                $this->codeService->switchAgent(conversationId: $conversationId, agent: $data['agent']);
+            }
+
             $this->codeService->editMessage(conversationId: $conversationId, messageId: $messageId, id: $data['id'], text: $data['text'] ?? '', model: $data['model'], files: $data['files'] ?? []);
         } catch (RuntimeException|JsonException $exception) {
             report($exception);

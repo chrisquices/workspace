@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { HttpCancelledError } from "@inertiajs/core";
 import { useHttp } from "@inertiajs/vue3";
-import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, Plus, Search, ChevronDown } from "@lucide/vue";
+import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, Plus, Search, ChevronDown, RefreshCw, Square, X } from "@lucide/vue";
 import { useClipboard, useElementSize } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaPlus } from "workspace-packages/inertia-plus";
 import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
@@ -28,20 +28,83 @@ import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMoun
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import PinnedConversationController from "@/actions/App/Http/Controllers/PinnedConversationController";
 import type { ChatPanel } from "@/composables/useChatPanels";
+import AgentQuestionForm from "@/components/AgentQuestionForm.vue";
 import Composer from "@/components/Composer.vue";
-import type { ChatMessageResult, ConversationMessage, OpenCodeConversation, OpenCodeProject, PreferredModel } from "@/types/opencode";
+import type { ChatMessageResult, ConversationMessage, OpenCodeAgent, OpenCodeConversation, OpenCodeProject, PreferredModel } from "@/types/opencode";
 
 const props = defineProps<{
   projects: OpenCodeProject[];
   preferredModels: PreferredModel[];
+  agents: OpenCodeAgent[];
   panel: ChatPanel;
   focused: boolean;
+  closable: boolean;
   metadataError: string;
 }>();
-const emit = defineEmits<{ focus: []; metadataChanged: [] }>();
+const emit = defineEmits<{ focus: []; close: []; metadataChanged: [] }>();
+const actionError = ref("");
+const stopForm = useHttp({});
+const permissionForm = useHttp({ decision: "once" });
 const activeConversationId = computed(function () {
   return props.panel.state.conversationId;
 });
+
+const conversationTitle = computed(function () {
+  return props.projects.flatMap(function (project) {
+    return project.conversations;
+  }).find(function (conversation) {
+    return conversation.id === props.panel.state.conversationId;
+  })?.title || (props.panel.state.conversationId ? "Untitled conversation" : "New conversation");
+});
+
+function showRequests(): void {
+  const content = scrollContainer.value;
+  const request = content?.querySelector<HTMLElement>("[data-agent-request]");
+
+  if (!content || !request) return;
+
+  scroll.stop();
+  scroll.animate(content, Math.max(0, request.getBoundingClientRect().top - content.getBoundingClientRect().top + content.scrollTop - 16));
+}
+
+async function stopAgent(): Promise<void> {
+  const conversationId = props.panel.state.conversationId;
+  const revision = props.panel.state.revision;
+
+  if (!conversationId || stopForm.processing) return;
+
+  actionError.value = "";
+
+  try {
+    await stopForm.post(CodeController.interruptConversation.url(conversationId));
+
+    if (revision === props.panel.state.revision) await props.panel.refresh();
+  } catch (error) {
+    if (error instanceof HttpCancelledError || revision !== props.panel.state.revision) return;
+
+    actionError.value = "Unable to stop the agent. Please try again.";
+  }
+}
+
+async function replyPermission(permissionId: string, decision: "once" | "reject"): Promise<void> {
+  const conversationId = props.panel.state.conversationId;
+  const revision = props.panel.state.revision;
+
+  if (!conversationId || permissionForm.processing) return;
+
+  actionError.value = "";
+  permissionForm.decision = decision;
+
+  try {
+    await permissionForm.post(CodeController.replyPermission.url({ conversationId, permissionId }));
+
+    if (revision === props.panel.state.revision) await props.panel.refresh();
+  } catch (error) {
+    if (error instanceof HttpCancelledError || revision !== props.panel.state.revision) return;
+
+    actionError.value = "Unable to answer this approval. Refresh and try again.";
+  }
+}
 
 // region --- Attachment Preview ---------------------------------------------------------------------------------------------------------
 const preview = usePreview();
@@ -97,6 +160,7 @@ const navigation = useInertiaPlus({
     if (this.open) {
       this.selectedProjectId = this.currentProject?.id ?? null;
       this.search = "";
+      emit("metadataChanged");
     }
   },
 
@@ -108,7 +172,10 @@ const navigation = useInertiaPlus({
   selectConversation(conversationId: string | null = null): void {
     if (!this.selectedProject) return;
 
-    props.panel.select(this.selectedProject.id, conversationId);
+    if (conversationId === null || conversationId !== props.panel.state.conversationId) {
+      props.panel.select(this.selectedProject.id, conversationId);
+    }
+
     this.open = false;
   },
 });
@@ -221,7 +288,7 @@ const agent = useInertiaPlus({
   },
 
   get isBusy(): boolean {
-    return this.isWorking || retryMessageForm.processing || props.panel.state.loading || Boolean(props.panel.state.error);
+    return this.isWorking || props.panel.state.permissions.length > 0 || props.panel.state.forms.length > 0 || retryMessageForm.processing || props.panel.state.loading || Boolean(props.panel.state.error);
   },
 
   get messageActionsDisabled(): boolean {
@@ -370,7 +437,7 @@ const scroll = useInertiaPlus({
         content.scrollTop -
         16,
     );
-    const historyHeight = content.firstElementChild?.getBoundingClientRect().height ?? 0;
+    const historyHeight = content.querySelector<HTMLElement>("[data-conversation-history]")?.getBoundingClientRect().height ?? 0;
 
     // Leave enough space below the latest message to align it near the top.
     this.buffer = Math.max(0, target + content.clientHeight - historyHeight - 32);
@@ -397,6 +464,9 @@ watch(
   },
   function () {
     retryMessageForm.cancel();
+    stopForm.cancel();
+    permissionForm.cancel();
+    actionError.value = "";
     agent.reset();
   },
 );
@@ -475,6 +545,8 @@ onBeforeUnmount(function () {
   retryMessageForm.cancel();
   renameConversationDialog.cancel();
   pinConversationForm.cancel();
+  stopForm.cancel();
+  permissionForm.cancel();
 });
 
 watch(
@@ -507,29 +579,38 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 <template>
 
   <!-- Agent workspace -->
-  <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-surface border border-border rounded-2xl shadow-popover!" @pointerdown.capture="emit('focus')" @focusin="emit('focus')">
+  <div ref="agentContainer" class="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-surface border border-border rounded-2xl shadow-popover!" @pointerdown.capture="emit('focus')" @focusin="emit('focus')" @keydown.esc="navigation.open = false">
 
     <!-- Project and conversation -->
     <Card class="relative h-full min-w-0 flex-1 overflow-hidden pt-0 bg-transparent noise-texture-none border-0">
-      <CardHeader class="relative flex h-header-height w-full min-h-0 shrink-0 flex-col gap-0 p-0 text-center text-foreground-muted">
+      <CardHeader class="group/agent-header relative flex h-header-height w-full min-h-0 shrink-0 flex-col gap-0 p-0 text-center text-foreground-muted">
         <CardTitle class="sr-only">Project and conversation</CardTitle>
         <CardAction :class="[
             'absolute inset-x-0 top-0 z-20 flex w-full min-h-0 flex-col gap-0 overflow-hidden bg-black/30 transition-[height] duration-200 ease-in-out motion-reduce:transition-none',
             navigation.open ? 'h-96' : 'h-header-height',
         ]">
 
-          <!-- Choose project and conversation -->
-          <Button type="button" variant="ghost" size="default" class="h-header-height w-full shrink-0 rounded-none text-foreground-muted font-normal gap-4" @click="navigation.toggle()">
-            <ChevronDown :class="[
-                'size-3 text-foreground-subtle transition-transform duration-200 motion-reduce:transition-none',
-                { 'rotate-180': navigation.open },
-            ]" />
-            <span class="truncate">{{ (navigation.open ? navigation.selectedProject : navigation.currentProject)?.name ?? "Select Project" }}</span>
-            <ChevronDown :class="[
-                'size-3 text-foreground-subtle transition-transform duration-200 motion-reduce:transition-none',
-                { 'rotate-180': navigation.open },
-            ]" />
-          </Button>
+          <div class="relative flex h-header-height w-full shrink-0 items-center justify-center">
+
+            <!-- Choose project and conversation -->
+            <Button type="button" variant="ghost" size="default" class="w-56 min-w-0 text-foreground-muted font-normal gap-4" @click="navigation.toggle()">
+              <ChevronDown :class="[
+                  'size-3 text-foreground-subtle transition-transform duration-200 motion-reduce:transition-none',
+                  { 'rotate-180': navigation.open },
+              ]" />
+              <span class="truncate">{{ (navigation.open ? navigation.selectedProject : navigation.currentProject)?.name ?? "Select Project" }}</span>
+              <ChevronDown :class="[
+                  'size-3 text-foreground-subtle transition-transform duration-200 motion-reduce:transition-none',
+                  { 'rotate-180': navigation.open },
+              ]" />
+            </Button>
+
+            <!-- Close agent panel -->
+            <Button v-if="closable" type="button" variant="ghost" size="icon-sm" class="absolute right-2 top-1/2 -translate-y-1/2 shrink-0 text-foreground-muted opacity-0 group-hover/agent-header:opacity-100 group-focus-within/agent-header:opacity-100" @click.stop="emit('close')">
+              <X />
+              <span class="sr-only">Close agent panel</span>
+            </Button>
+          </div>
 
           <div :inert="!navigation.open" class="flex min-h-0 w-full flex-1 overflow-hidden border-t border-border bg-surface text-left">
 
@@ -670,6 +751,28 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
       <!-- Conversation -->
       <CardContent class="contents">
+        <div class="flex min-w-0 shrink-0 items-center gap-2 px-4 text-xs text-foreground-muted">
+          <span class="min-w-0 flex-1 truncate">{{ conversationTitle }}</span>
+          
+          <!-- Show pending agent requests -->
+          <Button v-if="panel.state.permissions.length || panel.state.forms.length" type="button" variant="ghost" size="xs" class="shrink-0 text-amber-400" @click="showRequests()">
+            {{ panel.state.permissions.length ? "Approval needed" : "Input needed" }}
+          </Button>
+          <span v-else-if="agent.isWorking" class="shrink-0">Working</span>
+          <span v-else-if="activeConversationId" class="shrink-0">Ready</span>
+
+          <!-- Refresh conversation -->
+          <Button v-if="activeConversationId" type="button" variant="ghost" size="icon-xs" :disabled="panel.state.loading" @click="panel.refresh()">
+            <RefreshCw />
+            <span class="sr-only">Refresh conversation</span>
+          </Button>
+
+          <!-- Stop agent -->
+          <Button v-if="agent.isWorking" type="button" variant="outline" size="sm" :disabled="stopForm.processing" @click="stopAgent()">
+            <Square class="size-3" />
+            {{ stopForm.processing ? "Stopping…" : "Stop" }}
+          </Button>
+        </div>
         <section
           ref="scrollContainer"
           data-slot="agent-content"
@@ -697,6 +800,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
           <div
             v-if="activeConversationId"
+            data-conversation-history
             class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-2 px-6 py-8">
 
             <!-- Conversation Turns -->
@@ -895,6 +999,28 @@ function elapsed(startedAt: number, endedAt: number | null): string {
             </MessageGroup>
           </div>
 
+          <AgentQuestionForm data-agent-request v-for="question in panel.state.forms" :key="`${panel.id}-${question.id}`" :question="question" :conversation-id="panel.state.conversationId!" :panel-id="panel.id" @answered="panel.refresh()" />
+
+          <p v-if="actionError" class="p-4 text-sm text-destructive" role="alert">{{ actionError }}</p>
+          <p v-if="panel.state.permissionsError" class="px-4 py-2 text-xs text-destructive">{{ panel.state.permissionsError }}</p>
+          <div data-agent-request v-for="permission in panel.state.permissions" :key="permission.id" class="mx-4 my-2 space-y-3 rounded-lg border border-amber-400/40 bg-surface p-4 text-sm">
+            <p class="font-medium">Approval required: {{ permission.action }}</p>
+            <p v-if="permission.message" class="text-foreground-muted">{{ permission.message }}</p>
+            <pre class="max-h-32 overflow-auto whitespace-pre-wrap break-all text-xs">{{ permission.resources.join("\n") }}</pre>
+            <div class="flex flex-wrap gap-2">
+
+              <!-- Allow once -->
+              <Button type="button" variant="primary" size="sm" :disabled="permissionForm.processing" @click="replyPermission(permission.id, 'once')">
+                Allow once
+              </Button>
+
+              <!-- Deny -->
+              <Button type="button" variant="outline" size="sm" :disabled="permissionForm.processing" @click="replyPermission(permission.id, 'reject')">
+                Deny
+              </Button>
+            </div>
+          </div>
+
           <!-- Scroll Buffer -->
           <div v-if="activeConversationId" :style="{ height: `${scroll.buffer + composerHeight + 16}px` }" />
         </section>
@@ -910,10 +1036,11 @@ function elapsed(startedAt: number, endedAt: number | null): string {
               :conversation-id="activeConversationId"
               :project-id="navigation.currentProject?.id"
               :key="panel.state.revision"
-              :focused="focused"
+              :focused="focused && !navigation.open && !renameDialog.isOpen"
               :selection-revision="panel.state.revision"
               :drop-target="agentContainer"
               :preferred-models="preferredModels"
+              :agents="agents"
               :busy="agent.isBusy"
               @sent="agent.messageSent"
               @created="emit('metadataChanged')" />

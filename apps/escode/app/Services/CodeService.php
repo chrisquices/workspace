@@ -62,6 +62,50 @@ class CodeService
         $this->openCodeIntegration->sendMessage(conversationId: $conversationId, id: $id, text: $text, model: $model, files: $this->prepareFiles($files));
     }
 
+    /** @return list<array{id: string, name: string, description: string}> */
+    public function getAgents(): array
+    {
+        return $this->openCodeIntegration->getAgents();
+    }
+
+    public function switchAgent(string $conversationId, string $agent): void
+    {
+        $this->openCodeIntegration->switchAgent(conversationId: $conversationId, agent: $agent);
+    }
+
+    public function interruptConversation(string $conversationId): bool
+    {
+        return $this->openCodeIntegration->interruptConversation(conversationId: $conversationId);
+    }
+
+    /** @return list<array{id: string, action: string, resources: list<string>, message: string|null}> */
+    public function getPermissions(string $conversationId): array
+    {
+        return $this->openCodeIntegration->getPermissions(conversationId: $conversationId);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function getForms(string $conversationId): array
+    {
+        return $this->openCodeIntegration->getForms(conversationId: $conversationId);
+    }
+
+    /** @param array<string, string|int|float|bool|list<string>> $answer */
+    public function replyForm(string $conversationId, string $formId, array $answer): void
+    {
+        $this->openCodeIntegration->replyForm(conversationId: $conversationId, formId: $formId, answer: $answer);
+    }
+
+    public function cancelForm(string $conversationId, string $formId): void
+    {
+        $this->openCodeIntegration->cancelForm(conversationId: $conversationId, formId: $formId);
+    }
+
+    public function replyPermission(string $conversationId, string $permissionId, string $decision): void
+    {
+        $this->openCodeIntegration->replyPermission(conversationId: $conversationId, permissionId: $permissionId, decision: $decision);
+    }
+
     public function renameConversation(string $conversationId, string $title): void
     {
         $this->openCodeIntegration->renameConversation(conversationId: $conversationId, title: $title);

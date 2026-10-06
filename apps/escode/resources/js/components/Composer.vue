@@ -17,11 +17,12 @@ import { toast } from "vue-sonner";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import { useChatMessage } from "@/composables/useChatMessage";
 import { handleChatTyping } from "@/composables/chatKeyboard";
-import type { ChatMessageResult, PreferredModel } from "@/types/opencode";
+import type { ChatMessageResult, OpenCodeAgent, PreferredModel } from "@/types/opencode";
 
 const props = withDefaults(
   defineProps<{
     preferredModels: PreferredModel[];
+    agents: OpenCodeAgent[];
     mode?: "new" | "reply";
     conversationId?: string | null;
     projectId?: string | null;
@@ -376,7 +377,7 @@ onUnmounted(function () {
         ]">
         <div :class="[
             'flex items-center',
-            mode === 'reply' ? 'gap-1' : 'flex-wrap gap-2',
+            mode === 'reply' ? 'min-w-0 flex-wrap gap-1' : 'flex-wrap gap-2',
         ]">
 
           <!-- Attach files -->
@@ -385,16 +386,29 @@ onUnmounted(function () {
             <Plus v-else />
           </Button>
 
-          <div class="flex min-w-0 flex-wrap items-center gap-1">
+          <div class="contents">
 
-            <!-- Select model -->
+            <!-- Select agent -->
+          <Select v-if="agents.length" v-model="sendMessageForm.agent" :disabled="sendMessageForm.processing">
+            <SelectTrigger size="sm" class="min-w-0 max-w-28 border-transparent bg-transparent font-normal shadow-none">
+              <SelectValue placeholder="Agent" />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectItem v-for="option in agents" :key="option.id" :value="option.id">
+                <span>{{ option.name }}</span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+
+          <!-- Select model -->
             <Select
               :model-value="composer.selectedModel?.id ?? ''"
               :disabled="!composer.availableModels.length"
               @update:model-value="composer.selectModel($event)">
               <SelectTrigger
                 size="sm"
-                class="max-w-64 border-transparent bg-transparent font-normal shadow-none">
+                class="min-w-0 max-w-40 border-transparent bg-transparent font-normal shadow-none">
                 <SelectValue :placeholder="preferredModels.length ? 'No models available' : 'No preferred models'" />
               </SelectTrigger>
 

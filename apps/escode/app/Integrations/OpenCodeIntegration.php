@@ -191,6 +191,106 @@ class OpenCodeIntegration
         ]);
     }
 
+    /** @return list<array{id: string, name: string, description: string}> */
+    public function getAgents(): array
+    {
+        $response = json_decode($this->run(['get', '/api/agent']), true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($response['data'] ?? null) || ! array_is_list($response['data'])) {
+            throw new UnexpectedValueException('OpenCode returned invalid agents.');
+        }
+
+        $agents = [];
+        foreach ($response['data'] as $agent) {
+            if (($agent['hidden'] ?? false) || ($agent['mode'] ?? null) === 'subagent') {
+                continue;
+            }
+            $agents[] = [
+                'id' => $agent['id'],
+                'name' => $agent['name'],
+                'description' => $agent['description'] ?? '',
+            ];
+        }
+
+        return $agents;
+    }
+
+    public function switchAgent(string $conversationId, string $agent): void
+    {
+        $this->run(['post', '/api/session/'.rawurlencode($conversationId).'/agent', '--data', json_encode([
+            'agent' => $agent,
+        ], JSON_THROW_ON_ERROR)]);
+    }
+
+    public function interruptConversation(string $conversationId): bool
+    {
+        $response = json_decode($this->run(['post', '/api/session/'.rawurlencode($conversationId).'/interrupt']), true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($response) || ! is_bool($response['interrupted'] ?? null)) {
+            throw new UnexpectedValueException('OpenCode returned an invalid interruption response.');
+        }
+
+        return $response['interrupted'];
+    }
+
+    /** @return list<array{id: string, action: string, resources: list<string>, message: string|null}> */
+    public function getPermissions(string $conversationId): array
+    {
+        $response = json_decode($this->run(['get', '/api/session/'.rawurlencode($conversationId).'/permission']), true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($response['data'] ?? null) || ! array_is_list($response['data'])) {
+            throw new UnexpectedValueException('OpenCode returned invalid permissions.');
+        }
+
+        return array_map(function (array $permission): array {
+            $id = $permission['id'];
+            $action = $permission['action'];
+            $resources = $permission['resources'];
+            $message = $permission['message'] ?? null;
+
+            return [
+                'id' => $id,
+                'action' => $action,
+                'resources' => $resources,
+                'message' => $message,
+            ];
+        }, $response['data']);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function getForms(string $conversationId): array
+    {
+        $response = json_decode($this->run(['get', '/api/session/'.rawurlencode($conversationId).'/form']), true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($response['data'] ?? null) || ! array_is_list($response['data'])) {
+            throw new UnexpectedValueException('OpenCode returned invalid question forms.');
+        }
+
+        return array_map(function (array $form): array {
+            return Arr::only($form, ['id', 'title', 'fields']);
+        }, $response['data']);
+    }
+
+    /** @param array<string, string|int|float|bool|list<string>> $answer */
+    public function replyForm(string $conversationId, string $formId, array $answer): void
+    {
+        $this->run(['post', '/api/session/'.rawurlencode($conversationId).'/form/'.rawurlencode($formId).'/reply', '--data', json_encode([
+            'answer' => $answer === [] ? new \stdClass : $answer,
+        ], JSON_THROW_ON_ERROR)]);
+    }
+
+    public function cancelForm(string $conversationId, string $formId): void
+    {
+        $this->run(['delete', '/api/session/'.rawurlencode($conversationId).'/form/'.rawurlencode($formId)]);
+    }
+
+    public function replyPermission(string $conversationId, string $permissionId, string $decision): void
+    {
+        $this->run(['post', '/api/session/'.rawurlencode($conversationId).'/permission/'.rawurlencode($permissionId).'/reply', '--data', json_encode([
+            'decision' => $decision,
+        ], JSON_THROW_ON_ERROR)]);
+    }
+
     public function renameConversation(string $conversationId, string $title): void
     {
         $this->run([

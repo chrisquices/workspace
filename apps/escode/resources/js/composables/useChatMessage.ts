@@ -4,6 +4,7 @@ import { ref } from "vue";
 import type { ChatMessageResult } from "../types/opencode";
 
 type MessageData = {
+  agent: string;
   projectId: string;
   id: string;
   text: string;
@@ -13,6 +14,7 @@ type MessageData = {
 
 export function useChatMessage() {
   const form = useHttp<MessageData, ChatMessageResult>({
+    agent: "",
     projectId: "",
     id: "",
     text: "",

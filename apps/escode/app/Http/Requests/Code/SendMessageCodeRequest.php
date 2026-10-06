@@ -39,6 +39,7 @@ class SendMessageCodeRequest extends FormRequest
         $modelId = ['required', 'string'];
         $modelProviderID = ['required', 'string'];
         $modelVariant = ['sometimes', 'nullable', 'string'];
+        $agent = ['sometimes', 'nullable', 'string', 'max:255'];
 
         return [
             'conversationId' => $conversationId,
@@ -51,6 +52,7 @@ class SendMessageCodeRequest extends FormRequest
             'model.id' => $modelId,
             'model.providerID' => $modelProviderID,
             'model.variant' => $modelVariant,
+            'agent' => $agent,
         ];
     }
 
