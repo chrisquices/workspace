@@ -1,20 +1,16 @@
 <script setup lang="ts">
 import { HttpCancelledError } from "@inertiajs/core";
 import { useHttp } from "@inertiajs/vue3";
-import { computed, onBeforeUnmount } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
-import { Checkbox } from "workspace-packages/ui/checkbox";
-import { Form } from "workspace-packages/ui/form";
-import { Input } from "workspace-packages/ui/input";
-import { Label } from "workspace-packages/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "workspace-packages/ui/select";
-import { Textarea } from "workspace-packages/ui/textarea";
+import { Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDescription, QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput, QuestionnaireItem, QuestionnaireNext, QuestionnaireProgress, QuestionnaireSkip, QuestionnaireSubmit, QuestionnaireTitle } from "workspace-packages/ui/questionnaire";
+import type { QuestionnaireInputType } from "workspace-packages/ui/questionnaire";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import type { AgentFormField, AgentFormValue, AgentQuestion } from "@/types/opencode";
 
-const props = defineProps<{ question: AgentQuestion; conversationId: string; panelId: string }>();
+const props = defineProps<{ question: AgentQuestion; conversationId: string; active: boolean }>();
 const emit = defineEmits<{ answered: [] }>();
-const cancellation = useHttp({});
+const questionnaire = ref<InstanceType<typeof Questionnaire>>();
 const form = useHttp<{ answer: Record<string, AgentFormValue> }>({
   answer: Object.fromEntries(props.question.fields.filter(function (field) {
     return field.default !== undefined || field.type === "boolean";
@@ -22,61 +18,46 @@ const form = useHttp<{ answer: Record<string, AgentFormValue> }>({
     return [field.key, field.default ?? false];
   })),
 });
+const fieldErrors = ref<Record<string, string>>({});
 const fields = computed(function () {
   return props.question.fields.filter(function (field) {
-    return !field.hidden && applicable(field);
+    return field.type !== "external" && !field.hidden && applicable(field);
   });
 });
+const externalFields = computed(function () {
+  return props.question.fields.filter(function (field) {
+    return field.type === "external" && !field.hidden && applicable(field);
+  });
+});
+const activeItem = ref("");
 
 function applicable(field: AgentFormField): boolean {
   return (field.when ?? []).every(function (condition) {
-    const source = props.question.fields.find(function (candidate) {
-      return candidate.key === condition.key;
-    });
-    const raw = form.answer[condition.key];
-    const value = (source?.type === "number" || source?.type === "integer") && raw !== undefined && raw !== "" ? Number(raw) : raw;
-    const equal = value === condition.value;
+    const value = form.answer[condition.key];
 
-    return condition.op === "eq" ? equal : !equal;
+    return condition.op === "eq" ? value === condition.value : value !== condition.value;
   });
 }
 
-function fieldId(field: AgentFormField): string {
-  return `${props.panelId}-${props.question.id}-${field.key}`;
+function choices(field: AgentFormField): { value: string; label: string; description?: string }[] {
+  return field.type === "boolean" ? [{ value: "true", label: "Yes" }, { value: "false", label: "No" }] : field.options ?? [];
 }
 
-function values(field: AgentFormField): string[] {
+function defaultValues(field: AgentFormField): string[] {
   const value = form.answer[field.key];
 
-  return Array.isArray(value) ? value : [];
+  return value === undefined ? [] : [value].flat().map(String);
 }
 
-function toggleChoice(field: AgentFormField, value: string, checked: boolean): void {
-  form.answer[field.key] = checked ? [...new Set([...values(field), value])] : values(field).filter(function (item) {
-    return item !== value;
-  });
-}
-
-function customValues(field: AgentFormField): string {
-  return values(field).filter(function (value) {
-    return !field.options?.some(function (option) {
-      return option.value === value;
+function inputDefault(field: AgentFormField): string {
+  return defaultValues(field).filter(function (value) {
+    return !choices(field).some(function (choice) {
+      return choice.value === value;
     });
-  }).join("\n");
+  }).join(", ");
 }
 
-function setCustomValues(field: AgentFormField, input: string | number): void {
-  const selected = values(field).filter(function (value) {
-    return field.options?.some(function (option) {
-      return option.value === value;
-    });
-  });
-  form.answer[field.key] = [...new Set([...selected, ...String(input).split("\n").map(function (value) {
-    return value.trim();
-  }).filter(Boolean)])];
-}
-
-function inputType(field: AgentFormField): string {
+function inputType(field: AgentFormField): QuestionnaireInputType {
   if (field.type === "number" || field.type === "integer") return "number";
   if (field.format === "uri") return "url";
   if (field.format === "date-time") return "datetime-local";
@@ -96,30 +77,75 @@ function externalUrl(field: AgentFormField): string | undefined {
   }
 }
 
-async function submit(): Promise<void> {
-  if (form.processing || cancellation.processing) return;
+async function syncAnswers(event?: Event): Promise<void> {
+  const input = event?.target as HTMLInputElement | undefined;
 
+  // Choices commit on change, after the native input event.
+  if (event?.type === "input" && (input?.type === "radio" || input?.type === "checkbox")) return;
+
+  await nextTick();
+  const element = questionnaire.value?.$el;
+
+  if (!(element instanceof HTMLFormElement)) return;
+
+  const data = new FormData(element);
+  const answer = { ...form.answer };
+
+  for (const field of fields.value) {
+    const values = data.getAll(field.key).map(String);
+
+    if (!values.length) {
+      delete answer[field.key];
+      continue;
+    }
+    if (field.type === "multiselect") {
+      answer[field.key] = [...new Set(values.flatMap(function (value) {
+        return choices(field).some(function (choice) {
+          return choice.value === value;
+        }) ? [value] : value.split(/[,\n]/).map(function (item) {
+          return item.trim();
+        }).filter(Boolean);
+      }))];
+    } else if (field.type === "boolean") {
+      answer[field.key] = values[0] === "true";
+    } else {
+      answer[field.key] = field.type === "number" || field.type === "integer" ? Number(values[0]) : values[0];
+    }
+  }
+
+  form.answer = answer;
+  fieldErrors.value = {};
   form.clearErrors();
+
+  if (event?.type === "change" && input?.type === "radio" && fields.value.length === 1 && fields.value[0]?.key === input.name) {
+    await nextTick();
+
+    if (props.active && !form.processing) element.requestSubmit();
+  }
+}
+
+async function submit(): Promise<void> {
+  await syncAnswers();
+
+  if (!props.active || form.processing) return;
+
   const answer: Record<string, AgentFormValue> = {};
 
   for (const field of props.question.fields) {
     if (field.type === "external" || !applicable(field)) continue;
 
-    const value = form.answer[field.key] ?? (field.type === "boolean" ? false : undefined);
+    const value = form.answer[field.key];
 
-    if (field.required && (value === undefined || value === "" || (Array.isArray(value) && !value.length))) {
-      form.setError("answer", `Answer ${field.title ?? field.key} before continuing.`);
+    if (Array.isArray(value) && (value.length < Math.max(field.minItems ?? 0, field.required ? 1 : 0) || value.length > (field.maxItems ?? Infinity))) {
+      const error = `Check the number of choices for ${field.title ?? field.key}.`;
+
+      fieldErrors.value = { [field.key]: error };
+      activeItem.value = field.key;
+      form.setError("answer", error);
 
       return;
     }
-    if (Array.isArray(value) && ((field.minItems !== undefined && value.length < field.minItems) || (field.maxItems !== undefined && value.length > field.maxItems))) {
-      form.setError("answer", `Check the number of choices for ${field.title ?? field.key}.`);
-
-      return;
-    }
-    if (value !== undefined && value !== "") {
-      answer[field.key] = field.type === "number" || field.type === "integer" ? Number(value) : value;
-    }
+    if (value !== undefined && value !== "") answer[field.key] = value;
   }
 
   try {
@@ -135,101 +161,51 @@ async function submit(): Promise<void> {
   }
 }
 
-async function dismiss(): Promise<void> {
-  if (form.processing || cancellation.processing) return;
-
-  form.clearErrors();
-
-  try {
-    await cancellation.delete(CodeController.cancelForm.url({ conversationId: props.conversationId, formId: props.question.id }));
-
-    if (cancellation.wasSuccessful) emit("answered");
-  } catch (error) {
-    if (error instanceof HttpCancelledError) return;
-
-    form.setError("answer", "Unable to dismiss this question. Please try again.");
-  }
-}
-
+watch(function () {
+  return props.active;
+}, function (active) {
+  if (!active) form.cancel();
+});
 onBeforeUnmount(function () {
   form.cancel();
-  cancellation.cancel();
 });
 </script>
 
 <template>
-
-  <!-- Answer the agent’s questions -->
-  <Form class="mx-4 my-2 space-y-4 rounded-lg border border-amber-400/40 bg-surface p-4 text-sm" @submit.prevent="submit()">
-    <p class="font-medium">{{ question.title }}</p>
-    <div v-for="field in fields" :key="field.key" class="space-y-2">
-      <Label :for="fieldId(field)">{{ field.title ?? field.key }}{{ field.required ? " *" : "" }}</Label>
-      <p v-if="field.description" class="text-xs text-foreground-muted">{{ field.description }}</p>
-
-      <!-- Answer yes or no -->
-      <Checkbox v-if="field.type === 'boolean'" :id="fieldId(field)" :model-value="form.answer[field.key] === true" :disabled="form.processing || cancellation.processing" @update:model-value="form.answer[field.key] = $event === true" />
-      <div v-else-if="field.type === 'multiselect'" class="space-y-2">
-        <div v-for="option in field.options" :key="option.value" class="flex items-start gap-2">
-
-          <!-- Select this answer -->
-          <Checkbox :id="`${fieldId(field)}-${option.value}`" :model-value="values(field).includes(option.value)" :disabled="form.processing || cancellation.processing" @update:model-value="toggleChoice(field, option.value, $event === true)" />
-          <Label :for="`${fieldId(field)}-${option.value}`">{{ option.label }}</Label>
-        </div>
-
-        <!-- Enter additional answers -->
-        <Textarea v-if="field.custom" :id="fieldId(field)" :model-value="customValues(field)" :disabled="form.processing || cancellation.processing" placeholder="Other answers, one per line" @update:model-value="setCustomValues(field, $event)" />
-      </div>
-
-      <!-- Choose an answer -->
-      <Select v-else-if="field.options?.length && !field.custom" :model-value="String(form.answer[field.key] ?? '')" :disabled="form.processing || cancellation.processing" @update:model-value="form.answer[field.key] = String($event)">
-        <SelectTrigger :id="fieldId(field)">
-          <SelectValue placeholder="Choose an answer" />
-        </SelectTrigger>
-
-        <SelectContent>
-          <SelectItem v-for="option in field.options" :key="option.value" :value="option.value">
-            <span>{{ option.label }}</span>
-          </SelectItem>
-        </SelectContent>
-      </Select>
+  <Questionnaire ref="questionnaire" v-model:item="activeItem" :no-validate="false" :inert="!active || form.processing" class="max-h-[60vh] overflow-y-auto rounded-2xl  p-4" @input="syncAnswers($event)" @change="syncAnswers($event)" @submit.prevent="submit()">
+    <p class="text-sm font-medium">{{ question.title }}</p>
+    <QuestionnaireProgress v-if="fields.length > 1" />
+    <div v-for="field in externalFields" :key="field.key" class="space-y-2 text-sm">
+      <p v-if="field.description">{{ field.description }}</p>
 
       <!-- Open requested page -->
-      <Button v-else-if="field.type === 'external' && externalUrl(field)" as-child type="button" variant="outline" size="sm">
-        <a :id="fieldId(field)" :href="externalUrl(field)" target="_blank" rel="noopener noreferrer">Open requested page</a>
+      <Button v-if="externalUrl(field)" as-child type="button" variant="outline" size="sm">
+        <a :href="externalUrl(field)" target="_blank" rel="noopener noreferrer">{{ field.title ?? "Open requested page" }}</a>
       </Button>
-      <template v-else-if="field.type !== 'external'">
-
-        <!-- Enter an answer -->
-        <Input
-          :id="fieldId(field)"
-          :type="inputType(field)"
-          :model-value="String(form.answer[field.key] ?? '')"
-          :placeholder="field.placeholder"
-          :required="field.required"
-          :min="field.minimum"
-          :minlength="field.minLength"
-          :max="field.maximum"
-          :maxlength="field.maxLength"
-          :step="field.type === 'integer' ? 1 : 'any'"
-          :pattern="field.pattern"
-          :disabled="form.processing || cancellation.processing"
-          :list="field.custom && field.options?.length ? `${fieldId(field)}-options` : undefined"
-          @update:model-value="form.answer[field.key] = $event" />
-        <datalist v-if="field.custom && field.options?.length" :id="`${fieldId(field)}-options`">
-          <option v-for="option in field.options" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </datalist>
-      </template>
     </div>
+    <QuestionnaireItem v-for="field in fields" :key="field.key" :name="field.key" :required="field.required" :multiple="field.type === 'multiselect'" :invalid="!!fieldErrors[field.key]" @update:status="syncAnswers()">
+      <QuestionnaireTitle>{{ field.title ?? field.key }}</QuestionnaireTitle>
+      <QuestionnaireDescription v-if="field.description">{{ field.description }}</QuestionnaireDescription>
+      <QuestionnaireChoices>
+        <QuestionnaireChoice v-for="option in choices(field)" :key="option.value" :value="option.value" :default-checked="defaultValues(field).includes(option.value)">
+          <span>{{ option.label }}</span>
+          <QuestionnaireChoiceDescription v-if="option.description">{{ option.description }}</QuestionnaireChoiceDescription>
+        </QuestionnaireChoice>
+        <QuestionnaireInput v-if="!choices(field).length || field.custom" :default-value="inputDefault(field)" :type="inputType(field)" :placeholder="field.type === 'multiselect' ? 'Other answers, separated by commas' : field.placeholder" :min="field.minimum" :max="field.maximum" :minlength="field.minLength" :maxlength="field.maxLength" :step="field.type === 'integer' ? 1 : 'any'" :pattern="field.pattern" />
+      </QuestionnaireChoices>
+      <QuestionnaireError>{{ fieldErrors[field.key] ?? "Choose an answer to continue, or skip an optional question." }}</QuestionnaireError>
+    </QuestionnaireItem>
     <p v-if="form.hasErrors" class="text-xs text-destructive" role="alert">{{ Object.values(form.errors)[0] }}</p>
+    <QuestionnaireActions v-if="fields.length" class="flex items-center">
+      <QuestionnaireSkip :disabled="form.processing" class="col-auto row-auto min-w-0 flex-1 justify-self-auto" />
+      <QuestionnaireNext :disabled="form.processing" class="col-auto row-auto min-w-0 flex-1 justify-self-auto">Submit answers</QuestionnaireNext>
+      <QuestionnaireSubmit :disabled="form.processing" class="col-auto row-auto min-w-0 flex-1 justify-self-auto">{{ form.processing ? "Submitting…" : "Submit answers" }}</QuestionnaireSubmit>
+    </QuestionnaireActions>
 
     <!-- Submit answers -->
-    <Button type="submit" variant="primary" size="sm" :disabled="form.processing || cancellation.processing">
+    <Button v-else type="submit" variant="primary" size="sm" :disabled="form.processing">
       {{ form.processing ? "Submitting…" : "Submit answers" }}
     </Button>
 
-    <!-- Dismiss question -->
-    <Button type="button" variant="outline" size="sm" :disabled="form.processing || cancellation.processing" @click="dismiss()">
-      {{ cancellation.processing ? "Dismissing…" : "Dismiss question" }}
-    </Button>
-  </Form>
+  </Questionnaire>
 </template>

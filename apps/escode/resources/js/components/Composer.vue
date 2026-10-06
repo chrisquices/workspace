@@ -28,11 +28,13 @@ const props = withDefaults(
     projectId?: string | null;
     busy?: boolean;
     focused: boolean;
+    active?: boolean;
     selectionRevision: number;
     dropTarget?: HTMLElement;
   }>(),
   {
     mode: "new",
+    active: true,
   },
 );
 
@@ -109,6 +111,7 @@ const composer = useInertiaPlus({
       (props.conversationId || props.projectId) &&
       (sendMessageForm.text.trim() || attachments.state?.count) &&
       this.selectedModel &&
+      props.active &&
       !props.busy &&
       !sendMessageForm.processing,
     );
@@ -210,7 +213,7 @@ const attachments = useInertiaPlus({
 
 watch(
   function () {
-    return sendMessageForm.processing;
+    return sendMessageForm.processing || !props.active;
   },
   function (processing) {
     attachments.engine?.setDisabled(processing);
@@ -236,7 +239,7 @@ onMounted(async function () {
     maxTotalSize: config.maxTotalSize ?? undefined,
     multiple: config.multiple,
     openOnClick: false,
-    disabled: sendMessageForm.processing,
+    disabled: sendMessageForm.processing || !props.active,
     dedupe: true,
     videoPreview: true,
     generateImageThumbnail: true,
@@ -273,7 +276,7 @@ defineExpose({
 
 // region --- Keyboard --------------------------------------------------------------------------------------------------------------------
 function onKeydown(event: KeyboardEvent): void {
-  if (props.mode !== "reply" || event.key !== "Enter" || event.shiftKey || event.isComposing) {
+  if (!props.active || props.mode !== "reply" || event.key !== "Enter" || event.shiftKey || event.isComposing) {
     return;
   }
 
@@ -283,7 +286,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 function onBackgroundKeydown(event: KeyboardEvent): void {
   const input = composerInput.value?.$el as HTMLTextAreaElement | undefined;
-  handleChatTyping(event, props.focused, input);
+  handleChatTyping(event, props.focused && props.active, input);
 }
 
 onMounted(function () {
@@ -389,7 +392,7 @@ onUnmounted(function () {
           <div class="contents">
 
             <!-- Select agent -->
-          <Select v-if="agents.length" v-model="sendMessageForm.agent" :disabled="sendMessageForm.processing">
+          <Select :open="active ? undefined : false" v-if="agents.length" v-model="sendMessageForm.agent" :disabled="sendMessageForm.processing">
             <SelectTrigger size="sm" class="min-w-0 max-w-28 border-transparent bg-transparent font-normal shadow-none">
               <SelectValue placeholder="Agent" />
             </SelectTrigger>
@@ -403,6 +406,7 @@ onUnmounted(function () {
 
           <!-- Select model -->
             <Select
+              :open="active ? undefined : false"
               :model-value="composer.selectedModel?.id ?? ''"
               :disabled="!composer.availableModels.length"
               @update:model-value="composer.selectModel($event)">
@@ -425,6 +429,7 @@ onUnmounted(function () {
 
             <!-- Select variant -->
             <Select
+              :open="active ? undefined : false"
               v-if="composer.selectedModel?.metadata?.variants?.length"
               :model-value="composer.selectedVariant ?? ''"
               @update:model-value="composer.selectVariant($event)">

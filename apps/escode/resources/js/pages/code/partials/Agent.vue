@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { HttpCancelledError } from "@inertiajs/core";
 import { useHttp } from "@inertiajs/vue3";
-import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, Plus, Search, ChevronDown, RefreshCw, Square, X } from "@lucide/vue";
+import { Check, ChevronRight, Copy, File as FileIcon, FolderOpen, Ellipsis, MessageSquare, Pencil, Pin, RotateCcw, Plus, Search, ChevronDown, Square, X } from "@lucide/vue";
 import { useClipboard, useElementSize } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaPlus } from "workspace-packages/inertia-plus";
 import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
@@ -28,7 +28,7 @@ import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMoun
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import PinnedConversationController from "@/actions/App/Http/Controllers/PinnedConversationController";
 import type { ChatPanel } from "@/composables/useChatPanels";
-import AgentQuestionForm from "@/components/AgentQuestionForm.vue";
+import AgentQuestionDock from "@/components/AgentQuestionDock.vue";
 import Composer from "@/components/Composer.vue";
 import type { ChatMessageResult, ConversationMessage, OpenCodeAgent, OpenCodeConversation, OpenCodeProject, PreferredModel } from "@/types/opencode";
 
@@ -49,19 +49,15 @@ const activeConversationId = computed(function () {
   return props.panel.state.conversationId;
 });
 
-const conversationTitle = computed(function () {
-  return props.projects.flatMap(function (project) {
-    return project.conversations;
-  }).find(function (conversation) {
-    return conversation.id === props.panel.state.conversationId;
-  })?.title || (props.panel.state.conversationId ? "Untitled conversation" : "New conversation");
-});
-
 function showRequests(): void {
   const content = scrollContainer.value;
   const request = content?.querySelector<HTMLElement>("[data-agent-request]");
 
-  if (!content || !request) return;
+  if (!content || !request) {
+    composerContainer.value?.querySelector<HTMLElement>("[data-slot=questionnaire-item]:not([hidden]) input, [data-slot=questionnaire-submit]")?.focus();
+
+    return;
+  }
 
   scroll.stop();
   scroll.animate(content, Math.max(0, request.getBoundingClientRect().top - content.getBoundingClientRect().top + content.scrollTop - 16));
@@ -277,14 +273,14 @@ const agent = useInertiaPlus({
     return this.turns.at(-1)?.id;
   },
 
+  get hasRunningTurn(): boolean {
+    return this.turns.some(function (turn) {
+      return turn.running;
+    });
+  },
+
   get isWorking(): boolean {
-    return (
-      Boolean(props.panel.state.conversationId) &&
-      (Boolean(props.panel.state.pendingMessageId) ||
-        this.turns.some(function (turn) {
-          return turn.running;
-        }))
-    );
+    return Boolean(props.panel.state.conversationId) && (Boolean(props.panel.state.pendingMessageId) || this.hasRunningTurn);
   },
 
   get isBusy(): boolean {
@@ -586,7 +582,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       <CardHeader class="group/agent-header relative flex h-header-height w-full min-h-0 shrink-0 flex-col gap-0 p-0 text-center text-foreground-muted">
         <CardTitle class="sr-only">Project and conversation</CardTitle>
         <CardAction :class="[
-            'absolute inset-x-0 top-0 z-20 flex w-full min-h-0 flex-col gap-0 overflow-hidden bg-black/30 transition-[height] duration-200 ease-in-out motion-reduce:transition-none',
+            'absolute inset-x-0 top-0 z-20 flex w-full min-h-0 flex-col gap-0 overflow-hidden bg-surface-muted transition-[height] duration-200 ease-in-out motion-reduce:transition-none',
             navigation.open ? 'h-96' : 'h-header-height',
         ]">
 
@@ -751,27 +747,13 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
       <!-- Conversation -->
       <CardContent class="contents">
-        <div class="flex min-w-0 shrink-0 items-center gap-2 px-4 text-xs text-foreground-muted">
-          <span class="min-w-0 flex-1 truncate">{{ conversationTitle }}</span>
-          
+        <div v-if="activeConversationId && (panel.state.permissions.length || panel.state.forms.length)" class="flex min-w-0 shrink-0 items-center justify-end gap-2 px-4 text-xs text-foreground-muted">
+
           <!-- Show pending agent requests -->
-          <Button v-if="panel.state.permissions.length || panel.state.forms.length" type="button" variant="ghost" size="xs" class="shrink-0 text-amber-400" @click="showRequests()">
+          <Button type="button" variant="ghost" size="xs" class="shrink-0 text-amber-400" @click="showRequests()">
             {{ panel.state.permissions.length ? "Approval needed" : "Input needed" }}
           </Button>
-          <span v-else-if="agent.isWorking" class="shrink-0">Working</span>
-          <span v-else-if="activeConversationId" class="shrink-0">Ready</span>
 
-          <!-- Refresh conversation -->
-          <Button v-if="activeConversationId" type="button" variant="ghost" size="icon-xs" :disabled="panel.state.loading" @click="panel.refresh()">
-            <RefreshCw />
-            <span class="sr-only">Refresh conversation</span>
-          </Button>
-
-          <!-- Stop agent -->
-          <Button v-if="agent.isWorking" type="button" variant="outline" size="sm" :disabled="stopForm.processing" @click="stopAgent()">
-            <Square class="size-3" />
-            {{ stopForm.processing ? "Stopping…" : "Stop" }}
-          </Button>
         </div>
         <section
           ref="scrollContainer"
@@ -888,15 +870,27 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                       <!-- Turn activity details -->
                       <Collapsible v-model:open="agent.expandedTurns[turn.id]" class="group/work">
 
-                        <!-- Turn Status -->
-                        <CollapsibleTrigger class="mb-1 flex w-full cursor-pointer items-center gap-1 py-1 text-xs text-foreground-subtle">
+                        <!-- Keep Stop beside the trigger without nesting buttons. -->
 
-                          <!-- Working indicator -->
-                          <Spinner v-if="turn.running" class="size-3" />
-                          <span v-if="turn.running">Working for {{ elapsed(turn.startedAt, agent.now) }}</span>
-                          <span v-if="turn.stopped">Stopped after {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
-                          <span v-if="!turn.running && !turn.stopped">Worked for {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
-                        </CollapsibleTrigger>
+                        <!-- eslint-disable strata/require-collapsible-structure -->
+                        <div class="mb-1 flex items-center gap-2">
+                          <CollapsibleTrigger class="flex min-w-0 cursor-pointer items-center gap-1 py-1 text-xs text-foreground-subtle">
+
+                            <!-- Working indicator -->
+                            <Spinner v-if="turn.running" class="size-3" />
+                            <span v-if="turn.running">Working for {{ elapsed(turn.startedAt, agent.now) }}</span>
+                            <span v-if="turn.stopped">Stopped after {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
+                            <span v-if="!turn.running && !turn.stopped">Worked for {{ elapsed(turn.startedAt, turn.endedAt) }}</span>
+                          </CollapsibleTrigger>
+
+                          <!-- Stop agent -->
+                          <Button v-if="turn.running" type="button" variant="outline" size="sm" :disabled="stopForm.processing" @click="stopAgent()">
+                            <Square class="size-3" />
+                            {{ stopForm.processing ? "Stopping…" : "Stop" }}
+                          </Button>
+                        </div>
+
+                        <!-- eslint-enable strata/require-collapsible-structure -->
 
                         <!-- Activity Log -->
                         <CollapsibleContent>
@@ -997,9 +991,21 @@ function elapsed(startedAt: number, endedAt: number | null): string {
                 </MessageContent>
               </Message>
             </MessageGroup>
-          </div>
 
-          <AgentQuestionForm data-agent-request v-for="question in panel.state.forms" :key="`${panel.id}-${question.id}`" :question="question" :conversation-id="panel.state.conversationId!" :panel-id="panel.id" @answered="panel.refresh()" />
+            <!-- Work awaiting the next conversation update -->
+            <div v-if="agent.isWorking && !agent.hasRunningTurn" class="flex items-center gap-2 text-xs text-foreground-subtle">
+
+              <!-- Working indicator -->
+              <Spinner class="size-3" />
+              <span>Working</span>
+
+              <!-- Stop agent -->
+              <Button type="button" variant="outline" size="sm" :disabled="stopForm.processing" @click="stopAgent()">
+                <Square class="size-3" />
+                {{ stopForm.processing ? "Stopping…" : "Stop" }}
+              </Button>
+            </div>
+          </div>
 
           <p v-if="actionError" class="p-4 text-sm text-destructive" role="alert">{{ actionError }}</p>
           <p v-if="panel.state.permissionsError" class="px-4 py-2 text-xs text-destructive">{{ panel.state.permissionsError }}</p>
@@ -1030,6 +1036,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
       <CardFooter class="contents bg-transparent">
         <div class="absolute inset-x-0 bottom-4 px-4">
           <div ref="composerContainer" class="mx-auto w-full max-w-3xl">
+            <AgentQuestionDock v-slot="{ active }" :questions="panel.state.forms" :conversation-id="activeConversationId" :selection-revision="panel.state.revision" @answered="panel.refresh()">
             <Composer
               ref="composer"
               mode="reply"
@@ -1037,6 +1044,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
               :project-id="navigation.currentProject?.id"
               :key="panel.state.revision"
               :focused="focused && !navigation.open && !renameDialog.isOpen"
+              :active="active"
               :selection-revision="panel.state.revision"
               :drop-target="agentContainer"
               :preferred-models="preferredModels"
@@ -1044,6 +1052,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
               :busy="agent.isBusy"
               @sent="agent.messageSent"
               @created="emit('metadataChanged')" />
+            </AgentQuestionDock>
           </div>
         </div>
       </CardFooter>

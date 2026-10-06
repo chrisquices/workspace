@@ -44,7 +44,7 @@ const navigationItems = [
   <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
 
     <!-- Window Title Bar -->
-    <Topbar class="pl-24 select-none [-webkit-app-region:drag] bg-black/50! texture-noise">
+    <Topbar class="pl-24 select-none [-webkit-app-region:drag] bg-surface! texture-noise">
 
         <template v-for="(project, tabIndex) in projectTabs.items" :key="project.id">
 
