@@ -73,6 +73,11 @@ class CodeService
         $this->openCodeIntegration->switchAgent(conversationId: $conversationId, agent: $agent);
     }
 
+    public function isConversationActive(string $conversationId): bool
+    {
+        return $this->openCodeIntegration->isConversationActive($conversationId);
+    }
+
     public function interruptConversation(string $conversationId): bool
     {
         return $this->openCodeIntegration->interruptConversation(conversationId: $conversationId);

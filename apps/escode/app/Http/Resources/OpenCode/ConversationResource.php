@@ -147,6 +147,7 @@ class ConversationResource extends JsonResource
             array_push($activity, ...$this->activities($message, $result['id'] ?? null, $status));
         }
 
+        $messageIds = array_column($messages, 'id');
         $id = $user['id'] ?? $messages[0]['id'];
         $startedAt = $messages[0]['time']['created'];
         $startedAtFormatted = Carbon::createFromTimestampMs($messages[0]['time']['created'], config('app.timezone'))->format('g:i A');
@@ -156,6 +157,7 @@ class ConversationResource extends JsonResource
 
         return [
             'id' => $id,
+            'messageIds' => $messageIds,
             'status' => $status,
             'startedAt' => $startedAt,
             'startedAtFormatted' => $startedAtFormatted,
@@ -256,8 +258,13 @@ class ConversationResource extends JsonResource
             $activity[] = $this->activity($message['id'].':text', 'Update', $status, $message['text'], [], $turnStatus);
         }
 
+        $ordinals = [
+            'text' => 0,
+            'reasoning' => 0,
+        ];
         foreach ($message['content'] ?? [] as $index => $part) {
-            $id = $part['id'] ?? $message['id'].':content:'.$index;
+            $kind = $part['type'];
+            $id = isset($ordinals[$kind]) ? $message['id'].':'.$kind.':'.$ordinals[$kind]++ : ($part['id'] ?? $message['id'].':content:'.$index);
 
             if ($part['type'] === 'tool') {
                 $activity[] = $this->toolActivity($id, $part, $turnStatus);

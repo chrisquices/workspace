@@ -266,7 +266,7 @@ const agent = useInertiaPlus({
   },
 
   get isWorking(): boolean {
-    return Boolean(props.panel.state.conversationId) && (Boolean(props.panel.state.pendingMessageId) || this.hasRunningTurn);
+    return Boolean(props.panel.state.conversationId) && (Boolean(props.panel.state.pendingMessageId) || (props.panel.state.working ?? this.hasRunningTurn));
   },
 
   get isBusy(): boolean {

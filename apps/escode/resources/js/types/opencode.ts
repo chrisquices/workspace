@@ -147,6 +147,7 @@ export interface ConversationActivity {
 
 export interface ConversationTurn {
   id: string;
+  messageIds?: string[];
   status: "running" | "completed" | "stopped" | "failed";
   startedAt: number;
   startedAtFormatted: string;
@@ -167,6 +168,7 @@ export type AgentPermission = {
 };
 
 export type ChatSnapshot = {
+  working?: boolean;
   permissions?: AgentPermission[];
   forms?: AgentQuestion[];
   permissionsError?: string;

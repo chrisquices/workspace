@@ -7,8 +7,9 @@ import { Button } from "workspace-packages/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "workspace-packages/ui/resizable";
 import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
 import Agent from "@/pages/code/partials/Agent.vue";
+import { subscribeChatRealtime } from "@/composables/useChatRealtime";
 import { useChatPanels } from "@/composables/useChatPanels";
-import type { AgentPermission, AgentQuestion, ChatSnapshot, OpenCodeAgent, OpenCodeProject, PreferredModel } from "@/types/opencode";
+import type { ChatSnapshot, OpenCodeAgent, OpenCodeProject, PreferredModel } from "@/types/opencode";
 
 const props = defineProps<{
   projects: OpenCodeProject[];
@@ -29,23 +30,7 @@ const chats = useChatPanels(props.projects, async function (conversationId, sign
     signal,
   });
 
-  const snapshot = JSON.parse(response.data) as ChatSnapshot;
-
-  try {
-    const permissions = await http.getClient().request({
-      method: "get",
-      url: CodeController.requests.url(encodeURIComponent(conversationId)),
-      headers: { Accept: "application/json" },
-      signal,
-    });
-    const requests = JSON.parse(permissions.data) as { permissions: AgentPermission[]; forms: AgentQuestion[] };
-    snapshot.permissions = requests.permissions;
-    snapshot.forms = requests.forms;
-  } catch {
-    snapshot.permissionsError = "Unable to check agent requests. Retrying automatically.";
-  }
-
-  return snapshot;
+  return JSON.parse(response.data) as ChatSnapshot;
 }, async function (signal) {
   const response = await http.getClient().request({
     method: "get",
@@ -55,7 +40,7 @@ const chats = useChatPanels(props.projects, async function (conversationId, sign
   });
 
   return (JSON.parse(response.data) as { projects: OpenCodeProject[] }).projects;
-});
+}, subscribeChatRealtime);
 
 chats.metadata.error = props.connectionError ?? "";
 
@@ -118,6 +103,8 @@ onBeforeUnmount(chats.dispose);
         {{ reconnecting ? "Connecting…" : "Reconnect" }}
       </Button>
     </div>
+
+    <p v-if="!chats.metadata.realtime" class="px-1 text-xs text-foreground-muted" role="status">Live updates reconnecting. Changes are checked less frequently until the connection returns.</p>
 
     <div class="flex min-h-0 min-w-0 flex-1 gap-2">
 

@@ -198,6 +198,9 @@ class CodeController extends Controller
                 ],
                 'projectId' => $metadataRaw['projectID'],
                 'conversationId' => $conversationId,
+                'working' => $this->codeService->isConversationActive(conversationId: $conversationId),
+                'permissions' => $this->codeService->getPermissions(conversationId: $conversationId),
+                'forms' => $this->codeService->getForms(conversationId: $conversationId),
             ]);
         } catch (RuntimeException|JsonException $exception) {
             report($exception);

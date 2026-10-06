@@ -222,6 +222,13 @@ class OpenCodeIntegration
         ], JSON_THROW_ON_ERROR)]);
     }
 
+    public function isConversationActive(string $conversationId): bool
+    {
+        $response = json_decode($this->run(['get', '/api/session/active']), true, flags: JSON_THROW_ON_ERROR);
+
+        return isset($response['data'][$conversationId]);
+    }
+
     public function interruptConversation(string $conversationId): bool
     {
         $response = json_decode($this->run(['post', '/api/session/'.rawurlencode($conversationId).'/interrupt']), true, flags: JSON_THROW_ON_ERROR);

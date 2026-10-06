@@ -3,6 +3,7 @@
 use App\Http\Controllers\CodeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PinnedConversationController;
+use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TestController;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -19,6 +20,16 @@ Route::middleware('web')->group(function () {
     // Home
     Route::prefix('')->name('')->group(function () {
         Route::any('/', [HomeController::class, 'index'])->name('home');
+    });
+
+    // Realtime
+    Route::prefix('code')->name('code.')->group(function () {
+
+        // Live updates
+        Route::prefix('realtime')->name('realtime.')->withoutMiddleware(HandleInertiaRequests::class)->group(function () {
+            Route::get('/', [RealtimeController::class, 'configuration'])->name('configuration');
+            Route::post('/auth', [RealtimeController::class, 'authorizeChannel'])->name('auth');
+        });
     });
 
     // Code
