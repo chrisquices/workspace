@@ -41,11 +41,11 @@ const navigationItems = [
 
 <template>
   <PreviewProvider>
-  <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
+  <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden bg-background solid-surface noise-texture">
 
     <!-- Window Title Bar -->
-    <Topbar class="pl-24 select-none [-webkit-app-region:drag] bg-surface! texture-noise">
-
+    <Topbar class=" select-none [-webkit-app-region:drag] bg-surface! border-b border-border">
+      <div class="bg-surface h-full w-full pl-24 texture-noise flex items-center gap-1.5">
         <template v-for="(project, tabIndex) in projectTabs.items" :key="project.id">
 
           <!-- Project tabs -->
@@ -58,6 +58,7 @@ const navigationItems = [
             <Kbd class="ml-auto bg-transparent">⌘ {{ tabIndex + 1 }}</Kbd>
           </Button>
         </template>
+      </div>
     </Topbar>
 
     <!-- Content -->

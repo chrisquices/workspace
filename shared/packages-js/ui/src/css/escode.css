@@ -11,13 +11,13 @@
     --sidebar: transparent;
 
     /* Base */
-    --background: oklch(16% var(--theme-chroma) var(--theme-hue) / 100%);
+    --background: oklch(18% var(--theme-chroma) var(--theme-hue) / 100%);
     --foreground: oklch(90% var(--theme-chroma) var(--theme-hue) / 100%);
     --foreground-muted: oklch(70% var(--theme-chroma) var(--theme-hue) / 100%);
     --foreground-subtle: oklch(50% var(--theme-chroma) var(--theme-hue) / 100%);
 
     /* Surfaces */
-    --surface: oklch(0% var(--theme-chroma) var(--theme-hue) / 20%);
+    --surface: oklch(0% var(--theme-chroma) var(--theme-hue) / 30%);
     --surface-muted: oklch(0% var(--theme-chroma) var(--theme-hue) / 20%);
     --popover: oklch(0% var(--theme-chroma) var(--theme-hue) / 80%);
     --overlay: oklch(20% var(--theme-chroma) var(--theme-hue) / 0.5);
@@ -31,11 +31,11 @@
     --accent-foreground: oklch(10% var(--theme-chroma) var(--theme-hue) / 100%);
 
     /* Borders & Shadows */
-    --border: oklch(21% var(--theme-chroma) var(--theme-hue) / 100%);
+    --border: oklch(18% var(--theme-chroma) var(--theme-hue) / 100%);
     --border-faint: oklch(15% var(--theme-chroma) var(--theme-hue) / 100%);
     --shadow-surface: 0 6px 8px 0 color-mix(in srgb, var(--accent-foreground) 20%, transparent);
-    --shadow-popover: 0px 4px 12px 4px color-mix(in srgb, var(--primary-foreground) 60%, transparent);
-    --input: oklch(0% var(--theme-chroma) var(--theme-hue) / 100%);
+    --shadow-popover: 0px 4px 12px 0px color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+    --input: oklch(10% var(--theme-chroma) var(--theme-hue) / 100%);
     --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 0.8);
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 0.3);
 

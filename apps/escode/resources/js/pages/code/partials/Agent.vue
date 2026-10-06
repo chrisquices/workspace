@@ -49,20 +49,6 @@ const activeConversationId = computed(function () {
   return props.panel.state.conversationId;
 });
 
-function showRequests(): void {
-  const content = scrollContainer.value;
-  const request = content?.querySelector<HTMLElement>("[data-agent-request]");
-
-  if (!content || !request) {
-    composerContainer.value?.querySelector<HTMLElement>("[data-slot=questionnaire-item]:not([hidden]) input, [data-slot=questionnaire-submit]")?.focus();
-
-    return;
-  }
-
-  scroll.stop();
-  scroll.animate(content, Math.max(0, request.getBoundingClientRect().top - content.getBoundingClientRect().top + content.scrollTop - 16));
-}
-
 async function stopAgent(): Promise<void> {
   const conversationId = props.panel.state.conversationId;
   const revision = props.panel.state.revision;
@@ -747,14 +733,6 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
       <!-- Conversation -->
       <CardContent class="contents">
-        <div v-if="activeConversationId && (panel.state.permissions.length || panel.state.forms.length)" class="flex min-w-0 shrink-0 items-center justify-end gap-2 px-4 text-xs text-foreground-muted">
-
-          <!-- Show pending agent requests -->
-          <Button type="button" variant="ghost" size="xs" class="shrink-0 text-amber-400" @click="showRequests()">
-            {{ panel.state.permissions.length ? "Approval needed" : "Input needed" }}
-          </Button>
-
-        </div>
         <section
           ref="scrollContainer"
           data-slot="agent-content"
@@ -1009,7 +987,7 @@ function elapsed(startedAt: number, endedAt: number | null): string {
 
           <p v-if="actionError" class="p-4 text-sm text-destructive" role="alert">{{ actionError }}</p>
           <p v-if="panel.state.permissionsError" class="px-4 py-2 text-xs text-destructive">{{ panel.state.permissionsError }}</p>
-          <div data-agent-request v-for="permission in panel.state.permissions" :key="permission.id" class="mx-4 my-2 space-y-3 rounded-lg border border-amber-400/40 bg-surface p-4 text-sm">
+          <div v-for="permission in panel.state.permissions" :key="permission.id" class="mx-4 my-2 space-y-3 rounded-lg border border-amber-400/40 bg-surface p-4 text-sm">
             <p class="font-medium">Approval required: {{ permission.action }}</p>
             <p v-if="permission.message" class="text-foreground-muted">{{ permission.message }}</p>
             <pre class="max-h-32 overflow-auto whitespace-pre-wrap break-all text-xs">{{ permission.resources.join("\n") }}</pre>
