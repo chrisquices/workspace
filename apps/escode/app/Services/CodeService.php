@@ -154,4 +154,13 @@ class CodeService
                 return $preferredModel;
             });
     }
+
+    public function getModes(): array
+    {
+        return [
+            ['id' => 'plan', 'name' => 'Plan', 'description' => 'Plan the work before making changes.'],
+            ['id' => 'build', 'name' => 'Build', 'description' => 'Make changes to the project.'],
+            ['id' => 'create', 'name' => 'Create', 'description' => 'Work with images and video.'],
+        ];
+    }
 }

@@ -34,7 +34,7 @@
     --border: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
     --border-faint: oklch(15% var(--theme-chroma) var(--theme-hue) / 100%);
     --shadow-surface: 0 6px 8px 0 color-mix(in srgb, var(--background) 20%, transparent);
-    --shadow-popover: 0px 4px 12px 0px color-mix(in srgb, var(--background) 90%, transparent);
+    --shadow-popover: 0px 4px 12px 0px color-mix(in srgb, black 50%, transparent);
     --input: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
     --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 0.8);
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 0.3);

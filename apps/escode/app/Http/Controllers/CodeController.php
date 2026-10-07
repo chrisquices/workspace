@@ -31,13 +31,16 @@ use RuntimeException;
 
 class CodeController extends Controller
 {
-    public function __construct(private readonly CodeService $codeService, private readonly GitService $gitService) {}
+    public function __construct(private readonly CodeService $codeService, private readonly GitService $gitService)
+    {
+    }
 
     public function index(): InertiaResponse
     {
         $projects = [];
         $preferredModels = [];
         $connectionError = null;
+        $modes = $this->codeService->getModes();
 
         try {
             $projectsRaw = $this->codeService->getProjects();
@@ -52,6 +55,7 @@ class CodeController extends Controller
         return Inertia::render(component: 'code/Index', props: [
             'projects' => $projects,
             'preferredModels' => $preferredModels,
+            'modes' => $modes,
             'connectionError' => $connectionError,
         ]);
     }
@@ -223,14 +227,14 @@ class CodeController extends Controller
             if ($conversationId === null) {
                 $project = collect($this->codeService->getProjects())->firstWhere(key: 'id', operator: $data['projectId']);
 
-                if (! is_string($project['canonical'] ?? null) || $project['canonical'] === '') {
+                if (!is_string($project['canonical'] ?? null) || $project['canonical'] === '') {
                     throw ValidationException::withMessages(messages: [
                         'projectId' => 'Select an available project.',
                     ]);
                 }
 
                 // Reuse the conversation if sending its first message previously failed.
-                $pendingConversationKey = 'code.pending.'.hash('sha256', $data['projectId'].':'.$data['id']);
+                $pendingConversationKey = 'code.pending.' . hash('sha256', $data['projectId'] . ':' . $data['id']);
                 $conversationId = $request->session()->get(key: $pendingConversationKey);
 
                 if ($conversationId === null) {
@@ -406,7 +410,7 @@ class CodeController extends Controller
 
         $editor = $settingService->getEditor();
 
-        if (! $editor) {
+        if (!$editor) {
             return response()->json(data: [
                 'message' => 'Choose an editor in Settings before opening a file.',
             ], status: 409);
@@ -437,7 +441,7 @@ class CodeController extends Controller
         $conversationRaw = $this->codeService->getConversationMetadata(conversationId: $conversationId);
         $directory = $conversationRaw['location']['directory'] ?? null;
 
-        if (! is_string($directory) || $directory === '') {
+        if (!is_string($directory) || $directory === '') {
             throw new RuntimeException('The project directory is unavailable.');
         }
 

@@ -59,7 +59,7 @@ const navigationItems = [
 
 <template>
   <PreviewProvider>
-  <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden bg-background solid-surface noise-texture">
+  <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
 
     <!-- Window Title Bar -->
     <Topbar class=" select-none [-webkit-app-region:drag] [&_button]:[-webkit-app-region:no-drag] pl-24 pr-4 pt-2">

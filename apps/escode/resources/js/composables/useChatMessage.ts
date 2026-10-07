@@ -1,6 +1,6 @@
 import { HttpCancelledError, HttpResponseError } from "@inertiajs/core";
 import { useHttp } from "@inertiajs/vue3";
-import { ref } from "vue";
+import { effectScope, ref } from "vue";
 import type { ChatMessageResult } from "../types/opencode";
 
 type MessageData = {
@@ -13,14 +13,17 @@ type MessageData = {
 };
 
 export function useChatMessage() {
-  const form = useHttp<MessageData, ChatMessageResult>({
-    agent: "",
-    projectId: "",
-    id: "",
-    text: "",
-    files: [],
-    model: { id: "", providerID: "", variant: undefined },
-  });
+  const scope = effectScope(true);
+  const form = scope.run(function () {
+    return useHttp<MessageData, ChatMessageResult>({
+      agent: "",
+      projectId: "",
+      id: "",
+      text: "",
+      files: [],
+      model: { id: "", providerID: "", variant: undefined },
+    });
+  })!;
   const pendingConversationId = ref<string | null>(null);
   let disposed = false;
 
@@ -62,6 +65,7 @@ export function useChatMessage() {
   function dispose(): void {
     disposed = true;
     form.cancel();
+    scope.stop();
   }
 
   return { form, pendingConversationId, submit, dispose };

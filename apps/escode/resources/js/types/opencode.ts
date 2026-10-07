@@ -177,7 +177,7 @@ export type ChatSnapshot = {
 
 export type ChatMessageResult = { conversationId: string; messageId: string };
 
-export type OpenCodeAgent = { id: string; name: string; description: string };
+export type OpenCodeMode = { id: string; name: string; description: string };
 
 export type AgentFormValue = string | number | boolean | string[];
 export type AgentFormField = {
