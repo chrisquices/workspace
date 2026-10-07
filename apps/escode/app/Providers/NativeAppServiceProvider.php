@@ -21,7 +21,7 @@ class NativeAppServiceProvider implements ProvidesPhpIni
             ->route('home')
             ->maximized()
             ->titleBarHiddenInset()
-            ->trafficLightPosition(13, 13);
+            ->trafficLightPosition(17, 17);
     }
 
     /**

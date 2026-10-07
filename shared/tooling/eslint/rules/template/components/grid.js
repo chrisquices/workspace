@@ -17,7 +17,14 @@ export const structure = [
                             {Comment: {flags: ['required']}},
                             {GridItemLabel: {flags: ['optional', 'comment-source', 'comment-source:name', 'single-liner']}},
                             {Comment: {flags: ['required']}},
-                            {GridItemAction: {flags: ['optional', 'blank-line-between-children']}},
+                            {
+                                GridItemAction: {
+                                    flags: ['optional', 'blank-line-between-children'],
+                                    children: [
+                                        {GridItemActionRemove: {flags: ['optional', 'single-liner']}},
+                                    ],
+                                },
+                            },
                         ],
                     },
                 },

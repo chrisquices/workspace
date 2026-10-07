@@ -175,11 +175,11 @@ onBeforeUnmount(chats.dispose);
       <!-- eslint-disable strata/require-resizablepanelgroup-structure -->
 
       <!-- Agent panels -->
-      <ResizablePanelGroup direction="horizontal" class="min-h-0 min-w-0 flex-1 gap-2 overflow-visible!">
+      <ResizablePanelGroup direction="horizontal" class="min-h-0 min-w-0 flex-1 gap-1 overflow-visible!">
         <template v-for="(panel, index) in chats.panels.value" :key="panel.id">
 
           <!-- Handle -->
-          <ResizableHandle v-if="index > 0" with-handle />
+          <ResizableHandle v-if="index > 0"  />
           <ResizablePanel ref="splitterPanels" :id="`agent-panel-${panel.id}`" :order="panel.order" :default-size="100 / chats.panels.value.length" :min-size="15" class="min-h-0 min-w-0 overflow-visible!">
             <Agent
               :panel="panel"

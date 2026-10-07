@@ -183,10 +183,9 @@ test("overlapping metadata changes discard stale lists without changing either c
   requests[0].resolve([{ id: "stale", conversations: [] }]);
   await first;
   assert.equal(chats.metadata.projects[0].id, "project-a");
-  requests[1].resolve([{ id: "project-b", conversations: [{ id: "ses_right", title: "Renamed", isPinned: true }] }]);
+  requests[1].resolve([{ id: "project-b", conversations: [{ id: "ses_right", title: "Renamed" }] }]);
   await settle();
   assert.equal(chats.metadata.projects[0].conversations[0].title, "Renamed");
-  assert.equal(chats.metadata.projects[0].conversations[0].isPinned, true);
   assert.equal(chats.left.state.conversationId, "ses_left");
   assert.equal(chats.right.state.conversationId, "ses_right");
 });

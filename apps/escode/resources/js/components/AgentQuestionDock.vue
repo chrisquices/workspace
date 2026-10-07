@@ -72,6 +72,8 @@ watch(function () {
 });
 watch(pending, reconcile, { flush: "post" });
 onMounted(reconcile);
+
+defineExpose({ active: composerActive });
 </script>
 
 <template>

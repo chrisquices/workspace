@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Integrations\OpenCodeIntegration;
-use App\Models\PinnedConversation;
 use App\Models\PreferredModel;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -21,18 +20,7 @@ class CodeService
     /** @return list<array<string, mixed>> */
     public function getProjects(): array
     {
-        $projects = $this->openCodeIntegration->getProjects();
-        $pinnedIds = array_fill_keys(PinnedConversation::query()
-            ->pluck('conversation_id')
-            ->all(), true);
-
-        foreach ($projects as $projectIndex => $project) {
-            foreach ($project['conversations'] as $conversationIndex => $conversation) {
-                $projects[$projectIndex]['conversations'][$conversationIndex]['isPinned'] = isset($pinnedIds[$conversation['id']]);
-            }
-        }
-
-        return $projects;
+        return $this->openCodeIntegration->getProjects();
     }
 
     /** @return array<string, mixed> */

@@ -112,7 +112,6 @@ test('the app opens without an account', function () {
                     'conversations' => array_map(fn (array $conversation) => [
                         'id' => $conversation['id'],
                         'title' => $conversation['title'],
-                        'isPinned' => false,
                         'updatedAt' => $conversation['time']['updated'],
                     ], $conversations),
                 ],

@@ -1,7 +1,6 @@
 <?php
 
 use App\Integrations\OpenCodeIntegration;
-use App\Models\PinnedConversation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Exceptions;
 use Mockery\MockInterface;
@@ -40,16 +39,13 @@ test('a panel loads only its requested conversation and validated pagination as 
 });
 
 test('shared sidebar metadata is returned without loading either panel or models', function () {
-    PinnedConversation::create([
-        'conversation_id' => 'ses_pinned',
-    ]);
     $this->mock(OpenCodeIntegration::class)->shouldReceive('getProjects')->once()->andReturn([
         [
             'id' => 'project-panel',
             'canonical' => '/projects/panel',
             'conversations' => [
                 [
-                    'id' => 'ses_pinned',
+                    'id' => 'ses_existing',
                     'title' => 'Renamed',
                 ],
                 [
@@ -68,14 +64,12 @@ test('shared sidebar metadata is returned without loading either panel or models
                 'canonical' => '/projects/panel',
                 'conversations' => [
                     [
-                        'id' => 'ses_pinned',
+                        'id' => 'ses_existing',
                         'title' => 'Renamed',
-                        'isPinned' => true,
                     ],
                     [
                         'id' => 'ses_created',
                         'title' => 'New chat',
-                        'isPinned' => false,
                     ],
                 ],
             ],
@@ -356,12 +350,9 @@ test('JSON message requests preserve file uploads through the existing service',
     ]);
 });
 
-test('rename and pin actions return metadata changes without redirecting either chat', function () {
+test('rename actions return metadata changes without redirecting either chat', function () {
     $this->mock(OpenCodeIntegration::class, function (MockInterface $mock) {
         $mock->shouldReceive('renameConversation')->once()->with('ses_sidebar', 'Renamed');
-        $mock->shouldReceive('getConversationMetadata')->once()->with('ses_sidebar')->andReturn([
-            'id' => 'ses_sidebar',
-        ]);
     });
 
     $this->patchJson('/code/ses_sidebar/title', [
@@ -371,24 +362,14 @@ test('rename and pin actions return metadata changes without redirecting either 
             'conversationId' => 'ses_sidebar',
             'title' => 'Renamed',
         ]);
+});
+
+test('removed pin endpoints are unavailable', function () {
     $this->postJson('/pinned-conversations', [
         'conversationId' => 'ses_sidebar',
-    ])->assertOk()
-        ->assertExactJson([
-            'conversationId' => 'ses_sidebar',
-            'isPinned' => true,
-        ]);
-    $this->assertDatabaseHas('pinned_conversations', [
-        'conversation_id' => 'ses_sidebar',
-    ]);
+    ])->assertNotFound();
+
     $this->deleteJson('/pinned-conversations', [
         'conversationId' => 'ses_sidebar',
-    ])->assertOk()
-        ->assertExactJson([
-            'conversationId' => 'ses_sidebar',
-            'isPinned' => false,
-        ]);
-    $this->assertDatabaseMissing('pinned_conversations', [
-        'conversation_id' => 'ses_sidebar',
-    ]);
+    ])->assertNotFound();
 });

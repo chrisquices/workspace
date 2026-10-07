@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\CodeController;
+use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\PinnedConversationController;
 use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TestController;
@@ -58,10 +58,9 @@ Route::middleware('web')->group(function () {
         });
     });
 
-    // Pinned conversations
-    Route::prefix('pinned-conversations')->name('pinned-conversations.')->withoutMiddleware(HandleInertiaRequests::class)->group(function () {
-        Route::post('/', [PinnedConversationController::class, 'store'])->name('store');
-        Route::delete('/', [PinnedConversationController::class, 'delete'])->name('delete');
+    // Generation
+    Route::prefix('generation')->name('generation.')->group(function () {
+        Route::get('/', [GenerationController::class, 'index'])->name('index');
     });
 
     // Settings

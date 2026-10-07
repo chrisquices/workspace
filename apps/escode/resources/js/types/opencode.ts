@@ -1,6 +1,5 @@
 export type OpenCodeConversation = {
   id: string;
-  isPinned: boolean;
   title?: string;
   updatedAt?: number | null;
   outcome?: string | null;

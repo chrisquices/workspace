@@ -32,7 +32,6 @@ class ConversationResource extends JsonResource
 
         $id = $this->whenHas('id');
         $title = $this->whenHas('title');
-        $isPinned = $this->whenHas('isPinned');
         $updatedAt = $this->whenHas('time', function () use ($conversation) {
             return Arr::get($conversation->time, 'updated', new MissingValue);
         });
@@ -47,7 +46,6 @@ class ConversationResource extends JsonResource
         return [
             'id' => $id,
             'title' => $title,
-            'isPinned' => $isPinned,
             'updatedAt' => $updatedAt,
             'outcome' => $outcome,
             'turns' => $turns,

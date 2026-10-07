@@ -255,9 +255,9 @@ onBeforeUnmount(deactivate);
 const placeholderComments = [
   {
     id: 1,
-    file: "Review.vue",
+    file: "Index.vue",
     rangeLoc: { startLine: 200, endLine: 240 },
-    path: "apps/escode/resources/js/pages/code/partials/Review.vue",
+    path: "apps/escode/resources/js/pages/review/Index.vue",
     comment: 'Change the placeholder text to "Search these files".',
   },
   {

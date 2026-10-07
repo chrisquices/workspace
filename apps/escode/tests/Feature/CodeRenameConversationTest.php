@@ -1,15 +1,11 @@
 <?php
 
-use App\Models\PinnedConversation;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 
-test('renaming a pinned conversation updates its live title and preserves its pin', function () {
+test('renaming a conversation updates its live title', function () {
     config([
         'services.opencode.binary' => 'opencode',
-    ]);
-    PinnedConversation::create([
-        'conversation_id' => 'ses_renamed',
     ]);
     $title = 'Plan "résumé" & review';
     $storedTitle = 'Original title';
@@ -62,9 +58,7 @@ test('renaming a pinned conversation updates its live title and preserves its pi
     ], 1);
 
     $this->get('/code/projects')->assertOk()
-        ->assertJsonPath('projects.0.conversations.0.title', $title)
-        ->assertJsonPath('projects.0.conversations.0.isPinned', true)
-        ->assertJsonMissingPath('pinnedConversationIds');
+        ->assertJsonPath('projects.0.conversations.0.title', $title);
 });
 
 test('invalid conversation names are rejected without calling OpenCode', function (array $payload, string $message) {
@@ -115,12 +109,9 @@ test('invalid rename targets are rejected without calling OpenCode', function ()
     Process::assertNothingRan();
 });
 
-test('an OpenCode rename failure preserves the pin and returns a field error', function () {
+test('an OpenCode rename failure returns a field error', function () {
     config([
         'services.opencode.binary' => 'opencode',
-    ]);
-    $pin = PinnedConversation::create([
-        'conversation_id' => 'ses_test',
     ]);
     fakeOpenCode(fn () => Process::result(errorOutput: 'OpenCode unavailable', exitCode: 1));
 
@@ -134,6 +125,5 @@ test('an OpenCode rename failure preserves the pin and returns a field error', f
             'title' => 'Unable to rename the conversation. Please try again.',
         ]);
 
-    $this->assertModelExists($pin);
     Process::assertRanTimes(fn (PendingProcess $process) => openCodeArguments($process)[3] === '/api/session/ses_test', 1);
 });
