@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "laravel-boost": {
+      "command": "/Users/christopher/Library/Application Support/Herd/bin/php84",
+      "args": [
+        "/Users/christopher/Projects/hestia-backend/artisan",
+        "boost:mcp"
+      ]
+    }
+  }
+}
