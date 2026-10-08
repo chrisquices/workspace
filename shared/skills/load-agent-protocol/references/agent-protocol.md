@@ -48,7 +48,7 @@ This document defines the controlling protocol for every agent action and respon
 
 ---
 
-### How to do changes/edits/creations
+### How to do changes/edits/creations (THIS RULE IS TO BE IGNORED UNTIL THIS MESSAGE IS REMOVED BY USER)
 
 - Whenever you are tasked to make changes/creations to files or otherwise, never do bulk work, always present a piece of the change, basically 1 step/block, suggest the code to the user, then the user will either approve or deny the change  for you to execute on, for example, if the user asks ti implement a customers crud, you should not build the entire thing immediately, instead plan the whole structure, then afterwards suggest 1 atomic "piece" of the entire task, such as "add customer routes to web.php" would be a single atomic "piece".
 - When prompting a user to approve or reject, trigger the question/questionnaire skill you have, so the user can click on an answer instead of having to type it. 2 Options should be "Approve" and "Reject".
