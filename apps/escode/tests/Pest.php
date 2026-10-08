@@ -1,9 +1,6 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Process\FakeProcessResult;
-use Illuminate\Process\PendingProcess;
-use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
 /*
@@ -51,52 +48,4 @@ function something()
 {
 
     // ..
-}
-
-/**
- * @return array{arguments: list<string>, outputPath: string}
- */
-function openCodeCommand(PendingProcess $process): array
-{
-    expect($process->command)->toBeString();
-    $pattern = <<<'REGEX'
-/'((?:[^']|'\\'')*)'/
-REGEX;
-    preg_match_all($pattern, $process->command, $matches);
-    $arguments = array_map(function (string $argument): string {
-        return str_replace("'\\''", "'", $argument);
-    }, $matches[1]);
-    $outputPath = array_pop($arguments);
-
-    expect($outputPath)->toBeString();
-    expect($process->command)->toBe(implode(' ', array_map('escapeshellarg', $arguments)).' > '.escapeshellarg($outputPath));
-    expect($arguments[1] ?? null)->toBe('api');
-
-    return [
-        'arguments' => $arguments,
-        'outputPath' => $outputPath,
-    ];
-}
-
-/**
- * @return list<string>
- */
-function openCodeArguments(PendingProcess $process): array
-{
-    return openCodeCommand($process)['arguments'];
-}
-
-function fakeOpenCode(Closure $response): void
-{
-    Process::preventStrayProcesses();
-    Process::fake(function (PendingProcess $process) use ($response): FakeProcessResult {
-        $command = openCodeCommand($process);
-        $result = $response($command['arguments']);
-
-        expect($command['outputPath'])->toBeFile();
-        expect(realpath(dirname($command['outputPath'])))->toBe(realpath(sys_get_temp_dir()));
-        file_put_contents($command['outputPath'], $result->output());
-
-        return $result;
-    });
 }

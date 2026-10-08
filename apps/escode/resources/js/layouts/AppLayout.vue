@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from "@inertiajs/vue3";
-import { CodeXml, FileDiff, House, Sparkles } from "@lucide/vue";
+import { CodeXml, FileDiff, House } from "@lucide/vue";
 import { useInertiaPlus } from "workspace-packages/inertia-plus";
 import { Button } from "workspace-packages/ui/button";
 import { Kbd } from "workspace-packages/ui/kbd";
@@ -16,7 +16,6 @@ import GlobalAlert from "@/components/GlobalAlert.vue";
 import TerminalWidget from "@/components/widgets/Terminal.vue";
 import { useModuleNavigation } from "@/composables/useModuleNavigation";
 import { index as agentIndex } from "@/routes/agent";
-import { index as generationIndex } from "@/routes/generation";
 
 const contentSheetTarget = ref<HTMLElement | null>(null);
 const page = usePage();
@@ -26,7 +25,6 @@ const projectTabs = useInertiaPlus({
   items: [
     { id: "agent", label: "Agent", icon: markRaw(CodeXml) },
     { id: "review", label: "Review", icon: markRaw(FileDiff) },
-    { id: "generation", label: "Generation", icon: markRaw(Sparkles) },
   ],
 
   select(project: string): void {
@@ -42,9 +40,7 @@ const activeProjectTab = computed(function () {
 function selectProjectTab(project: string): void {
   projectTabs.select(project);
 
-  if (project === "generation") {
-    router.visit(generationIndex.url());
-  } else if (page.component.startsWith("generation/")) {
+  if (page.component.startsWith("generation/")) {
     router.visit(agentIndex.url());
   }
 }
@@ -62,7 +58,7 @@ const navigationItems = [
   <div class="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden ambient-background">
 
     <!-- Window Title Bar -->
-    <Topbar class=" select-none [-webkit-app-region:drag] [&_button]:[-webkit-app-region:no-drag] pl-24 pr-4 pt-2">
+    <Topbar class="hidden select-none [-webkit-app-region:drag] [&_button]:[-webkit-app-region:no-drag] pl-24 pr-4 pt-2">
         <template v-for="(project, tabIndex) in projectTabs.items" :key="project.id">
 
           <!-- Project tabs -->

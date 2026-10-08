@@ -1,11 +1,11 @@
-export type OpenCodeConversation = {
+export type AgentConversation = {
   id: string;
   title?: string;
   updatedAt?: number | null;
   outcome?: string | null;
 };
 
-export type OpenCodeFileDiff = {
+export type FileDiff = {
   path: string;
   status: "added" | "deleted" | "modified";
   additions: number;
@@ -15,72 +15,11 @@ export type OpenCodeFileDiff = {
   notice: string | null;
 };
 
-export type OpenCodeMessageContent =
-  | {
-      type: "text" | "reasoning";
-      id?: string;
-      text: string;
-      time?: { created: number; completed?: number };
-    }
-  | {
-      type: "tool";
-      id: string;
-      name: string;
-      time?: { created: number; ran?: number; completed?: number };
-      state: {
-        status: "pending" | "streaming" | "running" | "completed" | "error";
-        input?: string | Record<string, unknown>;
-        content?: (
-          | { type: "text"; text: string }
-          | { type: "file"; uri: string; mime: string; name?: string }
-        )[];
-        error?: { type: string; message: string };
-      };
-    };
-
-export type OpenCodeConversationMessage = {
-  id: string;
-  type: string;
-  time: { created: number; completed?: number };
-  text?: string;
-  content?: OpenCodeMessageContent[];
-  files?: {
-    url: string;
-    name?: string;
-    mime: string;
-  }[];
-  agent?: string;
-  model?: { id: string; providerID: string; variant?: string };
-  name?: string;
-  skill?: string;
-  description?: string;
-  status?: string;
-  outcome?: string | null;
-  finish?: string | null;
-  retry?: {
-    attempt: number;
-    at: number;
-    error: { type: string; message: string };
-  };
-  command?: string;
-  output?: string | { output: string };
-  summary?: string;
-  error?: { type: string; message: string };
-};
-
-export type OpenCodeConversationPage = {
-  data: OpenCodeConversationMessage[];
-  cursor?: {
-    previous?: string | null;
-    next?: string | null;
-  } | null;
-};
-
-export type OpenCodeProject = {
+export type AgentProject = {
   id: string;
   canonical: string;
   name: string;
-  conversations: OpenCodeConversation[];
+  conversations: AgentConversation[];
 };
 
 export type PreferredModel = {
@@ -132,7 +71,7 @@ export type PreferredModel = {
 export interface ConversationMessage {
   id: string;
   text: string;
-  files: NonNullable<OpenCodeConversationMessage["files"]>;
+  files: { url: string; name?: string; mime: string }[];
 }
 
 export interface ConversationActivity {
@@ -176,7 +115,7 @@ export type ChatSnapshot = {
 
 export type ChatMessageResult = { conversationId: string; messageId: string };
 
-export type OpenCodeMode = { id: string; name: string; description: string };
+export type AgentMode = { id: string; name: string; description: string };
 
 export type AgentFormValue = string | number | boolean | string[];
 export type AgentFormField = {

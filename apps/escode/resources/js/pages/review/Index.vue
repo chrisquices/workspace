@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { HttpResponseError, xhrHttpClient } from "@inertiajs/core";
 import { ArrowLeft, Eye, Bot, SquarePen, ArrowRight, Minus, Plus, Search, Sparkles, Trash2 } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "workspace-packages/ui/hover-card";
@@ -14,8 +13,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "workspace-packages
 
 import MonacoEditor from "@/components/MonacoEditor.vue";
 import type { ReviewComment } from "@/components/MonacoEditor.vue";
-import type { OpenCodeFileDiff } from "@/types/opencode";
-import AgentController from "@/actions/App/Http/Controllers/AgentController";
+import type { FileDiff } from "@/types/agent";
 import Header from "@/components/Header.vue";
 import HeaderActions from "@/components/HeaderActions.vue";
 import HeaderTitle from "@/components/HeaderTitle.vue";
@@ -23,7 +21,7 @@ import HeaderTitle from "@/components/HeaderTitle.vue";
 type ChangeGroup = "unstaged" | "staged";
 
 const props = defineProps<{ conversationId: string | null }>();
-const changes = ref<Record<ChangeGroup, OpenCodeFileDiff[]>>({
+const changes = ref<Record<ChangeGroup, FileDiff[]>>({
   unstaged: [],
   staged: [],
 });
@@ -87,134 +85,22 @@ async function refresh(): Promise<void> {
 }
 
 async function loadChanges(): Promise<void> {
-  if (!props.conversationId) return;
-
-  const controller = new AbortController();
-  request = controller;
-  loading.value = true;
-
-  try {
-    const response = await fetch(AgentController.changes.url(props.conversationId), {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: controller.signal,
-    });
-
-    if (!response.ok) throw new Error("Unable to load changes.");
-
-    const result: { data: Record<ChangeGroup, OpenCodeFileDiff[]> } = await response.json();
-
-    if (controller.signal.aborted) return;
-
-    changes.value = result.data;
-    error.value = "";
-  } catch {
-    if (!controller.signal.aborted) {
-      error.value = "Unable to load the project’s Git changes. Use refresh to try again.";
-    }
-  } finally {
-    if (request === controller) {
-      request = undefined;
-      loading.value = false;
-
-      if (refreshPending) {
-        refreshPending = false;
-        void refresh();
-      }
-    }
-  }
+  changes.value = { unstaged: [], staged: [] };
 }
 
 async function changeFileStage(): Promise<void> {
-  if (!props.conversationId || !selectedFile.value || changingStage.value) {
-    return;
-  }
-
-  const stage = changeGroup.value === "unstaged";
-  const path = selectedFile.value.path;
-  const route = stage
-    ? AgentController.stageFile(props.conversationId)
-    : AgentController.unstageFile(props.conversationId);
-  changingStage.value = true;
-  actionError.value = "";
-  request?.abort();
-  request = undefined;
-  refreshPending = false;
-  loading.value = false;
-
-  try {
-    await xhrHttpClient.request({
-      ...route,
-      data: { path },
-      headers: { Accept: "application/json" },
-    });
-
-    if (active && !document.hidden) await loadChanges();
-  } catch (exception) {
-    actionError.value = `Unable to ${stage ? "stage" : "unstage"} this file. Please try again.`;
-
-    if (exception instanceof HttpResponseError) {
-      try {
-        const result: {
-          message?: string;
-          errors?: { path?: string[] };
-        } = JSON.parse(exception.response.data);
-        actionError.value = result.errors?.path?.[0] ?? result.message ?? actionError.value;
-      } catch {
-
-        // Keep the fallback message when the server returns a non-JSON error.
-      }
-    }
-  } finally {
-    changingStage.value = false;
-  }
+  actionError.value = "Project changes are not connected yet.";
 }
 
-async function openInEditor(path: string): Promise<void> {
-  if (
-    !props.conversationId ||
-    changeGroup.value !== "unstaged" ||
-    openingEditor.value ||
-    changingStage.value
-  ) {
-    return;
-  }
-
-  openingEditor.value = true;
-
-  try {
-    await xhrHttpClient.request({
-      ...AgentController.openEditor(props.conversationId),
-      data: { path },
-      headers: { Accept: "application/json" },
-    });
-  } catch (exception) {
-    let message = "Unable to open the editor. Please try again.";
-
-    if (exception instanceof HttpResponseError) {
-      try {
-        const result: {
-          message?: string;
-          errors?: { path?: string[] };
-        } = JSON.parse(exception.response.data);
-        message = result.errors?.path?.[0] ?? result.message ?? message;
-      } catch {
-
-        // Keep the fallback message when the server returns a non-JSON error.
-      }
-    }
-
-    toast.error(message);
-  } finally {
-    openingEditor.value = false;
-  }
+async function openInEditor(_path: string): Promise<void> {
+  toast.error("Project editor integration is not connected yet.");
 }
 
 function activate(): void {
   if (active || !props.conversationId) return;
 
   active = true;
-  poll = setInterval(refresh, 5000);
+
   window.addEventListener("focus", refresh);
   document.addEventListener("visibilitychange", refresh);
   void refresh();

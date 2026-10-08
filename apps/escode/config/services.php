@@ -14,13 +14,6 @@ return [
     |
     */
 
-    'opencode' => [
-        'binary' => env('OPENCODE_BINARY'),
-        'home' => env('NATIVEPHP_USER_HOME_PATH', env('HOME', env('USERPROFILE', ''))),
-        'state_home' => env('XDG_STATE_HOME'),
-        'service_file' => env('OPENCODE_SERVICE_FILE'),
-    ],
-
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

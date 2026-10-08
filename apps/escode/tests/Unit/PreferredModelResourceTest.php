@@ -18,12 +18,11 @@ test('preferred model resources preserve raw metadata and add formatted display 
             'providerID' => 'openrouter',
             'name' => 'Remote name',
             'family' => 'gpt-luna',
-            'package' => '@opencode/ai/providers/openrouter',
             'settings' => [
                 'baseURL' => 'https://example.test/api',
             ],
             'headers' => [
-                'X-Title' => 'opencode',
+                'X-Title' => 'escode',
             ],
             'cost' => [
                 [

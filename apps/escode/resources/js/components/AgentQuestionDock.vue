@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import AgentQuestionForm from "@/components/AgentQuestionForm.vue";
-import type { AgentQuestion } from "@/types/opencode";
+import type { AgentQuestion } from "@/types/agent";
 
 type Phase = "composer" | "composer-leaving" | "question-entering" | "question" | "question-leaving" | "composer-entering";
 

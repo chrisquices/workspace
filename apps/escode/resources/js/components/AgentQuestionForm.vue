@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { HttpCancelledError } from "@inertiajs/core";
 import { useHttp } from "@inertiajs/vue3";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDescription, QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput, QuestionnaireItem, QuestionnaireNext, QuestionnaireProgress, QuestionnaireSkip, QuestionnaireSubmit, QuestionnaireTitle } from "workspace-packages/ui/questionnaire";
 import type { QuestionnaireInputType } from "workspace-packages/ui/questionnaire";
-import * as AgentController from "@/actions/App/Http/Controllers/AgentController";
-import type { AgentFormField, AgentFormValue, AgentQuestion } from "@/types/opencode";
+import type { AgentFormField, AgentFormValue, AgentQuestion } from "@/types/agent";
 
 const props = defineProps<{ question: AgentQuestion; conversationId: string; active: boolean }>();
 const emit = defineEmits<{ answered: [] }>();
@@ -148,17 +146,7 @@ async function submit(): Promise<void> {
     if (value !== undefined && value !== "") answer[field.key] = value;
   }
 
-  try {
-    await form.transform(function () {
-      return { answer };
-    }).post(AgentController.replyForm.url({ conversationId: props.conversationId, formId: props.question.id }));
-
-    if (form.wasSuccessful) emit("answered");
-  } catch (error) {
-    if (error instanceof HttpCancelledError) return;
-
-    form.setError("answer", "Unable to submit these answers. Review them and try again.");
-  }
+  form.setError("answer", "Answer submission is not connected yet.");
 }
 
 watch(function () {

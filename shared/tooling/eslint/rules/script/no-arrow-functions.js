@@ -2,11 +2,11 @@ export default {
   meta: {
     type: 'suggestion',
     docs: {
-      description: 'Use ordinary functions in Vue script sections unless an arrow captures this, arguments, super, or new.target.',
+      description: 'Use ordinary functions in Vue script sections except Vue watch callbacks and arrows capturing this, arguments, super, or new.target.',
     },
     schema: [],
     messages: {
-      forbidden: 'Replace this arrow with function (...) { ... }. Preserve async, parameters and types, and explicitly return the value of an expression body. Arrows are allowed only when they capture this, arguments, super, or new.target from the surrounding context.',
+      forbidden: 'Replace this arrow with function (...) { ... }. Preserve async, parameters and types, and explicitly return the value of an expression body. Arrows are allowed for Vue watch sources and callbacks, or when they capture this, arguments, super, or new.target from the surrounding context.',
     },
   },
 
@@ -18,6 +18,35 @@ export default {
     if (!scripts.length) return {};
 
     const retained = new Set();
+    const watchMethods = new Set(['watch', 'watchEffect', 'watchPostEffect', 'watchSyncEffect']);
+    const importBinding = (identifier) => {
+      for (let scope = sourceCode.getScope(identifier); scope; scope = scope.upper) {
+        const variable = scope.set.get(identifier.name);
+        if (variable) return variable.defs.find((definition) => definition.type === 'ImportBinding');
+      }
+    };
+    const isWatchArrow = (node) => {
+      const argument = node.parent.type === 'ArrayExpression' ? node.parent : node;
+      const call = argument.parent;
+      if (call?.type !== 'CallExpression') return false;
+
+      const callee = call.callee;
+      let method;
+      if (callee.type === 'Identifier') {
+        const binding = importBinding(callee);
+        if (binding?.parent.source.value !== 'vue' || binding.node.type !== 'ImportSpecifier') return false;
+        method = binding.node.imported.name ?? binding.node.imported.value;
+      } else if (callee.type === 'MemberExpression' && !callee.computed && callee.object.type === 'Identifier') {
+        const binding = importBinding(callee.object);
+        if (binding?.parent.source.value !== 'vue' || binding.node.type !== 'ImportNamespaceSpecifier') return false;
+        method = callee.property.name;
+      }
+
+      if (!watchMethods.has(method)) return false;
+      const index = call.arguments.indexOf(argument);
+      if (argument !== node) return method === 'watch' && index === 0;
+      return index === 0 || (method === 'watch' && index === 1);
+    };
     const argumentReferences = new Map();
     for (const scope of sourceCode.scopeManager.scopes) {
       for (const reference of scope.references) {
@@ -62,7 +91,7 @@ export default {
       'ArrowFunctionExpression:exit'(node) {
         const insideScript = scripts.some((script) => node.range[0] >= script.startTag.range[1]
           && node.range[1] <= (script.endTag?.range[0] ?? script.range[1]));
-        if (insideScript && !retained.has(node)) context.report({ node, messageId: 'forbidden' });
+        if (insideScript && !retained.has(node) && !isWatchArrow(node)) context.report({ node, messageId: 'forbidden' });
       },
     };
   },

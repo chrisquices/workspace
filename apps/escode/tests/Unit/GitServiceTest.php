@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Resources\OpenCode\FileDiffResource;
+use App\Http\Resources\FileDiffResource;
 use App\Services\GitService;
 use Illuminate\Process\Exceptions\ProcessFailedException;
 use Illuminate\Process\PendingProcess;

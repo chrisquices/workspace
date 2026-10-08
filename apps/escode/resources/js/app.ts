@@ -1,5 +1,6 @@
 import { createInertiaApp } from "@inertiajs/vue3";
 import AppLayout from "@/layouts/AppLayout.vue";
+import "./echo";
 
 const appName = import.meta.env.VITE_APP_NAME || "Escode";
 
