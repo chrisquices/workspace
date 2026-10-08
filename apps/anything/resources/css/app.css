@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'workspace-packages/ui/theme.css';
 
 @import 'tw-animate-css';
 

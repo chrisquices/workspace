@@ -16,6 +16,8 @@ Follow every section that applies to the app.
 
 #### 1. Add to `package.json` under the `dependencies` section:
 
+Install the required shared workspace-packages. This is not optional.
+
 ```json
 "workspace-packages": "file:../../shared/packages-js"
 ```

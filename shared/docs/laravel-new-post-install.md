@@ -8,7 +8,7 @@ Do not create or recreate the application or run the Laravel installer.
 
 ## Workspace Setup
 
-Invoke the [using-the-workspace](../skills/using-the-workspace/SKILL.md) skill to complete the applicable setup sections for this application. Configure Laravel tooling, Vue tooling when Vue is installed, and shared packages when consumed.
+Invoke the [using-the-workspace](../skills/using-the-workspace/SKILL.md) skill and follow this reference specifically [setting-up-the-workspace](../skills/using-the-workspace/references/setting-up-the-workspace.md)
 
 ## Laravel Boost
 

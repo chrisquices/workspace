@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
@@ -7,6 +8,9 @@ import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
+    resolve: {
+        dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core'],
+    },
     plugins: lazyPlugins(() => [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
@@ -32,6 +36,12 @@ export default defineConfig({
         }),
     ]),
     server: {
+        fs: {
+            allow: [
+                fileURLToPath(new URL('.', import.meta.url)),
+                fileURLToPath(new URL('../../shared/packages-js', import.meta.url)),
+            ],
+        },
         watch: {
             ignored: [
                 '**/.agents/**',
