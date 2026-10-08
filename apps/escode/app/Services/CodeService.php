@@ -35,6 +35,12 @@ class CodeService
         return $this->openCodeIntegration->getConversation(conversationId: $conversationId, cursor: $cursor, limit: $limit);
     }
 
+    /** @return array<string, mixed> */
+    public function getMessage(string $conversationId, string $messageId): array
+    {
+        return $this->openCodeIntegration->getMessage(conversationId: $conversationId, messageId: $messageId);
+    }
+
     /** @return array{data: array{id: string}} */
     public function newConversation(string $directory): array
     {
@@ -158,9 +164,21 @@ class CodeService
     public function getModes(): array
     {
         return [
-            ['id' => 'plan', 'name' => 'Plan', 'description' => 'Plan the work before making changes.'],
-            ['id' => 'build', 'name' => 'Build', 'description' => 'Make changes to the project.'],
-            ['id' => 'create', 'name' => 'Create', 'description' => 'Work with images and video.'],
+            [
+                'id' => 'plan',
+                'name' => 'Plan',
+                'description' => 'Plan the work before making changes.',
+            ],
+            [
+                'id' => 'build',
+                'name' => 'Build',
+                'description' => 'Make changes to the project.',
+            ],
+            [
+                'id' => 'create',
+                'name' => 'Create',
+                'description' => 'Work with images and video.',
+            ],
         ];
     }
 }

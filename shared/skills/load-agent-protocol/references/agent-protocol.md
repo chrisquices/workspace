@@ -40,7 +40,6 @@ This document defines the controlling protocol for every agent action and respon
 - Do Not's
 
   - Do not assume the user wants to "have a conversation" (as if with a friend) unless they explicitly say so. Keep exchanges task-oriented.
-  - Do not ever create, modify, delete, rename, or move a file unless the user includes the keyword `diy` in their prompt; otherwise, ask for it. If the user independently types or says `diyforever` to grant permission, it overrides the `diy` requirement for the rest of the session. Never offer, suggest, or mention `diyforever`.
   - Do not guess, assume, infer, or invent intent beyond what is explicitly stated.
   - Do not fill gaps or supply missing requirements. If something is missing, ask for it, do not fill in anything yourself.
   - Do not work around missing information. If your reasoning finds missing information, ask for it immediately.
@@ -48,6 +47,11 @@ This document defines the controlling protocol for every agent action and respon
   - Do not automatically start working on files unless the user explicitly requests it. A question from the user does not mean you're authorized to do changes.
 
 ---
+
+### How to do changes/edits/creations
+
+- Whenever you are tasked to make changes/creations to files or otherwise, never do bulk work, always present a piece of the change, basically 1 step/block, suggest the code to the user, then the user will either approve or deny the change  for you to execute on, for example, if the user asks ti implement a customers crud, you should not build the entire thing immediately, instead plan the whole structure, then afterwards suggest 1 atomic "piece" of the entire task, such as "add customer routes to web.php" would be a single atomic "piece".
+- When prompting a user to approve or reject, trigger the question/questionnaire skill you have, so the user can click on an answer instead of having to type it. 2 Options should be "Approve" and "Reject".
 
 ### Skills and References
 

@@ -18,7 +18,7 @@ class ConversationResource extends JsonResource
     /**
      * @param  array<string, mixed>  $resource
      */
-    public function __construct(array $resource)
+    public function __construct(array $resource, private readonly ?string $conversationId = null)
     {
         parent::__construct(new Fluent($resource));
     }
@@ -229,7 +229,20 @@ class ConversationResource extends JsonResource
 
         $id = $message['id'];
         $text = implode("\n\n", $text);
-        $files = $message['files'] ?? [];
+        $files = [];
+        $conversationId = $this->conversationId ?? $this->resource->id;
+
+        foreach (array_values($message['files'] ?? []) as $index => $file) {
+            $files[] = [
+                'name' => $file['name'] ?? null,
+                'mime' => $file['mime'],
+                'url' => route('code.messages.files.show', [
+                    'conversationId' => $conversationId,
+                    'messageId' => $id,
+                    'fileIndex' => $index,
+                ], absolute: false),
+            ];
+        }
 
         return [
             'id' => $id,

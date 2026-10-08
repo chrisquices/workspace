@@ -2,7 +2,7 @@
 import {HttpCancelledError} from "@inertiajs/core";
 import {useHttp, usePage} from "@inertiajs/vue3";
 import {ArrowUp, Paperclip, Upload, Check, ChevronRight, Copy, File as FileIcon, FolderOpen, MessageSquare, Pencil, RotateCcw, Plus, Search, Square, X} from "@lucide/vue";
-import {onClickOutside, useClipboard, useElementSize} from "@vueuse/core";
+import {onClickOutside, useClipboard, useElementSize, useTimestamp} from "@vueuse/core";
 import {useInertiaPlus, useInertiaPlusForm} from "workspace-packages/inertia-plus";
 import {createDropzone} from "workspace-packages/ui-interactions/dropzone";
 import type {DropzoneEngine, DropzoneState} from "workspace-packages/ui-interactions/dropzone";
@@ -23,8 +23,10 @@ import {Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem
 import {Spinner} from "workspace-packages/ui/spinner";
 import {computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUnmounted, ref, shallowRef, watch} from "vue";
 import type {ChatPanel} from "@/composables/useChatPanels";
+import CodeController from "@/actions/App/Http/Controllers/CodeController";
 import type {
   ChatMessageResult,
+  ChatSnapshot,
   ConversationData,
   ConversationMessage,
   ConversationTurn,
@@ -45,10 +47,10 @@ const props = defineProps<{
 
 // region --- Agent ------------------------------------------------------------------------------------------------------------------------
 const agentCard = ref<InstanceType<typeof Card> | null>(null);
+const conversationRequest = useHttp<{}, ChatSnapshot>();
 
 const agent = useInertiaPlus({
-  selectedProjectId: null,
-  selectedConversationId: null,
+  selectedProjectId: null as string | null,
 
   projectAndConversationPickerDialog: useInertiaPlusForm(
       {openable: true, minimumLoading: false},
@@ -61,11 +63,34 @@ const agent = useInertiaPlus({
   // Conversation
   conversation: null as ConversationData | null,
   expandedActivity: {} as Record<string, boolean>,
-  get turns(): (ConversationTurn & {
-    running: boolean;
-    stopped: boolean;
-    showActivity: boolean;
-  })[] {
+
+  async selectConversation(conversationId: string): Promise<void> {
+    conversationRequest.cancel();
+
+    this.selectedConversationId = conversationId;
+    this.conversation = null;
+    this.working = false;
+
+    try {
+      const snapshot = await conversationRequest.get(
+          CodeController.conversation.url({
+            conversationId: encodeURIComponent(conversationId),
+          }),
+      );
+
+      if (this.selectedConversationId !== conversationId) return;
+
+      this.selectedProjectId = snapshot.projectId;
+      this.conversation = snapshot.conversation;
+      this.working = snapshot.working;
+    } catch (error) {
+      if (error instanceof HttpCancelledError || this.selectedConversationId !== conversationId) return;
+
+      toast.error("Unable to load this conversation.");
+    }
+  },
+
+  get turns(): (ConversationTurn & { running: boolean; stopped: boolean; showActivity: boolean; })[] {
     return (this.conversation?.data.turns ?? []).map(function (turn) {
       const running = turn.status === "running";
 
@@ -84,11 +109,96 @@ const agent = useInertiaPlus({
 
   // Status
   working: false,
+  currentTime: useTimestamp({interval: 1000}),
 
   get hasRunningTurn(): boolean {
     return this.turns.some(function (turn) {
       return turn.running;
     });
+  },
+
+  formatElapsedTime(startedAt: number, endedAt: number | null): string {
+    const elapsedSeconds = Math.max(
+        0,
+        Math.floor(((endedAt ?? this.currentTime) - startedAt) / 1000),
+    );
+    const minutes = Math.floor(elapsedSeconds / 60);
+    const seconds = elapsedSeconds % 60;
+
+    return minutes ? `${minutes}m ${seconds}s` : `${seconds}s`;
+  },
+
+})
+// endregion
+
+// region --- Agent ------------------------------------------------------------------------------------------------------------------------
+const conversation = useInertiaPlus({
+  selectedConversationId: null as string | null,
+  selectedConversation: null as ConversationData | null, // previously agent.conversation
+  expandedActivity: {} as Record<string, boolean>,
+
+  async selectConversation(conversationId: string): Promise<void> {
+    conversationRequest.cancel();
+
+    this.selectedConversationId = conversationId;
+    this.conversation = null;
+    this.working = false;
+
+    try {
+      const snapshot = await conversationRequest.get(
+          CodeController.conversation.url({
+            conversationId: encodeURIComponent(conversationId),
+          }),
+      );
+
+      if (this.selectedConversationId !== conversationId) return;
+
+      this.selectedProjectId = snapshot.projectId;
+      this.conversation = snapshot.conversation;
+      this.working = snapshot.working;
+    } catch (error) {
+      if (error instanceof HttpCancelledError || this.selectedConversationId !== conversationId) return;
+
+      toast.error("Unable to load this conversation.");
+    }
+  },
+
+  get turns(): (ConversationTurn & { running: boolean; stopped: boolean; showActivity: boolean; })[] {
+    return (this.conversation?.data.turns ?? []).map(function (turn) {
+      const running = turn.status === "running";
+
+      return {
+        ...turn,
+        running,
+        stopped: turn.status === "stopped",
+        showActivity: running || turn.activity.length > 0,
+      };
+    });
+  },
+
+  get latestTurnId(): string | undefined {
+    return this.turns.at(-1)?.id;
+  },
+
+  // Status
+  working: false,
+  currentTime: useTimestamp({interval: 1000}),
+
+  get hasRunningTurn(): boolean {
+    return this.turns.some(function (turn) {
+      return turn.running;
+    });
+  },
+
+  formatElapsedTime(startedAt: number, endedAt: number | null): string {
+    const elapsedSeconds = Math.max(
+        0,
+        Math.floor(((endedAt ?? this.currentTime) - startedAt) / 1000),
+    );
+    const minutes = Math.floor(elapsedSeconds / 60);
+    const seconds = elapsedSeconds % 60;
+
+    return minutes ? `${minutes}m ${seconds}s` : `${seconds}s`;
   },
 
 })
@@ -240,14 +350,14 @@ onUnmounted(function () {
                           <!-- Attachment Preview -->
                           <GridItemContent aspect="square" class="flex items-center justify-center">
                             <img
-                                v-if="file.data && file.mime.startsWith('image/')"
-                                :src="`data:${file.mime};base64,${file.data}`"
+                                v-if="file.mime.startsWith('image/')"
+                                :src="file.url"
                                 :alt="file.name ?? 'Attachment'"
                                 class="size-full object-cover"
                                 loading="lazy"/>
                             <video
-                                v-else-if="file.data && file.mime.startsWith('video/')"
-                                :src="`data:${file.mime};base64,${file.data}`"
+                                v-else-if="file.mime.startsWith('video/')"
+                                :src="file.url"
                                 class="size-full object-cover"
                                 autoplay muted loop playsinline/>
                             <FileIcon v-else class="size-6 text-foreground-muted"/>
@@ -287,7 +397,7 @@ onUnmounted(function () {
                         </Button>
 
                         <!-- Edit Message -->
-                        <Button v-if="turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="composer.editMessage(turn.user)">
+                        <Button v-if="turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.working || conversationRequest.processing" @click="composer.editMessage(turn.user)">
                           <Pencil/>
                         </Button>
                       </div>
@@ -394,7 +504,8 @@ onUnmounted(function () {
                         </Button>
 
                         <!-- Retry Message -->
-                        <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.messageActionsDisabled" @click="messages.retry(turn.user)">
+                        <Button v-if="turn.user && turn.id === agent.latestTurnId" type="button" variant="ghost" size="icon-xs" class="text-inherit hover:text-inherit" :disabled="agent.working || conversationRequest.processing"
+                                @click="messages.retry(turn.user)">
                           <RotateCcw/>
                         </Button>
 

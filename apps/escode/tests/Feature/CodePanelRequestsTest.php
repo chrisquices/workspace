@@ -16,6 +16,11 @@ test('a panel loads only its requested conversation and validated pagination as 
                         'created' => 1000,
                     ],
                     'text' => 'Panel message',
+                    'files' => [[
+                        'name' => 'panel.png',
+                        'mime' => 'image/png',
+                        'data' => 'c2VjcmV0LWltYWdlLWRhdGE=',
+                    ]],
                 ],
             ],
         ]);
@@ -33,6 +38,8 @@ test('a panel loads only its requested conversation and validated pagination as 
         ->assertJsonPath('conversationId', 'ses_panel')
         ->assertJsonPath('projectId', 'project-panel')
         ->assertJsonPath('conversation.data.turns.0.user.text', 'Panel message')
+        ->assertJsonPath('conversation.data.turns.0.user.files.0.url', '/code/ses_panel/messages/msg_panel/files/0')
+        ->assertDontSee('c2VjcmV0LWltYWdlLWRhdGE=')
         ->assertJsonMissingPath('projects')
         ->assertJsonMissingPath('preferredModels')
         ->assertHeaderMissing('X-Inertia');

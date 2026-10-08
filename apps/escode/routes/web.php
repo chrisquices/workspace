@@ -53,6 +53,7 @@ Route::middleware('web')->group(function () {
             Route::post('/{conversationId}/editor', [CodeController::class, 'openEditor'])->name('editor.open');
             Route::patch('/{conversationId}/title', [CodeController::class, 'renameConversation'])->name('rename');
             Route::post('/{conversationId}/messages', [CodeController::class, 'sendMessage'])->name('messages.store');
+            Route::get('/{conversationId}/messages/{messageId}/files/{fileIndex}', [CodeController::class, 'messageAttachment'])->whereNumber('fileIndex')->name('messages.files.show');
             Route::post('/{conversationId}/messages/{messageId}/retry', [CodeController::class, 'retryMessage'])->name('messages.retry');
             Route::post('/{conversationId}/messages/{messageId}/edit', [CodeController::class, 'editMessage'])->name('messages.edit');
         });

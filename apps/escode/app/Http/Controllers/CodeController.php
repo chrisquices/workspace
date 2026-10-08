@@ -7,6 +7,7 @@ use App\Http\Requests\Code\ChangesCodeRequest;
 use App\Http\Requests\Code\ConversationCodeRequest;
 use App\Http\Requests\Code\EditMessageCodeRequest;
 use App\Http\Requests\Code\FormCodeRequest;
+use App\Http\Requests\Code\MessageAttachmentCodeRequest;
 use App\Http\Requests\Code\RenameConversationCodeRequest;
 use App\Http\Requests\Code\ReplyFormCodeRequest;
 use App\Http\Requests\Code\ReplyPermissionCodeRequest;
@@ -31,9 +32,7 @@ use RuntimeException;
 
 class CodeController extends Controller
 {
-    public function __construct(private readonly CodeService $codeService, private readonly GitService $gitService)
-    {
-    }
+    public function __construct(private readonly CodeService $codeService, private readonly GitService $gitService) {}
 
     public function index(): InertiaResponse
     {
@@ -198,7 +197,7 @@ class CodeController extends Controller
 
             return response()->json(data: [
                 'conversation' => [
-                    'data' => ConversationResource::make(resource: $conversationRaw)->resolve(request: $request),
+                    'data' => (new ConversationResource(resource: $conversationRaw, conversationId: $conversationId))->resolve(request: $request),
                 ],
                 'projectId' => $metadataRaw['projectID'],
                 'conversationId' => $conversationId,
@@ -215,6 +214,42 @@ class CodeController extends Controller
         }
     }
 
+    public function messageAttachment(MessageAttachmentCodeRequest $request, string $conversationId, string $messageId, int $fileIndex): Response
+    {
+        $conversationId = $request->validated(key: 'conversationId');
+        $messageId = $request->validated(key: 'messageId');
+        $fileIndex = (int) $request->validated(key: 'fileIndex');
+
+        try {
+            $messageRaw = $this->codeService->getMessage(conversationId: $conversationId, messageId: $messageId);
+        } catch (RuntimeException|JsonException $exception) {
+            report($exception);
+            abort(502, 'Unable to load the attachment.');
+        }
+
+        $file = $messageRaw['files'][$fileIndex] ?? null;
+
+        if (! is_array($file) || ! is_string($file['mime'] ?? null) || ! is_string($file['data'] ?? null)) {
+            abort(404);
+        }
+
+        $contents = base64_decode($file['data'], true);
+
+        if ($contents === false) {
+            abort(404);
+        }
+
+        $mime = $file['mime'];
+        $inline = preg_match('/\A(?:image\/(?:png|jpeg|gif|webp|avif)|video\/(?:mp4|webm)|audio\/(?:mpeg|mp4|ogg|wav|webm))\z/', $mime) === 1;
+
+        return response(content: $contents, headers: [
+            'Content-Type' => $inline ? $mime : 'application/octet-stream',
+            'Content-Disposition' => $inline ? 'inline' : 'attachment',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
     public function sendMessage(SendMessageCodeRequest $request, ?string $conversationId = null): JsonResponse
     {
         $conversationId = $request->validated(key: 'conversationId');
@@ -227,14 +262,14 @@ class CodeController extends Controller
             if ($conversationId === null) {
                 $project = collect($this->codeService->getProjects())->firstWhere(key: 'id', operator: $data['projectId']);
 
-                if (!is_string($project['canonical'] ?? null) || $project['canonical'] === '') {
+                if (! is_string($project['canonical'] ?? null) || $project['canonical'] === '') {
                     throw ValidationException::withMessages(messages: [
                         'projectId' => 'Select an available project.',
                     ]);
                 }
 
                 // Reuse the conversation if sending its first message previously failed.
-                $pendingConversationKey = 'code.pending.' . hash('sha256', $data['projectId'] . ':' . $data['id']);
+                $pendingConversationKey = 'code.pending.'.hash('sha256', $data['projectId'].':'.$data['id']);
                 $conversationId = $request->session()->get(key: $pendingConversationKey);
 
                 if ($conversationId === null) {
@@ -410,7 +445,7 @@ class CodeController extends Controller
 
         $editor = $settingService->getEditor();
 
-        if (!$editor) {
+        if (! $editor) {
             return response()->json(data: [
                 'message' => 'Choose an editor in Settings before opening a file.',
             ], status: 409);
@@ -441,7 +476,7 @@ class CodeController extends Controller
         $conversationRaw = $this->codeService->getConversationMetadata(conversationId: $conversationId);
         $directory = $conversationRaw['location']['directory'] ?? null;
 
-        if (!is_string($directory) || $directory === '') {
+        if (! is_string($directory) || $directory === '') {
             throw new RuntimeException('The project directory is unavailable.');
         }
 

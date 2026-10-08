@@ -14,6 +14,64 @@ beforeEach(function () {
     ];
 });
 
+test('a message attachment URL returns decoded media bytes', function () {
+    fakeOpenCode(function (array $arguments) {
+        expect($arguments[3])->toBe('/api/session/ses_image/message/msg_image');
+
+        return Process::result(output: json_encode([
+            'data' => [
+                'id' => 'msg_image',
+                'files' => [[
+                    'mime' => 'image/png',
+                    'data' => base64_encode('image bytes'),
+                ]],
+            ],
+        ], JSON_THROW_ON_ERROR));
+    });
+
+    $response = $this->get('/code/ses_image/messages/msg_image/files/0')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/png')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+    expect($response->getContent())->toBe('image bytes');
+});
+
+test('a missing message attachment returns 404', function () {
+    fakeOpenCode(function (array $arguments) {
+        expect($arguments[3])->toBe('/api/session/ses_image/message/msg_image');
+
+        return Process::result(output: json_encode([
+            'data' => [
+                'id' => 'msg_image',
+                'files' => [],
+            ],
+        ], JSON_THROW_ON_ERROR));
+    });
+
+    $this->get('/code/ses_image/messages/msg_image/files/0')->assertNotFound();
+});
+
+test('active attachment formats are served as downloads', function () {
+    fakeOpenCode(function () {
+        return Process::result(output: json_encode([
+            'data' => [
+                'id' => 'msg_image',
+                'files' => [[
+                    'mime' => 'image/svg+xml',
+                    'data' => base64_encode('<svg onload="alert(1)"/>'),
+                ]],
+            ],
+        ], JSON_THROW_ON_ERROR));
+    });
+
+    $this->get('/code/ses_image/messages/msg_image/files/0')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/octet-stream')
+        ->assertHeader('Content-Disposition', 'attachment')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+});
+
 test('messages upload originals to OpenCode using readable local URLs', function (bool $newConversation, string $text) {
     $file = UploadedFile::fake()->image('screen shot #1.png');
     $prompt = null;

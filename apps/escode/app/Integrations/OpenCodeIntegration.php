@@ -129,6 +129,20 @@ class OpenCodeIntegration
         return $response;
     }
 
+    /** @return array<string, mixed> */
+    public function getMessage(string $conversationId, string $messageId): array
+    {
+        $path = '/api/session/'.rawurlencode($conversationId).'/message/'.rawurlencode($messageId);
+        $response = json_decode($this->run(['get', $path]), true, flags: JSON_THROW_ON_ERROR);
+        $message = $response['data'] ?? null;
+
+        if (! is_array($message) || ($message['id'] ?? null) !== $messageId) {
+            throw new UnexpectedValueException('OpenCode returned an invalid message response.');
+        }
+
+        return $message;
+    }
+
     /**
      * @return list<array{file: string, patch: string, status: 'added'|'deleted'|'modified', additions?: int, deletions?: int}>
      */
