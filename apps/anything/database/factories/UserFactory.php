@@ -25,12 +25,18 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
+        $name = fake()->name();
+        $email = fake()->unique()->safeEmail();
+        $email_verified_at = now();
+        $password = static::$password ??= Hash::make('password');
+        $remember_token = Str::random(10);
+
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'name' => $name,
+            'email' => $email,
+            'email_verified_at' => $email_verified_at,
+            'password' => $password,
+            'remember_token' => $remember_token,
         ];
     }
 
@@ -39,13 +45,20 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
+        return $this->state(function (array $attributes): array {
+            $email_verified_at = null;
+
+            return [
+                'email_verified_at' => $email_verified_at,
+            ];
+        });
     }
 
     /**
      * Indicate that the model has two-factor authentication configured.
      */
-    public function withTwoFactor(): static {}
+    public function withTwoFactor(): static
+    {
+        return $this;
+    }
 }

@@ -1,111 +1,20 @@
 <script setup lang="ts">
-import {
-    Archive,
-    ArrowDownToLine,
-    ArrowLeft,
-    Check,
-    ChevronLeft,
-    ChevronRight,
-    Cloud,
-    FolderHeart,
-    Grid2X2,
-    Heart,
-    Image as ImageIcon,
-    Images,
-    Info,
-    LayoutGrid,
-    List,
-    Play,
-    Plus,
-    Search,
-    SlidersHorizontal,
-    Sparkles,
-    Trash2,
-    Upload,
-    Video,
-    X,
-} from '@lucide/vue';
+import { Archive, ArrowDownToLine, ArrowLeft, Check, ChevronLeft, ChevronRight, Cloud, FolderHeart, Grid2X2, Heart, Image as ImageIcon, Images, Info, LayoutGrid, List, Play, Plus, Search, SlidersHorizontal, Sparkles, Trash2, Upload, Video, X } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import {
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
-} from 'workspace-packages/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from 'workspace-packages/ui/avatar';
 import { Badge } from 'workspace-packages/ui/badge';
 import { Button } from 'workspace-packages/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from 'workspace-packages/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from 'workspace-packages/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from 'workspace-packages/ui/dropdown-menu';
-import {
-    Empty,
-    EmptyContent,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from 'workspace-packages/ui/empty';
-import {
-    Grid,
-    GridItem,
-    GridItemContent,
-    GridItemLabel,
-    GridItemOverlay,
-} from 'workspace-packages/ui/grid';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from 'workspace-packages/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from 'workspace-packages/ui/dropdown-menu';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from 'workspace-packages/ui/empty';
+import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from 'workspace-packages/ui/grid';
 import { Input } from 'workspace-packages/ui/input';
 import { Label } from 'workspace-packages/ui/label';
-import {
-    Page,
-    PageSection,
-    PageSectionContent,
-    PageSectionHeading,
-    PageSectionHeadingActions,
-    PageSectionHeadingTitle,
-} from 'workspace-packages/ui/page';
+import { Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle } from 'workspace-packages/ui/page';
 import { Progress } from 'workspace-packages/ui/progress';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from 'workspace-packages/ui/sheet';
-import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarGroup,
-    SidebarGroupAction,
-    SidebarGroupContent,
-    SidebarGroupLabel,
-    SidebarHeader,
-    SidebarInset,
-    SidebarMenu,
-    SidebarMenuBadge,
-    SidebarMenuButton,
-    SidebarMenuItem,
-    SidebarProvider,
-    SidebarRail,
-    SidebarSeparator,
-    SidebarTrigger,
-} from 'workspace-packages/ui/sidebar';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from 'workspace-packages/ui/sheet';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarSeparator, SidebarTrigger } from 'workspace-packages/ui/sidebar';
 import { VideoPlayer } from 'workspace-packages/ui/video-player';
 type Section =
     | 'Photos'
@@ -809,20 +718,17 @@ onUnmounted(function () {
 <template>
     <SidebarProvider
         v-if="isClientReady"
-        class="dark min-h-svh bg-background text-foreground"
-    >
+        class="dark min-h-svh bg-background text-foreground">
+
         <!-- Library navigation -->
         <Sidebar collapsible="offcanvas" position="sticky">
             <SidebarHeader class="p-4">
                 <div class="flex items-center gap-3 px-2 py-2">
                     <span
-                        class="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-                    >
+                        class="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                         <Sparkles class="size-5" />
                     </span>
-                    <span class="text-lg font-semibold tracking-tight"
-                        >memento</span
-                    >
+                    <span class="text-lg font-semibold tracking-tight">memento</span>
                 </div>
             </SidebarHeader>
 
@@ -831,37 +737,28 @@ onUnmounted(function () {
 
             <!-- Navigation groups -->
             <SidebarContent>
+
                 <!-- Library -->
                 <SidebarGroup>
+
                     <!-- @source ../../../../../../shared/packages-js/ui/src/components/sidebar/SidebarGroupLabel.vue -->
-                    <SidebarGroupLabel> Library </SidebarGroupLabel>
+                    <SidebarGroupLabel>
+                        Library
+                    </SidebarGroupLabel>
 
                     <SidebarGroupContent>
                         <SidebarMenu>
                             <SidebarMenuItem
                                 v-for="navItem in primaryNav"
-                                :key="navItem.label"
-                            >
-                                <SidebarMenuButton
-                                    type="button"
-                                    :is-active="
-                                        activeSection === navItem.label &&
-                                        !selectedAlbumId
-                                    "
-                                    :tooltip="navItem.label"
-                                    @click="navigate(navItem.label)"
-                                >
+                                :key="navItem.label">
+                                <SidebarMenuButton type="button" :is-active="activeSection === navItem.label && !selectedAlbumId" :tooltip="navItem.label" @click="navigate(navItem.label)">
                                     <component
                                         :is="navItem.icon"
-                                        class="size-4"
-                                    />
+                                        class="size-4" />
                                     <span>{{ navItem.label }}</span>
                                 </SidebarMenuButton>
 
-                                <SidebarMenuBadge
-                                    v-if="navItem.label === 'Favorites'"
-                                    >{{ favoriteCount }}</SidebarMenuBadge
-                                >
+                                <SidebarMenuBadge v-if="navItem.label === 'Favorites'">{{ favoriteCount }}</SidebarMenuBadge>
                             </SidebarMenuItem>
                         </SidebarMenu>
                     </SidebarGroupContent>
@@ -869,8 +766,11 @@ onUnmounted(function () {
 
                 <!-- Your albums -->
                 <SidebarGroup>
+
                     <!-- @source ../../../../../../shared/packages-js/ui/src/components/sidebar/SidebarGroupLabel.vue -->
-                    <SidebarGroupLabel> Your albums </SidebarGroupLabel>
+                    <SidebarGroupLabel>
+                        Your albums
+                    </SidebarGroupLabel>
 
                     <SidebarGroupAction @click="openCreateAlbum">
                         <Plus class="size-4" />
@@ -880,14 +780,8 @@ onUnmounted(function () {
                         <SidebarMenu>
                             <SidebarMenuItem
                                 v-for="album in albums"
-                                :key="album.id"
-                            >
-                                <SidebarMenuButton
-                                    type="button"
-                                    :is-active="selectedAlbumId === album.id"
-                                    :tooltip="album.name"
-                                    @click="openAlbum(album.id)"
-                                >
+                                :key="album.id">
+                                <SidebarMenuButton type="button" :is-active="selectedAlbumId === album.id" :tooltip="album.name" @click="openAlbum(album.id)">
                                     <Grid2X2 class="size-4" />
                                     <span class="truncate">
                                         {{ album.name }}
@@ -900,25 +794,21 @@ onUnmounted(function () {
 
                 <!-- More -->
                 <SidebarGroup>
+
                     <!-- @source ../../../../../../shared/packages-js/ui/src/components/sidebar/SidebarGroupLabel.vue -->
-                    <SidebarGroupLabel> More </SidebarGroupLabel>
+                    <SidebarGroupLabel>
+                        More
+                    </SidebarGroupLabel>
 
                     <SidebarGroupContent>
                         <SidebarMenu>
                             <SidebarMenuItem
                                 v-for="navItem in secondaryNav"
-                                :key="navItem.label"
-                            >
-                                <SidebarMenuButton
-                                    type="button"
-                                    :is-active="activeSection === navItem.label"
-                                    :tooltip="navItem.label"
-                                    @click="navigate(navItem.label)"
-                                >
+                                :key="navItem.label">
+                                <SidebarMenuButton type="button" :is-active="activeSection === navItem.label" :tooltip="navItem.label" @click="navigate(navItem.label)">
                                     <component
                                         :is="navItem.icon"
-                                        class="size-4"
-                                    />
+                                        class="size-4" />
                                     <span>{{ navItem.label }}</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
@@ -932,27 +822,25 @@ onUnmounted(function () {
 
             <!-- Account and storage -->
             <SidebarFooter class="gap-4 p-4">
+
                 <!-- 2.8 GB of 15 GB used -->
                 <Card class="gap-2 py-3">
                     <CardHeader class="grid-rows-none px-3">
-                        <CardTitle class="text-xs"
-                            ><Cloud class="size-4" />Your storage</CardTitle
-                        >
+                        <CardTitle class="text-xs"><Cloud class="size-4" />Your storage</CardTitle>
                         <CardDescription>2.8 GB of 15 GB used</CardDescription>
                     </CardHeader>
 
                     <CardContent class="gap-2 px-3">
+
                         <!-- Storage used -->
                         <Progress :model-value="19" />
                     </CardContent>
                 </Card>
                 <div class="flex items-center gap-3 px-2">
+
                     <!-- Alex Carter -->
                     <Avatar class="size-8">
-                        <AvatarImage
-                            :src="photo('photo-1535713875002-d1d0cf377fde', 96)"
-                            alt="Alex Carter"
-                        />
+                        <AvatarImage :src="photo('photo-1535713875002-d1d0cf377fde', 96)" alt="Alex Carter" />
                         <AvatarFallback>AC</AvatarFallback>
                     </Avatar>
                     <div class="min-w-0">
@@ -970,13 +858,11 @@ onUnmounted(function () {
 
         <SidebarInset>
             <header
-                class="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-8"
-            >
+                class="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-8">
                 <SidebarTrigger />
                 <div class="relative max-w-xl min-w-0 flex-1">
                     <Search
-                        class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted"
-                    />
+                        class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted" />
 
                     <!-- Search photos, videos, places -->
                     <Input
@@ -984,20 +870,12 @@ onUnmounted(function () {
                         type="search"
                         v-model="searchQuery"
                         placeholder="Search photos, videos, places..."
-                        class="pl-9"
-                    />
+                        class="pl-9" />
                 </div>
 
                 <!-- Upload media -->
-                <Button
-                    type="button"
-                    variant="primary"
-                    size="default"
-                    @click="openUpload"
-                >
-                    <Upload class="size-4" /><span class="hidden sm:inline"
-                        >Upload media</span
-                    ><span class="sm:hidden">Upload</span>
+                <Button type="button" variant="primary" size="default" @click="openUpload">
+                    <Upload class="size-4" /><span class="hidden sm:inline">Upload media</span><span class="sm:hidden">Upload</span>
                 </Button>
 
                 <!-- Upload media -->
@@ -1007,62 +885,37 @@ onUnmounted(function () {
                     accept="image/*,video/*"
                     multiple
                     class="hidden"
-                    @change="uploadFiles"
-                />
+                    @change="uploadFiles" />
             </header>
 
             <!-- Library page -->
             <Page class="mx-auto w-full max-w-screen-2xl px-4 py-8 sm:px-8">
+
                 <!-- Collection section -->
                 <PageSection>
                     <PageSectionHeading>
+
                         <!-- @source ../../../../../../shared/packages-js/ui/src/components/page/PageSectionHeadingTitle.vue -->
-                        <PageSectionHeadingTitle>{{
-                            sectionTitle
-                        }}</PageSectionHeadingTitle>
+                        <PageSectionHeadingTitle>{{ sectionTitle }}</PageSectionHeadingTitle>
                         <PageSectionHeadingActions>
+
                             <!-- Back to albums -->
-                            <Button
-                                v-if="currentAlbum"
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                @click="backToAlbums"
-                            >
+                            <Button v-if="currentAlbum" type="button" variant="ghost" size="sm" @click="backToAlbums">
                                 <ArrowLeft class="size-4" />All albums
                             </Button>
 
                             <!-- New album -->
-                            <Button
-                                v-if="
-                                    activeSection === 'Albums' && !currentAlbum
-                                "
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                @click="openCreateAlbum"
-                            >
+                            <Button v-if="activeSection === 'Albums' && !currentAlbum" type="button" variant="outline" size="sm" @click="openCreateAlbum">
                                 <Plus class="size-4" />New album
                             </Button>
 
                             <!-- Media filters -->
                             <div
                                 v-if="activeSection === 'Photos'"
-                                class="flex gap-1"
-                            >
+                                class="flex gap-1">
+
                                 <!-- Filter media -->
-                                <Button
-                                    v-for="filter in mediaFilters"
-                                    :key="filter.value"
-                                    type="button"
-                                    :variant="
-                                        mediaFilter === filter.value
-                                            ? 'secondary'
-                                            : 'ghost'
-                                    "
-                                    size="sm"
-                                    @click="chooseFilter(filter.value)"
-                                >
+                                <Button v-for="filter in mediaFilters" :key="filter.value" type="button" :variant="mediaFilter === filter.value ? 'secondary': 'ghost'" size="sm" @click="chooseFilter(filter.value)">
                                     {{ filter.label }}
                                 </Button>
                             </div>
@@ -1075,30 +928,21 @@ onUnmounted(function () {
                         </p>
 
                         <!-- A home for everything worth remembering. -->
-                        <Card
-                            v-if="activeSection === 'Photos' && !searchQuery"
-                            class="overflow-hidden"
-                        >
+                        <Card v-if="activeSection === 'Photos' && !searchQuery" class="overflow-hidden">
                             <CardHeader>
-                                <CardTitle class="text-xl sm:text-2xl"
-                                    >A home for everything worth
-                                    remembering.</CardTitle
-                                >
-                                <CardDescription
-                                    >The little things and the big adventures,
-                                    together in one place.</CardDescription
-                                >
+                                <CardTitle class="text-xl sm:text-2xl">A home for everything worth remembering.</CardTitle>
+                                <CardDescription>The little things and the big adventures, together in one place.</CardDescription>
                             </CardHeader>
 
                             <CardContent class="gap-4 lg:grid-cols-[1fr_40%]">
+
                                 <!-- Your moments in focus -->
                                 <Badge variant="secondary" class="w-fit">
                                     <Sparkles class="mr-1 size-3" />Your
                                     moments, in focus
                                 </Badge>
                                 <div
-                                    class="flex flex-wrap gap-4 text-xs text-foreground-muted lg:col-start-1"
-                                >
+                                    class="flex flex-wrap gap-4 text-xs text-foreground-muted lg:col-start-1">
                                     <span class="flex items-center gap-1">
                                         <ImageIcon class="size-4" />
                                         <strong>{{ photoCount }}</strong> photos
@@ -1116,14 +960,13 @@ onUnmounted(function () {
                                         )
                                     "
                                     alt="Lake and mountains at golden hour"
-                                    class="hidden h-36 w-full rounded-md object-cover lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block"
-                                />
+                                    class="hidden h-36 w-full rounded-md object-cover lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block" />
                             </CardContent>
                         </Card>
 
                         <template
-                            v-if="activeSection === 'Albums' && !currentAlbum"
-                        >
+                            v-if="activeSection === 'Albums' && !currentAlbum">
+
                             <!-- Albums -->
                             <Grid v-if="visibleAlbums.length" item-size="lg">
                                 <GridItem
@@ -1131,8 +974,8 @@ onUnmounted(function () {
                                     :key="album.id"
                                     interactive
                                     class="overflow-hidden"
-                                    @click="openAlbum(album.id)"
-                                >
+                                    @click="openAlbum(album.id)">
+
                                     <!-- Album cover -->
                                     <GridItemContent aspect="wide">
                                         <img
@@ -1144,43 +987,29 @@ onUnmounted(function () {
                                                 )?.src
                                             "
                                             :alt="album.name"
-                                            class="size-full object-cover"
-                                        />
+                                            class="size-full object-cover" />
                                     </GridItemContent>
 
                                     <!-- Album name -->
-                                    <GridItemLabel
-                                        :name="album.name"
-                                        variant="below"
-                                    />
+                                    <GridItemLabel :name="album.name" variant="below" />
                                 </GridItem>
                             </Grid>
 
                             <!-- No albums found -->
                             <Empty
                                 v-else
-                                class="border border-dashed border-border"
-                            >
+                                class="border border-dashed border-border">
                                 <EmptyHeader>
                                     <EmptyMedia variant="icon">
                                         <FolderHeart
-                                            class="size-6"
-                                        /> </EmptyMedia
-                                    ><EmptyTitle>No albums found</EmptyTitle
-                                    ><EmptyDescription
-                                        >Create an album to gather your favorite
-                                        moments.</EmptyDescription
-                                    >
+                                            class="size-6" />
+                                    </EmptyMedia><EmptyTitle>No albums found</EmptyTitle><EmptyDescription>Create an album to gather your favorite moments.</EmptyDescription>
                                 </EmptyHeader>
 
                                 <EmptyContent>
+
                                     <!-- New album -->
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        @click="openCreateAlbum"
-                                    >
+                                    <Button type="button" variant="outline" size="sm" @click="openCreateAlbum">
                                         <Plus class="size-4" />New album
                                     </Button>
                                 </EmptyContent>
@@ -1188,31 +1017,25 @@ onUnmounted(function () {
                         </template>
                         <template v-else>
                             <div
-                                class="flex flex-wrap items-center justify-between gap-3"
-                            >
+                                class="flex flex-wrap items-center justify-between gap-3">
                                 <p class="text-sm text-foreground-muted">
                                     {{ visibleMedia.length }}
                                     {{
                                         visibleMedia.length === 1
                                             ? 'item'
                                             : 'items'
-                                    }}<span v-if="searchQuery"
-                                        >matching “{{ searchQuery }}”</span
-                                    >
+                                    }}<span v-if="searchQuery">matching “{{ searchQuery }}”</span>
                                 </p>
                                 <div class="flex items-center gap-2">
+
                                     <!-- Sort media -->
                                     <DropdownMenu>
                                         <DropdownMenuTrigger as-child>
+
                                             <!-- Sort media -->
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                            >
+                                            <Button type="button" variant="outline" size="sm">
                                                 <SlidersHorizontal
-                                                    class="size-4"
-                                                />{{
+                                                    class="size-4" />{{
                                                     sortOptions.find(
                                                         (option) =>
                                                             option.value ===
@@ -1223,53 +1046,31 @@ onUnmounted(function () {
                                         </DropdownMenuTrigger>
 
                                         <DropdownMenuContent align="end">
+
                                             <!-- Sort order -->
                                             <DropdownMenuItem
                                                 v-for="option in sortOptions"
                                                 :key="option.value"
-                                                @select="
-                                                    chooseSort(option.value)
-                                                "
-                                            >
+                                                @select="chooseSort(option.value)">
                                                 <Check
                                                     v-if="
                                                         sortOrder ===
                                                         option.value
                                                     "
-                                                    class="size-4"
-                                                /><span
+                                                    class="size-4" /><span
                                                     v-else
-                                                    class="size-4"
-                                                />{{ option.label }}
+                                                    class="size-4" />{{ option.label }}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
 
                                     <!-- Comfortable grid -->
-                                    <Button
-                                        type="button"
-                                        :variant="
-                                            compactView
-                                                ? 'outline'
-                                                : 'secondary'
-                                        "
-                                        size="icon-sm"
-                                        @click="showGrid"
-                                    >
+                                    <Button type="button" :variant="compactView ? 'outline': 'secondary'" size="icon-sm" @click="showGrid">
                                         <LayoutGrid class="size-4" />
                                     </Button>
 
                                     <!-- Compact grid -->
-                                    <Button
-                                        type="button"
-                                        :variant="
-                                            compactView
-                                                ? 'secondary'
-                                                : 'outline'
-                                        "
-                                        size="icon-sm"
-                                        @click="showCompact"
-                                    >
+                                    <Button type="button" :variant="compactView ? 'secondary': 'outline'" size="icon-sm" @click="showCompact">
                                         <List class="size-4" />
                                     </Button>
                                 </div>
@@ -1278,32 +1079,22 @@ onUnmounted(function () {
                             <!-- Empty collection -->
                             <Empty
                                 v-if="!visibleMedia.length"
-                                class="min-h-80 border border-dashed border-border"
-                            >
+                                class="min-h-80 border border-dashed border-border">
                                 <EmptyHeader>
                                     <EmptyMedia variant="icon">
                                         <FolderHeart
-                                            class="size-6"
-                                        /> </EmptyMedia
-                                    ><EmptyTitle>{{ emptyTitle }}</EmptyTitle
-                                    ><EmptyDescription>
-                                        {{ emptyDescription }}
-                                    </EmptyDescription>
+                                            class="size-6" />
+                                    </EmptyMedia><EmptyTitle>{{ emptyTitle }}</EmptyTitle><EmptyDescription> {{ emptyDescription }} </EmptyDescription>
                                 </EmptyHeader>
 
                                 <EmptyContent
                                     v-if="
                                         !searchQuery &&
                                         activeSection === 'Photos'
-                                    "
-                                >
+                                    ">
+
                                     <!-- Upload media -->
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        @click="openUpload"
-                                    >
+                                    <Button type="button" variant="outline" size="sm" @click="openUpload">
                                         <Upload class="size-4" />Upload media
                                     </Button>
                                 </EmptyContent>
@@ -1311,12 +1102,10 @@ onUnmounted(function () {
                             <div
                                 v-for="group in groupedMedia"
                                 :key="group.title || 'results'"
-                                class="grid gap-4"
-                            >
+                                class="grid gap-4">
                                 <h3
                                     v-if="group.title"
-                                    class="text-sm font-semibold"
-                                >
+                                    class="text-sm font-semibold">
                                     {{ group.title }}
                                 </h3>
 
@@ -1327,24 +1116,17 @@ onUnmounted(function () {
                                         :key="item.id"
                                         as="div"
                                         interactive
-                                        :selected="
-                                            selectedIds.includes(item.id)
-                                        "
+                                        :selected="selectedIds.includes(item.id)"
                                         class="group"
                                         role="button"
                                         tabindex="0"
                                         @click="openMedia(item)"
                                         @keydown.enter.self="openMedia(item)"
-                                        @keydown.space.self.prevent="
-                                            openMedia(item)
-                                        "
-                                    >
+                                        @keydown.space.self.prevent="openMedia(item)">
+
                                         <!-- Media thumbnail -->
                                         <GridItemContent
-                                            :aspect="
-                                                compactView ? 'square' : 'wide'
-                                            "
-                                        >
+                                            :aspect="compactView ? 'square' : 'wide'">
                                             <video
                                                 v-if="
                                                     item.type === 'video' &&
@@ -1354,45 +1136,25 @@ onUnmounted(function () {
                                                 muted
                                                 playsinline
                                                 preload="metadata"
-                                                class="size-full object-cover"
-                                            />
+                                                class="size-full object-cover" />
                                             <img
                                                 v-else
                                                 :src="item.src"
                                                 :alt="item.title"
                                                 class="size-full object-cover"
-                                                loading="lazy"
-                                            />
+                                                loading="lazy" />
                                         </GridItemContent>
 
                                         <!-- Media actions -->
                                         <GridItemOverlay
                                             visibility="always"
-                                            class="pointer-events-none"
-                                        >
+                                            class="pointer-events-none">
+
                                             <!-- Select media -->
-                                            <Button
-                                                type="button"
-                                                :variant="
-                                                    selectedIds.includes(
-                                                        item.id,
-                                                    )
-                                                        ? 'primary'
-                                                        : 'secondary'
-                                                "
-                                                size="icon-xs"
-                                                :class="[
+                                            <Button type="button" :variant="selectedIds.includes(item.id,) ? 'primary': 'secondary'" size="icon-xs" :class="[
                                                     'pointer-events-auto absolute top-2 left-2 group-focus-within:opacity-100 group-hover:opacity-100',
-                                                    selectedIds.includes(
-                                                        item.id,
-                                                    )
-                                                        ? 'opacity-100'
-                                                        : 'opacity-0',
-                                                ]"
-                                                @click.stop="
-                                                    toggleSelection(item.id)
-                                                "
-                                            >
+                                                    selectedIds.includes( item.id, ) ? 'opacity-100' : 'opacity-0',
+                                                ]" @click.stop="toggleSelection(item.id)">
                                                 <Check class="size-3" />
                                             </Button>
 
@@ -1400,35 +1162,20 @@ onUnmounted(function () {
                                             <Badge
                                                 v-if="item.type === 'video'"
                                                 variant="secondary"
-                                                class="absolute bottom-2 left-2"
-                                            >
+                                                class="absolute bottom-2 left-2">
                                                 <Play
-                                                    class="mr-1 size-3"
-                                                />Video
+                                                    class="mr-1 size-3" />Video
                                             </Badge>
 
                                             <!-- Remove favorite -->
-                                            <Button
-                                                v-if="item.favorite"
-                                                type="button"
-                                                variant="secondary"
-                                                size="icon-xs"
-                                                class="pointer-events-auto absolute top-2 right-2"
-                                                @click.stop="
-                                                    toggleFavorite([item.id])
-                                                "
-                                            >
+                                            <Button v-if="item.favorite" type="button" variant="secondary" size="icon-xs" class="pointer-events-auto absolute top-2 right-2" @click.stop="toggleFavorite([item.id])">
                                                 <Heart
-                                                    class="size-3 fill-current"
-                                                />
+                                                    class="size-3 fill-current" />
                                             </Button>
                                         </GridItemOverlay>
 
                                         <!-- Media title -->
-                                        <GridItemLabel
-                                            :name="item.title"
-                                            variant="below"
-                                        />
+                                        <GridItemLabel :name="item.title" variant="below" />
                                     </GridItem>
                                 </Grid>
                             </div>
@@ -1439,110 +1186,45 @@ onUnmounted(function () {
         </SidebarInset>
 
         <!-- Selected media -->
-        <Card
-            v-if="selectedIds.length"
-            class="fixed right-4 bottom-4 left-4 z-30 mx-auto w-fit max-w-[calc(100%-2rem)] overflow-x-auto p-2 sm:left-1/2 sm:-translate-x-1/2"
-        >
+        <Card v-if="selectedIds.length" class="fixed right-4 bottom-4 left-4 z-30 mx-auto w-fit max-w-[calc(100%-2rem)] overflow-x-auto p-2 sm:left-1/2 sm:-translate-x-1/2">
             <CardHeader class="grid-rows-none px-2">
-                <CardTitle class="text-xs"
-                    >{{ selectedIds.length }} selected</CardTitle
-                >
+                <CardTitle class="text-xs">{{ selectedIds.length }} selected</CardTitle>
             </CardHeader>
 
             <CardContent class="flex w-max items-center gap-2 px-2">
+
                 <!-- Favorite selected -->
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    @click="toggleFavorite(selectedIds)"
-                >
-                    <Heart class="size-4" /><span class="hidden sm:inline"
-                        >Favorite</span
-                    >
+                <Button type="button" variant="ghost" size="sm" @click="toggleFavorite(selectedIds)">
+                    <Heart class="size-4" /><span class="hidden sm:inline">Favorite</span>
                 </Button>
 
                 <!-- Add selected to album -->
-                <Button
-                    v-if="activeSection !== 'Trash'"
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    @click="openAlbumPicker"
-                >
-                    <Plus class="size-4" /><span class="hidden sm:inline"
-                        >Add to album</span
-                    >
+                <Button v-if="activeSection !== 'Trash'" type="button" variant="ghost" size="sm" @click="openAlbumPicker">
+                    <Plus class="size-4" /><span class="hidden sm:inline">Add to album</span>
                 </Button>
 
                 <!-- Unarchive selected -->
-                <Button
-                    v-if="activeSection === 'Archive'"
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    @click="
-                        updateMedia(
-                            selectedIds,
-                            { archived: false },
-                            'Restored from archive',
-                        )
-                    "
-                >
+                <Button v-if="activeSection === 'Archive'" type="button" variant="ghost" size="sm" @click="updateMedia(selectedIds, { archived: false }, 'Restored from archive',)">
                     <Archive class="size-4" />Unarchive
                 </Button>
 
                 <!-- Restore selected -->
-                <Button
-                    v-else-if="activeSection === 'Trash'"
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    @click="
-                        updateMedia(
-                            selectedIds,
-                            { trashed: false },
-                            'Restored from trash',
-                        )
-                    "
-                >
+                <Button v-else-if="activeSection === 'Trash'" type="button" variant="ghost" size="sm" @click="updateMedia(selectedIds, { trashed: false }, 'Restored from trash',)">
                     <ArrowLeft class="size-4" />Restore
                 </Button>
 
                 <!-- Archive selected -->
-                <Button
-                    v-else
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    @click="
-                        updateMedia(
-                            selectedIds,
-                            { archived: true },
-                            'Moved to archive',
-                        )
-                    "
-                >
+                <Button v-else type="button" variant="ghost" size="sm" @click="updateMedia(selectedIds, { archived: true }, 'Moved to archive',)">
                     <Archive class="size-4" />Archive
                 </Button>
 
                 <!-- Delete selected -->
-                <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    @click="deleteSelected"
-                >
+                <Button type="button" variant="destructive" size="sm" @click="deleteSelected">
                     <Trash2 class="size-4" />Delete
                 </Button>
 
                 <!-- Clear selection -->
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    @click="clearSelection"
-                >
+                <Button type="button" variant="ghost" size="icon-sm" @click="clearSelection">
                     <X class="size-4" />
                 </Button>
             </CardContent>
@@ -1551,16 +1233,14 @@ onUnmounted(function () {
         <div
             v-if="toastMessage"
             role="status"
-            class="fixed right-4 bottom-4 z-[70] flex items-center gap-2 rounded-lg border border-border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-popover"
-        >
+            class="fixed right-4 bottom-4 z-[70] flex items-center gap-2 rounded-lg border border-border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-popover">
             <Check class="size-4 text-primary" />{{ toastMessage }}
         </div>
     </SidebarProvider>
 
     <div
         v-else
-        class="dark flex min-h-svh items-center justify-center bg-background text-sm text-foreground-muted"
-    >
+        class="dark flex min-h-svh items-center justify-center bg-background text-sm text-foreground-muted">
         Loading library…
     </div>
 
@@ -1570,86 +1250,52 @@ onUnmounted(function () {
         :open="activeMedia !== undefined"
         :dismissible="true"
         :processing="false"
-        @update:open="if (!$event) closeViewer();"
-    >
+        @update:open="if (!$event) closeViewer();">
         <DialogContent
             v-if="activeMedia"
             :show-close-button="false"
-            class="dark flex h-[92dvh] max-w-[96vw] flex-col gap-3 overflow-hidden bg-popover p-4 sm:max-w-[96vw]"
-        >
+            class="dark flex h-[92dvh] max-w-[96vw] flex-col gap-3 overflow-hidden bg-popover p-4 sm:max-w-[96vw]">
             <DialogHeader>
-                <DialogTitle class="min-w-0 flex-1 truncate text-base">{{
-                    activeMedia.title
-                }}</DialogTitle>
-                <DialogDescription class="sr-only"
-                    >{{ activeMedia.date }} ·
-                    {{ activeMedia.location }}</DialogDescription
-                >
+                <DialogTitle class="min-w-0 flex-1 truncate text-base">{{ activeMedia.title }}</DialogTitle>
+                <DialogDescription class="sr-only">{{ activeMedia.date }} · {{ activeMedia.location }}</DialogDescription>
             </DialogHeader>
 
             <div
-                class="flex items-center justify-end gap-2 border-b border-border pb-3"
-            >
+                class="flex items-center justify-end gap-2 border-b border-border pb-3">
+
                 <!-- Favorite media -->
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    @click="toggleFavorite([activeMedia.id])"
-                >
+                <Button type="button" variant="ghost" size="icon-sm" @click="toggleFavorite([activeMedia.id])">
                     <Heart
                         :class="[
                             'size-4',
                             activeMedia.favorite ? 'fill-current' : '',
-                        ]"
-                    />
+                        ]" />
                 </Button>
 
                 <!-- Download media -->
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    @click="downloadMedia(activeMedia)"
-                >
+                <Button type="button" variant="ghost" size="icon-sm" @click="downloadMedia(activeMedia)">
                     <ArrowDownToLine class="size-4" />
                 </Button>
 
                 <!-- Media details -->
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    @click="openDetails"
-                >
+                <Button type="button" variant="ghost" size="icon-sm" @click="openDetails">
                     <Info class="size-4" />
                 </Button>
 
                 <!-- Add media to album -->
-                <Button
-                    v-if="activeSection !== 'Trash'"
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    @click="openAlbumPicker"
-                >
+                <Button v-if="activeSection !== 'Trash'" type="button" variant="ghost" size="icon-sm" @click="openAlbumPicker">
                     <Plus class="size-4" />
                 </Button>
 
                 <!-- Close viewer -->
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    @click="closeViewer"
-                >
+                <Button type="button" variant="ghost" size="icon-sm" @click="closeViewer">
                     <X class="size-4" />
                 </Button>
             </div>
 
             <div
-                class="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-background/50"
-            >
+                class="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-background/50">
+
                 <!-- Video playback -->
                 <VideoPlayer
                     v-if="activeMedia.type === 'video' && activeMedia.videoSrc"
@@ -1661,116 +1307,53 @@ onUnmounted(function () {
                             : activeMedia.src
                     "
                     :sources="videoSources"
-                    class="max-h-full max-w-full"
-                />
+                    class="max-h-full max-w-full" />
                 <img
                     v-else
                     :src="activeMedia.src"
                     :alt="activeMedia.title"
-                    class="max-h-full max-w-full object-contain"
-                />
+                    class="max-h-full max-w-full object-contain" />
 
                 <!-- Previous item -->
-                <Button
-                    v-if="visibleMedia.length > 1"
-                    type="button"
-                    variant="secondary"
-                    size="icon"
-                    class="absolute top-1/2 left-2 -translate-y-1/2"
-                    @click="moveViewer(-1)"
-                >
+                <Button v-if="visibleMedia.length > 1" type="button" variant="secondary" size="icon" class="absolute top-1/2 left-2 -translate-y-1/2" @click="moveViewer(-1)">
                     <ChevronLeft class="size-5" />
                 </Button>
 
                 <!-- Next item -->
-                <Button
-                    v-if="visibleMedia.length > 1"
-                    type="button"
-                    variant="secondary"
-                    size="icon"
-                    class="absolute top-1/2 right-2 -translate-y-1/2"
-                    @click="moveViewer(1)"
-                >
+                <Button v-if="visibleMedia.length > 1" type="button" variant="secondary" size="icon" class="absolute top-1/2 right-2 -translate-y-1/2" @click="moveViewer(1)">
                     <ChevronRight class="size-5" />
                 </Button>
             </div>
             <div
-                class="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-muted"
-            >
+                class="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-muted">
                 <span>
                     {{ activeMediaIndex + 1 }} of {{ visibleMedia.length }} ·
                     {{ activeMedia.location }} · {{ activeMedia.size }}
                 </span>
                 <div class="flex flex-wrap items-center gap-1">
+
                     <!-- Remove from album -->
-                    <Button
-                        v-if="currentAlbum"
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        @click="removeFromAlbum(activeMedia.id)"
-                    >
+                    <Button v-if="currentAlbum" type="button" variant="ghost" size="sm" @click="removeFromAlbum(activeMedia.id)">
                         Remove from album
                     </Button>
 
                     <!-- Restore -->
-                    <Button
-                        v-if="activeSection === 'Trash'"
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        @click="
-                            updateMedia(
-                                [activeMedia.id],
-                                { trashed: false },
-                                'Restored from trash',
-                            )
-                        "
-                    >
+                    <Button v-if="activeSection === 'Trash'" type="button" variant="ghost" size="sm" @click="updateMedia([activeMedia.id], { trashed: false }, 'Restored from trash',)">
                         Restore
                     </Button>
 
                     <!-- Unarchive -->
-                    <Button
-                        v-else-if="activeSection === 'Archive'"
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        @click="
-                            updateMedia(
-                                [activeMedia.id],
-                                { archived: false },
-                                'Restored from archive',
-                            )
-                        "
-                    >
+                    <Button v-else-if="activeSection === 'Archive'" type="button" variant="ghost" size="sm" @click="updateMedia([activeMedia.id], { archived: false }, 'Restored from archive',)">
                         Unarchive
                     </Button>
 
                     <!-- Archive -->
-                    <Button
-                        v-else
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        @click="
-                            updateMedia(
-                                [activeMedia.id],
-                                { archived: true },
-                                'Moved to archive',
-                            )
-                        "
-                    >
+                    <Button v-else type="button" variant="ghost" size="sm" @click="updateMedia([activeMedia.id], { archived: true }, 'Moved to archive',)">
                         Archive
                     </Button>
 
                     <!-- Delete media -->
-                    <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        @click="deleteActive"
-                    >
+                    <Button type="button" variant="destructive" size="sm" @click="deleteActive">
                         {{
                             activeSection === 'Trash'
                                 ? 'Delete permanently'
@@ -1786,15 +1369,9 @@ onUnmounted(function () {
     <Sheet
         v-if="isClientReady"
         :open="detailsOpen"
-        @update:open="detailsOpen = $event"
-    >
+        @update:open="detailsOpen = $event">
         <SheetContent class="dark bg-popover text-popover-foreground">
-            <SheetHeader
-                ><SheetTitle>Media details</SheetTitle
-                ><SheetDescription
-                    >Information about this item.</SheetDescription
-                ></SheetHeader
-            >
+            <SheetHeader><SheetTitle>Media details</SheetTitle><SheetDescription>Information about this item.</SheetDescription></SheetHeader>
 
             <div v-if="activeMedia" class="p-6">
                 <dl class="grid gap-5 text-sm">
@@ -1814,7 +1391,9 @@ onUnmounted(function () {
                         <dt class="text-foreground-muted">Type</dt>
                         <dd>
                             {{
-                                activeMedia.type === 'photo' ? 'Photo' : 'Video'
+                                activeMedia.type === 'photo'
+                                    ? 'Photo'
+                                    : 'Video'
                             }}
                         </dd>
                     </div>
@@ -1833,15 +1412,10 @@ onUnmounted(function () {
         :open="albumDialogOpen"
         :dismissible="true"
         :processing="false"
-        @update:open="albumDialogOpen = $event"
-    >
+        @update:open="albumDialogOpen = $event">
         <DialogContent class="dark">
             <DialogHeader>
-                <DialogTitle>Create a new album</DialogTitle
-                ><DialogDescription
-                    >Give your favorite moments a place of their
-                    own.</DialogDescription
-                >
+                <DialogTitle>Create a new album</DialogTitle><DialogDescription>Give your favorite moments a place of their own.</DialogDescription>
             </DialogHeader>
 
             <div class="grid gap-4">
@@ -1854,13 +1428,10 @@ onUnmounted(function () {
                         type="text"
                         v-model="newAlbumName"
                         placeholder="Summer in the mountains"
-                        @keydown.enter="createAlbum"
-                    />
+                        @keydown.enter="createAlbum" />
                 </div>
                 <div class="grid gap-2">
-                    <Label for="album-description"
-                        >Description (optional)</Label
-                    >
+                    <Label for="album-description">Description (optional)</Label>
 
                     <!-- Album description -->
                     <Input
@@ -1868,30 +1439,19 @@ onUnmounted(function () {
                         type="text"
                         v-model="newAlbumDescription"
                         placeholder="A little note about this collection"
-                        @keydown.enter="createAlbum"
-                    />
+                        @keydown.enter="createAlbum" />
                 </div>
             </div>
 
             <DialogFooter>
+
                 <!-- Cancel -->
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    @click="closeCreateAlbum"
-                >
+                <Button type="button" variant="outline" size="default" @click="closeCreateAlbum">
                     Cancel
                 </Button>
 
                 <!-- Create album -->
-                <Button
-                    type="button"
-                    variant="primary"
-                    size="default"
-                    :disabled="!newAlbumName.trim()"
-                    @click="createAlbum"
-                >
+                <Button type="button" variant="primary" size="default" :disabled="!newAlbumName.trim()" @click="createAlbum">
                     Create album
                 </Button>
             </DialogFooter>
@@ -1904,44 +1464,24 @@ onUnmounted(function () {
         :open="addToAlbumDialogOpen"
         :dismissible="true"
         :processing="false"
-        @update:open="addToAlbumDialogOpen = $event"
-    >
+        @update:open="addToAlbumDialogOpen = $event">
         <DialogContent class="dark">
-            <DialogHeader
-                ><DialogTitle>Add to album</DialogTitle
-                ><DialogDescription
-                    >Choose where these moments belong.</DialogDescription
-                ></DialogHeader
-            >
+            <DialogHeader><DialogTitle>Add to album</DialogTitle><DialogDescription>Choose where these moments belong.</DialogDescription></DialogHeader>
 
             <div class="grid max-h-80 gap-2 overflow-y-auto">
+
                 <!-- Choose album -->
-                <Button
-                    v-for="album in albums"
-                    :key="album.id"
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    class="h-auto justify-start p-3 text-left"
-                    @click="addToAlbum(album.id)"
-                >
+                <Button v-for="album in albums" :key="album.id" type="button" variant="outline" size="default" class="h-auto justify-start p-3 text-left" @click="addToAlbum(album.id)">
                     <Images class="size-4" /><span class="flex flex-col">
-                        <span> {{ album.name }} </span
-                        ><span class="text-xs text-foreground-muted"
-                            >{{ album.itemIds.length }} items</span
-                        >
+                        <span> {{ album.name }} </span><span class="text-xs text-foreground-muted">{{ album.itemIds.length }} items</span>
                     </span>
                 </Button>
             </div>
 
             <DialogFooter>
+
                 <!-- Create new album -->
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    @click="openCreateFromPicker"
-                >
+                <Button type="button" variant="outline" size="default" @click="openCreateFromPicker">
                     <Plus class="size-4" />Create new album
                 </Button>
             </DialogFooter>
