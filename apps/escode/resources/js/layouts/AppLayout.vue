@@ -15,16 +15,16 @@ import Topbar from "@/components/Topbar.vue";
 import GlobalAlert from "@/components/GlobalAlert.vue";
 import TerminalWidget from "@/components/widgets/Terminal.vue";
 import { useModuleNavigation } from "@/composables/useModuleNavigation";
-import { index as codeIndex } from "@/routes/code";
+import { index as agentIndex } from "@/routes/agent";
 import { index as generationIndex } from "@/routes/generation";
 
 const contentSheetTarget = ref<HTMLElement | null>(null);
 const page = usePage();
 const { activeModule: activeSection, moduleUrl } = useModuleNavigation();
 const projectTabs = useInertiaPlus({
-  active: "code",
+  active: "agent",
   items: [
-    { id: "code", label: "Code", icon: markRaw(CodeXml) },
+    { id: "agent", label: "Agent", icon: markRaw(CodeXml) },
     { id: "review", label: "Review", icon: markRaw(FileDiff) },
     { id: "generation", label: "Generation", icon: markRaw(Sparkles) },
   ],
@@ -36,7 +36,7 @@ const projectTabs = useInertiaPlus({
 const activeProjectTab = computed(function () {
   return page.component.startsWith("generation/")
     ? "generation"
-    : projectTabs.active === "generation" ? "code" : projectTabs.active;
+    : projectTabs.active === "generation" ? "agent" : projectTabs.active;
 });
 
 function selectProjectTab(project: string): void {
@@ -45,15 +45,15 @@ function selectProjectTab(project: string): void {
   if (project === "generation") {
     router.visit(generationIndex.url());
   } else if (page.component.startsWith("generation/")) {
-    router.visit(codeIndex.url());
+    router.visit(agentIndex.url());
   }
 }
 
 const navigationItems = [
   { id: "home", label: "Home", icon: House, href: homeIndex.url() },
-  { id: "code", label: "Code", icon: CodeXml, href: codeIndex.url() },
-  { id: "code3", label: "Code3", icon: CodeXml, href: codeIndex.url() },
-  { id: "code4", label: "Code4", icon: CodeXml, href: codeIndex.url() },
+  { id: "agent", label: "Agent", icon: CodeXml, href: agentIndex.url() },
+  { id: "agent3", label: "Agent3", icon: CodeXml, href: agentIndex.url() },
+  { id: "agent4", label: "Agent4", icon: CodeXml, href: agentIndex.url() },
 ] as const;
 </script>
 

@@ -23,7 +23,7 @@ import {Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem
 import {Spinner} from "workspace-packages/ui/spinner";
 import {computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUnmounted, ref, shallowRef, watch} from "vue";
 import type {ChatPanel} from "@/composables/useChatPanels";
-import CodeController from "@/actions/App/Http/Controllers/CodeController";
+import AgentController from "@/actions/App/Http/Controllers/AgentController";
 import type {
   ChatMessageResult,
   ChatSnapshot,
@@ -35,7 +35,7 @@ import type {
   OpenCodeProject,
   PreferredModel,
 } from "@/types/opencode";
-import ProjectAndConversationPickerDialog from "@/pages/code/partials/ProjectAndConversationPickerDialog.vue";
+import ProjectAndConversationPickerDialog from "@/pages/agent/partials/ProjectAndConversationPickerDialog.vue";
 
 const page = usePage();
 
@@ -73,7 +73,7 @@ const agent = useInertiaPlus({
 
     try {
       const snapshot = await conversationRequest.get(
-          CodeController.conversation.url({
+          AgentController.conversation.url({
             conversationId: encodeURIComponent(conversationId),
           }),
       );
@@ -146,7 +146,7 @@ const conversation = useInertiaPlus({
 
     try {
       const snapshot = await conversationRequest.get(
-          CodeController.conversation.url({
+          AgentController.conversation.url({
             conversationId: encodeURIComponent(conversationId),
           }),
       );
@@ -240,10 +240,43 @@ const composer = useInertiaPlus({
 
   // Message
   message: useInertiaPlus({
-    text: "",
+    form: useHttp({
+      id: "",
+      text: "",
+      mode: "",
+      conversationId: null as string | null,
+      projectId: null as string | null,
+      model: {
+        id: "",
+        providerID: "",
+        variant: undefined as string | undefined,
+      },
+      files: [] as File[],
+    }),
 
     async send(): Promise<void> {
-      // sends the message
+      if (this.form.processing || !composer.selectedModel) return;
+
+      this.form.id ||= generateRandomUuid();
+      this.form.mode = composer.selectedMode;
+      this.form.conversationId = conversation.selectedConversationId;
+      this.form.projectId = agent.selectedProjectId;
+      this.form.model = {
+        id: composer.selectedModel.modelId,
+        providerID: composer.selectedModel.providerId,
+        variant: composer.selectedVariant,
+      };
+      this.form.files = dropzone.state?.files.map(function (entry) {
+        return entry.file;
+      }) ?? [];
+
+      try {
+        await this.form.post(AgentController.sendMessage.url());
+      } catch {
+        if (!this.form.hasErrors) {
+          this.form.setError("text", "Unable to send your message. Please try again.");
+        }
+      }
     },
 
   }),
@@ -264,7 +297,7 @@ const dropzone = useInertiaPlus({
     const element = agentCard.value?.element;
     if (!element) return;
 
-    const config = page.props.config.composer.code.attachmentsAllowedExtensions;
+    const config = page.props.config.agent.composer.attachmentsAllowedExtensions;
 
     dropzone.engine = createDropzone(element, {
       accept: config.extensions.map(function (extension) {
@@ -559,7 +592,7 @@ onUnmounted(function () {
 
             <!-- Textarea -->
             <InputGroupTextarea
-                v-model="composer.message.text"
+                v-model="composer.message.form.text"
                 placeholder="Type here..."
                 class="max-h-64 min-h-18 rounded-2xl p-5 text-sm"
             />
@@ -636,7 +669,7 @@ onUnmounted(function () {
                     type="button"
                     variant="primary"
                     size="sm"
-                    :disabled="!composer.selectedMode || !composer.selectedModel || (!composer.message.text.trim() && !dropzone.state?.count)"
+                    :disabled="!composer.selectedMode || !composer.selectedModel || (!composer.message.form.text.trim() && !dropzone.state?.count)"
                     @click="composer.message.send()"
                 >
                   <ArrowUp/>

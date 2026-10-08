@@ -103,7 +103,7 @@ test('conversation attachments expose URLs without embedding base64 data', funct
     expect($conversation['turns'][0]['user']['files'])->toBe([[
         'name' => 'image.png',
         'mime' => 'image/png',
-        'url' => '/code/ses_image/messages/msg_image/files/0',
+        'url' => '/agent/ses_image/messages/msg_image/files/0',
     ]]);
     expect(json_encode($conversation))->not->toContain('c2VjcmV0LWltYWdlLWRhdGE=');
 });

@@ -40,7 +40,7 @@ test('renaming a conversation updates its live title', function () {
         return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
     });
 
-    $this->patch(route('code.rename', [
+    $this->patch(route('agent.rename', [
         'conversationId' => 'ses_renamed',
     ]), [
         'title' => '  '.$title.'  ',
@@ -57,7 +57,7 @@ test('renaming a conversation updates its live title', function () {
         ], JSON_THROW_ON_ERROR),
     ], 1);
 
-    $this->get('/code/projects')->assertOk()
+    $this->get('/agent/projects')->assertOk()
         ->assertJsonPath('projects.0.conversations.0.title', $title);
 });
 
@@ -65,7 +65,7 @@ test('invalid conversation names are rejected without calling OpenCode', functio
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->patchJson(route('code.rename', [
+    $this->patchJson(route('agent.rename', [
         'conversationId' => 'ses_test',
     ]), $payload)
         ->assertUnprocessable()
@@ -100,7 +100,7 @@ test('invalid rename targets are rejected without calling OpenCode', function ()
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->patchJson('/code/not-a-session/title', [
+    $this->patchJson('/agent/not-a-session/title', [
         'title' => 'Name',
     ])->assertUnprocessable()->assertJsonValidationErrors([
         'conversationId' => 'The conversation id field format is invalid.',
@@ -115,7 +115,7 @@ test('an OpenCode rename failure returns a field error', function () {
     ]);
     fakeOpenCode(fn () => Process::result(errorOutput: 'OpenCode unavailable', exitCode: 1));
 
-    $this->patch(route('code.rename', [
+    $this->patch(route('agent.rename', [
         'conversationId' => 'ses_test',
     ]), [
         'title' => 'New name',

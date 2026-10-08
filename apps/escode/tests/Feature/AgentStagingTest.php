@@ -31,7 +31,7 @@ test('review returns separate staged and unstaged previews for the conversation 
         ],
     ]);
 
-    $this->getJson(route('code.changes', [
+    $this->getJson(route('agent.changes', [
         'conversationId' => 'ses_test',
     ]))
         ->assertOk()
@@ -52,7 +52,7 @@ test('a file action uses the conversation checkout and preserves the exact filen
     ]);
     $this->mock(GitService::class)->shouldReceive($method)->once()->with('/projects/workspace', $path);
 
-    $this->postJson(route('code.'.$action, [
+    $this->postJson(route('agent.'.$action, [
         'conversationId' => 'ses_test',
     ]), [
         'path' => $path,
@@ -65,7 +65,7 @@ test('invalid file action data is rejected before inspecting the checkout', func
     $this->mock(OpenCodeIntegration::class)->shouldNotReceive('getConversationMetadata');
     $this->mock(GitService::class)->shouldNotReceive('stageFile');
 
-    $this->postJson(route('code.stage', [
+    $this->postJson(route('agent.stage', [
         'conversationId' => 'ses_test',
     ]), $data)
         ->assertUnprocessable()
@@ -97,7 +97,7 @@ test('a stale file action returns a conflict that can be shown in review', funct
     ]);
     $this->mock(GitService::class)->shouldReceive($method)->once()->andThrow(new InvalidArgumentException('The file has changed.'));
 
-    $this->postJson(route('code.'.$action, [
+    $this->postJson(route('agent.'.$action, [
         'conversationId' => 'ses_test',
     ]), [
         'path' => 'file.ts',
@@ -114,7 +114,7 @@ test('a failed file action returns a useful error without command output', funct
     ]);
     $this->mock(GitService::class)->shouldReceive($method)->once()->andThrow(new RuntimeException('Internal command output'));
 
-    $this->postJson(route('code.'.$action, [
+    $this->postJson(route('agent.'.$action, [
         'conversationId' => 'ses_test',
     ]), [
         'path' => 'file.ts',
@@ -127,7 +127,7 @@ test('file actions reject a conversation with no checkout', function () {
     $this->mock(OpenCodeIntegration::class)->shouldReceive('getConversationMetadata')->once()->andReturn([]);
     $this->mock(GitService::class)->shouldNotReceive('stageFile');
 
-    $this->postJson(route('code.stage', [
+    $this->postJson(route('agent.stage', [
         'conversationId' => 'ses_test',
     ]), [
         'path' => 'file.ts',

@@ -14,7 +14,7 @@ test('opening a file without a selected editor returns a settings reminder', fun
     $this->mock(OpenCodeIntegration::class)->shouldNotReceive('getConversationMetadata');
     $this->mock(EditorService::class)->shouldNotReceive('open');
 
-    $this->postJson(route('code.editor.open', [
+    $this->postJson(route('agent.editor.open', [
         'conversationId' => 'ses_test',
     ]), [
         'path' => 'file.php',
@@ -38,7 +38,7 @@ test('the launcher uses the latest saved editor and the review root', function (
     $launcher->shouldReceive('open')->once()->with('phpstorm', '/projects/workspace', $path);
     $launcher->shouldReceive('open')->once()->with('cursor', '/projects/workspace', $path);
 
-    $this->postJson(route('code.editor.open', [
+    $this->postJson(route('agent.editor.open', [
         'conversationId' => 'ses_test',
     ]), [
         'path' => $path,
@@ -50,7 +50,7 @@ test('the launcher uses the latest saved editor and the review root', function (
         'editor' => 'cursor',
     ]);
 
-    $this->postJson(route('code.editor.open', [
+    $this->postJson(route('agent.editor.open', [
         'conversationId' => 'ses_test',
     ]), [
         'path' => $path,
@@ -61,7 +61,7 @@ test('invalid launcher input is rejected before resolving the project', function
     $this->mock(OpenCodeIntegration::class)->shouldNotReceive('getConversationMetadata');
     $this->mock(EditorService::class)->shouldNotReceive('open');
 
-    $this->postJson(route('code.editor.open', [
+    $this->postJson(route('agent.editor.open', [
         'conversationId' => 'ses_test',
     ]), [
         'path' => ['file.php'],
@@ -82,7 +82,7 @@ test('launcher errors can be shown as toasts without exposing command output', f
     $this->mock(GitService::class)->shouldReceive('root')->once()->andReturn('/projects/workspace');
     $this->mock(EditorService::class)->shouldReceive('open')->once()->andThrow(new RuntimeException('Internal command output'));
 
-    $this->postJson(route('code.editor.open', [
+    $this->postJson(route('agent.editor.open', [
         'conversationId' => 'ses_test',
     ]), [
         'path' => 'file.php',

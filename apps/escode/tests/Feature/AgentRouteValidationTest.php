@@ -4,11 +4,11 @@ use App\Integrations\OpenCodeIntegration;
 use Illuminate\Support\Facades\Process;
 use Mockery\MockInterface;
 
-test('code data endpoints return JSON validation errors without content negotiation', function (string $method, string $suffix) {
+test('agent data endpoints return JSON validation errors without content negotiation', function (string $method, string $suffix) {
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->call($method, '/code/not-a-session'.$suffix, [
+    $this->call($method, '/agent/not-a-session'.$suffix, [
         'conversationId' => 'ses_spoofed',
         'messageId' => 'msg_spoofed',
         'id' => 'msg_new',
@@ -43,7 +43,7 @@ test('message actions reject invalid route message IDs despite a valid body over
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->postJson('/code/ses_valid/messages/'.$messageId.'/'.$action, [
+    $this->postJson('/agent/ses_valid/messages/'.$messageId.'/'.$action, [
         'messageId' => 'msg_spoofed',
         'id' => 'msg_new',
         'text' => 'Message',
@@ -68,7 +68,7 @@ test('retry uses validated URL IDs and keeps the new message ID from the body', 
         $mock->shouldReceive('retryMessage')->once()->with('ses_original', 'msg_original-1', 'msg_new-2');
     });
 
-    $this->post('/code/ses_original/messages/msg_original-1/retry', [
+    $this->post('/agent/ses_original/messages/msg_original-1/retry', [
         'conversationId' => 'ses_spoofed',
         'messageId' => 'msg_spoofed',
         'id' => 'msg_new-2',
@@ -87,7 +87,7 @@ test('edit uses validated URL IDs and keeps the replacement content', function (
         $mock->shouldReceive('editMessage')->once()->with('ses_original', 'msg_original-1', 'msg_new-2', 'Edited text', $model, []);
     });
 
-    $this->post('/code/ses_original/messages/msg_original-1/edit', [
+    $this->post('/agent/ses_original/messages/msg_original-1/edit', [
         'conversationId' => 'ses_spoofed',
         'messageId' => 'msg_spoofed',
         'id' => 'msg_new-2',
@@ -103,7 +103,7 @@ test('validation returns JSON errors without an Accept header before renaming', 
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->patch('/code/invalid/title', [
+    $this->patch('/agent/invalid/title', [
         'title' => 'Title',
     ])
         ->assertUnprocessable()
@@ -120,7 +120,7 @@ test('valid conversation ID boundaries reach the rename operation', function (st
         $mock->shouldReceive('renameConversation')->once()->with($conversationId, 'Title');
     });
 
-    $this->patch('/code/'.$conversationId.'/title', [
+    $this->patch('/agent/'.$conversationId.'/title', [
         'title' => 'Title',
     ])
         ->assertOk()->assertExactJson([

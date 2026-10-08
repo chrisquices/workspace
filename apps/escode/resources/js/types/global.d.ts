@@ -18,8 +18,9 @@ declare module "@inertiajs/core" {
     sharedPageProps: {
       name: string;
       config: {
-        composer: {
-          code: {
+        agent: {
+          modes: { id: string; name: string; description: string }[];
+          composer: {
             attachmentsAllowedExtensions: {
               extensions: string[];
               extensionsFormatted: string[];

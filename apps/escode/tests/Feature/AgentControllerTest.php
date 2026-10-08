@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Process;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
 
-test('code landing renders an unselected page regardless of the Accept header', function (string $accept) {
+test('agent landing renders an unselected page regardless of the Accept header', function (string $accept) {
     $preferredModel = PreferredModel::create([
         'provider_id' => 'openrouter',
         'model_id' => 'openai/gpt-6-luna',
@@ -19,12 +19,12 @@ test('code landing renders an unselected page regardless of the Accept header', 
         ]);
     });
 
-    $this->get('/code?conversationId=ses_ignored', [
+    $this->get('/agent?conversationId=ses_ignored', [
         'Accept' => $accept,
     ])
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('code/Index')
+            ->component('agent/Index')
             ->where('projects', [])
             ->where('preferredModels', [
                 [
@@ -104,7 +104,7 @@ test('the conversation data route returns JSON with validated pagination without
         return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
     });
 
-    $this->get(route('code.conversation', $parameters))
+    $this->get(route('agent.conversation', $parameters))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/json')
         ->assertHeaderMissing('X-Inertia')
@@ -189,7 +189,7 @@ test('a conversation outside the sidebar list can be fetched without a page visi
         $mock->shouldReceive('getForms')->once()->with('ses_older')->andReturn([]);
     });
 
-    $this->get('/code/ses_older')->assertOk()
+    $this->get('/agent/ses_older')->assertOk()
         ->assertExactJson([
             'conversationId' => 'ses_older',
             'projectId' => 'project-workspace',
@@ -209,7 +209,7 @@ test('invalid conversation pagination is rejected before OpenCode is called', fu
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->getJson(route('code.conversation', [
+    $this->getJson(route('agent.conversation', [
         'conversationId' => 'ses_test',
         ...$parameters,
     ]))
@@ -254,7 +254,7 @@ test('invalid conversation IDs are rejected before OpenCode is called', function
     Process::preventStrayProcesses();
     Process::fake();
 
-    $this->getJson(route('code.conversation', [
+    $this->getJson(route('agent.conversation', [
         'conversationId' => $conversationId,
     ]))->assertStatus($status);
 

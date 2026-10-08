@@ -5,7 +5,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDescription, QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput, QuestionnaireItem, QuestionnaireNext, QuestionnaireProgress, QuestionnaireSkip, QuestionnaireSubmit, QuestionnaireTitle } from "workspace-packages/ui/questionnaire";
 import type { QuestionnaireInputType } from "workspace-packages/ui/questionnaire";
-import * as CodeController from "@/actions/App/Http/Controllers/CodeController";
+import * as AgentController from "@/actions/App/Http/Controllers/AgentController";
 import type { AgentFormField, AgentFormValue, AgentQuestion } from "@/types/opencode";
 
 const props = defineProps<{ question: AgentQuestion; conversationId: string; active: boolean }>();
@@ -151,7 +151,7 @@ async function submit(): Promise<void> {
   try {
     await form.transform(function () {
       return { answer };
-    }).post(CodeController.replyForm.url({ conversationId: props.conversationId, formId: props.question.id }));
+    }).post(AgentController.replyForm.url({ conversationId: props.conversationId, formId: props.question.id }));
 
     if (form.wasSuccessful) emit("answered");
   } catch (error) {

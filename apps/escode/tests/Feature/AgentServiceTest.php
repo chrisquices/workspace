@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\PreferredModel;
-use App\Services\CodeService;
+use App\Services\AgentService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
@@ -53,7 +53,7 @@ test('preferred models receive unmodified metadata matched by both provider and 
         ],
     ], JSON_THROW_ON_ERROR)));
 
-    $models = app(CodeService::class)->getPreferredModels();
+    $models = app(AgentService::class)->getPreferredModels();
 
     expect($models)->toBeInstanceOf(Collection::class);
     expect($models->modelKeys())->toBe([$preferredModel->id, $missingModel->id]);
@@ -79,7 +79,7 @@ test('an empty preferred list returns no catalog models', function () {
         ],
     ], JSON_THROW_ON_ERROR)));
 
-    expect(app(CodeService::class)->getPreferredModels())->toBeEmpty();
+    expect(app(AgentService::class)->getPreferredModels())->toBeEmpty();
 
     Process::assertRanTimes(fn (PendingProcess $process) => openCodeArguments($process) === ['opencode', 'api', 'get', '/api/model'], 1);
 });
@@ -96,7 +96,7 @@ test('preferred models remain listed when the catalog is empty', function () {
     Process::preventStrayProcesses();
     fakeOpenCode(fn () => Process::result(output: '{"data":[]}'));
 
-    $models = app(CodeService::class)->getPreferredModels();
+    $models = app(AgentService::class)->getPreferredModels();
 
     expect($models->modelKeys())->toBe([$preferredModel->id]);
     expect($models->first()->metadata)->toBeNull();

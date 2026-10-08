@@ -41,20 +41,20 @@ test('a first message creates a conversation in the selected project and returns
             ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model'], []);
     });
 
-    $this->post('/code', $this->message)
+    $this->post('/agent', $this->message)
         ->assertOk()->assertExactJson([
             'conversationId' => 'ses_created',
             'messageId' => 'msg_first',
         ])
         ->assertHeaderMissing('Location')
-        ->assertSessionMissing('code.pending.'.hash('sha256', 'project-selected:msg_first'));
+        ->assertSessionMissing('agent.pending.'.hash('sha256', 'project-selected:msg_first'));
 });
 
 test('a new conversation validates the project and first message before contacting OpenCode', function (string $field) {
     $this->mock(OpenCodeIntegration::class);
     unset($this->message[$field]);
 
-    $this->post('/code', $this->message)
+    $this->post('/agent', $this->message)
         ->assertUnprocessable()
         ->assertJsonValidationErrors($field);
 })->with(['projectId', 'id', 'text', 'model']);
@@ -64,7 +64,7 @@ test('an unavailable project cannot create a conversation', function () {
         $mock->shouldReceive('getProjects')->once()->andReturn([]);
     });
 
-    $this->post('/code', $this->message)
+    $this->post('/agent', $this->message)
         ->assertUnprocessable()
         ->assertJsonValidationErrors('projectId');
 });
@@ -76,7 +76,7 @@ test('conversation creation failures return an inline message error', function (
             ->andThrow(new RuntimeException('OpenCode is unavailable.'));
     });
 
-    $this->post('/code', $this->message)
+    $this->post('/agent', $this->message)
         ->assertStatus(502)
         ->assertJsonValidationErrors('text');
 });
@@ -97,11 +97,11 @@ test('retrying a failed first message reuses the conversation already created', 
             ->with('ses_created', 'msg_first', $this->message['text'], $this->message['model'], []);
     });
 
-    $this->post('/code', $this->message)
+    $this->post('/agent', $this->message)
         ->assertStatus(502)
         ->assertJsonValidationErrors('text');
 
-    $this->post('/code', $this->message)
+    $this->post('/agent', $this->message)
         ->assertOk()->assertExactJson([
             'conversationId' => 'ses_created',
             'messageId' => 'msg_first',
@@ -115,7 +115,7 @@ test('an existing conversation can still receive messages without selecting a pr
             ->with('ses_existing', 'msg_first', $this->message['text'], $this->message['model'], []);
     });
 
-    $this->post('/code/ses_existing/messages', $this->message)
+    $this->post('/agent/ses_existing/messages', $this->message)
         ->assertOk()->assertExactJson([
             'conversationId' => 'ses_existing',
             'messageId' => 'msg_first',

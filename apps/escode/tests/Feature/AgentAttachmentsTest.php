@@ -29,7 +29,7 @@ test('a message attachment URL returns decoded media bytes', function () {
         ], JSON_THROW_ON_ERROR));
     });
 
-    $response = $this->get('/code/ses_image/messages/msg_image/files/0')
+    $response = $this->get('/agent/ses_image/messages/msg_image/files/0')
         ->assertOk()
         ->assertHeader('Content-Type', 'image/png')
         ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -49,7 +49,7 @@ test('a missing message attachment returns 404', function () {
         ], JSON_THROW_ON_ERROR));
     });
 
-    $this->get('/code/ses_image/messages/msg_image/files/0')->assertNotFound();
+    $this->get('/agent/ses_image/messages/msg_image/files/0')->assertNotFound();
 });
 
 test('active attachment formats are served as downloads', function () {
@@ -65,7 +65,7 @@ test('active attachment formats are served as downloads', function () {
         ], JSON_THROW_ON_ERROR));
     });
 
-    $this->get('/code/ses_image/messages/msg_image/files/0')
+    $this->get('/agent/ses_image/messages/msg_image/files/0')
         ->assertOk()
         ->assertHeader('Content-Type', 'application/octet-stream')
         ->assertHeader('Content-Disposition', 'attachment')
@@ -103,7 +103,7 @@ test('messages upload originals to OpenCode using readable local URLs', function
         return Process::result(output: '{}');
     });
 
-    $this->post($newConversation ? '/code' : '/code/ses_upload/messages', [
+    $this->post($newConversation ? '/agent' : '/agent/ses_upload/messages', [
         ...$this->message,
         'projectId' => 'project-test',
         'text' => $text,
@@ -146,24 +146,24 @@ test('attachment validation runs before any OpenCode operation', function (strin
             break;
         case 'size':
             config([
-                'escode.composer.code.attachmentsAllowedExtensions.maxSize' => 1024,
+                'escode.agent.composer.attachmentsAllowedExtensions.maxSize' => 1024,
             ]);
             break;
         case 'count':
             config([
-                'escode.composer.code.attachmentsAllowedExtensions.maxFiles' => 1,
+                'escode.agent.composer.attachmentsAllowedExtensions.maxFiles' => 1,
             ]);
             $files[] = UploadedFile::fake()->image('second.png');
             break;
         case 'multiple':
             config([
-                'escode.composer.code.attachmentsAllowedExtensions.multiple' => false,
+                'escode.agent.composer.attachmentsAllowedExtensions.multiple' => false,
             ]);
             $files[] = UploadedFile::fake()->image('second.png');
             break;
         case 'total':
             config([
-                'escode.composer.code.attachmentsAllowedExtensions.maxTotalSize' => 3072,
+                'escode.agent.composer.attachmentsAllowedExtensions.maxTotalSize' => 3072,
             ]);
             $files[] = UploadedFile::fake()->image('second.png')->size(2);
             break;
@@ -188,7 +188,7 @@ test('attachment validation runs before any OpenCode operation', function (strin
     'file count' => ['count', 'files', 'The files field must not have more than 1 items.'],
     'single-file mode' => ['multiple', 'files', 'The files field must not have more than 1 items.'],
     'combined limit' => ['total', 'files', 'The attachments exceed the maximum total size.'],
-])->with(['/code', '/code/ses_upload/messages', '/code/ses_upload/messages/msg_original/edit']);
+])->with(['/agent', '/agent/ses_upload/messages', '/agent/ses_upload/messages/msg_original/edit']);
 
 test('OpenCode upload failures return a message error instead of a successful send', function () {
     fakeOpenCode(function (array $arguments) {
@@ -201,7 +201,7 @@ test('OpenCode upload failures return a message error instead of a successful se
         return Process::result(errorOutput: 'Cannot read attachment', exitCode: 1);
     });
 
-    $this->post('/code/ses_upload/messages', [
+    $this->post('/agent/ses_upload/messages', [
         ...$this->message,
         'files' => [UploadedFile::fake()->image('image.png')],
     ])->assertStatus(502)->assertJsonValidationErrors([
@@ -245,7 +245,7 @@ test('editing preserves original attachments and adds the newly uploaded files',
         return Process::result(output: '{}');
     });
 
-    $this->post('/code/ses_upload/messages/msg_original/edit', [
+    $this->post('/agent/ses_upload/messages/msg_original/edit', [
         ...$this->message,
         'files' => [$file],
     ])->assertOk()->assertExactJson([

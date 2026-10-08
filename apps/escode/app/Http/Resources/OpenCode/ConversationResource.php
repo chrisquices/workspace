@@ -236,7 +236,7 @@ class ConversationResource extends JsonResource
             $files[] = [
                 'name' => $file['name'] ?? null,
                 'mime' => $file['mime'],
-                'url' => route('code.messages.files.show', [
+                'url' => route('agent.messages.files.show', [
                     'conversationId' => $conversationId,
                     'messageId' => $id,
                     'fileIndex' => $index,

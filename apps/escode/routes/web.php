@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\CodeController;
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RealtimeController;
@@ -22,9 +22,11 @@ Route::middleware('web')->group(function () {
         Route::any('/', [HomeController::class, 'index'])->name('home');
     });
 
-    // Code
-    Route::prefix('code')->name('code.')->group(function () {
-        Route::get('/', [CodeController::class, 'index'])->name('index');
+    // Agent
+    Route::prefix('agent')->name('agent.')->group(function () {
+        Route::get('/', [AgentController::class, 'index'])->name('index');
+        Route::post('/messages', [AgentController::class, 'sendMessage'])
+            ->name('messages.store');
     });
 
     // Generation

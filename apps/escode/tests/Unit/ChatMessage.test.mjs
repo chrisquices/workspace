@@ -38,8 +38,8 @@ test("simultaneous sends keep drafts, uploads, processing and validation errors 
   const { left, right, requests } = setup(t);
   const file = new File(["image"], "left.png", { type: "image/png" });
   left.form.files = [file];
-  const sendingLeft = left.submit("/code/ses_left/messages");
-  const sendingRight = right.submit("/code/ses_right/messages");
+  const sendingLeft = left.submit("/agent/ses_left/messages");
+  const sendingRight = right.submit("/agent/ses_right/messages");
   assert.equal(left.form.processing, true);
   assert.equal(right.form.processing, true);
   assert.equal(requests[0].config.data.get("files[]").name, file.name);
@@ -60,14 +60,14 @@ test("simultaneous sends keep drafts, uploads, processing and validation errors 
 
 test("a failed first send keeps its new conversation ID and draft for retry", async function (t) {
   const { left, right, requests } = setup(t);
-  const sending = left.submit("/code");
+  const sending = left.submit("/agent");
   requests[0].reject(new HttpResponseError("Unavailable", response({ conversationId: "ses_created" }, 502)));
   assert.equal(await sending, undefined);
   assert.equal(left.pendingConversationId.value, "ses_created");
   assert.equal(left.form.id, "msg_left");
   assert.equal(left.form.text, "Left draft");
   assert.equal(right.pendingConversationId.value, null);
-  const retry = left.submit(`/code/${left.pendingConversationId.value}/messages`);
+  const retry = left.submit(`/agent/${left.pendingConversationId.value}/messages`);
   requests[1].resolve(response({ conversationId: "ses_created", messageId: "msg_left" }));
   assert.equal((await retry).conversationId, "ses_created");
   assert.equal(left.pendingConversationId.value, null);
@@ -77,7 +77,7 @@ test("a failed first send keeps its new conversation ID and draft for retry", as
 
 test("creation and network failures preserve data without inventing a conversation", async function (t) {
   const { left, requests } = setup(t);
-  const sending = left.submit("/code");
+  const sending = left.submit("/agent");
   requests[0].reject(new Error("Network unavailable"));
   assert.equal(await sending, undefined);
   assert.equal(left.pendingConversationId.value, null);
@@ -88,8 +88,8 @@ test("creation and network failures preserve data without inventing a conversati
 
 test("duplicate submissions are ignored and an unmounted composer's late result is not delivered", async function (t) {
   const { left, right, requests } = setup(t);
-  const sending = left.submit("/code/ses_left/messages/msg_original/edit");
-  assert.equal(await left.submit("/code/ses_left/messages/msg_original/edit"), undefined);
+  const sending = left.submit("/agent/ses_left/messages/msg_original/edit");
+  assert.equal(await left.submit("/agent/ses_left/messages/msg_original/edit"), undefined);
   assert.equal(requests.length, 1);
   left.dispose();
   assert.equal(requests[0].config.signal.aborted, true);

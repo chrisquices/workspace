@@ -14,8 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(function (Request $request): bool {
-            return $request->is('code/*')
-                || ($request->is('code') && ! in_array($request->method(), ['GET', 'HEAD'], true))
+            return $request->is('agent/*')
+                || ($request->is('agent') && ! in_array($request->method(), ['GET', 'HEAD'], true))
                 || $request->is('api/*')
                 || $request->expectsJson();
         });

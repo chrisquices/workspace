@@ -76,10 +76,10 @@ test('the app opens without an account', function () {
         return Process::result(output: json_encode($response, JSON_THROW_ON_ERROR));
     });
 
-    $this->get(route('code.index'))
+    $this->get(route('agent.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('code/Index')
+            ->component('agent/Index')
             ->where('preferredModels', [
                 [
                     'id' => $preferredModel->id,

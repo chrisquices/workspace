@@ -15,7 +15,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "workspace-packages
 import MonacoEditor from "@/components/MonacoEditor.vue";
 import type { ReviewComment } from "@/components/MonacoEditor.vue";
 import type { OpenCodeFileDiff } from "@/types/opencode";
-import CodeController from "@/actions/App/Http/Controllers/CodeController";
+import AgentController from "@/actions/App/Http/Controllers/AgentController";
 import Header from "@/components/Header.vue";
 import HeaderActions from "@/components/HeaderActions.vue";
 import HeaderTitle from "@/components/HeaderTitle.vue";
@@ -94,7 +94,7 @@ async function loadChanges(): Promise<void> {
   loading.value = true;
 
   try {
-    const response = await fetch(CodeController.changes.url(props.conversationId), {
+    const response = await fetch(AgentController.changes.url(props.conversationId), {
       headers: { Accept: "application/json" },
       cache: "no-store",
       signal: controller.signal,
@@ -133,8 +133,8 @@ async function changeFileStage(): Promise<void> {
   const stage = changeGroup.value === "unstaged";
   const path = selectedFile.value.path;
   const route = stage
-    ? CodeController.stageFile(props.conversationId)
-    : CodeController.unstageFile(props.conversationId);
+    ? AgentController.stageFile(props.conversationId)
+    : AgentController.unstageFile(props.conversationId);
   changingStage.value = true;
   actionError.value = "";
   request?.abort();
@@ -184,7 +184,7 @@ async function openInEditor(path: string): Promise<void> {
 
   try {
     await xhrHttpClient.request({
-      ...CodeController.openEditor(props.conversationId),
+      ...AgentController.openEditor(props.conversationId),
       data: { path },
       headers: { Accept: "application/json" },
     });
@@ -285,7 +285,7 @@ const placeholderComments = [
     id: 5,
     file: "Agent.vue",
     rangeLoc: { startLine: 620, endLine: 680 },
-    path: "apps/escode/resources/js/pages/code/partials/Agent.vue",
+    path: "apps/escode/resources/js/pages/agent/partials/Agent.vue",
     comment: "Keep the newest review comments at the top so I can scan the latest feedback first.",
   },
 ].reverse();
