@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { Expand, File, FlipHorizontal, FlipVertical, Image, Maximize, Minimize, Minus, Music, Plus, RotateCcw, RotateCw, Scaling, Undo2, Video } from '@lucide/vue';
 import { computed, ref, shallowRef, toValue, triggerRef, watch } from 'vue';
-import { useInertiaPlus } from '@workspace/inertia-plus';
-import type { AudioConfig } from '@workspace/ui-interactions/audio';
-import { createImage } from '@workspace/ui-interactions/image';
-import type { ImageEngine } from '@workspace/ui-interactions/image';
-import type { VideoConfig } from '@workspace/ui-interactions/video';
-import { Button } from '@workspace/ui/button';
-import { ButtonGroup, ButtonGroupText } from '@workspace/ui/button-group';
-import { Card } from '@workspace/ui/card';
-import { MusicPlayer } from '@workspace/ui/music-player';
-import { Spinner } from '@workspace/ui/spinner';
-import { VideoPlayer } from '@workspace/ui/video-player';
+import { useInertiaPlus } from 'workspace-packages/inertia-plus';
+import type { AudioConfig } from 'workspace-packages/ui-interactions/audio';
+import { createImage } from 'workspace-packages/ui-interactions/image';
+import type { ImageEngine } from 'workspace-packages/ui-interactions/image';
+import type { VideoConfig } from 'workspace-packages/ui-interactions/video';
+import { Button } from 'workspace-packages/ui/button';
+import { ButtonGroup, ButtonGroupText } from 'workspace-packages/ui/button-group';
+import { Card } from 'workspace-packages/ui/card';
+import { MusicPlayer } from 'workspace-packages/ui/music-player';
+import { Spinner } from 'workspace-packages/ui/spinner';
+import { VideoPlayer } from 'workspace-packages/ui/video-player';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import Preview from './Preview.vue';
 import { providePreviewContext } from './utils';

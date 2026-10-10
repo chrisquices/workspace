@@ -33,14 +33,14 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
-} from '@workspace/ui/sidebar';
-import {Tree} from '@workspace/ui/tree';
+} from 'workspace-packages/ui/sidebar';
+import {Tree} from 'workspace-packages/ui/tree';
 import {PreviewProvider} from '@/components/Preview';
 import {home} from '@/routes';
 import {index as aiStudio} from '@/routes/ai-studio';
 import {index as library} from '@/routes/library';
 import {index as studio} from '@/routes/studio';
-import {Button} from "../../../../../packages/ui/src/components/button";
+import {Button} from "workspace-packages/ui/button";
 
 const page = usePage();
 

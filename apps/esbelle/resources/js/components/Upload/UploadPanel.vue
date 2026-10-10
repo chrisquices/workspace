@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { Check, ChevronDown, ChevronsUpDown, Info, Maximize2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import { Button } from '@workspace/ui/button';
-import { Card, CardTitle } from '@workspace/ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@workspace/ui/collapsible';
+import { Button } from 'workspace-packages/ui/button';
+import { Card, CardTitle } from 'workspace-packages/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from 'workspace-packages/ui/collapsible';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuTrigger,
-} from '@workspace/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@workspace/ui/sheet';
-import { Spinner } from '@workspace/ui/spinner';
+} from 'workspace-packages/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from 'workspace-packages/ui/sheet';
+import { Spinner } from 'workspace-packages/ui/spinner';
 import UploadQueue from './UploadQueue.vue';
 import type { UploadFile } from './types';
 
@@ -98,13 +98,11 @@ const statusText = computed(() => {
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                <SheetTrigger as-child>
 
                   <!-- Expand Upload Panel -->
-                  <Button variant="ghost" size="icon" aria-label="Expand Upload Panel">
+                  <Button variant="ghost" size="icon" aria-label="Expand Upload Panel" @click="sheetOpen = true">
                     <Maximize2 aria-hidden="true" />
                   </Button>
-                </SheetTrigger>
               </div>
             </div>
             <UploadQueue :files="filteredFiles" @cancel="emit('cancel', $event)" @retry="emit('retry', $event)" />

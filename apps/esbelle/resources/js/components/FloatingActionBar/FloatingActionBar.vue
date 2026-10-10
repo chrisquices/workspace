@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cn } from '@workspace/ui/utils';
+import { cn } from 'workspace-packages/ui/utils';
 import type { FloatingActionBarProps } from './types';
 
 const props = defineProps<FloatingActionBarProps>();

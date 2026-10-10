@@ -1,6 +1,6 @@
 import {createContext} from 'reka-ui';
 import type {Ref, ShallowRef} from 'vue';
-import type {DropzoneEngine, DropzoneError, DropzoneState} from '@workspace/ui-interactions/dropzone';
+import type {DropzoneEngine, DropzoneError, DropzoneState} from 'workspace-packages/ui-interactions/dropzone';
 
 export const [useDropzone, provideDropzoneContext] = createContext<{
   target: Ref<HTMLElement | null>;

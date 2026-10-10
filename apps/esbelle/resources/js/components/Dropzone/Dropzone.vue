@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {CloudUpload, Plus} from '@lucide/vue';
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import {Button} from '@workspace/ui/button';
-import {FieldError} from '@workspace/ui/field';
+import {Button} from 'workspace-packages/ui/button';
+import {FieldError} from 'workspace-packages/ui/field';
 import DropzonePreview from './DropzonePreview.vue';
 import {useDropzone} from './utils';
 import type {DropzoneProps} from './types';

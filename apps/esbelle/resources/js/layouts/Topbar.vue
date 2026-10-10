@@ -2,8 +2,8 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { LogIn, LogOut } from '@lucide/vue';
 import { computed } from 'vue';
-import { Button } from '@workspace/ui/button';
-import { SidebarTrigger } from '@workspace/ui/sidebar';
+import { Button } from 'workspace-packages/ui/button';
+import { SidebarTrigger } from 'workspace-packages/ui/sidebar';
 import { login, logout } from '@/routes';
 import { index as library } from '@/routes/library';
 import type { Auth } from '@/types/auth';

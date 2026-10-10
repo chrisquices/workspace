@@ -22,16 +22,16 @@ import {
 } from '@lucide/vue';
 import {computed, ref, watch} from 'vue';
 import type {Component} from 'vue';
-import {Badge} from '@workspace/ui/badge';
-import {Button} from '@workspace/ui/button';
-import {Dialog, DialogContent, DialogFooter} from '@workspace/ui/dialog';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from '@workspace/ui/dropdown-menu';
-import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from '@workspace/ui/empty';
-import {FieldError} from '@workspace/ui/field';
-import {FileMetadata} from '@workspace/ui/file-metadata';
-import {Grid, GridItem, GridItemContent, GridItemLabel} from '@workspace/ui/grid';
-import {InputGroup, InputGroupAddon, InputGroupInput} from '@workspace/ui/input-group';
-import {ScrollArea} from '@workspace/ui/scroll-area';
+import {Badge} from 'workspace-packages/ui/badge';
+import {Button} from 'workspace-packages/ui/button';
+import {Dialog, DialogContent, DialogFooter} from 'workspace-packages/ui/dialog';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
+import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
+import {FieldError} from 'workspace-packages/ui/field';
+import {FileMetadata} from 'workspace-packages/ui/file-metadata';
+import {Grid, GridItem, GridItemContent, GridItemLabel} from 'workspace-packages/ui/grid';
+import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
+import {ScrollArea} from 'workspace-packages/ui/scroll-area';
 import {
   Sidebar,
   SidebarContent,
@@ -43,9 +43,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator
-} from '@workspace/ui/sidebar';
-import {Spinner} from '@workspace/ui/spinner';
-import {Tree} from '@workspace/ui/tree';
+} from 'workspace-packages/ui/sidebar';
+import {Spinner} from 'workspace-packages/ui/spinner';
+import {Tree} from 'workspace-packages/ui/tree';
 
 export type FilePickerNode = {
   id: string;

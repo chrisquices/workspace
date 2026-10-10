@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {File as FileIcon, Image, Music, Video, X} from '@lucide/vue';
 import {onBeforeUnmount, shallowRef, watch} from 'vue';
-import {Button} from '@workspace/ui/button';
-import {Grid, GridItem, GridItemContent, GridItemLabel} from '@workspace/ui/grid';
+import {Button} from 'workspace-packages/ui/button';
+import {Grid, GridItem, GridItemContent, GridItemLabel} from 'workspace-packages/ui/grid';
 import {useDropzone} from './utils';
 
 type Preview = {id: number; file: File; url: string | null};
@@ -20,7 +20,7 @@ function fileIcon(file: File) {
 }
 
 function previewFailed(file: File): void {
-  if (!state.value.files.includes(file)) return;
+  if (!state.value.files.some(entry => entry.file === file)) return;
 
   engine.value?.removeFile(file);
   reportError({
@@ -32,7 +32,7 @@ function previewFailed(file: File): void {
 
 watch([engine, () => state.value.files], ([instance, files], [previousInstance]) => {
   const previous = new Map(instance === previousInstance ? previews.value.map(preview => [preview.file, preview]) : []);
-  previews.value = files.map(file => previous.get(file) ?? {id: nextId++, file, url: null});
+  previews.value = files.map(entry => entry.file).map(file => previous.get(file) ?? {id: nextId++, file, url: null});
 
   for (const preview of previews.value) {
     if (previous.has(preview.file) || !preview.file.type.startsWith('image/')) continue;

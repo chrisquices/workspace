@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import 'vue-sonner/style.css';
 import { Toaster } from 'vue-sonner';
-import { TooltipProvider } from '@workspace/ui/tooltip';
+import { TooltipProvider } from 'workspace-packages/ui/tooltip';
 </script>
 
 <template>

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import {FileImage, Palette, Plus, Square, SquareDashed} from '@lucide/vue';
 import {watch} from 'vue';
-import {useInertiaPlusForm} from '@workspace/inertia-plus';
-import {Button} from '@workspace/ui/button';
-import {Caption} from '@workspace/ui/caption';
-import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@workspace/ui/dialog';
-import {Field, FieldDescription, FieldError, FieldLabel} from '@workspace/ui/field';
-import {Form} from '@workspace/ui/form';
-import {Input} from '@workspace/ui/input';
-import {Label} from '@workspace/ui/label';
-import {RadioGroup, RadioGroupItem} from '@workspace/ui/radio-group';
+import {useInertiaPlusForm} from 'workspace-packages/inertia-plus';
+import {Button} from 'workspace-packages/ui/button';
+import {Caption} from 'workspace-packages/ui/caption';
+import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
+import {Field, FieldDescription, FieldError, FieldLabel, FieldTitle} from 'workspace-packages/ui/field';
+import {Form} from 'workspace-packages/ui/form';
+import {Input} from 'workspace-packages/ui/input';
+import {Label} from 'workspace-packages/ui/label';
+import {RadioGroup, RadioGroupItem} from 'workspace-packages/ui/radio-group';
 import {projectPresets} from '../project';
 import type {ProjectDimensions, ProjectSettings} from '../project';
 
@@ -119,7 +119,7 @@ defineExpose({show});
         <div class="grid grid-cols-2 gap-4">
 
           <!-- Width -->
-          <Field :data-invalid="Boolean(createProject.errors.width)">
+          <Field orientation="vertical" :data-invalid="Boolean(createProject.errors.width)">
             <FieldLabel for="project-width">Width</FieldLabel>
             <div class="relative">
               <Input id="project-width" v-model="createProject.width" name="width" type="number" min="1" max="16384" step="1" class="pr-10" :error="createProject.errors.width"/>
@@ -129,7 +129,7 @@ defineExpose({show});
           </Field>
 
           <!-- Height -->
-          <Field :data-invalid="Boolean(createProject.errors.height)">
+          <Field orientation="vertical" :data-invalid="Boolean(createProject.errors.height)">
             <FieldLabel for="project-height">Height</FieldLabel>
             <div class="relative">
               <Input id="project-height" v-model="createProject.height" name="height" type="number" min="1" max="16384" step="1" class="pr-10" :error="createProject.errors.height"/>
@@ -140,8 +140,8 @@ defineExpose({show});
         </div>
 
         <!-- Default format -->
-        <Field>
-          <FieldLabel id="project-format-label">Default format</FieldLabel>
+        <Field orientation="vertical">
+          <FieldTitle id="project-format-label">Default format</FieldTitle>
           <RadioGroup v-model="createProject.format" class="grid-cols-2" aria-labelledby="project-format-label">
             <Label v-for="format in ['png', 'jpg']" :key="format" :for="`project-format-${format}`" class="cursor-pointer rounded-md border border-border p-3" :class="{'border-primary/50 bg-primary/5': createProject.format === format}">
               <RadioGroupItem :id="`project-format-${format}`" :value="format"/>
@@ -152,8 +152,8 @@ defineExpose({show});
         </Field>
 
         <!-- Background -->
-        <Field>
-          <FieldLabel id="project-background-label">Background</FieldLabel>
+        <Field orientation="vertical">
+          <FieldTitle id="project-background-label">Background</FieldTitle>
           <RadioGroup v-model="createProject.background" class="grid-cols-1 sm:grid-cols-3" aria-labelledby="project-background-label">
             <Label for="project-transparent" class="rounded-md border border-border p-3 text-xs" :class="createProject.format === 'jpg' ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'">
               <RadioGroupItem id="project-transparent" value="transparent" :disabled="createProject.format === 'jpg'"/>
@@ -175,7 +175,7 @@ defineExpose({show});
         </Field>
 
         <!-- Background color -->
-        <Field v-if="createProject.background === 'custom'" :data-invalid="Boolean(createProject.errors.color)">
+        <Field orientation="vertical" v-if="createProject.background === 'custom'" :data-invalid="Boolean(createProject.errors.color)">
           <FieldLabel for="project-color">Background color</FieldLabel>
           <div class="flex gap-2">
             <Input v-model="createProject.color" type="color" aria-label="Choose background color" class="w-12 shrink-0 cursor-pointer p-1" :error="createProject.errors.color"/>

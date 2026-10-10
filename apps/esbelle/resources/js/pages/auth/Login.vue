@@ -2,10 +2,10 @@
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from '@lucide/vue';
 import { ref } from 'vue';
-import { Button } from '@workspace/ui/button';
-import { Checkbox } from '@workspace/ui/checkbox';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@workspace/ui/field';
-import { Input } from '@workspace/ui/input';
+import { Button } from 'workspace-packages/ui/button';
+import { Checkbox } from 'workspace-packages/ui/checkbox';
+import { Field, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
+import { Input } from 'workspace-packages/ui/input';
 import { home, register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -65,7 +65,7 @@ const passwordIsVisible = ref(false);
           <FieldGroup class="gap-5">
 
             <!-- Email address -->
-            <Field :data-invalid="Boolean(errors.email)">
+            <Field orientation="vertical" :data-invalid="Boolean(errors.email)">
               <FieldLabel for="email">Email address</FieldLabel>
               <Input
                 id="email"
@@ -87,7 +87,7 @@ const passwordIsVisible = ref(false);
             </Field>
 
             <!-- Password -->
-            <Field :data-invalid="Boolean(errors.password)">
+            <Field orientation="vertical" :data-invalid="Boolean(errors.password)">
               <FieldLabel for="password">Password</FieldLabel>
               <div class="relative">
                 <Input

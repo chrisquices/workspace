@@ -4,9 +4,9 @@ import {Clipboard, Download, FolderInput, Heart, Image, Info, Music, Trash2, Upl
 import {computed, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
-import {copyImageToClipboard as packageCopyImageToClipboard, canCopyImageToClipboard,} from '@workspace/clipboard';
-import {toastFirstValidationError, useInertiaPlus, useInertiaPlusForm} from '@workspace/inertia-plus';
-import {createSelection, type SelectionRect} from '@workspace/ui-interactions/selection';
+import {copyImageToClipboard as packageCopyImageToClipboard, canCopyImageToClipboard,} from '@/lib/clipboard';
+import {toastFirstValidationError, useInertiaPlus, useInertiaPlusForm} from 'workspace-packages/inertia-plus';
+import {createSelection, type SelectionRect} from 'workspace-packages/ui-interactions/selection';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,11 +16,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@workspace/ui/alert-dialog';
-import {Badge} from '@workspace/ui/badge';
-import {Button} from '@workspace/ui/button';
-import {ButtonGroup} from '@workspace/ui/button-group';
-import {Checkbox} from '@workspace/ui/checkbox';
+} from 'workspace-packages/ui/alert-dialog';
+import {Badge} from 'workspace-packages/ui/badge';
+import {Button} from 'workspace-packages/ui/button';
+import {ButtonGroup} from 'workspace-packages/ui/button-group';
+import {Checkbox} from 'workspace-packages/ui/checkbox';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -31,16 +31,16 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
-} from '@workspace/ui/context-menu';
-import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from '@workspace/ui/empty';
-import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from '@workspace/ui/grid';
+} from 'workspace-packages/ui/context-menu';
+import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
+import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
 import {
   Page, PageSection, PageSectionContent, PageSectionHeading,
   PageSectionHeadingActions, PageSectionHeadingTitle,
-} from '@workspace/ui/page';
-import {Slider} from '@workspace/ui/slider';
-import {Spinner} from '@workspace/ui/spinner';
-import {TruncateMiddle} from '@workspace/ui/truncate-middle';
+} from 'workspace-packages/ui/page';
+import {Slider} from 'workspace-packages/ui/slider';
+import {Spinner} from 'workspace-packages/ui/spinner';
+import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {Dropzone, DropzoneOverlay, DropzoneProvider} from '@/components/Dropzone';
@@ -105,7 +105,7 @@ pendingThumbnails.startPolling();
 
 // region --- Selection ------------------------------------------------------------------------------------------------------------------------------
 const selection = shallowRef<ReturnType<typeof createSelection<string>>>();
-const selectionGrid = ref<InstanceType<typeof Grid> | null>(null);
+const selectionGrid = shallowRef<InstanceType<typeof Grid> | null>(null);
 const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
 const allSelected = computed(() => props.libraryItems.length > 0 && selectedUids.value.length === props.libraryItems.length);
@@ -363,7 +363,7 @@ function showDeleteMultipleFilesAlertDialog(): void {
 
 // region --- Download File --------------------------------------------------------------------------------------------------------------------------
 const downloadFile = useInertiaPlus({
-  submit(item: LibraryItem, format: LibraryExportFormat): void {
+  submit(item: LibraryItem, format: 'original' | `${LibraryItem['resolutions'][number]['value']}-${'source' | 'png' | 'jpg'}`): void {
     window.location.assign(FileController.download(item.uid, {query: {format}}).url);
   },
 });

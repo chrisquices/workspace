@@ -2,9 +2,9 @@
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, Eye, EyeOff, ShieldCheck, UserPlus } from '@lucide/vue';
 import { ref } from 'vue';
-import { Button } from '@workspace/ui/button';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@workspace/ui/field';
-import { Input } from '@workspace/ui/input';
+import { Button } from 'workspace-packages/ui/button';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
+import { Input } from 'workspace-packages/ui/input';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
@@ -41,7 +41,7 @@ const passwordConfirmationIsVisible = ref(false);
                 <FieldGroup class="gap-5">
 
                     <!-- Name -->
-                    <Field :data-invalid="Boolean(errors.name)">
+                    <Field orientation="vertical" :data-invalid="Boolean(errors.name)">
                         <FieldLabel for="name">Name</FieldLabel>
                         <Input
                             id="name"
@@ -62,7 +62,7 @@ const passwordConfirmationIsVisible = ref(false);
                     </Field>
 
                     <!-- Email address -->
-                    <Field :data-invalid="Boolean(errors.email)">
+                    <Field orientation="vertical" :data-invalid="Boolean(errors.email)">
                         <FieldLabel for="email">Email address</FieldLabel>
                         <Input
                             id="email"
@@ -83,7 +83,7 @@ const passwordConfirmationIsVisible = ref(false);
                     </Field>
 
                     <!-- Password -->
-                    <Field :data-invalid="Boolean(errors.password)">
+                    <Field orientation="vertical" :data-invalid="Boolean(errors.password)">
                         <FieldLabel for="password">Password</FieldLabel>
                         <div class="relative">
                             <Input
@@ -130,7 +130,7 @@ const passwordConfirmationIsVisible = ref(false);
                     </Field>
 
                     <!-- Confirm password -->
-                    <Field :data-invalid="Boolean(errors.password_confirmation)">
+                    <Field orientation="vertical" :data-invalid="Boolean(errors.password_confirmation)">
                         <FieldLabel for="password_confirmation">Confirm password</FieldLabel>
                         <div class="relative">
                             <Input

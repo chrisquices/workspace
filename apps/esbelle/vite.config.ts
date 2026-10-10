@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
@@ -31,7 +32,20 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    resolve: {
+        dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core'],
+    },
+    ssr: {
+        noExternal: ['reka-ui', '@lucide/vue'],
+    },
     server: {
+        host: '127.0.0.1',
+        fs: {
+            allow: [
+                fileURLToPath(new URL('.', import.meta.url)),
+                fileURLToPath(new URL('../../shared/packages-js', import.meta.url)),
+            ],
+        },
         watch: {
             ignored: [
                 '**/.agents/**',

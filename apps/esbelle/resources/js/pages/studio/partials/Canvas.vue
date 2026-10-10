@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {useResizeObserver} from '@vueuse/core';
 import {onBeforeUnmount, ref, watch} from 'vue';
-import type {ImageLayerSource, ImageState} from '@workspace/ui-interactions/image';
+import type {ImageLayerSource, ImageState} from 'workspace-packages/ui-interactions/image';
 
 const props = defineProps<{state: ImageState; name: string}>();
 const emit = defineEmits<{

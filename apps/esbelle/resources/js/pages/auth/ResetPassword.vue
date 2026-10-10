@@ -2,11 +2,11 @@
 import { Form, Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { Eye, EyeOff } from '@lucide/vue';
-import { FieldError } from '@workspace/ui/field';
-import { Button } from '@workspace/ui/button';
-import { Input } from '@workspace/ui/input';
-import { Label } from '@workspace/ui/label';
-import { Spinner } from '@workspace/ui/spinner';
+import { FieldError } from 'workspace-packages/ui/field';
+import { Button } from 'workspace-packages/ui/button';
+import { Input } from 'workspace-packages/ui/input';
+import { Label } from 'workspace-packages/ui/label';
+import { Spinner } from 'workspace-packages/ui/spinner';
 import { update } from '@/routes/password';
 
 defineOptions({

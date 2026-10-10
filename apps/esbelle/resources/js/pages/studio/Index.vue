@@ -49,24 +49,24 @@ import {
   ZoomOut,
 } from '@lucide/vue';
 import {computed, onBeforeUnmount, ref, shallowRef, watch} from 'vue';
-import {useInertiaPlus} from '@workspace/inertia-plus';
-import {createDropzone} from '@workspace/ui-interactions/dropzone';
-import type {DropzoneEngine} from '@workspace/ui-interactions/dropzone';
-import {createImage} from '@workspace/ui-interactions/image';
-import type {ImageEngine, ImageLayerSource, ImageState} from '@workspace/ui-interactions/image';
-import {Button} from '@workspace/ui/button';
-import {Caption} from '@workspace/ui/caption';
-import {Checkbox} from '@workspace/ui/checkbox';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@workspace/ui/dropdown-menu';
-import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from '@workspace/ui/empty';
-import {FieldError} from '@workspace/ui/field';
-import {Label} from '@workspace/ui/label';
-import {Page} from '@workspace/ui/page';
-import {ResizableHandle, ResizablePanel, ResizablePanelGroup} from '@workspace/ui/resizable';
-import {ScrollArea} from '@workspace/ui/scroll-area';
-import {Separator} from '@workspace/ui/separator';
-import {Sidebar} from '@workspace/ui/sidebar';
-import {Tooltip, TooltipContent, TooltipTrigger} from '@workspace/ui/tooltip';
+import {useInertiaPlus} from 'workspace-packages/inertia-plus';
+import {createDropzone} from 'workspace-packages/ui-interactions/dropzone';
+import type {DropzoneEngine} from 'workspace-packages/ui-interactions/dropzone';
+import {createImage} from 'workspace-packages/ui-interactions/image';
+import type {ImageEngine, ImageLayerSource, ImageState} from 'workspace-packages/ui-interactions/image';
+import {Button} from 'workspace-packages/ui/button';
+import {Caption} from 'workspace-packages/ui/caption';
+import {Checkbox} from 'workspace-packages/ui/checkbox';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
+import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
+import {FieldError} from 'workspace-packages/ui/field';
+import {Label} from 'workspace-packages/ui/label';
+import {Page} from 'workspace-packages/ui/page';
+import {ResizableHandle, ResizablePanel, ResizablePanelGroup} from 'workspace-packages/ui/resizable';
+import {ScrollArea} from 'workspace-packages/ui/scroll-area';
+import {Separator} from 'workspace-packages/ui/separator';
+import {Sidebar} from 'workspace-packages/ui/sidebar';
+import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import StudioController from '@/actions/App/Http/Controllers/StudioController';
 import {FilePickerDialog} from '@/components/FilePickerDialog';
@@ -376,7 +376,7 @@ watch(launcherTarget, element => {
       if (!state.files.length) return;
 
       importDropzone?.clearFiles();
-      openImage.handleSubmit(state.files);
+      openImage.handleSubmit(state.files.map(entry => entry.file));
     },
     onError(error) {
       openImage.error = error.message;

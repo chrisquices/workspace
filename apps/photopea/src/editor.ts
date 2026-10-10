@@ -238,3 +238,342 @@ export function useEditor() {
             {key: 'stroke', label: 'Stroke (px)', min: 0, max: 100}, {key: 'strokeColor', label: 'Stroke color', type: 'color'}, {key: 'overlayEnabled', label: 'Color Overlay', type: 'checkbox'}, {key: 'overlay', label: 'Overlay color', type: 'color'}], {...e, overlayEnabled: !!e.overlay, overlay: e.overlay || '#ff0000'},
         () => edit('Layer Style', () => {layer.effects = {shadow: !!values.shadow, shadowColor: values.shadowColor, shadowBlur: Number(values.shadowBlur), shadowX: Number(values.shadowX), shadowY: Number(values.shadowY), stroke: Number(values.stroke), strokeColor: values.strokeColor, overlay: values.overlayEnabled ? values.overlay : ''};}));
     }
+    function applySelection(next: HTMLCanvasElement | null, label = 'Selection') {edit(label, () => {previousSelection = doc().selection; doc().selection = next;});}
+    function modifySelection(id: string) {
+        if (!doc().selection) {throw new Error('Make a selection first.');}
+        openDialog(id, id === 'feather' ? 'Feather Selection' : 'Modify Selection', [{key: 'radius', label: 'Radius (px)', min: 1, max: 100}], {radius: 5}, () => {
+            const original = doc().selection!; const radius = Number(values.radius);
+            if (id === 'feather') {applySelection(blur(original, radius), 'Feather'); return;}
+            const expanded = canvas(doc().width, doc().height); const c = ctx(expanded);
+            const source = id === 'contract-selection' ? invertSelection(original, doc().width, doc().height) : original;
+            for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / Math.max(16, radius * 3)) {c.drawImage(source, Math.cos(angle) * radius, Math.sin(angle) * radius);}
+            c.drawImage(source, 0, 0);
+            if (id === 'border-selection') {c.globalCompositeOperation = 'destination-out'; c.drawImage(original, 0, 0);}
+            applySelection(id === 'contract-selection' ? invertSelection(expanded, doc().width, doc().height) : expanded, 'Modify Selection');
+        });
+    }
+    function copy(merged = false) {
+        const d = doc(); clipboard = merged ? composite(d) : layerPixels(currentLayer(), d.width, d.height);
+        if (d.selection) {const c = ctx(clipboard); c.globalCompositeOperation = 'destination-in'; c.drawImage(d.selection, 0, 0);}
+        status.value = 'Copied pixels to the editor clipboard.';
+    }
+    function clearPixels() {edit('Clear', () => {const layer = currentLayer(); replacePixels(doc(), layer, canvas(doc().width, doc().height));});}
+    function paste() {if (!clipboard) {throw new Error('Copy pixels first, or paste an image from the system clipboard using Ctrl+V.');} edit('Paste', () => {const layer = createLayer(doc().width, doc().height, 'Pasted Layer'); ctx(layer.surface).drawImage(clipboard!, 0, 0); addLayer(doc(), layer);});}
+    function fillDialog(stroke = false) {
+        currentLayer(); openDialog(stroke ? 'stroke' : 'fill', stroke ? 'Stroke' : 'Fill', [{key: 'color', label: 'Color', type: 'color'}, {key: 'opacity', label: 'Opacity (%)', min: 0, max: 100}, ...(stroke ? [{key: 'width', label: 'Width (px)', min: 1, max: 200}] : [])], {color: colors.foreground, opacity: 100, width: 2}, () => edit(stroke ? 'Stroke' : 'Fill', () => {
+            const layer = currentLayer(); const next = layerPixels(layer, doc().width, doc().height, false); const c = ctx(next);
+            c.fillStyle = values.color; c.globalAlpha = Number(values.opacity) / 100;
+            if (stroke) {
+                if (!doc().selection) {throw new Error('Make a selection first.');}
+                const boundary = selectionOutline(doc().selection!); const outline = canvas(doc().width, doc().height); const o = ctx(outline);
+                for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 16) {o.drawImage(boundary, Math.cos(angle) * Number(values.width) / 2, Math.sin(angle) * Number(values.width) / 2);}
+                o.globalCompositeOperation = 'source-in'; o.fillStyle = values.color; o.fillRect(0, 0, outline.width, outline.height); c.drawImage(outline, 0, 0);
+            } else {c.fillRect(0, 0, doc().width, doc().height);}
+            replacePixels(doc(), layer, next);
+        }));
+    }
+    function createGroup(wrap = false) {edit('New Group', () => {const d = doc(), selected = getLayer(d), container = selected ? getContainer(d, selected.id)! : d.layers;
+        const group = createLayer(1, 1, 'Group'); group.kind = 'group';
+        if (wrap && selected) {container.splice(container.indexOf(selected), 1, group); group.children = [selected]; d.activeId = group.id;}
+        else {addLayer(d, group);}});}
+    function merge(id: string) {edit(id === 'merge-down' ? 'Merge Down' : 'Merge Visible', () => {
+        const d = doc(); const selected = requireLayer(); const container = getContainer(d, selected.id)!;
+        let layers: Layer[], target = d.layers, insertion = 0;
+        if (id === 'merge-down') {const index = container.indexOf(selected); if (index <= 0) {throw new Error('There is no layer below the selected layer.');} layers = container.slice(index - 1, index + 1); target = container; insertion = index - 1;}
+        else {layers = d.layers.filter(layer => layer.visible);}
+        const merged = createLayer(d.width, d.height, id === 'flatten' ? 'Background' : 'Merged');
+        if (id === 'flatten') {merged.surface = canvas(d.width, d.height, '#ffffff'); ctx(merged.surface).drawImage(composite(d), 0, 0); d.layers = [merged];}
+        else {merged.surface = compositeLayers(layers, d.width, d.height); for (const layer of layers) {target.splice(target.indexOf(layer), 1);} target.splice(insertion, 0, merged);}
+        d.activeId = merged.id;
+    });}
+    function maskCommand(id: string) {edit('Raster Mask', () => {const d = doc(), layer = requireLayer(); if (layer.locked) {throw new Error('Unlock the layer first.');}
+        if (id === 'mask-reveal' || id === 'mask-hide' || id === 'mask-selection') {if (id === 'mask-selection' && !d.selection) {throw new Error('Make a selection first.');} layer.mask = id === 'mask-selection' ? copyCanvas(d.selection!) : canvas(d.width, d.height, id === 'mask-hide' ? undefined : '#ffffff'); layer.maskEnabled = true; maskEditing.value = true;}
+        else if (!layer.mask) {throw new Error('The layer does not have a raster mask.');}
+        else if (id === 'mask-toggle') {layer.maskEnabled = !layer.maskEnabled;}
+        else if (id === 'mask-apply') {rasterize(d, layer); maskEditing.value = false;}
+        else {layer.mask = null; maskEditing.value = false;}
+    });}
+    function rotateLayer(id: string, wholeImage = false) {edit('Transform', () => {
+        const d = doc(); const angle = id.includes('-90') ? -90 : id.includes('180') ? 180 : 90;
+        const flipX = id.endsWith('flip-x'), flipY = id.endsWith('flip-y');
+        const radians = angle * Math.PI / 180;
+        const matrix: Matrix = flipX ? [-1, 0, 0, 1, d.width, 0] : flipY ? [1, 0, 0, -1, 0, d.height] : [Math.cos(radians), Math.sin(radians), -Math.sin(radians), Math.cos(radians), 0, 0];
+        if (!flipX && !flipY) {matrix[4] = angle === 90 ? d.height : angle === 180 ? d.width : 0; matrix[5] = angle === -90 ? d.width : angle === 180 ? d.height : 0;}
+        const apply = (layers: Layer[]) => {for (const layer of layers) {
+            if (layer.kind === 'group') {apply(layer.children);} else {layer.matrix = multiply(matrix, layer.matrix);}
+            if (layer.mask) {const target = canvas(!flipX && !flipY && Math.abs(angle) === 90 && wholeImage ? d.height : d.width, !flipX && !flipY && Math.abs(angle) === 90 && wholeImage ? d.width : d.height); const c = ctx(target); c.setTransform(...matrix); c.drawImage(layer.mask, 0, 0); layer.mask = target;}
+        }};
+        apply(wholeImage ? d.layers : [currentLayer()]);
+        if (wholeImage && !flipX && !flipY && Math.abs(angle) === 90) {[d.width, d.height] = [d.height, d.width];}
+        d.selection = null;
+    }); if (wholeImage) {void attachNavigation();}}
+    function handles(bounds: {x: number; y: number; width: number; height: number}) {const {x, y, width: w, height: h} = bounds; return [{x, y}, {x: x + w / 2, y}, {x: x + w, y}, {x: x + w, y: y + h / 2}, {x: x + w, y: y + h}, {x: x + w / 2, y: y + h}, {x, y: y + h}, {x, y: y + h / 2}];}
+    function startTransform() {
+        const layer = currentLayer(); transformBase = [...layer.matrix]; transformBounds = selectionBounds(layerPixels(layer, doc().width, doc().height, false)) || {x: 0, y: 0, width: doc().width, height: doc().height};
+        Object.assign(transform, {active: true, x: transformBounds.x, y: transformBounds.y, width: 100, height: 100, angle: 0, skew: 0}); drawOverlay();
+    }
+    function previewTransform() {
+        if (!transform.active || !current.value) {return;}
+        const b = transformBounds, cx = b.x + b.width / 2, cy = b.y + b.height / 2, r = transform.angle * Math.PI / 180;
+        const rotation: Matrix = [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
+        const scale: Matrix = [transform.width / 100, 0, Math.tan(transform.skew * Math.PI / 180), transform.height / 100, 0, 0];
+        currentLayer().matrix = multiply([1, 0, 0, 1, cx + transform.x - b.x, cy + transform.y - b.y], multiply(rotation, multiply(scale, multiply([1, 0, 0, 1, -cx, -cy], transformBase)))); draw();
+    }
+    function applyTransform() {if (!transform.active) {return;} previewTransform(); transform.active = false; checkpoint(doc(), 'Free Transform'); stamp();}
+    function cancelTransform() {if (!transform.active) {return;} currentLayer().matrix = transformBase; transform.active = false; stamp();}
+    function addGuide(axis: 'x' | 'y', position: number) {edit('New Guide', () => doc().guides.push({axis, position}));}
+    function guideDialog() {openDialog('new-guide', 'New Guide', [{key: 'axis', label: 'Orientation', type: 'select', options: [{label: 'Vertical', value: 'x'}, {label: 'Horizontal', value: 'y'}]}, {key: 'position', label: 'Position (px)', min: 0, max: 16384}], {axis: 'x', position: 100}, () => addGuide(values.axis, Number(values.position)));}
+    const commands: Record<string, () => void> = {
+        new: newDocumentDialog, open: () => chooseFile(), place: () => chooseFile(true), save: saveProject, 'save-project': saveProject, 'save-psd': savePsdDialog, close: () => closeDocument(doc().id),
+        'export-png': () => exportDialog('png'), 'export-jpeg': () => exportDialog('jpeg'), 'export-webp': () => exportDialog('webp'),
+        undo: () => {restoreHistory(doc(), doc().historyIndex - 1); stamp();}, redo: () => {restoreHistory(doc(), doc().historyIndex + 1); stamp();},
+        'undo-toggle': () => {const d = doc(); const index = d.historyIndex; restoreHistory(d, lastToggle >= 0 ? lastToggle : index - 1); lastToggle = index; stamp();},
+        copy: () => copy(), 'copy-merged': () => copy(true), cut: () => {copy(); clearPixels();}, paste, clear: clearPixels,
+        fill: () => fillDialog(), stroke: () => fillDialog(true), transform: startTransform,
+        'image-size': () => resizeDialog(true), 'canvas-size': () => resizeDialog(false),
+        'crop-selection': () => {if (!doc().selection) {throw new Error('Make a selection first.');} const bounds = selectionBounds(doc().selection!); if (bounds) {edit('Crop', () => resize(doc(), bounds.width, bounds.height, false, -bounds.x, -bounds.y)); void attachNavigation();}},
+        'new-layer': () => openDialog('new-layer', 'New Layer', [{key: 'name', label: 'Name', type: 'text'}], {name: `Layer ${flatten(doc().layers).length + 1}`}, () => edit('New Layer', () => addLayer(doc(), createLayer(doc().width, doc().height, values.name)))),
+        'new-group': () => createGroup(), 'group-layer': () => createGroup(true),
+        'layer-copy': () => {copy(); paste();}, duplicate: () => edit('Duplicate Layer', () => duplicateLayer(doc())), 'delete-layer': () => edit('Delete Layer', () => removeLayer(doc())),
+        'rename-layer': () => openDialog('rename', 'Rename Layer', [{key: 'name', label: 'Name', type: 'text'}], {name: requireLayer().name}, () => edit('Rename Layer', () => {requireLayer().name = String(values.name).trim() || 'Layer';})),
+        rasterize: () => edit('Rasterize', () => rasterize(doc(), currentLayer())), effects: effectsDialog, 'clear-effects': () => edit('Clear Layer Style', () => {requireLayer().effects = createLayer(1, 1).effects;}),
+        clipping: () => edit('Clipping Mask', () => {const layer = requireLayer(); layer.clipping = !layer.clipping;}),
+        ungroup: () => edit('Ungroup', () => {const layer = requireLayer(); if (layer.kind !== 'group') {throw new Error('Select a group first.');} const container = getContainer(doc(), layer.id)!; container.splice(container.indexOf(layer), 1, ...layer.children); doc().activeId = layer.children.at(-1)?.id || ''; }),
+        'merge-down': () => merge('merge-down'), 'merge-visible': () => merge('merge-visible'), flatten: () => merge('flatten'),
+        'select-all': () => applySelection(canvas(doc().width, doc().height, '#ffffff')),
+        deselect: () => applySelection(null), reselect: () => {if (previousSelection) {applySelection(previousSelection);}}, inverse: () => applySelection(invertSelection(doc().selection, doc().width, doc().height)),
+        'select-transparency': () => applySelection(layerPixels(currentLayer(), doc().width, doc().height, false)),
+        'quick-mask': () => {quickMask.value = !quickMask.value; draw();},
+        'last-filter': () => {if (!lastFilter) {throw new Error('Apply a filter first.');} applyFilter(lastFilter.id, lastFilter.values);},
+        liquify: () => {currentLayer(); selectTool('liquify'); status.value = 'Paint to deform pixels. Select another tool to finish.';},
+        'zoom-in': () => navigation?.zoomIn(), 'zoom-out': () => navigation?.zoomOut(), fit: () => navigation?.setFitMode('contain'), actual: () => navigation?.actualSize(),
+        rulers: () => {showRulers.value = !showRulers.value; void nextTick(drawRulers);}, grid: () => {showGrid.value = !showGrid.value; drawOverlay();}, guides: () => {showGuides.value = !showGuides.value; drawOverlay();}, snap: () => {snap.value = !snap.value;},
+        'new-guide': guideDialog, 'clear-guides': () => edit('Clear Guides', () => {doc().guides = [];}), 'reset-view': () => navigation?.reset(),
+        fullscreen: () => {if (document.fullscreenElement) {void document.exitFullscreen().catch(showError);} else {void document.documentElement.requestFullscreen().catch(showError);}},
+        'panel-history': () => {panels.history = !panels.history;}, 'panel-color': () => {panels.color = !panels.color;}, 'panel-navigator': () => {panels.navigator = !panels.navigator; void nextTick(draw);},
+        'panel-layers': () => {panels.layers = true; activeTab.value = 'layers'; sidebarCollapsed.value = false;}, 'panel-channels': () => {panels.layers = true; activeTab.value = 'channels'; sidebarCollapsed.value = false;}, 'panel-paths': () => {panels.layers = true; activeTab.value = 'paths'; sidebarCollapsed.value = false;},
+        'reset-workspace': () => {Object.assign(panels, {history: true, color: true, layers: true, navigator: false}); sidebarCollapsed.value = false; hidePanels.value = false; toolsWide.value = false;},
+        shortcuts: () => {dialog.value = {id: 'shortcuts', title: 'Keyboard Shortcuts', fields: [], lines: ['Ctrl also means Command on macOS. Browser-reserved shortcuts may take precedence.', 'Space: temporary Hand. Ctrl+Space: temporary Zoom. Alt+wheel: zoom at cursor.', 'Shift+tool key: next tool in group. [ / ]: brush size. X: swap colors. D: default colors.', 'Enter: commit a path or transform. Escape: cancel. Tab: hide/show panels.', ...menus.flatMap(menu => menu.items.flatMap(item => [item, ...(item.children || [])])).filter(item => item.shortcut).map(item => `${item.label}    ${item.shortcut}`)]};},
+        limitations: () => {dialog.value = {id: 'limitations', title: 'Local Feature Support', fields: [], lines: limitations};},
+    };
+    for (const id of Object.keys(filterSpecs)) {commands[id] = () => filterDialog(id);}
+    for (const id of ['invert', 'desaturate', 'sharpen', 'emboss', 'edges']) {commands[id] = () => applyFilter(id);}
+    for (const id of ['rotate90', 'rotate-90', 'rotate180', 'flip-x', 'flip-y']) {commands[id] = () => rotateLayer(id); commands[`image-${id}`] = () => rotateLayer(id, true);}
+    for (const id of ['mask-reveal', 'mask-hide', 'mask-selection', 'mask-toggle', 'mask-apply', 'mask-delete']) {commands[id] = () => maskCommand(id);}
+    for (const id of ['feather', 'expand-selection', 'contract-selection', 'border-selection']) {commands[id] = () => modifySelection(id);}
+    function execute(id: string) {if (busy.value) {return;} attempt(() => {if (!commands[id]) {throw new Error(`Unknown command: ${id}`);} commands[id](); void nextTick(updateThumbnails);});}
+    function isDisabled(id: string) {
+        if (busy.value || transform.active) {return true;}
+        if (id === 'undo') {return !current.value || current.value.historyIndex === 0;}
+        if (id === 'redo') {return !current.value || current.value.historyIndex >= current.value.history.length - 1;}
+        if (id === 'paste') {return !current.value || !clipboard;}
+        if (['open', 'new', 'shortcuts', 'limitations', 'fullscreen', 'reset-workspace'].includes(id) || id.startsWith('panel-')) {return false;}
+        return !current.value;
+    }
+    function checked(id: string) {return ({rulers: showRulers.value, grid: showGrid.value, guides: showGuides.value, snap: snap.value, 'quick-mask': quickMask.value, 'panel-history': panels.history, 'panel-color': panels.color, 'panel-navigator': panels.navigator})[id] || false;}
+    function pointAt(event: {clientX: number; clientY: number}) {
+        const rect = viewport.value!.getBoundingClientRect();
+        return navigation!.viewportToCanvas(event.clientX - rect.left, event.clientY - rect.top);
+    }
+    function snapPoint(point: Point): Point {
+        if (!snap.value) {return point;}
+        const d = doc(), threshold = 6 / (navState.value?.scale || 1);
+        const close = (value: number, candidates: number[]) => candidates.find(candidate => Math.abs(candidate - value) < threshold) ?? value;
+        return {x: close(point.x, [0, d.width / 2, d.width, ...d.guides.filter(g => g.axis === 'x').map(g => g.position), ...(showGrid.value ? [Math.round(point.x / 50) * 50] : [])]), y: close(point.y, [0, d.height / 2, d.height, ...d.guides.filter(g => g.axis === 'y').map(g => g.position), ...(showGrid.value ? [Math.round(point.y / 50) * 50] : [])])};
+    }
+    function getTargetSurface(layer: Layer) {
+        if (quickMask.value) {return copyCanvas(doc().selection || canvas(doc().width, doc().height, '#ffffff'));}
+        if (maskEditing.value) {if (!layer.mask) {throw new Error('The selected layer has no mask.');} return copyCanvas(layer.mask);}
+        return layerPixels({...layer, mask: null}, doc().width, doc().height, false);
+    }
+    function pointerDown(event: PointerEvent) {
+        if (!current.value || !navigation || dialog.value || event.button === 2) {return;}
+        event.preventDefault(); groupPopup.value = -1;
+        const start = pointAt(event), d = doc();
+        (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+        const kind = spaceHeld ? controlHeld ? 'zoom' : 'hand' : event.button === 1 ? 'hand' : tool.value;
+        if (kind === 'zoom') {navigation.zoomToPoint((navState.value?.scale || 1) * (event.altKey || options.zoomOut ? 0.8 : 1.25), event.clientX, event.clientY); return;}
+        if (kind === 'eyedropper') {
+            if (start.x >= 0 && start.y >= 0 && start.x < d.width && start.y < d.height) {const pixel = ctx(composite(d)).getImageData(Math.floor(start.x), Math.floor(start.y), 1, 1).data; colors.foreground = `#${[...pixel.slice(0, 3)].map(value => value.toString(16).padStart(2, '0')).join('')}`;}
+            return;
+        }
+        if ((kind === 'clone' || kind === 'heal') && event.altKey) {cloneSource = start; status.value = 'Source set. Paint to retouch.'; drawOverlay(); return;}
+        if (kind === 'text') {attempt(() => textDialog(start)); return;}
+        if (kind === 'pen' || kind === 'polygon-select') {pendingPath.push(snapPoint(start)); drawOverlay(); return;}
+        const mode = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : options.selectionMode;
+        if (kind === 'wand') {attempt(() => applySelection(combineSelection(d.selection, wand(composite(d), start.x, start.y, options.tolerance, options.contiguous), mode), 'Magic Wand')); return;}
+        if (kind === 'bucket') {attempt(() => edit('Paint Bucket', () => {const layer = currentLayer(); replacePixels(d, layer, paint(getTargetSurface(layer), {type: 'fill', x: start.x, y: start.y, color: colors.foreground, opacity: options.opacity / 100, tolerance: options.tolerance}));})); return;}
+        if (kind === 'move' && options.autoSelect && !transform.active) {
+            for (const entry of rows.value) {const layer = entry.layer; if (!layer.visible || layer.kind === 'group') {continue;} const surface = layerPixels(layer, d.width, d.height); if (start.x >= 0 && start.y >= 0 && start.x < d.width && start.y < d.height && ctx(surface).getImageData(Math.floor(start.x), Math.floor(start.y), 1, 1).data[3]) {d.activeId = layer.id; maskEditing.value = false; stamp(); break;}}
+        }
+        const guide = showGuides.value && kind === 'move' ? d.guides.findIndex(guide => Math.abs((guide.axis === 'x' ? start.x : start.y) - guide.position) < 4 / (navState.value?.scale || 1)) : -1;
+        drag = {kind: transform.active ? 'transform' : guide >= 0 ? 'guide' : kind, start, points: [start], client: {x: event.clientX, y: event.clientY}, before: snapshot(d), mode, guide};
+        if (drag.kind === 'hand') {drag.client = {x: event.clientX - (navState.value?.offsetX || 0), y: event.clientY - (navState.value?.offsetY || 0)}; return;}
+        if (drag.kind === 'rotate-view') {return;}
+        if (drag.kind === 'guide') {return;}
+        if (transform.active) {drag.handle = handles(transformBounds).findIndex(point => Math.hypot(point.x - start.x, point.y - start.y) < 10 / (navState.value?.scale || 1)); return;}
+        if (brushTools.includes(kind) || kind === 'move' || kind === 'gradient' || kind === 'path-select') {
+            try {
+                const layer = currentLayer(); drag.matrix = [...layer.matrix];
+                if (kind === 'path-select') {
+                    if (!layer.vector) {throw new Error('Select a shape or path layer.');}
+                    const inverse = new DOMMatrix(layer.matrix).inverse(); const p = new DOMPoint(start.x, start.y).matrixTransform(inverse);
+                    drag.vertex = layer.vector.points.findIndex(point => Math.hypot(point.x - p.x, point.y - p.y) < 12 / (navState.value?.scale || 1));
+                    if (drag.vertex < 0) {throw new Error('Drag a visible path point.');}
+                } else if (brushTools.includes(kind) || kind === 'gradient') {drag.surface = getTargetSurface(layer);}
+                if ((kind === 'clone' || kind === 'heal') && !cloneSource) {throw new Error('Alt-click to set a source point first.');}
+            } catch (cause) {drag = null; showError(cause); return;}
+        }
+        if (brushTools.includes(kind)) {renderGesture();}
+    }
+    function renderGesture() {
+        if (!drag || !current.value) {return;}
+        const d = doc(), action = drag, currentPoint = action.points.at(-1)!;
+        const kind = action.kind;
+        if (brushTools.includes(kind) && action.surface) {
+            const layer = currentLayer(), points = action.points, size = options.size;
+            let result: HTMLCanvasElement;
+            if (maskEditing.value || quickMask.value) {
+                const value = parseInt(colors.foreground.slice(1), 16); const dark = (((value >> 16) & 255) + ((value >> 8) & 255) + (value & 255)) < 384;
+                result = kind === 'eraser' || dark ? erase(action.surface, points, size, options.hardness, options.opacity / 100) : paint(action.surface, {type: 'brush', points, size, hardness: options.hardness, opacity: options.opacity / 100, color: '#ffffff'});
+                if (quickMask.value) {d.selection = result;} else {layer.mask = result;}
+            } else {
+                if (kind === 'brush' || kind === 'pencil') {result = paint(action.surface, kind === 'brush' ? {type: 'brush', points, size, hardness: options.hardness, opacity: options.opacity / 100, color: colors.foreground} : {type: 'pencil', points, size, opacity: options.opacity / 100, color: colors.foreground});}
+                else if (kind === 'eraser') {result = erase(action.surface, points, size, options.hardness, options.opacity / 100);}
+                else if (kind === 'clone' || kind === 'heal') {result = retouch(action.surface, {type: kind, points, sourceX: cloneSource!.x, sourceY: cloneSource!.y, size, hardness: options.hardness, opacity: options.opacity / 100});}
+                else if (kind === 'liquify') {result = liquify(action.surface, points, size, options.liquifyMode as 'push');}
+                else {result = brushFilter(action.surface, points, size, options.opacity / 100, kind);}
+                const original = getLayer(action.before)!;
+                Object.assign(layer, {...original, matrix: [...original.matrix]}); replacePixels(d, layer, result);
+            }
+            draw(); return;
+        }
+        if (['marquee', 'ellipse-select', 'lasso'].includes(kind)) {
+            const selection = selectShape(d.width, d.height, kind === 'marquee' ? 'rectangle' : kind === 'ellipse-select' ? 'ellipse' : 'lasso', kind === 'lasso' ? action.points : [action.start, currentPoint]);
+            d.selection = combineSelection(action.before.selection, selection, action.mode!); drawOverlay(); return;
+        }
+        if (kind === 'move') {
+            const target = snapPoint(currentPoint), layer = currentLayer(); const dx = target.x - action.start.x, dy = target.y - action.start.y;
+            layer.matrix = multiply([1, 0, 0, 1, dx, dy], action.matrix!);
+            const originalMask = getLayer(action.before)?.mask;
+            if (originalMask) {const mask = canvas(d.width, d.height); ctx(mask).drawImage(originalMask, dx, dy); layer.mask = mask;}
+            draw(); return;
+        }
+        if (kind === 'path-select') {
+            const layer = currentLayer(); if (layer.vector && action.vertex !== undefined && action.vertex >= 0) {const inverse = new DOMMatrix(layer.matrix).inverse(); const p = new DOMPoint(currentPoint.x, currentPoint.y).matrixTransform(inverse); layer.vector = {...layer.vector, points: layer.vector.points.map((point, index) => index === action.vertex ? {x: p.x, y: p.y} : point)}; draw();} return;
+        }
+        if (kind === 'guide') {const guide = d.guides[action.guide!]; guide.position = guide.axis === 'x' ? currentPoint.x : currentPoint.y; drawOverlay(); return;}
+        if (kind === 'crop' || shapeTools.includes(kind) || kind === 'gradient' || kind.startsWith('guide-new')) {
+            drawOverlay(); const c = ctx(overlayCanvas.value!); c.strokeStyle = '#ffffff'; c.lineWidth = 1 / (navState.value?.scale || 1); c.setLineDash([4, 4]);
+            if (kind === 'gradient') {c.beginPath(); c.moveTo(action.start.x, action.start.y); c.lineTo(currentPoint.x, currentPoint.y); c.stroke();}
+            else {c.strokeRect(action.start.x, action.start.y, currentPoint.x - action.start.x, currentPoint.y - action.start.y);} return;
+        }
+    }
+    function pointerMove(event: PointerEvent) {
+        if (!drag || !navigation) {return;}
+        const point = pointAt(event);
+        if (drag.kind === 'hand') {navigation.setPan(event.clientX - drag.client.x, event.clientY - drag.client.y); return;}
+        if (drag.kind === 'rotate-view') {navigation.setRotation((event.clientX - drag.client.x) / 2); return;}
+        if (drag.kind === 'transform') {
+            if ((drag.handle ?? -1) >= 0) {
+                const handle = drag.handle!, b = transformBounds;
+                const w = Math.max(1, (handle === 0 || handle === 6 || handle === 7 ? b.x + b.width - point.x : point.x - b.x));
+                const h = Math.max(1, (handle <= 2 ? b.y + b.height - point.y : point.y - b.y));
+                if (![1, 5].includes(handle)) {transform.width = w / b.width * 100;}
+                if (![3, 7].includes(handle)) {transform.height = h / b.height * 100;}
+                if (event.shiftKey) {transform.height = transform.width;}
+            } else if (event.altKey) {transform.angle = Math.atan2(point.y - (transformBounds.y + transformBounds.height / 2), point.x - (transformBounds.x + transformBounds.width / 2)) * 180 / Math.PI;}
+            else {transform.x += point.x - drag.start.x; transform.y += point.y - drag.start.y; drag.start = point;}
+            previewTransform(); return;
+        }
+        if (event.shiftKey && ['marquee', 'ellipse-select', 'rectangle', 'ellipse', 'crop'].includes(drag.kind)) {const size = Math.max(Math.abs(point.x - drag.start.x), Math.abs(point.y - drag.start.y)); point.x = drag.start.x + Math.sign(point.x - drag.start.x) * size; point.y = drag.start.y + Math.sign(point.y - drag.start.y) * size;}
+        drag.points.push(point);
+        if (performance.now() - lastStrokeRender > 32 || !brushTools.includes(drag.kind)) {attempt(renderGesture); lastStrokeRender = performance.now();}
+    }
+    function addShape(kind: string, points: Point[]) {
+        const d = doc(), layer = createLayer(d.width, d.height, kind === 'pen' ? 'Shape' : kind.charAt(0).toUpperCase() + kind.slice(1)); layer.kind = 'shape';
+        layer.vector = {kind: kind === 'pen' ? 'path' : kind as VectorData['kind'], points: points.map(point => ({...point})), fill: options.fillShape ? colors.foreground : 'transparent', stroke: colors.background, strokeWidth: Number(options.strokeWidth), closed: kind !== 'line'};
+        if (kind === 'polygon') {const [a, b] = points; const radius = Math.hypot(b.x - a.x, b.y - a.y); layer.vector.points = Array.from({length: Math.max(3, Math.min(20, Number(options.sides)))}, (_, index) => ({x: a.x + radius * Math.cos(index * 2 * Math.PI / Number(options.sides) - Math.PI / 2), y: a.y + radius * Math.sin(index * 2 * Math.PI / Number(options.sides) - Math.PI / 2)}));}
+        addLayer(d, layer);
+    }
+    function pointerUp() {
+        if (!drag || !current.value) {return;}
+        const action = drag, d = doc();
+        attempt(() => {
+            if (['hand', 'rotate-view', 'transform'].includes(action.kind)) {return;}
+            renderGesture();
+            const end = action.points.at(-1)!;
+            if (shapeTools.includes(action.kind)) {addShape(action.kind, [action.start, end]);}
+            if (action.kind === 'gradient') {const layer = currentLayer(); replacePixels(d, layer, paint(action.surface!, {type: 'gradient', startX: action.start.x, startY: action.start.y, endX: end.x, endY: end.y, startColor: colors.foreground, endColor: colors.background, opacity: options.opacity / 100}));}
+            if (action.kind === 'crop') {const x = Math.max(0, Math.floor(Math.min(action.start.x, end.x))), y = Math.max(0, Math.floor(Math.min(action.start.y, end.y))); const w = Math.min(d.width - x, Math.round(Math.abs(end.x - action.start.x))), h = Math.min(d.height - y, Math.round(Math.abs(end.y - action.start.y))); if (w < 1 || h < 1) {return;} resize(d, w, h, false, -x, -y); void attachNavigation();}
+            if (action.kind.startsWith('guide-new')) {const axis = action.kind.endsWith('x') ? 'x' : 'y'; d.guides.push({axis, position: axis === 'x' ? end.x : end.y});}
+            if (action.kind === 'guide') {d.guides = d.guides.filter(guide => guide.position >= 0 && guide.position <= (guide.axis === 'x' ? d.width : d.height));}
+            if (['marquee', 'ellipse-select', 'lasso'].includes(action.kind)) {previousSelection = action.before.selection;}
+            checkpoint(d, action.kind === 'guide' ? 'Move Guide' : activeTool.value.name); lastToggle = -1;
+        });
+        drag = null; stamp(); updateThumbnails();
+    }
+    function cancelGesture() {if (drag && !['hand', 'rotate-view', 'transform'].includes(drag.kind)) {Object.assign(doc(), snapshot(drag.before));} drag = null; pendingPath = []; stamp();}
+    function finishPath() {if (pendingPath.length < 2) {return;} const points = pendingPath.slice(); if (tool.value === 'polygon-select') {applySelection(combineSelection(doc().selection, selectShape(doc().width, doc().height, 'lasso', points), options.selectionMode));} else {edit('Pen', () => addShape('pen', points));} pendingPath = []; drawOverlay();}
+    function rulerDown(event: PointerEvent, axis: 'x' | 'y') {if (!current.value || !navigation) {return;} event.stopPropagation(); event.preventDefault(); (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId); const start = pointAt(event); drag = {kind: `guide-new-${axis}`, start, points: [start], client: {x: event.clientX, y: event.clientY}, before: snapshot(doc())};}
+    function wheel(event: WheelEvent) {if (!navigation) {return;} event.preventDefault(); if (event.altKey || event.metaKey) {navigation.zoomToPoint((navState.value?.scale || 1) * Math.exp(-event.deltaY * 0.002), event.clientX, event.clientY);} else {navigation.setPan((navState.value?.offsetX || 0) - (event.ctrlKey ? event.deltaY : event.deltaX), (navState.value?.offsetY || 0) - (event.ctrlKey ? 0 : event.deltaY));}}
+    function setZoom(value: unknown) {navigation?.setZoom(Math.max(0.01, Math.min(32, Number(value) / 100)));}
+    function historyTo(index: number) {attempt(() => {restoreHistory(doc(), index); maskEditing.value = false; stamp(); updateThumbnails(); if (navState.value?.canvasWidth !== doc().width || navState.value?.canvasHeight !== doc().height) {void attachNavigation();}});}
+    function keyDown(event: KeyboardEvent) {
+        controlHeld = event.ctrlKey || event.metaKey;
+        const element = event.target as HTMLElement;
+        if (element?.closest('input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]') || dialog.value) {return;}
+        if (event.code === 'Space') {event.preventDefault(); spaceHeld = true; return;}
+        const key = event.key.toLowerCase(), mod = event.ctrlKey || event.metaKey;
+        if (key === 'escape') {event.preventDefault(); if (transform.active) {cancelTransform();} else {cancelGesture();} return;}
+        if (key === 'enter') {if (transform.active) {applyTransform();} else {attempt(finishPath);} return;}
+        if (key === 'tab') {event.preventDefault(); hidePanels.value = !hidePanels.value; return;}
+        let command = '';
+        if (mod) {
+            const mapping: Record<string, string> = {o: 'open', n: 'new', s: event.shiftKey ? 'save-psd' : 'save', z: event.shiftKey ? 'redo' : event.altKey ? 'undo' : 'undo-toggle', y: 'redo', a: 'select-all', d: event.shiftKey ? 'reselect' : 'deselect', i: event.altKey ? 'image-size' : event.shiftKey ? 'inverse' : 'invert', j: 'layer-copy', e: event.shiftKey ? 'merge-visible' : 'merge-down', g: event.altKey ? 'clipping' : 'group-layer', r: 'rulers', ';': event.shiftKey ? 'snap' : 'guides', "'": 'grid', '0': 'fit', '1': 'actual', '=': 'zoom-in', '+': 'zoom-in', '-': 'zoom-out', t: 'transform', l: 'levels', m: 'curves', u: event.shiftKey ? 'desaturate' : 'hue-saturation', b: 'color-balance', c: event.altKey ? 'canvas-size' : event.shiftKey ? 'copy-merged' : 'copy', x: 'cut', w: event.altKey ? 'close' : '', f: event.altKey ? 'last-filter' : ''};
+            command = mapping[key] || '';
+            if (key === 'n' && event.shiftKey) {command = 'new-layer';}
+            if (key === 'v' && clipboard) {command = 'paste';}
+        } else {
+            if (key === 'delete' || key === 'backspace') {command = 'clear';}
+            else if (key === 'f5' && event.shiftKey) {command = 'fill';}
+            else if (key === 'q') {command = 'quick-mask';}
+            else if (key === 'f') {command = 'fullscreen';}
+            else if (key === 'x') {swapColors();}
+            else if (key === 'd') {resetColors();}
+            else if (key === '[' || key === ']') {options.size = Math.max(1, Math.min(500, options.size + (key === '[' ? -5 : 5)));}
+            else if (key.startsWith('arrow') && current.value) {event.preventDefault(); attempt(() => edit('Nudge', () => {const layer = currentLayer(), step = event.shiftKey ? 10 : 1; layer.matrix[4] += key === 'arrowright' ? step : key === 'arrowleft' ? -step : 0; layer.matrix[5] += key === 'arrowdown' ? step : key === 'arrowup' ? -step : 0;}));}
+            else {const group = toolGroups.find(group => group.some(item => item.key.toLowerCase() === key)); if (group) {const index = group.findIndex(item => item.id === tool.value); selectTool(group[event.shiftKey ? (index + 1) % group.length : Math.max(0, index)].id);}}
+        }
+        if (command && !isDisabled(command)) {event.preventDefault(); execute(command);}
+    }
+    function keyUp(event: KeyboardEvent) {if (event.code === 'Space') {spaceHeld = false;} controlHeld = event.ctrlKey || event.metaKey;}
+    function pasteEvent(event: ClipboardEvent) {if ((event.target as HTMLElement)?.closest('input,textarea,[contenteditable]')) {return;} const files = [...(event.clipboardData?.files || [])]; if (files.length) {event.preventDefault(); void openFiles(files, !!current.value);}}
+    function unload(event: BeforeUnloadEvent) {if (documents.value.some(item => item.version !== item.savedVersion)) {event.preventDefault(); event.returnValue = '';}}
+    function updateDialogValue(key: string, value: unknown) {values[key] = value; updateFilterPreview();}
+    function setOption(key: string, value: unknown) {(options as Record<string, unknown>)[key] = value;}
+    function setColor(key: string, value: unknown) {(colors as Record<string, unknown>)[key] = String(value);}
+    function setTransform(key: string, value: unknown) {const number = Number(value); if (Number.isFinite(number)) {(transform as Record<string, unknown>)[key] = number; previewTransform();}}
+    function selectChannel(value: string) {channel.value = value; draw();}
+    function navigateAt(event: PointerEvent) {if (!navigation || !navigatorCanvas.value || !current.value) {return;} const rect = navigatorCanvas.value.getBoundingClientRect(); const scale = Math.min(rect.width / doc().width, rect.height / doc().height); const x = (event.clientX - rect.left - (rect.width - doc().width * scale) / 2) / scale; const y = (event.clientY - rect.top - (rect.height - doc().height * scale) / 2) / scale; navigation.setPan((doc().width / 2 - x) * (navState.value?.scale || 1), (doc().height / 2 - y) * (navState.value?.scale || 1));}
+    function duplicatePath() {execute('duplicate');}
+    function pathToSelection(id: string) {selectLayer(id); execute('select-transparency');}
+    function dismissError() {error.value = '';}
+    const cleanups: (() => void)[] = [];
+    onMounted(() => {
+        const on = (target: EventTarget, type: string, handler: EventListener) => {target.addEventListener(type, handler); cleanups.push(() => target.removeEventListener(type, handler));};
+        on(window, 'keydown', keyDown as EventListener); on(window, 'keyup', keyUp as EventListener); on(window, 'paste', pasteEvent as EventListener); on(window, 'beforeunload', unload as EventListener);
+        on(window, 'blur', () => {spaceHeld = false; controlHeld = false;});
+        const app = document.getElementById('app')!;
+        dropzone = createDropzone(app, {openOnClick: false, multiple: true, accept: fileAccept.split(','), generateImageThumbnail: false, maxSize: 128 * 1024 * 1024,
+            onError: failure => showError(failure.message), onChange: state => {if (state.files.length) {const files = state.files.map(entry => entry.file); dropzone?.clearFiles(); void openFiles(files, !!current.value);}}});
+    });
+    onBeforeUnmount(() => {navigation?.destroy(); dropzone?.destroy(); cleanups.forEach(cleanup => cleanup()); cancelAnimationFrame(frameRequest);});
+    watch([sidebarCollapsed, hidePanels], () => {frameRequest = requestAnimationFrame(drawRulers);});
+    return {documents, activeId, revision, current, activeLayer, rows, tool, activeTool, groupTool, groupPopup, toolGroups, selectTool, openToolGroup, options, colors, swapColors, resetColors,
+        panels, activeTab, channel, maskEditing, showRulers, showGrid, showGuides, snap, quickMask, sidebarCollapsed, toolsWide, hidePanels, error, status, busy, viewport, artCanvas, overlayCanvas, rulerX, rulerY, navigatorCanvas, navState, stageStyle, thumbnails, fonts,
+        menus, blendModes, brushTools, shapeTools, selectionTools, dialog, values, dialogPreview, transform,
+        execute, isDisabled, checked, selectLayer, toggleVisible, toggleLock, toggleGroup, setOpacity, setBlend, dragLayer, dropLayer,
+        newDocumentDialog, usePreset, chooseFile, openFiles, closeDocument, switchDocument, closeDialog, confirmDialog, textDialog, updateDialogValue, setOption, setColor,
+        pointerDown, pointerMove, pointerUp, cancelGesture, finishPath, rulerDown, wheel, setZoom, historyTo, setTransform, applyTransform, cancelTransform, selectChannel, navigateAt, duplicatePath, pathToSelection, dismissError};
+}

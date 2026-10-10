@@ -2,15 +2,15 @@
 import {Head, useHttp} from '@inertiajs/vue3';
 import {Image, Sparkles, Upload} from '@lucide/vue';
 import {computed, onBeforeUnmount, ref} from 'vue';
-import type {DropzoneState} from '@workspace/ui-interactions/dropzone';
-import {Button} from '@workspace/ui/button';
-import {Field, FieldDescription, FieldError, FieldLabel} from '@workspace/ui/field';
-import {Form} from '@workspace/ui/form';
-import {Input} from '@workspace/ui/input';
-import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle} from '@workspace/ui/page';
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@workspace/ui/select';
-import {Spinner} from '@workspace/ui/spinner';
-import {Textarea} from '@workspace/ui/textarea';
+import type {DropzoneState} from 'workspace-packages/ui-interactions/dropzone';
+import {Button} from 'workspace-packages/ui/button';
+import {Field, FieldDescription, FieldError, FieldLabel, FieldTitle} from 'workspace-packages/ui/field';
+import {Form} from 'workspace-packages/ui/form';
+import {Input} from 'workspace-packages/ui/input';
+import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from 'workspace-packages/ui/select';
+import {Spinner} from 'workspace-packages/ui/spinner';
+import {Textarea} from 'workspace-packages/ui/textarea';
 import {Dropzone, DropzoneProvider} from '@/components/Dropzone';
 import {generate, show, workflow} from '@/routes/ai-studio';
 
@@ -104,9 +104,9 @@ async function selectWorkflow(event: Event): Promise<void> {
 }
 
 function updateImages(state: DropzoneState): void {
-  if (form.images.length === state.files.length && form.images.every((file, index) => file === state.files[index])) return;
+  if (form.images.length === state.files.length && form.images.every((file, index) => file === state.files[index].file)) return;
 
-  form.images = [...state.files];
+  form.images = state.files.map(entry => entry.file);
   form.clearErrors();
 }
 
@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
         <Form @submit.prevent="submit">
 
           <!-- Workflow -->
-          <Field>
+          <Field orientation="vertical">
             <FieldLabel for="ai-workflow">Workflow</FieldLabel>
             <Input
               id="ai-workflow"
@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
           </Field>
 
           <!-- Workflow prompt -->
-          <Field v-if="inputs && inputs.promptInputs.length > 1">
+          <Field orientation="vertical" v-if="inputs && inputs.promptInputs.length > 1">
             <FieldLabel for="ai-prompt-input">Workflow prompt</FieldLabel>
             <Select v-model="form.prompt_input" :disabled="busy">
               <SelectTrigger id="ai-prompt-input" class="w-full">
@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
           </Field>
 
           <!-- Edit instructions -->
-          <Field>
+          <Field orientation="vertical">
             <FieldLabel for="ai-prompt">Edit instructions</FieldLabel>
             <Textarea
               id="ai-prompt"
@@ -256,8 +256,8 @@ onBeforeUnmount(() => {
           </Field>
 
           <!-- Input images -->
-          <Field>
-            <FieldLabel as="span">Input images</FieldLabel>
+          <Field orientation="vertical">
+            <FieldTitle>Input images</FieldTitle>
             <DropzoneProvider
               ref="dropzone"
               :accept="['.jpg', '.jpeg', '.png', '.webp']"

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {usePage} from '@inertiajs/vue3';
 import {ref, shallowReadonly, shallowRef, toRef, watch} from 'vue';
-import {createDropzone} from '@workspace/ui-interactions/dropzone';
-import type {DropzoneEngine, DropzoneError, DropzoneState} from '@workspace/ui-interactions/dropzone';
+import {createDropzone} from 'workspace-packages/ui-interactions/dropzone';
+import type {DropzoneEngine, DropzoneError, DropzoneState} from 'workspace-packages/ui-interactions/dropzone';
 import type {UploadConfig} from '@/types/upload';
 import {provideDropzoneContext} from './utils';
 import type {DropzoneProviderProps} from './types';
@@ -55,7 +55,7 @@ watch(() => overlayTarget.value ?? target.value, (element, _, onCleanup) => {
       const addedFiles = value.files.slice(state.value.files.length);
       state.value = value;
       emit('change', value);
-      if (addedFiles.length) emit('files-added', addedFiles);
+      if (addedFiles.length) emit('files-added', addedFiles.map(entry => entry.file));
     },
     onError: reportError,
   });

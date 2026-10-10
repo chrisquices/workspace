@@ -11,7 +11,7 @@
     "aliases": {
         "components": "@/components",
         "composables": "@/composables",
-        "utils": "@workspace/ui/utils",
+        "utils": "workspace-packages/ui/utils",
         "ui": "@/components/ui",
         "lib": "@/lib"
     },

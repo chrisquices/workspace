@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, Sparkles } from '@lucide/vue';
-import { Button } from '@workspace/ui/button';
+import { Button } from 'workspace-packages/ui/button';
 import { index as library } from '@/routes/library';
 
 defineProps<{

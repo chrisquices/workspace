@@ -1,8 +1,8 @@
 <script setup lang="ts" generic="TFile extends PreviewFile">
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
-import { Button } from '@workspace/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@workspace/ui/dialog';
+import { Button } from 'workspace-packages/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
 import { FloatingActionBar } from '@/components/FloatingActionBar';
 import type { PreviewFile, PreviewProps } from './types';
 

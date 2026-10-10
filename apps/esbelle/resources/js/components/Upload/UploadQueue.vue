@@ -9,12 +9,12 @@ import {
   AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
-} from '@workspace/ui/attachment';
-import { Badge } from '@workspace/ui/badge';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@workspace/ui/empty';
-import { Spinner } from '@workspace/ui/spinner';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@workspace/ui/tooltip';
-import { TruncateMiddle } from '@workspace/ui/truncate-middle';
+} from 'workspace-packages/ui/attachment';
+import { Badge } from 'workspace-packages/ui/badge';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from 'workspace-packages/ui/empty';
+import { Spinner } from 'workspace-packages/ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from 'workspace-packages/ui/tooltip';
+import { TruncateMiddle } from 'workspace-packages/ui/truncate-middle';
 import type { UploadFile } from './types';
 
 const props = defineProps<{
