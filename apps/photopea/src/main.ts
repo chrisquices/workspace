@@ -1,5 +1,6 @@
-import {createApp} from 'vue';
+import { createApp } from 'vue';
 import App from './App.vue';
+import '@fontsource/open-sans/latin-400.css';
+import '@fontsource/open-sans/latin-600.css';
 import './style.css';
-
 createApp(App).mount('#app');

@@ -1,0 +1,297 @@
+[
+  {
+    "area": "New document / brush / keyboard undo",
+    "result": "pass",
+    "evidence": "800×600 document created; black stroke appeared; Command+Z restored the blank canvas."
+  },
+  {
+    "area": "Move / canvas-edge snapping",
+    "result": "failed",
+    "evidence": "With Snap enabled, moving the rectangle within four pixels of the left edge left a visible gap; the cursor was snapped instead of layer bounds."
+  },
+  {
+    "area": "Move / canvas-edge snapping",
+    "result": "fixed and browser verified",
+    "evidence": "Rectangle dragged within four pixels now lands flush against the left canvas edge; regression tests also cover Snap off and guide alignment."
+  },
+  {
+    "area": "Keyboard focus after option editing",
+    "result": "failed",
+    "evidence": "After changing stroke width and drawing, focus remained in the width field, so the next tool shortcut was ignored."
+  },
+  {
+    "area": "Canvas keyboard focus",
+    "result": "fixed and browser verified",
+    "evidence": "Changed Size and Hardness, drew a stroke, then Shift+B immediately selected Pencil; focus is now on Document canvas."
+  },
+  {
+    "area": "Pencil / eraser / opacity field",
+    "result": "pass",
+    "evidence": "Pencil created a hard narrow stroke, eraser revealed checkerboard transparency, and layer opacity now displays all three digits."
+  },
+  {
+    "area": "Clone / heal / rectangle selection / clipped paint",
+    "result": "pass",
+    "evidence": "Alt-click sampled a source; cloning reproduced the source stroke, healing changed the destination, and a red pencil stroke was clipped to the rectangular selection."
+  },
+  {
+    "area": "Ellipse / polygonal lasso selections",
+    "result": "pass",
+    "evidence": "Ellipse produced the expected outline; three polygonal-lasso points committed as a closed triangular selection with Enter."
+  },
+  {
+    "area": "Wand / Layer via Copy / raster mask",
+    "result": "pass",
+    "evidence": "Magic Wand isolated the red patch; Command+J copied it to a new layer; moving and painting its mask hid only the painted portion."
+  },
+  {
+    "area": "Layer effects",
+    "result": "pass",
+    "evidence": "Drop shadow, four-pixel stroke, and blue color overlay all appeared on the masked layer."
+  },
+  {
+    "area": "Liquify Push / Bloat / Shrink / Twirl",
+    "result": "pass",
+    "evidence": "All four modes produced strokes in the browser; screenshot shows the deformed painted lines. Full-size PNG pixel tests also passed for all modes and zero opacity."
+  },
+  {
+    "area": "Brightness / Contrast",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Levels validation",
+    "result": "pass",
+    "evidence": "White below black was rejected with a specific error and the dialog stayed open."
+  },
+  {
+    "area": "Levels",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Curves",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Exposure",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Hue / Saturation",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Color Balance",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Posterize",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Threshold",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Gaussian Blur",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Mosaic",
+    "result": "pass",
+    "evidence": "Changed parameters updated the preview, applied to history, then Step Backward restored the preceding state."
+  },
+  {
+    "area": "Sharpen menu",
+    "result": "pass",
+    "evidence": "Applied and added sharpen history entry."
+  },
+  {
+    "area": "Emboss",
+    "result": "pass",
+    "evidence": "Visible relief shading and history entry; undo restored pixels."
+  },
+  {
+    "area": "Find Edges",
+    "result": "pass",
+    "evidence": "Visible edge map and history entry."
+  },
+  {
+    "area": "Last Filter / Desaturate",
+    "result": "pass",
+    "evidence": "Last Filter created a second edges entry; Desaturate applied to selected layer."
+  },
+  {
+    "area": "Invert",
+    "result": "pass",
+    "evidence": "Black/white and red/cyan exchanged on the Background only."
+  },
+  {
+    "area": "Retouching brushes",
+    "result": "pass",
+    "evidence": "Blur, Sharpen, Smudge, Dodge, Burn, Sponge gestures altered the test content and created individual history states."
+  },
+  {
+    "area": "Eyedropper",
+    "result": "pass",
+    "evidence": "Sampled visible blue overlay as #0098fe, within one 8-bit value of #0099ff."
+  },
+  {
+    "area": "Gradient / Paint Bucket",
+    "result": "pass",
+    "evidence": "Blue-to-white gradient rendered; tolerance 15 bucket filled only the contiguous matching band orange."
+  },
+  {
+    "area": "Visibility and lock",
+    "result": "pass",
+    "evidence": "Visibility hid the gradient; locked layer rejected bucket editing with an explicit message."
+  },
+  {
+    "area": "Text creation",
+    "result": "pass",
+    "evidence": "Two-line centered bold italic text at 32px/1.1 leading rendered as an editable text layer."
+  },
+  {
+    "area": "Text options bar",
+    "result": "failed",
+    "evidence": "Selected 32px text still shows default 48px in options bar; options do not update selected text."
+  },
+  {
+    "area": "Polygon, Pen, Direct Select, Paths",
+    "result": "pass",
+    "evidence": "Created six-sided polygon and three-point path, moved one vertex, loaded path as selection."
+  },
+  {
+    "area": "Numeric Free Transform",
+    "result": "pass",
+    "evidence": "Translation, width/height scale, rotation and skew changed preview; Cancel restored shape; committed translation added Free Transform history."
+  },
+  {
+    "area": "Crop",
+    "result": "pass",
+    "evidence": "Preview 670×521, Cancel retained 800×600, Enter committed crop, Step Backward restored full dimensions."
+  },
+  {
+    "area": "Pan and zoom",
+    "result": "pass",
+    "evidence": "Hand pan, zoom at cursor to 125%, Alt-click zoom out, fit, actual-size and reset-view controls responded."
+  },
+  {
+    "area": "Rotate View consecutive drags",
+    "result": "failed",
+    "evidence": "Second rightward drag reset rotation from 20° to 10° instead of adding 10°."
+  },
+  {
+    "area": "Navigator",
+    "result": "pass",
+    "evidence": "Clicking the preview recentered the document on that point."
+  },
+  {
+    "area": "Rulers, guides, grid",
+    "result": "pass",
+    "evidence": "Dragged guides from both rulers, moved a guide, rendered 50px grid, cleared guides and restored them through history, toggled rulers/grid."
+  },
+  {
+    "area": "Browser PEA download capture",
+    "result": "blocked",
+    "evidence": "Save cleared dirty state without console errors, but companion download event timed out. Browser downloads page is blocked by browser policy; downloaded bytes not verified through browser."
+  },
+  {
+    "area": "Export dialogs",
+    "result": "partial",
+    "evidence": "PNG invalid dimensions rejected; PNG 400×300, JPEG quality70, WebP quality75, PSD and PEA commands completed without console errors. Companion cannot provide downloaded bytes; encoder round trips are tested separately."
+  },
+  {
+    "area": "Layer opacity, blending, groups",
+    "result": "pass",
+    "evidence": "50% opacity visibly faded masked blue layer; Multiply selected; Group wrapped layer; collapse hid child row; Ungroup restored it."
+  },
+  {
+    "area": "Mask enable and apply",
+    "result": "pass",
+    "evidence": "Disabling mask restored hidden middle pixels; reenable hid them. Apply removed mask control and Undo restored it."
+  },
+  {
+    "area": "Text options bar regression",
+    "result": "fixed, browser-verified",
+    "evidence": "Bar showed actual32px; changing to44px Georgia/#2255ee altered selected text, confirmed in reopened Type dialog."
+  },
+  {
+    "area": "Rotate View regression",
+    "result": "fixed, browser-verified",
+    "evidence": "Two rightward drags now accumulated to30°; text and artwork unchanged."
+  },
+  {
+    "area": "Quick Mask / selection modes / modifications",
+    "result": "pass",
+    "evidence": "Quick Mask painted a hole without altering artwork; Add/Subtract/Intersect created compound outlines; Feather, Expand, Contract, Border applied and undid; Inverse selected outside region."
+  },
+  {
+    "area": "History visibility and Pencil controls",
+    "result": "fixed, browser-verified",
+    "evidence": "Newest history row now scrolled into view; Pencil no longer shows ineffective Hardness; bracket shortcuts changed size40→50."
+  },
+  {
+    "area": "Canvas edge snapping regression",
+    "result": "pass",
+    "evidence": "Rectangle snapped flush at left, right, top and bottom; transform bar confirmed topY0 and rightX568 for232px bounds."
+  },
+  {
+    "area": "Channels and document sizing",
+    "result": "pass",
+    "evidence": "Red preview displayed grayscale channel; RGB restored color. Image Size produced400×300 and undo restored800×600. Centered Canvas Size900×700 added transparent margins."
+  },
+  {
+    "area": "Whole-image rotation and flips",
+    "result": "pass",
+    "evidence": "90°CW displayed portrait600×800 correctly; CCW/180/horizontal/vertical commands completed and each was undone."
+  },
+  {
+    "area": "Workspace controls",
+    "result": "pass",
+    "evidence": "Two-column toolbar and collapsed sidebar changed layout; restored both; Tab hides/restores panels."
+  },
+  {
+    "area": "Full Screen",
+    "result": "not verified",
+    "evidence": "Control invoked without console errors; companion observation did not establish full-screen state. Escape returned to editing."
+  },
+  {
+    "area": "Layer reorder",
+    "result": "pass",
+    "evidence": "Dragging row whitespace onto Background moved Duplicate QA below Rectangle and recorded Move Layer."
+  },
+  {
+    "area": "Duplicate, rename, merge, flatten, rasterize, delete",
+    "result": "pass",
+    "evidence": "Duplicate/rename preserved layer. Merge Down reduced3→2 rows, Merge Visible/Flatten3→1; Undo restored3 each time. Rasterize retained image; Delete reduced3→2 and Undo restored."
+  },
+  {
+    "area": "QA artifact reload isolation",
+    "result": "fixed, browser-verified",
+    "evidence": "Saving browser-results.json had reloaded the dev tab. Ignoring qa-artifacts in Vite watch now preserves the open document when results are saved."
+  },
+  {
+    "area": "Clipboard and unsaved-close protection",
+    "result": "pass",
+    "evidence": "Copy/Paste added a raster layer; Cut created an undoable edit; Cmd+A/D worked; cancelling Unsaved Changes kept the document open."
+  },
+  {
+    "area": "Supplied photo browser import",
+    "result": "blocked",
+    "evidence": "Companion requires ChatGPT extension Allow access to file URLs. User was asked to enable it; no confirmation received. Original PNG was instead tested through local pixel/format tests, not uploaded elsewhere."
+  },
+  {
+    "area": "Photopea comparison",
+    "result": "partial, parity gaps remain",
+    "evidence": "Inspected live New Project, Image Size, brush bar, filter menu, Liquify workspace. Local Liquify lacks reconstruct/smooth/push-left and separate preview/reset dialog. Viewport override produced different effective layouts, so pixel-perfect same-viewport comparison is not established."
+  }
+]

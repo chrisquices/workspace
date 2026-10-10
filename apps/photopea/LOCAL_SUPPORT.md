@@ -1,0 +1,124 @@
+# Photopea Local — implementation and verification record
+
+This is a local Vue/TypeScript editor inspired by Photopea. It is **not a full-parity replica**. The original directory had no application or stack. The app uses the existing workspace UI and image engine. No shared workspace files were changed.
+
+## Run
+
+From `/Users/christopher/Projects/workspace/apps/photopea`:
+
+```sh
+npm run dev
+```
+
+The development server binds to `127.0.0.1:5178`. For a production build, run `npm run build`, then `npm run preview` (loopback port 4178). The built `dist/` directory is a static application; no application backend is needed. Dependencies are already installed. A clean installation uses `npm install --install-links=false --ignore-scripts` with the shared workspace package available.
+
+Use **File → Save** / **Save as PEA** to retain editable local text, shapes, groups, masks and effects. Save as PSD produces a compatible raster-layer document. PNG/JPG/WebP exports are flattened. Files are downloaded locally; opening a file does not grant the editor permission to overwrite its original path. There is no autosave or recovery database; save before reloading.
+
+## Implemented local workflows
+
+| Area | Available behavior |
+| --- | --- |
+| Documents | Multiple documents; size/background presets; local open/place/drop/paste; unsaved-close confirmation; image size, canvas size, crop preview/commit/cancel; whole-image rotation/flips |
+| Navigation | Shared image engine; pan, zoom at cursor, fit, actual size, view rotation, navigator, rulers; draggable guides, grid, basic snapping; keyboard shortcuts |
+| Selection | Rectangle, ellipse, freehand and polygon lasso, contiguous/noncontiguous magic wand; add/subtract/intersect, inverse, feather, expand/contract/border, quick mask; cut/copy/paste, move selected pixels |
+| Painting | Brush, pencil, eraser, linear gradient, contiguous bucket fill; size/hardness/opacity; foreground/background colors; sample eyedropper |
+| Retouching | Shared engine clone/heal, local brush blur/sharpen/smudge/dodge/burn/sponge; push/bloat/shrink/twirl liquify |
+| Text and vectors | Editable plain text with local fonts, size, style, alignment and leading; rectangles, ellipses, polygons, lines, straight-segment paths; point editing; local font import |
+| Layers | Reorder (drag; Shift-drop into group), groups, duplicates, visibility, locking, opacity, 17 canvas blend modes, raster masks and clipping, rasterize, merge, flatten |
+| Effects | Drop shadow, outside stroke, color overlay |
+| Transforms | Layer translation, scaling, rotation, horizontal skew, flips; interactive handles and numeric inputs; confirm/cancel; masks follow transforms |
+| Adjustments/filters | Brightness/contrast, exposure, RGB levels, midtone curve, hue/saturation/lightness, color balance, desaturate, invert, posterize, threshold, Gaussian blur, sharpen, mosaic, emboss, edges; filter preview and last-filter repeat |
+| Panels | History, Color/swatches, Navigator, Layers, read-only channel previews, Paths; collapsible sidebar, toolbar groups, one/two toolbar columns |
+| History | Per-document undo/redo and Photopea-style last-state toggle; branching history; dimensions, selections, guides, layers and masks restored together |
+| Files | PNG/JPG/WebP export; 8-bit RGB PSD import/export; PEA round trip; PNG via Photopea's MIT-licensed UPNG; other raster formats supported by the browser; self-contained SVG raster import |
+
+## Known parity gaps
+
+- **Full visual and behavioral parity remains unverified.** The user authorized companion-browser testing on 2026-10-10. Local workflows and the live Photopea New Project, Image Size, brush bar, filter menu and Liquify workspace were inspected. The companion's viewport override produced different effective layouts on the two sites, so a reliable matching-viewport pixel comparison was not obtained. Placement, icons, spacing, dialogs and several shortcuts remain approximations.
+- Photopea's complete editor is distributed separately as a licensed self-hosted package. Its proprietary editor bundle was not copied. UPNG is Photopea-authored MIT source, bundled with its license; ag-psd provides MIT-licensed PSD support. Lucide icons are bundled with their license.
+- Menus contain the implemented local subset. Unimplemented local Photopea commands (including advanced selection/refine-edge tools, smart objects, adjustment layers, many filters, advanced layer effects, automation, slices and artboards) are absent. This is a material scope gap, not full menu parity.
+- Documents are 8-bit RGB. No ICC color management, CMYK, Lab, high-bit-depth editing, RAW decoding, PSB, AI, PDF, TIFF, video or animation editing.
+- PSD preserves pixel layers, untransformed/unstyled groups, opacity, visibility, clipping and supported raster masks. Text, shapes, transforms and effects export as pixels; transformed or styled groups export as merged raster layers. PEA retains the editor's editable text and geometry. Imported text/smart objects/adjustment layers use stored previews; imported PSD effects are not recreated. Missing previews cannot be reconstructed. Unsupported blending falls back to Normal with a warning. Pass-through groups are isolated.
+- Straight path segments only; no Bézier handles, path boolean operations, text on a path, paragraph boxes, advanced shaping or full Photoshop text metrics. Local fonts must be reimported after restarting.
+- Free Transform changes the whole layer; copy a selection to a new layer to transform only that area. Perspective, mesh warp and transform-center controls are absent. The handle behavior is simpler than Photopea's.
+- Curves has one midtone control, not arbitrary control points. Healing, smudge, feathering, color adjustments, stroke/glow edges and blending use the shared engine or Canvas 2D and can differ from Photopea. Brush dynamics, brush presets/ABR and pressure dynamics are absent.
+- Liquify is an on-canvas tool with Push, Bloat, Shrink and Twirl. The live reference has a separate preview workspace with Reconstruct, Smoothen, Push Left, Reset and background controls that are absent here. Brush Flow, smoothing and brush blending controls are also absent. These are concrete parity gaps, not verified equivalents.
+- Channels are view previews, not individually editable channels. Selection outlines are static rather than animated marching ants. Grid spacing is 50 pixels. Snapping uses nearby document edges/center, guides and grid points.
+- Input limit: 128 MB; document limit: 16 megapixels and 16384 pixels per dimension; layer limit: 128. History retains up to 40 entries and evicts older entries near 256 MB of referenced bitmap data (at least two entries remain). Large documents and pixel filters run synchronously and can pause the UI.
+- Browser-reserved shortcuts may take precedence. Copy/Paste menu actions use an editor clipboard; the system image clipboard is imported through the paste event. SVG and GIF open as raster/single-frame content.
+
+## Privacy boundary
+
+Files are read through local File/Blob APIs and stay in memory until locally downloaded. PEA accepts embedded PNG data only, and SVG input rejects scripts and external references. There are no document upload endpoints, analytics, remote font URLs, account flows, ads, subscriptions, cloud storage, sharing, AI, or other remote editing features.
+
+Production HTML uses `connect-src 'none'`; images are restricted to same-origin/data/blob and fonts to same-origin/data/blob. The developer server permits same-origin connections for its development tooling. The runtime application does not issue fetch/XHR requests for editing or encoding. Network access is needed to install dependencies, not to edit documents.
+
+## Verification
+
+Run `npm run quality:check` for the workspace ESLint rules, strict Vue/TypeScript checking, Vitest tests, and the production build. Tests use a DOM environment and real Skia-backed Canvas 2D rendering; they do not control a browser.
+
+Coverage includes actual UI creation, painting, keyboard undo/redo, saving and close cancellation; menu command dispatch; independent document views and reselect state; selected-pixel movement; crop confirmation and history; grayscale mask brushes, fills, gradients and adjustments; linked transforms, clipping, grouped compositing, rotated groups and guides, source preservation and selection alpha; invalid input rejection; and network-free editing/encoding.
+
+Verified on 2026-10-10: `npm run quality:check` passed ESLint, strict Vue/TypeScript checking, all **71 tests across five files**, and the production build. The earlier production HTTP smoke check returned 200 for the entry point and each directly referenced JavaScript/CSS asset on `127.0.0.1:4178`; the served HTML contained `connect-src 'none'`. See the companion-browser results below for actual browser coverage and its limits.
+
+Representative fixtures in `tests/fixtures/` include a hand-constructed uncompressed two-pixel PSD and a layered RGB PSD with a group/mask/opacity, plus a separately composited PNG oracle. The latter is compared across all channels with a maximum difference of one 8-bit value. These are deterministic local fixture comparisons, not a Photopea parity check.
+
+## Companion-browser QA — 2026-10-10
+
+The local editor was exercised in Brave through the ChatGPT companion at `http://127.0.0.1:5178/`. Desktop/native computer control was not used. Browser tests used disposable 800×600 local documents. The supplied `Cozy Couch Wink Selfie.png` was read locally at its full 1024×1536 resolution for pixel and format tests; it was not imported into the browser because the companion's file-URL permission was disabled. The original file was not written to or sent to a remote service.
+
+The photo passed **29 tests**: all 15 implemented adjustment/filter algorithms, six retouching brushes, clone/heal, four Liquify modes, the painting/fill/gradient matrix, and lossless PSD/PEA round trips. Checks cover source preservation, unchanged pixels outside retouch strokes, dimensions, and zero-opacity behavior. The generated [contact sheet](qa-artifacts/raster-tools-contact-sheet.png) was visually inspected. JPEG/WebP/PNG export tests separately decode actual encoder output and check resized dimensions, representative colors, and alpha/white-background behavior using Skia; this is not a browser-codec comparison.
+
+| Area | Browser evidence |
+| --- | --- |
+| Documents and history | New documents, canvas/image size, crop cancel/commit/undo, unsaved-close cancellation; undo/redo, repeated undo and branching; current history entry visible |
+| Painting | Brush and Pencil gestures, size/hardness options, foreground/background colors, bracket size shortcuts, eraser transparency, gradient, tolerance-limited bucket fill, eyedropper |
+| Retouching and Liquify | Clone/heal source sampling; Blur, Sharpen, Smudge, Dodge, Burn, Sponge; visible Push deformation and Bloat/Shrink/Twirl gestures |
+| Filters | Every included adjustment/filter menu command; parameterized preview changes, apply and undo; invalid Levels range rejected; Last Filter repeated |
+| Selections | Rectangle, ellipse, polygonal lasso, wand, clipped painting, Add/Subtract/Intersect, inverse, feather/expand/contract/border, Quick Mask, select all/deselect, layer via copy |
+| Text and paths | Multiline text, size/font/color, bold/italic/alignment/leading, edit dialog; rectangle/ellipse/line/polygon, pen path, point movement, path-to-selection |
+| Layers | Duplicate, rename, reorder, visibility, locking, opacity and Multiply, group/collapse/ungroup, masks and effects; rasterize, merge down/visible, flatten and delete with undo |
+| Navigation | Hand pan, zoom at cursor, Alt-click zoom out, fit/actual/reset, Navigator, consecutive view rotations, toolbar columns, panel collapse |
+| Guides/snapping | Guides from both rulers, guide movement and history, clear/undo, ruler/grid toggles; layer bounds snapped to all four canvas edges |
+| Transforms | Numeric translation, width/height scale, angle/skew preview, cancel, commit and undo; whole-image CW/CCW/180° and flips |
+| Clipboard/export UI | Internal Copy/Paste/Cut; PNG size validation, JPEG/WebP quality fields, PEA save and PSD notice/confirmation; no browser console errors during commands |
+
+### Failures corrected during testing
+
+1. Move snapping used the pointer location instead of the layer bounds. It now snaps the layer's edges/center to canvas edges/center, guides and grid. Both controller tests and browser edge checks passed.
+2. Canvas gestures left option inputs focused, swallowing keyboard shortcuts. Canvas/ruler pointer-down now takes focus; changing brush options followed by painting and Shift+B passed.
+3. New ruler guides were mislabeled in history. They now record New Guide / Move Guide and undo correctly.
+4. Liquify opacity/hardness and retouch brush hardness were ineffective. They now affect their pixel operations. Smudge uses the common soft-mask/opacity blend. Pencil no longer displays an ineffective Hardness control.
+5. Text options displayed defaults and did not edit the selected text. Font, size and color now reflect and modify that layer, with history and lock protection. Browser and controller regressions passed.
+6. Rotate View restarted from zero on each drag. Consecutive gestures now accumulate from the current angle; browser and controller regressions passed.
+7. History did not scroll to its active entry. It now keeps that entry visible. The layer-opacity field was widened so 100 is not clipped.
+8. Writing QA JSON inside the project triggered development-tab reloads. Vite now ignores `qa-artifacts/`; saving results was retested without losing the open document.
+
+### Remaining verification limits
+
+- **Browser import/open/place/drop with the supplied photo is blocked.** The ChatGPT companion needs **Allow access to file URLs** enabled in its Brave extension settings. The user was asked to enable it; no confirmation arrived. No permission bypass was used.
+- **Downloaded browser bytes were not inspected or reopened.** The companion's download listener timed out; its browser policy blocks the downloads page. Export commands completed and cleared/saved state, but that alone does not prove a browser download round trip. Local PSD/PEA/PNG/JPEG/WebP encoding tests are separate evidence.
+- Freehand lasso was verified through multiple controller pointer segments, not a curved companion-browser drag. Full-screen state was not conclusively observed. Temporary Space/Ctrl+Space navigation, local font import, system image clipboard/drop, pressure input, interactive transform-handle scaling, Shift-drop into groups, every blend mode and every shortcut combination were not independently browser-verified.
+- The live reference was inspected using an empty synthetic document only. The user's photo was never opened on the external reference site. No claim of matching Photopea's pixel output, all its tools, or its full menu/dialog structure is made.
+- Saved documents have no automatic recovery. Reloading or applying source updates during development can discard in-memory edits; use a local PEA save first.
+
+Evidence: [browser check log](qa-artifacts/browser-results.json) (chronological failures followed by fixes), [final browser view](qa-artifacts/final-browser-verification.jpg), [all-edge snapping](qa-artifacts/snapping-all-edges.jpg), [guides/grid](qa-artifacts/guides-and-grid.jpg), [mask/effects](qa-artifacts/layers-and-effects.jpg), [Liquify](qa-artifacts/liquify.jpg), and [live reference Liquify](qa-artifacts/photopea-reference-liquify.jpg). The browser log contains 59 observations, including explicit partial/blocked checks; it is not a claim that 59 independent tests all passed.
+
+To repeat the photo matrix locally:
+
+```sh
+PHOTOPEA_QA_IMAGE='/absolute/path/to/test.png' npm test -- tests/raster-tools.test.ts
+```
+
+Without that environment variable, the same tests use a deterministic generated raster and do not depend on personal files.
+
+## Reference sources inspected
+
+- [Live Photopea editor entry point](https://www.photopea.com/) and its public `style/all10.css` (2026-10-10)
+- [Workspace](https://www.photopea.com/learn/workspace)
+- [Navigation and history shortcuts](https://www.photopea.com/learn/navigation)
+- [Open and Save](https://www.photopea.com/learn/opening-saving)
+- [Brush Tools](https://www.photopea.com/learn/brush-tools)
+- [Free Transform](https://www.photopea.com/learn/free-transform)
+- [Layer Styles](https://www.photopea.com/learn/layer-styles)
+- [Official self-hosted distribution](https://www.photopea.com/api/accounts)
