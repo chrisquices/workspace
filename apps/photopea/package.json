@@ -1,0 +1,46 @@
+{
+  "name": "photopea-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "lint:check": "eslint --config ../../shared/tooling/eslint/eslint.config.js src tests",
+    "lint:fix": "npm run lint:check -- --fix",
+    "types:check": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "quality:check": "npm run lint:check && npm run types:check && npm test && npm run build",
+    "quality:fix": "npm run lint:fix && npm run types:check && npm test && npm run build"
+  },
+  "dependencies": {
+    "workspace-packages": "file:../../shared/packages-js",
+    "@lucide/vue": "^1.24.0",
+    "@inertiajs/vue3": "^3.0.0",
+    "vue": "^3.5.0",
+    "vue-sonner": "^2.0.9",
+    "tailwindcss": "^4.1.0",
+    "ag-psd": "31.0.3",
+    "upng-js": "^2.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "@napi-rs/canvas": "^0.1.100",
+    "@types/node": "^22.0.0",
+    "@types/upng-js": "^2.1.5",
+    "@stylistic/eslint-plugin": "^5.0.0",
+    "@vue/eslint-config-typescript": "^14.0.0",
+    "eslint": "^9.0.0",
+    "eslint-import-resolver-typescript": "^4.0.0",
+    "eslint-plugin-import-x": "^4.0.0",
+    "eslint-plugin-vue": "^10.0.0",
+    "typescript-eslint": "^8.0.0",
+    "typescript": "^5.9.0",
+    "vue-tsc": "^3.0.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0",
+    "jsdom": "^26.0.0"
+  }
+}

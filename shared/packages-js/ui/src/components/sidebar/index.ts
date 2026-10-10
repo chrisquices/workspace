@@ -5,7 +5,7 @@ import { cn } from "workspace-packages/ui/utils"
 
 export interface SidebarProps {
   side?: "left" | "right"
-  size?: "default" | "sm"
+  size?: "default" | "sm" | "icon"
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
   position?: "fixed" | "sticky"

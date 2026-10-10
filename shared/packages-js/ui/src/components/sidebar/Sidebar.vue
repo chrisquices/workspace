@@ -24,9 +24,11 @@ const props = withDefaults(defineProps<SidebarProps>(), {
 })
 
 const sidebarStyle = computed(() => ({
-  "--sidebar-instance-width": props.size === "sm"
-    ? "var(--sidebar-width-sm)"
-    : "var(--sidebar-width)",
+  "--sidebar-instance-width": props.size === "icon"
+    ? "var(--sidebar-width-compact)"
+    : props.size === "sm"
+      ? "var(--sidebar-width-sm)"
+      : "var(--sidebar-width)",
 }))
 
 const { isMobile, state, openMobile, setOpenMobile } = useSidebar(props.collapsible === "none" ? null : undefined) ?? {}

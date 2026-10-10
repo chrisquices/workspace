@@ -1,36 +1,19 @@
 <script setup lang="ts">
-import {useHttp, usePage} from "@inertiajs/vue3";
-import {ArrowUp, Paperclip, Upload, Check, ChevronRight, Copy, File as FileIcon, FolderOpen, MessageSquare, Pencil, RotateCcw, Plus, Search, Square, X} from "@lucide/vue";
-import {onClickOutside, useClipboard, useElementSize, useTimestamp} from "@vueuse/core";
-import {useInertiaPlus, useInertiaPlusForm} from "workspace-packages/inertia-plus";
-import {createDropzone} from "workspace-packages/ui-interactions/dropzone";
-import type {DropzoneEngine, DropzoneState} from "workspace-packages/ui-interactions/dropzone";
-import {Composer, ComposerGrid, ComposerGridItem, ComposerGridItemContent, ComposerGridItemAction, ComposerGridItemLabel, ComposerText, ComposerToolbar} from "workspace-packages/ui/composer";
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "workspace-packages/ui/select";
-import type {AcceptableValue} from "reka-ui";
-import {toast} from "vue-sonner";
-import {Bubble, BubbleContent} from "workspace-packages/ui/bubble";
-import {Button} from "workspace-packages/ui/button";
-import {Card, CardAction, CardContent, CardFooter, CardHeader} from "workspace-packages/ui/card";
-import {Collapsible, CollapsibleContent, CollapsibleTrigger} from "workspace-packages/ui/collapsible";
-import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemAction, GridItemActionRemove} from "workspace-packages/ui/grid";
-import {InputGroup, InputGroupAddon, InputGroupInput, InputGroupTextarea} from "workspace-packages/ui/input-group";
-import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from "workspace-packages/ui/empty";
-import { FieldError } from "workspace-packages/ui/field";
-import {Message, MessageContent, MessageGroup} from "workspace-packages/ui/message";
-import {Separator} from "workspace-packages/ui/separator";
-import {Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem} from "workspace-packages/ui/sidebar";
-import {Spinner} from "workspace-packages/ui/spinner";
-import {computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUnmounted, ref, shallowRef, watch} from "vue";
-import type {
-  ConversationData,
-  ConversationMessage,
-  ConversationTurn,
-  AgentMode,
-  AgentConversation,
-  AgentProject,
-  PreferredModel,
-} from "@/types/agent";
+import { Check, ChevronRight, Copy, File as FileIcon, Pencil, RotateCcw } from "@lucide/vue";
+import { useClipboard, useTimestamp } from "@vueuse/core";
+import { useInertiaPlus } from "workspace-packages/inertia-plus";
+import { Select } from "workspace-packages/ui/select";
+import { Bubble, BubbleContent } from "workspace-packages/ui/bubble";
+import { Button } from "workspace-packages/ui/button";
+import { Card, CardContent, CardHeader } from "workspace-packages/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
+import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
+import { Empty, EmptyHeader, EmptyTitle } from "workspace-packages/ui/empty";
+import { Message, MessageContent, MessageGroup } from "workspace-packages/ui/message";
+import { Separator } from "workspace-packages/ui/separator";
+import { Spinner } from "workspace-packages/ui/spinner";
+import { ref } from "vue";
+import type { ConversationData, ConversationMessage, ConversationTurn, AgentMode, AgentConversation, AgentProject, PreferredModel } from "@/types/agent";
 import ProjectAndConversationPickerDialog from "@/pages/agent/partials/ProjectAndConversationPickerDialog.vue";
 
 type SessionConversationTurn = ConversationTurn & {
@@ -38,8 +21,6 @@ type SessionConversationTurn = ConversationTurn & {
   stopped: boolean;
   showActivity: boolean;
 };
-
-const page = usePage();
 
 const props = defineProps<{
   projects: AgentProject[];
@@ -119,38 +100,7 @@ const session = useInertiaPlus({
 
 // endregion
 
-// region --- Composer ------------------------------------------------------------------------------------------------------------------
 const composer = useInertiaPlus({
-  selectedMode: "build",
-  selectedModel: props.preferredModels[0],
-  selectedVariant: null as string | null,
-
-  // Models
-  setModel(value: AcceptableValue): void {
-    const model = props.preferredModels.find(function (model) {
-      return model.id === value && model.metadata?.enabled === true;
-    });
-
-    if (!model) return;
-
-    this.selectedModel = model;
-    this.selectedVariant = null;
-  },
-
-  // Variants
-  setVariant(value: AcceptableValue): void {
-    if (value === "__automatic__") {
-      this.selectedVariant = null;
-      return;
-    }
-
-    if (typeof value !== "string") return;
-    if (!this.selectedModel?.metadata?.variants?.includes(value)) return;
-
-    this.selectedVariant = value;
-  },
-
-  // Message
   message: useInertiaPlus({
     clipboard: useClipboard({ legacy: true }),
     copiedMessageId: null as string | null,
@@ -159,90 +109,8 @@ const composer = useInertiaPlus({
       await this.clipboard.copy(message.text);
       this.copiedMessageId = message.id;
     },
-
-    form: useHttp({
-      id: "",
-      projectId: null as string | null,
-      conversationId: null as string | null,
-      text: "",
-      mode: "",
-      model: {
-        id: "",
-        providerID: "",
-        variant: null as string | null,
-      },
-      files: [] as File[],
-    }),
-
-    canSend(): boolean {
-      return false;
-    },
-
-    send(): void {
-      this.form.setError("text", "Message sending is not connected yet.");
-    },
-
   }),
 });
-
-
-// endregion
-
-// region --- Dropzone -----------------------------------------------------------------------------------------------------------------
-const dropzone = useInertiaPlus({
-  engine: shallowRef<DropzoneEngine>(),
-  state: shallowRef<DropzoneState>(),
-
-  initialize() {
-    const element = agentCard.value?.element;
-    if (!element) return;
-
-    const config = page.props.config.agent.composer.attachmentsAllowedExtensions;
-
-    dropzone.engine = createDropzone(element, {
-      accept: config.extensions.map(function (extension) {
-        return `.${extension}`;
-      }),
-      exclude: undefined,
-      minSize: undefined,
-      maxSize: config.maxSize,
-      maxFiles: config.maxFiles,
-      maxTotalSize: config.maxTotalSize ?? undefined,
-      multiple: config.multiple,
-      openOnClick: false,
-      disabled: false,
-      dedupe: true,
-      videoPreview: true,
-      generateImageThumbnail: true,
-      generateVideoThumbnail: true,
-      generateAudioThumbnail: true,
-      onChange(state) {
-        dropzone.state = state;
-      },
-      onError(error) {
-        toast.error(error.message);
-      },
-    });
-    dropzone.state = dropzone.engine.getState();
-  },
-});
-
-watch(() => composer.message.form.processing, (processing) => {
-  dropzone.engine?.setDisabled(processing);
-});
-
-onMounted(async function () {
-  await nextTick();
-  dropzone.initialize();
-});
-
-onUnmounted(function () {
-  dropzone.engine?.destroy();
-  dropzone.engine = undefined;
-});
-
-// endregion
-
 
 </script>
 
@@ -474,125 +342,6 @@ onUnmounted(function () {
 
       </section>
     </CardContent>
-
-    <!-- Composer -->
-    <CardFooter class="contents bg-transparent">
-      <div class="absolute inset-x-0 bottom-4 px-4">
-        <div class="mx-auto w-full max-w-3xl">
-
-          <!-- Message composer -->
-          <InputGroup class="h-auto flex-col rounded-2xl">
-
-            <!-- Attachments -->
-            <InputGroupAddon v-if="dropzone.state?.count" align="block-start">
-              <Grid>
-                <GridItem v-for="entry in dropzone.state.files" :key="`${entry.file.name}:${entry.file.size}:${entry.file.lastModified}`">
-                  <GridItemContent :mime-type="entry.file.type" :thumbnail-url="entry.thumbnail" :animated-thumbnail-url="entry.videoPreview" :alt="entry.file.name"/>
-
-                  <!-- Attachment Name -->
-                  <GridItemLabel :name="entry.file.name"/>
-
-                  <GridItemAction>
-
-                    <!-- Remove Attachment -->
-                    <GridItemActionRemove :disabled="dropzone.state?.disabled" @click.stop="dropzone.engine?.removeFile(entry.file)"/>
-                  </GridItemAction>
-                </GridItem>
-              </Grid>
-            </InputGroupAddon>
-
-            <!-- Textarea -->
-            <InputGroupTextarea
-                v-model="composer.message.form.text"
-                :disabled="composer.message.form.processing"
-                placeholder="Type here..."
-                class="max-h-64 min-h-18 rounded-2xl p-5 text-sm"
-            />
-
-            <InputGroupAddon align="block-end" class="min-w-0 justify-between gap-2 px-3 pb-3 flex-nowrap">
-
-              <!-- Attach Files -->
-              <Button type="button" variant="ghost" size="icon-sm" :disabled="!dropzone.engine || dropzone.state?.disabled" @click="dropzone.engine?.openFilePicker()">
-                <Paperclip/>
-              </Button>
-
-              <div class="contents">
-
-                <!-- Select mode -->
-                <Select v-if="modes.length" v-model="composer.selectedMode">
-                  <SelectTrigger size="sm">
-                    <SelectValue placeholder="Mode"/>
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    <SelectItem v-for="mode in modes" :key="mode.id" :value="mode.id">
-                      <span>{{ mode.name }}</span>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <!-- Select Model -->
-                <Select
-                    :model-value="composer.selectedModel?.id ?? ''"
-                    :disabled="!props.preferredModels.length"
-                    @update:model-value="composer.setModel($event)">
-                  <SelectTrigger size="sm" class="min-w-0 max-w-40 border-transparent bg-transparent font-normal shadow-none">
-                    <SelectValue :placeholder="preferredModels.length ? 'Select model' : 'No preferred models'"/>
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    <SelectItem
-                        v-for="preferredModel in preferredModels"
-                        :key="preferredModel.id"
-                        :value="preferredModel.id"
-                        :disabled="preferredModel.metadata?.enabled !== true">
-                      <span>{{ preferredModel.name }}</span>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <!-- Select variant -->
-                <Select
-                    v-if="composer.selectedModel?.metadata?.variants?.length"
-                    :model-value="composer.selectedVariant ?? '__automatic__'"
-                    @update:model-value="composer.setVariant($event)">
-                  <SelectTrigger
-                      size="sm"
-                      class="border-transparent bg-transparent font-normal text-foreground-muted shadow-none">
-                    <SelectValue placeholder="Auto"/>
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    <SelectItem value="__automatic__">Auto</SelectItem>
-                    <SelectItem
-                        v-for="(variant, index) in composer.selectedModel?.metadata?.variants"
-                        :key="variant"
-                        :value="variant">
-                      {{ composer.selectedModel?.metadata?.variantsFormatted?.[index] ?? variant }}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <!-- Send message -->
-              <div class="flex items-center gap-1 ml-auto">
-
-                <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    :disabled="!composer.message.canSend()"
-                    @click="composer.message.send()"
-                >
-                  <ArrowUp/>
-                </Button>
-              </div>
-            </InputGroupAddon>
-          </InputGroup>
-          <FieldError :errors="Object.values(composer.message.form.errors)" />
-        </div>
-      </div>
-    </CardFooter>
 
     <ProjectAndConversationPickerDialog
         v-model:open="pickerOpen"
