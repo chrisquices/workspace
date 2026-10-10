@@ -39,7 +39,6 @@ export default defineConfig({
         noExternal: ['reka-ui', '@lucide/vue'],
     },
     server: {
-        host: '127.0.0.1',
         fs: {
             allow: [
                 fileURLToPath(new URL('.', import.meta.url)),

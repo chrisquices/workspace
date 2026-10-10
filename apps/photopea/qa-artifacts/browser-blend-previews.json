@@ -1,0 +1,342 @@
+[
+  {
+    "name": "Normal",
+    "filename": "browser-blend-00.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      255,
+      119,
+      0,
+      255
+    ]
+  },
+  {
+    "name": "Darken",
+    "filename": "browser-blend-01.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      51,
+      102,
+      0,
+      255
+    ]
+  },
+  {
+    "name": "Multiply",
+    "filename": "browser-blend-02.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      51,
+      48,
+      0,
+      255
+    ]
+  },
+  {
+    "name": "Color Burn",
+    "filename": "browser-blend-03.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      51,
+      0,
+      0,
+      255
+    ]
+  },
+  {
+    "name": "Lighten",
+    "filename": "browser-blend-04.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      255,
+      119,
+      153,
+      255
+    ]
+  },
+  {
+    "name": "Screen",
+    "filename": "browser-blend-05.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      255,
+      173,
+      153,
+      255
+    ]
+  },
+  {
+    "name": "Color Dodge",
+    "filename": "browser-blend-06.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      255,
+      191,
+      153,
+      255
+    ]
+  },
+  {
+    "name": "Linear Dodge (Add)",
+    "filename": "browser-blend-07.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      255,
+      221,
+      153,
+      255
+    ]
+  },
+  {
+    "name": "Overlay",
+    "filename": "browser-blend-08.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      102,
+      95,
+      51,
+      255
+    ]
+  },
+  {
+    "name": "Soft Light",
+    "filename": "browser-blend-09.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      114,
+      98,
+      92,
+      255
+    ]
+  },
+  {
+    "name": "Hard Light",
+    "filename": "browser-blend-10.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      255,
+      95,
+      0,
+      255
+    ]
+  },
+  {
+    "name": "Difference",
+    "filename": "browser-blend-11.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      204,
+      17,
+      153,
+      255
+    ]
+  },
+  {
+    "name": "Exclusion",
+    "filename": "browser-blend-12.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      204,
+      126,
+      153,
+      255
+    ]
+  },
+  {
+    "name": "Hue",
+    "filename": "browser-blend-13.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      136,
+      81,
+      34,
+      255
+    ]
+  },
+  {
+    "name": "Saturation",
+    "filename": "browser-blend-14.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      0,
+      114,
+      228,
+      255
+    ]
+  },
+  {
+    "name": "Color",
+    "filename": "browser-blend-15.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      160,
+      75,
+      0,
+      255
+    ]
+  },
+  {
+    "name": "Luminosity",
+    "filename": "browser-blend-16.png",
+    "size": [
+      400,
+      300
+    ],
+    "background": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "blend": [
+      105,
+      156,
+      207,
+      255
+    ]
+  }
+]

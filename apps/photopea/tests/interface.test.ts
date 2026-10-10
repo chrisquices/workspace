@@ -51,6 +51,36 @@ function mount() {
     return errors;
 }
 describe('mounted editor workflow', () => {
+    it('creates a raster mask from the selection and prevents the Add button from overwriting it', async () => {
+        const errors = mount();
+        button('New Project').click();
+        await settle();
+        input('dialog-width', '32');
+        input('dialog-height', '24');
+        await settle();
+        button('Create').click();
+        await settle();
+        button('Rectangle Select (M)').click();
+        await settle();
+        const viewport = document.querySelector('.viewport')!;
+        pointer(viewport, 'pointerdown', 442, 344);
+        pointer(viewport, 'pointermove', 458, 356);
+        pointer(viewport, 'pointerup', 458, 356);
+        await settle();
+
+        button('Add Raster Mask').click();
+        await settle();
+
+        const surface = document.querySelector('.image-canvas') as HTMLCanvasElement;
+        expect([...ctx(surface).getImageData(16, 12, 1, 1).data]).toEqual([255, 255, 255, 255]);
+        expect(ctx(surface).getImageData(2, 2, 1, 1).data[3]).toBe(0);
+        expect(button('Add Raster Mask').disabled).toBe(true);
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, altKey: true, bubbles: true, cancelable: true }));
+        await settle();
+        expect(ctx(surface).getImageData(2, 2, 1, 1).data[3]).toBe(255);
+        expect(button('Add Raster Mask').disabled).toBe(false);
+        expect(errors).toEqual([]);
+    });
     it('creates a document through the real dialog, paints on canvas, undoes, redoes and saves', async () => {
         const errors = mount();
         button('New Project').click();

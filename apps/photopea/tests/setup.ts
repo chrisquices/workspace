@@ -2,6 +2,24 @@ import type { Canvas } from '@napi-rs/canvas';
 import { createCanvas, ImageData, DOMMatrix, DOMPoint } from '@napi-rs/canvas';
 import { vi } from 'vitest';
 const bitmaps = new WeakMap<HTMLCanvasElement, Canvas>();
+
+for (const dimension of ['width', 'height'] as const) {
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, dimension)!;
+    Object.defineProperty(HTMLCanvasElement.prototype, dimension, {
+        ...descriptor,
+        set(this: HTMLCanvasElement, value: number) {
+            descriptor.set!.call(this, value);
+            const bitmap = bitmaps.get(this);
+
+            if (bitmap) {
+
+                // Browsers reset pixels and context state even when the size is unchanged.
+                bitmap[dimension] = Math.max(1, this[dimension]);
+            }
+        }
+    });
+}
+
 function backing(element: HTMLCanvasElement) {
     let bitmap = bitmaps.get(element);
 

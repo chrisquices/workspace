@@ -8,6 +8,7 @@ body,button,input,textarea {font-family:'Open Sans','Segoe UI',Arial,sans-serif;
 button {cursor:default}
 button:focus-visible {outline:1px solid #7ab9e9;outline-offset:-1px}
 button:disabled {opacity:.34!important;cursor:default}
+.toolbox[inert],.panel-rail[inert],.sidebar[inert] {opacity:.55}
 .editor {height:100dvh;display:flex;flex-direction:column;user-select:none;background:#474747;color:#dedede;min-width:750px}
 .topbar {height:30px;flex-shrink:0;display:flex;align-items:center;background:#292929;border-bottom:1px solid #202020}
 .editor-menubar {border:0!important;border-radius:0!important;background:transparent!important;padding:0 4px!important;height:30px!important;box-shadow:none!important;gap:0!important}

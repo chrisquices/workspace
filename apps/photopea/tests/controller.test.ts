@@ -1,16 +1,29 @@
+import { File as NodeFile } from 'node:buffer';
+import { readFileSync } from 'node:fs';
 import { createApp, h, nextTick } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEditor } from '../src/editor';
 import { canvas, composite, createLayer, ctx, addLayer, checkpoint } from '../src/model';
-import { selectShape } from '../src/pixels';
+import { selectShape, selectionBounds } from '../src/pixels';
 import { menus } from '../src/catalog';
-import { exportProject, pngBuffer } from '../src/formats';
+import { exportProject, exportPsd, importFile, importProject, importPsd, pngBuffer } from '../src/formats';
 let cleanup: (() => void) | undefined;
 afterEach(() => {
     cleanup?.(); document.body.innerHTML = ''; vi.restoreAllMocks();
 });
 async function settle() {
     await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)); await nextTick();
+}
+function solidBounds(surface: HTMLCanvasElement) {
+    const context = ctx(surface), pixels = context.getImageData(0, 0, surface.width, surface.height);
+
+    for (let index = 3; index < pixels.data.length; index += 4) {
+        pixels.data[index] = pixels.data[index] >= 128 ? 255 : 0;
+    }
+
+    context.putImageData(pixels, 0, 0);
+
+    return selectionBounds(surface);
 }
 async function editorFixture() {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({        
@@ -33,6 +46,425 @@ setup() {
     return { editor, document: editor.documents.value[0], event };
 }
 describe('editor commands and gestures', () => {
+    it.each(['marquee', 'ellipse-select', 'lasso', 'polygon-select', 'wand'])('nudges only the selection outline with %s, even on a locked layer', async tool => {
+        const { editor, document } = await editorFixture();
+        const layer = document.layers[0];
+        layer.surface = canvas(32, 24, '#ff0000');
+        layer.locked = true;
+        document.selection = selectShape(32, 24, 'rectangle', [{ x: 2, y: 3 }, { x: 8, y: 9 }]);
+        checkpoint(document, 'Arrange');
+        editor.selectTool(tool);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true }));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+        expect(editor.error.value).toBe('');
+        expect(selectionBounds(document.selection!)).toEqual({ x: 12, y: 4, width: 6, height: 6 });
+        expect(layer.matrix).toEqual([1, 0, 0, 1, 0, 0]);
+        expect(selectionBounds(composite(document))).toEqual({ x: 0, y: 0, width: 32, height: 24 });
+        expect(document.history.at(-1)?.label).toBe('Move Selection');
+        editor.execute('undo');
+        expect(selectionBounds(document.selection!)).toEqual({ x: 12, y: 3, width: 6, height: 6 });
+        editor.execute('undo');
+        expect(selectionBounds(document.selection!)).toEqual({ x: 2, y: 3, width: 6, height: 6 });
+    });
+    it.each(['marquee', 'ellipse-select', 'lasso', 'polygon-select', 'wand'])('drags the existing selection outline with %s without editing locked artwork', async tool => {
+        const { editor, document, event } = await editorFixture();
+        const layer = document.layers[0];
+        layer.surface = canvas(32, 24, '#ff0000');
+        layer.locked = true;
+        document.selection = selectShape(32, 24, 'rectangle', [{ x: 2, y: 3 }, { x: 8, y: 9 }]);
+        checkpoint(document, 'Arrange');
+        editor.selectTool(tool);
+        const before = pngBuffer(composite(document));
+
+        editor.pointerDown(event(4, 5));
+        editor.pointerMove(event(12, 8));
+        editor.pointerUp();
+
+        expect(editor.error.value).toBe('');
+        expect(selectionBounds(document.selection!)).toEqual({ x: 10, y: 6, width: 6, height: 6 });
+        expect(pngBuffer(composite(document))).toEqual(before);
+        expect(document.history.at(-1)?.label).toBe('Move Selection');
+        editor.execute('undo');
+        expect(selectionBounds(document.selection!)).toEqual({ x: 2, y: 3, width: 6, height: 6 });
+    });
+    it('starts a new selection outside the outline and respects subtract mode inside it', async () => {
+        const { editor, document, event } = await editorFixture();
+        document.selection = selectShape(32, 24, 'rectangle', [{ x: 2, y: 3 }, { x: 8, y: 9 }]);
+        editor.selectTool('marquee');
+
+        editor.pointerDown(event(10, 5));
+        editor.pointerMove(event(20, 15));
+        editor.pointerUp();
+        expect(selectionBounds(document.selection!)).toEqual({ x: 10, y: 5, width: 10, height: 10 });
+        editor.pointerDown({ ...event(12, 7), altKey: true });
+        editor.pointerMove({ ...event(16, 11), altKey: true });
+        editor.pointerUp();
+
+        expect(ctx(document.selection!).getImageData(13, 8, 1, 1).data[3]).toBe(0);
+        expect(ctx(document.selection!).getImageData(11, 6, 1, 1).data[3]).toBe(255);
+    });
+    it('nudges selected pixels with Move and preserves unselected pixels through undo', async () => {
+        const { editor, document } = await editorFixture();
+        document.layers[0].surface = canvas(32, 24, '#ff0000');
+        ctx(document.layers[0].surface).fillStyle = '#0000ff';
+        ctx(document.layers[0].surface).fillRect(20, 0, 12, 24);
+        document.selection = selectShape(32, 24, 'rectangle', [{ x: 2, y: 3 }, { x: 8, y: 9 }]);
+        checkpoint(document, 'Arrange');
+        editor.selectTool('move');
+        const before = pngBuffer(composite(document));
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true }));
+
+        expect(selectionBounds(document.selection!)).toEqual({ x: 12, y: 3, width: 6, height: 6 });
+        expect([...ctx(composite(document)).getImageData(3, 4, 1, 1).data]).toEqual([0, 0, 0, 0]);
+        expect([...ctx(composite(document)).getImageData(13, 4, 1, 1).data]).toEqual([255, 0, 0, 255]);
+        expect([...ctx(composite(document)).getImageData(21, 4, 1, 1).data]).toEqual([0, 0, 255, 255]);
+        editor.execute('undo');
+        expect(pngBuffer(composite(document))).toEqual(before);
+        expect(selectionBounds(document.selection!)).toEqual({ x: 2, y: 3, width: 6, height: 6 });
+    });
+    it('rejects moving selected pixels on a locked layer without changing history', async () => {
+        const { editor, document } = await editorFixture();
+        document.layers[0].locked = true;
+        document.selection = canvas(32, 24, '#ffffff');
+        const entries = document.history.length;
+        editor.selectTool('move');
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+
+        expect(editor.error.value).toContain('Unlock');
+        expect(document.history).toHaveLength(entries);
+        expect(selectionBounds(document.selection!)).toEqual({ x: 0, y: 0, width: 32, height: 24 });
+    });
+    it.each([false, true])('moves the mask target without translating artwork when a selection is %s', async selected => {
+        const { editor, document, event } = await editorFixture();
+        const layer = document.layers[0];
+        layer.surface = canvas(32, 24, '#ff0000');
+        layer.mask = canvas(32, 24);
+        ctx(layer.mask).fillRect(2, 3, 6, 6);
+        ctx(layer.mask).fillRect(22, 15, 4, 4);
+
+        if (selected) {
+            document.selection = selectShape(32, 24, 'rectangle', [{ x: 2, y: 3 }, { x: 8, y: 9 }]);
+        }
+
+        checkpoint(document, 'Arrange');
+        editor.selectTool('move');
+        editor.selectLayer(layer.id, true);
+        editor.snap.value = false;
+        const before = pngBuffer(layer.surface);
+
+        editor.pointerDown(event(4, 5));
+        editor.pointerMove(event(8, 5));
+        editor.pointerUp();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+        expect(editor.maskEditing.value).toBe(true);
+        expect(layer.matrix).toEqual([1, 0, 0, 1, 0, 0]);
+        expect(pngBuffer(layer.surface)).toEqual(before);
+        expect(ctx(layer.mask!).getImageData(3, 4, 1, 1).data[3]).toBe(0);
+        expect(ctx(layer.mask!).getImageData(7, 5, 1, 1).data[3]).toBe(255);
+        expect(ctx(layer.mask!).getImageData(23, 16, 1, 1).data[3]).toBe(selected ? 255 : 0);
+    });
+    it('moves Quick Mask with Move and arrow keys without modifying a locked layer', async () => {
+        const { editor, document, event } = await editorFixture();
+        const layer = document.layers[0];
+        layer.surface = canvas(32, 24, '#ff0000');
+        layer.locked = true;
+        document.selection = selectShape(32, 24, 'rectangle', [{ x: 2, y: 3 }, { x: 8, y: 9 }]);
+        checkpoint(document, 'Arrange');
+        editor.execute('quick-mask');
+        editor.selectTool('move');
+        const before = pngBuffer(composite(document));
+
+        editor.pointerDown(event(4, 5));
+        editor.pointerMove(event(8, 5));
+        editor.pointerUp();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+        expect(editor.error.value).toBe('');
+        expect(selectionBounds(document.selection!)).toEqual({ x: 6, y: 4, width: 6, height: 6 });
+        expect(pngBuffer(composite(document))).toEqual(before);
+    });
+    it('leaves partially selected pixels and history unchanged after a Move click or a returned drag', async () => {
+        const { editor, document, event } = await editorFixture();
+        document.layers[0].surface = canvas(32, 24, '#ff000080');
+        document.selection = canvas(32, 24, '#ffffff80');
+        checkpoint(document, 'Arrange');
+        editor.selectTool('move');
+        editor.snap.value = false;
+        const before = pngBuffer(composite(document)), entries = document.history.length;
+
+        editor.pointerDown(event(4, 5));
+        editor.pointerUp();
+        expect(pngBuffer(composite(document))).toEqual(before);
+        expect(document.history).toHaveLength(entries);
+        editor.pointerDown(event(4, 5));
+        editor.pointerMove(event(8, 5));
+        editor.pointerMove(event(4, 5));
+        editor.pointerUp();
+        expect(pngBuffer(composite(document))).toEqual(before);
+        expect(document.history).toHaveLength(entries);
+    });
+    it.each([
+        { width: 64, height: 48, scale: 0.5, x: 0, y: 0 },
+        { width: 32, height: 96, scale: 0.25, x: 12, y: 0 },
+        { width: 8, height: 4, scale: 1, x: 12, y: 10 },
+    ])('places a $width × $height PNG centered at $scale scale while retaining all original pixels', async ({ width, height, scale, x, y }) => {
+        const { editor, document } = await editorFixture();
+        const source = canvas(width, height, '#ff0000');
+        ctx(source).fillStyle = '#0000ff';
+        ctx(source).fillRect(width / 2, height / 2, width / 2, height / 2);
+        const bytes = pngBuffer(source);
+        const file = new NodeFile([new Uint8Array(bytes)], 'Placed image.png', { type: 'image/png' });
+        const entries = document.history.length;
+
+        await editor.openFiles([file as unknown as File], true);
+
+        expect(editor.error.value).toBe('');
+        expect(editor.documents.value).toHaveLength(1);
+        const layer = document.layers.at(-1)!;
+        expect(layer.matrix).toEqual([scale, 0, 0, scale, x, y]);
+        expect([layer.surface.width, layer.surface.height]).toEqual([width, height]);
+        expect([...ctx(layer.surface).getImageData(width - 1, height - 1, 1, 1).data]).toEqual([0, 0, 255, 255]);
+        expect(selectionBounds(composite(document))).toEqual({ x, y, width: width * scale, height: height * scale });
+        const reloaded = importProject(exportProject(document));
+        expect(reloaded.layers.at(-1)!.matrix).toEqual(layer.matrix);
+        expect(pngBuffer(reloaded.layers.at(-1)!.surface)).toEqual(bytes);
+        expect(await file.arrayBuffer()).toEqual(bytes);
+        expect(document.history).toHaveLength(entries + 1);
+        editor.execute('undo');
+        expect(document.layers).toHaveLength(1);
+        expect(selectionBounds(composite(document))).toBeNull();
+    });
+    it('opens and places the local QA image with lossless source retention and a matching PSD composite', async () => {
+        const { editor } = await editorFixture();
+        const bytes = process.env.PHOTOPEA_QA_IMAGE ? readFileSync(process.env.PHOTOPEA_QA_IMAGE) : new Uint8Array(pngBuffer(canvas(80, 120, '#cc8844')));
+        const file = new NodeFile([bytes], 'Local QA.png', { type: 'image/png' });
+        const source = await importFile(file as unknown as File);
+
+        await editor.openFiles([file as unknown as File]);
+        expect([editor.current.value!.width, editor.current.value!.height]).toEqual([source.width, source.height]);
+        expect(pngBuffer(composite(editor.documents.value.at(-1)!))).toEqual(pngBuffer(composite(source)));
+        editor.newDocumentDialog();
+        editor.values.width = 800;
+        editor.values.height = 600;
+        editor.values.background = 'transparent';
+        await editor.confirmDialog();
+        await editor.openFiles([file as unknown as File], true);
+
+        const placed = editor.documents.value.at(-1)!;
+        expect([placed.width, placed.height]).toEqual([800, 600]);
+        expect(pngBuffer(placed.layers.at(-1)!.surface)).toEqual(pngBuffer(composite(source)));
+        expect(pngBuffer(composite(importPsd(exportPsd(placed), 'Reloaded')))).toEqual(pngBuffer(composite(placed)));
+        expect(pngBuffer(importProject(exportProject(placed)).layers.at(-1)!.surface)).toEqual(pngBuffer(composite(source)));
+        expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array(bytes));
+    }, 30000);
+    it.each([
+        { name: 'top left', from: [8, 8], to: [4, 4], bounds: { x: 4, y: 4, width: 12, height: 12 } },
+        { name: 'top', from: [12, 8], to: [12, 4], bounds: { x: 8, y: 4, width: 8, height: 12 } },
+        { name: 'top right', from: [16, 8], to: [20, 4], bounds: { x: 8, y: 4, width: 12, height: 12 } },
+        { name: 'right', from: [16, 12], to: [20, 12], bounds: { x: 8, y: 8, width: 12, height: 8 } },
+        { name: 'bottom right', from: [16, 16], to: [20, 20], bounds: { x: 8, y: 8, width: 12, height: 12 } },
+        { name: 'bottom', from: [12, 16], to: [12, 20], bounds: { x: 8, y: 8, width: 8, height: 12 } },
+        { name: 'bottom left', from: [8, 16], to: [4, 20], bounds: { x: 4, y: 8, width: 12, height: 12 } },
+        { name: 'left', from: [8, 12], to: [4, 12], bounds: { x: 4, y: 8, width: 12, height: 8 } },
+    ])('anchors the opposite side when resizing the $name transform handle', async ({ from, to, bounds }) => {
+        const { editor, document, event } = await editorFixture();
+        ctx(document.layers[0].surface).fillRect(8, 8, 8, 8);
+        checkpoint(document, 'Arrange');
+        const entries = document.history.length;
+        editor.execute('transform');
+
+        editor.pointerDown(event(from[0], from[1]));
+        editor.pointerMove(event(to[0], to[1]));
+        editor.pointerUp();
+
+        expect(solidBounds(composite(document))).toEqual(bounds);
+        expect(document.history).toHaveLength(entries);
+        editor.applyTransform();
+        expect(document.history).toHaveLength(entries + 1);
+        editor.execute('undo');
+        expect(selectionBounds(composite(document))).toEqual({ x: 8, y: 8, width: 8, height: 8 });
+    });
+    it('tracks rotated handles through consecutive resizing and restores the original on cancel', async () => {
+        const { editor, document, event } = await editorFixture();
+        const layer = document.layers[0];
+        ctx(layer.surface).fillRect(8, 8, 8, 4);
+        editor.execute('transform');
+        editor.setTransform('angle', 90);
+
+        editor.pointerDown(event(10, 14));
+        editor.pointerMove(event(8, 18));
+        editor.pointerUp();
+        editor.pointerDown(event(8, 18));
+        editor.pointerMove(event(6, 22));
+        editor.pointerUp();
+
+        expect(editor.transform.width).toBeCloseTo(200);
+        expect(editor.transform.height).toBeCloseTo(200);
+        expect(solidBounds(composite(document))).toEqual({ x: 6, y: 6, width: 8, height: 16 });
+        editor.cancelTransform();
+        expect(layer.matrix).toEqual([1, 0, 0, 1, 0, 0]);
+        expect(selectionBounds(composite(document))).toEqual({ x: 8, y: 8, width: 8, height: 4 });
+        expect(document.history).toHaveLength(1);
+    });
+    it('scales around the center with Alt and preserves the aspect ratio with Shift on a side handle', async () => {
+        const { editor, document, event } = await editorFixture();
+        ctx(document.layers[0].surface).fillRect(8, 8, 8, 4);
+        editor.execute('transform');
+
+        editor.pointerDown(event(16, 10));
+        editor.pointerMove({ ...event(20, 10), altKey: true, shiftKey: true });
+        editor.pointerUp();
+
+        expect(solidBounds(composite(document))).toEqual({ x: 4, y: 6, width: 16, height: 8 });
+        expect(editor.transform.width).toBe(200);
+        expect(editor.transform.height).toBe(200);
+    });
+    it('rotates by dragging outside the transform box and keeps its center fixed', async () => {
+        const { editor, document, event } = await editorFixture();
+        ctx(document.layers[0].surface).fillRect(8, 8, 8, 4);
+        editor.execute('transform');
+
+        editor.pointerDown(event(32, 10));
+        editor.pointerMove(event(12, 30));
+        editor.pointerUp();
+
+        expect(editor.transform.angle).toBeCloseTo(90);
+        expect(selectionBounds(composite(document))).toEqual({ x: 10, y: 6, width: 4, height: 8 });
+    });
+    it('moves a transform without invoking the previously selected text tool', async () => {
+        const { editor, document, event } = await editorFixture();
+        document.layers[0].surface = canvas(32, 24, '#ff0000');
+        editor.selectTool('text');
+        editor.execute('transform');
+
+        editor.pointerDown(event(16, 12));
+        editor.pointerMove(event(18, 13));
+        editor.pointerUp();
+
+        expect(editor.dialog.value).toBeNull();
+        expect(document.layers[0].matrix).toEqual([1, 0, 0, 1, 2, 1]);
+        expect(document.layers).toHaveLength(1);
+    });
+    it('rejects zero transform scale and singular skew without damaging the preview', async () => {
+        const { editor, document } = await editorFixture();
+        document.layers[0].surface = canvas(32, 24, '#ff0000');
+        editor.execute('transform');
+
+        editor.setTransform('width', 0);
+        expect(editor.error.value).toContain('nonzero');
+        editor.setTransform('skew', 90);
+        expect(editor.error.value).toContain('skew angle');
+        expect(document.layers[0].matrix).toEqual([1, 0, 0, 1, 0, 0]);
+        editor.setTransform('width', 50);
+        expect(editor.error.value).toBe('');
+        expect(selectionBounds(composite(document))).toEqual({ x: 8, y: 0, width: 16, height: 24 });
+    });
+    it('keeps the transform attached to its layer and makes keyboard nudges cancellable', async () => {
+        const { editor, document } = await editorFixture();
+        const first = document.layers[0], second = createLayer(32, 24, 'Second', '#ff0000');
+        addLayer(document, second);
+        checkpoint(document, 'Second');
+        editor.execute('transform');
+        editor.setTransform('x', 3);
+        const entries = document.history.length;
+
+        editor.selectLayer(first.id);
+        editor.historyTo(0);
+        editor.execute('delete-layer');
+        editor.toggleLock();
+        editor.setOpacity(20);
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true }));
+
+        expect(document.activeId).toBe(second.id);
+        expect(second.locked).toBe(false);
+        expect(second.opacity).toBe(1);
+        expect(second.matrix).toEqual([1, 0, 0, 1, 13, 0]);
+        expect(document.layers).toHaveLength(2);
+        expect(document.history).toHaveLength(entries);
+        editor.cancelTransform();
+        expect(second.matrix).toEqual([1, 0, 0, 1, 0, 0]);
+        expect(first.matrix).toEqual([1, 0, 0, 1, 0, 0]);
+    });
+    it('temporarily pans with Space and zooms with Ctrl+Space without painting or changing history', async () => {
+        const { editor, document, event } = await editorFixture();
+        editor.selectTool('brush');
+        const entries = document.history.length;
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+        editor.pointerDown(event(12, 12));
+        editor.pointerMove(event(42, 32));
+        editor.pointerUp();
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
+
+        expect(editor.navState.value).toMatchObject({ offsetX: 30, offsetY: 20, zoomPercent: 100 });
+        expect(selectionBounds(composite(document))).toBeNull();
+        expect(document.history).toHaveLength(entries);
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', ctrlKey: true }));
+        editor.pointerDown(event(12, 12));
+        editor.pointerUp();
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
+        expect(editor.navState.value?.zoomPercent).toBe(125);
+        expect(editor.tool.value).toBe('brush');
+        expect(document.history).toHaveLength(entries);
+    });
+    it('moves a linked mask with keyboard nudges and restores both through undo', async () => {
+        const { editor, document } = await editorFixture();
+        const layer = document.layers[0];
+        layer.surface = canvas(32, 24, '#ff0000');
+        layer.mask = selectShape(32, 24, 'rectangle', [{ x: 0, y: 0 }, { x: 16, y: 24 }]);
+        checkpoint(document, 'Arrange');
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true }));
+
+        expect(selectionBounds(composite(document))).toEqual({ x: 10, y: 0, width: 16, height: 24 });
+        expect(selectionBounds(layer.mask!)).toEqual({ x: 10, y: 0, width: 16, height: 24 });
+        editor.execute('undo');
+        expect(document.layers[0].matrix).toEqual([1, 0, 0, 1, 0, 0]);
+        expect(selectionBounds(document.layers[0].mask!)).toEqual({ x: 0, y: 0, width: 16, height: 24 });
+    });
+    it('moves a Shift-dropped layer into a group and restores its original container through undo', async () => {
+        const { editor, document } = await editorFixture();
+        const layer = document.layers[0];
+        editor.execute('new-group');
+        const group = document.layers[1];
+
+        editor.dropLayer({ preventDefault() {}, shiftKey: true, dataTransfer: { getData: () => layer.id } } as unknown as DragEvent, group.id);
+
+        expect(group.children).toEqual([layer]);
+        expect(document.layers).toHaveLength(1);
+        editor.execute('undo');
+        expect(document.layers.map(item => item.id)).toEqual([layer.id, group.id]);
+        expect(document.layers[1].children).toHaveLength(0);
+    });
+    it('keeps a skewed corner anchored when resizing and allows handles to cross for mirroring', async () => {
+        const { editor, document, event } = await editorFixture();
+        const layer = document.layers[0];
+        ctx(layer.surface).fillRect(8, 8, 8, 4);
+        editor.execute('transform');
+        editor.setTransform('skew', 45);
+
+        editor.pointerDown(event(18, 12));
+        editor.pointerMove(event(22, 16));
+        editor.pointerUp();
+
+        const anchored = new DOMPoint(8, 8).matrixTransform(new DOMMatrix(layer.matrix));
+        expect(anchored.x).toBeCloseTo(6);
+        expect(anchored.y).toBeCloseTo(8);
+        expect(editor.transform.width).toBeCloseTo(150);
+        expect(editor.transform.height).toBeCloseTo(200);
+        editor.cancelTransform();
+        editor.execute('transform');
+        editor.pointerDown(event(16, 10));
+        editor.pointerMove(event(4, 10));
+        editor.pointerUp();
+        expect(editor.transform.width).toBe(-50);
+        expect(solidBounds(composite(document))).toEqual({ x: 4, y: 8, width: 4, height: 4 });
+    });
     it('continues view rotation from the previous gesture without changing artwork history', async () => {
         const {editor, document, event} = await editorFixture();
         const entries = document.history.length;

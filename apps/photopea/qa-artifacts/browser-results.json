@@ -293,5 +293,155 @@
     "area": "Photopea comparison",
     "result": "partial, parity gaps remain",
     "evidence": "Inspected live New Project, Image Size, brush bar, filter menu, Liquify workspace. Local Liquify lacks reconstruct/smooth/push-left and separate preview/reset dialog. Viewport override produced different effective layouts, so pixel-perfect same-viewport comparison is not established."
+  },
+  {
+    "area": "Photo import retry",
+    "result": "blocked",
+    "evidence": "The companion still requires Allow access to file URLs. The supplied PNG was not opened in the browser and no bypass was used."
+  },
+  {
+    "area": "Interactive transform handles",
+    "result": "failed",
+    "evidence": "Dragging the bottom-right handle enlarged the rectangle around its center, moved the opposite corner, and left hit-testing at the original handle positions."
+  },
+  {
+    "area": "Interactive transform handles",
+    "result": "fixed and browser verified",
+    "evidence": "Opposite corner remained fixed through two consecutive resizes. Rotated handles followed the artwork and accepted another drag. Controller tests cover all eight handles, Alt-center scaling, Shift aspect ratio, outside rotation, skew, mirroring, cancellation and undo."
+  },
+  {
+    "area": "Layer selection during transform",
+    "result": "failed",
+    "evidence": "Selecting Background during an active rectangle transform made Cancel restore Background and leave the rectangle transformed."
+  },
+  {
+    "area": "Transform isolation and keyboard nudges",
+    "result": "fixed and browser verified",
+    "evidence": "Side panels and toolbox are inert during a transform. Clicking the other layer leaves the original selected; Shift+Right changes only the preview; Cancel restores its original geometry without a history entry."
+  },
+  {
+    "area": "Invalid transform values",
+    "result": "pass — controller verified",
+    "evidence": "Zero scale and singular skew are rejected without damaging the preview; subsequent valid values clear the error."
+  },
+  {
+    "area": "Ctrl+Space navigation",
+    "result": "pass",
+    "evidence": "Ctrl+Space-click while Brush was selected changed zoom from 100% to 125% without adding a brush stroke or history entry."
+  },
+  {
+    "area": "Space-drag navigation",
+    "result": "partial",
+    "evidence": "Controller Space-drag pans without painting. The companion key-duration call did not remain held through its drag, which painted instead; temporary Space-drag remains unverified in the browser."
+  },
+  {
+    "area": "Linked mask keyboard movement",
+    "result": "failed — controller verified",
+    "evidence": "A 10-pixel nudge moved the layer matrix but left the mask behind, reducing a 16-pixel visible region to 6 pixels."
+  },
+  {
+    "area": "Linked mask keyboard movement",
+    "result": "fixed and browser verified",
+    "evidence": "Browser PNG previews before/after Shift+Right retain identical orange-region width/height and move exactly 5 pixels at half-scale (10 document pixels). Undo and redo restore both layer and mask."
+  },
+  {
+    "area": "All 17 included blend modes",
+    "result": "pass",
+    "evidence": "Selected every mode through the layer dropdown. Browser export-preview PNGs contain 17 distinct sampled composites; all preserve the surrounding #336699 background. Pixel samples and file names are in browser-blend-previews.json. This is not a Photopea rendering-parity assertion."
+  },
+  {
+    "area": "Shift-drop into groups",
+    "result": "pass — controller verified",
+    "evidence": "A Shift-modified drop moves the layer into the target group and undo restores its original container. The modifier-drag itself remains unverified through the companion."
+  },
+  {
+    "area": "PNG download capture retry",
+    "result": "blocked",
+    "evidence": "Save for Web completed and reported Exported 2.7 KB, but the companion download listener timed out again. Downloaded bytes were not located or reopened."
+  },
+  {
+    "area": "Continued browser console",
+    "result": "pass",
+    "evidence": "No warning/error log entries after transform, navigation, blend and masked-layer checks."
+  },
+  {
+    "area": "Photo chooser retry during selection QA",
+    "result": "blocked",
+    "evidence": "The companion again rejected the supplied local PNG because Allow access to file URLs is off. No alternate upload route or permission bypass was used."
+  },
+  {
+    "area": "Selection outline movement",
+    "result": "failed",
+    "evidence": "Shift+Right while Rectangle Select was active moved the blue artwork. Dragging inside the existing outline replaced it with a smaller selection."
+  },
+  {
+    "area": "Live Photopea selection reference",
+    "result": "reference inspected",
+    "evidence": "On a disposable document, Shift+Right and dragging inside an ellipse moved its outline over a locked background; history recorded Move Selection. Add Raster Mask used that selection. No personal file was opened on Photopea."
+  },
+  {
+    "area": "Selection outline movement",
+    "result": "fixed and browser verified",
+    "evidence": "Rectangle, ellipse, freehand lasso, polygonal lasso and wand all move the existing outline with Shift+arrow and inside drags. The four follow-on tool checks produced a PNG preview byte-identical to browser-selection-nudge.png; locked-layer Rectangle Select movement also passed."
+  },
+  {
+    "area": "Selected-pixel keyboard movement",
+    "result": "failed — controller verified",
+    "evidence": "Arrow nudges translated the entire layer and left the selection behind instead of moving only its selected pixels."
+  },
+  {
+    "area": "Selected-pixel keyboard movement",
+    "result": "fixed and browser verified",
+    "evidence": "Shift+Right with Move cut the selected strip out of the blue artwork and placed it ten document pixels to the right. At half resolution, browser-selection-nudge.png samples (136,100) white, (142,100) blue and unchanged remainder (210,100) blue. A locked-layer nudge was rejected."
+  },
+  {
+    "area": "Mask target movement",
+    "result": "failed — controller verified",
+    "evidence": "Move Auto-Select deselected the mask; dragging or nudging subsequently translated the image instead. Quick Mask movement also rejected locked artwork."
+  },
+  {
+    "area": "Mask target movement",
+    "result": "fixed and browser verified",
+    "evidence": "Dragging a selected raster mask and Shift+Right retained the mask target. Disabling the moved mask produced a composited preview byte-identical to the pre-mask artwork. Controller cases cover both selected portions and whole-mask movement."
+  },
+  {
+    "area": "Quick Mask movement",
+    "result": "fixed and browser verified",
+    "evidence": "Move drag plus Shift+Down moved Quick Mask while the artwork was locked. After leaving Quick Mask, the composited export preview was byte-identical to the original artwork preview."
+  },
+  {
+    "area": "Empty Move gestures",
+    "result": "fixed and browser verified",
+    "evidence": "Clicking without movement left the Move Tool history-entry count unchanged. Controller tests also return a dragged partial selection to its starting point and verify identical pixels and unchanged history."
+  },
+  {
+    "area": "Open & Place clipping",
+    "result": "failed — controller verified",
+    "evidence": "Large placed PNGs were drawn into a document-sized bitmap, discarding outside source pixels; small images were placed at the top left."
+  },
+  {
+    "area": "Open & Place source preservation",
+    "result": "fixed — local integration verified",
+    "evidence": "Large, portrait and small PNGs retain their original bitmap and are centered with a proportional fit transform. The supplied 1024×1536 photo passed open, placement into 800×600, source-pixel preservation, matching PSD composite and native PEA retention. Browser file placement remains blocked by companion permissions."
+  },
+  {
+    "area": "Add Raster Mask button",
+    "result": "failed",
+    "evidence": "With an existing selection, Add Raster Mask revealed the whole image. The button remained active on an existing mask and could replace it."
+  },
+  {
+    "area": "Add Raster Mask button",
+    "result": "fixed and browser verified",
+    "evidence": "The button now creates its mask from the current selection and becomes disabled once a raster mask exists. The browser showed only the selected 100×80 region, followed by mask-only movement. The mounted UI test verifies transparency, undo and button state."
+  },
+  {
+    "area": "Selection/mask regression checks",
+    "result": "pass",
+    "evidence": "Required lint, strict types, all 111 tests and production build passed. The full photo run passed 85 tests across controller and raster suites; 30 cases use the supplied photo, with remaining controller cases using synthetic fixtures. Logs: quality-check.log and photo-workflow-check.log."
+  },
+  {
+    "area": "Selection and mask browser console",
+    "result": "pass",
+    "evidence": "No warning/error entries after selection, locked-layer, Quick Mask and raster-mask checks. Saved screenshot: selection-mask-verification.jpg. Pixel evidence: selection-mask-preview-results.json."
   }
 ]

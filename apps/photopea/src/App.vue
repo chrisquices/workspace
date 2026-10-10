@@ -135,7 +135,7 @@ function clearStatus() {
                 <span v-else class="option-static">{{ editor.activeTool.name }}</span>
             </div>
             <div class="workbench">
-                <aside class="toolbox">
+                <aside class="toolbox" :inert="editor.transform.active">
                     <Action label="Toggle one or two toolbar columns" :icon="editor.toolsWide ? 'ChevronsLeft' : 'ChevronsRight'" class="collapse-tools" @click="toggleTools()" />
                     <div class="tools-list">
                         <div v-for="(group, index) in editor.toolGroups" :key="index" class="tool-cell" @contextmenu.prevent="editor.openToolGroup(index)">
@@ -199,11 +199,11 @@ function clearStatus() {
                     <footer class="statusbar">
                         <EditorField v-if="editor.current" id="zoom-percent" label="Zoom %" :model-value="Math.round(editor.navState?.zoomPercent || 100)" :min="1" :max="3200" @update:model-value="editor.setZoom($event)" />
                         <span v-if="editor.current">{{ editor.current.width }} × {{ editor.current.height }} px · RGB / 8</span>
-                        <span class="status-message">{{ editor.busy ? 'Processing…' : editor.status }}</span>
+                        <span class="status-message">{{ editor.transform.active ? 'Confirm (Enter) or cancel (Escape) the transform to continue editing.' : editor.busy ? 'Processing…' : editor.status }}</span>
                         <Action v-if="editor.status" label="Dismiss status" icon="X" @click="clearStatus()" />
                     </footer>
                 </section>
-                <aside class="panel-rail">
+                <aside class="panel-rail" :inert="editor.transform.active">
                     <Action label="History" icon="History" :active="editor.panels.history" @click="editor.execute('panel-history')" />
                     <Action label="Color" icon="Palette" :active="editor.panels.color" @click="editor.execute('panel-color')" />
                     <Action label="Navigator" icon="Navigation" :active="editor.panels.navigator" @click="editor.execute('panel-navigator')" />
@@ -212,7 +212,7 @@ function clearStatus() {
                 <aside :class="[
                     'sidebar',
                     editor.sidebarCollapsed ? 'collapsed' : '',
-                ]">
+                ]" :inert="editor.transform.active">
                     <Action label="Collapse panels" :icon="editor.sidebarCollapsed ? 'ChevronsLeft' : 'ChevronsRight'" class="collapse-panels" @click="toggleSidebar()" />
                     <template v-if="!editor.sidebarCollapsed">
                         <section v-if="editor.panels.history" class="panel history-panel">
@@ -264,7 +264,7 @@ function clearStatus() {
                                 <div class="panel-bottom layer-actions">
                                     <Action label="Clipping Mask" icon="Link" :disabled="!editor.activeLayer" @click="editor.execute('clipping')" />
                                     <Action label="Layer Style" text="fx" :disabled="!editor.activeLayer" @click="editor.execute('effects')" />
-                                    <Action label="Add Raster Mask" icon="Square" :disabled="!editor.activeLayer" @click="editor.execute('mask-reveal')" />
+                                    <Action label="Add Raster Mask" icon="Square" :disabled="!editor.activeLayer || !!editor.activeLayer.mask || editor.activeLayer.locked" @click="editor.execute(editor.current?.selection ? 'mask-selection' : 'mask-reveal')" />
                                     <Action label="New Group" icon="Folder" :disabled="!editor.current" @click="editor.execute('new-group')" />
                                     <Action label="New Layer" icon="FilePlus" :disabled="!editor.current" @click="editor.execute('new-layer')" />
                                     <Action label="Delete Layer" icon="Trash2" :disabled="!editor.activeLayer" @click="editor.execute('delete-layer')" />

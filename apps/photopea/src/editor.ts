@@ -76,6 +76,7 @@ export function useEditor() {
         handle?: number;
         rotation?: number;
         bounds?: { x: number; y: number; width: number; height: number };
+        transform?: { x: number; y: number; width: number; height: number; angle: number; skew: number };
     } | null = null;
     let pendingPath: Point[] = [], frameRequest = 0, lastStrokeRender = 0;
     const thumbnails = reactive<Record<string, string>>({});
@@ -113,6 +114,10 @@ export function useEditor() {
         }
     };
     const edit = (label: string, operation: () => void) => {
+        if (transform.active) {
+            throw new Error('Confirm or cancel the transform before editing.');
+        }
+
         transact(doc(), label, operation);
         lastToggle = -1;
         stamp();
@@ -175,6 +180,10 @@ export function useEditor() {
         colors.background = '#ffffff';
     }
     function selectLayer(id: string, mask = false) {
+        if (transform.active) {
+            return;
+        }
+
         doc().activeId = id;
         maskEditing.value = mask;
         stamp();
@@ -377,18 +386,19 @@ export function useEditor() {
             c.restore();
         }
         if (transform.active && layer) {
-            const bounds = selectionBounds(layerPixels(layer, d.width, d.height, false));
-
-            if (bounds) {
-                c.strokeStyle = '#dddddd';
-                c.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
-                handles(bounds).forEach(point => {
-                    c.fillStyle = '#ffffff';
-                    c.fillRect(point.x - 3 / scale, point.y - 3 / scale, 6 / scale, 6 / scale);
-                    c.strokeStyle = '#333333';
-                    c.strokeRect(point.x - 3 / scale, point.y - 3 / scale, 6 / scale, 6 / scale);
-                });
-            }
+            const points = transformHandles();
+            c.strokeStyle = '#dddddd';
+            c.beginPath();
+            c.moveTo(points[0].x, points[0].y);
+            [2, 4, 6].forEach(index => c.lineTo(points[index].x, points[index].y));
+            c.closePath();
+            c.stroke();
+            points.forEach(point => {
+                c.fillStyle = '#ffffff';
+                c.fillRect(point.x - 3 / scale, point.y - 3 / scale, 6 / scale, 6 / scale);
+                c.strokeStyle = '#333333';
+                c.strokeRect(point.x - 3 / scale, point.y - 3 / scale, 6 / scale, 6 / scale);
+            });
         }
     }
     function drawRulers() {
@@ -580,6 +590,12 @@ export function useEditor() {
         input.click();
     }
     async function openFiles(files: File[], place = false) {
+        if (transform.active) {
+            error.value = 'Confirm or cancel the transform before opening a file.';
+
+            return;
+        }
+
         busy.value = true;
 
         try {
@@ -599,9 +615,11 @@ export function useEditor() {
 
                 if (place && current.value) {
                     edit('Place Image', () => {
-                        const layer = createLayer(doc().width, doc().height, loaded.name);
-                        ctx(layer.surface).drawImage(composite(loaded), 0, 0);
-                        addLayer(doc(), layer);
+                        const d = doc(), layer = createLayer(loaded.width, loaded.height, loaded.name);
+                        const scale = Math.min(1, d.width / loaded.width, d.height / loaded.height);
+                        layer.surface = composite(loaded);
+                        layer.matrix = [scale, 0, 0, scale, (d.width - loaded.width * scale) / 2, (d.height - loaded.height * scale) / 2];
+                        addLayer(d, layer);
                     });
                 } else {
                     addDocument(loaded);
@@ -1015,15 +1033,24 @@ export function useEditor() {
         Object.assign(transform, { active: true, x: transformBounds.x, y: transformBounds.y, width: 100, height: 100, angle: 0, skew: 0 });
         drawOverlay();
     }
+    function transformMatrix(): Matrix {
+        const b = transformBounds, cx = b.x + b.width / 2, cy = b.y + b.height / 2, r = transform.angle * Math.PI / 180;
+        const rotation: Matrix = [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
+        const scale: Matrix = [transform.width / 100, 0, Math.tan(transform.skew * Math.PI / 180), transform.height / 100, 0, 0];
+
+        return multiply([1, 0, 0, 1, cx + transform.x - b.x, cy + transform.y - b.y], multiply(rotation, multiply(scale, [1, 0, 0, 1, -cx, -cy])));
+    }
+    function transformHandles() {
+        const matrix = new DOMMatrix(transformMatrix());
+
+        return handles(transformBounds).map(point => new DOMPoint(point.x, point.y).matrixTransform(matrix));
+    }
     function previewTransform() {
         if (!transform.active || !current.value) {
             return;
         }
 
-        const b = transformBounds, cx = b.x + b.width / 2, cy = b.y + b.height / 2, r = transform.angle * Math.PI / 180;
-        const rotation: Matrix = [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
-        const scale: Matrix = [transform.width / 100, 0, Math.tan(transform.skew * Math.PI / 180), transform.height / 100, 0, 0];
-        const delta = multiply([1, 0, 0, 1, cx + transform.x - b.x, cy + transform.y - b.y], multiply(rotation, multiply(scale, [1, 0, 0, 1, -cx, -cy])));
+        const delta = transformMatrix();
         currentLayer().matrix = multiply(delta, transformBase);
 
         if (transformMask) {
@@ -1237,7 +1264,7 @@ export function useEditor() {
     }
 
     function execute(id: string) {
-        if (busy.value) {
+        if (busy.value || transform.active) {
             return;
         }
 
@@ -1354,6 +1381,28 @@ export function useEditor() {
 
         replacePixels({ ...state, selection }, layer, next);
     }
+    function translatedSurface(source: HTMLCanvasElement, dx: number, dy: number) {
+        const result = canvas(source.width, source.height);
+        ctx(result).drawImage(source, Math.round(dx), Math.round(dy));
+
+        return result;
+    }
+    function splitSelectedPixels(source: HTMLCanvasElement, selection: HTMLCanvasElement) {
+        const surface = copyCanvas(source), remainder = copyCanvas(source);
+        const selectedContext = ctx(surface), remainderContext = ctx(remainder);
+        selectedContext.globalCompositeOperation = 'destination-in';
+        selectedContext.drawImage(selection, 0, 0);
+        remainderContext.globalCompositeOperation = 'destination-out';
+        remainderContext.drawImage(selection, 0, 0);
+
+        return { surface, remainder };
+    }
+    function moveSelectedPixels(layer: Layer, surface: HTMLCanvasElement, remainder: HTMLCanvasElement, selection: HTMLCanvasElement, dx: number, dy: number) {
+        const d = doc(), result = copyCanvas(remainder);
+        ctx(result).drawImage(surface, Math.round(dx), Math.round(dy));
+        replaceTargetPixels(d, layer, result, null);
+        d.selection = translatedSurface(selection, dx, dy);
+    }
     function pointerDown(event: PointerEvent) {
         if (!current.value || !navigation || dialog.value || event.button === 2) {
             return;
@@ -1364,7 +1413,14 @@ export function useEditor() {
         groupPopup.value = -1;
         const start = pointAt(event), d = doc();
         (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-        const kind = spaceHeld ? controlHeld ? 'zoom' : 'hand' : event.button === 1 ? 'hand' : tool.value;
+        const kind = spaceHeld ? controlHeld ? 'zoom' : 'hand' : event.button === 1 ? 'hand' : transform.active ? 'transform' : tool.value;
+        const mode = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : options.selectionMode;
+
+        if (selectionTools.includes(kind) && mode === 'replace' && !pendingPath.length && d.selection && start.x >= 0 && start.y >= 0 && start.x < d.width && start.y < d.height && ctx(d.selection).getImageData(Math.floor(start.x), Math.floor(start.y), 1, 1).data[3] > 0) {
+            drag = { kind: 'move-selection', start, points: [start], client: { x: event.clientX, y: event.clientY }, before: snapshot(d) };
+
+            return;
+        }
 
         if (kind === 'zoom') {
             navigation.zoomToPoint((navState.value?.scale || 1) * (event.altKey || options.zoomOut ? 0.8 : 1.25), event.clientX, event.clientY);
@@ -1398,8 +1454,6 @@ export function useEditor() {
             return;
         }
 
-        const mode = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : options.selectionMode;
-
         if (kind === 'wand') {
             attempt(() => applySelection(combineSelection(d.selection, wand(composite(d), start.x, start.y, options.tolerance, options.contiguous), mode), 'Magic Wand'));
 
@@ -1413,7 +1467,13 @@ export function useEditor() {
 
             return;
         }
-        if (kind === 'move' && options.autoSelect && !transform.active) {
+        if (kind === 'move' && quickMask.value) {
+            drag = { kind: 'move-selection', start, points: [start], client: { x: event.clientX, y: event.clientY }, before: snapshot(d) };
+            drag.before.selection ||= canvas(d.width, d.height, '#ffffff');
+
+            return;
+        }
+        if (kind === 'move' && options.autoSelect && !d.selection && !maskEditing.value) {
             for (const entry of rows.value) {
                 const layer = entry.layer;
 
@@ -1433,7 +1493,7 @@ export function useEditor() {
         }
 
         const guide = showGuides.value && kind === 'move' ? d.guides.findIndex(guide => Math.abs((guide.axis === 'x' ? start.x : start.y) - guide.position) < 4 / (navState.value?.scale || 1)) : -1;
-        drag = { kind: transform.active ? 'transform' : guide >= 0 ? 'guide' : kind, start, points: [start], client: { x: event.clientX, y: event.clientY }, before: snapshot(d), mode, guide };
+        drag = { kind: guide >= 0 ? 'guide' : kind, start, points: [start], client: { x: event.clientX, y: event.clientY }, before: snapshot(d), mode, guide };
 
         if (drag.kind === 'hand') {
             drag.client = { x: event.clientX - (navState.value?.offsetX || 0), y: event.clientY - (navState.value?.offsetY || 0) };
@@ -1449,7 +1509,19 @@ export function useEditor() {
             return;
         }
         if (transform.active) {
-            drag.handle = handles(transformBounds).findIndex(point => Math.hypot(point.x - start.x, point.y - start.y) < 10 / (navState.value?.scale || 1));
+            const points = transformHandles();
+            const distances = points.map(point => Math.hypot(point.x - start.x, point.y - start.y));
+            const nearest = Math.min(...distances);
+            drag.handle = nearest < 10 / (navState.value?.scale || 1) ? distances.indexOf(nearest) : -1;
+            drag.transform = { ...transform };
+            drag.matrix = transformMatrix();
+            const local = new DOMPoint(start.x, start.y).matrixTransform(new DOMMatrix(drag.matrix).inverse());
+            const b = transformBounds;
+
+            if (drag.handle < 0 && (local.x < b.x || local.y < b.y || local.x > b.x + b.width || local.y > b.y + b.height)) {
+                const center = new DOMPoint(b.x + b.width / 2, b.y + b.height / 2).matrixTransform(new DOMMatrix(drag.matrix));
+                drag.rotation = Math.atan2(start.y - center.y, start.x - center.x);
+            }
 
             return;
         }
@@ -1462,15 +1534,8 @@ export function useEditor() {
                     drag.bounds = selectionBounds(d.selection || layerPixels(layer, d.width, d.height, false)) || undefined;
                 }
 
-                if (kind === 'move' && d.selection && !maskEditing.value) {
-                    drag.surface = getTargetSurface(layer);
-                    drag.remainder = copyCanvas(drag.surface);
-                    const remainderContext = ctx(drag.remainder);
-                    remainderContext.globalCompositeOperation = 'destination-out';
-                    remainderContext.drawImage(d.selection, 0, 0);
-                    const selectedContext = ctx(drag.surface);
-                    selectedContext.globalCompositeOperation = 'destination-in';
-                    selectedContext.drawImage(d.selection, 0, 0);
+                if (kind === 'move' && d.selection) {
+                    Object.assign(drag, splitSelectedPixels(getTargetSurface(layer), d.selection));
                 }
                 if (kind === 'path-select') {
                     if (!layer.vector) {
@@ -1509,6 +1574,12 @@ export function useEditor() {
         const d = doc(), action = drag, currentPoint = action.points.at(-1)!;
         const kind = action.kind;
 
+        if (kind === 'move-selection' && action.before.selection) {
+            d.selection = translatedSurface(action.before.selection, currentPoint.x - action.start.x, currentPoint.y - action.start.y);
+            drawOverlay();
+
+            return;
+        }
         if (brushTools.includes(kind) && action.surface) {
             const layer = currentLayer(), points = action.points, size = options.size;
             let result: HTMLCanvasElement;
@@ -1546,21 +1617,32 @@ export function useEditor() {
             const layer = currentLayer();
             const delta = snapMove(action.bounds, currentPoint.x - action.start.x, currentPoint.y - action.start.y);
             const dx = delta.x, dy = delta.y;
+            const original = getLayer(action.before)!;
+
+            if (!dx && !dy) {
+                Object.assign(layer, { ...original, matrix: [...original.matrix] });
+                d.selection = action.before.selection;
+                draw();
+
+                return;
+            }
 
             if (action.surface && action.remainder && action.before.selection) {
-                const result = copyCanvas(action.remainder);
-                ctx(result).drawImage(action.surface, dx, dy);
-                replacePixels({ ...d, selection: null }, layer, result);
-                const selection = canvas(d.width, d.height);
-                ctx(selection).drawImage(action.before.selection, dx, dy);
-                d.selection = selection;
+                moveSelectedPixels(layer, action.surface, action.remainder, action.before.selection, dx, dy);
+                draw();
+
+                return;
+            }
+
+            if (maskEditing.value && original.mask) {
+                layer.mask = translatedSurface(original.mask, dx, dy);
                 draw();
 
                 return;
             }
 
             layer.matrix = multiply([1, 0, 0, 1, dx, dy], action.matrix!);
-            const originalMask = getLayer(action.before)?.mask;
+            const originalMask = original.mask;
 
             if (originalMask) {
                 const mask = canvas(d.width, d.height);
@@ -1633,26 +1715,45 @@ export function useEditor() {
             return;
         }
         if (drag.kind === 'transform') {
-            if ((drag.handle ?? -1) >= 0) {
-                const handle = drag.handle!, b = transformBounds;
-                const w = Math.max(1, (handle === 0 || handle === 6 || handle === 7 ? b.x + b.width - point.x : point.x - b.x));
-                const h = Math.max(1, (handle <= 2 ? b.y + b.height - point.y : point.y - b.y));
+            const initial = drag.transform!, b = transformBounds;
 
-                if (![1, 5].includes(handle)) {
-                    transform.width = w / b.width * 100;
-                }
-                if (![3, 7].includes(handle)) {
-                    transform.height = h / b.height * 100;
-                }
+            if ((drag.handle ?? -1) >= 0) {
+                const handle = drag.handle!, points = handles(b), matrix = new DOMMatrix(drag.matrix!);
+                const origin = points[handle], center = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+                const anchor = event.altKey ? center : points[(handle + 4) % 8];
+                const fixed = new DOMPoint(anchor.x, anchor.y).matrixTransform(matrix);
+                const grabbed = new DOMPoint(origin.x, origin.y).matrixTransform(matrix);
+                const dx = grabbed.x + point.x - drag.start.x - fixed.x, dy = grabbed.y + point.y - drag.start.y - fixed.y;
+                const angle = initial.angle * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle), skew = Math.tan(initial.skew * Math.PI / 180);
+                const resizeX = origin.x !== anchor.x, resizeY = origin.y !== anchor.y;
+                let width = resizeX ? (cos * dx + sin * dy - skew * (origin.y - anchor.y)) / (origin.x - anchor.x) : initial.width / 100;
+                let height = resizeY ? (-sin * dx + cos * dy) / (origin.y - anchor.y) : initial.height / 100;
+
                 if (event.shiftKey) {
-                    transform.height = transform.width;
+                    const xRatio = width / (initial.width / 100), yRatio = height / (initial.height / 100);
+                    const ratio = !resizeX ? yRatio : !resizeY || Math.abs(xRatio - 1) >= Math.abs(yRatio - 1) ? xRatio : yRatio;
+                    width = initial.width / 100 * ratio;
+                    height = initial.height / 100 * ratio;
                 }
-            } else if (event.altKey) {
-                transform.angle = Math.atan2(point.y - (transformBounds.y + transformBounds.height / 2), point.x - (transformBounds.x + transformBounds.width / 2)) * 180 / Math.PI;
+
+                width = (width < 0 ? -1 : 1) * Math.max(1 / b.width, Math.abs(width));
+                height = (height < 0 ? -1 : 1) * Math.max(1 / b.height, Math.abs(height));
+                transform.width = width * 100;
+                transform.height = height * 100;
+                const anchorX = width * (anchor.x - center.x) + skew * (anchor.y - center.y), anchorY = height * (anchor.y - center.y);
+                transform.x = fixed.x - (cos * anchorX - sin * anchorY) - b.width / 2;
+                transform.y = fixed.y - (sin * anchorX + cos * anchorY) - b.height / 2;
+            } else if (drag.rotation !== undefined) {
+                const center = new DOMPoint(b.x + b.width / 2, b.y + b.height / 2).matrixTransform(new DOMMatrix(drag.matrix!));
+                const angle = Math.atan2(point.y - center.y, point.x - center.x) - drag.rotation;
+                transform.angle = initial.angle + Math.atan2(Math.sin(angle), Math.cos(angle)) * 180 / Math.PI;
+
+                if (event.shiftKey) {
+                    transform.angle = Math.round(transform.angle / 15) * 15;
+                }
             } else {
-                transform.x += point.x - drag.start.x;
-                transform.y += point.y - drag.start.y;
-                drag.start = point;
+                transform.x = initial.x + point.x - drag.start.x;
+                transform.y = initial.y + point.y - drag.start.y;
             }
 
             previewTransform();
@@ -1696,8 +1797,15 @@ export function useEditor() {
                 return;
             }
 
-            renderGesture();
             const end = action.points.at(-1)!;
+
+            if (['move', 'move-selection'].includes(action.kind) && Math.round(end.x - action.start.x) === 0 && Math.round(end.y - action.start.y) === 0) {
+                Object.assign(d, snapshot(action.before));
+
+                return;
+            }
+
+            renderGesture();
 
             if (shapeTools.includes(action.kind)) {
                 addShape(action.kind, [action.start, end]);
@@ -1725,11 +1833,11 @@ export function useEditor() {
             if (action.kind === 'guide') {
                 d.guides = d.guides.filter(guide => guide.position >= 0 && guide.position <= (guide.axis === 'x' ? d.width : d.height));
             }
-            if (['marquee', 'ellipse-select', 'lasso'].includes(action.kind)) {
+            if (['marquee', 'ellipse-select', 'lasso', 'move-selection'].includes(action.kind)) {
                 previousSelection = action.before.selection;
             }
 
-            checkpoint(d, action.kind === 'guide' ? 'Move Guide' : action.kind.startsWith('guide-new') ? 'New Guide' : activeTool.value.name);
+            checkpoint(d, action.kind === 'move-selection' ? 'Move Selection' : action.kind === 'guide' ? 'Move Guide' : action.kind.startsWith('guide-new') ? 'New Guide' : activeTool.value.name);
             lastToggle = -1;
         });
         drag = null;
@@ -1762,7 +1870,7 @@ export function useEditor() {
         drawOverlay();
     }
     function rulerDown(event: PointerEvent, axis: 'x' | 'y') {
-        if (!current.value || !navigation) {
+        if (!current.value || !navigation || transform.active) {
             return;
         }
 
@@ -1790,6 +1898,10 @@ export function useEditor() {
         navigation?.setZoom(Math.max(0.01, Math.min(32, Number(value) / 100)));
     }
     function historyTo(index: number) {
+        if (transform.active) {
+            return;
+        }
+
         attempt(() => {
             restoreHistory(doc(), index);
             maskEditing.value = false;
@@ -1847,6 +1959,17 @@ export function useEditor() {
 
             return;
         }
+        if (transform.active) {
+            if (key.startsWith('arrow')) {
+                event.preventDefault();
+                const step = event.shiftKey ? 10 : 1;
+                transform.x += key === 'arrowright' ? step : key === 'arrowleft' ? -step : 0;
+                transform.y += key === 'arrowdown' ? step : key === 'arrowup' ? -step : 0;
+                previewTransform();
+            }
+
+            return;
+        }
 
         let command = '';
 
@@ -1877,10 +2000,40 @@ export function useEditor() {
                 options.size = Math.max(1, Math.min(500, options.size + (key === '[' ? -5 : 5)));
             } else if (key.startsWith('arrow') && current.value) {
                 event.preventDefault();
+                const step = event.shiftKey ? 10 : 1;
+                const dx = key === 'arrowright' ? step : key === 'arrowleft' ? -step : 0;
+                const dy = key === 'arrowdown' ? step : key === 'arrowup' ? -step : 0;
+
+                if (quickMask.value || selectionTools.includes(tool.value) && doc().selection) {
+                    attempt(() => applySelection(translatedSurface(doc().selection || canvas(doc().width, doc().height, '#ffffff'), dx, dy), 'Move Selection'));
+
+                    return;
+                }
+
                 attempt(() => edit('Nudge', () => {
-                    const layer = currentLayer(), step = event.shiftKey ? 10 : 1;
-                    layer.matrix[4] += key === 'arrowright' ? step : key === 'arrowleft' ? -step : 0;
-                    layer.matrix[5] += key === 'arrowdown' ? step : key === 'arrowup' ? -step : 0;
+                    const layer = currentLayer(), selection = doc().selection;
+
+                    if (selection) {
+                        const { surface, remainder } = splitSelectedPixels(getTargetSurface(layer), selection);
+                        moveSelectedPixels(layer, surface, remainder, selection, dx, dy);
+
+                        return;
+                    }
+
+                    if (maskEditing.value && layer.mask) {
+                        layer.mask = translatedSurface(layer.mask, dx, dy);
+
+                        return;
+                    }
+
+                    layer.matrix[4] += dx;
+                    layer.matrix[5] += dy;
+
+                    if (layer.mask) {
+                        const mask = canvas(doc().width, doc().height);
+                        ctx(mask).drawImage(layer.mask, dx, dy);
+                        layer.mask = mask;
+                    }
                 }));
             } else {
                 const group = toolGroups.find(group => group.some(item => item.key.toLowerCase() === key));
@@ -1976,6 +2129,18 @@ export function useEditor() {
         const number = Number(value);
 
         if (Number.isFinite(number)) {
+            if ((key === 'width' || key === 'height') && Math.abs(number) < 0.01) {
+                error.value = 'Transform width and height must be nonzero.';
+
+                return;
+            }
+            if (key === 'skew' && Math.abs(number) >= 89) {
+                error.value = 'Use a skew angle between −89° and 89°.';
+
+                return;
+            }
+
+            error.value = '';
             (transform as Record<string, unknown>)[key] = number;
             previewTransform();
         }
