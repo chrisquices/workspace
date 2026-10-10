@@ -52,6 +52,7 @@ export interface Layer {
     matrix: Matrix;
     surface: HTMLCanvasElement;
     mask: HTMLCanvasElement | null;
+    maskMatrix?: Matrix;
     maskEnabled: boolean;
     clipping: boolean;
     effects: Effects;
@@ -142,7 +143,7 @@ export function createLayer(width: number, height: number, name = 'Layer 1', col
 }
 function cloneLayer(layer: Layer): Layer {
     return {
-        ...layer, matrix: [...layer.matrix], effects: { ...layer.effects }, text: layer.text ? { ...layer.text } : undefined,
+        ...layer, matrix: [...layer.matrix], maskMatrix: layer.maskMatrix ? [...layer.maskMatrix] : undefined, effects: { ...layer.effects }, text: layer.text ? { ...layer.text } : undefined,
         vector: layer.vector ? { ...layer.vector, points: layer.vector.points.map(point => ({ ...point })) } : undefined,
         children: layer.children.map(cloneLayer)
     };
@@ -189,6 +190,89 @@ export function getContainer(doc: DocumentState, id: string): Layer[] | undefine
             return result;
         }
     }
+}
+export function ancestors(doc: DocumentState, id: string): Layer[] {
+    const find = (layers: Layer[], parents: Layer[]): Layer[] | undefined => {
+        for (const layer of layers) {
+            if (layer.id === id) return parents;
+
+            const result = find(layer.children, [...parents, layer]);
+
+            if (result) return result;
+        }
+    };
+
+    return find(doc.layers, []) || [];
+}
+export function parentMatrix(doc: DocumentState, id: string): Matrix {
+    return ancestors(doc, id).reduce((matrix, layer) => multiply(matrix, layer.matrix), identity());
+}
+export function inverseMatrix(matrix: Matrix): Matrix {
+    const inverse = new DOMMatrix(matrix).inverse();
+
+    if (![inverse.a, inverse.b, inverse.c, inverse.d, inverse.e, inverse.f].every(Number.isFinite)) {
+        throw new Error('The group transform is not invertible. Reset its scale before editing.');
+    }
+
+    return [inverse.a, inverse.b, inverse.c, inverse.d, inverse.e, inverse.f];
+}
+export function transformedSurface(source: HTMLCanvasElement, matrix: Matrix, width = source.width, height = source.height) {
+    const result = canvas(width, height);
+    const context = ctx(result);
+    context.setTransform(...matrix);
+    context.drawImage(source, 0, 0);
+
+    return result;
+}
+export function documentLayerPixels(doc: DocumentState, layer: Layer, withEffects = true) {
+    return layerPixels(layer, doc.width, doc.height, withEffects, parentMatrix(doc, layer.id));
+}
+export function localDelta(doc: DocumentState, layer: Layer, delta: Matrix): Matrix {
+    const parent = parentMatrix(doc, layer.id);
+
+    return multiply(inverseMatrix(parent), multiply(delta, parent));
+}
+export function transformLayer(layer: Layer, delta: Matrix) {
+    layer.matrix = multiply(delta, layer.matrix);
+
+    transformMask(layer, delta);
+}
+export function transformMask(layer: Layer, delta: Matrix) {
+    if (!layer.mask) return;
+    if (layer.maskMatrix) {
+        layer.maskMatrix = multiply(delta, layer.maskMatrix);
+    } else {
+        layer.mask = transformedSurface(layer.mask, delta);
+    }
+}
+export function layerMaskPixels(layer: Layer, width: number, height: number, parent: Matrix = identity()) {
+    return layer.mask ? transformedSurface(layer.mask, multiply(parent, layer.maskMatrix || identity()), width, height) : canvas(width, height);
+}
+export function hitLayer(doc: DocumentState, point: Point): Layer | undefined {
+    if (point.x < 0 || point.y < 0 || point.x >= doc.width || point.y >= doc.height) return;
+
+    const alphaAt = (layer: Layer, parent: Matrix) => ctx(layerPixels(layer, doc.width, doc.height, true, parent)).getImageData(Math.floor(point.x), Math.floor(point.y), 1, 1).data[3];
+    const visit = (layers: Layer[], parent: Matrix): Layer | undefined => {
+        for (let index = layers.length - 1; index >= 0; index--) {
+            const layer = layers[index];
+
+            if (!layer.visible || !layer.opacity || !alphaAt(layer, parent)) continue;
+            if (layer.clipping) {
+                const base = layers.slice(0, index).reverse().find(item => !item.clipping);
+
+                if (!base?.visible || !alphaAt(base, parent)) continue;
+            }
+            if (layer.kind === 'group') {
+                const child = visit(layer.children, multiply(parent, layer.matrix));
+
+                if (child) return child;
+            }
+
+            return layer;
+        }
+    };
+
+    return visit(doc.layers, identity());
 }
 export function flatten(layers: Layer[], depth = 0): {
     layer: Layer;
@@ -311,7 +395,14 @@ export function duplicateLayer(doc: EditorDocument) {
     renew(duplicate);
     duplicate.name += ' copy';
     duplicate.locked = false;
-    addLayer(doc, duplicate);
+
+    if (countLayers(doc.layers) + countLayers([duplicate]) > 128) {
+        throw new Error('The local editor supports up to 128 layers.');
+    }
+
+    const container = getContainer(doc, layer.id)!;
+    container.splice(container.indexOf(layer) + 1, 0, duplicate);
+    doc.activeId = duplicate.id;
 }
 export function moveLayer(doc: EditorDocument, sourceId: string, targetId: string, inside = false) {
     const source = getLayer(doc, sourceId);
@@ -326,6 +417,15 @@ export function moveLayer(doc: EditorDocument, sourceId: string, targetId: strin
 
     const origin = getContainer(doc, sourceId)!;
     const destination = inside && target.kind === 'group' ? target.children : getContainer(doc, targetId)!;
+    const sourceParent = parentMatrix(doc, sourceId);
+    const targetParent = inside && target.kind === 'group' ? multiply(parentMatrix(doc, targetId), target.matrix) : parentMatrix(doc, targetId);
+
+    if (origin !== destination) {
+        if (source.mask) source.maskMatrix ||= identity();
+
+        transformLayer(source, multiply(inverseMatrix(targetParent), sourceParent));
+    }
+
     origin.splice(origin.indexOf(source), 1);
     destination.splice(inside && target.kind === 'group' ? destination.length : destination.indexOf(target) + 1, 0, source);
 }
@@ -385,16 +485,23 @@ export function content(layer: Layer, width: number, height: number): HTMLCanvas
 
     return result;
 }
-export function layerPixels(layer: Layer, width: number, height: number, withEffects = true): HTMLCanvasElement {
-    const result = canvas(width, height);
+export function layerPixels(layer: Layer, width: number, height: number, withEffects = true, parent: Matrix = identity()): HTMLCanvasElement {
+    const matrix = multiply(parent, layer.matrix);
+    const result = layer.kind === 'group' ? compositeLayers(layer.children, width, height, matrix) : canvas(width, height);
     const context = ctx(result);
-    context.setTransform(...layer.matrix);
-    context.drawImage(content(layer, width, height), 0, 0);
-    context.resetTransform();
+    context.globalAlpha = 1;
+    context.globalCompositeOperation = 'source-over';
+
+    if (layer.kind !== 'group') {
+        context.setTransform(...matrix);
+        context.drawImage(content(layer, width, height), 0, 0);
+        context.resetTransform();
+    }
 
     if (layer.mask && layer.maskEnabled) {
+        const mask = layerMaskPixels(layer, width, height, parent);
         context.globalCompositeOperation = 'destination-in';
-        context.drawImage(layer.mask, 0, 0);
+        context.drawImage(mask, 0, 0);
         context.globalCompositeOperation = 'source-over';
     }
     if (!withEffects) {
@@ -419,8 +526,8 @@ export function layerPixels(layer: Layer, width: number, height: number, withEff
             shadowContext.globalCompositeOperation = 'source-in';
             shadowContext.fillStyle = e.shadowColor;
             shadowContext.fillRect(0, 0, width, height);
-            c.filter = `blur(${e.shadowBlur}px)`;
-            c.drawImage(shadow, e.shadowX, e.shadowY);
+            c.filter = `blur(${e.shadowBlur * Math.sqrt(Math.abs(parent[0] * parent[3] - parent[1] * parent[2]))}px)`;
+            c.drawImage(shadow, parent[0] * e.shadowX + parent[2] * e.shadowY, parent[1] * e.shadowX + parent[3] * e.shadowY);
             c.filter = 'none';
         }
         if (e.stroke > 0) {
@@ -428,7 +535,8 @@ export function layerPixels(layer: Layer, width: number, height: number, withEff
             const o = ctx(outline);
 
             for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 16) {
-                o.drawImage(result, Math.cos(angle) * e.stroke, Math.sin(angle) * e.stroke);
+                const x = Math.cos(angle) * e.stroke, y = Math.sin(angle) * e.stroke;
+                o.drawImage(result, parent[0] * x + parent[2] * y, parent[1] * x + parent[3] * y);
             }
 
             o.globalCompositeOperation = 'source-in';
@@ -444,7 +552,7 @@ export function layerPixels(layer: Layer, width: number, height: number, withEff
 
     return result;
 }
-export function compositeLayers(layers: Layer[], width: number, height: number) {
+export function compositeLayers(layers: Layer[], width: number, height: number, parent: Matrix = identity()): HTMLCanvasElement {
     const result = canvas(width, height);
     const context = ctx(result);
     let base: HTMLCanvasElement | null = null;
@@ -458,7 +566,7 @@ export function compositeLayers(layers: Layer[], width: number, height: number) 
             continue;
         }
 
-        const surface = layerPixels(layer, width, height);
+        const surface = layerPixels(layer, width, height, true, parent);
 
         if (layer.clipping) {
             const c = ctx(surface);
@@ -484,13 +592,14 @@ export function composite(doc: DocumentState) {
     return compositeLayers(doc.layers, doc.width, doc.height);
 }
 export function rasterize(doc: EditorDocument, layer: Layer) {
-    layer.surface = layerPixels(layer, doc.width, doc.height, false);
+    layer.surface = documentLayerPixels(doc, layer, false);
     layer.kind = 'raster';
-    layer.matrix = identity();
+    layer.matrix = inverseMatrix(parentMatrix(doc, layer.id));
     layer.text = undefined;
     layer.vector = undefined;
     layer.children = [];
     layer.mask = null;
+    layer.maskMatrix = undefined;
 }
 export function replacePixels(doc: DocumentState, layer: Layer, next: HTMLCanvasElement) {
     if (doc.selection) {
@@ -535,11 +644,11 @@ export function resize(doc: EditorDocument, width: number, height: number, resam
                 layer.matrix = multiply(scale, layer.matrix);
             }
             if (layer.mask) {
-                const mask = canvas(width, height);
-                const c = ctx(mask);
-                c.setTransform(...scale);
-                c.drawImage(layer.mask, 0, 0);
-                layer.mask = mask;
+                if (layer.maskMatrix) {
+                    layer.maskMatrix = multiply(scale, layer.maskMatrix);
+                } else {
+                    layer.mask = transformedSurface(layer.mask, scale, width, height);
+                }
             }
         }
     };

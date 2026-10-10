@@ -3,7 +3,7 @@ import { createImage } from 'workspace-packages/ui-interactions/image';
 import type { ImageEngine, ImageState } from 'workspace-packages/ui-interactions/image';
 import { createDropzone } from 'workspace-packages/ui-interactions/dropzone';
 import type { DropzoneEngine } from 'workspace-packages/ui-interactions/dropzone';
-import { addLayer, blendModes, canvas, checkpoint, composite, compositeLayers, copyCanvas, createDocument, createLayer, ctx, duplicateLayer, editable, flatten, getContainer, getLayer, identity, layerPixels, moveLayer, multiply, rasterize, removeLayer, replacePixels, resize, restoreHistory, snapshot, transact } from './model';
+import { addLayer, ancestors, blendModes, canvas, checkpoint, composite, compositeLayers, copyCanvas, createDocument, createLayer, ctx, documentLayerPixels, duplicateLayer, editable, flatten, getContainer, getLayer, hitLayer, identity, inverseMatrix, layerMaskPixels, layerPixels, localDelta, moveLayer, multiply, parentMatrix, rasterize, removeLayer, replacePixels, resize, restoreHistory, snapshot, transact, transformLayer, transformMask as transformLayerMask, transformedSurface } from './model';
 import type { EditorDocument, Layer, Matrix, Point, VectorData, DocumentState } from './model';
 import { blur, brushFilter, combineSelection, erase, filterPixels, invertSelection, liquify, maskPixels, paint, pixelsMask, retouch, selectShape, selectionBounds, selectionOutline, wand } from './pixels';
 import { download, exportImage, exportProject, exportPsd, fileAccept, importFile, psdNotice } from './formats';
@@ -97,6 +97,7 @@ export function useEditor() {
     const cropPreview = shallowRef<{ x: number; y: number; width: number; height: number } | null>(null);
     const transform = reactive({ active: false, x: 0, y: 0, width: 100, height: 100, angle: 0, skew: 0 });
     let transformMask: HTMLCanvasElement | null = null;
+    let transformMaskMatrix: Matrix | undefined;
     let transformBase: Matrix = identity(), transformBounds = { x: 0, y: 0, width: 1, height: 1 };
     const stamp = () => {
         revision.value++;
@@ -367,11 +368,12 @@ export function useEditor() {
         const layer = getLayer(d);
 
         if (tool.value === 'path-select' && layer?.vector) {
+            const matrix = new DOMMatrix(multiply(parentMatrix(d, layer.id), layer.matrix));
+            const points = layer.vector.points.map(point => new DOMPoint(point.x, point.y).matrixTransform(matrix));
             c.save();
-            c.transform(...layer.matrix);
             c.strokeStyle = '#00baff';
             c.beginPath();
-            layer.vector.points.forEach((point, index) => {
+            points.forEach((point, index) => {
                 if (!index) {
                     c.moveTo(point.x, point.y);
                 } else {
@@ -379,7 +381,7 @@ export function useEditor() {
                 }
             });
             c.stroke();
-            layer.vector.points.forEach(point => {
+            points.forEach(point => {
                 c.fillStyle = '#ffffff';
                 c.fillRect(point.x - 3 / scale, point.y - 3 / scale, 6 / scale, 6 / scale);
             });
@@ -619,7 +621,7 @@ export function useEditor() {
                         const scale = Math.min(1, d.width / loaded.width, d.height / loaded.height);
                         layer.surface = composite(loaded);
                         layer.matrix = [scale, 0, 0, scale, (d.width - loaded.width * scale) / 2, (d.height - loaded.height * scale) / 2];
-                        addLayer(d, layer);
+                        addDocumentLayer(d, layer);
                     });
                 } else {
                     addDocument(loaded);
@@ -752,7 +754,7 @@ export function useEditor() {
             target.text = { text: String(values.text), x: t?.x ?? point?.x ?? 40, y: t?.y ?? point?.y ?? 40, size: Number(values.size), family: values.font, color: values.color, bold: values.bold, italic: values.italic, align: values.align, leading: Number(values.leading) };
 
             if (!existing) {
-                addLayer(doc(), target);
+                addDocumentLayer(doc(), target);
             } else if (existing.locked) {
                 throw new Error('Unlock the text layer first.');
             }
@@ -807,7 +809,7 @@ export function useEditor() {
     }
     function copy(merged = false) {
         const d = doc();
-        clipboard = merged ? composite(d) : maskEditing.value || quickMask.value ? getTargetSurface(requireLayer()) : layerPixels(requireLayer(), d.width, d.height);
+        clipboard = merged ? composite(d) : maskEditing.value || quickMask.value ? getTargetSurface(requireLayer()) : documentLayerPixels(d, requireLayer());
 
         if (d.selection) {
             const c = ctx(clipboard);
@@ -831,7 +833,7 @@ export function useEditor() {
         edit('Paste', () => {
             const layer = createLayer(doc().width, doc().height, 'Pasted Layer');
             ctx(layer.surface).drawImage(clipboard!, 0, 0);
-            addLayer(doc(), layer);
+            addDocumentLayer(doc(), layer);
         });
     }
     function fillDialog(stroke = false) {
@@ -910,7 +912,9 @@ export function useEditor() {
                 ctx(merged.surface).drawImage(composite(d), 0, 0);
                 d.layers = [merged];
             } else {
-                merged.surface = compositeLayers(layers, d.width, d.height);
+                const parent = parentMatrix(d, layers[0]?.id || '');
+                merged.surface = compositeLayers(layers, d.width, d.height, parent);
+                merged.matrix = inverseMatrix(parent);
 
                 for (const layer of layers) {
                     target.splice(target.indexOf(layer), 1);
@@ -935,6 +939,7 @@ export function useEditor() {
                 }
 
                 layer.mask = id === 'mask-selection' ? copyCanvas(d.selection!) : canvas(d.width, d.height, id === 'mask-hide' ? undefined : '#ffffff');
+                layer.maskMatrix = maskDocumentMatrix(d, layer);
                 layer.maskEnabled = true;
                 maskEditing.value = true;
             } else if (!layer.mask) {
@@ -946,6 +951,7 @@ export function useEditor() {
                 maskEditing.value = false;
             } else {
                 layer.mask = null;
+                layer.maskMatrix = undefined;
                 maskEditing.value = false;
             }
         });
@@ -966,10 +972,11 @@ export function useEditor() {
             const selected = wholeImage ? null : editable(d, true);
 
             if (selected) {
-                const bounds = selectionBounds(layerPixels(selected, d.width, d.height, false)) || {x: 0, y: 0, width: d.width, height: d.height};
+                const bounds = layerBounds(selected) || {x: 0, y: 0, width: d.width, height: d.height};
                 const cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
                 matrix[4] = matrix[5] = 0;
                 matrix = multiply([1, 0, 0, 1, cx, cy], multiply(matrix, [1, 0, 0, 1, -cx, -cy]));
+                matrix = localDelta(d, selected, matrix);
             }
 
             const inverse = new DOMMatrix(matrix).inverse();
@@ -986,11 +993,11 @@ export function useEditor() {
                         layer.matrix = multiply(matrix, layer.matrix);
                     }
                     if (layer.mask) {
-                        const target = canvas(width, height);
-                        const c = ctx(target);
-                        c.setTransform(...matrix);
-                        c.drawImage(layer.mask, 0, 0);
-                        layer.mask = target;
+                        if (layer.maskMatrix) {
+                            layer.maskMatrix = multiply(matrix, layer.maskMatrix);
+                        } else {
+                            layer.mask = transformedSurface(layer.mask, matrix, width, height);
+                        }
                     }
                 }
             };
@@ -1029,7 +1036,8 @@ export function useEditor() {
         const layer = editable(doc(), true);
         transformBase = [...layer.matrix];
         transformMask = layer.mask;
-        transformBounds = selectionBounds(layerPixels(layer, doc().width, doc().height, false)) || { x: 0, y: 0, width: doc().width, height: doc().height };
+        transformMaskMatrix = layer.maskMatrix;
+        transformBounds = layerBounds(layer) || { x: 0, y: 0, width: doc().width, height: doc().height };
         Object.assign(transform, { active: true, x: transformBounds.x, y: transformBounds.y, width: 100, height: 100, angle: 0, skew: 0 });
         drawOverlay();
     }
@@ -1050,13 +1058,13 @@ export function useEditor() {
             return;
         }
 
-        const delta = transformMatrix();
+        const delta = localDelta(doc(), currentLayer(), transformMatrix());
         currentLayer().matrix = multiply(delta, transformBase);
 
         if (transformMask) {
-            const mask = canvas(doc().width, doc().height);
-            const c = ctx(mask); c.setTransform(...delta); c.drawImage(transformMask, 0, 0);
-            currentLayer().mask = mask;
+            currentLayer().mask = transformMask;
+            currentLayer().maskMatrix = transformMaskMatrix;
+            transformLayerMask(currentLayer(), delta);
         }
 
         draw();
@@ -1078,6 +1086,7 @@ export function useEditor() {
 
         currentLayer().matrix = transformBase;
         currentLayer().mask = transformMask;
+        currentLayer().maskMatrix = transformMaskMatrix;
         transform.active = false;
         stamp();
     }
@@ -1133,7 +1142,7 @@ export function useEditor() {
                 void attachNavigation();
             }
         },
-        'new-layer': () => openDialog('new-layer', 'New Layer', [{ key: 'name', label: 'Name', type: 'text' }], { name: `Layer ${flatten(doc().layers).length + 1}` }, () => edit('New Layer', () => addLayer(doc(), createLayer(doc().width, doc().height, values.name)))),
+        'new-layer': () => openDialog('new-layer', 'New Layer', [{ key: 'name', label: 'Name', type: 'text' }], { name: `Layer ${flatten(doc().layers).length + 1}` }, () => edit('New Layer', () => addDocumentLayer(doc(), createLayer(doc().width, doc().height, values.name)))),
         'new-group': () => createGroup(), 'group-layer': () => createGroup(true),
         'layer-copy': () => {
             copy();
@@ -1157,6 +1166,7 @@ export function useEditor() {
             }
 
             const container = getContainer(doc(), layer.id)!;
+            layer.children.forEach(child => transformLayer(child, layer.matrix));
             container.splice(container.indexOf(layer), 1, ...layer.children);
             doc().activeId = layer.children.at(-1)?.id || '';
         }),
@@ -1167,7 +1177,7 @@ export function useEditor() {
                 applySelection(previousSelection);
             }
         }, inverse: () => applySelection(invertSelection(doc().selection, doc().width, doc().height)),
-        'select-transparency': () => applySelection(layerPixels(currentLayer(), doc().width, doc().height, false)),
+        'select-transparency': () => applySelection(documentLayerPixels(doc(), currentLayer(), false)),
         'quick-mask': () => {
             quickMask.value = !quickMask.value;
             draw();
@@ -1347,6 +1357,12 @@ export function useEditor() {
 
         return {x: align('x', dx), y: align('y', dy)};
     }
+    function layerBounds(layer: Layer) {
+        const pixels = documentLayerPixels(doc(), layer, false);
+
+        // Ignore nearly transparent fringe pixels for handles and snapping, with a fallback for faint artwork.
+        return selectionBounds(pixels, 8) || selectionBounds(pixels);
+    }
     function getTargetSurface(layer: Layer, state: DocumentState = doc()) {
         if (quickMask.value) {
             return maskPixels(state.selection || canvas(state.width, state.height, '#ffffff'));
@@ -1356,10 +1372,10 @@ export function useEditor() {
                 throw new Error('The selected layer has no mask.');
             }
 
-            return maskPixels(layer.mask);
+            return maskPixels(layerMaskPixels(layer, state.width, state.height, parentMatrix(state, layer.id)));
         }
 
-        return layerPixels({ ...layer, mask: null }, state.width, state.height, false);
+        return documentLayerPixels(state, { ...layer, mask: null }, false);
     }
     function replaceTargetPixels(state: DocumentState, layer: Layer, next: HTMLCanvasElement, selection = state.selection) {
         if (quickMask.value) {
@@ -1372,14 +1388,23 @@ export function useEditor() {
                 throw new Error('The selected layer has no mask.');
             }
 
-            const target: Layer = { ...layer, kind: 'raster', matrix: identity(), surface: maskPixels(layer.mask), mask: null, children: [] };
+            const target: Layer = { ...layer, kind: 'raster', matrix: identity(), surface: getTargetSurface(layer, state), mask: null, children: [] };
             replacePixels({ ...state, selection }, target, next);
             layer.mask = pixelsMask(target.surface);
+            layer.maskMatrix = maskDocumentMatrix(state, layer);
 
             return;
         }
 
-        replacePixels({ ...state, selection }, layer, next);
+        const parent = parentMatrix(state, layer.id);
+        const target = { ...layer, matrix: multiply(parent, layer.matrix), mask: null };
+        replacePixels({ ...state, selection }, target, next);
+        Object.assign(layer, { surface: target.surface, kind: target.kind, matrix: inverseMatrix(parent), text: undefined, vector: undefined, children: [] });
+    }
+    function maskDocumentMatrix(state: DocumentState, layer: Layer) {
+        const matrix = inverseMatrix(parentMatrix(state, layer.id));
+
+        return matrix.every((value, index) => value === identity()[index]) ? undefined : matrix;
     }
     function translatedSurface(source: HTMLCanvasElement, dx: number, dy: number) {
         const result = canvas(source.width, source.height);
@@ -1474,21 +1499,14 @@ export function useEditor() {
             return;
         }
         if (kind === 'move' && options.autoSelect && !d.selection && !maskEditing.value) {
-            for (const entry of rows.value) {
-                const layer = entry.layer;
+            const layer = hitLayer(d, start);
 
-                if (!layer.visible || layer.kind === 'group') {
-                    continue;
-                }
-
-                const surface = layerPixels(layer, d.width, d.height);
-
-                if (start.x >= 0 && start.y >= 0 && start.x < d.width && start.y < d.height && ctx(surface).getImageData(Math.floor(start.x), Math.floor(start.y), 1, 1).data[3]) {
-                    d.activeId = layer.id;
-                    maskEditing.value = false;
-                    stamp();
-                    break;
-                }
+            if (layer) {
+                d.activeId = layer.id;
+                ancestors(d, layer.id).forEach(parent => {
+ parent.expanded = true; 
+});
+                stamp();
             }
         }
 
@@ -1531,7 +1549,7 @@ export function useEditor() {
                 drag.matrix = [...layer.matrix];
 
                 if (kind === 'move') {
-                    drag.bounds = selectionBounds(d.selection || layerPixels(layer, d.width, d.height, false)) || undefined;
+                    drag.bounds = (d.selection ? selectionBounds(d.selection) : layerBounds(layer)) || undefined;
                 }
 
                 if (kind === 'move' && d.selection) {
@@ -1542,9 +1560,12 @@ export function useEditor() {
                         throw new Error('Select a shape or path layer.');
                     }
 
-                    const inverse = new DOMMatrix(layer.matrix).inverse();
-                    const p = new DOMPoint(start.x, start.y).matrixTransform(inverse);
-                    drag.vertex = layer.vector.points.findIndex(point => Math.hypot(point.x - p.x, point.y - p.y) < 12 / (navState.value?.scale || 1));
+                    const matrix = new DOMMatrix(multiply(parentMatrix(d, layer.id), layer.matrix));
+                    drag.vertex = layer.vector.points.findIndex(point => {
+                        const visible = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+
+                        return Math.hypot(visible.x - start.x, visible.y - start.y) < 12 / (navState.value?.scale || 1);
+                    });
 
                     if (drag.vertex < 0) {
                         throw new Error('Drag a visible path point.');
@@ -1634,20 +1655,24 @@ export function useEditor() {
                 return;
             }
 
+            const matrix = localDelta(d, layer, [1, 0, 0, 1, dx, dy]);
+
             if (maskEditing.value && original.mask) {
-                layer.mask = translatedSurface(original.mask, dx, dy);
+                layer.mask = original.mask;
+                layer.maskMatrix = original.maskMatrix;
+                transformLayerMask(layer, matrix);
                 draw();
 
                 return;
             }
 
-            layer.matrix = multiply([1, 0, 0, 1, dx, dy], action.matrix!);
+            layer.matrix = multiply(matrix, action.matrix!);
             const originalMask = original.mask;
 
             if (originalMask) {
-                const mask = canvas(d.width, d.height);
-                ctx(mask).drawImage(originalMask, dx, dy);
-                layer.mask = mask;
+                layer.mask = originalMask;
+                layer.maskMatrix = original.maskMatrix;
+                transformLayerMask(layer, matrix);
             }
 
             draw();
@@ -1658,7 +1683,7 @@ export function useEditor() {
             const layer = currentLayer();
 
             if (layer.vector && action.vertex !== undefined && action.vertex >= 0) {
-                const inverse = new DOMMatrix(layer.matrix).inverse();
+                const inverse = new DOMMatrix(multiply(parentMatrix(d, layer.id), layer.matrix)).inverse();
                 const p = new DOMPoint(currentPoint.x, currentPoint.y).matrixTransform(inverse);
                 layer.vector = { ...layer.vector, points: layer.vector.points.map((point, index) => index === action.vertex ? { x: p.x, y: p.y } : point) };
                 draw();
@@ -1784,7 +1809,11 @@ export function useEditor() {
             layer.vector.points = Array.from({ length: Math.max(3, Math.min(20, Number(options.sides))) }, (_, index) => ({ x: a.x + radius * Math.cos(index * 2 * Math.PI / Number(options.sides) - Math.PI / 2), y: a.y + radius * Math.sin(index * 2 * Math.PI / Number(options.sides) - Math.PI / 2) }));
         }
 
-        addLayer(d, layer);
+        addDocumentLayer(d, layer);
+    }
+    function addDocumentLayer(state: EditorDocument, layer: Layer) {
+        addLayer(state, layer);
+        transformLayer(layer, inverseMatrix(parentMatrix(state, layer.id)));
     }
     function pointerUp() {
         if (!drag || !current.value) {
@@ -2020,20 +2049,15 @@ export function useEditor() {
                         return;
                     }
 
+                    const delta = localDelta(doc(), layer, [1, 0, 0, 1, dx, dy]);
+
                     if (maskEditing.value && layer.mask) {
-                        layer.mask = translatedSurface(layer.mask, dx, dy);
+                        transformLayerMask(layer, delta);
 
                         return;
                     }
 
-                    layer.matrix[4] += dx;
-                    layer.matrix[5] += dy;
-
-                    if (layer.mask) {
-                        const mask = canvas(doc().width, doc().height);
-                        ctx(mask).drawImage(layer.mask, dx, dy);
-                        layer.mask = mask;
-                    }
+                    transformLayer(layer, delta);
                 }));
             } else {
                 const group = toolGroups.find(group => group.some(item => item.key.toLowerCase() === key));

@@ -9,6 +9,28 @@ function pixels(source: HTMLCanvasElement) {
     return [...ctx(source).getImageData(0, 0, source.width, source.height).data];
 }
 describe('local file formats', () => {
+    it.each([false, true])('round-trips a separately transformed mask through PEA and PSD with a transformed parent: %s', transformedParent => {
+        const doc = createDocument('Mask coordinates', 32, 24, 'transparent');
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = transformedParent ? [2, 0, 0, 2, 0, 0] : [1, 0, 0, 1, 0, 0];
+        const layer = createLayer(32, 24, 'Masked artwork', '#ff0000');
+        layer.mask = canvas(32, 24);
+        ctx(layer.mask).fillRect(8, 8, 8, 8);
+        layer.maskMatrix = transformedParent ? [0.5, 0, 0, 0.5, 0, 0] : [1, 0, 0, 1, 2, 0];
+        group.children.push(layer);
+        doc.layers = [group];
+        const expected = pixels(composite(doc));
+
+        const native = importProject(exportProject(doc));
+        const psd = importPsd(exportPsd(doc), 'PSD');
+
+        expect(native.layers[0].children[0].maskMatrix).toEqual(layer.maskMatrix);
+        expect(pixels(composite(native))).toEqual(expected);
+        expect(pixels(composite(psd))).toEqual(expected);
+        expect([...ctx(composite(native)).getImageData(12, 12, 1, 1).data]).toEqual([255, 0, 0, 255]);
+        expect(ctx(composite(native)).getImageData(4, 4, 1, 1).data[3]).toBe(0);
+    });
     it.each(['png', 'jpeg', 'webp'] as const)('exports decodable resized %s images with expected alpha behavior', async format => {
         const document = createDocument('Export matrix', 32, 24, 'transparent');
         const context = ctx(document.layers[0].surface);

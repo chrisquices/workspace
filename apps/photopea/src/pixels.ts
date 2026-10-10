@@ -130,14 +130,14 @@ export function invertSelection(selection: HTMLCanvasElement | null, width: numb
 
     return result;
 }
-export function selectionBounds(selection: HTMLCanvasElement) {
+export function selectionBounds(selection: HTMLCanvasElement, minimumAlpha = 1) {
     const { width, height } = selection;
     const data = ctx(selection).getImageData(0, 0, width, height).data;
     let left = width, top = height, right = -1, bottom = -1;
 
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
-            if (data[(y * width + x) * 4 + 3]) {
+            if (data[(y * width + x) * 4 + 3] >= minimumAlpha) {
                 left = Math.min(left, x);
                 top = Math.min(top, y);
                 right = Math.max(right, x);

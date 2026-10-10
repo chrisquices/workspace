@@ -443,5 +443,110 @@
     "area": "Selection and mask browser console",
     "result": "pass",
     "evidence": "No warning/error entries after selection, locked-layer, Quick Mask and raster-mask checks. Saved screenshot: selection-mask-verification.jpg. Pixel evidence: selection-mask-preview-results.json."
+  },
+  {
+    "area": "Local server restart",
+    "result": "pass",
+    "evidence": "Started a task-owned Vite server at 127.0.0.1:5178 and kept it running for the requested browser workflow."
+  },
+  {
+    "area": "Photo chooser permission retry",
+    "result": "blocked",
+    "evidence": "The normal companion file chooser again rejected the supplied local photo because the Brave extension lacks Allow access to file URLs. No alternate browser, native control, file serving or permission bypass was used."
+  },
+  {
+    "area": "Grouped Auto-Select",
+    "result": "failed",
+    "evidence": "The browser selected a child inside a hidden group, ignored visible children inside a collapsed group, and missed artwork outside its original bounds after the group was scaled."
+  },
+  {
+    "area": "Grouped Auto-Select",
+    "result": "fixed and browser verified",
+    "evidence": "Hidden and zero-opacity groups select the visible Background instead. Collapsed groups reveal and select their visible child. A click in scaled artwork selects Rectangle. Clicking a mask hole selects Background. Controller tests additionally cover clipped and masked groups."
+  },
+  {
+    "area": "Scaled group movement and paths",
+    "result": "failed",
+    "evidence": "A Shift+Right nudge moved a child 20 document pixels inside a 200% group; path handles remained at untransformed coordinates. Ungroup halved the visible artwork size."
+  },
+  {
+    "area": "Scaled group movement and paths",
+    "result": "fixed and browser verified",
+    "evidence": "Shift+Right now shifts the preview five pixels at half scale, exactly ten document pixels. Direct Select edits the visible corner; undo and ungroup preserve the pre-edit preview pixels. See group-preview-results.json."
+  },
+  {
+    "area": "Grouped paint coordinates",
+    "result": "failed",
+    "evidence": "A 20-pixel brush click at document (250,200) painted a roughly 40-pixel mark near (200,175) inside the scaled group."
+  },
+  {
+    "area": "Grouped paint coordinates",
+    "result": "fixed and browser verified",
+    "evidence": "The red brush mark now appears under the cursor at the requested size. New shapes, selected-pixel movement and selection-limited filters also use document coordinates. Controller coverage checks unchanged source pixels and undo."
+  },
+  {
+    "area": "Grouped clone, filters and Liquify",
+    "result": "pass",
+    "evidence": "Alt-click clone sampling copied the red mark to the requested destination. Invert affected the selected mark while preserving outside blue pixels. Invert undo and Liquify undo exactly match the prior decoded preview pixels. Liquify changed the preview. See group-raster-preview-results.json."
+  },
+  {
+    "area": "Grouped mask painting",
+    "result": "fixed and browser verified",
+    "evidence": "Add Raster Mask uses the visible document selection inside a scaled group; a black brush creates the hole under the cursor while outside blue pixels remain intact. Independent mask transforms avoid repeated inverse resampling."
+  },
+  {
+    "area": "Transformed masks and local formats",
+    "result": "pass — local integration verified",
+    "evidence": "Two new real-codec tests preserve transformed mask appearance through PEA and PSD, both with and without a transformed parent group. PEA retains the editable mask transform."
+  },
+  {
+    "area": "Group duplication",
+    "result": "failed — controller verified",
+    "evidence": "Duplicating a selected group inserted the duplicate as a child of the original group."
+  },
+  {
+    "area": "Group duplication",
+    "result": "fixed and browser verified",
+    "evidence": "Duplicate Layer now produces Group copy beside Group, each with a separate child. The browser displayed both groups and their children; the duplicate could be hidden independently."
+  },
+  {
+    "area": "Reparenting, rotation, rasterize and merge",
+    "result": "fixed — controller verified",
+    "evidence": "Tests preserve geometry and masks when Shift-dropping into a transformed group, rotate a child about its visible center in a nonuniform group, and compare all rendered pixels after rasterize/merge inside a transformed group. Shift-drag itself remains unverified in the companion."
+  },
+  {
+    "area": "Masked group snapping",
+    "result": "failed",
+    "evidence": "Initial browser previews placed the blue region at document X=202 near the 200-pixel guide and X=2 near the canvas edge despite Snap being enabled. Transform bounds included almost transparent pixels outside the visibly masked artwork."
+  },
+  {
+    "area": "Masked group snapping",
+    "result": "fixed and browser verified",
+    "evidence": "Interaction bounds now disregard alpha below 8/255 when stronger artwork exists, with a fallback for entirely faint artwork. Browser previews now start exactly at document X=200 on the ruler guide and X=0 at the canvas edge. See group-snapping-verified-results.json. Pixel editing and selection bounds retain their original alpha precision."
+  },
+  {
+    "area": "Escape on menu heading",
+    "result": "failed",
+    "evidence": "Escape left View expanded while focus remained on its heading, reproduced through both companion key APIs and a mounted UI regression."
+  },
+  {
+    "area": "Escape on menu heading",
+    "result": "fixed and browser verified",
+    "evidence": "Escape now closes the menu and leaves the heading focused. Mounted UI coverage verifies unchanged artwork and no Vue errors."
+  },
+  {
+    "area": "Group compositing context",
+    "result": "fixed — local rendering verified",
+    "evidence": "Final review caught reuse of the last child opacity when applying a group mask/overlay. A pixel regression now verifies the overlay color and single application of the child opacity."
+  },
+  {
+    "area": "Grouped workflow browser console",
+    "result": "pass",
+    "evidence": "No warning/error entries were observed during the group, mask, clone, filter, Liquify, guide and menu checks. Final browser proof: group-editing-verification.png."
+  },
+  {
+    "area": "Final grouped editing quality checks",
+    "result": "pass",
+    "evidence": "Required ESLint, strict Vue/TypeScript, all 140 tests across five files, and production build passed. The earlier full-photo run passed 107 cases, including 30 that read the supplied image. Server remains listening on 127.0.0.1:5178. Logs: quality-check.log and photo-workflow-check.log."
   }
 ]

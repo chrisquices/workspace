@@ -46,6 +46,370 @@ setup() {
     return { editor, document: editor.documents.value[0], event };
 }
 describe('editor commands and gestures', () => {
+    it.each([255, 4])('snaps the visible edge when artwork alpha is %s without being displaced by faint stray pixels', async alpha => {
+        const { editor, document, event } = await editorFixture();
+        const layer = document.layers[0];
+        const context = ctx(layer.surface);
+        context.fillStyle = `rgba(255,0,0,${alpha / 255})`;
+        context.fillRect(8, 8, 8, 8);
+
+        if (alpha === 255) {
+            context.fillStyle = 'rgba(255,0,0,0.004)';
+            context.fillRect(2, 8, 1, 1);
+        }
+
+        editor.options.autoSelect = false;
+
+        editor.pointerDown(event(12, 12));
+        editor.pointerMove(event(5, 12));
+        editor.pointerUp();
+
+        expect(layer.matrix[4]).toBe(-8);
+    });
+    it('snaps a masked child with a document-space mask to guides inside a transformed group', async () => {
+        const { editor, document, event } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, -12, -8];
+        const child = createLayer(32, 24, 'Artwork', '#ff0000');
+        child.matrix = [0.5, 0, 0, 0.5, 6, 4];
+        child.mask = selectShape(32, 24, 'rectangle', [{x: 4, y: 4}, {x: 12, y: 12}]);
+        child.maskMatrix = [0.5, 0, 0, 0.5, 6, 4];
+        group.children.push(child);
+        document.layers = [group];
+        document.guides = [{axis: 'x', position: 20}];
+        editor.selectLayer(child.id);
+        editor.options.autoSelect = false;
+
+        editor.pointerDown(event(6, 6));
+        editor.pointerMove(event(21, 6));
+        editor.pointerUp();
+
+        expect(solidBounds(composite(document))).toEqual({x: 20, y: 4, width: 8, height: 8});
+    });
+    it('keeps artwork and its mask in place when moving it into a transformed group', async () => {
+        const { editor, document } = await editorFixture();
+        const layer = document.layers[0];
+        layer.surface = canvas(32, 24, '#ff0000');
+        layer.mask = selectShape(32, 24, 'rectangle', [{x: 2, y: 4}, {x: 10, y: 12}]);
+        const group = createLayer(32, 24, 'Destination');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 8, 4];
+        document.layers.push(group);
+        checkpoint(document, 'Arrange');
+        const before = pngBuffer(composite(document));
+
+        editor.dropLayer({preventDefault() {}, shiftKey: true, dataTransfer: {getData: () => layer.id}} as unknown as DragEvent, group.id);
+
+        expect(group.children).toHaveLength(1);
+        expect(solidBounds(composite(document))).toEqual({x: 2, y: 4, width: 8, height: 8});
+        expect(pngBuffer(composite(document))).toEqual(before);
+        editor.execute('undo');
+        expect(document.layers).toHaveLength(2);
+        expect(pngBuffer(composite(document))).toEqual(before);
+    });
+    it('duplicates a group beside the original with independent child identities', async () => {
+        const { editor, document } = await editorFixture();
+        const group = createLayer(32, 24, 'Original');
+        group.kind = 'group';
+        const child = createLayer(32, 24, 'Child', '#ff0000');
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(group.id);
+
+        editor.execute('duplicate');
+
+        expect(document.layers).toHaveLength(2);
+        expect(group.children).toHaveLength(1);
+        expect(document.layers[1].children[0].id).not.toBe(child.id);
+        expect(document.activeId).toBe(document.layers[1].id);
+    });
+    it('rotates a child around its visible center inside a nonuniformly scaled group', async () => {
+        const { editor, document } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 1, 0, 0];
+        const child = createLayer(32, 24, 'Artwork');
+        ctx(child.surface).fillRect(4, 8, 8, 4);
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(child.id);
+
+        editor.execute('rotate-90');
+
+        expect(solidBounds(composite(document))).toEqual({x: 14, y: 2, width: 4, height: 16});
+    });
+    it.each(['rasterize', 'merge-down'])('preserves visible pixels when applying %s inside a transformed group', async command => {
+        const { editor, document } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 8, 4];
+        const child = createLayer(32, 24, 'Artwork');
+        child.matrix = [0.5, 0, 0, 0.5, -4, -2];
+        ctx(child.surface).fillRect(2, 2, 7, 7);
+        group.children.push(createLayer(32, 24, 'Empty'), child);
+        document.layers = [group];
+        editor.selectLayer(child.id);
+        const before = [...ctx(composite(document)).getImageData(0, 0, 32, 24).data];
+
+        editor.execute(command);
+
+        expect([...ctx(composite(document)).getImageData(0, 0, 32, 24).data]).toEqual(before);
+        expect(solidBounds(composite(document))).toEqual({x: 2, y: 2, width: 7, height: 7});
+    });
+    it('paints at document size and position inside a scaled group and undoes without changing its source', async () => {
+        const { editor, document, event } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 0, 0];
+        const child = createLayer(32, 24, 'Artwork');
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(child.id);
+        editor.selectTool('pencil');
+        editor.colors.foreground = '#ff0000';
+        editor.options.size = 4;
+        checkpoint(document, 'Arrange');
+        const original = child.surface;
+
+        editor.pointerDown(event(12, 10));
+        editor.pointerUp();
+
+        expect(solidBounds(composite(document))).toEqual({x: 10, y: 8, width: 4, height: 4});
+        expect([...ctx(composite(document)).getImageData(12, 10, 1, 1).data]).toEqual([255, 0, 0, 255]);
+        expect(selectionBounds(original)).toBeNull();
+        editor.execute('undo');
+        expect(selectionBounds(composite(document))).toBeNull();
+    });
+    it('filters only the selected document pixels inside a transformed group', async () => {
+        const { editor, document } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 0, 0];
+        const child = createLayer(32, 24, 'Artwork', '#ff0000');
+        group.children.push(child);
+        document.layers = [group];
+        document.selection = selectShape(32, 24, 'rectangle', [{x: 10, y: 8}, {x: 14, y: 12}]);
+        editor.selectLayer(child.id);
+
+        editor.execute('invert');
+
+        expect([...ctx(composite(document)).getImageData(12, 10, 1, 1).data]).toEqual([0, 255, 255, 255]);
+        expect([...ctx(composite(document)).getImageData(24, 20, 1, 1).data]).toEqual([255, 0, 0, 255]);
+    });
+    it('moves selected pixels in a transformed group by document pixels', async () => {
+        const { editor, document } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 0, 0];
+        const child = createLayer(32, 24, 'Artwork', '#ff0000');
+        group.children.push(child);
+        document.layers = [group];
+        document.selection = selectShape(32, 24, 'rectangle', [{x: 4, y: 4}, {x: 8, y: 8}]);
+        editor.selectLayer(child.id);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', shiftKey: true}));
+
+        expect([...ctx(composite(document)).getImageData(5, 5, 1, 1).data]).toEqual([0, 0, 0, 0]);
+        expect([...ctx(composite(document)).getImageData(15, 5, 1, 1).data]).toEqual([255, 0, 0, 255]);
+        expect(selectionBounds(document.selection!)).toEqual({x: 14, y: 4, width: 4, height: 4});
+    });
+    it('creates a shape at the drawn coordinates inside a scaled group', async () => {
+        const { editor, document, event } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 8, 4];
+        document.layers = [group];
+        editor.selectLayer(group.id);
+        editor.selectTool('rectangle');
+        editor.options.strokeWidth = 0;
+        editor.snap.value = false;
+
+        editor.pointerDown(event(4, 4));
+        editor.pointerMove(event(12, 12));
+        editor.pointerUp();
+
+        expect(group.children).toHaveLength(1);
+        expect(solidBounds(composite(document))).toEqual({x: 4, y: 4, width: 8, height: 8});
+    });
+    it('copies a transformed child into a different container at its visible document position', async () => {
+        const { editor, document } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 0, 0];
+        const child = createLayer(32, 24, 'Artwork');
+        ctx(child.surface).fillRect(2, 2, 4, 4);
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(child.id);
+        const before = pngBuffer(composite(document));
+
+        editor.execute('copy');
+        const outside = createLayer(32, 24, 'Outside');
+        document.layers.push(outside);
+        editor.selectLayer(outside.id);
+        editor.execute('paste');
+        child.visible = false;
+
+        expect(document.layers).toHaveLength(3);
+        expect(pngBuffer(composite(document))).toEqual(before);
+    });
+    it('creates and paints a child mask using the document selection and cursor coordinates', async () => {
+        const { editor, document, event } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 0, 0];
+        const child = createLayer(32, 24, 'Artwork', '#ff0000');
+        group.children.push(child);
+        document.layers = [group];
+        document.selection = selectShape(32, 24, 'rectangle', [{x: 8, y: 8}, {x: 24, y: 24}]);
+        editor.selectLayer(child.id);
+        editor.execute('mask-selection');
+        editor.execute('deselect');
+        editor.selectTool('pencil');
+        editor.options.size = 8;
+
+        editor.pointerDown(event(16, 16));
+        editor.pointerUp();
+
+        expect(solidBounds(composite(document))).toEqual({x: 8, y: 8, width: 16, height: 16});
+        expect(ctx(composite(document)).getImageData(16, 16, 1, 1).data[3]).toBe(0);
+        expect(ctx(composite(document)).getImageData(10, 10, 1, 1).data[3]).toBe(255);
+    });
+    it.each(['hidden', 'transparent', 'masked', 'collapsed', 'transformed', 'clipped'])('auto-selects only visible artwork in a %s group', async state => {
+        const { editor, document, event } = await editorFixture();
+        const background = document.layers[0];
+        background.surface = canvas(32, 24, '#ffffff');
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        const child = createLayer(32, 24, 'Artwork');
+        ctx(child.surface).fillRect(2, 2, 4, 4);
+        group.children.push(child);
+        document.layers.push(group);
+
+        if (state === 'hidden') group.visible = false;
+        if (state === 'transparent') group.opacity = 0;
+        if (state === 'masked') group.mask = canvas(32, 24);
+        if (state === 'collapsed') group.expanded = false;
+        if (state === 'transformed') group.matrix = [2, 0, 0, 2, 6, 4];
+        if (state === 'clipped') {
+            child.clipping = true;
+            group.children.unshift(createLayer(32, 24, 'Empty base'));
+        }
+
+        editor.selectLayer(background.id);
+
+        editor.pointerDown(event(state === 'transformed' ? 12 : 4, state === 'transformed' ? 10 : 4));
+        editor.pointerUp();
+
+        expect(document.activeId).toBe(['collapsed', 'transformed'].includes(state) ? child.id : background.id);
+
+        if (state === 'collapsed') expect(editor.rows.value.some(row => row.layer.id === child.id)).toBe(true);
+    });
+    it('moves a nested child by document pixels and preserves linked masks through undo', async () => {
+        const { editor, document, event } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 0, 0];
+        const child = createLayer(32, 24, 'Artwork', '#ff0000');
+        child.mask = selectShape(32, 24, 'rectangle', [{x: 2, y: 2}, {x: 6, y: 6}]);
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(child.id);
+        editor.options.autoSelect = false;
+        editor.snap.value = false;
+        checkpoint(document, 'Arrange');
+
+        window.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', shiftKey: true}));
+        editor.pointerDown(event(16, 6));
+        editor.pointerMove(event(18, 10));
+        editor.pointerUp();
+
+        expect(solidBounds(composite(document))).toEqual({x: 16, y: 8, width: 8, height: 8});
+        editor.execute('undo');
+        expect(solidBounds(composite(document))).toEqual({x: 14, y: 4, width: 8, height: 8});
+        editor.execute('undo');
+        expect(solidBounds(composite(document))).toEqual({x: 4, y: 4, width: 8, height: 8});
+    });
+    it('snaps a transformed child to the document edge using its visible bounds', async () => {
+        const { editor, document, event } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [1, 0, 0, 1, 8, 4];
+        const child = createLayer(32, 24, 'Artwork');
+        ctx(child.surface).fillRect(2, 4, 4, 4);
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(child.id);
+        editor.options.autoSelect = false;
+
+        editor.pointerDown(event(12, 10));
+        editor.pointerMove(event(3, 10));
+        editor.pointerUp();
+
+        expect(solidBounds(composite(document))).toEqual({x: 0, y: 8, width: 4, height: 4});
+    });
+    it('transforms a child in document coordinates and restores its matrix on cancel', async () => {
+        const { editor, document } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 0, 0];
+        const child = createLayer(32, 24, 'Artwork');
+        ctx(child.surface).fillRect(2, 2, 4, 4);
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(child.id);
+
+        editor.execute('transform');
+        editor.setTransform('x', editor.transform.x + 6);
+        expect(solidBounds(composite(document))).toEqual({x: 10, y: 4, width: 8, height: 8});
+        editor.cancelTransform();
+        expect(solidBounds(composite(document))).toEqual({x: 4, y: 4, width: 8, height: 8});
+    });
+    it('edits a path point at its visible position inside a transformed group', async () => {
+        const { editor, document, event } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 8, 4];
+        const child = createLayer(32, 24, 'Path');
+        child.kind = 'shape';
+        child.vector = {kind: 'path', points: [{x: 2, y: 2}, {x: 6, y: 2}, {x: 6, y: 6}], closed: true, fill: '#ff0000', stroke: '#000000', strokeWidth: 0};
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(child.id);
+        editor.selectTool('path-select');
+        editor.snap.value = false;
+        checkpoint(document, 'Arrange');
+
+        editor.pointerDown(event(12, 8));
+        editor.pointerMove(event(16, 12));
+        editor.pointerUp();
+
+        expect(editor.error.value).toBe('');
+        expect(child.vector.points[0]).toEqual({x: 4, y: 4});
+        editor.execute('undo');
+        expect(document.layers[0].children[0].vector?.points[0]).toEqual({x: 2, y: 2});
+    });
+    it('keeps child geometry and its mask in place when ungrouping a transformed group', async () => {
+        const { editor, document } = await editorFixture();
+        const group = createLayer(32, 24, 'Group');
+        group.kind = 'group';
+        group.matrix = [2, 0, 0, 2, 4, 2];
+        const child = createLayer(32, 24, 'Artwork', '#ff0000');
+        child.mask = selectShape(32, 24, 'rectangle', [{x: 2, y: 2}, {x: 6, y: 6}]);
+        group.children.push(child);
+        document.layers = [group];
+        editor.selectLayer(group.id);
+        checkpoint(document, 'Arrange');
+
+        editor.execute('ungroup');
+
+        expect(document.layers).toHaveLength(1);
+        expect(solidBounds(composite(document))).toEqual({x: 8, y: 6, width: 8, height: 8});
+        editor.execute('undo');
+        expect(document.layers[0].kind).toBe('group');
+        expect(solidBounds(composite(document))).toEqual({x: 8, y: 6, width: 8, height: 8});
+    });
     it.each(['marquee', 'ellipse-select', 'lasso', 'polygon-select', 'wand'])('nudges only the selection outline with %s, even on a locked layer', async tool => {
         const { editor, document } = await editorFixture();
         const layer = document.layers[0];

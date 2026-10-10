@@ -1,7 +1,7 @@
 import { readPsd, writePsd, initializeCanvas } from 'ag-psd';
 import type { Layer as PsdLayer, BlendMode } from 'ag-psd';
 import UPNG from 'upng-js';
-import { canvas, composite, createDocument, createLayer, ctx, dimensions, identity, layerPixels, snapshot, blendModes } from './model';
+import { canvas, composite, createDocument, createLayer, ctx, dimensions, identity, layerMaskPixels, layerPixels, snapshot, blendModes } from './model';
 import type { EditorDocument, Layer, Blend, Matrix, TextData, VectorData, Point } from './model';
 initializeCanvas(canvas);
 const maximumFileSize = 128 * 1024 * 1024;
@@ -63,7 +63,7 @@ export function exportPsd(doc: EditorDocument): ArrayBuffer {
         }
         if (layer.mask) {
             const mask = canvas(doc.width, doc.height);
-            const pixels = ctx(layer.mask).getImageData(0, 0, doc.width, doc.height);
+            const pixels = ctx(layerMaskPixels(layer, doc.width, doc.height)).getImageData(0, 0, doc.width, doc.height);
 
             for (let i = 0; i < pixels.data.length; i += 4) {
                 pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = pixels.data[i + 3];
@@ -200,6 +200,7 @@ export function importProject(json: string) {
         layer.opacity = finite(source.opacity) ? Math.max(0, Math.min(1, source.opacity)) : 1;
         layer.blend = blendModes.some(mode => mode.value === source.blend) ? source.blend : 'source-over';
         layer.matrix = Array.isArray(source.matrix) && source.matrix.length === 6 && source.matrix.every(finite) ? source.matrix as Matrix : identity();
+        layer.maskMatrix = Array.isArray(source.maskMatrix) && source.maskMatrix.length === 6 && source.maskMatrix.every(finite) ? source.maskMatrix as Matrix : undefined;
         layer.maskEnabled = source.maskEnabled !== false;
         layer.clipping = source.clipping === true;
 

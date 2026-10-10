@@ -49,6 +49,23 @@ describe('local editing workflow', () => {
         expect(pixel(composite(doc), 3, 3)).toEqual([255, 255, 255, 255]);
         expect(pixel(red.surface, 3, 3)).toEqual([255, 0, 0, 255]);
     });
+    it('applies a group mask and overlay without reusing the last child opacity', () => {
+        const doc = createDocument('Group compositing', 8, 8, 'transparent');
+        const group = createLayer(8, 8, 'Group');
+        group.kind = 'group';
+        group.mask = canvas(8, 8, '#ffffff');
+        group.effects.overlay = '#0000ff';
+        const child = createLayer(8, 8, 'Child', '#ff0000');
+        child.opacity = 0.5;
+        group.children.push(child);
+        doc.layers = [group];
+
+        const output = pixel(composite(doc), 4, 4);
+
+        expect(output.slice(0, 3)).toEqual([0, 0, 255]);
+        expect(output[3]).toBeGreaterThanOrEqual(127);
+        expect(output[3]).toBeLessThanOrEqual(128);
+    });
     it('uses multiply blending and honors clipping base visibility', () => {
         const doc = createDocument('Blend', 4, 4, '#ff0000');
         const top = createLayer(4, 4, 'Blue', '#0000ff');

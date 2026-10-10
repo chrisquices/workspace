@@ -51,6 +51,28 @@ function mount() {
     return errors;
 }
 describe('mounted editor workflow', () => {
+    it('dismisses the open menu with Escape while its heading has focus without changing artwork', async () => {
+        const errors = mount();
+        button('New Project').click();
+        await settle();
+        input('dialog-width', '8');
+        input('dialog-height', '8');
+        button('Create').click();
+        await settle();
+        const trigger = [...document.querySelectorAll('[role="menuitem"]')].find(item => item.textContent === 'View') as HTMLElement;
+        trigger.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true, cancelable: true}));
+        await settle();
+        expect(document.querySelector('[role="menu"]')).not.toBeNull();
+        trigger.focus();
+
+        trigger.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+        await settle();
+
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(document.querySelector('[role="menu"]')).toBeNull();
+        expect([...ctx(document.querySelector('.image-canvas') as HTMLCanvasElement).getImageData(4, 4, 1, 1).data]).toEqual([255, 255, 255, 255]);
+        expect(errors).toEqual([]);
+    });
     it('creates a raster mask from the selection and prevents the Add button from overwriting it', async () => {
         const errors = mount();
         button('New Project').click();

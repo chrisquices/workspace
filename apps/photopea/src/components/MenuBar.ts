@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 import type { PropType, VNode } from 'vue';
 import { Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSeparator, MenubarShortcut, MenubarSub, MenubarSubTrigger, MenubarSubContent } from 'workspace-packages/ui/menubar';
 import type { Command } from '../catalog';
@@ -18,6 +18,17 @@ export default defineComponent({
         checked: { type: Function as PropType<(id: string) => boolean>, required: true },
     },
     setup(props) {
+        const openMenu = ref('');
+        function updateOpenMenu(value: unknown) {
+            openMenu.value = typeof value === 'string' ? value : '';
+        }
+        function dismissFromHeading(event: KeyboardEvent) {
+            if (event.key === 'Escape' && openMenu.value) {
+                event.preventDefault();
+                event.stopPropagation();
+                openMenu.value = '';
+            }
+        }
         function entry(item: Command, index: number): VNode {
             if (item.divider) {
                 return h(MenubarSeparator, { key: index });
@@ -39,8 +50,8 @@ export default defineComponent({
             });
         }
 
-        return () => h(Menubar, { class: 'editor-menubar' }, {
-            default: () => props.menus.map(menu => h(MenubarMenu, { key: menu.label }, {
+        return () => h(Menubar, { class: 'editor-menubar', modelValue: openMenu.value, 'onUpdate:modelValue': updateOpenMenu, onKeydownCapture: dismissFromHeading }, {
+            default: () => props.menus.map(menu => h(MenubarMenu, { key: menu.label, value: menu.label }, {
                 default: () => [
                     h(MenubarTrigger, {}, { default: () => menu.label }), h(MenubarContent, { class: 'editor-menu', sideOffset: 0 }, { default: () => menu.items.map(entry) }),
                 ]

@@ -1,0 +1,35 @@
+{
+  "before-nudge": {
+    "x": 52,
+    "y": 39,
+    "right": 247,
+    "bottom": 185
+  },
+  "after-nudge": {
+    "x": 57,
+    "y": 39,
+    "right": 252,
+    "bottom": 185
+  },
+  "path-edit": {
+    "x": 78,
+    "y": 60,
+    "right": 252,
+    "bottom": 185
+  },
+  "path-undo": {
+    "x": 57,
+    "y": 39,
+    "right": 252,
+    "bottom": 185
+  },
+  "ungroup": {
+    "x": 57,
+    "y": 39,
+    "right": 252,
+    "bottom": 185
+  },
+  "nudgeDocumentPixels": 10,
+  "pathUndoRestoresPixels": true,
+  "ungroupPreservesPixels": true
+}

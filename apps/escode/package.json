@@ -16,11 +16,17 @@
     "format": "oxfmt resources/"
   },
   "dependencies": {
+    "@lucide/vue": "^1.24.0",
+    "monaco-editor": "^0.57.0",
     "pinia": "^4.0.3",
+    "tailwindcss": "^4.3.3",
     "vue": "^3.5.42",
-    "vue-router": "^5.3.1"
+    "vue-router": "^5.3.1",
+    "vue-sonner": "^2.0.9",
+    "workspace-packages": "file:../../shared/packages-js"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
     "@tsconfig/node24": "^24.0.5",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.13.4",

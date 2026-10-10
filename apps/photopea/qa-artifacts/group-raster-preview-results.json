@@ -1,0 +1,64 @@
+{
+  "previewScale": 0.5,
+  "brushBefore": {
+    "x": 91,
+    "y": 78,
+    "right": 108,
+    "bottom": 96,
+    "width": 18,
+    "height": 19
+  },
+  "brushFixed": {
+    "x": 120,
+    "y": 96,
+    "right": 129,
+    "bottom": 104,
+    "width": 10,
+    "height": 9
+  },
+  "cloneSource": [
+    255,
+    0,
+    0,
+    255
+  ],
+  "cloneDestination": [
+    255,
+    0,
+    0,
+    255
+  ],
+  "filteredBrush": [
+    0,
+    255,
+    255,
+    255
+  ],
+  "outsideFilter": [
+    0,
+    153,
+    255,
+    255
+  ],
+  "filterUndoRestoresPixels": true,
+  "liquifyChangesPixels": true,
+  "liquifyUndoRestoresPixels": true,
+  "maskHole": [
+    255,
+    255,
+    255,
+    255
+  ],
+  "maskUnpainted": [
+    0,
+    153,
+    255,
+    255
+  ],
+  "outsideMask": [
+    255,
+    255,
+    255,
+    255
+  ]
+}
