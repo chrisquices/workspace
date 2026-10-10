@@ -17,7 +17,10 @@ fi
 
 mkdir -p build/web
 docker build --platform linux/amd64 --tag capsule-alpine:dev .
-c2w --to-js --target-arch=amd64 capsule-alpine:dev build/web/
+c2w --to-js --target-arch=amd64 \
+    --build-arg SOURCE_REPO=https://github.com/container2wasm/container2wasm \
+    --build-arg SOURCE_REPO_VERSION=v0.8.4 \
+    capsule-alpine:dev build/web/
 
 curl --fail --location --retry 2 \
     https://raw.githubusercontent.com/container2wasm/container2wasm/v0.8.4/examples/emscripten-simple/htdocs/index.html \
