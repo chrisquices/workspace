@@ -17,7 +17,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: apps/capsule
+        working-directory: apps/escode/capsule
 
     steps:
       - name: Check out source
@@ -62,6 +62,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: capsule-alpine-browser
-          path: apps/capsule/build/web/
+          path: apps/escode/capsule/build/web/
           if-no-files-found: error
           retention-days: 3

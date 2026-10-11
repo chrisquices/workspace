@@ -24,6 +24,7 @@ dist-ssr/
 .eslintcache
 *.tsbuildinfo
 /apps/*/build/
+/apps/escode/capsule/build/
 
 # Logs and analysis output
 *.log
