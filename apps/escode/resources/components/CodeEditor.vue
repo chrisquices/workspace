@@ -1,103 +1,104 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import type { editor } from 'monaco-editor'
 
 const container = useTemplateRef<HTMLDivElement>('container')
 let instance: editor.IStandaloneCodeEditor | undefined
+let disposed = false
 
-const exampleCode = String.raw`<?php
+const props = withDefaults(
+  defineProps<{
+    modelValue: string
+    language?: string
+    readOnly?: boolean
+    visible?: boolean
+    prepareLanguage?: () => Promise<unknown>
+  }>(),
+  {
+    language: 'plaintext',
+    readOnly: false,
+    visible: true,
+    prepareLanguage: () => Promise.resolve(),
+  },
+)
+const emit = defineEmits<{ 'update:modelValue': [value: string]; ready: []; failed: [] }>()
 
-namespace App\Http\Controllers;
+watch(
+  () => props.visible,
+  (visible) => {
+    if (visible) instance?.layout()
+  },
+  { flush: 'post' },
+)
 
-use App\Models\Task;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-
-class TaskController extends Controller
-{
-    public function index(): JsonResponse
-    {
-        $tasks = Task::query()->latest()->paginate(15);
-
-        return response()->json($tasks);
-    }
-
-    public function show(Task $task): JsonResponse
-    {
-        return response()->json($task);
-    }
-
-    public function store(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'completed' => ['sometimes', 'boolean'],
-        ]);
-
-        $task = Task::create($data);
-
-        return response()->json($task, 201);
-    }
-
-    public function update(Request $request, Task $task): JsonResponse
-    {
-        $data = $request->validate([
-            'title' => ['sometimes', 'required', 'string', 'max:255'],
-            'completed' => ['sometimes', 'boolean'],
-        ]);
-
-        $task->update($data);
-
-        return response()->json($task);
-    }
-
-    public function destroy(Task $task): Response
-    {
-        $task->delete();
-
-        return response()->noContent();
-    }
-}
-`
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (instance && instance.getValue() !== value) instance.setValue(value)
+  },
+)
+watch(
+  () => props.readOnly,
+  (readOnly) => instance?.updateOptions({ readOnly }),
+)
+watch(
+  () => props.language,
+  async (language) => {
+    const { editor } = await import('@/lib/monaco')
+    const model = instance?.getModel()
+    if (model) editor.setModelLanguage(model, language)
+  },
+)
 
 onMounted(async () => {
-  const { editor } = await import('@/lib/monaco')
+  try {
+    const [{ editor }] = await Promise.all([import('@/lib/monaco'), props.prepareLanguage()])
 
-  if (!container.value) return
+    if (disposed || !container.value) return
 
-  editor.defineTheme('escode', {
-    base: 'vs-dark',
-    inherit: true,
-    rules: [],
-    colors: {
-      'editor.background': '#00000000',
-      'editorGutter.background': '#00000000',
-      'minimap.background': '#00000000',
-      'scrollbarSlider.background': '#ffffff24',
-      'scrollbarSlider.hoverBackground': '#ffffff40',
-      'scrollbarSlider.activeBackground': '#ffffff59',
-    },
-  })
+    editor.defineTheme('escode', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [],
+      colors: {
+        'editor.background': '#00000000',
+        'editorGutter.background': '#00000000',
+        'minimap.background': '#00000000',
+        'scrollbarSlider.background': '#ffffff24',
+        'scrollbarSlider.hoverBackground': '#ffffff40',
+        'scrollbarSlider.activeBackground': '#ffffff59',
+      },
+    })
 
-  instance = editor.create(container.value, {
-    value: exampleCode,
-    language: 'php',
-    theme: 'escode',
-    lineNumbersMinChars: 1,
-    minimap: { enabled: false },
-    scrollbar: {
-      verticalScrollbarSize: 10,
-      horizontalScrollbarSize: 10,
-      verticalSliderSize: 6,
-      horizontalSliderSize: 6,
-      useShadows: false,
-    },
-    automaticLayout: true,
-  })
+    instance = editor.create(container.value, {
+      value: props.modelValue,
+      language: props.language,
+      readOnly: props.readOnly,
+      theme: 'escode',
+      lineNumbersMinChars: 1,
+      minimap: { enabled: false },
+      scrollbar: {
+        verticalScrollbarSize: 10,
+        horizontalScrollbarSize: 10,
+        verticalSliderSize: 6,
+        horizontalSliderSize: 6,
+        useShadows: false,
+      },
+      automaticLayout: true,
+    })
+    instance.onDidChangeModelContent(() => {
+      if (instance && instance.getValue() !== props.modelValue) {
+        emit('update:modelValue', instance.getValue())
+      }
+    })
+    emit('ready')
+  } catch {
+    if (!disposed) emit('failed')
+  }
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   const model = instance?.getModel()
   instance?.dispose()
   model?.dispose()

@@ -1,0 +1,42 @@
+import { compile } from 'tailwindcss';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve, dirname, extname } from 'node:path';
+
+// The Tailwind JS compiler needs no native scanner or CSS addon.
+// Collect literal class strings, including quoted arbitrary variants and Vue bindings.
+function candidates(source, result, depth = 0) {
+  if (depth > 4) return;
+  for (const match of source.matchAll(/(["'`])((?:\\.|(?!\1)[\s\S])*?)\1/g)) {
+    for (const candidate of match[2].split(/\s+/)) result.add(candidate);
+    candidates(match[2], result, depth + 1);
+  }
+}
+
+function scan(directory, result) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (['node_modules', 'dist', '.cache'].includes(entry.name)) continue;
+    const path = resolve(directory, entry.name);
+    if (entry.isDirectory()) scan(path, result);
+    else if (['.vue', '.js', '.ts', '.html'].includes(extname(path)))
+      candidates(readFileSync(path, 'utf8'), result);
+  }
+}
+
+export async function compileStyles() {
+  const root = process.cwd();
+  const entry = resolve(root, 'shared/theme.css');
+  const compiler = await compile(readFileSync(entry, 'utf8'), {
+    base: dirname(entry),
+    async loadStylesheet(id, base) {
+      const path = id === 'tailwindcss'
+        ? resolve(root, 'node_modules/tailwindcss/index.css')
+        : id === 'tw-animate-css'
+          ? resolve(root, 'node_modules/tw-animate-css/dist/tw-animate.css')
+          : resolve(base, id);
+      return { path, base: dirname(path), content: readFileSync(path, 'utf8') };
+    },
+  });
+  const classes = new Set();
+  scan(root, classes);
+  return compiler.build([...classes]);
+}

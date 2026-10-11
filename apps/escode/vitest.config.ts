@@ -7,6 +7,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'jsdom',
+      css: { include: [/\.css\?raw$/] },
       server: {
         deps: {
           inline: ['reka-ui', /@vueuse\//],

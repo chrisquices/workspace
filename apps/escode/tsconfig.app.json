@@ -1,6 +1,6 @@
 {
   "extends": "@vue/tsconfig/tsconfig.dom.json",
-  "include": ["env.d.ts", "resources/**/*", "resources/**/*.vue"],
+  "include": ["env.d.ts", "resources/**/*", "resources/**/*.vue", "capsule/**/*.ts"],
   "exclude": ["resources/**/__tests__/*"],
   "compilerOptions": {
     // Extra safety for array and object lookups, but may have false positives.

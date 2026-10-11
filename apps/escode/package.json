@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@lucide/vue": "^1.24.0",
+    "@wasmer/sdk": "0.19.1",
     "monaco-editor": "^0.57.0",
     "pinia": "^4.0.3",
     "tailwindcss": "^4.3.3",
@@ -26,6 +27,7 @@
     "workspace-packages": "file:../../shared/packages-js"
   },
   "devDependencies": {
+    "@mercuryworkshop/wisp-js": "0.4.1",
     "@tailwindcss/vite": "^4.3.3",
     "@tsconfig/node24": "^24.0.5",
     "@types/jsdom": "^30.0.0",

@@ -1,0 +1,31 @@
+<script setup>
+import { ref } from 'vue';
+import { Button } from 'workspace-packages/ui/button';
+
+const count = ref(0);
+const loading = ref(true);
+</script>
+
+<template>
+  <main class="min-h-screen bg-background p-8 font-sans text-foreground">
+    <section class="mx-auto flex max-w-2xl flex-col gap-6">
+      <header class="flex flex-col gap-2">
+        <h1 class="text-2xl font-semibold">Shared Vue Button</h1>
+        <p class="text-sm text-foreground-muted">The actual shared Button, compiled inside Capsule.</p>
+      </header>
+      <div class="flex flex-wrap items-center gap-3">
+        <Button data-testid="counter" @click="count++">Clicked {{ count }} times</Button>
+        <Button variant="secondary">Secondary</Button>
+        <Button variant="outline">Outline</Button>
+        <Button disabled data-testid="disabled">Disabled</Button>
+        <Button :loading="loading" data-testid="loading">Save changes</Button>
+      </div>
+      <div>
+        <Button variant="outline" size="sm" data-testid="toggle" @click="loading = !loading">
+          Toggle loading
+        </Button>
+      </div>
+      <p class="text-sm text-foreground-muted">Edit App.vue or shared/button/Button.vue, then reload the preview.</p>
+    </section>
+  </main>
+</template>
