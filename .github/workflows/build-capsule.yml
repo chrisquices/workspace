@@ -60,17 +60,66 @@ jobs:
           printf '%s\n' "$tools_dir" >> "$GITHUB_PATH"
 
       - name: Build Alpine browser runtime
-        run: make build
-
-      - name: Report build disk usage
-        if: always()
         run: |
-          df -h / "$GITHUB_WORKSPACE"
-          df -i / "$GITHUB_WORKSPACE"
-          docker system df
-          if [ -d build/web ]; then
-            du -sh build/web
-          fi
+          mkdir -p build/diagnostics
+          monitor_resources() {
+            local sleep_pid=''
+            trap 'if [ -n "$sleep_pid" ]; then kill "$sleep_pid" 2>/dev/null || true; fi; exit 0' TERM INT
+            while true; do
+              {
+                date -u
+                free -m
+                df -h / "$GITHUB_WORKSPACE"
+                ps -eo pid,ppid,comm,%cpu,%mem,rss --sort=-rss | head -n 16
+              } 2>&1 | tee -a build/diagnostics/resources.log || true
+              sleep 30 &
+              sleep_pid=$!
+              wait "$sleep_pid" || true
+              sleep_pid=''
+            done
+          }
+          monitor_resources &
+          monitor_pid=$!
+          stop_monitor() {
+            kill "$monitor_pid" 2>/dev/null || true
+            wait "$monitor_pid" 2>/dev/null || true
+          }
+          trap stop_monitor EXIT
+          make build 2>&1 | tee build/diagnostics/build.log
+
+      - name: Report runner diagnostics
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          mkdir -p build/diagnostics
+          report() {
+            printf '\n--- %s ---\n' "$*"
+            "$@" || printf 'Diagnostic unavailable or timed out (exit %s).\n' "$?"
+          }
+          {
+            report date -u
+            report free -m
+            report timeout --kill-after=5s 20s df -h / "$GITHUB_WORKSPACE"
+            report timeout --kill-after=5s 20s df -i / "$GITHUB_WORKSPACE"
+            report timeout --kill-after=5s 20s docker system df
+            if [ -d build/web ]; then
+              report timeout --kill-after=5s 20s du -sh build/web
+            fi
+            report sudo -n timeout --kill-after=5s 20s journalctl --boot --dmesg --lines=150 --no-pager
+            report sudo -n timeout --kill-after=5s 20s journalctl --boot --unit=docker.service --lines=150 --no-pager
+          } 2>&1 | tee build/diagnostics/runner.log
+
+      - name: Upload build diagnostics
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: capsule-build-diagnostics
+          path: apps/escode/capsule/build/diagnostics/
+          if-no-files-found: warn
+          retention-days: 3
 
       - name: Check generated files
         run: |
