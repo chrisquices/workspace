@@ -25,6 +25,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Free runner disk space
+        run: |
+          test "$RUNNER_ENVIRONMENT" = "github-hosted"
+          test "$RUNNER_OS" = "Linux"
+          df -h / "$GITHUB_WORKSPACE"
+          for sdk_dir in /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup; do
+            if [ -d "$sdk_dir" ]; then
+              sudo du -sh "$sdk_dir"
+              sudo rm -rf -- "$sdk_dir"
+            fi
+          done
+          df -h / "$GITHUB_WORKSPACE"
+
       - name: Check source and Docker
         run: |
           make check
@@ -48,6 +61,16 @@ jobs:
 
       - name: Build Alpine browser runtime
         run: make build
+
+      - name: Report build disk usage
+        if: always()
+        run: |
+          df -h / "$GITHUB_WORKSPACE"
+          df -i / "$GITHUB_WORKSPACE"
+          docker system df
+          if [ -d build/web ]; then
+            du -sh build/web
+          fi
 
       - name: Check generated files
         run: |
