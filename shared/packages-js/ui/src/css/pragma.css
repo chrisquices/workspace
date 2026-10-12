@@ -8,7 +8,7 @@
   --theme-hue: 255;
 
   /* Base */
-  --background: oklch(clamp(0%, calc(15% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+  --background: oklch(20% var(--theme-chroma) var(--theme-hue));
   --foreground: oklch(calc(100% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
   --foreground-muted: oklch(calc(max(var(--theme-lightness), calc(100% - var(--theme-lightness))) - 10%) var(--theme-chroma) var(--theme-hue));
   --foreground-subtle: oklch(calc(max(var(--theme-lightness), calc(100% - var(--theme-lightness))) - 20%) var(--theme-chroma) var(--theme-hue));
