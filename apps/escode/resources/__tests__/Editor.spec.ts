@@ -128,6 +128,51 @@ function deferred<T>() {
   return { promise, resolve, reject }
 }
 
+it('keeps edits when hiding files and reopens the terminal when running from a collapsed workspace', async () => {
+  runtime.initialize.mockResolvedValueOnce(0)
+  const execution = deferred<RunResult>()
+  runtime.run.mockImplementationOnce((_project, output, input) => {
+    input?.(async () => {})
+    output?.({ stream: 'stdout', text: 'Visible result\n' })
+    return execution.promise
+  })
+  const wrapper = mount(Editor, { attachTo: document.body, global: { stubs: { CodeEditor } } })
+  await flushPromises()
+  await wrapper.get('textarea').setValue('print("Visible result")')
+  const editor = wrapper.get('textarea').element
+
+  await wrapper.get('button[aria-controls="project-files"]').trigger('click')
+  expect(wrapper.find('[aria-label="Project files panel"]').exists()).toBe(false)
+  expect(wrapper.get('textarea').element).toBe(editor)
+  await wrapper.get('button[aria-controls="project-files"]').trigger('click')
+  expect(wrapper.get('[role="treeitem"][data-selected]').text()).toBe('main.py')
+  expect(wrapper.get('textarea').element.value).toBe('print("Visible result")')
+
+  await wrapper.get('button[aria-label="Collapse terminal"]').trigger('click')
+  expect(wrapper.get('pre').isVisible()).toBe(false)
+  await wrapper
+    .findAll('button')
+    .find((button) => button.text() === 'Run')!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.get('pre').isVisible()).toBe(true)
+  expect(wrapper.get('pre').text()).toBe('Visible result')
+  await wrapper.get('#program-input').setValue('draft input')
+  await wrapper.get('button[aria-label="Collapse terminal"]').trigger('click')
+  await wrapper.get('button[aria-label="Expand terminal"]').trigger('click')
+  await flushPromises()
+  expect(wrapper.get<HTMLInputElement>('#program-input').element.value).toBe('draft input')
+  expect(wrapper.get('pre').text()).toBe('Visible result')
+
+  execution.resolve({
+    files: runtime.run.mock.lastCall![0].files,
+    initializationMs: 0,
+    executionMs: 1,
+  })
+  await flushPromises()
+  wrapper.unmount()
+})
+
 const WaitingEditor = defineComponent({
   name: 'CodeEditor',
   props: ['modelValue', 'visible', 'readOnly'],

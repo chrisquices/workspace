@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { readFile, readdir } from 'node:fs/promises'
 import { dirname, extname, join } from 'node:path'
 
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
@@ -69,24 +69,31 @@ function wasmerAssets(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  worker: { format: 'es' },
-  optimizeDeps: { exclude: ['@wasmer/sdk/browser'] },
-  plugins: [vue(), vueDevTools(), tailwindcss(), wasmerAssets(), capsuleNetwork()],
-  resolve: {
-    dedupe: ['vue', '@lucide/vue'],
-    alias: {
-      '@': fileURLToPath(new URL('./resources', import.meta.url)),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'API_')
+  const proxy = { '/api': { target: `http://127.0.0.1:${env.API_PORT || 3001}` } }
+  return {
+    worker: { format: 'es' },
+    optimizeDeps: { exclude: ['@wasmer/sdk/browser'] },
+    plugins: [vue(), vueDevTools(), tailwindcss(), wasmerAssets(), capsuleNetwork()],
+    resolve: {
+      dedupe: ['vue', '@lucide/vue'],
+      alias: {
+        '@': fileURLToPath(new URL('./resources', import.meta.url)),
+      },
     },
-  },
-  server: {
-    headers: isolationHeaders,
-    fs: {
-      allow: [
-        fileURLToPath(new URL('.', import.meta.url)),
-        fileURLToPath(new URL('../../shared/packages-js', import.meta.url)),
-      ],
+    server: {
+      strictPort: true,
+      proxy,
+      headers: isolationHeaders,
+      fs: {
+        deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.data/**'],
+        allow: [
+          fileURLToPath(new URL('.', import.meta.url)),
+          fileURLToPath(new URL('../../shared/packages-js', import.meta.url)),
+        ],
+      },
     },
-  },
-  preview: { headers: isolationHeaders },
+    preview: { headers: isolationHeaders, proxy },
+  }
 })

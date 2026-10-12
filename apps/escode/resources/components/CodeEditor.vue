@@ -12,6 +12,7 @@ const props = withDefaults(
     language?: string
     readOnly?: boolean
     visible?: boolean
+    options?: editor.IStandaloneEditorConstructionOptions
     prepareLanguage?: () => Promise<unknown>
   }>(),
   {
@@ -37,6 +38,14 @@ watch(
     if (instance && instance.getValue() !== value) instance.setValue(value)
   },
 )
+watch(
+  () => props.options,
+  (options) => {
+    if (options) instance?.updateOptions(options)
+  },
+  { deep: true },
+)
+
 watch(
   () => props.readOnly,
   (readOnly) => instance?.updateOptions({ readOnly }),
@@ -85,6 +94,7 @@ onMounted(async () => {
         useShadows: false,
       },
       automaticLayout: true,
+      ...props.options,
     })
     instance.onDidChangeModelContent(() => {
       if (instance && instance.getValue() !== props.modelValue) {

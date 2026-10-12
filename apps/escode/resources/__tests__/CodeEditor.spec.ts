@@ -91,3 +91,22 @@ it('reports failed language preparation without creating a partially ready edito
   expect(monaco.create.mock.calls).toHaveLength(calls)
   wrapper.unmount()
 })
+
+it('applies display preferences without recreating the editor or losing its model', async () => {
+  const editor = { ...instance(), updateOptions: vi.fn<(options: unknown) => void>() }
+  monaco.create.mockReturnValueOnce(editor)
+  const wrapper = mount(CodeEditor, {
+    props: { modelValue: 'const lesson = 1', options: { fontSize: 18, wordWrap: 'on' } },
+  })
+  await flushPromises()
+  expect(monaco.create.mock.lastCall![1]).toMatchObject({
+    value: 'const lesson = 1',
+    fontSize: 18,
+    wordWrap: 'on',
+  })
+  const calls = monaco.create.mock.calls.length
+  await wrapper.setProps({ options: { fontSize: 20, wordWrap: 'off' } })
+  expect(editor.updateOptions).toHaveBeenCalledWith({ fontSize: 20, wordWrap: 'off' })
+  expect(monaco.create.mock.calls).toHaveLength(calls)
+  wrapper.unmount()
+})

@@ -1,10 +1,26 @@
 import { describe, it, expect, vi } from 'vitest'
 
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, onMounted } from 'vue'
+import { defineComponent, onMounted, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../App.vue'
 import appRouter from '../router'
+
+vi.mock('../lib/auth', () => ({
+  authClient: {
+    getSession: async () => ({
+      data: { user: { name: 'Test User', email: 'test@example.test' } },
+      error: null,
+    }),
+    useSession: () =>
+      ref({
+        data: { user: { name: 'Test User', email: 'test@example.test' } },
+        isPending: false,
+        error: null,
+      }),
+    signOut: async () => ({ error: null }),
+  },
+}))
 
 vi.mock('../../capsule', () => ({
   Capsule: class {
@@ -35,7 +51,7 @@ describe('App', () => {
         stubs: { CodeEditor: true },
       },
     })
-    expect(wrapper.text()).toContain('You did it!')
+    expect(wrapper.text()).toContain('Welcome, Test User.')
 
     await router.push('/editor')
     await flushPromises()
@@ -94,5 +110,40 @@ it('waits for pending saves and newer edits before navigating, and blocks naviga
   await flushPromises()
   await router.push('/')
   expect(router.currentRoute.value.path).toBe('/')
+  wrapper.unmount()
+})
+
+it('opens the UI dashboard from home and reaches pages through both global navigation rails', async () => {
+  const router = createRouter({ history: createMemoryHistory(), routes: appRouter.options.routes })
+  await router.push('/')
+  const wrapper = mount(App, { global: { plugins: [router], stubs: { CodeEditor: true } } })
+  await flushPromises()
+
+  await wrapper
+    .findAll('a')
+    .find((link) => link.text() === 'Open dashboard')!
+    .trigger('click')
+  await flushPromises()
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/mockups'))
+  expect(wrapper.text()).toContain('UI preview')
+
+  const destinations = [
+    { label: 'Sessions', path: '/mockups/sessions', title: 'Sessions' },
+    { label: 'People & invitations', path: '/mockups/people', title: 'People' },
+    { label: 'Account settings', path: '/mockups/settings', title: 'Account settings' },
+    { label: 'Workspace settings', path: '/mockups/workspace', title: 'Workspace settings' },
+    { label: 'All screens & flows', path: '/mockups/flows', title: 'Every flow, in one place.' },
+  ]
+  for (const destination of destinations) {
+    await wrapper.get(`nav a[aria-label="${destination.label}"]`).trigger('click')
+    await flushPromises()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(destination.path))
+    expect(wrapper.get('h1').text()).toBe(destination.title)
+    expect(wrapper.get(`nav a[aria-label="${destination.label}"]`).attributes('aria-current')).toBe(
+      'page',
+    )
+  }
+  expect(wrapper.findAll('[data-slot="sidebar"]')).toHaveLength(2)
+  expect(wrapper.findAll('nav [aria-disabled="true"]')).toHaveLength(0)
   wrapper.unmount()
 })

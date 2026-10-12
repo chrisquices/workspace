@@ -78,6 +78,8 @@ with:
 @import 'workspace-packages/ui/theme.css';
 ```
 
+Delete everything else in the application's main CSS file, leaving only the shared theme import above.
+
 ---
 
 #### 5. Component usage

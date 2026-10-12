@@ -3,6 +3,7 @@
   "extends": "@tsconfig/node24/tsconfig.json",
   "include": [
     "vite.config.*",
+    "server/**/*.ts",
     "build-types.d.ts",
     "vitest.config.*",
     "cypress.config.*",

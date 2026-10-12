@@ -11,6 +11,28 @@ import {
 import { onBeforeRouteLeave } from 'vue-router'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { Button } from 'workspace-packages/ui/button'
+import {
+  ChevronDown,
+  FileCode2,
+  FolderOpen,
+  PanelLeft,
+  Play,
+  RotateCw,
+  Square,
+  Terminal,
+  Globe,
+} from '@lucide/vue'
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from 'workspace-packages/ui/resizable'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from 'workspace-packages/ui/collapsible'
+import { ScrollArea } from 'workspace-packages/ui/scroll-area'
 import { NativeSelect, NativeSelectOption } from 'workspace-packages/ui/native-select'
 import { Input } from 'workspace-packages/ui/input'
 import { Card } from 'workspace-packages/ui/card'
@@ -37,6 +59,16 @@ let capsule: Capsule | undefined
 let mounted = true
 const environment = shallowRef(defaultEnvironment)
 const selectedEnvironmentId = ref(defaultEnvironment.id)
+const desktopQuery = window.matchMedia?.('(min-width: 1024px)')
+const desktopLayout = ref(desktopQuery?.matches ?? true)
+const filesOpen = ref(desktopLayout.value)
+const terminalOpen = ref(true)
+const supportsPreview = computed(() =>
+  Object.values(environment.value.actions ?? {}).some((action) => action.preview),
+)
+function updateLayout(event: MediaQueryListEvent) {
+  desktopLayout.value = event.matches
+}
 const preferenceLoaded = ref(false)
 const switching = ref(false)
 let activePreference: string | undefined
@@ -139,6 +171,7 @@ async function prepare() {
 
 onMounted(() => {
   window.addEventListener('beforeunload', preventUnsavedExit)
+  desktopQuery?.addEventListener('change', updateLayout)
   void prepare()
 })
 const files = ref<ProjectFile[]>([])
@@ -438,6 +471,7 @@ async function run(action?: string) {
     (!action && !canRun(environment.value, selectedPath.value))
   )
     return
+  terminalOpen.value = true
   running.value = true
   activeAction.value = action
   closePreview()
@@ -505,32 +539,87 @@ onBeforeUnmount(() => {
   runId++
   attempt.value++
   window.removeEventListener('beforeunload', preventUnsavedExit)
+  desktopQuery?.removeEventListener('change', updateLayout)
   capsule?.dispose()
 })
 </script>
 
 <template>
-  <div class="flex h-full w-full flex-col gap-2">
-    <div class="flex shrink-0 items-center gap-3">
-      <label for="environment" class="text-sm">Environment</label>
-      <NativeSelect
-        id="environment"
-        v-model="selectedEnvironmentId"
-        :disabled="!preferenceLoaded || switching"
-        @update:model-value="switchEnvironment(selectedEnvironmentId)"
-      >
-        <NativeSelectOption v-for="option in environments" :key="option.id" :value="option.id">{{
-          option.name
-        }}</NativeSelectOption>
-      </NativeSelect>
-      <span v-if="switching" role="status" class="text-sm text-muted-foreground"
+  <Card
+    class="h-full min-h-0 w-full gap-0 overflow-hidden border border-border bg-surface p-0 shadow-sm"
+  >
+    <header
+      class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-3 py-2"
+    >
+      <h1 class="text-sm font-semibold tracking-tight">Escode</h1>
+      <div class="flex min-w-0 items-center gap-2">
+        <label for="environment" class="sr-only">Environment</label>
+        <NativeSelect
+          id="environment"
+          v-model="selectedEnvironmentId"
+          class="h-8 max-w-52 py-1 text-xs"
+          :disabled="!preferenceLoaded || switching"
+          :title="running ? 'Switching stops the current program.' : 'Environment'"
+          @update:model-value="switchEnvironment(selectedEnvironmentId)"
+        >
+          <NativeSelectOption v-for="option in environments" :key="option.id" :value="option.id">{{
+            option.name
+          }}</NativeSelectOption>
+        </NativeSelect>
+      </div>
+      <span v-if="switching" role="status" class="text-xs text-muted-foreground"
         >Finishing saves…</span
       >
-      <span v-else-if="running" class="text-xs text-muted-foreground"
-        >Switching stops the current program.</span
+      <div
+        v-if="ready"
+        class="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5"
+        aria-label="Workspace controls"
       >
-    </div>
-    <div v-if="saveState === 'failed'" class="flex shrink-0 items-center gap-3 text-sm">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          :aria-expanded="filesOpen"
+          aria-controls="project-files"
+          @click="filesOpen = !filesOpen"
+        >
+          <PanelLeft aria-hidden="true" /> Files
+        </Button>
+        <div class="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+        <Button
+          v-for="(action, key) in environment.actions"
+          :key="key"
+          type="button"
+          size="sm"
+          :variant="action.preview ? 'primary' : 'outline'"
+          :loading="running && activeAction === key"
+          :disabled="!ready || running || switching"
+          @click="run(String(key))"
+          >{{ action.label }}</Button
+        >
+        <Button
+          type="button"
+          size="sm"
+          :variant="supportsPreview ? 'outline' : 'primary'"
+          :disabled="!ready || switching || running || !canRun(environment, selectedPath)"
+          :title="
+            canRun(environment, selectedPath)
+              ? 'Run selected file'
+              : 'Select a runnable file to run'
+          "
+          @click="run()"
+        >
+          <Play aria-hidden="true" /> Run
+        </Button>
+        <Button type="button" size="sm" variant="outline" :disabled="!running" @click="stop">
+          <Square aria-hidden="true" /> Stop
+        </Button>
+      </div>
+    </header>
+    <div
+      v-if="saveState === 'failed'"
+      class="flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-destructive/10 px-3 py-2 text-sm"
+    >
       <p role="alert">Changes aren’t saved. Keep this page open and retry.</p>
       <Button type="button" size="sm" variant="outline" @click="saveProject">Retry saving</Button>
     </div>
@@ -577,185 +666,295 @@ onBeforeUnmount(() => {
           </template>
         </Card>
       </div>
-      <div
+
+      <ResizablePanelGroup
         v-if="attempt > 0 && projectReady && preparation !== 'failed'"
+        direction="horizontal"
         :class="{ invisible: !ready }"
         :inert="ready ? undefined : true"
         :aria-hidden="!ready"
-        class="w-full h-full flex items-center gap-2"
       >
-        <Card
-          class="w-sidebar-width shrink-0 gap-0 relative isolate h-full min-h-0 overflow-hidden p-0 noise-texture solid-surface bg-surface border border-border shadow-popover!"
+        <ResizablePanel
+          v-if="filesOpen"
+          id="files-panel"
+          :order="0"
+          :default-size="22"
+          :min-size="16"
+          :max-size="45"
+          class="min-w-0"
         >
-          <div
-            class="h-header-height border-b border-border flex shrink-0 items-center px-2 text-sm"
+          <aside
+            id="project-files"
+            class="flex h-full min-h-0 flex-col bg-background/30"
+            aria-label="Project files panel"
           >
-            {{ environment.name }} project
-          </div>
-          <div class="border-b border-border p-2 text-xs text-muted-foreground" aria-live="polite">
-            <span>{{
-              saveState === 'saving'
-                ? 'Saving…'
-                : saveState === 'failed'
-                  ? 'Not saved'
-                  : 'Saved on this device'
-            }}</span>
-          </div>
-          <form class="flex shrink-0 gap-1 border-b border-border p-2" @submit.prevent="addFile">
-            <Input
-              v-model="newPath"
-              aria-label="New file path"
-              placeholder="New file path"
-              :disabled="!editable || switching"
-            />
-            <Button
-              type="submit"
-              size="sm"
-              variant="outline"
-              :disabled="!editable || switching || !newPath"
-              >Add</Button
+            <div
+              class="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3 text-xs font-medium"
             >
-          </form>
-          <p v-if="fileError" role="alert" class="px-2 text-xs">{{ fileError }}</p>
-          <div class="h-full min-h-0 w-sidebar-width shrink-0 overflow-y-auto">
-            <Tree
-              :data="fileTree"
-              :selected-id="selectedPath"
-              aria-label="Project files"
-              @activate="selectFile"
-            />
-          </div>
-        </Card>
-
-        <Card
-          class="grow gap-0 relative isolate h-full min-h-0 overflow-hidden p-0 noise-texture solid-surface bg-surface border border-border shadow-popover!"
-        >
-          <div
-            v-if="environment.actions"
-            class="flex shrink-0 flex-wrap items-center gap-2 border-b border-border p-2"
-          >
-            <Button
-              v-for="(action, key) in environment.actions"
-              :key="key"
-              type="button"
-              size="sm"
-              variant="outline"
-              :disabled="!ready || running || switching"
-              @click="run(String(key))"
-              >{{ action.label }}</Button
-            >
-            <span class="text-xs text-muted-foreground"
-              >Packages use pnpm; dependencies stay in this session.</span
-            >
-          </div>
-          <div class="h-header-height border-b border-border flex shrink-0 items-center gap-2 px-2">
-            <span class="min-w-0 flex-1 truncate text-sm">{{
-              selectedPath || 'No file selected'
-            }}</span>
-            <Button
-              type="button"
-              size="sm"
-              :disabled="!ready || switching || running || !canRun(environment, selectedPath)"
-              @click="run()"
-              >Run</Button
-            >
-            <Button type="button" size="sm" variant="outline" :disabled="!running" @click="stop"
-              >Stop</Button
-            >
-          </div>
-
-          <div
-            class="h-full min-h-0 min-w-0 flex-1 overflow-hidden pl-2 py-4 noise-texture solid-surface bg-surface"
-          >
-            <CodeEditor
-              v-if="selectedText !== undefined"
-              :key="`${attempt}:${selectedPath}`"
-              :model-value="selectedText"
-              :language="language"
-              :prepare-language="environment.prepareEditor"
-              :read-only="!editable || switching || !ready"
-              :visible="ready"
-              @ready="editorLoaded"
-              @failed="preparationFailed"
-              @update:model-value="updateCode"
-            />
-            <p v-else class="px-2 text-sm text-muted-foreground">
-              {{
-                selectedFile ? 'This file cannot be displayed as text.' : 'Select a file to edit.'
-              }}
-            </p>
-          </div>
-
-          <section
-            v-if="previewPort || previewError"
-            class="flex h-72 shrink-0 flex-col border-t border-border"
-            aria-label="Web preview"
-          >
-            <div class="flex items-center justify-between p-2 text-sm">
-              <span>Web preview · Reload after edits</span>
-              <Button
-                v-if="previewUrl"
-                type="button"
-                size="sm"
-                variant="outline"
-                @click="previewRevision++"
-                >Reload preview</Button
+              <FolderOpen class="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <span class="min-w-0 flex-1 truncate" :title="`${environment.name} project`"
+                >{{ environment.name }} project</span
               >
-              <Button
-                v-else-if="previewError && previewPort"
-                type="button"
-                size="sm"
-                variant="outline"
-                @click="showPreview({ port: previewPort })"
-                >Retry preview</Button
-              >
+              <span class="text-muted-foreground">{{ files.length }}</span>
             </div>
-            <p v-if="previewError" role="alert" class="p-2 text-sm">{{ previewError }}</p>
-            <iframe
-              v-else-if="previewUrl"
-              :key="previewRevision"
-              :src="previewUrl"
-              title="Project web preview"
-              sandbox="allow-scripts allow-same-origin allow-forms"
-              class="min-h-0 w-full flex-1 bg-white"
-            />
-            <p v-else class="p-2 text-sm">Opening preview…</p>
-          </section>
-          <section
-            class="flex h-48 shrink-0 flex-col border-t border-border"
-            aria-label="Program output"
-          >
-            <div class="flex shrink-0 items-center justify-between px-3 py-2 text-sm">
-              <span>Output</span>
-              <span role="status">{{ status }}</span>
-            </div>
-            <pre
-              ref="outputPanel"
-              class="min-h-0 flex-1 overflow-auto whitespace-pre-wrap px-3 pb-3 text-sm"
-              aria-label="Output"
-              tabindex="0"
-              >{{ output }}</pre>
-            <form
-              class="flex shrink-0 items-center gap-2 border-t border-border p-2"
-              aria-label="Program input"
-              @submit.prevent="submitInput"
-            >
-              <label for="program-input" class="text-sm">Input</label>
+            <form class="flex shrink-0 gap-1.5 p-2" @submit.prevent="addFile">
               <Input
-                id="program-input"
-                v-model="answer"
-                aria-label="Program input"
-                autocomplete="off"
-                :disabled="!sendInput"
-                placeholder="Type an answer, then press Enter"
+                v-model="newPath"
+                aria-label="New file path"
+                placeholder="New file path"
+                class="h-8 min-w-0 text-xs"
+                :disabled="!editable || switching"
               />
-              <Button type="submit" size="sm" :disabled="!sendInput || sending">Send</Button>
+              <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                :disabled="!editable || switching || !newPath"
+                >Add</Button
+              >
             </form>
-            <p v-if="inputError" role="alert" class="px-3 pb-2 text-sm">{{ inputError }}</p>
-            <p v-if="syncError" role="alert" class="px-3 pb-2 text-sm">{{ syncError }}</p>
-          </section>
-        </Card>
-      </div>
+            <p v-if="fileError" role="alert" class="px-3 pb-2 text-xs text-destructive">
+              {{ fileError }}
+            </p>
+            <ScrollArea class="min-h-0 flex-1 px-1 pb-2">
+              <Tree
+                :data="fileTree"
+                :selected-id="selectedPath"
+                aria-label="Project files"
+                @activate="selectFile"
+              />
+            </ScrollArea>
+          </aside>
+        </ResizablePanel>
+        <ResizableHandle v-if="filesOpen" aria-label="Resize file sidebar" />
+        <ResizablePanel id="workspace-panel" :order="1" :min-size="40" class="min-w-0">
+          <div class="flex h-full min-h-0 flex-col">
+            <ResizablePanelGroup
+              :direction="desktopLayout ? 'horizontal' : 'vertical'"
+              class="min-h-0 flex-1"
+            >
+              <ResizablePanel
+                id="editor-panel"
+                :order="0"
+                :default-size="supportsPreview ? 55 : 100"
+                :min-size="25"
+                class="min-w-0"
+              >
+                <section class="flex h-full min-h-0 flex-col" aria-label="Source editor">
+                  <div
+                    class="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3 text-xs"
+                  >
+                    <FileCode2 class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span class="min-w-0 flex-1 truncate font-medium" :title="selectedPath">{{
+                      selectedPath || 'No file selected'
+                    }}</span>
+                    <span v-if="!editable" class="shrink-0 text-muted-foreground"
+                      >Read only while running</span
+                    >
+                  </div>
+                  <div class="min-h-0 min-w-0 flex-1 overflow-hidden py-3 pl-2">
+                    <CodeEditor
+                      v-if="selectedText !== undefined"
+                      :key="`${attempt}:${selectedPath}`"
+                      :model-value="selectedText"
+                      :language="language"
+                      :prepare-language="environment.prepareEditor"
+                      :read-only="!editable || switching || !ready"
+                      :visible="ready"
+                      @ready="editorLoaded"
+                      @failed="preparationFailed"
+                      @update:model-value="updateCode"
+                    />
+                    <p v-else class="px-2 text-sm text-muted-foreground">
+                      {{
+                        selectedFile
+                          ? 'This file cannot be displayed as text.'
+                          : 'Select a file to edit.'
+                      }}
+                    </p>
+                  </div>
+                </section>
+              </ResizablePanel>
+              <ResizableHandle v-if="supportsPreview" aria-label="Resize preview" />
+              <ResizablePanel
+                v-if="supportsPreview"
+                id="preview-panel"
+                :order="1"
+                :default-size="45"
+                :min-size="25"
+                class="min-w-0"
+              >
+                <section class="flex h-full min-h-0 flex-col" aria-label="Web preview">
+                  <div
+                    class="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border px-3 text-xs"
+                  >
+                    <span class="flex items-center gap-2 font-medium"
+                      ><Globe class="size-3.5 text-muted-foreground" aria-hidden="true" />
+                      Preview</span
+                    >
+                    <Button
+                      v-if="previewUrl"
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      title="Reload after edits"
+                      @click="previewRevision++"
+                      ><RotateCw aria-hidden="true" /> Reload preview</Button
+                    >
+                    <Button
+                      v-else-if="previewError && previewPort"
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      @click="showPreview({ port: previewPort })"
+                      >Retry preview</Button
+                    >
+                  </div>
+                  <div
+                    v-if="previewError"
+                    class="flex min-h-0 flex-1 items-center justify-center p-6"
+                  >
+                    <p role="alert" class="max-w-sm text-sm text-destructive">{{ previewError }}</p>
+                  </div>
+                  <iframe
+                    v-else-if="previewUrl"
+                    :key="previewRevision"
+                    :src="previewUrl"
+                    title="Project web preview"
+                    sandbox="allow-scripts allow-same-origin allow-forms"
+                    class="min-h-0 w-full flex-1 border-0 bg-white"
+                  />
+                  <div
+                    v-else
+                    class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-background/20 p-6 text-center"
+                  >
+                    <Spinner
+                      v-if="previewPort"
+                      class="size-5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <Globe v-else class="size-7 text-muted-foreground/50" aria-hidden="true" />
+                    <p class="text-sm font-medium">
+                      {{ previewPort ? 'Opening preview…' : 'Your preview appears here' }}
+                    </p>
+                    <p
+                      v-if="!previewPort"
+                      class="max-w-56 text-xs leading-relaxed text-muted-foreground"
+                    >
+                      Start your server to preview the app. Reload the preview after editing.
+                    </p>
+                  </div>
+                </section>
+              </ResizablePanel>
+            </ResizablePanelGroup>
+            <Collapsible
+              v-model:open="terminalOpen"
+              class="shrink-0 border-t border-border bg-background/20"
+            >
+              <section aria-label="Program output">
+                <div class="flex h-9 shrink-0 items-center gap-3 px-3">
+                  <CollapsibleTrigger as-child>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      class="-ml-1"
+                      :aria-label="terminalOpen ? 'Collapse terminal' : 'Expand terminal'"
+                    >
+                      <Terminal aria-hidden="true" /> Terminal
+                      <ChevronDown
+                        class="transition-transform motion-reduce:transition-none"
+                        :class="{ '-rotate-90': !terminalOpen }"
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  </CollapsibleTrigger>
+                  <span
+                    role="status"
+                    class="ml-auto flex items-center gap-2 text-xs text-muted-foreground"
+                  >
+                    <Spinner v-if="running" class="size-3" aria-hidden="true" />{{ status }}
+                  </span>
+                </div>
+                <div v-show="terminalOpen">
+                  <CollapsibleContent
+                    force-mount
+                    class="h-[clamp(8rem,24vh,15rem)] motion-reduce:animate-none"
+                  >
+                    <div class="flex h-full min-h-0 flex-col">
+                      <div class="relative min-h-0 flex-1">
+                        <p
+                          v-if="!output"
+                          class="pointer-events-none absolute inset-x-0 top-2 px-3 font-mono text-xs text-muted-foreground"
+                        >
+                          {{
+                            running
+                              ? 'Waiting for output…'
+                              : 'Run a file or command to see its output.'
+                          }}
+                        </p>
+                        <pre
+                          ref="outputPanel"
+                          class="h-full overflow-auto whitespace-pre-wrap px-3 py-2 font-mono text-xs leading-relaxed"
+                          aria-label="Output"
+                          tabindex="0"
+                          >{{ output }}</pre>
+                      </div>
+                      <form
+                        class="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2"
+                        aria-label="Program input"
+                        @submit.prevent="submitInput"
+                      >
+                        <label for="program-input" class="text-xs text-muted-foreground"
+                          >Input</label
+                        >
+                        <Input
+                          id="program-input"
+                          v-model="answer"
+                          aria-label="Program input"
+                          autocomplete="off"
+                          class="h-8 min-w-0 text-xs"
+                          :disabled="!sendInput"
+                          :placeholder="
+                            sendInput
+                              ? 'Type an answer, then press Enter'
+                              : 'Input available while a program runs'
+                          "
+                        />
+                        <Button type="submit" size="sm" :disabled="!sendInput || sending"
+                          >Send</Button
+                        >
+                      </form>
+                      <p v-if="inputError" role="alert" class="px-3 pb-2 text-xs text-destructive">
+                        {{ inputError }}
+                      </p>
+                      <p v-if="syncError" role="alert" class="px-3 pb-2 text-xs text-destructive">
+                        {{ syncError }}
+                      </p>
+                    </div>
+                  </CollapsibleContent>
+                </div>
+              </section>
+            </Collapsible>
+          </div>
+        </ResizablePanel>
+      </ResizablePanelGroup>
     </div>
-  </div>
+    <footer
+      v-if="ready"
+      class="flex h-7 shrink-0 items-center gap-3 border-t border-border bg-background/30 px-3 text-xs text-muted-foreground"
+    >
+      <span class="min-w-0 flex-1 truncate" aria-live="polite">{{
+        saveState === 'saving'
+          ? 'Saving…'
+          : saveState === 'failed'
+            ? 'Not saved'
+            : 'Saved on this device'
+      }}</span>
+      <span v-if="selectedFile" class="truncate">{{
+        language === 'plaintext' ? 'Plain text' : language
+      }}</span>
+      <span class="hidden sm:inline">{{ environment.name }}</span>
+    </footer>
+  </Card>
 </template>

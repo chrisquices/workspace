@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "run-p dev:api dev:web",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
     "test:unit": "vitest",
@@ -13,11 +13,18 @@
     "lint": "run-s \"lint:*\"",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "oxfmt resources/"
+    "format": "oxfmt resources/",
+    "dev:web": "vite",
+    "dev:api": "node --watch --env-file-if-exists=.env.local server/index.ts",
+    "db:seed": "node --env-file-if-exists=.env.local server/seed.ts",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env.local server/index.ts"
   },
   "dependencies": {
     "@lucide/vue": "^1.24.0",
     "@wasmer/sdk": "0.19.1",
+    "better-auth": "^1.7.7",
+    "better-sqlite3": "^13.0.3",
+    "express": "^5.3.0",
     "monaco-editor": "^0.57.0",
     "pinia": "^4.0.3",
     "tailwindcss": "^4.3.3",
@@ -30,6 +37,8 @@
     "@mercuryworkshop/wisp-js": "0.4.1",
     "@tailwindcss/vite": "^4.3.3",
     "@tsconfig/node24": "^24.0.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/express": "^5.0.6",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.13.4",
     "@vitejs/plugin-vue": "^6.0.8",
