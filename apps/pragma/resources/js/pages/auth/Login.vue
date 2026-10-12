@@ -3,19 +3,21 @@ import { Form, Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from '@lucide/vue';
 import { ref } from 'vue';
 import { Button } from 'workspace-packages/ui/button';
-import { Checkbox } from 'workspace-packages/ui/checkbox';
-import { Field, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
 import { Input } from 'workspace-packages/ui/input';
-import { home, register } from '@/routes';
+import { home } from '@/routes';
 import { store } from '@/routes/login';
-import { request } from '@/routes/password';
 
-defineProps<{
+const props = defineProps<{
     canResetPassword: boolean;
     status?: string;
 }>();
 
 const passwordIsVisible = ref(false);
+
+function togglePasswordVisibility(): void {
+    passwordIsVisible.value = !passwordIsVisible.value;
+}
 </script>
 
 <template>
@@ -36,16 +38,18 @@ const passwordIsVisible = ref(false);
                             <Sparkles class="size-5" />
                         </span>
                         <span
-                            class="font-mono text-base font-semibold tracking-[0.18em] text-foreground">PRAGMA</span>
+                            class="font-mono text-base font-semibold tracking-[0.18em] text-foreground">
+                            PRAGMA
+                        </span>
                     </Link>
                 </header>
 
                 <!-- Session Status -->
                 <div
-                    v-if="status"
+                    v-if="props.status"
                     class="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm leading-6 text-success-foreground"
                     role="status">
-                    {{ status }}
+                    {{ props.status }}
                 </div>
 
                 <!-- Login Form -->
@@ -61,18 +65,22 @@ const passwordIsVisible = ref(false);
                             orientation="vertical"
                             :data-invalid="Boolean(errors.email)">
                             <FieldLabel for="email">Email address</FieldLabel>
-                            <Input
-                                id="email"
-                                name="email"
-                                type="email"
-                                placeholder="you@example.com"
-                                required
-                                autofocus
-                                autocomplete="email" />
-                            <FieldError
-                                v-if="errors.email"
-                                id="email-error"
-                                :errors="[errors.email]" />
+                            <FieldContent>
+
+                                <!-- Email address input -->
+                                <Input
+                                    id="email"
+                                    name="email"
+                                    type="email"
+                                    placeholder="you@example.com"
+                                    required
+                                    autofocus
+                                    autocomplete="email" />
+                                <FieldError
+                                    v-if="errors.email"
+                                    id="email-error"
+                                    :errors="[errors.email]" />
+                            </FieldContent>
                         </Field>
 
                         <!-- Password -->
@@ -80,39 +88,43 @@ const passwordIsVisible = ref(false);
                             orientation="vertical"
                             :data-invalid="Boolean(errors.password)">
                             <FieldLabel for="password">Password</FieldLabel>
-                            <div class="relative">
-                                <Input
-                                    id="password"
-                                    name="password"
-                                    :type="passwordIsVisible ? 'text' : 'password'"
-                                    placeholder="Enter your password"
-                                    required
-                                    autocomplete="current-password"
-                                    class="h-11 bg-surface/60 px-3.5 pr-11" />
+                            <FieldContent>
+                                <div class="relative">
 
-                                <!-- Toggle password visibility -->
-                                <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="passwordIsVisible = !passwordIsVisible">
-                                    <EyeOff
-                                        v-if="passwordIsVisible"
-                                        class="size-4" />
-                                    <Eye v-else class="size-4" />
-                                </Button>
-                            </div>
-                            <FieldError
-                                v-if="errors.password"
-                                id="password-error"
-                                :errors="[errors.password]" />
+                                    <!-- Password input -->
+                                    <Input
+                                        id="password"
+                                        name="password"
+                                        :type="
+                                            passwordIsVisible
+                                                ? 'text'
+                                                : 'password'
+                                        "
+                                        placeholder="Enter your password"
+                                        required
+                                        autocomplete="current-password"
+                                        class="h-11 bg-surface/60 px-3.5 pr-11" />
+
+                                    <!-- Toggle password visibility -->
+                                    <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordVisibility">
+                                        <EyeOff
+                                            v-if="passwordIsVisible"
+                                            class="size-4" />
+                                        <Eye v-else class="size-4" />
+                                    </Button>
+                                </div>
+                                <FieldError
+                                    v-if="errors.password"
+                                    id="password-error"
+                                    :errors="[errors.password]" />
+                            </FieldContent>
                         </Field>
                     </FieldGroup>
 
                     <!-- Submit Button -->
-                    <Button type="submit" class="group w-full" :disabled="processing">
+                    <Button type="submit" variant="primary" size="default" class="group w-full" :disabled="processing">
                         <span>
-                            {{
-                                processing
-                                    ? 'Signing in…'
-                                    : 'Sign in'
-                            }}
+                            {{ processing ? 'Signing in…' : 'Sign in' }}
                         </span>
                         <ArrowRight
                             class="transition-transform group-hover:translate-x-0.5" />

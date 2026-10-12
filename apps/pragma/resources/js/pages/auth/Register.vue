@@ -3,17 +3,25 @@ import { Form, Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, Eye, EyeOff, ShieldCheck, UserPlus } from '@lucide/vue';
 import { ref } from 'vue';
 import { Button } from 'workspace-packages/ui/button';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
+import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
 import { Input } from 'workspace-packages/ui/input';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
-defineProps<{
+const props = defineProps<{
     passwordRules?: string;
 }>();
 
 const passwordIsVisible = ref(false);
 const passwordConfirmationIsVisible = ref(false);
+
+function togglePasswordVisibility(): void {
+    passwordIsVisible.value = !passwordIsVisible.value;
+}
+
+function togglePasswordConfirmationVisibility(): void {
+    passwordConfirmationIsVisible.value = !passwordConfirmationIsVisible.value;
+}
 </script>
 
 <template>
@@ -49,18 +57,23 @@ const passwordConfirmationIsVisible = ref(false);
                         orientation="vertical"
                         :data-invalid="Boolean(errors.name)">
                         <FieldLabel for="name">Name</FieldLabel>
-                        <Input
-                            id="name"
-                            name="name"
-                            placeholder="Full name"
-                            required
-                            autofocus
-                            autocomplete="name"
-                            class="h-11 bg-surface/60 px-3.5" />
-                        <FieldError
-                            v-if="errors.name"
-                            id="name-error"
-                            :errors="[errors.name]" />
+                        <FieldContent>
+
+                            <!-- Name input -->
+                            <Input
+                                id="name"
+                                name="name"
+                                type="text"
+                                placeholder="Full name"
+                                required
+                                autofocus
+                                autocomplete="name"
+                                class="h-11 bg-surface/60 px-3.5" />
+                            <FieldError
+                                v-if="errors.name"
+                                id="name-error"
+                                :errors="[errors.name]" />
+                        </FieldContent>
                     </Field>
 
                     <!-- Email address -->
@@ -68,18 +81,22 @@ const passwordConfirmationIsVisible = ref(false);
                         orientation="vertical"
                         :data-invalid="Boolean(errors.email)">
                         <FieldLabel for="email">Email address</FieldLabel>
-                        <Input
-                            id="email"
-                            name="email"
-                            type="email"
-                            placeholder="you@example.com"
-                            required
-                            autocomplete="email"
-                            class="h-11 bg-surface/60 px-3.5" />
-                        <FieldError
-                            v-if="errors.email"
-                            id="email-error"
-                            :errors="[errors.email]" />
+                        <FieldContent>
+
+                            <!-- Email address input -->
+                            <Input
+                                id="email"
+                                name="email"
+                                type="email"
+                                placeholder="you@example.com"
+                                required
+                                autocomplete="email"
+                                class="h-11 bg-surface/60 px-3.5" />
+                            <FieldError
+                                v-if="errors.email"
+                                id="email-error"
+                                :errors="[errors.email]" />
+                        </FieldContent>
                     </Field>
 
                     <!-- Password -->
@@ -87,32 +104,34 @@ const passwordConfirmationIsVisible = ref(false);
                         orientation="vertical"
                         :data-invalid="Boolean(errors.password)">
                         <FieldLabel for="password">Password</FieldLabel>
-                        <div class="relative">
-                            <Input
-                                id="password"
-                                name="password"
-                                :type="passwordIsVisible ? 'text' : 'password'"
-                                placeholder="Create a password"
-                                required
-                                autocomplete="new-password"
-                                :passwordrules="passwordRules"
-                                class="h-11 bg-surface/60 px-3.5 pr-11" />
+                        <FieldContent>
+                            <div class="relative">
 
-                            <!-- Toggle password visibility -->
-                            <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="passwordIsVisible = !passwordIsVisible">
-                                <EyeOff
-                                    v-if="passwordIsVisible"
-                                    class="size-4" />
-                                <Eye v-else class="size-4" />
-                            </Button>
-                        </div>
-                        <FieldDescription v-if="passwordRules">
-                            Use a strong, unique password.
-                        </FieldDescription>
-                        <FieldError
-                            v-if="errors.password"
-                            id="password-error"
-                            :errors="[errors.password]" />
+                                <!-- Password input -->
+                                <Input
+                                    id="password"
+                                    name="password"
+                                    :type="passwordIsVisible ? 'text' : 'password'"
+                                    placeholder="Create a password"
+                                    required
+                                    autocomplete="new-password"
+                                    :passwordrules="props.passwordRules"
+                                    class="h-11 bg-surface/60 px-3.5 pr-11" />
+
+                                <!-- Toggle password visibility -->
+                                <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordVisibility">
+                                    <EyeOff
+                                        v-if="passwordIsVisible"
+                                        class="size-4" />
+                                    <Eye v-else class="size-4" />
+                                </Button>
+                            </div>
+                            <FieldDescription v-if="props.passwordRules">Use a strong, unique password.</FieldDescription>
+                            <FieldError
+                                v-if="errors.password"
+                                id="password-error"
+                                :errors="[errors.password]" />
+                        </FieldContent>
                     </Field>
 
                     <!-- Confirm password -->
@@ -120,38 +139,42 @@ const passwordConfirmationIsVisible = ref(false);
                         orientation="vertical"
                         :data-invalid="Boolean(errors.password_confirmation)">
                         <FieldLabel for="password_confirmation">Confirm password</FieldLabel>
-                        <div class="relative">
-                            <Input
-                                id="password_confirmation"
-                                name="password_confirmation"
-                                :type="
-                                    passwordConfirmationIsVisible
-                                        ? 'text'
-                                        : 'password'
-                                "
-                                placeholder="Repeat your password"
-                                required
-                                autocomplete="new-password"
-                                :passwordrules="passwordRules"
-                                class="h-11 bg-surface/60 px-3.5 pr-11" />
+                        <FieldContent>
+                            <div class="relative">
 
-                            <!-- Toggle password confirmation visibility -->
-                            <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="passwordConfirmationIsVisible = !passwordConfirmationIsVisible">
-                                <EyeOff
-                                    v-if="passwordConfirmationIsVisible"
-                                    class="size-4" />
-                                <Eye v-else class="size-4" />
-                            </Button>
-                        </div>
-                        <FieldError
-                            v-if="errors.password_confirmation"
-                            id="password_confirmation-error"
-                            :errors="[errors.password_confirmation]" />
+                                <!-- Password confirmation input -->
+                                <Input
+                                    id="password_confirmation"
+                                    name="password_confirmation"
+                                    :type="
+                                        passwordConfirmationIsVisible
+                                            ? 'text'
+                                            : 'password'
+                                    "
+                                    placeholder="Repeat your password"
+                                    required
+                                    autocomplete="new-password"
+                                    :passwordrules="props.passwordRules"
+                                    class="h-11 bg-surface/60 px-3.5 pr-11" />
+
+                                <!-- Toggle password confirmation visibility -->
+                                <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordConfirmationVisibility">
+                                    <EyeOff
+                                        v-if="passwordConfirmationIsVisible"
+                                        class="size-4" />
+                                    <Eye v-else class="size-4" />
+                                </Button>
+                            </div>
+                            <FieldError
+                                v-if="errors.password_confirmation"
+                                id="password_confirmation-error"
+                                :errors="[errors.password_confirmation]" />
+                        </FieldContent>
                     </Field>
                 </FieldGroup>
 
                 <!-- Submit Button -->
-                <Button type="submit" data-test="register-user-button" size="lg" class="group w-full" :disabled="processing">
+                <Button type="submit" variant="primary" data-test="register-user-button" size="lg" class="group w-full" :disabled="processing">
                     <span>
                         {{
                             processing
