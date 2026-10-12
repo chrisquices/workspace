@@ -52,25 +52,55 @@ test('invalid registration data does not create an account', function (array $da
 })->with([
     'required fields' => [[], ['name', 'email', 'password']],
     'invalid email' => [
-        ['name' => 'Test User', 'email' => 'invalid', 'password' => 'password', 'password_confirmation' => 'password'],
-        ['email' => 'The email field must be a valid email address.'],
+        [
+            'name' => 'Test User',
+            'email' => 'invalid',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ],
+        [
+            'email' => 'The email field must be a valid email address.',
+        ],
     ],
     'password confirmation' => [
-        ['name' => 'Test User', 'email' => 'test@example.com', 'password' => 'password', 'password_confirmation' => 'different'],
-        ['password' => 'The password field confirmation does not match.'],
+        [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'different',
+        ],
+        [
+            'password' => 'The password field confirmation does not match.',
+        ],
     ],
     'short password' => [
-        ['name' => 'Test User', 'email' => 'test@example.com', 'password' => 'short', 'password_confirmation' => 'short'],
-        ['password' => 'The password field must be at least 8 characters.'],
+        [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ],
+        [
+            'password' => 'The password field must be at least 8 characters.',
+        ],
     ],
     'long name' => [
-        ['name' => str_repeat('a', 256), 'email' => 'test@example.com', 'password' => 'password', 'password_confirmation' => 'password'],
-        ['name' => 'The name field must not be greater than 255 characters.'],
+        [
+            'name' => str_repeat('a', 256),
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ],
+        [
+            'name' => 'The name field must not be greater than 255 characters.',
+        ],
     ],
 ]);
 
 test('an existing email cannot be registered with different capitalization', function () {
-    UserFactory::new()->create(['email' => 'test@example.com']);
+    UserFactory::new()->create([
+        'email' => 'test@example.com',
+    ]);
     Event::fake([Registered::class]);
 
     $response = $this->post(route('register.store'), [
@@ -80,14 +110,18 @@ test('an existing email cannot be registered with different capitalization', fun
         'password_confirmation' => 'password',
     ]);
 
-    $response->assertSessionHasErrors(['email' => 'The email has already been taken.']);
+    $response->assertSessionHasErrors([
+        'email' => 'The email has already been taken.',
+    ]);
     $this->assertGuest();
     $this->assertDatabaseCount('users', 1);
     Event::assertNotDispatched(Registered::class);
 });
 
 test('registration returns users to their intended page', function () {
-    $response = $this->withSession(['url.intended' => '/dashboard?source=test'])
+    $response = $this->withSession([
+        'url.intended' => '/dashboard?source=test',
+    ])
         ->post(route('register.store'), [
             'name' => 'Test User',
             'email' => 'test@example.com',

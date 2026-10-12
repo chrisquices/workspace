@@ -10,6 +10,22 @@ Do not create or recreate the application or run the Laravel installer.
 
 Invoke the [using-the-workspace](../skills/using-the-workspace/SKILL.md) skill and follow this reference specifically [setting-up-the-workspace](../skills/using-the-workspace/references/setting-up-the-workspace.md)
 
+## Vite SSR with Shared UI Packages
+
+When the application imports Vue components from `workspace-packages`, configure `vite.config.ts` so SSR uses the application's Vue and Reka UI instances:
+
+```ts
+resolve: {
+    dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core', 'reka-ui'],
+},
+
+ssr: {
+    noExternal: ['workspace-packages'],
+},
+```
+
+Restart the Vite development server after changing this configuration.
+
 ## Laravel Boost
 
 If Laravel Boost is not already installed, install it in the application:

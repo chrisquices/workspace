@@ -11,7 +11,9 @@ class LoginRequest extends FormRequest
     {
         $email = Str::lower($this->string('email')->toString());
 
-        $this->merge(['email' => $email]);
+        $this->merge([
+            'email' => $email,
+        ]);
     }
 
     public function rules(): array

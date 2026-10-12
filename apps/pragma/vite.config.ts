@@ -33,7 +33,10 @@ export default defineConfig({
         }),
     ]),
     resolve: {
-        dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core'],
+        dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core', 'reka-ui'],
+    },
+    ssr: {
+        noExternal: ['workspace-packages'],
     },
     server: {
         fs: {

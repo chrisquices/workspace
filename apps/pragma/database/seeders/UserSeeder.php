@@ -23,13 +23,14 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($users as $user) {
-            User::query()->insertOrIgnore([
-                'name' => $user['name'],
-                'email' => $user['email'],
-                'password' => $user['password'],
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            User::query()
+                ->insertOrIgnore([
+                    'name' => $user['name'],
+                    'email' => $user['email'],
+                    'password' => $user['password'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
         }
     }
 }

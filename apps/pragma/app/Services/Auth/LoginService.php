@@ -17,7 +17,9 @@ class LoginService
         }
 
         if (config('hashing.rehash_on_login', true) && Hash::needsRehash($user->password)) {
-            $user->forceFill(['password' => $password])->save();
+            $user->forceFill([
+                'password' => $password,
+            ])->save();
         }
 
         return $user;
