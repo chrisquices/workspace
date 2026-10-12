@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Services\Auth\LoginService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -38,6 +39,10 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureActions(): void
     {
+        Fortify::authenticateUsing(function (Request $request) {
+            return app(LoginService::class)->authenticate($request->string('email')->toString(), $request->string('password')->toString());
+        });
+
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
     }
 
