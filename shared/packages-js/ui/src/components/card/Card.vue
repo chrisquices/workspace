@@ -18,7 +18,7 @@ defineExpose({ element })
     data-slot="card"
     :class="
       cn(
-        'bg-surface noise-texture text-surface-foreground flex flex-col gap-4 rounded-lg border border-border/70 py-4 pb-6 shadow-surface min-w-0',
+        'bg-surface text-surface-foreground flex flex-col gap-4 rounded-lg border border-border/70 py-4 pb-6 shadow-surface min-w-0',
         props.class,
       )
     "

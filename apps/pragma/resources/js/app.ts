@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import PublicLayout from '@/layouts/PublicLayout.vue';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -10,6 +11,10 @@ void createInertiaApp({
         switch (true) {
             case name === 'Welcome':
                 return null;
+            case name === 'Home/Index':
+            case name === 'booking/Index':
+            case name.startsWith('legal/'):
+                return PublicLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             default:

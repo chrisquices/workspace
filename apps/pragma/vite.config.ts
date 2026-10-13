@@ -33,10 +33,10 @@ export default defineConfig({
         }),
     ]),
     resolve: {
-        dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core', 'reka-ui'],
+        dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core', 'reka-ui', '@lucide/vue'],
     },
     ssr: {
-        noExternal: ['workspace-packages'],
+        noExternal: ['workspace-packages', '@lucide/vue'],
     },
     server: {
         fs: {
@@ -75,7 +75,7 @@ export default defineConfig({
         },
     },
     fmt: {
-        printWidth: 80,
+        printWidth: 200,
         tabWidth: 4,
         singleQuote: true,
         semi: true,

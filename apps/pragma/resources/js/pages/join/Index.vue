@@ -1,58 +1,58 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
-import { ArrowRight, KeyRound } from '@lucide/vue';
+import {Form, Head, Link} from '@inertiajs/vue3';
+import {ArrowRight, DoorOpen, KeyRound, Plus} from '@lucide/vue';
 import { Button } from 'workspace-packages/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from 'workspace-packages/ui/card';
+import { Card, CardContent } from 'workspace-packages/ui/card';
 import { Field, FieldContent, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
-import { Input } from 'workspace-packages/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from 'workspace-packages/ui/input-group';
+import {create} from "@/routes/sessions";
 </script>
 
 <template>
-    <Head />
+
+    <!-- eslint-disable strata/require-card-structure -->
+    <Head>
+        <title>Join a session</title>
+    </Head>
 
     <!-- Join a session -->
-    <Card class="relative isolate h-full min-w-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-border bg-surface noise-texture-none pt-0 shadow-popover!">
-        <CardHeader class="w-full max-w-lg text-center">
 
-            <!-- Session access -->
-            <CardTitle>Join a session</CardTitle>
+    <div class="mx-auto flex min-h-full max-w-6xl items-center p-6">
+        <section class="w-full space-y-6">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h1 class="mt-2 text-3xl font-semibold">Join a session</h1>
+                    <p class="mt-2 text-sm text-foreground-muted">
+                        Enter the code shared by your host to join.
+                    </p>
+                </div>
 
-            <!-- Session code instructions -->
-            <CardDescription>Enter the code shared by your instructor to join their session.</CardDescription>
-        </CardHeader>
+                <Form id="join-session" method="get" class="flex items-center gap-4">
+                    <FieldGroup class="w-56 shrink-0">
 
-        <CardContent class="w-full max-w-lg text-center">
+                        <!-- Session Code -->
+                        <Field orientation="vertical" :data-invalid="false">
+                            <FieldLabel for="session-code" class="sr-only">Session Code</FieldLabel>
+                            <FieldContent>
+                                <InputGroup>
+                                    <InputGroupAddon>
+                                        <KeyRound class="size-4 text-foreground-subtle" />
+                                    </InputGroupAddon>
 
-            <!-- Join session form -->
-            <Form id="join-session" method="get">
-                <FieldGroup>
+                                    <InputGroupInput id="session-code" name="session_code" type="text" class="font-mono" placeholder="P135792" />
+                                </InputGroup>
+                            </FieldContent>
+                        </Field>
+                    </FieldGroup>
 
-                    <!-- Session code -->
-                    <Field orientation="vertical" :data-invalid="false">
-                        <FieldLabel for="session-code" class="sr-only">Session code</FieldLabel>
-                        <FieldContent>
-                            <div class="relative">
-                                <KeyRound
-                                    class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-subtle" />
+                    <!-- Join Session -->
+                    <Button type="submit" variant="primary" size="default">
+                        Join
+                        <ArrowRight />
+                    </Button>
+                </Form>
 
-                                <!-- Session code input -->
-                                <Input
-                                    id="session-code"
-                                    name="session_code"
-                                    type="text"
-                                    placeholder="Enter session code"
-                                    class="h-11 pl-10" />
-                            </div>
-                        </FieldContent>
-                    </Field>
-                </FieldGroup>
-
-                <!-- Join session -->
-                <Button form="join-session" type="submit" variant="primary" size="default" class="w-full">
-                    Join session
-                    <ArrowRight />
-                </Button>
-            </Form>
-        </CardContent>
-    </Card>
+            </div>
+        </section>
+    </div>
 </template>

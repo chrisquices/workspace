@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link } from '@inertiajs/vue3';
-import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from '@lucide/vue';
+import { ArrowRight, Eye, EyeOff } from '@lucide/vue';
 import { ref } from 'vue';
 import { Button } from 'workspace-packages/ui/button';
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
@@ -23,24 +23,19 @@ function togglePasswordVisibility(): void {
 <template>
     <div
         class="relative flex min-h-0 w-full flex-1 overflow-hidden text-foreground">
-        <Head />
+        <Head>
+            <title>Log in</title>
+        </Head>
 
         <!-- Authentication Panel -->
         <section
-            class="relative flex min-h-0 flex-1 flex-col items-center justify-center px-5 pt-10 pb-24 sm:px-8 lg:px-12">
+            class="relative flex min-h-0 flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
             <div class="w-full max-w-[24rem] -translate-y-4">
 
                 <!-- Brand Link -->
                 <header class="mb-12 flex justify-center">
-                    <Link :href="home()" class="group flex w-fit items-center gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                        <span
-                            class="grid size-10 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-raised transition-colors group-hover:bg-primary/15">
-                            <Sparkles class="size-5" />
-                        </span>
-                        <span
-                            class="font-mono text-base font-semibold tracking-[0.18em] text-foreground">
-                            PRAGMA
-                        </span>
+                    <Link :href="home()" class="flex w-fit rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                        <img src="/android-chrome-192x192.png" alt="Pragma" width="56" height="56" class="size-14" />
                     </Link>
                 </header>
 
@@ -131,12 +126,6 @@ function togglePasswordVisibility(): void {
                     </Button>
                 </Form>
             </div>
-
-            <!-- Security Note -->
-            <p class="absolute inset-x-5 bottom-10 flex items-center justify-center gap-2 text-center text-xs leading-5 text-foreground-subtle">
-                <ShieldCheck class="size-3.5 shrink-0" />
-                Your session is protected with secure authentication.
-            </p>
         </section>
     </div>
 </template>
