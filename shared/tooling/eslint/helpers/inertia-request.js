@@ -1,5 +1,5 @@
 import { unwrapScriptExpression } from './script-props.js';
-import { formDefinition } from '../../../packages-js/inertia-helper/rules/shared/inertia-helper.js';
+import { formDefinition } from '../../../packages/js/inertia-helper/rules/shared/inertia-helper.js';
 
 export const inertiaPackages = new Set(['@inertiajs/vue3', '@inertiajs/core', '@inertiajs/react', '@inertiajs/svelte']);
 

@@ -1,6 +1,6 @@
 # ESLint
 
-Shared tooling lives in `shared/tooling/eslint`. Package-specific rules live in `shared/packages-js/ui/rules/consumer`, `shared/packages-js/ui-interactions/rules/provider`, and `shared/packages-js/inertia-helper/rules/consumer`; general helpers remain in shared tooling, while UI Interactions and Inertia Helper rule helpers live in their package’s `rules/shared/` directory. Dependencies and quality commands belong to the consuming project; the config resolves dependencies from that project's working directory.
+Shared tooling lives in `shared/tooling/eslint`. Package-specific rules live in `shared/packages/js/ui/rules/consumer`, `shared/packages/js/ui-engines/rules/provider`, and `shared/packages/js/inertia-helper/rules/consumer`; general helpers remain in shared tooling, while UI Engines and Inertia Helper rule helpers live in their package’s `rules/shared/` directory. Dependencies and quality commands belong to the consuming project; the config resolves dependencies from that project's working directory.
 
 The shared configuration targets Vue/TypeScript and does not require Laravel. Its current ignores include Laravel paths; consuming projects such as browser extensions must account for their own generated output and source layout. Keep extension-specific build configuration and type declarations in the consuming project.
 
@@ -31,10 +31,10 @@ Paths below are relative to `shared/tooling/eslint`.
 | `helpers/` | Reusable logic shared by rule implementations. |
 | `rules/js/` | General rules that apply across source files. |
 | `rules/vue/` | Vue script and template rules. |
-| `../../packages-js/inertia-helper/rules/consumer/` | Inertia Helper consumer rules, automatically loaded by filename. |
+| `../../packages/js/inertia-helper/rules/consumer/` | Inertia Helper consumer rules, automatically loaded by filename. |
 | `rules/html/` | HTML element and attribute rules; implementations currently use the Vue parser. |
-| `../../packages-js/ui/rules/consumer/<family>.js` | A component family's structure and independent consumer rules in one file. |
-| `../../packages-js/ui-interactions/rules/provider/` | Rules for the library implementation, loaded by the package ESLint config. |
+| `../../packages/js/ui/rules/consumer/<family>.js` | A component family's structure and independent consumer rules in one file. |
+| `../../packages/js/ui-engines/rules/provider/` | Rules for the library implementation, loaded by the package ESLint config. |
 
 Consumer rules enforce application usage; provider rules enforce library implementation. Package rule helpers stay in `rules/shared/`.
 
@@ -42,9 +42,9 @@ The native paragraph and preformatted element rule maps are loaded from `rules/h
 
 ### Component families
 
-Each `../../packages-js/ui/rules/consumer/<family>.js` contains the family's structure definition and separately named rules. Required children, allowed children, nesting, and child order belong to the structure rule. Keep spacing checks separate; shared helpers implement the checks and fixes.
+Each `../../packages/js/ui/rules/consumer/<family>.js` contains the family's structure definition and separately named rules. Required children, allowed children, nesting, and child order belong to the structure rule. Keep spacing checks separate; shared helpers implement the checks and fixes.
 
-Component prop checks use `shared/packages-js/ui/tsconfig.json` by default. Set `settings.workspace.componentTsconfig` to override that path.
+Component prop checks use `shared/packages/js/ui/tsconfig.json` by default. Set `settings.workspace.componentTsconfig` to override that path.
 
 ## Before creating a rule
 
@@ -53,7 +53,7 @@ Discuss new rules with the user before implementing them. Present each proposal 
 ```markdown
 **`no-native-button.js`**
 
-- **Folder:** `shared/packages-js/ui/rules/consumer/`
+- **Folder:** `shared/packages/js/ui/rules/consumer/`
 - **Behavior:** Flag every native `<button>` in Vue templates. Require the UI kit’s `<Button>`.
 - **Report-only:** Replacing it requires choosing appropriate component props and imports.
 
@@ -68,9 +68,9 @@ Implement after approval. Honor approval already given for the agreed behavior; 
 
 ## Adding a rule
 
-1. Keep rules atomic. Component-family rules share `../../packages-js/ui/rules/consumer/<family>.js`; otherwise create one file per rule in the applicable general, script, Inertia Helper, or template directory. Keep attribute existence, order, and layout separate; shared helpers belong in `helpers/`.
+1. Keep rules atomic. Component-family rules share `../../packages/js/ui/rules/consumer/<family>.js`; otherwise create one file per rule in the applicable general, script, Inertia Helper, or template directory. Keep attribute existence, order, and layout separate; shared helpers belong in `helpers/`.
 2. Reuse the corresponding helper. Component-specific files supply targets and conditions; shared behavior belongs in the helper. Component layout checks use `helpers/element-layout.js`.
-3. For manually registered standalone rules, import the rule into `eslint.config.js` and add it to the appropriate rule map (`generalRules`, `scriptRules`, or `templateRules`), using its filename stem as the ID and preserving the intended file scope. Inertia Helper files in `../../packages-js/inertia-helper/rules/consumer/` are automatically loaded by filename; do not repeat `inertia-helper` in those filenames. Files in `../../packages-js/ui/rules/consumer/` are automatically loaded: standalone rules use their filename stem, while component-family files export rule maps. Both are enabled for Vue files.
+3. For manually registered standalone rules, import the rule into `eslint.config.js` and add it to the appropriate rule map (`generalRules`, `scriptRules`, or `templateRules`), using its filename stem as the ID and preserving the intended file scope. Inertia Helper files in `../../packages/js/inertia-helper/rules/consumer/` are automatically loaded by filename; do not repeat `inertia-helper` in those filenames. Files in `../../packages/js/ui/rules/consumer/` are automatically loaded: standalone rules use their filename stem, while component-family files export rule maps. Both are enabled for Vue files.
 4. Write an actionable violation message: identify what failed, the expected result, and how to repair it. Include actual/expected values when useful; descriptions alone are not enough.
 
 ## Rule boundaries and fixes

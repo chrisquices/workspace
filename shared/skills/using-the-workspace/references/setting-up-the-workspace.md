@@ -19,7 +19,7 @@ Follow every section that applies to the app.
 Install the required shared workspace-packages. This is not optional.
 
 ```json
-"workspace-packages": "file:../../shared/packages-js"
+"workspace-packages": "file:../../shared/packages/js"
 ```
 
 ---
@@ -54,7 +54,7 @@ server: {
     fs: {
         allow: [
             fileURLToPath(new URL('.', import.meta.url)),
-            fileURLToPath(new URL('../../shared/packages-js', import.meta.url)),
+            fileURLToPath(new URL('../../shared/packages/js', import.meta.url)),
         ],
     },
 },
@@ -90,19 +90,19 @@ Use package exports in components, for example:
 import { Button } from 'workspace-packages/ui/button';
 ```
 
-Exports and dependencies are managed in `shared/packages-js/package.json`.
+Exports and dependencies are managed in `shared/packages/js/package.json`.
 
 Use `workspace-packages/inertia-helper` only in Inertia apps; follow [Using Inertia Helper](packages/using-inertia-helper.md).
 
-For interaction engines, follow [UI Interactions](../../../packages-js/ui-interactions/README.md).
+For interaction engines, follow [UI Engines](../../../packages/js/ui-engines/README.md).
 
 No TypeScript aliases are needed with bundler module resolution.
 
 ## Maintaining Shared Packages and Tooling
 
-Run shared quality commands from `shared/`: `composer quality:check` or `composer quality:fix`. These check PHP and directly dispatch the matching npm script across JavaScript workspaces; the shared root npm manifest has no quality scripts. Target one package with `npm run quality:fix --workspace=ui-interactions` (or another workspace name). Keep package-specific scripts in the package's own `package.json`; do not add a root script per package.
+Run shared quality commands from `shared/`: `composer quality:check` or `composer quality:fix`. These check PHP and directly dispatch the matching npm script across JavaScript workspaces; the shared root npm manifest has no quality scripts. Target one package with `npm run quality:fix --workspace=ui-engines` (or another workspace name). Keep package-specific scripts in the package's own `package.json`; do not add a root script per package.
 
-Workspaces include the public `workspace-packages` export manifest, individual JavaScript packages, and ESLint tooling. Dependencies remain declared in `packages-js/package.json`, while installation and the lockfile are managed from `shared/`. New JavaScript packages under `packages-js/` must have their own manifest and applicable quality scripts to participate.
+Workspaces include the public `workspace-packages` export manifest, individual JavaScript packages, and ESLint tooling. Dependencies remain declared in `packages/js/package.json`, while installation and the lockfile are managed from `shared/`. New JavaScript packages under `packages/js/` must have their own manifest and applicable quality scripts to participate.
 
 Keep consumer rules out of provider checks. Use each package's existing type checks and provider lint rules. ESLint tooling and rule implementations currently receive syntax checks. Tests have separate scripts and are never included in these quality aggregates.
 

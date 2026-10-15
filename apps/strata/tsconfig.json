@@ -39,7 +39,7 @@
             "@components/utils": ["../../shared/packages-js/ui/src/utils.ts"],
             "@components/*": ["../../shared/packages-js/ui/src/components/*"],
             "@app/*": ["./resources/js/components/app/*"],
-            "@engines/*": ["../../shared/packages-js/ui-interactions/src/*"],
+            "@engines/*": ["../../shared/packages-js/ui-engines/src/*"],
             "@assets/*": ["./resources/assets/*"]
         },
         // "rootDirs": [],                                   /* Allow multiple folders to be treated as one when resolving modules. */

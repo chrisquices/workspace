@@ -31,13 +31,13 @@ import {
     NativeSelectOption,
 } from 'workspace-packages/ui/native-select';
 import { Textarea } from 'workspace-packages/ui/textarea';
-import { createPdf } from 'workspace-packages/ui-interactions/pdf';
+import { createPdf } from 'workspace-packages/ui-engines/pdf';
 import type {
     PdfEngine,
     PdfFit,
     PdfSource,
     PdfState,
-} from 'workspace-packages/ui-interactions/pdf';
+} from 'workspace-packages/ui-engines/pdf';
 import ComponentHeader from '@/components/app/catalog/ComponentHeader.vue';
 import ComponentHeaderDescription from '@/components/app/catalog/ComponentHeaderDescription.vue';
 import ComponentHeaderTitle from '@/components/app/catalog/ComponentHeaderTitle.vue';

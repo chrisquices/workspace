@@ -28,7 +28,7 @@ export default defineConfig({
             ),
             '@engines': fileURLToPath(
                 new URL(
-                    '../../shared/packages-js/ui-interactions/src',
+                    '../../shared/packages-js/ui-engines/src',
                     import.meta.url,
                 ),
             ),

@@ -20,16 +20,17 @@ workspace/
     ├── docs/
     ├── skills/
     ├── tooling/
-    ├── packages-js/
-    ├── packages-php/
+    ├── packages/
+    │   ├── js/
+    │   └── php/
     └── tsconfig.base.json
 ```
 
 | Location | Purpose |
 | --- | --- |
 | [apps/](apps/) | Applications and integrations, each with its own source and applicable manifests. |
-| [shared/packages-js/](shared/packages-js/) | Shared Vue components, styles, interaction engines, and Inertia helpers exported by `workspace-packages`. |
-| `shared/packages-php/` | Reserved for shared PHP packages. |
+| [shared/packages/js/](shared/packages/js/) | Shared Vue components, styles, interaction engines, and Inertia helpers exported by `workspace-packages`. |
+| [shared/packages/php/](shared/packages/php/) | Shared PHP packages. |
 | [shared/tooling/](shared/tooling/) | Common linting, formatting, static analysis, and architecture configuration. |
 | [shared/skills/](shared/skills/) | Reusable agent workflows and task-specific references. |
 | [shared/docs/](shared/docs/) | Shared development guidelines and integration documentation. |
@@ -60,17 +61,17 @@ App-specific instructions follow that line. Read the [root instructions](AGENTS.
 
 | Package area | Purpose |
 | --- | --- |
-| [ui/](shared/packages-js/ui/) | Vue components and shared theme styles. |
-| [ui-interactions/](shared/packages-js/ui-interactions/) | Framework-independent interaction engines. |
-| [inertia-helper/](shared/packages-js/inertia-helper/) | Vue/Inertia form, loading, and feedback helpers. |
-| [extension-reloader/](shared/packages-js/extension-reloader/) | Development reloading support for browser extensions. |
+| [ui/](shared/packages/js/ui/) | Vue components and shared theme styles. |
+| [ui-engines/](shared/packages/js/ui-engines/) | Framework-independent interaction engines. |
+| [inertia-helper/](shared/packages/js/inertia-helper/) | Vue/Inertia form, loading, and feedback helpers. |
+| [extension-reloader/](shared/packages/js/extension-reloader/) | Development reloading support for browser extensions. |
 
 Apps under `apps/<app>/` consume the local package through their `package.json`:
 
 ```json
 {
   "dependencies": {
-    "workspace-packages": "file:../../shared/packages-js"
+    "workspace-packages": "file:../../shared/packages/js"
   }
 }
 ```
@@ -88,9 +89,9 @@ The shared theme is available as:
 @import 'workspace-packages/ui/theme.css';
 ```
 
-The package exports source directly, which the consuming app compiles. Its dependencies and peer requirements are declared in [shared/packages-js/package.json](shared/packages-js/package.json).
+The package exports source directly, which the consuming app compiles. Its dependencies and peer requirements are declared in [shared/packages/js/package.json](shared/packages/js/package.json).
 
-For Vite apps, allow access to `../../shared/packages-js` and deduplicate the framework libraries used by the app, such as Vue and Inertia. Keep package links, lockfiles, and build configuration consistent when moving or renaming packages.
+For Vite apps, allow access to `../../shared/packages/js` and deduplicate the framework libraries used by the app, such as Vue and Inertia. Keep package links, lockfiles, and build configuration consistent when moving or renaming packages.
 
 ## Shared tooling
 
@@ -110,7 +111,7 @@ eslint . --config=../../shared/tooling/eslint/eslint.config.js
 phpstan analyse --configuration=../../shared/tooling/phpstan/phpstan.neon
 ```
 
-Shared ESLint rules live under `rules/js/`, `rules/vue/`, and `rules/html/`. Consumer rules live under `shared/packages-js/ui/rules/consumer/` and `shared/packages-js/inertia-helper/rules/consumer/`. Provider rules live under `shared/packages-js/ui-interactions/rules/provider/`. Rule IDs use `no-` for prohibitions and `require-` for requirements; component definition files use their family names.
+Shared ESLint rules live under `rules/js/`, `rules/vue/`, and `rules/html/`. Consumer rules live under `shared/packages/js/ui/rules/consumer/` and `shared/packages/js/inertia-helper/rules/consumer/`. Provider rules live under `shared/packages/js/ui-engines/rules/provider/`. Rule IDs use `no-` for prohibitions and `require-` for requirements; component definition files use their family names.
 
 ### Shared quality commands
 
@@ -121,16 +122,16 @@ composer quality:check
 composer quality:fix
 
 # One JavaScript package only:
-npm run quality:fix --workspace=ui-interactions
+npm run quality:fix --workspace=ui-engines
 ```
 
 Composer is the shared quality entry point. It runs PHP checks and invokes each JavaScript workspace's quality script through `npm run quality:check --workspaces --if-present` or its fix equivalent, including ESLint tooling. The shared root npm manifest has no quality scripts. The existing `workspace-packages` manifest remains the public export and dependency entry point; package-specific scripts live in each package's manifest. Install shared dependencies with `npm --prefix shared install --ignore-scripts` from the workspace root. The npm lockfile lives in `shared/package-lock.json`.
 
 Each package’s `quality:fix` starts with `rules:generate`, overwriting `rules/consumer/README.md` and `rules/provider/README.md` from its `llm-*.js` exports. Empty rule sets overwrite old content too. Edit the source rule files, not generated READMEs.
 
-UI, Inertia Helper, and Extension Reloader source currently receive type checks. UI Interactions additionally runs its provider lint rules. Rule implementations and ESLint tooling receive JavaScript syntax checks; consumer rules are not applied to library source or tooling. Fix commands use autofix where configured and check-only tools otherwise.
+UI, Inertia Helper, and Extension Reloader source currently receive type checks. UI Engines additionally runs its provider lint rules. Rule implementations and ESLint tooling receive JavaScript syntax checks; consumer rules are not applied to library source or tooling. Fix commands use autofix where configured and check-only tools otherwise.
 
-Composer checks shared PHP tooling syntax and dispatches the PHP packages' own quality scripts before running the JavaScript workspaces. No shell dispatcher is used. Tests are opt-in, for example `npm test --workspace=ui-interactions`; quality commands do not execute them.
+Composer checks shared PHP tooling syntax and dispatches the PHP packages' own quality scripts before running the JavaScript workspaces. No shell dispatcher is used. Tests are opt-in, for example `npm test --workspace=ui-engines`; quality commands do not execute them.
 
 ### Intentional ARIA policy
 
@@ -156,3 +157,51 @@ The editor integrations live in [apps/strata-ide-plugin/](apps/strata-ide-plugin
 - [Editor integration conventions](shared/docs/strata-ide-integration.md)
 
 The root [.gitignore](.gitignore) covers dependencies, generated output, local environment files, runtime files, and editor artifacts across the monorepo. App-level ignore files provide additional rules.
+
+
+
+
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+
+## Setting up the workspace
+
+1. Clone the repository.
+2. Install dependencies
+
+Run this from inside the /workspace/shared folder.
+
+```sh
+npm install ---include=dev --ignore-scripts
+```
+
+## Running Quality Tools
+
+This does this and that, runs this and that, and does this and that.
+
+Run this from inside the /workspace/shared folder.
+
+```sh
+composer quality:fix
+```

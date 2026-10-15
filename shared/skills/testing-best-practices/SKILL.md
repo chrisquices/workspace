@@ -8,8 +8,8 @@ metadata:
 
 # Testing Best Practices
 
-This skill provides rules for designing Laravel tests. Each rule file explains what to do and why. Use `search-docs` for Laravel and Pest API syntax.
-This project uses Pest. Follow the corresponding guidance in each rule.
+This skill provides rules for designing Laravel tests. Each reference explains what to do and why. Use `search-docs` for Laravel and Pest API syntax.
+This project uses Pest. Follow the corresponding guidance in each reference.
 
 ## Consistency First
 
@@ -36,23 +36,23 @@ Read this section before you write a test.
 ## How to Apply
 
 1. Read the code under test. Read the tests in the same directory. Identify every decision in the code.
-2. Select every applicable branch in the rule index. Read every selected rule file.
+2. Select every applicable branch in the reference index. Read every selected reference.
 3. Report each defect in the code before you write a test. Examples are a method with no body, a policy that no action calls, and a write action with no validation. Test the actual behavior. Report the defect to the user.
 4. Write the tests. Run the smallest set of tests that covers the change. The tests must pass.
-5. Check every applicable item in `rules/review.md` and every selected rule file. Resolve every mismatch before completion.
+5. Check every applicable item in `references/review.md` and every selected reference. Resolve every mismatch before completion.
 
-## Rule Index
+## Reference Index
 
-Most changes need more than one rule file.
+Most changes need more than one reference.
 
-| Subject | Rule File |
+| Subject | Reference File |
 | --- | --- |
-| Test framework features that may already do the work | [`rules/finding-features.md`](rules/finding-features.md) |
-| File layout, test names, and groups | [`rules/naming.md`](rules/naming.md) |
-| Arrange-act-assert and choosing the correct assertion | [`rules/assertions.md`](rules/assertions.md) |
-| Endpoint coverage, authentication, authorization, tenant isolation, validation, and browser tests | [`rules/endpoint-tests.md`](rules/endpoint-tests.md) |
-| Factories, test data ownership, and repeated input values | [`rules/test-data.md`](rules/test-data.md) |
-| Fakes, mocks, outbound HTTP, time, randomness, and databases | [`rules/isolation.md`](rules/isolation.md) |
-| Escaping, injection, cross-tenant access, and privilege checks | [`rules/security.md`](rules/security.md) |
-| Environment and CI settings for a slow suite | [`rules/performance.md`](rules/performance.md) |
-| Reviewing a test or suite | [`rules/review.md`](rules/review.md) |
+| Test framework features that may already do the work | [`references/finding-features.md`](references/finding-features.md) |
+| File layout, test names, and groups | [`references/naming.md`](references/naming.md) |
+| Arrange-act-assert and choosing the correct assertion | [`references/assertions.md`](references/assertions.md) |
+| Endpoint coverage, authentication, authorization, tenant isolation, validation, and browser tests | [`references/endpoint-tests.md`](references/endpoint-tests.md) |
+| Factories, test data ownership, and repeated input values | [`references/test-data.md`](references/test-data.md) |
+| Fakes, mocks, outbound HTTP, time, randomness, and databases | [`references/isolation.md`](references/isolation.md) |
+| Escaping, injection, cross-tenant access, and privilege checks | [`references/security.md`](references/security.md) |
+| Environment and CI settings for a slow suite | [`references/performance.md`](references/performance.md) |
+| Reviewing a test or suite | [`references/review.md`](references/review.md) |

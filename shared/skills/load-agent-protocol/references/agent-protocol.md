@@ -100,11 +100,14 @@ This document defines the controlling protocol for every agent action and respon
 
 ---
 
-### Shared UI
+### Maintaining Shared Resources
 
-- When working on UI in a project using `workspace-packages`, use the shared UI kit, UI interactions, and libraries as the default building blocks.
-- Check the relevant implementations in `shared/packages-js` before creating components, interactions, or utilities.
+- Before working on shared packages, libraries, skills, tooling, or rules, always read the relevant README.md files and task-specific documentation. This requirement applies to maintaining resources inside shared/, not to using them from a consuming project.
+
+### Consuming Shared Packages
+
+- When working on UI in a project using `workspace-packages`, use the shared UI kit, UI engines, and libraries as the default building blocks.
+- Check the relevant implementations in `shared/packages/js` before creating components, interactions, or utilities.
 - Do not hand-roll or duplicate functionality already provided by the shared packages.
-- Shared packages live inside this monorepo; apps under `apps/` access them through `../../shared/packages-js`.
 
 ---

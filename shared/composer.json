@@ -8,13 +8,13 @@
     "quality:check": [
       "@composer validate --strict",
       "@lint:tooling",
-      "@composer --working-dir=packages-php/number-helper quality:check",
+      "@composer --working-dir=packages/php/number-helper quality:check",
       "npm run quality:check --workspaces --if-present"
     ],
     "quality:fix": [
       "@composer validate --strict",
       "@lint:tooling",
-      "@composer --working-dir=packages-php/number-helper quality:fix",
+      "@composer --working-dir=packages/php/number-helper quality:fix",
       "npm run quality:fix --workspaces --if-present"
     ]
   }

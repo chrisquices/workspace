@@ -39,7 +39,7 @@ export default {
         if (index <= 0 || reported.has(statement)) return;
 
         // Treat contiguous leading comments as part of the request, especially
-        // eslint-disable-next-line comments whose position affects their meaning.
+        // comments containing lint directives, whose position affects their meaning.
         let anchor = sourceCode.getFirstToken(statement);
         let previous = sourceCode.getTokenBefore(anchor, { includeComments: true });
         while (previous && ['Line', 'Block'].includes(previous.type)

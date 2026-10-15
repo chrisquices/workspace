@@ -7,45 +7,28 @@ import requireSingleLineAttributeExpressions from './rules/vue/require-single-li
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import requireBlankLineAboveComments from './rules/js/require-blank-line-above-comments.js';
-import noHardcodedUrls from './rules/js/no-hardcoded-urls.js';
 import noAriaAttributes from './rules/html/no-aria-attributes.js';
 import noTitleAttributes from './rules/html/no-title-attributes.js';
 import requireArrayClassBindings from './rules/vue/require-array-class-bindings.js';
 import noStandaloneTagClosings from './rules/html/no-standalone-tag-closings.js';
 
-import noConsecutiveBlankLines from './rules/js/no-consecutive-blank-lines.js';
-import noBlankLinesBetweenImports from './rules/js/no-blank-lines-between-imports.js';
-import noRelativeModulePaths from './rules/js/no-relative-module-paths.js';
-import requireBlankLineBetweenExports from './rules/js/require-blank-line-between-exports.js';
-import requireCharacterLimitIfStatements from './rules/js/require-character-limit-if-statements.js';
-import requireBlankLineAfterIfStatements from './rules/js/require-blank-line-after-if-statements.js';
-import requireExplicitObjectProperties from './rules/js/require-explicit-object-properties.js';
-import requireSingleLineImports from './rules/js/require-single-line-imports.js';
-import noArrowFunctions from './rules/js/no-arrow-functions.js';
 import requireBlankLineAboveInertiaRequest from './rules/vue/require-blank-line-above-inertia-request.js';
 // import requireCodeFoldingRegions from './rules/vue/require-code-folding-regions.js';
 import requireConstProps from './rules/vue/require-const-props.js';
 import requireMultiLineInertiaRequestOptions from './rules/vue/require-multi-line-inertia-request-options.js';
 import requireScriptOrder from './rules/vue/require-script-order.js';
 
-const generalRules = {
-    'no-arrow-functions': noArrowFunctions,
-    'no-relative-module-paths': noRelativeModulePaths,
-    'require-explicit-object-properties': requireExplicitObjectProperties,
-    'require-blank-line-after-if-statements': requireBlankLineAfterIfStatements,
-    'require-character-limit-if-statements': requireCharacterLimitIfStatements,
-    'require-blank-line-between-exports': requireBlankLineBetweenExports,
-    'no-blank-lines-between-imports': noBlankLinesBetweenImports,
-    'no-consecutive-blank-lines': noConsecutiveBlankLines,
-    'require-single-line-imports': requireSingleLineImports,
-    'no-hardcoded-urls': noHardcodedUrls,
-    'require-blank-line-above-comments': requireBlankLineAboveComments,
-    'no-aria-attributes': noAriaAttributes,
-    'no-title-attributes': noTitleAttributes,
-    'require-array-class-bindings': requireArrayClassBindings,
-    'no-standalone-tag-closings': noStandaloneTagClosings,
-};
+const generalRules = {};
+const generalDirectory = new URL('./rules/js/', import.meta.url);
+const generalFiles = (await readdir(generalDirectory, {withFileTypes: true}))
+    .filter(entry => entry.isFile() && entry.name.endsWith('.js'))
+    .map(entry => entry.name)
+    .sort();
+
+for (const file of generalFiles) {
+    const {default: rule} = await import(new URL(file, generalDirectory).href);
+    generalRules[file.slice(0, -3)] = rule;
+}
 
 const scriptRules = {
     'require-blank-line-above-inertia-request': requireBlankLineAboveInertiaRequest,
@@ -55,7 +38,7 @@ const scriptRules = {
     'require-script-order': requireScriptOrder,
 };
 
-const inertiaHelperDirectory = new URL('../../packages-js/inertia-helper/rules/consumer/', import.meta.url);
+const inertiaHelperDirectory = new URL('../../packages/js/inertia-helper/rules/consumer/', import.meta.url);
 const inertiaHelperFiles = (await readdir(inertiaHelperDirectory, {withFileTypes: true}))
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
     .map((entry) => entry.name)
@@ -76,7 +59,7 @@ for (const file of inertiaHelperFiles) {
 const structureRules = {};
 
 for (const [folder, selectedFiles] of [
-    ['../../packages-js/ui/rules/consumer/', null],
+    ['../../packages/js/ui/rules/consumer/', null],
     ['./rules/html/', ['require-element-p-structure.js', 'require-element-pre-structure.js']],
 ]) {
     const directory = new URL(folder, import.meta.url);
@@ -98,6 +81,10 @@ for (const [folder, selectedFiles] of [
 }
 
 const templateRules = {
+    'no-aria-attributes': noAriaAttributes,
+    'no-title-attributes': noTitleAttributes,
+    'require-array-class-bindings': requireArrayClassBindings,
+    'no-standalone-tag-closings': noStandaloneTagClosings,
     'require-single-call-click-handler': requireSingleCallClickHandler,
     'require-consistent-element-layout': requireConsistentElementLayout,
     'require-interpolation-layout': requireInterpolationLayout,
@@ -149,7 +136,6 @@ const {createTypeScriptImportResolver} = await importProjectPackage('eslint-impo
 const vue = unwrapDefault(await importProjectPackage('eslint-plugin-vue'));
 
 const controlStatements = [
-    'if',
     'return',
     'for',
     'while',
@@ -222,8 +208,7 @@ export default defineConfigWithVueTs(
             '@stylistic/brace-style': ['error', '1tbs', {allowSingleLine: false}],
             '@stylistic/padding-line-between-statements': [
                 'error',
-                ...paddingAroundControl,
-                {blankLine: 'any', prev: 'if', next: 'if'}
+                ...paddingAroundControl
             ]
         }
     },

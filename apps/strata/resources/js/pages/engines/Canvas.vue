@@ -51,14 +51,14 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from 'workspace-packages/ui/tooltip';
-import { createCanvas } from 'workspace-packages/ui-interactions/canvas';
+import { createCanvas } from 'workspace-packages/ui-engines/canvas';
 import type {
     CanvasEngine,
     CanvasShapeConfig,
     CanvasState,
     CanvasStyle,
     CanvasTool,
-} from 'workspace-packages/ui-interactions/canvas';
+} from 'workspace-packages/ui-engines/canvas';
 import ComponentHeader from '@/components/app/catalog/ComponentHeader.vue';
 import ComponentHeaderDescription from '@/components/app/catalog/ComponentHeaderDescription.vue';
 import ComponentHeaderTitle from '@/components/app/catalog/ComponentHeaderTitle.vue';
