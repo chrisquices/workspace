@@ -20,6 +20,12 @@
         "quality:check": [
             "@composer validate --strict",
             "@lint:check"
-        ]
+        ],
+        "quality:fix": [
+            "@rules:generate",
+            "@composer validate --strict",
+            "@lint:check"
+        ],
+        "rules:generate": "node ../../tooling/eslint/generate-llm-rules.js"
     }
 }

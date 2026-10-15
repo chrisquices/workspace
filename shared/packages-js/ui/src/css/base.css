@@ -1,11 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./css/esbelle.css";
-@import "./css/escode.css";
-@import "./css/hologate.css";
-@import "./css/pragma.css";
+@import "./esbelle.css";
+@import "./escode.css";
+@import "./hologate.css";
+@import "./pragma.css";
 
-@source "../";
+@source "../../";
 
 @layer base {
   *,

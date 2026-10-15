@@ -46,7 +46,7 @@ await writeFile('dist/manifest.json', JSON.stringify({
 await writeFile('dist/background.js', 'globalThis.built = ' + JSON.stringify(input) + ';');
 `)
 
-  const script = fileURLToPath(new URL('../index.ts', import.meta.url))
+  const script = fileURLToPath(new URL('../src/index.ts', import.meta.url))
   const child = spawn(process.execPath, [script, '--build', 'node build.mjs', '--port', String(port)], {cwd: root})
   let log = ''
   child.stdout.on('data', (data) => { log += data })

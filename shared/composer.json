@@ -1,0 +1,21 @@
+{
+  "name": "workspace/shared",
+  "description": "Quality entry point for shared PHP and JavaScript packages and tooling.",
+  "type": "project",
+  "license": "proprietary",
+  "scripts": {
+    "lint:tooling": "find tooling -type f -name '*.php' -print0 | xargs -0 -n 1 php -l",
+    "quality:check": [
+      "@composer validate --strict",
+      "@lint:tooling",
+      "@composer --working-dir=packages-php/number-helper quality:check",
+      "npm run quality:check --workspaces --if-present"
+    ],
+    "quality:fix": [
+      "@composer validate --strict",
+      "@lint:tooling",
+      "@composer --working-dir=packages-php/number-helper quality:fix",
+      "npm run quality:fix --workspaces --if-present"
+    ]
+  }
+}

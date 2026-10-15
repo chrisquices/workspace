@@ -1,48 +1,34 @@
 # Extension reloader
 
-Run from a Manifest V3 Chrome extension app's root under `apps/` with Node 22.18+:
+Rebuilds and reloads a Chrome extension when source files change. Requires Node 22.18+ and a Manifest V3 background service worker.
+
+## Run
+
+From the extension app's root under `apps/`:
 
 ```sh
-node ../../shared/packages-js/extension-reloader/index.ts
+node ../../shared/packages-js/extension-reloader/src/index.ts
 ```
 
-For `apps/extension-template`, run `npm run extension-reloader`. Load its `dist` directory through
-Chrome's **Load unpacked** button once, or reload an existing installation once
-after the first successful development build to activate the helper.
+- After the first successful build, load `dist` through Chrome's **Load unpacked**, or reload an existing installation once.
+- Later successful builds reload automatically. Failed builds log an error; saves during a build queue another build.
+- Reloads reset extension state and may close its views. Webpages with content scripts still need a manual refresh.
+- Stop with **Ctrl+C**. Before distribution, run a clean production build to remove the injected development helper.
 
-The command watches project files, runs `npm run build`, adds a development
-WebSocket helper to the built background service worker, and tells the extension
-to reload after successful builds. Saves during a build queue another build.
-Build failures are logged without sending a reload. Stop with Ctrl+C.
+## Options
 
-```sh
-node ../../shared/packages-js/extension-reloader/index.ts \
-  --build "npm run build" \
-  --out-dir dist \
-  --port 17373 \
-  --watch ../../shared/packages-js
-```
+- `--build "command"` — build command; default: `npm run build`.
+- `--out-dir path` — build output; default: `dist`.
+- `--port number` — local WebSocket port; default: `17373`. Use a different port for each running extension.
+- `--watch path` — also watch an external directory, such as `../../shared/packages-js`. Repeat for multiple directories.
 
-`--watch` can be repeated to include source directories outside the project.
-Dependency folders, editor metadata, symlinks, and the output directory are
-excluded. Use different ports when developing multiple extensions at once.
+Dependencies, editor metadata, symlinks, and build output are excluded from watching.
 
-The runtime implementation is one TypeScript file and uses the `ws` dependency
-installed in `shared/packages-js`. It requires a built `manifest.json` declaring
-`background.service_worker`. A restrictive extension CSP is adjusted in the
-development output to allow the local connection. No source manifest is changed.
+## Verify
 
-This performs full extension reloads, which reset in-memory state and may close
-extension views. It does not provide Vue HMR or refresh webpages containing
-content scripts. Build failures can leave incomplete files in the build output;
-fix the error and the next successful build will reload the extension.
-
-Before distributing an extension, stop the reloader and run its normal clean
-production build (`npm run build` in `apps/extension-template`) to remove the development helper.
-
-From `shared/packages-js`, verify with:
+From `shared/packages-js/extension-reloader`:
 
 ```sh
-npm run typecheck:extension-reloader
-npm run test:extension-reloader
+npm run quality:check
+npm test
 ```

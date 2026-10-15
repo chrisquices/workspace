@@ -43,6 +43,10 @@ import requireHostDocument from './ui-interactions/rules/provider/require-host-d
 
 export default [
     {
+        files: ['**/rules/**/*.js'],
+        languageOptions: {ecmaVersion: 'latest', sourceType: 'module'},
+    },
+    {
         ignores: ['ui-interactions/src/shared/vendor/**', 'ui-interactions/src/**/tests/**'],
     },
     {

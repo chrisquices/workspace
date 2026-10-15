@@ -16,7 +16,7 @@ const {values} = parseArgs({
 })
 
 if (values.help) {
-  console.info('Usage: node extension-reloader/index.ts [--build "npm run build"] [--out-dir dist] [--port 17373] [--watch path]')
+  console.info('Usage: node extension-reloader/src/index.ts [--build "npm run build"] [--out-dir dist] [--port 17373] [--watch path]')
   process.exit(0)
 }
 

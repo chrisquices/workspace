@@ -112,6 +112,26 @@ phpstan analyse --configuration=../../shared/tooling/phpstan/phpstan.neon
 
 Shared ESLint rules live under `rules/js/`, `rules/vue/`, and `rules/html/`. Consumer rules live under `shared/packages-js/ui/rules/consumer/` and `shared/packages-js/inertia-helper/rules/consumer/`. Provider rules live under `shared/packages-js/ui-interactions/rules/provider/`. Rule IDs use `no-` for prohibitions and `require-` for requirements; component definition files use their family names.
 
+### Shared quality commands
+
+Run from `shared/`:
+
+```sh
+composer quality:check
+composer quality:fix
+
+# One JavaScript package only:
+npm run quality:fix --workspace=ui-interactions
+```
+
+Composer is the shared quality entry point. It runs PHP checks and invokes each JavaScript workspace's quality script through `npm run quality:check --workspaces --if-present` or its fix equivalent, including ESLint tooling. The shared root npm manifest has no quality scripts. The existing `workspace-packages` manifest remains the public export and dependency entry point; package-specific scripts live in each package's manifest. Install shared dependencies with `npm --prefix shared install --ignore-scripts` from the workspace root. The npm lockfile lives in `shared/package-lock.json`.
+
+Each package’s `quality:fix` starts with `rules:generate`, overwriting `rules/consumer/README.md` and `rules/provider/README.md` from its `llm-*.js` exports. Empty rule sets overwrite old content too. Edit the source rule files, not generated READMEs.
+
+UI, Inertia Helper, and Extension Reloader source currently receive type checks. UI Interactions additionally runs its provider lint rules. Rule implementations and ESLint tooling receive JavaScript syntax checks; consumer rules are not applied to library source or tooling. Fix commands use autofix where configured and check-only tools otherwise.
+
+Composer checks shared PHP tooling syntax and dispatches the PHP packages' own quality scripts before running the JavaScript workspaces. No shell dispatcher is used. Tests are opt-in, for example `npm test --workspace=ui-interactions`; quality commands do not execute them.
+
 ### Intentional ARIA policy
 
 The ban on authored `aria-*` attributes is an explicit repository-owner decision. Preserve [no-aria-attributes.js](shared/tooling/eslint/rules/html/no-aria-attributes.js), its default enforcement, and its autofix behavior.

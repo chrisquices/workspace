@@ -1,0 +1,12 @@
+{
+  "name": "workspace-eslint",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "quality:check": "npm run lint:check",
+    "quality:fix": "npm run lint:fix",
+    "lint:check": "npm exec --workspace=workspace-packages --call \"cd ../tooling/eslint && eslint --config quality.config.js . --max-warnings 0\"",
+    "lint:fix": "npm exec --workspace=workspace-packages --call \"cd ../tooling/eslint && eslint --config quality.config.js . --max-warnings 0 --fix\"",
+    "test": "node --test rules/js/*.test.js"
+  }
+}

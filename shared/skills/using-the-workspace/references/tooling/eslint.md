@@ -80,3 +80,7 @@ Implement after approval. Honor approval already given for the agreed behavior; 
 - Autofix only when the correction is unambiguous. Preserve values, expressions, rendered whitespace, and binding precedence. Otherwise report the repair needed.
 - Use narrow source edits. Repeated fixes must produce no further changes, and overlapping rules must agree. For example, generic single-liner formatting must not undo a component's attribute layout.
 - Do not invent labels, IDs, imports, or move component trees to satisfy structural rules; report those violations.
+
+## Checking shared tooling
+
+From `shared/`, run `npm run quality:check --workspace=workspace-eslint` or `npm run quality:fix --workspace=workspace-eslint`. The tooling workspace uses `quality.config.js` for JavaScript syntax checking; the consumer configuration in `eslint.config.js` remains for applications. Rule implementations inside packages are syntax-checked by those packages’ own quality scripts. Tests remain opt-in.
