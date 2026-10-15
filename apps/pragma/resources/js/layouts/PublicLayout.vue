@@ -171,16 +171,15 @@ const navigation = [
     inset-block-start: 0;
     z-index: 40;
     border-bottom: 1px solid var(--border-faint);
-    background: color-mix(in oklab, var(--background) 94%, transparent);
-    backdrop-filter: blur(18px);
+    background: var(--background);
 }
 
 .header-content {
     display: flex;
-    min-height: 5.5rem;
+    min-height: 4.25rem;
     align-items: center;
     justify-content: space-between;
-    gap: 2rem;
+    gap: 1.75rem;
 }
 
 .brand {
@@ -188,15 +187,15 @@ const navigation = [
     flex-shrink: 0;
     align-items: center;
     gap: 0.65rem;
-    font-size: 1.75rem;
-    font-weight: 650;
+    font-size: 1.4rem;
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: -0.07em;
+    letter-spacing: -0.045em;
 }
 
 .brand img {
-    width: 2rem;
-    height: 2rem;
+    width: 1.75rem;
+    height: 1.75rem;
     object-fit: contain;
 }
 
@@ -208,7 +207,11 @@ const navigation = [
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 1.75rem;
+    gap: 1.5rem;
+}
+
+.header-navigation {
+    margin-left: auto;
 }
 
 .navigation-link,
@@ -228,9 +231,9 @@ const navigation = [
 }
 
 .header-quote {
-    min-height: 2.7rem;
-    gap: 0.8rem;
-    padding-inline: 1.1rem;
+    min-height: 2.5rem;
+    gap: 0.5rem;
+    padding-inline: 0.9rem;
     font-size: 0.8rem;
 }
 
@@ -322,7 +325,7 @@ const navigation = [
     .header-content {
         flex-wrap: wrap;
         gap: 0;
-        padding-top: 1rem;
+        padding-top: 0.75rem;
     }
 
     .header-navigation {
@@ -331,6 +334,7 @@ const navigation = [
         justify-content: center;
         gap: 2.25rem;
         padding-block: 0.2rem;
+        margin-left: 0;
     }
 
     .header-actions {
@@ -353,7 +357,7 @@ const navigation = [
 
     .brand {
         gap: 0.4rem;
-        font-size: 1.5rem;
+        font-size: 1.3rem;
     }
 
     .brand img {
@@ -372,9 +376,7 @@ const navigation = [
     }
 
     .header-navigation {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        justify-items: center;
+        flex-wrap: wrap;
         gap: 0 0.75rem;
     }
 

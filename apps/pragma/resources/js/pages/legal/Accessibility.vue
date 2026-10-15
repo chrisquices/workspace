@@ -17,7 +17,7 @@ const sections = [
         <section id="our-aim">
             <h2>Our aim</h2>
             <p>Pragma should be usable by instructors and students with disabilities, including people who navigate by keyboard, use a screen reader, enlarge text, or need an alternative to audio or visual information.</p>
-            <p>Our proposed accessibility target is the <a href="https://www.w3.org/TR/WCAG22/">Web Content Accessibility Guidelines, version 2.2, Level AA</a>. This is a design and evaluation target, not a claim that every part of Pragma already meets it.</p>
+            <p class="legal-pending"><strong>Undecided:</strong> a formal conformance target under the <a href="https://www.w3.org/TR/WCAG22/">Web Content Accessibility Guidelines</a>. This draft makes no claim of verified conformance.</p>
         </section>
 
         <section id="current-status">
@@ -25,7 +25,7 @@ const sections = [
             <p>The public pages include a skip-to-content link, visible keyboard focus, responsive layouts, and support for reduced-motion preferences.</p>
             <p>A verified conformance assessment is not available for this draft. Accessibility of the editor, terminal, file management, video calls, and recording playback needs to be evaluated with the browsers and assistive technologies used by students and instructors.</p>
             <p>Do not assume that live captions, recording captions, transcripts, or complete screen-reader support are available. Institutions should confirm their requirements before relying on Pragma for a class.</p>
-            <p class="legal-pending"><strong>To be confirmed:</strong> audit results, tested browser and assistive-technology combinations, known barriers, available alternatives, and remediation plans.</p>
+            <p class="legal-pending"><strong>Verification pending:</strong> audit results, tested browser and assistive-technology combinations, known barriers, and available alternatives. Remediation commitments remain undecided until the assessment is available.</p>
         </section>
 
         <section id="classroom-content">
@@ -44,7 +44,7 @@ const sections = [
                 <li>Your preferred way for us to respond.</li>
             </ul>
             <p>You do not need to disclose a diagnosis or include student recordings to describe an accessibility problem.</p>
-            <p class="legal-pending"><strong>To be confirmed:</strong> the accessibility contact, response timeframe, and escalation process.</p>
+            <p class="legal-pending"><strong>Undecided:</strong> the public support contact and any escalation process.</p>
         </section>
 
         <section id="statement-updates">

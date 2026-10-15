@@ -4,12 +4,14 @@ import logoUrl from "../../../img/logo.png?url"
 import {
   ArrowRight,
   Braces,
+  FileText,
   Image as ImageIcon,
   Inbox,
   Layers2,
   MousePointer2,
   Music,
   PanelTop,
+  PencilLine,
   Rows3,
   SquareCheck,
   SquareMousePointer,
@@ -21,13 +23,13 @@ const componentCount = Object.keys(import.meta.glob("../components/*.vue")).leng
 
 const metrics = [
   { value: componentCount, label: "catalog components" },
-  { value: 8, label: "focused engines" },
+  { value: 10, label: "focused engines" },
   { value: "One", label: "shared token language" },
 ]
 
 const layers = [
   { number: "03", name: "Interface", detail: `${componentCount} components`, tone: "bg-info" },
-  { number: "02", name: "Behavior", detail: "8 engines", tone: "bg-success" },
+  { number: "02", name: "Behavior", detail: "10 engines", tone: "bg-success" },
   { number: "01", name: "Foundation", detail: "Shared tokens", tone: "bg-warning" },
 ]
 
@@ -61,11 +63,13 @@ const featuredComponents = [
 ]
 
 const engines = [
+  { name: "Canvas", path: "/engines/canvas", icon: PencilLine },
   { name: "Draggable", path: "/engines/draggable", icon: MousePointer2 },
   { name: "Droppable", path: "/engines/droppable", icon: SquareMousePointer },
   { name: "Dropzone", path: "/engines/dropzone", icon: Inbox },
   { name: "Image Viewer", path: "/engines/image-viewer", icon: ImageIcon },
   { name: "Music Player", path: "/engines/music-player", icon: Music },
+  { name: "PDF Viewer", path: "/engines/pdf", icon: FileText },
   { name: "Selection", path: "/engines/selection", icon: SquareCheck },
   { name: "Video Player", path: "/engines/video-player", icon: PanelTop },
   { name: "Virtualize", path: "/engines/virtualize", icon: Rows3 },
@@ -239,7 +243,7 @@ const engines = [
             <div class="flex size-10 items-center justify-center rounded-lg border border-border bg-background">
               <MousePointer2 class="size-4 text-foreground-muted" aria-hidden="true" />
             </div>
-            <span class="font-mono text-xs text-foreground-subtle">8</span>
+            <span class="font-mono text-xs text-foreground-subtle">{{ engines.length }}</span>
           </div>
 
           <h3 class="mt-6 text-xl font-medium tracking-[-0.025em] text-foreground">Headless engines</h3>

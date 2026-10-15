@@ -28,11 +28,11 @@ const policies = [
             <p class="public-eyebrow">Pragma policies</p>
             <h1>{{ heading }}</h1>
             <p class="public-copy">{{ summary }}</p>
-            <p class="legal-date">Draft updated <time datetime="2026-10-12">October 12, 2026</time></p>
+            <p class="legal-date">Draft updated <time datetime="2026-10-13">October 13, 2026</time></p>
         </header>
 
         <aside class="legal-draft">
-            <p><strong>Draft for review.</strong> Company details and the items marked “To be confirmed” need to be completed before these pages become final policies.</p>
+            <p><strong>Draft for review.</strong> These pages describe Pragma’s planned service. Company details remain to be completed. Unresolved choices are marked “Undecided,” and facts that still need checking are marked “Verification pending.” The deployed service and required disclosures must be verified before these drafts become final policies.</p>
         </aside>
 
         <div class="legal-grid">

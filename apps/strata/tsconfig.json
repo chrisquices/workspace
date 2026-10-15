@@ -36,9 +36,10 @@
         "paths": {
             /* Specify a set of entries that re-map imports to additional lookup locations. */
             "@/*": ["./resources/js/*"],
-            "@components/*": ["../../packages/ui/*"],
+            "@components/utils": ["../../shared/packages-js/ui/src/utils.ts"],
+            "@components/*": ["../../shared/packages-js/ui/src/components/*"],
             "@app/*": ["./resources/js/components/app/*"],
-            "@engines/*": ["../../packages/engines/*"],
+            "@engines/*": ["../../shared/packages-js/ui-interactions/src/*"],
             "@assets/*": ["./resources/assets/*"]
         },
         // "rootDirs": [],                                   /* Allow multiple folders to be treated as one when resolving modules. */

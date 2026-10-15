@@ -26,7 +26,7 @@ const sections = [
             <dl>
                 <div>
                     <dt>Website session</dt>
-                    <dd>Keeps requests associated with the same website visit and supports an instructor’s sign-in. The cookie name depends on the deployed application configuration. Provider: Pragma. Exact name and lifetime: to be confirmed.</dd>
+                    <dd>Keeps requests associated with the same website visit and supports an instructor’s sign-in. The cookie name depends on the deployed application configuration. Provider: Pragma. Exact name and lifetime: pending deployment verification.</dd>
                 </div>
                 <div>
                     <dt>Request protection — XSRF-TOKEN</dt>
@@ -34,7 +34,7 @@ const sections = [
                 </div>
             </dl>
             <p>These cookies support website operation and security. Blocking them can prevent sign-in or forms from working correctly.</p>
-            <p class="legal-pending"><strong>To be confirmed:</strong> the complete deployed cookie inventory, including any hosting, persistent sign-in, preference, or video-call cookies, their providers, purposes, and expiry periods.</p>
+            <p class="legal-pending"><strong>Verification pending:</strong> the complete deployed cookie inventory, including any hosting, persistent sign-in, preference, or video-call cookies, their providers, purposes, and expiry periods.</p>
         </section>
 
         <section id="local-storage">
@@ -50,9 +50,9 @@ const sections = [
 
         <section id="optional-storage">
             <h2>Optional storage and consent</h2>
-            <p>This draft does not list any advertising or analytics cookies. If optional tools are introduced, this policy must identify their purposes, providers, and lifetimes, and the website must offer the choices required by applicable law.</p>
+            <p>Pragma does not use analytics or advertising trackers. If optional tools are introduced, this policy must identify their purposes, providers, and lifetimes, and the website must offer the choices required by applicable law.</p>
             <p>Where consent is required, that storage must remain off until the user chooses to allow it, and withdrawing that choice must be possible. Reading this policy or continuing to browse is not, by itself, consent to optional tracking.</p>
-            <p class="legal-pending"><strong>To be confirmed:</strong> which storage is necessary for requested features, which storage is optional, and any consent or preference controls needed before publication.</p>
+            <p class="legal-pending"><strong>Verification pending:</strong> which storage is necessary for requested features, which storage is optional, and any consent or preference controls needed before publication.</p>
         </section>
 
         <section id="your-controls">

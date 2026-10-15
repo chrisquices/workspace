@@ -1,12 +1,71 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowUpRight, Building2, Check } from '@lucide/vue';
+import { Head } from '@inertiajs/vue3';
+import { Check, LoaderCircle } from '@lucide/vue';
+import { computed, onUnmounted } from 'vue';
+import { toast, Toaster } from 'vue-sonner';
+import { useInertiaPlusForm } from 'workspace-packages/inertia-plus';
 import { Button } from 'workspace-packages/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from 'workspace-packages/ui/card';
 import { Field, FieldContent, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
 import { Input } from 'workspace-packages/ui/input';
 import { Textarea } from 'workspace-packages/ui/textarea';
-import { index as home } from '@/actions/App/Http/Controllers/HomeController';
+import 'vue-sonner/style.css';
+
+let submissionTimeout: ReturnType<typeof setTimeout> | null = null;
+
+const requestQuoteForm = useInertiaPlusForm(
+    { openable: false, minimumLoading: false },
+    {
+        name: '',
+        email: '',
+        description: '',
+
+        handleSubmit(): void {
+            if (this.processing) return;
+
+            this.name = this.name.trim();
+            this.email = this.email.trim();
+            this.description = this.description.trim();
+
+            if (!canRequestQuote.value) {
+                return;
+            }
+
+            this.submit();
+        },
+
+        submit(): void {
+            this.processing = true;
+
+            submissionTimeout = setTimeout(() => {
+                submissionTimeout = null;
+                this.processing = false;
+                toast.success('Your quote request has been sent.');
+            }, 1000);
+        },
+    }
+);
+
+const canRequestQuote = computed(function () {
+    return requestQuoteForm.name.trim() !== ''
+        && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestQuoteForm.email.trim())
+        && requestQuoteForm.description.trim() !== '';
+});
+
+const toastOptions = {
+    style: {
+        background: 'var(--popover)',
+        color: 'var(--foreground)',
+        borderColor: 'var(--border)',
+        fontFamily: 'var(--font-sans)',
+    },
+};
+
+onUnmounted(function () {
+    if (submissionTimeout !== null) {
+        clearTimeout(submissionTimeout);
+    }
+});
 </script>
 
 <template>
@@ -15,6 +74,8 @@ import { index as home } from '@/actions/App/Http/Controllers/HomeController';
             <title>Get a quote</title>
             <meta name="description" content="Request a quote for bringing Pragma’s learning environment to your school or college. Tell us about your classes, students, and teaching needs." />
         </Head>
+
+        <Toaster theme="dark" position="bottom-right" :toast-options="toastOptions" />
 
         <div class="booking-grid">
             <section class="space-y-7">
@@ -35,7 +96,7 @@ import { index as home } from '@/actions/App/Http/Controllers/HomeController';
                 </CardHeader>
 
                 <CardContent>
-                    <form class="space-y-7" @submit.prevent>
+                    <form class="space-y-7" @submit.prevent="requestQuoteForm.handleSubmit()">
                         <FieldGroup class="gap-6">
 
                             <!-- Name -->
@@ -48,7 +109,10 @@ import { index as home } from '@/actions/App/Http/Controllers/HomeController';
                                         id="quote-name"
                                         name="name"
                                         type="text"
+                                        v-model="requestQuoteForm.name"
                                         placeholder="Your name"
+                                        required
+                                        :disabled="requestQuoteForm.processing"
                                         autocomplete="name"
                                         class="h-12" />
                                 </FieldContent>
@@ -64,7 +128,10 @@ import { index as home } from '@/actions/App/Http/Controllers/HomeController';
                                         id="quote-email"
                                         name="email"
                                         type="email"
+                                        v-model="requestQuoteForm.email"
                                         placeholder="you@college.edu"
+                                        required
+                                        :disabled="requestQuoteForm.processing"
                                         autocomplete="email"
                                         class="h-12" />
                                 </FieldContent>
@@ -76,17 +143,17 @@ import { index as home } from '@/actions/App/Http/Controllers/HomeController';
                                 <FieldContent>
 
                                     <!-- Description input -->
-                                    <Textarea id="quote-description" name="description" placeholder="Tell us about your school or college, class sizes, and the programming lessons you teach." rows="5" class="min-h-40 resize-y leading-6" />
+                                    <Textarea id="quote-description" v-model="requestQuoteForm.description" name="description" placeholder="Tell us about your school or college, class sizes, and the programming lessons you teach." required :disabled="requestQuoteForm.processing" rows="5" class="min-h-40 resize-y leading-6" />
                                 </FieldContent>
                             </Field>
                         </FieldGroup>
 
                         <div class="space-y-3">
 
-                            <!-- Request a quote -->
-                            <Button type="button" variant="primary" size="lg" disabled class="public-button w-full justify-between">
-                                Request a quote
-                                <ArrowUpRight class="size-4" />
+                            <!-- Send quote request -->
+                            <Button type="submit" variant="primary" size="lg" :disabled="!canRequestQuote || requestQuoteForm.processing" class="public-button w-full justify-center">
+                                {{ requestQuoteForm.processing ? 'Sending…' : 'Send quote request' }}
+                                <LoaderCircle v-if="requestQuoteForm.processing" class="size-4 motion-safe:animate-spin" />
                             </Button>
                         </div>
                     </form>

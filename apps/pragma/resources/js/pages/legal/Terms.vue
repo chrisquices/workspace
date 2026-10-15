@@ -30,7 +30,7 @@ const sections = [
         <section id="institutional-access">
             <h2>Institutional access</h2>
             <p>Instructor access is arranged through the institution’s relationship with Pragma. An instructor must be authorized to use the service for that institution, keep account credentials secure, and report suspected unauthorized access.</p>
-            <p>Students may join as guests through a host’s session link without creating an account. Share session links only with intended participants. A guest may take part only in sessions they are invited or otherwise authorized to join.</p>
+            <p>Students must be at least 13 years old. They may join as guests through a host’s session link without creating an account or providing a date of birth. Institutions and hosts must invite only students who meet the minimum age. Share session links only with intended participants. A guest may take part only in sessions they are invited or otherwise authorized to join.</p>
             <p>The institution is responsible for supervising its classes and determining the notices, permissions, and arrangements needed for its students, including minors. These responsibilities do not replace Pragma’s own obligations under applicable law.</p>
         </section>
 
@@ -57,9 +57,10 @@ const sections = [
         <section id="recording-and-sharing">
             <h2>Recording and sharing</h2>
             <p>The host decides whether to record their screen. The resulting recording may include students’ faces, voices, code, and other information visible during the lesson. Recordings are stored by Pragma and can be replayed, shared, and downloaded by the host.</p>
+            <p>Participants see a notice before recording begins and a visible indicator while recording is active. Anyone with a shared recording link can view the recording, including someone who receives a forwarded link.</p>
             <p>Before recording, the host or institution must explain the recording and its intended audience, obtain required permissions, and follow applicable recording and privacy laws. A guest joining a session does not by itself settle every permission needed to record or distribute that session.</p>
             <p>Share recordings only with authorized recipients and for permitted purposes. A recipient must not redistribute a recording beyond that permission. The institution and anyone downloading a copy are responsible for protecting and deleting the copies they hold outside Pragma when required.</p>
-            <p>Information handling is described in the <Link :href="privacy()">Privacy Policy</Link>. Recording availability and retention are subject to the institution’s agreement and the completed retention policy.</p>
+            <p>Pragma staff do not access recordings for technical support. Information handling, the 30-day Trash period, and recording deletion are described in the <Link :href="privacy()">Privacy Policy</Link>.</p>
         </section>
 
         <section id="content-and-ownership">
@@ -77,15 +78,15 @@ const sections = [
 
         <section id="availability-and-ending-access">
             <h2>Availability and ending access</h2>
-            <p>Access depends on compatible browser features and an internet connection. Maintenance, updates, and technical issues may interrupt the service. Any service-level or support commitments must be set out in the institution’s agreement.</p>
+            <p>Access depends on compatible browser features and an internet connection. Maintenance, updates, and technical issues may interrupt the service. Any service guarantees would need to be set out in the institution’s agreement.</p>
             <p>Access may need to be restricted to address a security threat, unlawful activity, serious misuse, or the end of an institution’s agreement. Notice and an opportunity to resolve an issue should be provided where appropriate; urgent action may be necessary to protect participants or the service.</p>
-            <p>The institution’s agreement and retention policy must explain what happens to recordings and other retained information when access ends, including any export period and deletion arrangements.</p>
+            <p>Recordings associated with a terminated account are deleted following account termination. Hosts should download any recordings they need before termination. Retention of other information remains undecided, as identified in the Privacy Policy.</p>
         </section>
 
         <section id="responsibility-and-disputes">
             <h2>Responsibility and disputes</h2>
             <p>Each party remains responsible for its own conduct and legal obligations. Nothing in these terms removes rights or remedies that applicable law does not allow a contract to exclude.</p>
-            <p class="legal-pending"><strong>To be confirmed:</strong> the legal company name, governing law, dispute venue, and any negotiated warranties or limits of liability. These provisions must be settled in the institution’s agreement; this draft does not impose arbitration or a class-action waiver.</p>
+            <p class="legal-pending"><strong>Undecided:</strong> governing law, dispute venue, service guarantees, warranties, and any limits of liability. These provisions remain open for the institution’s agreement; this draft does not impose arbitration or a class-action waiver.</p>
         </section>
 
         <section id="changes-and-contact">

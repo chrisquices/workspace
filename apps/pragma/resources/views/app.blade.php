@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-theme="pragma" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html data-theme="asteria" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,7 +28,32 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            @if ($page['component'] === 'Home/Index')
+                <title>{{ $page['props']['metadata']['title'] }} - {{ $page['props']['metadata']['siteName'] }}</title>
+                <meta data-inertia="description" name="description" content="{{ $page['props']['metadata']['description'] }}">
+                <meta data-inertia="robots" name="robots" content="index, follow">
+                <link data-inertia="canonical" rel="canonical" href="{{ $page['props']['metadata']['url'] }}">
+
+                <meta data-inertia="og:type" property="og:type" content="website">
+                <meta data-inertia="og:site_name" property="og:site_name" content="{{ $page['props']['metadata']['siteName'] }}">
+                <meta data-inertia="og:locale" property="og:locale" content="en_US">
+                <meta data-inertia="og:title" property="og:title" content="{{ $page['props']['metadata']['title'] }} - {{ $page['props']['metadata']['siteName'] }}">
+                <meta data-inertia="og:description" property="og:description" content="{{ $page['props']['metadata']['description'] }}">
+                <meta data-inertia="og:url" property="og:url" content="{{ $page['props']['metadata']['url'] }}">
+                <meta data-inertia="og:image" property="og:image" content="{{ $page['props']['metadata']['image'] }}">
+                <meta data-inertia="og:image:type" property="og:image:type" content="image/png">
+                <meta data-inertia="og:image:width" property="og:image:width" content="512">
+                <meta data-inertia="og:image:height" property="og:image:height" content="512">
+                <meta data-inertia="og:image:alt" property="og:image:alt" content="Pragma logo">
+
+                <meta data-inertia="twitter:card" name="twitter:card" content="summary">
+                <meta data-inertia="twitter:title" name="twitter:title" content="{{ $page['props']['metadata']['title'] }} - {{ $page['props']['metadata']['siteName'] }}">
+                <meta data-inertia="twitter:description" name="twitter:description" content="{{ $page['props']['metadata']['description'] }}">
+                <meta data-inertia="twitter:image" name="twitter:image" content="{{ $page['props']['metadata']['image'] }}">
+                <meta data-inertia="twitter:image:alt" name="twitter:image:alt" content="Pragma logo">
+            @else
+                <title>{{ config('app.name', 'Pragma') }}</title>
+            @endif
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

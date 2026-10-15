@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
 import {
     SidebarInset,
     SidebarProvider,
     SidebarTrigger,
 } from '@components/sidebar';
+import { Link } from '@inertiajs/vue3';
 import AppSidebar from '@/components/Sidebar.vue';
 import logoUrl from '../../img/logo.png?url';
 </script>
 
 <template>
-    <div class="mx-auto h-svh max-w-6xl p-4 sm:p-6 lg:p-8">
+    <div class="h-svh w-full p-4 sm:p-6 lg:p-8">
         <SidebarProvider
             class="h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background shadow-surface"
         >
@@ -45,9 +45,7 @@ import logoUrl from '../../img/logo.png?url';
                 <SidebarInset
                     class="h-full min-h-0 w-auto overflow-hidden bg-background font-sans"
                 >
-                    <div
-                        class="mx-auto flex min-h-0 w-full max-w-4xl flex-1 px-6"
-                    >
+                    <div class="flex min-h-0 w-full min-w-0 flex-1 px-6">
                         <div class="min-w-0 flex-1 overflow-y-auto py-8">
                             <slot />
                         </div>

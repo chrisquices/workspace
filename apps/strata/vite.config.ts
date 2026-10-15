@@ -8,25 +8,48 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
     resolve: {
+        dedupe: ['vue', '@inertiajs/vue3', '@inertiajs/core'],
         alias: {
             '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
+            '@components/utils': fileURLToPath(
+                new URL(
+                    '../../shared/packages-js/ui/src/utils.ts',
+                    import.meta.url,
+                ),
+            ),
             '@components': fileURLToPath(
-                new URL('../../packages/ui', import.meta.url),
+                new URL(
+                    '../../shared/packages-js/ui/src/components',
+                    import.meta.url,
+                ),
             ),
             '@app': fileURLToPath(
                 new URL('./resources/js/components/app', import.meta.url),
             ),
             '@engines': fileURLToPath(
-                new URL('../../packages/engines', import.meta.url),
+                new URL(
+                    '../../shared/packages-js/ui-interactions/src',
+                    import.meta.url,
+                ),
             ),
             '@assets': fileURLToPath(
                 new URL('./resources/assets', import.meta.url),
             ),
         },
     },
+    server: {
+        fs: {
+            allow: [
+                fileURLToPath(new URL('.', import.meta.url)),
+                fileURLToPath(
+                    new URL('../../shared/packages-js', import.meta.url),
+                ),
+            ],
+        },
+    },
     plugins: [
         laravel({
-            input: ['../../packages/ui/app.css', 'resources/js/app.ts'],
+            input: ['resources/css/app.css', 'resources/js/app.ts'],
             refresh: true,
         }),
         inertia(),

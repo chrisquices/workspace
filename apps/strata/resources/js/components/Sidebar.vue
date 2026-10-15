@@ -18,6 +18,7 @@ import {
   Expand,
   Eye,
   FileCode2,
+  FileText,
   GalleryVerticalEnd,
   Grip,
   Heading,
@@ -157,6 +158,14 @@ const componentIcons: Record<string, Component> = {
         <SidebarGroupContent>
           <SidebarMenu>
             <SidebarMenuItem>
+              <SidebarMenuButton as-child :is-active="isActive('/engines/canvas')">
+                  <Link href="/engines/canvas">
+                    <PencilLine />
+                    <span>Canvas</span>
+                  </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/draggable')">
                   <Link href="/engines/draggable">
                     <MousePointer2 />
@@ -193,6 +202,14 @@ const componentIcons: Record<string, Component> = {
                   <Link href="/engines/music-player">
                     <Music />
                     <span>Music Player</span>
+                  </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton as-child :is-active="isActive('/engines/pdf')">
+                  <Link href="/engines/pdf">
+                    <FileText />
+                    <span>PDF Viewer</span>
                   </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

@@ -7,6 +7,7 @@ import {createDraggable} from 'workspace-packages/ui-interactions/draggable';
 import {createDroppable} from 'workspace-packages/ui-interactions/droppable';
 import {createDropzone} from 'workspace-packages/ui-interactions/dropzone';
 import {createVirtualizer} from 'workspace-packages/ui-interactions/virtualize';
+import {createPdf} from 'workspace-packages/ui-interactions/pdf';
 
 function mediaFixture() {
     const document = Object.assign(new EventTarget(), {
@@ -36,7 +37,7 @@ function mediaFixture() {
 }
 
 test('package subpaths load TypeScript engines without a build', () => {
-    for (const factory of [createAudio, createVideo, createSelection, createDraggable, createDroppable, createDropzone, createVirtualizer]) {
+    for (const factory of [createAudio, createVideo, createSelection, createDraggable, createDroppable, createDropzone, createVirtualizer, createPdf]) {
         assert.equal(typeof factory, 'function');
     }
     const selection = createSelection({count: 3, getItemKey: index => `item-${index}`, mode: 'multi'});
