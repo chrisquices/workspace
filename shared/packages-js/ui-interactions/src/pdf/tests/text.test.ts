@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, collectState} from './helpers/pdf.ts';
+import {createFixture, collectState} from './helpers.ts';
 
 test('collecting current-page text publishes busy state, the text and its page number', async function (t) {
     const f = createFixture(t);

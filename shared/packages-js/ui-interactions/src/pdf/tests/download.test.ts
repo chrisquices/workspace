@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createPdfBytes} from './helpers/pdf.ts';
+import {createFixture, createPdfBytes} from './helpers.ts';
 
 test('saving downloads the original PDF through its host document and releases the URL after dispatch', async function (t) {
     const source = createPdfBytes();

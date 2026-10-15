@@ -13,6 +13,10 @@
       "types": "./ui/src/components/*/index.ts",
       "default": "./ui/src/components/*/index.ts"
     },
+    "./ui-interactions/pdf": {
+      "types": "./ui-interactions/src/pdf/pdf.ts",
+      "default": "./ui-interactions/src/pdf/pdf.ts"
+    },
     "./ui-interactions/*": {
       "types": "./ui-interactions/src/*.ts",
       "default": "./ui-interactions/src/*.ts"
@@ -32,7 +36,7 @@
     "typecheck:ui-interactions": "tsc --noEmit -p ui-interactions/tsconfig.json",
     "lint:ui-interactions": "eslint ui-interactions/src --max-warnings 0",
     "typecheck:inertia-plus": "tsc --noEmit -p inertia-plus/tsconfig.json",
-    "test:ui-interactions": "node --test ui-interactions/tests/*.test.ts",
+    "test:ui-interactions": "node --test ui-interactions/tests/*.test.ts ui-interactions/src/*/tests/*.test.ts",
     "test:inertia-plus": "node --test inertia-plus/tests/*.test.ts"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module';
 import {MessageChannel} from 'node:worker_threads';
 import {createPdf} from 'workspace-packages/ui-interactions/pdf';
-import {WorkerMessageHandler} from '../../src/internal/vendor/pdfjs/pdf.worker.mjs';
+import {WorkerMessageHandler} from '../../shared/vendor/pdfjs/pdf.worker.mjs';
 
 const require = createRequire(import.meta.url);
 const {createCanvas} = require('@napi-rs/canvas');
@@ -166,11 +166,14 @@ export function createFixture(test, config = {}, options = {}) {
         return result;
     }
 
-    const engine = createPdf(canvas, {
-        source: createPdfBytes(),
-        onChange: state => events.push(state),
-        onError: error => errors.push(error),
-        ...config
+    const engine = createPdf({
+        canvas,
+        config: {
+            source: createPdfBytes(),
+            onChange: state => events.push(state),
+            onError: error => errors.push(error),
+            ...config
+        }
     });
     test.after(async function () {
         // Release intentionally delayed requests before asking the real PDF.js transport to shut down.

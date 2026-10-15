@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, collectState} from './helpers/pdf.ts';
+import {createFixture, collectState} from './helpers.ts';
 
 test('PDF navigation shortcuts render the requested page and stay within document bounds', async function (t) {
     const f = createFixture(t);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {createPdf} from 'workspace-packages/ui-interactions/pdf';
-import {createFixture, createPdfBytes, createDeferred, collectState} from './helpers/pdf.ts';
+import {createFixture, createPdfBytes, createDeferred, collectState} from './helpers.ts';
 
 test('automatic loading renders real PDF pixels and exposes embedded text and original download bytes', async function (t) {
     const source = createPdfBytes();
@@ -27,7 +27,7 @@ test('automatic loading renders real PDF pixels and exposes embedded text and or
     assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), expected);
     assert.deepEqual(f.errors, []);
     assert.equal(f.workers[0].settings.type, 'module');
-    assert.match(f.workers[0].url.pathname, /internal\/vendor\/pdfjs\/pdf\.worker\.mjs$/);
+    assert.match(f.workers[0].url.pathname, /shared\/vendor\/pdfjs\/pdf\.worker\.mjs$/);
 });
 
 test('page controls clamp the initial page and reject out-of-range navigation without emitting changes', async function (t) {
@@ -225,18 +225,26 @@ test('destroy during source loading prevents late work and does not surface a ca
     assert.deepEqual(f.errors, []);
 });
 
-test('invalid configuration fails before workers, subscriptions or DOM resources are acquired', async function (t) {
+test('invalid factory arguments fail before workers, subscriptions or DOM resources are acquired', async function (t) {
     const f = createFixture(t);
     await f.engine.destroy();
     const invalid = [null, {}, {source: ''}, {source: new Uint8Array()}, {initialPage: 0}, {initialZoom: 0}, {minZoom: 2, maxZoom: 1}, {zoomStep: 1}, {initialRotation: 45}, {initialFit: 'other'}, {initialFit: 'page', viewport: null}, {keyboardShortcuts: 1}, {pixelRatio: 0}, {maxCanvasPixels: 1.5}, {password: 5}, {withCredentials: 1}, {httpHeaders: {Authorization: 1}}, {onChange: 1}, {onError: null}];
     const workers = f.workers.length;
     const registrations = f.registrations.length;
+    for (const options of [undefined, null, false, 1, 'pdf', []]) {
+        assert.throws(() => createPdf(options), {
+            name: 'TypeError', message: "createPdf: 'options' must be an object.",
+        });
+    }
+    assert.throws(() => createPdf({canvas: f.canvas}), /'config' must be an options object/);
+    assert.throws(() => createPdf({canvas: f.canvas, config: []}), /'config' must be an options object/);
     for (const config of invalid) {
         const options = config === null ? null : {source: createPdfBytes(), ...config};
         if (config && Object.keys(config).length === 0) delete options.source;
-        assert.throws(() => createPdf(f.canvas, options), /createPdf:/);
+        assert.throws(() => createPdf({canvas: f.canvas, config: options}), /createPdf:/);
     }
-    assert.throws(() => createPdf({}, {source: createPdfBytes()}), /canvas element/);
+    assert.throws(() => createPdf({config: {source: createPdfBytes()}}), /canvas element/);
+    assert.throws(() => createPdf({canvas: {}, config: {source: createPdfBytes()}}), /canvas element/);
     assert.equal(f.workers.length, workers);
     assert.equal(f.registrations.length, registrations);
 });
@@ -260,7 +268,7 @@ test('cross-origin worker scripts load through an owned module wrapper that is r
     assert.equal(f.objectUrls.length, 1);
     assert.equal(f.workers[0].url, f.objectUrls[0].url);
     assert.equal(f.workers[0].settings.type, 'module');
-    assert.match(await f.objectUrls[0].blob.text(), /^import ".*\/internal\/vendor\/pdfjs\/pdf\.worker\.mjs";$/);
+    assert.match(await f.objectUrls[0].blob.text(), /^import ".*\/shared\/vendor\/pdfjs\/pdf\.worker\.mjs";$/);
     assert.equal(f.objectUrls[0].revoked, false);
 
     await f.engine.destroy();

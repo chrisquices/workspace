@@ -9,7 +9,7 @@ npm run test:ui-interactions
 npm run typecheck:ui-interactions
 ```
 
-The TypeScript configuration checks every authored engine and shared helper directly. Public types live in the TypeScript sources; there are no sibling declaration files. The generated third-party Signalsmith payload is preserved in `src/internal/vendor/signalsmith-stretch.ts` and excluded from semantic checking with a file-level directive; the audio engine uses a typed interface for it.
+The TypeScript configuration checks every authored engine and shared helper directly. Public types live in the TypeScript sources; there are no sibling declaration files. The generated third-party Signalsmith payload is preserved in `src/shared/vendor/signalsmith-stretch.ts` and excluded from semantic checking with a file-level directive; the audio engine uses a typed interface for it.
 
 The tests use Node's built-in runner and `@napi-rs/canvas` for real pixel processing. Canvas is test tooling only; the engine has no new runtime dependency.
 
@@ -26,7 +26,7 @@ Browser event targets, resize observation, and frame scheduling are controlled b
 Run this suite from `packages/js` with Node 22.18 or newer:
 
 ```sh
-node --test ui-interactions/tests/core-notifier.test.ts
+node --test ui-interactions/src/shared/tests/core-notifier.test.ts
 ```
 
 It also runs under `npm run test:ui-interactions`. The local deterministic frame fixture uses zero and opaque object handles, tracks cancellation and retains callbacks for teardown checks. Assertions count reads, deliveries and scheduled frames; they do not use elapsed-time thresholds or model browser animation timing.

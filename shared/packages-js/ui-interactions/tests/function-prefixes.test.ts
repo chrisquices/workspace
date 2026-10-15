@@ -64,7 +64,7 @@ tester.run('require-valid-function-prefixes', rule, {
 test('package lint enforces names in engine sources and helpers without touching tests, vendor code, or other packages', async () => {
     const eslint = new ESLint({cwd: fileURLToPath(new URL('../../', import.meta.url))});
 
-    for (const filePath of ['ui-interactions/src/audio.ts', 'ui-interactions/src/internal/core.ts']) {
+    for (const filePath of ['ui-interactions/src/pdf/pdf.ts', 'ui-interactions/src/pdf/types.ts', 'ui-interactions/src/shared/core.ts']) {
         const [result] = await eslint.lintText('function fetchVolume() {}', {filePath});
         assert.equal(result.errorCount, 1);
         assert.equal(result.messages[0].ruleId, 'ui-interactions/require-valid-function-prefixes');
@@ -73,7 +73,9 @@ test('package lint enforces names in engine sources and helpers without touching
 
     for (const filePath of [
         'ui-interactions/tests/example.test.ts',
-        'ui-interactions/src/internal/vendor/signalsmith-stretch.ts',
+        'ui-interactions/src/pdf/tests/example.test.ts',
+        'ui-interactions/src/shared/tests/example.test.ts',
+        'ui-interactions/src/shared/vendor/signalsmith-stretch.ts',
         'inertia-plus/src/index.ts',
     ]) {
         assert.equal(await eslint.isPathIgnored(filePath), true, filePath);

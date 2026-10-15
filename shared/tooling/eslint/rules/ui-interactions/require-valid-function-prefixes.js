@@ -5,9 +5,10 @@ const prefixes = [
     'read', 'register', 'remove', 'replace', 'report', 'reset', 'revoke',
     'resolve', 'resume', 'rotate', 'save', 'scroll', 'seek', 'select', 'set',
     'settle', 'should', 'show', 'start', 'sync', 'toggle', 'validate', 'zoom',
+    'notify', 'reject', 'approve',
 ];
 const wholeWords = new Set([
-    'play', 'pause', 'stop', 'retry', 'destroy', 'init', 'notify', 'subscribe', 'unsubscribe',
+    'play', 'pause', 'stop', 'retry', 'destroy', 'init', 'notify', 'subscribe', 'unsubscribe', 'flush',
 ]);
 const prefixPattern = new RegExp(`^(?:${prefixes.join('|')})(?:[A-Z]|$)`);
 const expressionWrappers = new Set([

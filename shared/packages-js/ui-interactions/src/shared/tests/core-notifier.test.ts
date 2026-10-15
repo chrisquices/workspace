@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createNotifier} from '../src/internal/core.ts';
+import {createNotifier} from '../core.ts';
 
 type FrameHandle = number | {id: number};
 

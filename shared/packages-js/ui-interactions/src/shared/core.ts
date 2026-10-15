@@ -24,7 +24,7 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
         throw new TypeError("createNotifier: 'config' must be an options object.");
     }
 
-    const {requestFrame, cancelFrame} = config;
+    const {requestFrame: requestFrame, cancelFrame: cancelFrame} = config;
 
     if (requestFrame !== undefined && typeof requestFrame !== "function") {
         throw new TypeError("createNotifier: the 'requestFrame' option must be a function when provided.");
