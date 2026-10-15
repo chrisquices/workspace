@@ -29,22 +29,30 @@ export type PdfState = {
     height: number;
     zoom: number;
     zoomPercent: number;
+    minZoomPercent: number;
+    maxZoomPercent: number;
     canZoomIn: boolean;
     canZoomOut: boolean;
     fit: PdfFit;
     rotation: number;
+    keyboardShortcuts: boolean;
+    downloading: boolean;
+    extracting: boolean;
+    extractedText: string | null;
+    textPageNumber: number;
 };
 
 export type PdfConfig = {
     source: PdfSource;
-    pageNumber?: number;
-    zoom?: number;
+    initialPage?: number;
+    initialZoom?: number;
     minZoom?: number;
     maxZoom?: number;
     zoomStep?: number;
-    rotation?: number;
-    fit?: PdfFit;
+    initialRotation?: number;
+    initialFit?: PdfFit;
     viewport?: HTMLElement | null;
+    keyboardShortcuts?: boolean;
     password?: string;
     httpHeaders?: Record<string, string>;
     withCredentials?: boolean;
@@ -71,11 +79,18 @@ export type PdfEngine = {
     setRotation: (rotation: number) => boolean;
     rotateClockwise: () => boolean;
     rotateCounterClockwise: () => boolean;
+    setKeyboardShortcuts: (enabled: boolean) => boolean;
+    listKeyboardShortcuts: () => Array<{id: string; keys: string[]; message: string}>;
     setPassword: (password: string) => boolean;
     applyRender: () => Promise<boolean>;
-    /** Extracts embedded text in document order; scanned images require separate OCR. */
+    /** Extracts the current page into state, ignoring results superseded by navigation or clearing. */
+    collectText: () => Promise<boolean>;
+    clearText: () => boolean;
+    /** Returns embedded text without changing extraction state; scanned images require separate OCR. */
     collectPageText: (pageNumber?: number) => Promise<string | null>;
     createDownload: () => Promise<Blob | null>;
+    /** Requests a browser download of the original PDF; does not wait for the file to be saved. */
+    saveDocument: (filename?: string) => Promise<boolean>;
     destroy: () => Promise<void>;
 };
 
@@ -115,14 +130,15 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
 
     const {
         source,
-        pageNumber = 1,
-        zoom = 1,
+        initialPage = 1,
+        initialZoom = 1,
         minZoom = 0.1,
         maxZoom = 8,
         zoomStep = 1.25,
-        rotation = 0,
-        fit = "none",
+        initialRotation = 0,
+        initialFit = "none",
         viewport = canvas?.parentElement ?? null,
+        keyboardShortcuts = true,
         password,
         httpHeaders,
         withCredentials = false,
@@ -134,29 +150,32 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
     validateConfig();
 
     function validateConfig() {
-        if (!canvas || typeof canvas.getContext !== "function" || !canvas.style || typeof canvas.ownerDocument?.createElement !== "function" || !canvas.ownerDocument.defaultView) {
+        if (!canvas || typeof canvas.getContext !== "function" || typeof canvas.addEventListener !== "function" || typeof canvas.removeEventListener !== "function" || !canvas.style || typeof canvas.ownerDocument?.createElement !== "function" || !canvas.ownerDocument.defaultView) {
             throw new TypeError("createPdf: 'canvas' must be a canvas element with an owner document and window.");
         }
         if (!isValidSource(source)) {
             throw new TypeError("createPdf: the 'source' option must be a non-empty URL, Uint8Array, ArrayBuffer, or Blob.");
         }
-        if (!Number.isInteger(pageNumber) || pageNumber < 1) {
-            throw new TypeError("createPdf: the 'pageNumber' option must be a positive integer.");
+        if (!Number.isInteger(initialPage) || initialPage < 1) {
+            throw new TypeError("createPdf: the 'initialPage' option must be a positive integer.");
         }
-        if (!Number.isFinite(zoom) || zoom <= 0 || !Number.isFinite(minZoom) || minZoom <= 0 || !Number.isFinite(maxZoom) || maxZoom <= 0) {
-            throw new TypeError("createPdf: 'zoom', 'minZoom', and 'maxZoom' must be positive finite numbers.");
+        if (!Number.isFinite(initialZoom) || initialZoom <= 0 || !Number.isFinite(minZoom) || minZoom <= 0 || !Number.isFinite(maxZoom) || maxZoom <= 0) {
+            throw new TypeError("createPdf: 'initialZoom', 'minZoom', and 'maxZoom' must be positive finite numbers.");
         }
         if (!Number.isFinite(zoomStep) || zoomStep <= 1) {
             throw new TypeError("createPdf: the 'zoomStep' option must be a finite number greater than 1.");
         }
-        if (!Number.isInteger(rotation) || rotation % 90 !== 0) {
-            throw new TypeError("createPdf: the 'rotation' option must be an integer multiple of 90 degrees.");
+        if (!Number.isInteger(initialRotation) || initialRotation % 90 !== 0) {
+            throw new TypeError("createPdf: the 'initialRotation' option must be an integer multiple of 90 degrees.");
         }
-        if (!["none", "width", "page"].includes(fit)) {
-            throw new TypeError("createPdf: the 'fit' option must be 'none', 'width', or 'page'.");
+        if (!["none", "width", "page"].includes(initialFit)) {
+            throw new TypeError("createPdf: the 'initialFit' option must be 'none', 'width', or 'page'.");
         }
-        if (viewport !== null && (typeof viewport?.getBoundingClientRect !== "function" || viewport.ownerDocument !== canvas.ownerDocument)) {
+        if (viewport !== null && (typeof viewport?.getBoundingClientRect !== "function" || typeof viewport.addEventListener !== "function" || typeof viewport.removeEventListener !== "function" || viewport.ownerDocument !== canvas.ownerDocument)) {
             throw new TypeError("createPdf: 'viewport' must be an element in the canvas's document, or null.");
+        }
+        if (typeof keyboardShortcuts !== "boolean") {
+            throw new TypeError("createPdf: the 'keyboardShortcuts' option must be a boolean.");
         }
         if (password !== undefined && typeof password !== "string") {
             throw new TypeError("createPdf: the 'password' option must be a string when provided.");
@@ -182,8 +201,8 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         if (minZoom > maxZoom) {
             throw new TypeError("createPdf: 'minZoom' cannot exceed 'maxZoom'.");
         }
-        if (fit !== "none" && !viewport) {
-            throw new TypeError("createPdf: a 'viewport' is required when 'fit' is not 'none'.");
+        if (initialFit !== "none" && !viewport) {
+            throw new TypeError("createPdf: a 'viewport' is required when 'initialFit' is not 'none'.");
         }
     }
     // endregion
@@ -191,6 +210,7 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
     // region ===== Instance State ====================================================================================
     const ownerDocument = canvas.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
+    const keyboardTarget = viewport ?? canvas;
     const originalCanvas = {width: canvas.width, height: canvas.height, styleWidth: canvas.style.width, styleHeight: canvas.style.height};
     // PDF.js transfers its data buffer to the worker. Retain our own copy for retries and caller isolation.
     const sourceBytes = typeof source === "string" || isBlobSource(source) ? null : new Uint8Array(source instanceof Uint8Array ? source : source as ArrayBuffer).slice();
@@ -199,6 +219,7 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
     const notifier = createNotifier(getState);
     const subscribers = new WeakMap<(state: PdfState) => void, (state: PdfState) => void>();
     const cleanups: Array<() => void> = [];
+    const downloadUrls = new Map<string, number | null>();
     let destroyed = false;
     let destroyPromise: Promise<void> | null = null;
     let status: PdfState["status"] = "loading";
@@ -206,11 +227,17 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
     let bytesTotal = 0;
     let passwordIncorrect = false;
     let updatePassword: ((value: string) => void) | null = null;
-    let currentPageNumber = pageNumber;
+    let currentPageNumber = initialPage;
     let pageCount = 0;
-    let currentZoom = clampZoom(zoom);
-    let currentFit = fit;
-    let currentRotation = (rotation % 360 + 360) % 360;
+    let currentZoom = clampZoom(initialZoom);
+    let currentFit = initialFit;
+    let currentRotation = (initialRotation % 360 + 360) % 360;
+    let keyboardShortcutsEnabled = keyboardShortcuts;
+    let downloading = false;
+    let extracting = false;
+    let extractedText: string | null = null;
+    let textPageNumber = 0;
+    let textRevision = 0;
     let rendering = false;
     let renderFailed = false;
     let renderedPageNumber = 0;
@@ -262,10 +289,17 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
             height: height,
             zoom: currentZoom,
             zoomPercent: Math.round(currentZoom * 100),
+            minZoomPercent: minZoom * 100,
+            maxZoomPercent: maxZoom * 100,
             canZoomIn: currentZoom < maxZoom,
             canZoomOut: currentZoom > minZoom,
             fit: currentFit,
-            rotation: currentRotation
+            rotation: currentRotation,
+            keyboardShortcuts: keyboardShortcutsEnabled,
+            downloading: downloading,
+            extracting: extracting,
+            extractedText: extractedText,
+            textPageNumber: textPageNumber
         };
     }
 
@@ -332,6 +366,7 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         bytesLoaded = 0;
         bytesTotal = 0;
         passwordIncorrect = false;
+        resetText();
         notify();
         if (destroyed || workerFailed) return false;
 
@@ -502,6 +537,8 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         if (!document || workerFailed || value > pageCount || value === currentPageNumber) return false;
 
         currentPageNumber = value;
+        resetText();
+        viewport?.scrollTo(0, 0);
         void applyRender();
         return true;
     }
@@ -575,6 +612,87 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
     function syncView() {
         if (document && !workerFailed) void applyRender();
         else notify();
+    }
+    // endregion
+
+    // region ===== Keyboard Shortcuts =================================================================================
+    function setKeyboardShortcuts(enabled: boolean): boolean {
+        if (destroyed) return false;
+        if (typeof enabled !== "boolean") throw new TypeError("createPdf: keyboard shortcuts must be a boolean.");
+        if (keyboardShortcutsEnabled === enabled) return true;
+
+        keyboardShortcutsEnabled = enabled;
+        notify();
+        return true;
+    }
+
+    function listKeyboardShortcuts(): Array<{id: string; keys: string[]; message: string}> {
+        return [
+            {id: "previous-page", keys: ["ArrowLeft", "PageUp"], message: "Previous page"},
+            {id: "next-page", keys: ["ArrowRight", "PageDown"], message: "Next page"},
+            {id: "first-page", keys: ["Home"], message: "First page"},
+            {id: "last-page", keys: ["End"], message: "Last page"},
+            {id: "zoom-in", keys: ["+", "="], message: "Zoom in"},
+            {id: "zoom-out", keys: ["-"], message: "Zoom out"},
+            ...(viewport ? [{id: "fit-page", keys: ["0"], message: "Fit page"}] : []),
+            {id: "rotate-clockwise", keys: ["r"], message: "Rotate clockwise"},
+            {id: "rotate-counter-clockwise", keys: ["R"], message: "Rotate counterclockwise"}
+        ];
+    }
+
+    function handleKeyboardShortcut(event: KeyboardEvent) {
+        if (destroyed || !keyboardShortcutsEnabled || status !== "ready") return;
+        if (shouldIgnoreKeyboardShortcut(event)) return;
+
+        switch (event.key) {
+            case "ArrowLeft":
+            case "PageUp":
+                setPreviousPage();
+                break;
+            case "ArrowRight":
+            case "PageDown":
+                setNextPage();
+                break;
+            case "Home":
+                setPage(1);
+                break;
+            case "End":
+                setPage(pageCount);
+                break;
+            case "+":
+            case "=":
+                zoomIn();
+                break;
+            case "-":
+                zoomOut();
+                break;
+            case "0":
+                if (!viewport) return;
+                setFit("page");
+                break;
+            case "r":
+                rotateClockwise();
+                break;
+            case "R":
+                rotateCounterClockwise();
+                break;
+            default:
+                return;
+        }
+
+        event.preventDefault();
+    }
+
+    function shouldIgnoreKeyboardShortcut(event: KeyboardEvent) {
+        if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return true;
+
+        for (const target of event.composedPath()) {
+            const element = target as HTMLElement;
+            if (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(element.tagName?.toUpperCase())) return true;
+            if (target === keyboardTarget) break;
+        }
+
+        return false;
     }
     // endregion
 
@@ -683,6 +801,33 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
     // endregion
 
     // region ===== Text and Download =================================================================================
+    async function collectText(): Promise<boolean> {
+        if (destroyed || workerFailed || status !== "ready" || extracting) return false;
+
+        const revision = ++textRevision;
+        const pageNumber = currentPageNumber;
+        extracting = true;
+        notify();
+        if (destroyed || workerFailed || revision !== textRevision) return false;
+
+        const text = await collectPageText(pageNumber);
+        if (destroyed || workerFailed || revision !== textRevision) return false;
+
+        extracting = false;
+        extractedText = text;
+        textPageNumber = text === null ? 0 : pageNumber;
+        notify();
+        return text !== null;
+    }
+
+    function clearText(): boolean {
+        if (destroyed || (!extracting && extractedText === null)) return false;
+
+        resetText();
+        notify();
+        return true;
+    }
+
     async function collectPageText(value = currentPageNumber): Promise<string | null> {
         if (destroyed || workerFailed) return null;
         if (!Number.isInteger(value) || value < 1) throw new TypeError("createPdf: 'pageNumber' must be a positive integer.");
@@ -702,6 +847,13 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         }
     }
 
+    function resetText() {
+        textRevision++;
+        extracting = false;
+        extractedText = null;
+        textPageNumber = 0;
+    }
+
     async function createDownload(): Promise<Blob | null> {
         if (destroyed || workerFailed || !document) return null;
 
@@ -709,11 +861,59 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
             const data = await resolveOperation(document.getData());
             if (destroyed || workerFailed) return null;
 
-            return new Blob([new Uint8Array(data)], {type: "application/pdf"});
+            return new (defaultView as Window & typeof globalThis).Blob([new Uint8Array(data)], {type: "application/pdf"});
         } catch (error) {
             if (!destroyed && !workerFailed) reportError("document-download-failed", "The PDF could not be prepared for download.", error);
             return null;
         }
+    }
+
+    async function saveDocument(filename = "document.pdf"): Promise<boolean> {
+        if (destroyed) return false;
+        if (typeof filename !== "string" || !filename.trim()) throw new TypeError("createPdf: 'filename' must be a non-empty string.");
+        if (workerFailed || status !== "ready" || downloading) return false;
+
+        downloading = true;
+        notify();
+        let url: string | null = null;
+        let link: HTMLAnchorElement | null = null;
+
+        try {
+            const blob = await createDownload();
+            if (!blob || destroyed || workerFailed) return false;
+
+            url = (defaultView as Window & typeof globalThis).URL.createObjectURL(blob);
+            downloadUrls.set(url, null);
+            const downloadUrl = url;
+            // Keep the URL alive long enough for the browser to begin reading the file.
+            downloadUrls.set(url, defaultView.setTimeout(function () { revokeDownloadUrl(downloadUrl); }, 1000));
+            link = ownerDocument.createElement("a");
+            link.href = url;
+            link.download = filename;
+            link.hidden = true;
+            ownerDocument.body.append(link);
+            link.click();
+            return true;
+        } catch (error) {
+            if (url) revokeDownloadUrl(url);
+            if (!destroyed && !workerFailed) reportError("document-download-failed", "The PDF could not be downloaded. Please try again.", error);
+            return false;
+        } finally {
+            link?.remove();
+            if (!destroyed) {
+                downloading = false;
+                notify();
+            }
+        }
+    }
+
+    function revokeDownloadUrl(url: string) {
+        const timer = downloadUrls.get(url);
+        if (timer === undefined) return;
+
+        downloadUrls.delete(url);
+        if (timer !== null) defaultView.clearTimeout(timer);
+        (defaultView as Window & typeof globalThis).URL.revokeObjectURL(url);
     }
     // endregion
 
@@ -735,6 +935,9 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
 
         // Viewport and screen density changes.
         registerEventListener(defaultView, "resize", handleResize);
+
+        // Keyboard shortcuts stay scoped to this viewer.
+        registerEventListener(keyboardTarget, "keydown", function (event) { handleKeyboardShortcut(event as KeyboardEvent); });
     }
 
     function handleWorkerError(event: Event) {
@@ -746,6 +949,7 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         renderRevision++;
         clearRender();
         rendering = false;
+        resetText();
         status = "error";
         updatePassword = null;
         notify();
@@ -763,6 +967,8 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         if (destroyPromise) return destroyPromise;
 
         destroyed = true;
+        downloading = false;
+        resetText();
         rejectDestroyed(new Error("The PDF engine has been destroyed."));
         sourceRequest?.abort();
         renderRevision++;
@@ -771,6 +977,7 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         observer?.disconnect();
         observer = null;
         for (const cleanup of cleanups.splice(0)) cleanup();
+        for (const url of downloadUrls.keys()) revokeDownloadUrl(url);
 
         canvas.width = originalCanvas.width;
         canvas.height = originalCanvas.height;
@@ -794,6 +1001,8 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         void destruction.catch(function () {});
 
         try {
+            viewport?.scrollTo(0, 0);
+
             // Keep the literal Worker/URL form so source-consuming bundlers emit the local worker.
             const {Worker} = defaultView as Window & typeof globalThis;
             try {
@@ -844,10 +1053,15 @@ export function createPdf(canvas: HTMLCanvasElement, config: PdfConfig): PdfEngi
         setRotation,
         rotateClockwise,
         rotateCounterClockwise,
+        setKeyboardShortcuts,
+        listKeyboardShortcuts,
         setPassword,
         applyRender,
+        collectText,
+        clearText,
         collectPageText,
         createDownload,
+        saveDocument,
         destroy
     };
 }

@@ -1,9 +1,0 @@
-/node_modules
-/out
-/dist
-/electron-plugin
-/build
-/src/main/splash.js
-/php.js
-/electron-builder.mjs
-*.log

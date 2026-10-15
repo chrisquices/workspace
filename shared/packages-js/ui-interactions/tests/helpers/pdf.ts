@@ -49,15 +49,33 @@ export function createFixture(test, config = {}, options = {}) {
     const registrations = [];
     const scratchCanvases = [];
     const objectUrls = [];
+    const links = [];
+    const bodyChildren = new Set();
+    const timers = new Map();
+    let timerId = 0;
     const gates = new Map();
     let resizeCallback = null;
     let disconnected = false;
     const window = createTarget();
     const document = {defaultView: window, baseURI: 'https://pdf.example.test/documents/'};
-    const viewport = {ownerDocument: document, clientWidth: 600, clientHeight: 450, getBoundingClientRect: () => ({width: viewport.clientWidth, height: viewport.clientHeight})};
+    document.body = {append: element => bodyChildren.add(element)};
+    const viewport = Object.assign(createTarget(), {ownerDocument: document, clientWidth: 600, clientHeight: 450, getBoundingClientRect: () => ({width: viewport.clientWidth, height: viewport.clientHeight})});
+    viewport.scrollTo = function (x, y) {
+        viewport.scrollLeft = x;
+        viewport.scrollTop = y;
+    };
     const canvas = createTestCanvas();
     canvas.parentElement = viewport;
     document.createElement = function (name) {
+        if (name === 'a') {
+            const link = {
+                href: '', download: '', hidden: false, clicks: 0, connectedAtClick: false,
+                click() { link.clicks++; link.connectedAtClick = bodyChildren.has(link); },
+                remove() { bodyChildren.delete(link); }
+            };
+            links.push(link);
+            return link;
+        }
         if (name !== 'canvas') throw new Error('Unexpected DOM element: ' + name);
         const result = createTestCanvas();
         scratchCanvases.push(result);
@@ -66,6 +84,12 @@ export function createFixture(test, config = {}, options = {}) {
     window.devicePixelRatio = 1;
     window.AbortController = AbortController;
     window.Blob = Blob;
+    window.setTimeout = function (callback, delay) {
+        const id = ++timerId;
+        timers.set(id, {callback, delay});
+        return id;
+    };
+    window.clearTimeout = function (id) { timers.delete(id); };
     window.URL = {
         createObjectURL(blob) {
             const url = 'blob:https://pdf.example.test/' + objectUrls.length;
@@ -118,10 +142,11 @@ export function createFixture(test, config = {}, options = {}) {
         return worker;
     };
 
-    function createTarget() {
-        const target = new EventTarget();
-        const add = target.addEventListener.bind(target);
-        const remove = target.removeEventListener.bind(target);
+    function createTarget(target = new EventTarget()) {
+        const eventTarget = target instanceof EventTarget ? target : new EventTarget();
+        const add = eventTarget.addEventListener.bind(eventTarget);
+        const remove = eventTarget.removeEventListener.bind(eventTarget);
+        target.dispatchEvent = eventTarget.dispatchEvent.bind(eventTarget);
         target.addEventListener = function (type, listener, options) {
             registrations.push({target, type, listener, options, removed: false});
             add(type, listener, options);
@@ -135,7 +160,7 @@ export function createFixture(test, config = {}, options = {}) {
     }
 
     function createTestCanvas() {
-        const result = createCanvas(300, 150);
+        const result = createTarget(createCanvas(300, 150));
         result.ownerDocument = document;
         result.style = {width: '100%', height: 'auto'};
         return result;
@@ -169,7 +194,7 @@ export function createFixture(test, config = {}, options = {}) {
         return [...canvas.getContext('2d').getImageData(x, y, 1, 1).data];
     }
 
-    return {engine, canvas, document, window, viewport, events, errors, workers, registrations, scratchCanvases, objectUrls, setGate, resize, getPixel, getDisconnected: () => disconnected};
+    return {engine, canvas, document, window, viewport, events, errors, workers, registrations, scratchCanvases, objectUrls, links, bodyChildren, timers, setGate, resize, getPixel, getDisconnected: () => disconnected};
 }
 
 export function collectState(engine, predicate) {

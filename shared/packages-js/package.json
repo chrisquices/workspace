@@ -23,12 +23,14 @@
     }
   },
   "scripts": {
-    "quality:check": "npm run typecheck:ui && npm run typecheck:ui-interactions && npm run typecheck:inertia-plus && npm run typecheck:extension-reloader && npm run test:ui-interactions && npm run test:inertia-plus && npm run test:extension-reloader",
+    "quality:check": "npm run typecheck:ui && npm run typecheck:ui-interactions && npm run typecheck:inertia-plus && npm run typecheck:extension-reloader && npm run test:ui-interactions && npm run test:inertia-plus && npm run test:extension-reloader && npm run lint:ui-interactions",
     "quality:fix": "npm run quality:check",
+    "quality:fix-ui-interactions": "npm run lint:ui-interactions -- --fix",
     "typecheck:extension-reloader": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext extension-reloader/index.ts",
     "test:extension-reloader": "node --test extension-reloader/tests/*.test.ts",
     "typecheck:ui": "vue-tsc --noEmit -p ui/tsconfig.json",
     "typecheck:ui-interactions": "tsc --noEmit -p ui-interactions/tsconfig.json",
+    "lint:ui-interactions": "eslint ui-interactions/src --max-warnings 0",
     "typecheck:inertia-plus": "tsc --noEmit -p inertia-plus/tsconfig.json",
     "test:ui-interactions": "node --test ui-interactions/tests/*.test.ts",
     "test:inertia-plus": "node --test inertia-plus/tests/*.test.ts"
@@ -57,6 +59,8 @@
     "@napi-rs/canvas": "^0.1.100",
     "@types/node": "^26.6.4",
     "@types/ws": "^8.18.2",
+    "@typescript-eslint/parser": "^8.71.1",
+    "eslint": "^10.12.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
     "vue": "^3.5.40",

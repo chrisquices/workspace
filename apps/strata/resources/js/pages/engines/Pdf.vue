@@ -44,332 +44,43 @@ import ComponentHeaderTitle from '@/components/app/catalog/ComponentHeaderTitle.
 import lockedSampleUrl from '../../../assets/demo/strata-field-guide-locked.pdf?url';
 import sampleUrl from '../../../assets/demo/strata-field-guide.pdf?url';
 
-const surface = ref<HTMLCanvasElement | null>(null);
-const viewport = ref<HTMLElement | null>(null);
-const fileInput = shallowRef<InstanceType<typeof Input> | null>(null);
-const passwordInput = shallowRef<InstanceType<typeof Input> | null>(null);
-const state = shallowRef<PdfState | null>(null);
-const filename = ref('strata-field-guide.pdf');
-const pageInput = ref<string | number>(1);
-const zoomInput = ref<string | number>(100);
-const password = ref('');
-const error = ref('');
-const notice = ref('');
-const extracting = ref(false);
-const downloading = ref(false);
-const extractedText = ref<string | null>(null);
-const textPage = ref(0);
-const isLockedSample = ref(false);
-const downloads = new Map<string, number>();
-let engine: PdfEngine | null = null;
-let source: PdfSource = sampleUrl;
-let generation = 0;
-let textRevision = 0;
-
-const ready = computed(() => state.value?.ready === true);
-const viewStatus = computed(() => {
-    const current = state.value;
-
-    if (!current && error.value) {
-        return 'Unable to open this PDF';
-    }
-
-    if (!current || current.loading) {
-        return current?.loadedPercent === null || !current
-            ? 'Loading PDF…'
-            : `Loading PDF… ${current.loadedPercent}%`;
-    }
-
-    if (current.passwordRequired) {
-        return 'Password required';
-    }
-
-    if (current.status === 'error') {
-        return 'Unable to open this PDF';
-    }
-
-    if (current.renderFailed) {
-        return `Page ${current.pageNumber} could not be rendered`;
-    }
-
-    return current.rendering
-        ? `Rendering page ${current.pageNumber}…`
-        : `Page ${current.renderedPageNumber} of ${current.pageCount} · ${current.zoomPercent}% · ${current.rotation}° rotation`;
+const pdfEngine = createPdf({
+    canvas: document.querySelector<HTMLCanvasElement>('#pdf-canvas')!, // Required, No Default, Canvas onto which PDF pages are rendered.
+    config: {
+        viewport: document.querySelector<HTMLElement>('#pdf-viewport')!, // Optional, Default: canvas.parentElement ?? null, Container used for fitting, scroll resets, and keyboard shortcuts; required when initialFit is 'width' or 'page'.
+        source: 'https://documents.example.com/reports/2026-quarterly-report.pdf', // Required, No Default, PDF source; accepts a URL string, Uint8Array, ArrayBuffer, or Blob/File.
+        initialPage: 3, // Optional, Default: 1, Starting page as a positive integer; values beyond the document's page count resolve to its last page.
+        initialZoom: 1.25, // Optional, Default: 1, Starting zoom factor where 1 = 100%; constrained by the zoom limits and recalculated when fitting is enabled.
+        minZoom: 0.25, // Optional, Default: 0.1, Smallest permitted zoom factor; 0.25 = 25%; must be positive and no greater than maxZoom.
+        maxZoom: 4, // Optional, Default: 8, Largest permitted zoom factor; 4 = 400%; must be positive and no smaller than minZoom.
+        zoomStep: 1.2, // Optional, Default: 1.25, Factor used to multiply zoom when zooming in and divide it when zooming out; must be greater than 1.
+        initialRotation: 0, // Optional, Default: 0, Starting rotation added to the PDF page's own rotation; accepts multiples of 90 degrees, including negative values.
+        initialFit: 'page', // Optional, Default: 'none', Starting fit mode: 'none' uses the zoom factor, 'width' fits the viewport width, and 'page' fits the whole page.
+        keyboardShortcuts: true, // Optional, Default: true, Enables navigation, zoom, fitting, and rotation shortcuts within the viewport, or canvas when no viewport exists.
+        password: 'quarterly-report-2026', // Optional, No Default, Password supplied when opening an encrypted PDF; missing or incorrect passwords are exposed through engine state.
+        httpHeaders: {
+            // Optional, No Default, Additional HTTP headers for URL sources; header values must be strings.
+            Accept: 'application/pdf',
+            Authorization: 'Bearer example-document-access-token',
+        },
+        withCredentials: true, // Optional, Default: false, Uses credential mode 'include' for URL requests when true and 'same-origin' when false; browser and server restrictions still apply.
+        pixelRatio: 2, // Optional, Default: the canvas window's devicePixelRatio or 1, Positive rendering-density factor; 2 draws twice as many pixels per dimension without enlarging the visible page.
+        maxCanvasPixels: 16_777_216, // Optional, Default: 16_777_216, Positive integer limiting bitmap width times height; the engine reduces rendering density when necessary to stay within this budget.
+        onChange(next) {
+            // Optional, No Default, Receives the complete engine state whenever it changes.
+            console.log('PDF state:', next);
+        },
+        onError(failure) {
+            // Optional, No Default, Receives runtime failures with an id, readable message, and metadata.
+            console.error(
+                'PDF error:',
+                failure.id,
+                failure.message,
+                failure.metadata,
+            );
+        },
+    },
 });
-
-watch(
-    () => state.value?.pageNumber,
-    (page) => {
-        pageInput.value = page ?? 1;
-        textRevision++;
-        extracting.value = false;
-        extractedText.value = null;
-        textPage.value = 0;
-        viewport.value?.scrollTo(0, 0);
-    },
-);
-watch(
-    () => state.value?.zoomPercent,
-    (zoom) => {
-        zoomInput.value = zoom ?? 100;
-    },
-);
-watch(
-    () => state.value?.passwordRequired,
-    async (required) => {
-        if (!required) {
-            return;
-        }
-
-        await nextTick();
-
-        if (state.value?.passwordRequired) {
-            passwordInput.value?.$el.focus();
-        }
-    },
-);
-
-onMounted(() => void loadDocument());
-onBeforeUnmount(() => {
-    generation++;
-    textRevision++;
-    void engine?.destroy();
-    engine = null;
-
-    for (const [url, timer] of downloads) {
-        window.clearTimeout(timer);
-        URL.revokeObjectURL(url);
-    }
-
-    downloads.clear();
-});
-
-async function loadDocument(
-    nextSource: PdfSource = source,
-    name = filename.value,
-): Promise<void> {
-    const request = ++generation;
-    const previous = engine;
-    engine = null;
-    state.value = null;
-    source = nextSource;
-    filename.value = name;
-    isLockedSample.value = nextSource === lockedSampleUrl;
-    error.value = '';
-    notice.value = '';
-    password.value = '';
-    downloading.value = false;
-    extractedText.value = null;
-    extracting.value = false;
-    textRevision++;
-
-    try {
-        await previous?.destroy();
-
-        if (request !== generation || !surface.value || !viewport.value) {
-            return;
-        }
-
-        viewport.value.scrollTo(0, 0);
-        engine = createPdf(surface.value, {
-            source: nextSource,
-            viewport: viewport.value,
-            fit: 'page',
-            onChange(next) {
-                if (request === generation) {
-                    state.value = next;
-                }
-            },
-            onError(failure) {
-                if (request === generation) {
-                    error.value = failure.message;
-                }
-            },
-        });
-        state.value = engine.getState();
-    } catch {
-        if (request === generation) {
-            error.value =
-                'The PDF viewer could not be initialized. Try opening the document again.';
-        }
-    }
-}
-
-function openDocument(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-
-    if (!file) {
-        return;
-    }
-
-    if (
-        !file.size ||
-        (file.type !== 'application/pdf' &&
-            !file.name.toLowerCase().endsWith('.pdf'))
-    ) {
-        error.value =
-            'Choose a non-empty PDF file. The current document has been kept.';
-
-        return;
-    }
-
-    void loadDocument(file, file.name);
-}
-
-function setPageNumber(): void {
-    const value = Number(pageInput.value);
-    pageInput.value = state.value?.pageNumber ?? 1;
-
-    if (!ready.value) {
-        return;
-    }
-
-    if (
-        !Number.isInteger(value) ||
-        value < 1 ||
-        value > (state.value?.pageCount ?? 0)
-    ) {
-        error.value = `Choose a page between 1 and ${state.value?.pageCount}.`;
-
-        return;
-    }
-
-    error.value = '';
-    engine?.setPage(value);
-}
-
-function setZoomPercent(): void {
-    const value = Number(zoomInput.value);
-    zoomInput.value = state.value?.zoomPercent ?? 100;
-
-    if (!ready.value) {
-        return;
-    }
-
-    if (!Number.isFinite(value) || value < 10 || value > 800) {
-        error.value =
-            'Choose a zoom between 10% and 800%. The previous zoom has been kept.';
-
-        return;
-    }
-
-    error.value = '';
-    engine?.setZoom(value / 100);
-}
-
-function setFit(event: Event): void {
-    engine?.setFit((event.target as HTMLSelectElement).value as PdfFit);
-}
-
-function applyPassword(): void {
-    error.value = '';
-    engine?.setPassword(password.value);
-    password.value = '';
-}
-
-async function retryRender(): Promise<void> {
-    error.value = '';
-    await engine?.applyRender();
-}
-
-async function collectText(): Promise<void> {
-    const current = engine;
-    const page = state.value?.pageNumber;
-
-    if (!current || !page || !ready.value || extracting.value) {
-        return;
-    }
-
-    const request = ++textRevision;
-    extracting.value = true;
-    error.value = '';
-    const text = await current.collectPageText(page);
-
-    if (
-        current !== engine ||
-        request !== textRevision ||
-        page !== state.value?.pageNumber
-    ) {
-        return;
-    }
-
-    extracting.value = false;
-    extractedText.value = text;
-    textPage.value = page;
-}
-
-async function saveDocument(): Promise<void> {
-    const current = engine;
-
-    if (!current || !ready.value || downloading.value) {
-        return;
-    }
-
-    downloading.value = true;
-    error.value = '';
-
-    try {
-        const blob = await current.createDownload();
-
-        if (!blob || current !== engine) {
-            return;
-        }
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename.value;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        downloads.set(
-            url,
-            window.setTimeout(() => {
-                URL.revokeObjectURL(url);
-                downloads.delete(url);
-            }, 1000),
-        );
-        notice.value =
-            'Original PDF download started. Zoom and rotation only change the view.';
-    } catch {
-        if (current === engine) {
-            error.value = 'The PDF could not be downloaded. Please try again.';
-        }
-    } finally {
-        if (current === engine) {
-            downloading.value = false;
-        }
-    }
-}
-
-function handleViewerKeydown(event: KeyboardEvent): void {
-    if (!ready.value || event.altKey || event.ctrlKey || event.metaKey) {
-        return;
-    }
-
-    const actions: Record<string, () => unknown> = {
-        ArrowLeft: () => engine?.setPreviousPage(),
-        ArrowRight: () => engine?.setNextPage(),
-        PageUp: () => engine?.setPreviousPage(),
-        PageDown: () => engine?.setNextPage(),
-        Home: () => engine?.setPage(1),
-        End: () => engine?.setPage(state.value?.pageCount ?? 1),
-        '+': () => engine?.zoomIn(),
-        '=': () => engine?.zoomIn(),
-        '-': () => engine?.zoomOut(),
-        '0': () => engine?.setFit('page'),
-        r: () => engine?.rotateClockwise(),
-        R: () => engine?.rotateCounterClockwise(),
-    };
-    const action = actions[event.key];
-
-    if (action) {
-        event.preventDefault();
-        action();
-    }
-}
 </script>
 
 <template>
@@ -537,7 +248,12 @@ function handleViewerKeydown(event: KeyboardEvent): void {
                         aria-label="Page fit"
                         :model-value="state?.fit ?? 'page'"
                         :disabled="!ready"
-                        @change="setFit"
+                        @change="
+                            engine?.setFit(
+                                ($event.target as HTMLSelectElement)
+                                    .value as PdfFit,
+                            )
+                        "
                     >
                         <NativeSelectOption value="page"
                             >Fit page</NativeSelectOption
@@ -573,20 +289,20 @@ function handleViewerKeydown(event: KeyboardEvent): void {
                 <div class="flex flex-wrap gap-2 lg:ml-auto">
                     <Button
                         variant="outline"
-                        :disabled="!ready || extracting"
-                        @click="collectText"
+                        :disabled="!ready || state?.extracting"
+                        @click="engine?.collectText()"
                         ><FileText aria-hidden="true" />
                         {{
-                            extracting ? 'Reading…' : 'Extract page text'
+                            state?.extracting ? 'Reading…' : 'Extract page text'
                         }}</Button
                     >
                     <Button
                         variant="outline"
-                        :disabled="!ready || downloading"
-                        @click="saveDocument"
+                        :disabled="!ready || state?.downloading"
+                        @click="engine?.saveDocument(filename)"
                         ><ArrowDownToLine aria-hidden="true" />
                         {{
-                            downloading ? 'Preparing…' : 'Download PDF'
+                            state?.downloading ? 'Preparing…' : 'Download PDF'
                         }}</Button
                     >
                 </div>
@@ -602,7 +318,10 @@ function handleViewerKeydown(event: KeyboardEvent): void {
                     v-if="state?.renderFailed"
                     variant="outline"
                     size="sm"
-                    @click="retryRender"
+                    @click="
+                        error = '';
+                        engine?.applyRender();
+                    "
                     >Retry page</Button
                 >
                 <Button
@@ -627,7 +346,6 @@ function handleViewerKeydown(event: KeyboardEvent): void {
                     aria-describedby="pdf-shortcuts"
                     :aria-busy="!state || state.loading || state.rendering"
                     tabindex="0"
-                    @keydown="handleViewerKeydown"
                 >
                     <div
                         class="grid min-h-full w-max min-w-full place-items-center"
@@ -728,25 +446,22 @@ function handleViewerKeydown(event: KeyboardEvent): void {
             </div>
         </section>
 
-        <p v-if="notice" role="status" class="text-sm text-foreground-muted">
-            {{ notice }}
-        </p>
         <section
-            v-if="extractedText !== null"
+            v-if="state && state.extractedText !== null"
             class="space-y-3 rounded-xl border border-border bg-surface p-4"
             aria-labelledby="pdf-text-title"
         >
             <div class="flex items-center justify-between gap-3">
                 <h2 id="pdf-text-title" class="text-sm font-medium">
-                    Text from page {{ textPage }}
+                    Text from page {{ state.textPageNumber }}
                 </h2>
-                <Button variant="ghost" size="sm" @click="extractedText = null"
+                <Button variant="ghost" size="sm" @click="engine?.clearText()"
                     >Close text</Button
                 >
             </div>
             <Textarea
-                v-if="extractedText"
-                :model-value="extractedText"
+                v-if="state.extractedText"
+                :model-value="state.extractedText"
                 readonly
                 aria-label="Extracted page text"
                 class="max-h-80 min-h-40 font-mono text-sm"

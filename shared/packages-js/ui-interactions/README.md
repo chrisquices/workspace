@@ -10,8 +10,6 @@ Public package subpaths resolve directly to TypeScript source. Consumers keep th
 
 `packages/js/ui-interactions/src/{controller-name}.ts`
 
-- Name engine folders in kebab-case.
-- Name public engine entry files after the engine subject when the package contains multiple entry points.
 - Keep engine-specific helpers inside the owning engine folder unless they are reusable across engines.
 - Move reusable cross-engine helpers into a shared engine utility folder.
 

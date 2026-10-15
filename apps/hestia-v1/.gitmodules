@@ -1,3 +1,0 @@
-[submodule "resources/js/components/foundation-ui"]
-	path = resources/js/components/foundation-ui
-	url = git@github.com:chrisquices/foundation-ui-svelte.git

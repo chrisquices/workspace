@@ -31,7 +31,7 @@ test('automatic loading renders real PDF pixels and exposes embedded text and or
 });
 
 test('page controls clamp the initial page and reject out-of-range navigation without emitting changes', async function (t) {
-    const f = createFixture(t, {pageNumber: 99});
+    const f = createFixture(t, {initialPage: 99});
     await f.engine.load();
     const before = f.events.length;
 
@@ -49,7 +49,7 @@ test('page controls clamp the initial page and reject out-of-range navigation wi
 });
 
 test('fit, rotation and pixel density change display geometry while respecting the backing pixel limit', async function (t) {
-    const f = createFixture(t, {fit: 'page', pixelRatio: 2, maxCanvasPixels: 540_000});
+    const f = createFixture(t, {initialFit: 'page', pixelRatio: 2, maxCanvasPixels: 540_000});
     await f.engine.load();
     assert.equal(f.engine.getState().zoom, 1.5);
     assert.equal(f.engine.getState().width, 300);
@@ -72,7 +72,7 @@ test('fit, rotation and pixel density change display geometry while respecting t
 });
 
 test('collapsed fitted viewers defer rendering until their viewport becomes measurable', async function (t) {
-    const f = createFixture(t, {fit: 'width'});
+    const f = createFixture(t, {initialFit: 'width'});
     f.resize(0, 0);
     await f.engine.load();
     assert.equal(f.engine.getState().renderedPageNumber, 0);
@@ -200,6 +200,7 @@ test('destroy releases the document, worker, listeners and observer and restores
     assert.equal(f.engine.setRotation(null), false);
     assert.equal(f.engine.setPassword(null), false);
     assert.equal(f.engine.setFit(null), false);
+    assert.equal(f.engine.setKeyboardShortcuts(null), false);
     assert.equal(await f.engine.load(), false);
     assert.equal(await f.engine.applyRender(), false);
     assert.equal(await f.engine.collectPageText(), null);
@@ -227,7 +228,7 @@ test('destroy during source loading prevents late work and does not surface a ca
 test('invalid configuration fails before workers, subscriptions or DOM resources are acquired', async function (t) {
     const f = createFixture(t);
     await f.engine.destroy();
-    const invalid = [null, {}, {source: ''}, {source: new Uint8Array()}, {pageNumber: 0}, {zoom: 0}, {minZoom: 2, maxZoom: 1}, {zoomStep: 1}, {rotation: 45}, {fit: 'other'}, {fit: 'page', viewport: null}, {pixelRatio: 0}, {maxCanvasPixels: 1.5}, {password: 5}, {withCredentials: 1}, {httpHeaders: {Authorization: 1}}, {onChange: 1}, {onError: null}];
+    const invalid = [null, {}, {source: ''}, {source: new Uint8Array()}, {initialPage: 0}, {initialZoom: 0}, {minZoom: 2, maxZoom: 1}, {zoomStep: 1}, {initialRotation: 45}, {initialFit: 'other'}, {initialFit: 'page', viewport: null}, {keyboardShortcuts: 1}, {pixelRatio: 0}, {maxCanvasPixels: 1.5}, {password: 5}, {withCredentials: 1}, {httpHeaders: {Authorization: 1}}, {onChange: 1}, {onError: null}];
     const workers = f.workers.length;
     const registrations = f.registrations.length;
     for (const config of invalid) {
@@ -403,7 +404,7 @@ test('destroying from a ready subscriber suppresses later callbacks and prevents
 
 test('separate viewers retain independent page state and workers after either one is destroyed', async function (t) {
     const first = createFixture(t);
-    const second = createFixture(t, {pageNumber: 2});
+    const second = createFixture(t, {initialPage: 2});
     await Promise.all([first.engine.load(), second.engine.load()]);
 
     await first.engine.destroy();
