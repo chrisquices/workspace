@@ -1,4 +1,5 @@
 export type PdfSource = string | Uint8Array | ArrayBuffer | Blob;
+
 export type PdfFit = "none" | "width" | "page";
 
 export type PdfError = {
@@ -99,25 +100,31 @@ export type PdfEngine = {
 
 // The vendored library stays behind this private boundary; consumers use only our contracts.
 export type PdfViewport = {width: number; height: number};
+
 export type PdfRenderTask = {promise: Promise<void>; cancel: () => void};
+
 export type PdfPage = {
     rotate: number;
     getViewport: (options: {scale: number; rotation: number}) => PdfViewport;
     render: (options: {canvas: HTMLCanvasElement; viewport: PdfViewport; transform?: number[]}) => PdfRenderTask;
     getTextContent: () => Promise<{items: Array<{str?: string; hasEOL?: boolean}>}>;
 };
+
 export type PdfDocument = {
     numPages: number;
     getPage: (pageNumber: number) => Promise<PdfPage>;
     getData: () => Promise<Uint8Array>;
 };
+
 export type PdfLoadingTask = {
     promise: Promise<PdfDocument>;
     onPassword: ((updatePassword: (password: string) => void, reason: number) => void) | null;
     onProgress: ((progress: {loaded: number; total?: number}) => void) | null;
     destroy: () => Promise<void>;
 };
+
 export type PdfWorker = {destroy: () => void};
+
 export type PdfLibrary = {
     getDocument: (options: Record<string, unknown>) => PdfLoadingTask;
     PDFWorker: new (options: {port: Worker}) => PdfWorker;

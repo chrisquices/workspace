@@ -3,11 +3,11 @@ import {isEngineFactory} from '../../helpers/ui-interactions/engine.js';
 export default {
     meta: {
         type: 'suggestion',
-        docs: {description: 'Require the engine public handle to contain only shorthand identifier references.'},
+        docs: {description: 'Require the engine public handle to be a flat object of direct identifier references.'},
         schema: [],
         messages: {
-            handle: 'Return the public handle as an object literal containing only shorthand references, such as return {play, pause, destroy};.',
-            property: 'Expose an existing function using a shorthand property in the public handle. Do not use explicit key/value pairs, wrappers, nested objects, getters, or spreads.',
+            handle: 'Return the public handle as a flat object literal containing direct references, such as return {play: play, pause: pause, destroy: destroy};.',
+            property: 'Expose an existing function directly in the public handle, such as getState: getState. Do not use computed properties, methods, wrappers, nested objects, getters, or spreads.',
         },
     },
 
@@ -22,7 +22,7 @@ export default {
             }
 
             for (const property of finalReturn.argument.properties) {
-                if (property.type !== 'Property' || !property.shorthand || property.computed
+                if (property.type !== 'Property' || property.computed
                     || property.method || property.kind !== 'init' || property.value.type !== 'Identifier') {
                     context.report({node: property, messageId: 'property'});
                 }

@@ -17,21 +17,21 @@ export function callConsumer<T>(callback: (argument: T) => unknown, argument: T)
 // Per-instance state delivery, immediate or coalesced into one animation frame. Callers signal changes.
 export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: (callback: () => void) => F, cancelFrame?: (frame: F) => void} = {}) {
     if (typeof getState !== "function") {
-        throw new TypeError("createNotifier: 'getState' must be a function.");
+        throw new TypeError(`createNotifier: 'getState' must be a function.`);
     }
 
     if (!config || typeof config !== "object") {
-        throw new TypeError("createNotifier: 'config' must be an options object.");
+        throw new TypeError(`createNotifier: 'config' must be an options object.`);
     }
 
     const {requestFrame: requestFrame, cancelFrame: cancelFrame} = config;
 
     if (requestFrame !== undefined && typeof requestFrame !== "function") {
-        throw new TypeError("createNotifier: the 'requestFrame' option must be a function when provided.");
+        throw new TypeError(`createNotifier: the 'requestFrame' option must be a function when provided.`);
     }
 
     if (cancelFrame !== undefined && typeof cancelFrame !== "function") {
-        throw new TypeError("createNotifier: the 'cancelFrame' option must be a function when provided.");
+        throw new TypeError(`createNotifier: the 'cancelFrame' option must be a function when provided.`);
     }
 
     const listeners = new Set<(state: T) => unknown>();
@@ -43,7 +43,7 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
 
     function subscribe(listener: (state: T) => unknown) {
         if (typeof listener !== "function") {
-            throw new TypeError("createNotifier: 'listener' must be a function.");
+            throw new TypeError(`createNotifier: 'listener' must be a function.`);
         }
 
         if (destroyed) return function unsubscribe() {};
@@ -117,10 +117,10 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
     }
 
     return {
-        subscribe,
-        notify,
-        notifyFrame,
-        destroy
+        subscribe: subscribe,
+        notify: notify,
+        notifyFrame: notifyFrame,
+        destroy: destroy
     };
 }
 

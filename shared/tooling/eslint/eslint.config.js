@@ -20,6 +20,11 @@ import requireArrayClassBindings from './rules/template/require-array-class-bind
 import noStandaloneTagClosings from './rules/template/no-standalone-tag-closings.js';
 
 import noConsecutiveBlankLines from './rules/general/no-consecutive-blank-lines.js';
+import noBlankLinesBetweenImports from './rules/general/no-blank-lines-between-imports.js';
+import requireBlankLineBetweenExports from './rules/general/require-blank-line-between-exports.js';
+import requireCharacterLimitIfStatements from './rules/general/require-character-limit-if-statements.js';
+import requireBlankLineAfterIfStatements from './rules/general/require-blank-line-after-if-statements.js';
+import requireExplicitObjectProperties from './rules/general/require-explicit-object-properties.js';
 import requireSingleLineImports from './rules/general/require-single-line-imports.js';
 import noArrowFunctions from './rules/script/no-arrow-functions.js';
 import requireBlankLineAboveInertiaRequest from './rules/script/require-blank-line-above-inertia-request.js';
@@ -29,6 +34,11 @@ import requireMultiLineInertiaRequestOptions from './rules/script/require-multi-
 import requireScriptOrder from './rules/script/require-script-order.js';
 
 const generalRules = {
+    'require-explicit-object-properties': requireExplicitObjectProperties,
+    'require-blank-line-after-if-statements': requireBlankLineAfterIfStatements,
+    'require-character-limit-if-statements': requireCharacterLimitIfStatements,
+    'require-blank-line-between-exports': requireBlankLineBetweenExports,
+    'no-blank-lines-between-imports': noBlankLinesBetweenImports,
     'no-consecutive-blank-lines': noConsecutiveBlankLines,
     'require-single-line-imports': requireSingleLineImports,
     'no-hardcoded-urls': noHardcodedUrls,
