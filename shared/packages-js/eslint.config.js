@@ -1,43 +1,45 @@
 import parser from '@typescript-eslint/parser';
 import noBlankLinesBetweenImports from '../tooling/eslint/rules/general/no-blank-lines-between-imports.js';
+import noRelativeModulePaths from '../tooling/eslint/rules/general/no-relative-module-paths.js';
 import requireBlankLineBetweenExports from '../tooling/eslint/rules/general/require-blank-line-between-exports.js';
 import requireCharacterLimitIfStatements from '../tooling/eslint/rules/general/require-character-limit-if-statements.js';
 import requireBlankLineAfterIfStatements from '../tooling/eslint/rules/general/require-blank-line-after-if-statements.js';
 import requireExplicitObjectProperties from '../tooling/eslint/rules/general/require-explicit-object-properties.js';
-import requireErrorStructure from '../tooling/eslint/rules/ui-interactions/require-error-structure.js';
+import requireErrorStructure from './ui-interactions/rules/provider/require-error-structure.js';
 import {builtinRules} from 'eslint/use-at-your-own-risk';
-import {createNoElseAfterReturnRule} from '../tooling/eslint/rules/ui-interactions/no-else-after-return.js';
+import {createNoElseAfterReturnRule} from './ui-interactions/rules/provider/no-else-after-return.js';
 import {fileURLToPath} from 'node:url';
-import requireConfigDefaultAwareGuards from '../tooling/eslint/rules/ui-interactions/require-config-default-aware-guards.js';
-import noArrowFunctions from '../tooling/eslint/rules/ui-interactions/no-arrow-functions.js';
-import noClasses from '../tooling/eslint/rules/ui-interactions/no-classes.js';
-import noFrameworkImports from '../tooling/eslint/rules/ui-interactions/no-framework-imports.js';
-import noFunctionExpressionsInVariables from '../tooling/eslint/rules/ui-interactions/no-function-expressions-in-variables.js';
-import noModuleLevelMutableState from '../tooling/eslint/rules/ui-interactions/no-module-level-mutable-state.js';
-import noThis from '../tooling/eslint/rules/ui-interactions/no-this.js';
-import requireCodeRegions from '../tooling/eslint/rules/ui-interactions/require-code-regions.js';
-import requireConfigDestructuring from '../tooling/eslint/rules/ui-interactions/require-config-destructuring.js';
-import requireValidateConfigGuards from '../tooling/eslint/rules/ui-interactions/require-validate-config-guards.js';
-import requireValidateOptionsGuards from '../tooling/eslint/rules/ui-interactions/require-validate-options-guards.js';
-import noDomInstanceofInValidation from '../tooling/eslint/rules/ui-interactions/no-dom-instanceof-in-validation.js';
-import requireExplicitDestructuring from '../tooling/eslint/rules/ui-interactions/require-explicit-destructuring.js';
-import requireInitBeforeReturn from '../tooling/eslint/rules/ui-interactions/require-init-before-return.js';
-import requireInitFunction from '../tooling/eslint/rules/ui-interactions/require-init-function.js';
-import requireEngineBeforeHelpers from '../tooling/eslint/rules/ui-interactions/require-engine-before-helpers.js';
-import requireSingleInitCall from '../tooling/eslint/rules/ui-interactions/require-single-init-call.js';
-import requirePublicHandleStructure from '../tooling/eslint/rules/ui-interactions/require-public-handle-structure.js';
-import requireValidFunctionPrefixes from '../tooling/eslint/rules/ui-interactions/require-valid-function-prefixes.js';
-import requireVariablesBeforeFunctions from '../tooling/eslint/rules/ui-interactions/require-variables-before-functions.js';
-import requireConfigurationRegionStructure from '../tooling/eslint/rules/ui-interactions/require-configuration-region-structure.js';
-import requireTrackedEventListeners from '../tooling/eslint/rules/ui-interactions/require-tracked-event-listeners.js';
-import requireEventListenerCleanup from '../tooling/eslint/rules/ui-interactions/require-event-listener-cleanup.js';
-import requireListenersInRegisterAll from '../tooling/eslint/rules/ui-interactions/require-listeners-in-register-all.js';
-import requireListenerGroupComments from '../tooling/eslint/rules/ui-interactions/require-listener-group-comments.js';
-import requireRegisterAllEventListenersInInit from '../tooling/eslint/rules/ui-interactions/require-register-all-event-listeners-in-init.js';
-import requireIsolatedConsumerCallbacks from '../tooling/eslint/rules/ui-interactions/require-isolated-consumer-callbacks.js';
-import requireSharedErrorReporter from '../tooling/eslint/rules/ui-interactions/require-shared-error-reporter.js';
-import requireKebabCaseErrorIds from '../tooling/eslint/rules/ui-interactions/require-kebab-case-error-ids.js';
-import requireHostDocument from '../tooling/eslint/rules/ui-interactions/require-host-document.js';
+import requireConfigDefaultAwareGuards from './ui-interactions/rules/provider/require-config-default-aware-guards.js';
+import noArrowFunctions from '../tooling/eslint/rules/general/no-arrow-functions.js';
+import noClasses from './ui-interactions/rules/provider/no-classes.js';
+import noEngineBodyCalls from './ui-interactions/rules/provider/no-engine-body-calls.js';
+import noFrameworkImports from './ui-interactions/rules/provider/no-framework-imports.js';
+import noFunctionExpressionsInVariables from './ui-interactions/rules/provider/no-function-expressions-in-variables.js';
+import noModuleLevelMutableState from './ui-interactions/rules/provider/no-module-level-mutable-state.js';
+import noThis from './ui-interactions/rules/provider/no-this.js';
+import requireCodeRegions from './ui-interactions/rules/provider/require-code-regions.js';
+import requireConfigDestructuring from './ui-interactions/rules/provider/require-config-destructuring.js';
+import requireValidateConfigGuards from './ui-interactions/rules/provider/require-validate-config-guards.js';
+import requireValidateOptionsGuards from './ui-interactions/rules/provider/require-validate-options-guards.js';
+import noDomInstanceofInValidation from './ui-interactions/rules/provider/no-dom-instanceof-in-validation.js';
+import requireExplicitDestructuring from './ui-interactions/rules/provider/require-explicit-destructuring.js';
+import requireInitBeforeReturn from './ui-interactions/rules/provider/require-init-before-return.js';
+import requireInitFunction from './ui-interactions/rules/provider/require-init-function.js';
+import requireEngineBeforeHelpers from './ui-interactions/rules/provider/require-engine-before-helpers.js';
+import requireSingleInitCall from './ui-interactions/rules/provider/require-single-init-call.js';
+import requirePublicHandleStructure from './ui-interactions/rules/provider/require-public-handle-structure.js';
+import requireValidFunctionPrefixes from './ui-interactions/rules/provider/require-valid-function-prefixes.js';
+import requireVariablesBeforeFunctions from './ui-interactions/rules/provider/require-variables-before-functions.js';
+import requireConfigurationRegionStructure from './ui-interactions/rules/provider/require-configuration-region-structure.js';
+import requireTrackedEventListeners from './ui-interactions/rules/provider/require-tracked-event-listeners.js';
+import requireEventListenerCleanup from './ui-interactions/rules/provider/require-event-listener-cleanup.js';
+import requireListenersInRegisterAll from './ui-interactions/rules/provider/require-listeners-in-register-all.js';
+import requireListenerGroupComments from './ui-interactions/rules/provider/require-listener-group-comments.js';
+import requireRegisterAllEventListenersInInit from './ui-interactions/rules/provider/require-register-all-event-listeners-in-init.js';
+import requireIsolatedConsumerCallbacks from './ui-interactions/rules/provider/require-isolated-consumer-callbacks.js';
+import requireSharedErrorReporter from './ui-interactions/rules/provider/require-shared-error-reporter.js';
+import requireKebabCaseErrorIds from './ui-interactions/rules/provider/require-kebab-case-error-ids.js';
+import requireHostDocument from './ui-interactions/rules/provider/require-host-document.js';
 
 export default [
     {
@@ -60,6 +62,8 @@ export default [
                     'require-character-limit-if-statements': requireCharacterLimitIfStatements,
                     'require-blank-line-between-exports': requireBlankLineBetweenExports,
                     'no-blank-lines-between-imports': noBlankLinesBetweenImports,
+                    'no-relative-module-paths': noRelativeModulePaths,
+                    'no-arrow-functions': noArrowFunctions,
                 },
             },
             'ui-interactions': {
@@ -77,9 +81,9 @@ export default [
                     'require-host-document': requireHostDocument,
                     'require-valid-function-prefixes': requireValidFunctionPrefixes,
                     'no-classes': noClasses,
+                    'no-engine-body-calls': noEngineBodyCalls,
                     'no-framework-imports': noFrameworkImports,
                     'no-else-after-return': createNoElseAfterReturnRule(builtinRules.get('no-else-return')),
-                    'no-arrow-functions': noArrowFunctions,
                     'no-function-expressions-in-variables': noFunctionExpressionsInVariables,
                     'no-this': noThis,
                     'no-module-level-mutable-state': noModuleLevelMutableState,
@@ -105,12 +109,13 @@ export default [
             'strata/require-character-limit-if-statements': 'error',
             'strata/require-blank-line-between-exports': 'error',
             'strata/no-blank-lines-between-imports': 'error',
+            'strata/no-relative-module-paths': 'error',
             'ui-interactions/require-error-structure': 'error',
             'ui-interactions/require-valid-function-prefixes': 'error',
             'ui-interactions/no-classes': 'error',
             'ui-interactions/no-framework-imports': 'error',
             'ui-interactions/no-else-after-return': ['error', {allowElseIf: false}],
-            'ui-interactions/no-arrow-functions': 'error',
+            'strata/no-arrow-functions': 'error',
             'ui-interactions/no-function-expressions-in-variables': 'error',
             'ui-interactions/no-this': 'error',
             'ui-interactions/no-module-level-mutable-state': 'error',
@@ -123,6 +128,7 @@ export default [
         ignores: ['ui-interactions/src/shared/**'],
         rules: {
             'ui-interactions/require-code-regions': 'error',
+            'ui-interactions/no-engine-body-calls': 'error',
             'ui-interactions/require-tracked-event-listeners': 'error',
             'ui-interactions/require-event-listener-cleanup': 'error',
             'ui-interactions/require-listeners-in-register-all': 'error',

@@ -92,7 +92,7 @@ import { Button } from 'workspace-packages/ui/button';
 
 Exports and dependencies are managed in `shared/packages-js/package.json`.
 
-Use `workspace-packages/inertia-plus` only in Inertia apps; follow [Using Inertia Plus](packages/using-inertia-plus.md).
+Use `workspace-packages/inertia-helper` only in Inertia apps; follow [Using Inertia Helper](packages/using-inertia-helper.md).
 
 For interaction engines, follow [UI Interactions](../../../packages-js/ui-interactions/README.md).
 

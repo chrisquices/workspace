@@ -1,0 +1,106 @@
+import createComponentRules from '../../../../tooling/eslint/helpers/components/create-rules.js';
+
+export const structure = [
+    {Comment: {flags: ['required']}},
+    {
+        Sidebar: {
+            flags: ['required', 'blank-line-between-children'],
+            children: [
+                {SidebarHeader: {flags: ['optional']}},
+                {Comment: {flags: ['required', 'text:Separator']}},
+                {SidebarSeparator: {flags: ['optional', 'single-liner']}},
+                {Comment: {flags: ['required']}},
+                {SidebarContent: {flags: ['required', 'non-empty', 'blank-line-between-children']}},
+                {Comment: {flags: ['required', 'text:Separator']}},
+                {SidebarSeparator: {flags: ['optional', 'single-liner']}},
+                {Comment: {flags: ['required']}},
+                {SidebarFooter: {flags: ['optional']}},
+                {Comment: {flags: ['required']}},
+                {SidebarRail: {flags: ['optional', 'single-liner']}},
+            ],
+        },
+    },
+];
+
+export const providerStructure = [
+    {SidebarProvider: {flags: ['required', 'non-empty', 'blank-line-between-children']}},
+];
+
+export const insetStructure = [
+    {SidebarInset: {flags: ['required', 'non-empty']}},
+];
+
+export const triggerStructure = [
+    {SidebarTrigger: {flags: ['required', 'single-liner']}},
+];
+
+export const inputStructure = [
+    {SidebarInput: {flags: ['required', 'single-liner']}},
+];
+
+export const groupStructure = [
+    {Comment: {flags: ['required']}},
+    {
+        SidebarGroup: {
+            flags: ['required', 'blank-line-between-children'],
+            children: [
+                {SidebarGroupLabel: {flags: ['optional', 'comment-source', 'multi-liner', 'non-empty']}},
+                {SidebarGroupAction: {flags: ['optional', 'non-empty']}},
+                {SidebarGroupContent: {flags: ['required', 'non-empty']}},
+            ],
+        },
+    },
+];
+
+export const menuStructure = [
+    {
+        SidebarMenu: {
+            flags: ['required', 'blank-line-between-children'],
+            children: [
+                {
+                    SidebarMenuItem: {
+                        flags: ['required', 'repeatable', 'blank-line-between-children'],
+                        children: [
+                            {
+                                Group: {
+                                    flags: ['required', 'one-of'],
+                                    children: [
+                                        {SidebarMenuButton: {flags: ['required', 'non-empty', 'single-liner-attributes']}},
+                                        {SidebarMenuSkeleton: {flags: ['required', 'single-liner']}},
+                                    ],
+                                },
+                            },
+                            {SidebarMenuAction: {flags: ['optional', 'non-empty']}},
+                            {SidebarMenuBadge: {flags: ['optional', 'single-liner', 'non-empty']}},
+                            {
+                                SidebarMenuSub: {
+                                    flags: ['optional', 'single-liner-attributes', 'blank-line-between-children'],
+                                    children: [
+                                        {
+                                            SidebarMenuSubItem: {
+                                                flags: ['required', 'repeatable', 'single-liner-attributes'],
+                                                children: [
+                                                    {SidebarMenuSubButton: {flags: ['required', 'non-empty', 'single-liner-attributes']}},
+                                                ],
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+];
+
+export default {
+    ...createComponentRules(structure),
+    ...createComponentRules(providerStructure),
+    ...createComponentRules(insetStructure),
+    ...createComponentRules(triggerStructure),
+    ...createComponentRules(inputStructure),
+    ...createComponentRules(groupStructure),
+    ...createComponentRules(menuStructure),
+};

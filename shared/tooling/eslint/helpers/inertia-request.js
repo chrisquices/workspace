@@ -100,7 +100,7 @@ export function createInertiaReceiverResolver(sourceCode, bindings = createScope
         const binding = imported(expression);
 
         return binding && ((binding.name === 'useForm' && inertiaPackages.has(binding.source))
-            || (binding.name === 'useInertiaPlusForm' && binding.source === 'workspace-packages/inertia-plus'));
+            || (binding.name === 'useInertiaHelperForm' && binding.source === 'workspace-packages/inertia-helper'));
     }
 
     function hasNativeFormMethod(call, method) {
@@ -109,7 +109,7 @@ export function createInertiaReceiverResolver(sourceCode, bindings = createScope
 
         const definition = unwrapScriptExpression(call.arguments[1]);
 
-        // Custom Inertia Plus submit arguments are application data, not destinations.
+        // Custom Inertia Helper submit arguments are application data, not destinations.
         return definition?.type === 'ObjectExpression' && definition.properties.every((property) => {
             if (property.type !== 'Property') return false;
 

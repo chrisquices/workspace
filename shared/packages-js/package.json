@@ -21,13 +21,13 @@
       "types": "./ui-interactions/src/*.ts",
       "default": "./ui-interactions/src/*.ts"
     },
-    "./inertia-plus": {
-      "types": "./inertia-plus/src/index.ts",
-      "default": "./inertia-plus/src/index.ts"
+    "./inertia-helper": {
+      "types": "./inertia-helper/src/index.ts",
+      "default": "./inertia-helper/src/index.ts"
     }
   },
   "scripts": {
-    "quality:check": "npm run typecheck:ui && npm run typecheck:ui-interactions && npm run typecheck:inertia-plus && npm run typecheck:extension-reloader && npm run test:ui-interactions && npm run test:inertia-plus && npm run test:extension-reloader && npm run lint:ui-interactions",
+    "quality:check": "npm run typecheck:ui && npm run typecheck:ui-interactions && npm run typecheck:inertia-helper && npm run typecheck:extension-reloader && npm run test:ui-interactions && npm run test:inertia-helper && npm run test:extension-reloader && npm run lint:ui-interactions",
     "quality:fix": "npm run quality:check",
     "quality:fix-ui-interactions": "npm run lint:ui-interactions -- --fix",
     "typecheck:extension-reloader": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext extension-reloader/index.ts",
@@ -35,9 +35,9 @@
     "typecheck:ui": "vue-tsc --noEmit -p ui/tsconfig.json",
     "typecheck:ui-interactions": "tsc --noEmit -p ui-interactions/tsconfig.json",
     "lint:ui-interactions": "eslint ui-interactions/src --max-warnings 0",
-    "typecheck:inertia-plus": "tsc --noEmit -p inertia-plus/tsconfig.json",
+    "typecheck:inertia-helper": "tsc --noEmit -p inertia-helper/tsconfig.json",
     "test:ui-interactions": "node --test ui-interactions/tests/*.test.ts ui-interactions/src/*/tests/*.test.ts",
-    "test:inertia-plus": "node --test inertia-plus/tests/*.test.ts"
+    "test:inertia-helper": "node --test inertia-helper/tests/*.test.ts"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.2",

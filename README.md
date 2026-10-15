@@ -62,7 +62,7 @@ App-specific instructions follow that line. Read the [root instructions](AGENTS.
 | --- | --- |
 | [ui/](shared/packages-js/ui/) | Vue components and shared theme styles. |
 | [ui-interactions/](shared/packages-js/ui-interactions/) | Framework-independent interaction engines. |
-| [inertia-plus/](shared/packages-js/inertia-plus/) | Vue/Inertia form, state, loading, and feedback helpers. |
+| [inertia-helper/](shared/packages-js/inertia-helper/) | Vue/Inertia form, state, loading, and feedback helpers. |
 | [extension-reloader/](shared/packages-js/extension-reloader/) | Development reloading support for browser extensions. |
 
 Apps under `apps/<app>/` consume the local package through their `package.json`:
@@ -79,7 +79,7 @@ Use the package's public exports:
 
 ```ts
 import { Button } from 'workspace-packages/ui/button';
-import { useInertiaPlusForm } from 'workspace-packages/inertia-plus';
+import { useInertiaHelperForm } from 'workspace-packages/inertia-helper';
 ```
 
 The shared theme is available as:
@@ -96,7 +96,7 @@ For Vite apps, allow access to `../../shared/packages-js` and deduplicate the fr
 
 | Tool | Purpose |
 | --- | --- |
-| [ESLint](shared/tooling/eslint/) | Vue/TypeScript rules for scripts, templates, components, and Inertia Plus. |
+| [ESLint](shared/tooling/eslint/) | Vue/TypeScript rules for scripts, templates, components, and Inertia Helper. |
 | [PHPStan](shared/tooling/phpstan/) | Laravel static analysis with rules grouped by application responsibility. |
 | [Deptrac](shared/tooling/deptrac/) | Allowed dependencies between application layers. |
 | [Pint](shared/tooling/pint/) | Shared PHP formatting configuration. |
@@ -110,7 +110,7 @@ eslint . --config=../../shared/tooling/eslint/eslint.config.js
 phpstan analyse --configuration=../../shared/tooling/phpstan/phpstan.neon
 ```
 
-Shared ESLint rules live under `rules/general/`, `rules/script/`, and `rules/template/`. Component definitions live under `rules/template/components/`. Rule IDs use `no-` for prohibitions and `require-` for requirements; component definition files use their family names.
+Shared ESLint rules live under `rules/general/`, `rules/script/`, and `rules/template/`. Consumer rules live under `shared/packages-js/ui/rules/consumer/` and `shared/packages-js/inertia-helper/rules/consumer/`. Provider rules live under `shared/packages-js/ui-interactions/rules/provider/`. Rule IDs use `no-` for prohibitions and `require-` for requirements; component definition files use their family names.
 
 ### Intentional ARIA policy
 

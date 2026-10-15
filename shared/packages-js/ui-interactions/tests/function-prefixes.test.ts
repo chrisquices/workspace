@@ -3,7 +3,7 @@ import {describe, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {ESLint, RuleTester} from 'eslint';
 import parser from '@typescript-eslint/parser';
-import rule from '../../../tooling/eslint/rules/ui-interactions/require-valid-function-prefixes.js';
+import rule from '../rules/provider/require-valid-function-prefixes.js';
 
 RuleTester.describe = describe;
 RuleTester.it = test;
@@ -76,7 +76,7 @@ test('package lint enforces names in engine sources and helpers without touching
         'ui-interactions/src/pdf/tests/example.test.ts',
         'ui-interactions/src/shared/tests/example.test.ts',
         'ui-interactions/src/shared/vendor/signalsmith-stretch.ts',
-        'inertia-plus/src/index.ts',
+        'inertia-helper/src/index.ts',
     ]) {
         assert.equal(await eslint.isPathIgnored(filePath), true, filePath);
     }

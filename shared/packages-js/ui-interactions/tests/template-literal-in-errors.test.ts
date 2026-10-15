@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 import {ESLint, Linter, RuleTester} from 'eslint';
 import parser from '@typescript-eslint/parser';
-import rule from '../../../tooling/eslint/rules/ui-interactions/require-template-literal-in-errors.js';
+import rule from '../rules/provider/require-error-structure.js';
 
 RuleTester.describe = describe;
 RuleTester.it = test;
@@ -13,7 +13,7 @@ RuleTester.itOnly = test.only;
 const tester = new RuleTester({languageOptions: {parser}});
 const errorNames = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'EvalError'];
 
-tester.run('require-template-literal-in-errors', rule, {
+tester.run('require-error-structure', rule, {
     valid: [
         ...errorNames.map(name => `new ${name}(\`Invalid 'value'.\`);`),
         'new AggregateError([], `Failed.`);',
@@ -109,6 +109,6 @@ test('package configuration enables the rule for engines and shared helpers', as
     for (const filePath of ['ui-interactions/src/pdf/pdf.ts', 'ui-interactions/src/shared/core.ts']) {
         const config = await eslint.calculateConfigForFile(filePath);
 
-        assert.equal(config.rules['ui-interactions/require-template-literal-in-errors'][0], 2);
+        assert.equal(config.rules['ui-interactions/require-error-structure'][0], 2);
     }
 });

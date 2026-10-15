@@ -10,9 +10,9 @@ import type {
     PdfLoadingTask,
     PdfWorker,
     PdfLibrary
-} from './types';
+} from 'workspace-packages/ui-interactions/pdf/types';
 
-export type { PdfSource, PdfFit, PdfError, PdfState, PdfConfig, PdfOptions, PdfEngine } from './types';
+export type { PdfSource, PdfFit, PdfError, PdfState, PdfConfig, PdfOptions, PdfEngine } from 'workspace-packages/ui-interactions/pdf/types';
 
 export function createPdf(options: PdfOptions): PdfEngine {
 
@@ -62,57 +62,57 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     function validateConfig() {
         if (!isValidSource(source)) {
-            throw new TypeError(`createPdf: the 'source' option must be a non-empty URL, Uint8Array, ArrayBuffer, or Blob.`);
+            throw new TypeError(`source must be a non-empty URL, Uint8Array, ArrayBuffer, or Blob.`);
         }
         if (!Number.isInteger(initialPage) || initialPage < 1) {
-            throw new TypeError(`createPdf: the 'initialPage' option must be a positive integer.`);
+            throw new TypeError(`initialPage must be a positive integer.`);
         }
         if (!Number.isFinite(initialZoom) || initialZoom <= 0) {
-            throw new TypeError(`createPdf: the 'initialZoom' option must be a positive finite number.`);
+            throw new TypeError(`initialZoom must be a positive finite number.`);
         }
         if (!Number.isFinite(minZoom) || minZoom <= 0) {
-            throw new TypeError(`createPdf: the 'minZoom' option must be a positive finite number.`);
+            throw new TypeError(`minZoom must be a positive finite number.`);
         }
         if (!Number.isFinite(maxZoom) || maxZoom <= 0) {
-            throw new TypeError(`createPdf: the 'maxZoom' option must be a positive finite number.`);
+            throw new TypeError(`maxZoom must be a positive finite number.`);
         }
         if (!Number.isFinite(zoomStep) || zoomStep <= 1) {
-            throw new TypeError(`createPdf: the 'zoomStep' option must be a finite number greater than 1.`);
+            throw new TypeError(`zoomStep must be a finite number greater than 1.`);
         }
         if (!Number.isInteger(initialRotation) || initialRotation % 90 !== 0) {
-            throw new TypeError(`createPdf: the 'initialRotation' option must be an integer multiple of 90 degrees.`);
+            throw new TypeError(`initialRotation must be an integer multiple of 90 degrees.`);
         }
         if (!['none', 'width', 'page'].includes(initialFit)) {
-            throw new TypeError(`createPdf: the 'initialFit' option must be 'none', 'width', or 'page'.`);
+            throw new TypeError(`initialFit must be 'none', 'width', or 'page'.`);
         }
         if (viewport !== null && (typeof viewport?.getBoundingClientRect !== 'function' || typeof viewport.addEventListener !== 'function' || typeof viewport.removeEventListener !== 'function' || viewport.ownerDocument !== canvas.ownerDocument)) {
-            throw new TypeError(`createPdf: 'viewport' must be an element in the canvas's document, or null.`);
+            throw new TypeError(`viewport must be an element in the canvas's document, or null.`);
         }
         if (typeof keyboardShortcuts !== 'boolean') {
-            throw new TypeError(`createPdf: the 'keyboardShortcuts' option must be a boolean.`);
+            throw new TypeError(`keyboardShortcuts must be a boolean.`);
         }
         if (password !== undefined && typeof password !== 'string') {
-            throw new TypeError(`createPdf: the 'password' option must be a string when provided.`);
+            throw new TypeError(`password must be a string when provided.`);
         }
         if (httpHeaders !== undefined && (!httpHeaders || typeof httpHeaders !== 'object' || Array.isArray(httpHeaders) || !Object.values(httpHeaders).every(function(value) {
             return typeof value === 'string';
         }))) {
-            throw new TypeError(`createPdf: 'httpHeaders' must be an object containing string values.`);
+            throw new TypeError(`httpHeaders must be an object containing string values.`);
         }
         if (typeof withCredentials !== 'boolean') {
-            throw new TypeError(`createPdf: the 'withCredentials' option must be a boolean.`);
+            throw new TypeError(`withCredentials must be a boolean.`);
         }
         if (pixelRatio !== undefined && (!Number.isFinite(pixelRatio) || pixelRatio <= 0)) {
-            throw new TypeError(`createPdf: the 'pixelRatio' option must be a positive finite number.`);
+            throw new TypeError(`pixelRatio must be a positive finite number.`);
         }
         if (!Number.isInteger(maxCanvasPixels) || maxCanvasPixels < 1) {
-            throw new TypeError(`createPdf: the 'maxCanvasPixels' option must be a positive integer.`);
+            throw new TypeError(`maxCanvasPixels must be a positive integer.`);
         }
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`createPdf: the 'onChange' option must be a function when provided.`);
+            throw new TypeError(`onChange must be a function when provided.`);
         }
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`createPdf: the 'onError' option must be a function when provided.`);
+            throw new TypeError(`onError must be a function when provided.`);
         }
         if (minZoom > maxZoom) {
             throw new TypeError(`createPdf: 'minZoom' cannot exceed 'maxZoom'.`);

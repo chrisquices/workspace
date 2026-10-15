@@ -21,12 +21,13 @@ import noStandaloneTagClosings from './rules/template/no-standalone-tag-closings
 
 import noConsecutiveBlankLines from './rules/general/no-consecutive-blank-lines.js';
 import noBlankLinesBetweenImports from './rules/general/no-blank-lines-between-imports.js';
+import noRelativeModulePaths from './rules/general/no-relative-module-paths.js';
 import requireBlankLineBetweenExports from './rules/general/require-blank-line-between-exports.js';
 import requireCharacterLimitIfStatements from './rules/general/require-character-limit-if-statements.js';
 import requireBlankLineAfterIfStatements from './rules/general/require-blank-line-after-if-statements.js';
 import requireExplicitObjectProperties from './rules/general/require-explicit-object-properties.js';
 import requireSingleLineImports from './rules/general/require-single-line-imports.js';
-import noArrowFunctions from './rules/script/no-arrow-functions.js';
+import noArrowFunctions from './rules/general/no-arrow-functions.js';
 import requireBlankLineAboveInertiaRequest from './rules/script/require-blank-line-above-inertia-request.js';
 // import requireCodeFoldingRegions from './rules/script/require-code-folding-regions.js';
 import requireConstProps from './rules/script/require-const-props.js';
@@ -34,6 +35,8 @@ import requireMultiLineInertiaRequestOptions from './rules/script/require-multi-
 import requireScriptOrder from './rules/script/require-script-order.js';
 
 const generalRules = {
+    'no-arrow-functions': noArrowFunctions,
+    'no-relative-module-paths': noRelativeModulePaths,
     'require-explicit-object-properties': requireExplicitObjectProperties,
     'require-blank-line-after-if-statements': requireBlankLineAfterIfStatements,
     'require-character-limit-if-statements': requireCharacterLimitIfStatements,
@@ -50,7 +53,6 @@ const generalRules = {
 };
 
 const scriptRules = {
-    'no-arrow-functions': noArrowFunctions,
     'require-blank-line-above-inertia-request': requireBlankLineAboveInertiaRequest,
     // 'require-code-folding-regions': requireCodeFoldingRegions,
     'require-const-props': requireConstProps,
@@ -58,28 +60,28 @@ const scriptRules = {
     'require-script-order': requireScriptOrder,
 };
 
-const inertiaPlusDirectory = new URL('./rules/script/inertia-plus/', import.meta.url);
-const inertiaPlusFiles = (await readdir(inertiaPlusDirectory, {withFileTypes: true}))
+const inertiaHelperDirectory = new URL('../../packages-js/inertia-helper/rules/consumer/', import.meta.url);
+const inertiaHelperFiles = (await readdir(inertiaHelperDirectory, {withFileTypes: true}))
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
     .map((entry) => entry.name)
     .sort();
-const inertiaPlusRules = {};
+const inertiaHelperRules = {};
 
-for (const file of inertiaPlusFiles) {
+for (const file of inertiaHelperFiles) {
     // The <Form> component already owns require-form-structure.
-    const name = file === 'require-form-structure.js' ? 'require-inertia-plus-form-structure' : file.slice(0, -3);
+    const name = file === 'require-form-structure.js' ? 'require-inertia-helper-form-structure' : file.slice(0, -3);
     if (Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name)) {
-        throw new Error(`Duplicate Inertia Plus rule: ${name} (${file}).`);
+        throw new Error(`Duplicate Inertia Helper rule: ${name} (${file}).`);
     }
-    const {default: rule} = await import(new URL(file, inertiaPlusDirectory).href);
-    inertiaPlusRules[name] = rule;
+    const {default: rule} = await import(new URL(file, inertiaHelperDirectory).href);
+    inertiaHelperRules[name] = rule;
 }
 
 // Component and native-element files export rule maps generated from structure definitions.
 const structureRules = {};
 
-for (const folder of ['components', 'elements']) {
-    const directory = new URL(`./rules/template/${folder}/`, import.meta.url);
+for (const folder of ['../../packages-js/ui/rules/consumer/', './rules/template/elements/']) {
+    const directory = new URL(folder, import.meta.url);
     const files = (await readdir(directory, {withFileTypes: true}))
         .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
         .map((entry) => entry.name)
@@ -88,7 +90,7 @@ for (const folder of ['components', 'elements']) {
     for (const file of files) {
         const {default: rules} = await import(new URL(file, directory).href);
         for (const [name, rule] of Object.entries(rules)) {
-            if (Object.hasOwn(structureRules, name) || Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name) || Object.hasOwn(inertiaPlusRules, name)) {
+            if (Object.hasOwn(structureRules, name) || Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name) || Object.hasOwn(inertiaHelperRules, name)) {
                 throw new Error(`Duplicate structure rule: ${name} (${folder}/${file}).`);
             }
             structureRules[name] = rule;
@@ -108,7 +110,7 @@ const templateRules = {
     'require-single-line-attribute-expressions': requireSingleLineAttributeExpressions,
     'require-field-label-input-association': requireFieldLabelInputAssociation,
 };
-const strata = {rules: {...generalRules, ...scriptRules, ...inertiaPlusRules, ...structureRules, ...templateRules}};
+const strata = {rules: {...generalRules, ...scriptRules, ...inertiaHelperRules, ...structureRules, ...templateRules}};
 
 const projectDirectory = process.cwd();
 
@@ -187,7 +189,7 @@ export default defineConfigWithVueTs(
             ]
         },
         rules: {
-            ...Object.fromEntries(Object.keys({...generalRules, ...inertiaPlusRules}).map((name) => [`strata/${name}`, 'error'])),
+            ...Object.fromEntries(Object.keys({...generalRules, ...inertiaHelperRules}).map((name) => [`strata/${name}`, 'error'])),
             'vue/multi-word-component-names': 'off',
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/no-unused-expressions': ['error', {allowTernary: true}],
