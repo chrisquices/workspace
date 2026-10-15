@@ -29,14 +29,16 @@ Paths below are relative to `shared/tooling/eslint`.
 | --- | --- |
 | `eslint.config.js` | Entry point for loading, registering, and configuring shared ESLint tooling. Keep rule implementations out of it. |
 | `helpers/` | Reusable logic shared by rule implementations. |
-| `rules/general/` | General rules that apply across source files. |
-| `rules/script/` | Vue script rules. |
+| `rules/js/` | General rules that apply across source files. |
+| `rules/vue/` | Vue script and template rules. |
 | `../../packages-js/inertia-helper/rules/consumer/` | Inertia Helper consumer rules, automatically loaded by filename. |
-| `rules/template/` | Standalone Vue template rules. |
+| `rules/html/` | HTML element and attribute rules; implementations currently use the Vue parser. |
 | `../../packages-js/ui/rules/consumer/<family>.js` | A component family's structure and independent consumer rules in one file. |
 | `../../packages-js/ui-interactions/rules/provider/` | Rules for the library implementation, loaded by the package ESLint config. |
 
 Consumer rules enforce application usage; provider rules enforce library implementation. Package rule helpers stay in `rules/shared/`.
+
+The native paragraph and preformatted element rule maps are loaded from `rules/html/require-element-p-structure.js` and `rules/html/require-element-pre-structure.js`.
 
 ### Component families
 
@@ -51,7 +53,7 @@ Discuss new rules with the user before implementing them. Present each proposal 
 ```markdown
 **`no-native-button.js`**
 
-- **Folder:** `shared/tooling/eslint/rules/template/`
+- **Folder:** `shared/packages-js/ui/rules/consumer/`
 - **Behavior:** Flag every native `<button>` in Vue templates. Require the UI kit’s `<Button>`.
 - **Report-only:** Replacing it requires choosing appropriate component props and imports.
 
@@ -67,8 +69,8 @@ Implement after approval. Honor approval already given for the agreed behavior; 
 ## Adding a rule
 
 1. Keep rules atomic. Component-family rules share `../../packages-js/ui/rules/consumer/<family>.js`; otherwise create one file per rule in the applicable general, script, Inertia Helper, or template directory. Keep attribute existence, order, and layout separate; shared helpers belong in `helpers/`.
-2. Reuse the corresponding helper. Component-specific files supply targets and conditions; shared behavior belongs in the helper. Component layout checks use `helpers/components/layout.js`.
-3. For manually registered standalone rules, import the rule into `eslint.config.js` and add it to the appropriate rule map (`generalRules`, `scriptRules`, or `templateRules`), using its filename stem as the ID and preserving the intended file scope. Inertia Helper files in `../../packages-js/inertia-helper/rules/consumer/` are automatically loaded by filename; do not repeat `inertia-helper` in those filenames. Component-family files in `../../packages-js/ui/rules/consumer/` are automatically loaded, and their exported rule IDs are automatically enabled for Vue files.
+2. Reuse the corresponding helper. Component-specific files supply targets and conditions; shared behavior belongs in the helper. Component layout checks use `helpers/element-layout.js`.
+3. For manually registered standalone rules, import the rule into `eslint.config.js` and add it to the appropriate rule map (`generalRules`, `scriptRules`, or `templateRules`), using its filename stem as the ID and preserving the intended file scope. Inertia Helper files in `../../packages-js/inertia-helper/rules/consumer/` are automatically loaded by filename; do not repeat `inertia-helper` in those filenames. Files in `../../packages-js/ui/rules/consumer/` are automatically loaded: standalone rules use their filename stem, while component-family files export rule maps. Both are enabled for Vue files.
 4. Write an actionable violation message: identify what failed, the expected result, and how to repair it. Include actual/expected values when useful; descriptions alone are not enough.
 
 ## Rule boundaries and fixes

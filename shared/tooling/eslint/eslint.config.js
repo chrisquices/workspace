@@ -1,38 +1,33 @@
 import {readdir} from 'node:fs/promises';
-import noNativeButton from './rules/template/no-native-button.js';
-import noNativeInput from './rules/template/no-native-input.js';
-import noNativeLabel from './rules/template/no-native-label.js';
-import noLabelInForm from './rules/template/no-label-in-form.js';
-import requireSingleCallClickHandler from './rules/template/require-single-call-click-handler.js';
-import requireConsistentElementLayout from './rules/template/require-consistent-element-layout.js';
-import requireInterpolationLayout from './rules/template/require-interpolation-layout.js';
-import requireInterpolationTernaryLayout from './rules/template/require-interpolation-ternary-layout.js';
-import requireSingleLineAttributeExpressions from './rules/template/require-single-line-attribute-expressions.js';
-import requireFieldLabelInputAssociation from './rules/template/require-field-label-input-association.js';
+import requireSingleCallClickHandler from './rules/vue/require-single-call-click-handler.js';
+import requireConsistentElementLayout from './rules/html/require-consistent-element-layout.js';
+import requireInterpolationLayout from './rules/vue/require-interpolation-layout.js';
+import requireInterpolationTernaryLayout from './rules/vue/require-interpolation-ternary-layout.js';
+import requireSingleLineAttributeExpressions from './rules/vue/require-single-line-attribute-expressions.js';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import requireBlankLineAboveComments from './rules/general/require-blank-line-above-comments.js';
-import noHardcodedUrls from './rules/general/no-hardcoded-urls.js';
-import noAriaAttributes from './rules/template/no-aria-attributes.js';
-import noTitleAttributes from './rules/template/no-title-attributes.js';
-import requireArrayClassBindings from './rules/template/require-array-class-bindings.js';
-import noStandaloneTagClosings from './rules/template/no-standalone-tag-closings.js';
+import requireBlankLineAboveComments from './rules/js/require-blank-line-above-comments.js';
+import noHardcodedUrls from './rules/js/no-hardcoded-urls.js';
+import noAriaAttributes from './rules/html/no-aria-attributes.js';
+import noTitleAttributes from './rules/html/no-title-attributes.js';
+import requireArrayClassBindings from './rules/vue/require-array-class-bindings.js';
+import noStandaloneTagClosings from './rules/html/no-standalone-tag-closings.js';
 
-import noConsecutiveBlankLines from './rules/general/no-consecutive-blank-lines.js';
-import noBlankLinesBetweenImports from './rules/general/no-blank-lines-between-imports.js';
-import noRelativeModulePaths from './rules/general/no-relative-module-paths.js';
-import requireBlankLineBetweenExports from './rules/general/require-blank-line-between-exports.js';
-import requireCharacterLimitIfStatements from './rules/general/require-character-limit-if-statements.js';
-import requireBlankLineAfterIfStatements from './rules/general/require-blank-line-after-if-statements.js';
-import requireExplicitObjectProperties from './rules/general/require-explicit-object-properties.js';
-import requireSingleLineImports from './rules/general/require-single-line-imports.js';
-import noArrowFunctions from './rules/general/no-arrow-functions.js';
-import requireBlankLineAboveInertiaRequest from './rules/script/require-blank-line-above-inertia-request.js';
-// import requireCodeFoldingRegions from './rules/script/require-code-folding-regions.js';
-import requireConstProps from './rules/script/require-const-props.js';
-import requireMultiLineInertiaRequestOptions from './rules/script/require-multi-line-inertia-request-options.js';
-import requireScriptOrder from './rules/script/require-script-order.js';
+import noConsecutiveBlankLines from './rules/js/no-consecutive-blank-lines.js';
+import noBlankLinesBetweenImports from './rules/js/no-blank-lines-between-imports.js';
+import noRelativeModulePaths from './rules/js/no-relative-module-paths.js';
+import requireBlankLineBetweenExports from './rules/js/require-blank-line-between-exports.js';
+import requireCharacterLimitIfStatements from './rules/js/require-character-limit-if-statements.js';
+import requireBlankLineAfterIfStatements from './rules/js/require-blank-line-after-if-statements.js';
+import requireExplicitObjectProperties from './rules/js/require-explicit-object-properties.js';
+import requireSingleLineImports from './rules/js/require-single-line-imports.js';
+import noArrowFunctions from './rules/js/no-arrow-functions.js';
+import requireBlankLineAboveInertiaRequest from './rules/vue/require-blank-line-above-inertia-request.js';
+// import requireCodeFoldingRegions from './rules/vue/require-code-folding-regions.js';
+import requireConstProps from './rules/vue/require-const-props.js';
+import requireMultiLineInertiaRequestOptions from './rules/vue/require-multi-line-inertia-request-options.js';
+import requireScriptOrder from './rules/vue/require-script-order.js';
 
 const generalRules = {
     'no-arrow-functions': noArrowFunctions,
@@ -77,19 +72,23 @@ for (const file of inertiaHelperFiles) {
     inertiaHelperRules[name] = rule;
 }
 
-// Component and native-element files export rule maps generated from structure definitions.
+// UI files export standalone rules or generated rule maps; native-element files export rule maps.
 const structureRules = {};
 
-for (const folder of ['../../packages-js/ui/rules/consumer/', './rules/template/elements/']) {
+for (const [folder, selectedFiles] of [
+    ['../../packages-js/ui/rules/consumer/', null],
+    ['./rules/html/', ['require-element-p-structure.js', 'require-element-pre-structure.js']],
+]) {
     const directory = new URL(folder, import.meta.url);
     const files = (await readdir(directory, {withFileTypes: true}))
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && (!selectedFiles || selectedFiles.includes(entry.name)))
         .map((entry) => entry.name)
         .sort();
 
     for (const file of files) {
         const {default: rules} = await import(new URL(file, directory).href);
-        for (const [name, rule] of Object.entries(rules)) {
+        const entries = typeof rules.create === 'function' ? [[file.slice(0, -3), rules]] : Object.entries(rules);
+        for (const [name, rule] of entries) {
             if (Object.hasOwn(structureRules, name) || Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name) || Object.hasOwn(inertiaHelperRules, name)) {
                 throw new Error(`Duplicate structure rule: ${name} (${folder}/${file}).`);
             }
@@ -99,16 +98,11 @@ for (const folder of ['../../packages-js/ui/rules/consumer/', './rules/template/
 }
 
 const templateRules = {
-    'no-native-button': noNativeButton,
-    'no-native-input': noNativeInput,
-    'no-native-label': noNativeLabel,
-    'no-label-in-form': noLabelInForm,
     'require-single-call-click-handler': requireSingleCallClickHandler,
     'require-consistent-element-layout': requireConsistentElementLayout,
     'require-interpolation-layout': requireInterpolationLayout,
     'require-interpolation-ternary-layout': requireInterpolationTernaryLayout,
     'require-single-line-attribute-expressions': requireSingleLineAttributeExpressions,
-    'require-field-label-input-association': requireFieldLabelInputAssociation,
 };
 const strata = {rules: {...generalRules, ...scriptRules, ...inertiaHelperRules, ...structureRules, ...templateRules}};
 

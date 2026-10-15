@@ -1,11 +1,9 @@
 import type {UnwrapNestedRefs} from 'vue';
-import {router, useForm} from '@inertiajs/vue3';
-import {onUnmounted, reactive, ref} from 'vue';
+import {useForm} from '@inertiajs/vue3';
+import {onUnmounted, ref} from 'vue';
 import {toast} from 'vue-sonner';
 import type {InertiaForm} from '@inertiajs/vue3';
 import type {ErrorValue, Method, UseFormSubmitOptions} from '@inertiajs/core';
-
-type ReloadOptions = Parameters<typeof router.reload>[0];
 
 export type InertiaHelperToastResponse = {
   props: {
@@ -16,10 +14,15 @@ export type InertiaHelperToastResponse = {
   };
 };
 
-export type InertiaHelperFormOptions = {
+export type InertiaHelperFormConfig = {
   openable?: boolean;
   minimumLoading: boolean;
   minimumLoadingDuration?: number;
+};
+
+export type InertiaHelperFormOptions<TConfig extends InertiaHelperFormConfig, TDefinition extends object> = {
+  config: TConfig;
+  form: TDefinition & ThisType<InertiaHelperForm<TConfig, TDefinition>>;
 };
 
 export type OpenableInertiaHelperForm<TData extends object> = {
@@ -37,20 +40,14 @@ type FormMethods<T extends object> = {
   [K in keyof T as T[K] extends (...args: never[]) => unknown ? K : never]: T[K];
 };
 
-type WithOpenable<TOptions extends InertiaHelperFormOptions, TData extends object> = TOptions extends {openable: true}
+type WithOpenable<TConfig extends InertiaHelperFormConfig, TData extends object> = TConfig extends {openable: true}
   ? OpenableInertiaHelperForm<TData>
   : object;
 
-export type InertiaHelperForm<TOptions extends InertiaHelperFormOptions, TDefinition extends object> = UnwrapNestedRefs<
+export type InertiaHelperForm<TConfig extends InertiaHelperFormConfig, TDefinition extends object> = UnwrapNestedRefs<
   Omit<InertiaForm<FormData<TDefinition>>, keyof FormMethods<TDefinition>> &
   FormMethods<TDefinition> &
-  WithOpenable<TOptions, FormData<TDefinition>>
->;
-
-export type InertiaHelper<T extends object> = UnwrapNestedRefs<
-  T & {
-    reload(options?: ReloadOptions): void;
-  }
+  WithOpenable<TConfig, FormData<TDefinition>>
 >;
 
 const defaultMinimumLoadingDuration = 1000;
@@ -194,24 +191,10 @@ function useSmoothForm(data: object, minimumLoadingDuration: number) {
   });
 }
 
-export function useInertiaHelper<T extends object>(definition: T & ThisType<InertiaHelper<T>>): InertiaHelper<T> {
-  if (Object.hasOwn(definition, 'reload')) {
-    throw new TypeError('InertiaHelper member "reload" is managed.');
-  }
+export function useInertiaHelperForm<TConfig extends InertiaHelperFormConfig, TDefinition extends object>(options: InertiaHelperFormOptions<TConfig, TDefinition>): InertiaHelperForm<TConfig, TDefinition> {
+  const {config, form: definition} = options;
 
-  Object.defineProperty(definition, 'reload', {
-    enumerable: false,
-    value(options: Parameters<typeof router.reload>[0] = {}) {
-      router.reload(options);
-    },
-  });
-
-  // defineProperty adds the managed member without changing the input's inferred type.
-  return ((reactive(definition)) as InertiaHelper<T>);
-}
-
-export function useInertiaHelperForm<TOptions extends InertiaHelperFormOptions, TDefinition extends object>(options: TOptions, definition: TDefinition & ThisType<InertiaHelperForm<TOptions, TDefinition>>): InertiaHelperForm<TOptions, TDefinition> {
-  if (typeof options.minimumLoading !== 'boolean') {
+  if (typeof config.minimumLoading !== 'boolean') {
     throw new TypeError('InertiaHelper form option "minimumLoading" must be a boolean.');
   }
 
@@ -227,7 +210,7 @@ export function useInertiaHelperForm<TOptions extends InertiaHelperFormOptions, 
     delete descriptors[member];
   }
 
-  if (options.openable) {
+  if (config.openable) {
     for (const member of ['isOpen', 'show', 'hide', 'setOpen']) {
       if (Object.hasOwn(descriptors, member)) {
         throw new TypeError(`InertiaHelper form member "${member}" is managed when openable.`);
@@ -235,11 +218,11 @@ export function useInertiaHelperForm<TOptions extends InertiaHelperFormOptions, 
     }
   }
 
-  const form = options.minimumLoading
-    ? useSmoothForm(data, options.minimumLoadingDuration ?? defaultMinimumLoadingDuration)
+  const form = config.minimumLoading
+    ? useSmoothForm(data, config.minimumLoadingDuration ?? defaultMinimumLoadingDuration)
     : useForm((data as object));
 
-  if (!options.minimumLoading && Object.hasOwn(descriptors, 'submit')) {
+  if (!config.minimumLoading && Object.hasOwn(descriptors, 'submit')) {
     const inertiaSubmit = form.submit.bind(form);
 
     form.get = (url, requestOptions = {}) => inertiaSubmit('get', url, requestOptions);
@@ -257,7 +240,7 @@ export function useInertiaHelperForm<TOptions extends InertiaHelperFormOptions, 
 
   Object.defineProperties(form, descriptors);
 
-  if (options.openable) {
+  if (config.openable) {
     // These managed members are installed together when openable is enabled.
     const openableForm = (form as InertiaForm<object> & OpenableInertiaHelperForm<object>);
     openableForm.isOpen = false;
@@ -278,5 +261,5 @@ export function useInertiaHelperForm<TOptions extends InertiaHelperFormOptions, 
   }
 
   // Descriptor installation and conditional members implement the public mapped type.
-  return (((form as unknown)) as InertiaHelperForm<TOptions, TDefinition>);
+  return (((form as unknown)) as InertiaHelperForm<TConfig, TDefinition>);
 }

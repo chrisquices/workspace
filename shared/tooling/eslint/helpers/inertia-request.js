@@ -1,4 +1,5 @@
 import { unwrapScriptExpression } from './script-props.js';
+import { formDefinition } from '../../../packages-js/inertia-helper/rules/shared/inertia-helper.js';
 
 export const inertiaPackages = new Set(['@inertiajs/vue3', '@inertiajs/core', '@inertiajs/react', '@inertiajs/svelte']);
 
@@ -107,7 +108,7 @@ export function createInertiaReceiverResolver(sourceCode, bindings = createScope
         if (!isFormFactory(call.callee)) return false;
         if (method !== 'submit' || imported(call.callee).name === 'useForm') return true;
 
-        const definition = unwrapScriptExpression(call.arguments[1]);
+        const definition = formDefinition(sourceCode, call);
 
         // Custom Inertia Helper submit arguments are application data, not destinations.
         return definition?.type === 'ObjectExpression' && definition.properties.every((property) => {
@@ -127,10 +128,21 @@ export function createInertiaReceiverResolver(sourceCode, bindings = createScope
             if (['FunctionExpression', 'FunctionDeclaration'].includes(parent.type)) {
                 const property = parent.parent;
                 const definition = property?.type === 'Property' ? property.parent : undefined;
-                const call = definition?.parent;
+                if (definition?.type !== 'ObjectExpression') return false;
+                let container = definition;
+                while (container.parent && unwrapScriptExpression(container.parent) === definition) container = container.parent;
+                const directCall = container.parent;
+                if (directCall?.type === 'CallExpression' && directCall.arguments.includes(container)) {
+                    return hasNativeFormMethod(directCall, method);
+                }
+                const formProperty = container.parent;
+                const options = formProperty?.type === 'Property' ? formProperty.parent : undefined;
+                let argument = options;
+                while (argument?.parent && unwrapScriptExpression(argument.parent) === options) argument = argument.parent;
+                const call = argument?.parent;
 
-                return definition?.type === 'ObjectExpression' && call?.type === 'CallExpression'
-                    && call.arguments.includes(definition) && hasNativeFormMethod(call, method);
+                return call?.type === 'CallExpression' && call.arguments.includes(argument)
+                    && formDefinition(sourceCode, call) === definition && hasNativeFormMethod(call, method);
             }
 
             parent = parent.parent;

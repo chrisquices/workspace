@@ -1,9 +1,9 @@
-import {compileStructure, matchesComponent, matchStructure, walkStructure} from './structure.js';
-import {checkComment, registerCommentBans} from './comments.js';
-import {checkSpacing} from './spacing.js';
-import {checkLayout} from './layout.js';
-import {checkAttributeOrder, attributeOrderMessages} from './attribute-order.js';
-import {checkAttributes, checkProps} from './props.js';
+import {compileStructure, matchesComponent, matchStructure, walkStructure} from './element-structure.js';
+import {checkComment, registerCommentBans} from './element-comments.js';
+import {checkSpacing} from './element-spacing.js';
+import {checkLayout} from './element-layout.js';
+import {checkAttributeOrder, attributeOrderMessages} from './element-attribute-order.js';
+import {checkAttributes, checkProps} from './component-props.js';
 
 // Only active structure rules contribute to each file's trailing component group.
 const trailingComponents = new WeakMap();

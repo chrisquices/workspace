@@ -1,4 +1,4 @@
-import { unwrapScriptExpression } from '../../helpers/script-props.js';
+import { unwrapScriptExpression } from '../../../../tooling/eslint/helpers/script-props.js';
 
 const isElement = (node, names) => node?.type === 'VElement' && names.includes(node.rawName);
 const isField = (node) => isElement(node, ['Field', 'field']);

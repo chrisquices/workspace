@@ -1,5 +1,5 @@
-import {matchesComponent, matchStructure, walkStructure} from './structure.js';
-import {readAttributes} from './props.js';
+import {matchesComponent, matchStructure, walkStructure} from './element-structure.js';
+import {readAttributes} from './component-props.js';
 
 const commentBans = new WeakMap();
 

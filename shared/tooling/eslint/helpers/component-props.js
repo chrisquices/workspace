@@ -2,10 +2,10 @@ import {statSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {basename, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {matchesComponent, walkStructure} from './structure.js';
+import {matchesComponent, walkStructure} from './element-structure.js';
 
-const libraryRequire = createRequire(new URL('../../../../packages-js/package.json', import.meta.url));
-const defaultConfig = fileURLToPath(new URL('../../../../packages-js/ui/tsconfig.json', import.meta.url));
+const libraryRequire = createRequire(new URL('../../../packages-js/package.json', import.meta.url));
+const defaultConfig = fileURLToPath(new URL('../../../packages-js/ui/tsconfig.json', import.meta.url));
 const projects = new Map();
 const sources = new WeakMap();
 const bindings = new WeakMap();

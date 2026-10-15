@@ -56,7 +56,7 @@ export function factoryName(sourceCode, expression) {
     }
   }
 
-  return ['useInertiaHelper', 'useInertiaHelperForm'].includes(name) ? name : undefined;
+  return name === 'useInertiaHelperForm' ? name : undefined;
 }
 
 export function consumingDeclarator(call) {
@@ -71,9 +71,25 @@ export function consumingDeclarator(call) {
     : undefined;
 }
 
+export function formProperty(node, name) {
+  const options = unwrapExpression(node.arguments[0]);
+  if (node.arguments.length !== 1 || options?.type !== 'ObjectExpression') return undefined;
+
+  for (const property of [...options.properties].reverse()) {
+    if (property.type !== 'Property' || propertyName(property) === undefined) return undefined;
+    if (propertyName(property) === name) {
+      return property.kind === 'init' && !property.method ? property : undefined;
+    }
+  }
+}
+
+export function formConfig(node) {
+  return unwrapExpression(formProperty(node, 'config')?.value);
+}
+
 export function formDefinition(sourceCode, node) {
   return factoryName(sourceCode, node.callee) === 'useInertiaHelperForm'
-    ? unwrapExpression(node.arguments[1])
+    ? unwrapExpression(formProperty(node, 'form')?.value)
     : undefined;
 }
 

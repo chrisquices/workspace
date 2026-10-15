@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {createSSRApp, h} from 'vue';
 import {renderToString} from '@vue/server-renderer';
 import {router} from '@inertiajs/vue3';
-import {useInertiaHelper, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
+import {useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 
 for (const minimumLoading of [false, true]) {
     test(`package export preserves bound forms with minimumLoading=${minimumLoading}`, async (t) => {
@@ -11,14 +11,17 @@ for (const minimumLoading of [false, true]) {
         t.mock.method(router, 'post', (url, data, options) => { request = {url, data, options}; });
         let form;
         await renderToString(createSSRApp({setup() {
-            form = useInertiaHelperForm({minimumLoading, minimumLoadingDuration: 0, openable: true}, {
-                name: '',
-                handleSubmit() {
-                    if (this.processing) return;
+            form = useInertiaHelperForm({
+                config: {minimumLoading, minimumLoadingDuration: 0, openable: true},
+                form: {
+                    name: '',
+                    handleSubmit() {
+                        if (this.processing) return;
 
-                    this.submit();
+                        this.submit();
+                    },
+                    submit() { this.post('/save'); },
                 },
-                submit() { this.post('/save'); },
             });
             return () => h('div');
         }}));
@@ -39,10 +42,3 @@ for (const minimumLoading of [false, true]) {
         assert.deepEqual(form.errors, {});
     });
 }
-
-test('package export preserves the managed reload member', () => {
-    const state = useInertiaHelper({count: 0});
-    assert.equal(typeof state.reload, 'function');
-    assert.equal(Object.keys(state).includes('reload'), false);
-    assert.throws(() => useInertiaHelper({reload() {}}), /managed/);
-});

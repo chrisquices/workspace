@@ -62,7 +62,7 @@ App-specific instructions follow that line. Read the [root instructions](AGENTS.
 | --- | --- |
 | [ui/](shared/packages-js/ui/) | Vue components and shared theme styles. |
 | [ui-interactions/](shared/packages-js/ui-interactions/) | Framework-independent interaction engines. |
-| [inertia-helper/](shared/packages-js/inertia-helper/) | Vue/Inertia form, state, loading, and feedback helpers. |
+| [inertia-helper/](shared/packages-js/inertia-helper/) | Vue/Inertia form, loading, and feedback helpers. |
 | [extension-reloader/](shared/packages-js/extension-reloader/) | Development reloading support for browser extensions. |
 
 Apps under `apps/<app>/` consume the local package through their `package.json`:
@@ -110,11 +110,11 @@ eslint . --config=../../shared/tooling/eslint/eslint.config.js
 phpstan analyse --configuration=../../shared/tooling/phpstan/phpstan.neon
 ```
 
-Shared ESLint rules live under `rules/general/`, `rules/script/`, and `rules/template/`. Consumer rules live under `shared/packages-js/ui/rules/consumer/` and `shared/packages-js/inertia-helper/rules/consumer/`. Provider rules live under `shared/packages-js/ui-interactions/rules/provider/`. Rule IDs use `no-` for prohibitions and `require-` for requirements; component definition files use their family names.
+Shared ESLint rules live under `rules/js/`, `rules/vue/`, and `rules/html/`. Consumer rules live under `shared/packages-js/ui/rules/consumer/` and `shared/packages-js/inertia-helper/rules/consumer/`. Provider rules live under `shared/packages-js/ui-interactions/rules/provider/`. Rule IDs use `no-` for prohibitions and `require-` for requirements; component definition files use their family names.
 
 ### Intentional ARIA policy
 
-The ban on authored `aria-*` attributes is an explicit repository-owner decision. Preserve [no-aria-attributes.js](shared/tooling/eslint/rules/template/no-aria-attributes.js), its default enforcement, and its autofix behavior.
+The ban on authored `aria-*` attributes is an explicit repository-owner decision. Preserve [no-aria-attributes.js](shared/tooling/eslint/rules/html/no-aria-attributes.js), its default enforcement, and its autofix behavior.
 
 - Do not add `aria-*` attributes to native elements or Vue components.
 - Do not recommend removing, weakening, or adding exceptions to this rule during unrelated work.

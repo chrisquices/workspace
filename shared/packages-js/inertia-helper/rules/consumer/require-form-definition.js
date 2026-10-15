@@ -6,7 +6,7 @@ export default {
     docs: { description: 'require explicit Inertia Helper form definitions' },
     schema: [],
     messages: {
-      definition: 'Define useInertiaHelperForm fields and methods in an inline object.',
+      definition: 'Define useInertiaHelperForm fields and methods inside the inline form object.',
       unknown: 'Declare this form\'s data fields and methods explicitly in the inline object instead of using spreads or computed member names. Data fields are allowed; the only custom methods are submit() and handleSubmit().',
     },
   },

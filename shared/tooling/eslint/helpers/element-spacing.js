@@ -1,4 +1,4 @@
-import {meaningfulToken} from './comments.js';
+import {meaningfulToken} from './element-comments.js';
 
 export function checkSpacing(context, instance) {
     const checkEntries = instance.entries && !instance.outOfOrder && !instance.unexpected.length && !instance.choices.length;

@@ -6,14 +6,13 @@ Import from `workspace-packages/inertia-helper`. Reuse Workspace's behavior inst
 
 ## Organization and Const Names
 
-- Each `useInertiaHelper` object groups one domain's related state, getters, and methods: `keys`, `keyFiles`, `keyPreview`. Grouping depends on the feature; reloads are optional.
 - Name form/dialog/alert dialogs consts as **action + subject + purpose**. For example:
   - Forms: `addKeyForm`, `editKeyForm`, `syncKeysForm`, `uploadKeyFileForm`.
   - Dialogs: `addKeyDialog`, `editKeyDialog`, `syncKeysDialog`, `uploadKeyFileDialog`.
   - Alert Dialogs: `deleteKeyAlertDialog`, `deleteKeyFileAlertDialog`. 
   - Use `Dialog` for dialogs with forms in them. Use `Alert Dialogs` for dialogs with confirmations.
 - Avoid vague names such as `form`, `dialog`, or `uploadForm`. Dialog consts do not need an additional `Form` suffix.
-- Give each form or dialog action its own const with one responsibility. Every `useInertiaHelperForm` definition must declare exactly two custom methods: `handleSubmit()` and `submit()`, in that order. Data fields and inherited form methods remain available. Use `useInertiaHelper` for broader domain state with additional methods.
+- Give each form or dialog action its own const with one responsibility. Every `useInertiaHelperForm` definition must declare exactly two custom methods: `handleSubmit()` and `submit()`, in that order. Data fields and inherited form methods remain available. Keep broader domain state outside the form.
 - Buttons, form events, keyboard handlers, callbacks, and other callers must invoke `handleSubmit(...)`. Never call, pass, or extract the form's `submit` method externally.
 - `handleSubmit()` must start with `if (this.processing) return;` on one line, regardless of `minimumLoading`. It owns all validation, normalization, payload preparation, error clearing, and `this.transform(...)` setup.
 - Stop failed validation with an early return. Show a toast or set a field error when appropriate. There is no boolean-return contract: success proceeds to the request.
@@ -25,7 +24,7 @@ Import from `workspace-packages/inertia-helper`. Reuse Workspace's behavior inst
 
 ## Capabilities
 
-When first creating an action, use these defaults:
+Pass one object: `config` contains settings; `form` contains data fields and methods. When first creating an action, use these config defaults:
 
 - Forms: `{ openable: false, minimumLoading: false }`.
 - Dialogs and alert dialogs: `{ openable: true, minimumLoading: true }`.
@@ -34,9 +33,7 @@ These are rules of thumb. Preserve explicit user overrides.
 
 | API | Description | Use Scenario | Required | Dependencies |
 | --- | --- | --- | --- | --- |
-| `useInertiaHelper(definition)` | Reactive state, methods, getters/setters, and nested refs/computed values. Adds `reload(options?)`. | Group related state and behavior into a domain. | No | |
-| `reload(options?)` | Calls `router.reload()`. Without `only`, does not restrict returned page props. | Refresh page data; use `{ only: ['keys'] }` to target specific props. The domain's name does not select props. | No; explicitly called. | |
-| `useInertiaHelperForm(options, definition)` | Inertia form data plus bound custom methods/getters/setters. HTTP methods still work with a custom `submit()`. | Keep a form's data and behavior together. | Default form pattern. | |
+| `useInertiaHelperForm({config, form})` | Inertia form data plus bound custom methods/getters/setters. HTTP methods still work with a custom `submit()`. | Keep a form's data and behavior together. | Default form pattern. | |
 | Inherited form API | Processing, errors, upload progress, dirty/success state, HTTP methods, transforms, defaults, resetting, validation-error methods, and cancellation. | Submit requests and manage form state without duplicating built-in behavior. | Included automatically. | |
 | `openable: true` | Adds `isOpen` (initially false), `show(values?)`, `hide()`, and `setOpen(open)`. | Forms presented in a dialog, sheet, drawer, or similar surface. | No | |
 | `minimumLoading: true` | Minimum request-processing duration; delays success/error/finish handling and error replacement; blocks repeat HTTP submissions. Defaults to 1,000 ms; override with `minimumLoadingDuration`. | Prevent loading indicators from flickering during quick requests. | The boolean is required; enabling it is optional. | |
@@ -44,8 +41,6 @@ These are rules of thumb. Preserve explicit user overrides.
 | `toastFirstValidationError(errors)` | Displays the first validation error through `toast.error()`. | Show validation feedback, usually in `onError`. | No; explicitly called. | `vue-sonner` and a mounted Toaster. |
 
 Set `minimumLoading` explicitly; it is required. Always begin `handleSubmit()` with the processing guard, whether this option is `true` or `false`. 
-
-Plain `useInertiaHelper` has no form processing or open/close lifecycle. 
 
 Do not redefine managed members or create duplicate processing/error refs. 
 
@@ -61,64 +56,54 @@ Do not redefine managed members or create duplicate processing/error refs.
 
 ## Examples
 
-### Domain State — Keys
-
-```ts
-const keys = useInertiaHelper({
-    selectedKeyUid: null as string | null,
-
-    selectKey(key: Key): void {
-        this.selectedKeyUid = key.uid;
-    },
-
-    clearSelection(): void {
-        this.selectedKeyUid = null;
-    },
-});
-```
-
-### Domain State — Keys CRUD
+### Keys CRUD
 
 Use one const per action, with separate form and dialog versions. Examples assume `Key` has `uid` and `name`, and the project provides generated `KeyController` actions.
 
 #### Forms
 
 ```ts
-const addKeyForm = useInertiaHelperForm({ openable: false, minimumLoading: false }, {
-    name: '',
+const addKeyForm = useInertiaHelperForm({
+    config: { openable: false, minimumLoading: false },
+    form: {
+        name: '',
 
-    handleSubmit(): void {
-        if (this.processing) return;
+        handleSubmit(): void {
+            if (this.processing) return;
 
-        this.name = this.name.trim();
+            this.name = this.name.trim();
 
-        this.submit();
-    },
+            this.submit();
+        },
 
-    submit(): void {
-        this.post(KeyController.store().url, {
-            onSuccess: () => { this.resetAndClearErrors(); },
-            onError: toastFirstValidationError,
-        });
+        submit(): void {
+            this.post(KeyController.store().url, {
+                onSuccess: () => { this.resetAndClearErrors(); },
+                onError: toastFirstValidationError,
+            });
+        },
     },
 });
 
-const deleteKeyForm = useInertiaHelperForm({ openable: false, minimumLoading: false }, {
-    uid: '',
+const deleteKeyForm = useInertiaHelperForm({
+    config: { openable: false, minimumLoading: false },
+    form: {
+        uid: '',
 
-    handleSubmit(key: Key): void {
-        if (this.processing) return;
+        handleSubmit(key: Key): void {
+            if (this.processing) return;
 
-        this.uid = key.uid;
+            this.uid = key.uid;
 
-        this.submit();
-    },
+            this.submit();
+        },
 
-    submit(): void {
-        this.delete(KeyController.deleteMethod(this.uid).url, {
-            onSuccess: () => { this.resetAndClearErrors(); },
-            onError: toastFirstValidationError,
-        });
+        submit(): void {
+            this.delete(KeyController.deleteMethod(this.uid).url, {
+                onSuccess: () => { this.resetAndClearErrors(); },
+                onError: toastFirstValidationError,
+            });
+        },
     },
 });
 ```
@@ -128,60 +113,69 @@ The UI calls `addKeyForm.handleSubmit()` or `deleteKeyForm.handleSubmit(key)`. T
 #### Dialogs
 
 ```ts
-const addKeyDialog = useInertiaHelperForm({ openable: true, minimumLoading: true }, {
-    name: '',
+const addKeyDialog = useInertiaHelperForm({
+    config: { openable: true, minimumLoading: true },
+    form: {
+        name: '',
 
-    handleSubmit(): void {
-        if (this.processing) return;
+        handleSubmit(): void {
+            if (this.processing) return;
 
-        this.name = this.name.trim();
+            this.name = this.name.trim();
 
-        this.submit();
-    },
+            this.submit();
+        },
 
-    submit(): void {
-        this.post(KeyController.store().url, {
-            onSuccess: () => this.hide(),
-            onError: toastFirstValidationError,
-        });
-    },
-});
-
-const editKeyDialog = useInertiaHelperForm({ openable: true, minimumLoading: true }, {
-    uid: '',
-    name: '',
-
-    handleSubmit(): void {
-        if (this.processing) return;
-
-        this.name = this.name.trim();
-
-        this.submit();
-    },
-
-    submit(): void {
-        this.patch(KeyController.update(this.uid).url, {
-            onSuccess: () => this.hide(),
-            onError: toastFirstValidationError,
-        });
+        submit(): void {
+            this.post(KeyController.store().url, {
+                onSuccess: () => this.hide(),
+                onError: toastFirstValidationError,
+            });
+        },
     },
 });
 
-const deleteKeyAlertDialog = useInertiaHelperForm({ openable: true, minimumLoading: true }, {
-    uid: '',
-    name: '',
+const editKeyDialog = useInertiaHelperForm({
+    config: { openable: true, minimumLoading: true },
+    form: {
+        uid: '',
+        name: '',
 
-    handleSubmit(): void {
-        if (this.processing) return;
+        handleSubmit(): void {
+            if (this.processing) return;
 
-        this.submit();
+            this.name = this.name.trim();
+
+            this.submit();
+        },
+
+        submit(): void {
+            this.patch(KeyController.update(this.uid).url, {
+                onSuccess: () => this.hide(),
+                onError: toastFirstValidationError,
+            });
+        },
     },
+});
 
-    submit(): void {
-        this.delete(KeyController.deleteMethod(this.uid).url, {
-            onSuccess: () => this.hide(),
-            onError: toastFirstValidationError,
-        });
+const deleteKeyAlertDialog = useInertiaHelperForm({
+    config: { openable: true, minimumLoading: true },
+    form: {
+        uid: '',
+        name: '',
+
+        handleSubmit(): void {
+            if (this.processing) return;
+
+            this.submit();
+        },
+
+        submit(): void {
+            this.delete(KeyController.deleteMethod(this.uid).url, {
+                onSuccess: () => this.hide(),
+                onError: toastFirstValidationError,
+            });
+        },
     },
 });
 ```

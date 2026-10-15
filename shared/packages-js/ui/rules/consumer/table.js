@@ -1,5 +1,5 @@
-import createComponentRules from '../../../../tooling/eslint/helpers/components/create-rules.js';
-import {matchCommentByColumn} from '../../../../tooling/eslint/helpers/components/comments.js';
+import createComponentRules from '../../../../tooling/eslint/helpers/element-create-rules.js';
+import {matchCommentByColumn} from '../../../../tooling/eslint/helpers/element-comments.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},

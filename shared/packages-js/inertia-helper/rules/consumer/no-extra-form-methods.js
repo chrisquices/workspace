@@ -6,7 +6,7 @@ export default {
     docs: { description: 'restrict custom Inertia Helper form method names' },
     schema: [],
     messages: {
-      extra: 'The custom method {{ name }} is not allowed on useInertiaHelperForm. Keep data fields, submit(), and handleSubmit(); place the processing guard, validation, and preparation in handleSubmit() and request logic in submit(). Preserve the behavior when restructuring. Use useInertiaHelper for broader domain state that needs additional methods.',
+      extra: 'The custom method {{ name }} is not allowed on useInertiaHelperForm. Keep data fields, submit(), and handleSubmit(); place the processing guard, validation, and preparation in handleSubmit() and request logic in submit(). Preserve the behavior when restructuring. Keep broader domain state and additional methods outside the form.',
     },
   },
 

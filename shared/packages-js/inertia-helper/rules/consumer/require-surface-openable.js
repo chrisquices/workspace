@@ -1,4 +1,4 @@
-import { isSurfaceName, unwrapExpression, propertyName, factoryName, consumingDeclarator } from '../shared/inertia-helper.js';
+import { isSurfaceName, unwrapExpression, propertyName, factoryName, formConfig, consumingDeclarator } from '../shared/inertia-helper.js';
 
 export default {
   meta: {
@@ -16,7 +16,7 @@ export default {
         const declarator = consumingDeclarator(node);
         if (declarator?.id.type !== 'Identifier' || !isSurfaceName(declarator.id.name)) return;
 
-        const options = unwrapExpression(node.arguments[0]);
+        const options = formConfig(node);
         if (options?.type !== 'ObjectExpression') return;
 
         const property = options.properties

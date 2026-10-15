@@ -1,4 +1,4 @@
-import { unwrapExpression, factoryName, consumingDeclarator } from '../shared/inertia-helper.js';
+import { unwrapExpression, factoryName, consumingDeclarator, formProperty, formConfig, formDefinition } from '../shared/inertia-helper.js';
 
 function hasMultilineBody(sourceCode, node, end) {
   if (!node || node.range[0] >= end) return false;
@@ -13,11 +13,12 @@ function hasMultilineBody(sourceCode, node, end) {
 export default {
   meta: {
     type: 'layout',
-    docs: { description: 'Put form options on their own single line, followed by the definition object and a separate closing parenthesis.' },
+    docs: { description: 'Use one object with config followed by form, with config on one line and form fields on separate lines.' },
     fixable: 'code',
     schema: [],
     messages: {
-      structure: 'Write useInertiaHelperForm( on the declaration line, its options on the next single line, and its definition object below. Put the definition closing brace and call closing parenthesis on separate lines, with no comma after the definition.',
+      arguments: 'Pass exactly one inline object with config followed by form. Both properties must be explicit inline objects; preserve their values and behavior.',
+      structure: 'Write useInertiaHelperForm({ on the declaration line, config on the next single line, then form with its fields and methods on separate lines. Close form on its own line and end the call with }); on the next line.',
     },
   },
 
@@ -29,16 +30,28 @@ export default {
     return {
       CallExpression(node) {
         if (factoryName(sourceCode, node.callee) !== 'useInertiaHelperForm') return;
-        const options = unwrapExpression(node.arguments[0]);
-        const definition = unwrapExpression(node.arguments[1]);
-        // Argument validity is enforced separately; never rewrite unknown arguments.
-        if (node.arguments.length !== 2 || options?.type !== 'ObjectExpression' || definition?.type !== 'ObjectExpression') return;
+        const argument = unwrapExpression(node.arguments[0]);
+        const configProperty = formProperty(node, 'config');
+        const definitionProperty = formProperty(node, 'form');
+        const options = formConfig(node);
+        const definition = formDefinition(sourceCode, node);
+        if (argument?.type !== 'ObjectExpression' || argument.properties.length !== 2
+          || argument.properties[0] !== configProperty || argument.properties[1] !== definitionProperty
+          || configProperty.computed || definitionProperty.computed
+          || options?.type !== 'ObjectExpression' || definition?.type !== 'ObjectExpression') {
+          context.report({node, messageId: 'arguments'});
+          return;
+        }
+        // Preserve asserted expressions; the shape is checked, but only direct literals are autofixed.
+        if (node.arguments[0] !== argument || configProperty.value !== options || definitionProperty.value !== definition) return;
 
         const declarator = consumingDeclarator(node);
         const declaration = declarator?.parent;
         const start = declarator ? declaration.declarations[0] === declarator ? declaration : declarator : node;
         const open = sourceCode.getTokenAfter(node.typeArguments ?? node.typeParameters ?? node.callee);
         const close = sourceCode.getLastToken(node);
+        const argumentOpen = sourceCode.getFirstToken(argument);
+        const argumentClose = sourceCode.getLastToken(argument);
         const separator = sourceCode.getTokenAfter(options);
         const definitionOpen = sourceCode.getFirstToken(definition);
         const definitionClose = sourceCode.getLastToken(definition);
@@ -96,7 +109,14 @@ export default {
           }
         }
         replace([(node.typeArguments ?? node.typeParameters ?? node.callee).range[1], open.range[0]], '');
-        replace([open.range[1], options.range[0]], newline + argumentIndent);
+        replace([open.range[1], argumentOpen.range[0]], '');
+        replace([argumentOpen.range[1], configProperty.range[0]], newline + argumentIndent);
+        for (const property of [configProperty, definitionProperty]) {
+          const colon = sourceCode.getTokenAfter(property.key);
+          if (colon.value !== ':') { safe = false; continue; }
+          replace([property.key.range[1], colon.range[0]], '');
+          replace([colon.range[1], property.value.range[0]], ' ');
+        }
 
         if (options.loc.start.line !== options.loc.end.line) {
           violation = true;
@@ -114,7 +134,7 @@ export default {
           }
         }
         replace([options.range[1], separator.range[0]], '');
-        replace([separator.range[1], definitionOpen.range[0]], newline + argumentIndent);
+        replace([separator.range[1], definitionProperty.range[0]], newline + argumentIndent);
 
         function separate(left, right, indent) {
           const range = [left.range[1], right.range[0]];
@@ -126,9 +146,9 @@ export default {
         for (const property of definition.properties) separate(sourceCode.getTokenBefore(property, {includeComments: true}), sourceCode.getFirstToken(property), bodyIndent);
         separate(sourceCode.getTokenBefore(definitionClose, {includeComments: true}), definitionClose, argumentIndent);
 
-        const tail = sourceCode.text.slice(definition.range[1], close.range[0]);
-        if (/^[\s,]*$/u.test(tail)) replace([definition.range[1], close.range[0]], newline + base, false);
-        else if (tail !== newline + base) { violation = true; safe = false; }
+        const tail = sourceCode.getTokenBefore(argumentClose, {includeComments: true});
+        separate(tail, argumentClose, base);
+        replace([argumentClose.range[1], close.range[0]], '');
         const next = sourceCode.getTokenAfter(close);
         if (next?.value === ';') replace([close.range[1], next.range[0]], '');
 

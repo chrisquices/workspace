@@ -36,7 +36,6 @@ export default {
           const definition = formDefinition(sourceCode, node);
           return definition?.type === 'ObjectExpression' ? { definition, form: true } : undefined;
         }
-        if (name === 'useInertiaHelper') return resolve(node.arguments[0], seen);
       }
       if (node.type === 'ObjectExpression') return { definition: node, form: false };
       if (node.type === 'MemberExpression') return resolveProperty(resolve(node.object, seen), memberName(node), seen);

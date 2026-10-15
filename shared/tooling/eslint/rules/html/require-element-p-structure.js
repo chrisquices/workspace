@@ -1,4 +1,4 @@
-import createComponentRules from '../../../helpers/components/create-rules.js';
+import createComponentRules from '../../helpers/element-create-rules.js';
 
 export const structure = [
     {p: {flags: ['required', 'single-liner-attributes']}},

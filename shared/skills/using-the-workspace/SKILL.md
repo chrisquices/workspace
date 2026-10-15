@@ -25,6 +25,6 @@ Match guidance to the project’s actual dependencies and runtime. Using shared 
 - If the current task involves using or editing the shared framework-independent interaction engines:
     - Read and apply [UI Interactions](../../packages-js/ui-interactions/README.md).
 
-- If the current task involves implementing reactive state, Inertia forms, reload actions, or toast feedback in a Vue/Inertia project using
+- If the current task involves implementing Inertia forms or toast feedback in a Vue/Inertia project using
   `workspace-packages`:
     - Read and apply [Using Inertia Helper](references/packages/using-inertia-helper.md) completely.

@@ -1,4 +1,4 @@
-import {hasExplicitElementLayout} from '../../helpers/components/layout.js';
+import {hasExplicitElementLayout} from '../../helpers/element-layout.js';
 
 export default {
     meta: {
