@@ -460,11 +460,11 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // Build one error record: a stable `id` (matching / i18n), a default human `message`, and the files
     // it concerns carried in `metadata` — the uniform {id, message, metadata} shape every engine fires.
-    function createError(id: string, text: string, files: File[]): DropzoneError {
+    function createError<TId extends string>(id: TId, text: string, files: File[]): DropzoneError<TId> {
         return {id: id, message: text, metadata: {files: files}};
     }
 
-    function validateFiles(files: File[]): DropzoneAddResult {
+    function validateFiles(files: File[]) {
         const errors = [];
 
         // Phase 1 — type and size. One file per message.

@@ -12,8 +12,8 @@ export interface DropzoneState {
     disabled: boolean
 }
 
-export interface DropzoneError {
-    id: string
+export interface DropzoneError<TId extends string = string> {
+    id: TId
     message: string
     metadata: {
         files: File[]
