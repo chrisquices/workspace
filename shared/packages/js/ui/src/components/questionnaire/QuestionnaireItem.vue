@@ -3,17 +3,7 @@ import type { HTMLAttributes } from 'vue'
 import type { AnswerControlRegistration, QuestionnaireItemStatus } from './useQuestionnaire'
 import { computed, onBeforeUnmount, ref, shallowRef, useAttrs, watch } from 'vue'
 import { cn } from 'workspace-packages/ui/utils'
-import {
-  compareDocumentOrder,
-  getShortcutByChoiceValue,
-  getShortcutKeys,
-  injectQuestionnaireRootContext,
-  isAnswerFilled,
-  isEmptyNavigableInput,
-  isRadioTarget,
-  isTextEntryTarget,
-  provideQuestionnaireItemContext,
-} from './useQuestionnaire'
+import { compareDocumentOrder, getShortcutByChoiceValue, getShortcutKeys, injectQuestionnaireRootContext, isAnswerFilled, isEmptyNavigableInput, isRadioTarget, isTextEntryTarget, provideQuestionnaireItemContext } from './useQuestionnaire'
 
 defineOptions({
   inheritAttrs: false,
@@ -21,14 +11,19 @@ defineOptions({
 
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes['class']
+
   /** Excludes the item from the questionnaire without unmounting it. */
   disabled?: boolean
+
   /** Marks the item invalid from outside, for example after schema validation. */
   invalid?: boolean
+
   /** Renders choices as checkboxes and keeps every selected answer. */
   multiple?: boolean
+
   /** Submitted under this name, and used to activate the item. */
   name: string
+
   /** Requires an answer before the questionnaire can continue. */
   required?: boolean
 }>(), {
@@ -60,6 +55,7 @@ let defaultSelectedAnswerIds: string[] = []
 
 const active = computed(() => !props.disabled && root.activeItemName.value === props.name)
 const orderedAnswerControls = computed(() => {
+
   // Re-sort whenever answers are added to or removed from the DOM.
   void root.domVersion.value
 
@@ -92,6 +88,7 @@ const shortcutByChoiceValue = computed(() =>
     ? getShortcutByChoiceValue(itemDefinition.value, root.shortcuts.value)
     : null)
 const shortcutByAnswerId = computed(() => {
+
   // Choice values from `items` take precedence, so shortcuts stay stable.
   if (shortcutByChoiceValue.value) {
     return new Map<string, string>()
@@ -106,7 +103,9 @@ const shortcutByAnswerId = computed(() => {
       .flatMap((answer, index) => (keys[index] ? [[answer.id, keys[index]!] as const] : [])),
   )
 })
+
 // Only set when the title does not render as the legend, which already names
+
 // the fieldset on its own.
 const labelledBy = computed(() =>
   [...titleIds.value, attrs['aria-labelledby']].filter(Boolean).join(' ') || undefined)
@@ -390,22 +389,22 @@ watch([itemElement, () => props.name], ([element, name]) => {
   }
 
   unregisterItem = root.registerItem({
-    element,
-    focus,
-    focusInvalid,
-    getAnswerByElement,
-    getAnswerByShortcut,
+    element: element,
+    focus: focus,
+    focusInvalid: focusInvalid,
+    getAnswerByElement: getAnswerByElement,
+    getAnswerByShortcut: getAnswerByShortcut,
     getChoices: () =>
       orderedAnswerControls.value.flatMap(answer =>
         answer.type === 'choice' ? [{ disabled: answer.ownDisabled, value: answer.value }] : []),
     isDisabled: () => props.disabled,
     isRequired: () => props.required,
-    moveAnswerFocus,
-    name,
-    reset,
-    skip,
+    moveAnswerFocus: moveAnswerFocus,
+    name: name,
+    reset: reset,
+    skip: skip,
     status: () => status.value,
-    validate,
+    validate: validate,
   })
 }, { flush: 'post' })
 
@@ -415,29 +414,29 @@ onBeforeUnmount(() => {
 })
 
 provideQuestionnaireItemContext({
-  active,
-  controlSyncVersion,
+  active: active,
+  controlSyncVersion: controlSyncVersion,
   disabled: computed(() => props.disabled),
-  hasInputAnswer,
-  invalid,
+  hasInputAnswer: hasInputAnswer,
+  invalid: invalid,
   multiple: computed(() => props.multiple),
   name: computed(() => props.name),
-  registerAnswerControl,
-  registerAnswerSelection,
-  registerDescription,
-  registerError,
-  registerTitle,
-  requestControlSync,
+  registerAnswerControl: registerAnswerControl,
+  registerAnswerSelection: registerAnswerSelection,
+  registerDescription: registerDescription,
+  registerError: registerError,
+  registerTitle: registerTitle,
+  requestControlSync: requestControlSync,
   required: computed(() => props.required),
-  resetVersion,
-  selectedAnswerIds,
-  setAnswerDefault,
-  setAnswerSelectionFromInteraction,
-  shortcutByAnswerId,
-  shortcutByChoiceValue,
+  resetVersion: resetVersion,
+  selectedAnswerIds: selectedAnswerIds,
+  setAnswerDefault: setAnswerDefault,
+  setAnswerSelectionFromInteraction: setAnswerSelectionFromInteraction,
+  shortcutByAnswerId: shortcutByAnswerId,
+  shortcutByChoiceValue: shortcutByChoiceValue,
   shortcuts: root.shortcuts,
-  status,
-  syncControlledAnswerSelection,
+  status: status,
+  syncControlledAnswerSelection: syncControlledAnswerSelection,
 })
 </script>
 

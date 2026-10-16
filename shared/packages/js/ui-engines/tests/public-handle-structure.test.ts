@@ -47,7 +47,10 @@ tester.run('require-public-handle-structure', rule, {
 });
 
 test('package configuration enables the renamed rule and removes the old rule ID', async function () {
-    const eslint = new ESLint({cwd: fileURLToPath(new URL('../../', import.meta.url))});
+    const eslint = new ESLint({
+        cwd: fileURLToPath(new URL('../../', import.meta.url)),
+        overrideConfigFile: fileURLToPath(new URL('../../../../tooling/eslint/packages.config.js', import.meta.url)),
+    });
 
     const config = await eslint.calculateConfigForFile('ui-engines/src/pdf/pdf.ts');
 

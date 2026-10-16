@@ -3,11 +3,7 @@ import type { ContextMenuRadioItemEmits, ContextMenuRadioItemProps } from "reka-
 import type { HTMLAttributes } from "vue"
 import { Circle } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
-import {
-  ContextMenuItemIndicator,
-  ContextMenuRadioItem,
-  useForwardPropsEmits,
-} from "reka-ui"
+import { ContextMenuItemIndicator, ContextMenuRadioItem, useForwardPropsEmits } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
 
 const props = defineProps<ContextMenuRadioItemProps & { class?: HTMLAttributes["class"] }>()

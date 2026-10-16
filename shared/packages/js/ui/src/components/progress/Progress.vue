@@ -2,10 +2,7 @@
 import type { ProgressRootProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
-import {
-  ProgressIndicator,
-  ProgressRoot,
-} from "reka-ui"
+import { ProgressIndicator, ProgressRoot } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
 
 const props = withDefaults(

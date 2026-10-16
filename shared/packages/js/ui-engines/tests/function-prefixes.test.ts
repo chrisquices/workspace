@@ -61,14 +61,20 @@ tester.run('require-valid-function-prefixes', rule, {
     ],
 });
 
-test('package lint enforces names in engine sources and helpers without touching tests, vendor code, or other packages', async () => {
-    const eslint = new ESLint({cwd: fileURLToPath(new URL('../../', import.meta.url))});
+test('package lint scopes engine names to implementations and keeps general rules on helpers and other packages', async () => {
+    const eslint = new ESLint({
+        cwd: fileURLToPath(new URL('../../', import.meta.url)),
+        overrideConfigFile: fileURLToPath(new URL('../../../../tooling/eslint/packages.config.js', import.meta.url)),
+    });
 
-    for (const filePath of ['ui-engines/src/pdf/pdf.ts', 'ui-engines/src/pdf/types.ts', 'ui-engines/src/shared/core.ts']) {
+    for (const filePath of ['ui-engines/src/pdf/pdf.ts', 'ui-engines/src/pdf/types.ts']) {
         const [result] = await eslint.lintText('function fetchVolume() {}', {filePath});
-        assert.equal(result.errorCount, 1);
-        assert.equal(result.messages[0].ruleId, 'ui-engines/require-valid-function-prefixes');
-        assert.match(result.messages[0].message, /Function "fetchVolume"/);
+        const messages = result.messages.filter(function (message) {
+            return message.ruleId === 'ui-engines/require-valid-function-prefixes';
+        });
+
+        assert.equal(messages.length, 1);
+        assert.match(messages[0].message, /Function "fetchVolume"/);
     }
 
     for (const filePath of [
@@ -76,8 +82,16 @@ test('package lint enforces names in engine sources and helpers without touching
         'ui-engines/src/pdf/tests/example.test.ts',
         'ui-engines/src/shared/tests/example.test.ts',
         'ui-engines/src/shared/vendor/signalsmith-stretch.ts',
-        'inertia-helper/src/index.ts',
     ]) {
         assert.equal(await eslint.isPathIgnored(filePath), true, filePath);
+    }
+
+    for (const filePath of ['ui-engines/src/shared/core.ts', 'inertia-helper/src/index.ts']) {
+        assert.equal(await eslint.isPathIgnored(filePath), false);
+
+        const config = await eslint.calculateConfigForFile(filePath);
+
+        assert.equal(config.rules['ui-engines/require-valid-function-prefixes'], undefined);
+        assert.equal(config.rules['strata/no-blank-lines-between-imports'][0], 2);
     }
 });

@@ -2,11 +2,15 @@ import type { InjectionKey, Ref } from "vue"
 import { getCurrentInstance, inject, onUnmounted, provide, shallowRef } from "vue"
 
 // -----------------------------------------------------------------------------
+
 // Public types
+
 // -----------------------------------------------------------------------------
 
 export type MessageScrollerDefaultScrollPosition = "start" | "end" | "last-anchor"
+
 export type MessageScrollerButtonDirection = "start" | "end"
+
 export type MessageScrollerScrollAlign = "start" | "center" | "end" | "nearest"
 
 export interface MessageScrollerScrollOptions {
@@ -34,7 +38,9 @@ export interface MessageScrollerProviderProps {
 }
 
 // -----------------------------------------------------------------------------
+
 // Constants
+
 // -----------------------------------------------------------------------------
 
 const DEFAULT_SCROLL_EDGE_THRESHOLD = 8
@@ -86,7 +92,9 @@ function mutRef<T>(value: T): MutRef<T> {
 }
 
 // -----------------------------------------------------------------------------
+
 // External store (subscribe / getSnapshot / setSnapshot)
+
 // -----------------------------------------------------------------------------
 
 interface Store<T> {
@@ -115,10 +123,13 @@ function createStore<T>(initial: T, isEqual: (a: T, b: T) => boolean): Store<T> 
     subscribe: (listener, onFirstListener, onLastListener) => {
       const isFirst = listeners.size === 0
       listeners.add(listener)
+
       if (isFirst)
         onFirstListener?.()
+
       return () => {
         listeners.delete(listener)
+
         if (listeners.size === 0)
           onLastListener?.()
       }
@@ -140,16 +151,20 @@ function visibilityEqual(
   ) {
     return false
   }
+
   return a.visibleMessageIds.every((id, index) => id === b.visibleMessageIds[index])
 }
 
 // -----------------------------------------------------------------------------
+
 // DOM measurement helpers
+
 // -----------------------------------------------------------------------------
 
 function parseNumber(value: string | null | undefined): number {
   if (!value)
     return 0
+
   const parsed = Number.parseFloat(value)
   return Number.isFinite(parsed) ? parsed : 0
 }
@@ -170,6 +185,7 @@ function getContentPadding(spacer: HTMLElement | null): { start: number, end: nu
 function getRowGap(element: HTMLElement | null): number {
   if (!element)
     return 0
+
   const style = window.getComputedStyle(element)
   const gap = style.rowGap === "normal" ? style.gap : style.rowGap
   return parseNumber(gap)
@@ -231,7 +247,7 @@ function computeSpacerHeight({
   spacer: HTMLElement | null
   viewport: HTMLElement
 }): number {
-  const contentHeight = measureContentHeight({ content, spacer, viewport })
+  const contentHeight = measureContentHeight({ content: content, spacer: spacer, viewport: viewport })
   return scrollTop + viewport.clientHeight - contentHeight
 }
 
@@ -256,18 +272,23 @@ function computeScrollTopForElement({
     const available = Math.max(0, viewport.clientHeight - padding.start - padding.end)
     return offsetTop - padding.start - (available - height) / 2 - scrollMargin
   }
+
   if (align === "end")
     return offsetTop - viewport.clientHeight + height + padding.end + scrollMargin
+
   if (align === "nearest") {
     const bottom = offsetTop + height
     const visibleTop = viewport.scrollTop + padding.start
     const visibleBottom = viewport.scrollTop + viewport.clientHeight - padding.end
+
     if (offsetTop >= visibleTop && bottom <= visibleBottom)
       return viewport.scrollTop
+
     return offsetTop < visibleTop
       ? offsetTop - padding.start - scrollMargin
       : bottom - viewport.clientHeight + padding.end + scrollMargin
   }
+
   return offsetTop - padding.start - scrollMargin
 }
 
@@ -284,7 +305,8 @@ function computeScrollable({
 }): MessageScrollerScrollable {
   if (!viewport || !content)
     return EMPTY_SCROLLABLE
-  const contentHeight = measureContentHeight({ content, spacer, viewport })
+
+  const contentHeight = measureContentHeight({ content: content, spacer: spacer, viewport: viewport })
   return {
     start: viewport.scrollTop > scrollEdgeThreshold,
     end: contentHeight - viewport.scrollTop - viewport.clientHeight > scrollEdgeThreshold,
@@ -308,6 +330,7 @@ function computeVisibility({
 }): MessageScrollerVisibilityState {
   if (!content || !viewport)
     return EMPTY_VISIBILITY
+
   const viewportRect = viewport.getBoundingClientRect()
   const anchorLine = viewportRect.top + scrollMargin + scrollPreviousItemPeek
   const noIntersectionObserver = typeof IntersectionObserver === "undefined"
@@ -316,22 +339,26 @@ function computeVisibility({
 
   for (const child of getMessageChildren(content, spacer)) {
     const messageId = child.dataset.messageId
+
     if (!messageId)
       continue
+
     const isAnchor = child.dataset.scrollAnchor === "true"
     const rect = isAnchor || noIntersectionObserver ? child.getBoundingClientRect() : null
     const isVisible = noIntersectionObserver && rect
       ? rect.bottom > anchorLine && rect.top < viewportRect.bottom
       : visibleMessageIds.has(messageId)
+
     if (isVisible)
       visible.push(messageId)
+
     if (isAnchor && rect && rect.top <= anchorLine + SCROLL_EPSILON)
       currentAnchorId = messageId
   }
 
   return visible.length === 0 && currentAnchorId === null
     ? EMPTY_VISIBILITY
-    : { currentAnchorId, visibleMessageIds: visible }
+    : { currentAnchorId: currentAnchorId, visibleMessageIds: visible }
 }
 
 function findFirstAnchorFrom(
@@ -340,6 +367,7 @@ function findFirstAnchorFrom(
 ): HTMLElement | null {
   for (let i = startIndex; i < elements.length; i++) {
     const element = elements[i]
+
     if (element?.dataset.scrollAnchor === "true")
       return element
   }
@@ -365,6 +393,7 @@ function hasMultipleAnchorsFrom(
   for (let i = startIndex; i < elements.length; i++) {
     if (elements[i]?.dataset.scrollAnchor === "true") {
       count += 1
+
       if (count > 1)
         return true
     }
@@ -375,6 +404,7 @@ function hasMultipleAnchorsFrom(
 function findLastAnchor(elements: HTMLElement[]): HTMLElement | null {
   for (let i = elements.length - 1; i >= 0; i--) {
     const element = elements[i]
+
     if (element?.dataset.scrollAnchor === "true")
       return element
   }
@@ -394,7 +424,9 @@ function findFirstVisibleMessage({
   for (const child of getMessageChildren(content, spacer)) {
     if (!child.dataset.messageId)
       continue
+
     const rect = child.getBoundingClientRect()
+
     if (rect.bottom > viewportRect.top && rect.top < viewportRect.bottom)
       return child
   }
@@ -402,7 +434,9 @@ function findFirstVisibleMessage({
 }
 
 // -----------------------------------------------------------------------------
+
 // Engine
+
 // -----------------------------------------------------------------------------
 
 export interface MessageScrollerContext {
@@ -487,10 +521,12 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     for (const element of [rootRef.current, viewportRef.current]) {
       if (!element)
         continue
+
       if (attr)
         element.setAttribute("data-scrollable", attr)
       else
         element.removeAttribute("data-scrollable")
+
       element.toggleAttribute("data-autoscrolling", autoscrolling)
     }
   }
@@ -499,6 +535,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     const scrollTop = viewportRef.current?.scrollTop ?? 0
     const scrolledUp = scrollTop < lastScrollTopRef.current - SCROLL_EPSILON
     lastScrollTopRef.current = scrollTop
+
     if (
       autoScrollRef.current
       && !scrollable.end
@@ -544,9 +581,11 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
   function scheduleVisibilitySync() {
     if (!visibilityStore.hasListeners())
       return
+
     if (visibilityFrameRef.current === null) {
       visibilityFrameRef.current = window.requestAnimationFrame(() => {
         visibilityFrameRef.current = null
+
         if (visibilityStore.hasListeners()) {
           visibilityStore.setSnapshot(
             computeVisibility({
@@ -570,10 +609,12 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       window.clearTimeout(autoscrollingTimeoutRef.current)
       autoscrollingTimeoutRef.current = null
     }
+
     if (autoscrollingRef.current !== active) {
       autoscrollingRef.current = active
       commitScrollState()
     }
+
     if (active) {
       autoscrollingTimeoutRef.current = window.setTimeout(() => {
         autoscrollingTimeoutRef.current = null
@@ -585,9 +626,12 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
   function setSpacerHeight(height: number) {
     const spacer = spacerRef.current
+
     if (!spacer)
       return
+
     const next = Math.max(0, Math.ceil(height))
+
     if (spacerHeightRef.current !== next) {
       spacerHeightRef.current = next
       spacer.hidden = next === 0
@@ -601,39 +645,47 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     { behavior = "auto", autoscrolling = false }: { behavior?: ScrollBehavior, autoscrolling?: boolean } = {},
   ) {
     const viewport = viewportRef.current
+
     if (!viewport)
       return
+
     const target = Math.max(0, top)
+
     if (Math.abs(viewport.scrollTop - target) <= SCROLL_EPSILON) {
       viewport.scrollTop = target
       commitScrollState()
       return
     }
+
     if (autoscrolling)
       setAutoscrolling(true)
-    viewport.scrollTo({ top: target, behavior })
+
+    viewport.scrollTo({ top: target, behavior: behavior })
     scheduleStateCommit()
   }
 
   function scrollToStart({ behavior = "auto" }: { behavior?: ScrollBehavior } = {}): boolean {
     if (!viewportRef.current)
       return false
+
     setSpacerHeight(0)
     streamingTurnRef.current = null
     modeRef.current = "free-scrolling"
-    scrollTo(0, { behavior })
+    scrollTo(0, { behavior: behavior })
     scheduleVisibilitySync()
     return true
   }
 
   function scrollToEnd({ behavior = "auto" }: { behavior?: ScrollBehavior } = {}): boolean {
     const viewport = viewportRef.current
+
     if (!viewport)
       return false
+
     setSpacerHeight(0)
     streamingTurnRef.current = null
     modeRef.current = autoScrollRef.current ? "following-bottom" : "free-scrolling"
-    scrollTo(maxScrollTop(viewport), { autoscrolling: true, behavior })
+    scrollTo(maxScrollTop(viewport), { autoscrolling: true, behavior: behavior })
     scheduleVisibilitySync()
     return true
   }
@@ -649,34 +701,38 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
   ): boolean {
     const content = contentRef.current
     const viewport = viewportRef.current
+
     if (!content || !viewport || !content.contains(element))
       return false
+
     const targetScrollTop = computeScrollTopForElement({
-      align,
-      element,
+      align: align,
+      element: element,
       scrollMargin: keepPreviousPeek ? margin + scrollPreviousItemPeekRef.current : margin,
       spacer: spacerRef.current,
-      viewport,
+      viewport: viewport,
     })
     const spacerHeight = computeSpacerHeight({
-      content,
+      content: content,
       scrollTop: targetScrollTop,
       spacer: spacerRef.current,
-      viewport,
+      viewport: viewport,
     })
     setSpacerHeight(spacerHeight)
-    prependRestoreRef.current = { element, viewportTop: getRelativeTop(element, viewport) }
+    prependRestoreRef.current = { element: element, viewportTop: getRelativeTop(element, viewport) }
     modeRef.current = keepPreviousPeek ? "anchored-to-message" : "settling-jump"
     streamingTurnRef.current = keepPreviousPeek ? element : null
-    scrollTo(targetScrollTop, { behavior })
+    scrollTo(targetScrollTop, { behavior: behavior })
     scheduleVisibilitySync()
     return true
   }
 
   function reanchorToAnchoredMessage(): boolean {
     const element = streamingTurnRef.current
+
     if (!element || !element.isConnected || modeRef.current !== "anchored-to-message")
       return false
+
     return scrollToElement(element, { align: "start" }, { keepPreviousPeek: true })
   }
 
@@ -685,30 +741,39 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     options?: MessageScrollerScrollOptions,
   ): boolean {
     const element = messageElementsRef.current.get(messageId)
+
     if (element) {
       defaultScrollPositionAppliedRef.current = true
+
       if (scrollToElement(element, options)) {
         pendingScrollToMessageRef.current = null
         return true
       }
-      pendingScrollToMessageRef.current = { messageId, options }
+
+      pendingScrollToMessageRef.current = { messageId: messageId, options: options }
       return true
     }
+
     if (itemCountRef.current === 0) {
-      pendingScrollToMessageRef.current = { messageId, options }
+      pendingScrollToMessageRef.current = { messageId: messageId, options: options }
       defaultScrollPositionAppliedRef.current = true
       return true
     }
+
     return false
   }
 
   function flushPendingScrollToMessage(): boolean {
     const pending = pendingScrollToMessageRef.current
+
     if (!pending)
       return false
+
     const element = messageElementsRef.current.get(pending.messageId)
+
     if (!element || !scrollToElement(element, pending.options))
       return false
+
     pendingScrollToMessageRef.current = null
     defaultScrollPositionAppliedRef.current = true
     return true
@@ -719,11 +784,15 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
   function applyPrependRestore(): boolean {
     const restore = prependRestoreRef.current
     const viewport = viewportRef.current
+
     if (!restore || !viewport || !restore.element.isConnected)
       return false
+
     const delta = getRelativeTop(restore.element, viewport) - restore.viewportTop
+
     if (Math.abs(delta) <= SCROLL_EPSILON)
       return false
+
     viewport.scrollTop += delta
     restore.viewportTop = getRelativeTop(restore.element, viewport)
     scheduleStateCommit()
@@ -734,13 +803,15 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
   function capturePrependAnchor() {
     const content = contentRef.current
     const viewport = viewportRef.current
+
     if (!content || !viewport) {
       prependRestoreRef.current = null
       return
     }
-    const element = findFirstVisibleMessage({ content, spacer: spacerRef.current, viewport })
+
+    const element = findFirstVisibleMessage({ content: content, spacer: spacerRef.current, viewport: viewport })
     prependRestoreRef.current = element
-      ? { element, viewportTop: getRelativeTop(element, viewport) }
+      ? { element: element, viewportTop: getRelativeTop(element, viewport) }
       : null
   }
 
@@ -748,6 +819,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     if (pendingScrollFrameRef.current === null) {
       pendingScrollFrameRef.current = window.requestAnimationFrame(() => {
         pendingScrollFrameRef.current = null
+
         if (flushPendingScrollToMessage())
           capturePrependAnchor()
       })
@@ -764,22 +836,25 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     ) {
       return false
     }
+
     let applied = false
+
     if (defaultScrollPosition === "last-anchor") {
       const content = contentRef.current
       const viewport = viewportRef.current
       const lastAnchor = content && viewport
         ? findLastAnchor(getMessageChildren(content, spacerRef.current))
         : null
+
       if (!content || !viewport || !lastAnchor) {
         applied = scrollToEnd({ behavior: "auto" })
       }
       else {
         const anchorOffset = getElementOffsetTop(lastAnchor, viewport)
         const contentHeight = measureContentHeight({
-          content,
+          content: content,
           spacer: spacerRef.current,
-          viewport,
+          viewport: viewport,
         })
         applied = contentHeight - anchorOffset <= viewport.clientHeight
           ? scrollToEnd({ behavior: "auto" })
@@ -791,10 +866,12 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
         ? scrollToEnd({ behavior: "auto" })
         : scrollToStart({ behavior: "auto" })
     }
+
     if (applied) {
       defaultScrollPositionAppliedRef.current = true
       return true
     }
+
     return false
   }
 
@@ -802,8 +879,10 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
   function handleContentChange() {
     const content = contentRef.current
+
     if (!content)
       return
+
     const children = getMessageChildren(content, spacerRef.current)
     const previousCount = itemCountRef.current
     const previousFirst = firstItemRef.current
@@ -813,6 +892,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     ;(() => {
       if (flushPendingScrollToMessage())
         return
+
       if (previousCount === 0) {
         if (
           applyDefaultScrollPosition()
@@ -820,17 +900,22 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
         ) {
           return
         }
+
         commitScrollState()
         scheduleVisibilitySync()
         return
       }
+
       const previousIndex = previousFirst ? children.indexOf(previousFirst) : -1
+
       if (preserveScrollOnPrependRef.current && previousIndex > 0) {
         applyPrependRestore()
         return
       }
+
       if (children.length > previousCount) {
         const anchor = findFirstAnchorFrom(children, previousCount)
+
         if (anchor) {
           if (
             autoScrollRef.current
@@ -840,19 +925,23 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
             scrollToEnd({ behavior: "auto" })
             return
           }
+
           scrollToElement(anchor, { align: "start" }, { keepPreviousPeek: true })
           handledScrollAnchorsRef.current.add(anchor)
           return
         }
       }
+
       if (children.length === previousCount) {
         const anchor = findFirstUnhandledAnchor(children, handledScrollAnchorsRef.current)
+
         if (anchor) {
           scrollToElement(anchor, { align: "start" }, { keepPreviousPeek: true })
           handledScrollAnchorsRef.current.add(anchor)
           return
         }
       }
+
       if (modeRef.current === "following-bottom" && autoScrollRef.current) {
         scrollToEnd({ behavior: "auto" })
       }
@@ -870,7 +959,9 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       scrollToEnd({ behavior: "auto" })
       return
     }
+
     const previousStartScrollable = stateStore.getSnapshot().start
+
     if (reanchorToAnchoredMessage()) {
       if (
         autoScrollRef.current
@@ -879,8 +970,10 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       ) {
         scrollToEnd({ behavior: "auto" })
       }
+
       return
     }
+
     scheduleStateCommit()
     scheduleVisibilitySync()
   }
@@ -889,19 +982,24 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
   function observeVisibility() {
     const viewport = viewportRef.current
+
     if (!viewport || !visibilityStore.hasListeners())
       return
+
     if (typeof IntersectionObserver === "undefined") {
       scheduleVisibilitySync()
       return
     }
+
     if (!visibilityObserverRef.current) {
       visibilityObserverRef.current = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
             const messageId = (entry.target as HTMLElement).dataset.messageId
+
             if (!messageId)
               continue
+
             if (entry.isIntersecting)
               visibleMessageIdsRef.current.add(messageId)
             else
@@ -916,6 +1014,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
         },
       )
     }
+
     messageElementsRef.current.forEach((element) => {
       visibilityObserverRef.current?.observe(element)
     })
@@ -927,6 +1026,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       window.cancelAnimationFrame(visibilityFrameRef.current)
       visibilityFrameRef.current = null
     }
+
     visibilityObserverRef.current?.disconnect()
     visibilityObserverRef.current = null
     visibleMessageIdsRef.current.clear()
@@ -938,10 +1038,13 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       messageElementsRef.current.set(messageId, element)
       visibilityObserverRef.current?.observe(element)
       scheduleVisibilitySync()
+
       if (pendingScrollToMessageRef.current?.messageId === messageId)
         schedulePrependFlush()
+
       return
     }
+
     if (previousElement && messageElementsRef.current.get(messageId) === previousElement) {
       messageElementsRef.current.delete(messageId)
       visibleMessageIdsRef.current.delete(messageId)
@@ -969,15 +1072,19 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
   function setRootElement(element: HTMLElement | null) {
     rootRef.current = element
+
     if (element)
       reapplyAttributes()
   }
 
   function setViewportElement(element: HTMLElement | null) {
     viewportRef.current = element
+
     if (element) {
       reapplyAttributes()
+
       // A visibility consumer may have subscribed before the viewport mounted,
+
       // in which case observeVisibility() bailed out. Retry now it exists.
       observeVisibility()
     }
@@ -1003,6 +1110,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       scrollToEnd({ behavior: "auto" })
       return
     }
+
     commitScrollState()
   }
 
@@ -1011,48 +1119,52 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       window.cancelAnimationFrame(stateFrameRef.current)
       stateFrameRef.current = null
     }
+
     if (visibilityFrameRef.current !== null) {
       window.cancelAnimationFrame(visibilityFrameRef.current)
       visibilityFrameRef.current = null
     }
+
     if (autoscrollingTimeoutRef.current !== null) {
       window.clearTimeout(autoscrollingTimeoutRef.current)
       autoscrollingTimeoutRef.current = null
     }
+
     if (pendingScrollFrameRef.current !== null) {
       window.cancelAnimationFrame(pendingScrollFrameRef.current)
       pendingScrollFrameRef.current = null
     }
+
     visibilityObserverRef.current?.disconnect()
     visibilityObserverRef.current = null
   }
 
   const context: MessageScrollerContext = {
-    handleContentChange,
-    handleResize,
-    observeVisibility,
-    preserveScrollOnPrependRef,
-    scrollToEnd,
-    scrollToMessage,
-    scrollToStart,
-    setContentElement,
-    setRootElement,
-    setSpacerElement,
-    setViewportElement,
-    stateStore,
-    syncAfterScroll,
-    unobserveVisibility,
-    userScrollIntent,
-    viewportRef,
-    visibilityStore,
-    applyDefaultScrollPosition,
-    onAutoScrollChange,
+    handleContentChange: handleContentChange,
+    handleResize: handleResize,
+    observeVisibility: observeVisibility,
+    preserveScrollOnPrependRef: preserveScrollOnPrependRef,
+    scrollToEnd: scrollToEnd,
+    scrollToMessage: scrollToMessage,
+    scrollToStart: scrollToStart,
+    setContentElement: setContentElement,
+    setRootElement: setRootElement,
+    setSpacerElement: setSpacerElement,
+    setViewportElement: setViewportElement,
+    stateStore: stateStore,
+    syncAfterScroll: syncAfterScroll,
+    unobserveVisibility: unobserveVisibility,
+    userScrollIntent: userScrollIntent,
+    viewportRef: viewportRef,
+    visibilityStore: visibilityStore,
+    applyDefaultScrollPosition: applyDefaultScrollPosition,
+    onAutoScrollChange: onAutoScrollChange,
   }
 
   return {
-    context,
-    registerMessage,
-    destroy,
+    context: context,
+    registerMessage: registerMessage,
+    destroy: destroy,
     setProps(next: Required<MessageScrollerProviderProps>) {
       autoScrollRef.current = next.autoScroll
       scrollEdgeThresholdRef.current = next.scrollEdgeThreshold
@@ -1063,34 +1175,44 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 }
 
 // -----------------------------------------------------------------------------
+
 // Provider wiring (provide/inject)
+
 // -----------------------------------------------------------------------------
 
 export function provideMessageScroller(props: Required<MessageScrollerProviderProps>) {
   const engine = createEngine(props)
   provide(CONTEXT_KEY, engine.context)
   provide(REGISTER_KEY, engine.registerMessage)
+
   if (getCurrentInstance())
     onUnmounted(() => engine.destroy())
+
   return engine
 }
 
 export function useMessageScrollerContext(): MessageScrollerContext {
   const context = inject(CONTEXT_KEY, null)
+
   if (!context)
     throw new Error("useMessageScroller must be used within a MessageScroller.")
+
   return context
 }
 
 export function useMessageScrollerRegister(): RegisterMessage {
   const register = inject(REGISTER_KEY, null)
+
   if (!register)
     throw new Error("MessageScrollerItem must be used within a MessageScroller.")
+
   return register
 }
 
 // -----------------------------------------------------------------------------
+
 // Public composables
+
 // -----------------------------------------------------------------------------
 
 function useStore<T>(
@@ -1101,14 +1223,16 @@ function useStore<T>(
   const unsubscribe = subscribe(() => {
     state.value = store.getSnapshot()
   })
+
   if (getCurrentInstance())
     onUnmounted(unsubscribe)
+
   return state
 }
 
 export function useMessageScroller() {
   const { scrollToEnd, scrollToMessage, scrollToStart } = useMessageScrollerContext()
-  return { scrollToEnd, scrollToMessage, scrollToStart }
+  return { scrollToEnd: scrollToEnd, scrollToMessage: scrollToMessage, scrollToStart: scrollToStart }
 }
 
 export function useMessageScrollerScrollable(): Ref<MessageScrollerScrollable> {

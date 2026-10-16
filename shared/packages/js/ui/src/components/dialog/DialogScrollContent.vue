@@ -3,12 +3,7 @@ import type { DialogContentEmits, DialogContentProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { X } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
-import {
-  DialogContent,
-  DialogOverlay,
-  DialogPortal,
-  useForwardPropsEmits,
-} from "reka-ui"
+import { DialogContent, DialogOverlay, DialogPortal, useForwardPropsEmits } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
 import DialogClose from "./DialogClose.vue"
 

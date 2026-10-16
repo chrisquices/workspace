@@ -1,32 +1,8 @@
 <script setup lang="ts">
 import type {Component, HTMLAttributes} from "vue"
-import {
-  AlertTriangle,
-  Captions,
-  Keyboard,
-  LoaderCircle,
-  Maximize,
-  Minimize,
-  Pause,
-  PictureInPicture2,
-  Play,
-  RotateCcw,
-  RotateCw,
-  Settings,
-  Volume1,
-  Volume2,
-  VolumeX,
-} from "@lucide/vue"
+import { AlertTriangle, Captions, Keyboard, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Volume1, Volume2, VolumeX } from "@lucide/vue"
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch} from "vue"
-import {
-  createVideo,
-  type VideoCaption,
-  type VideoConfig,
-  type VideoEngine,
-  type VideoError,
-  type VideoMediaSession,
-  type VideoSource
-} from "workspace-packages/ui-engines/video"
+import { createVideo, type VideoCaption, type VideoConfig, type VideoEngine, type VideoError, type VideoMediaSession, type VideoSource } from "workspace-packages/ui-engines/video"
 import {cn} from "workspace-packages/ui/utils"
 import {Button} from "workspace-packages/ui/button"
 import {Caption} from "workspace-packages/ui/caption"
@@ -37,12 +13,7 @@ import {RadioGroup, RadioGroupItem} from "workspace-packages/ui/radio-group"
 import {Separator} from "workspace-packages/ui/separator"
 import {Slider} from "workspace-packages/ui/slider"
 import {Switch} from "workspace-packages/ui/switch"
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "workspace-packages/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "workspace-packages/ui/sheet"
 import {Card, CardContent} from "workspace-packages/ui/card"
 
 defineOptions({
@@ -219,7 +190,7 @@ const bufferedRanges = computed(() => (state.value?.bufferedRanges ?? [])
     const endPercent = Math.max(startPercent, Math.min(range.endPercent, 100))
 
     return {
-      startPercent,
+      startPercent: startPercent,
       widthPercent: endPercent - startPercent,
     }
   })
@@ -320,6 +291,7 @@ const captionsTrack = computed({
     }
 
     const nextTrack = captionTracks.value.find(track => track.src === val)
+
     if (nextTrack) {
       videoEngine.value?.setCaption(nextTrack)
     }
@@ -448,9 +420,9 @@ function getVolumeIcon(value: number) {
 
 function showStatusOverlay(icon: Component, label: string, detail?: string) {
   statusOverlay.value = {
-    icon,
-    label,
-    detail,
+    icon: icon,
+    label: label,
+    detail: detail,
   }
 
   if (statusOverlayTimeout) {
@@ -670,6 +642,7 @@ function clearSeekPreview() {
       class="absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-3 pb-3 transition-opacity duration-200"
       :class="isPlaying && !isSheetOpen ? 'opacity-0 group-hover/video-player:opacity-100 focus-within:opacity-100' : 'opacity-100'"
     >
+
       <!-- Time -->
       <div class="flex items-center justify-between gap-4 px-1 text-sm text-foreground tabular-nums">
         <span>{{ currentTimeFormatted }} / {{ remainingTimeFormatted }}</span>
@@ -738,6 +711,7 @@ function clearSeekPreview() {
 
           <!-- Volume -->
           <div class="group/volume flex items-center">
+
             <!-- Mute/Unmute -->
             <Button
               variant="ghost"
@@ -768,6 +742,7 @@ function clearSeekPreview() {
         <div class="flex-1"/>
 
         <div class="bg-surface/60 rounded-md p-1 items-center flex" data-video-controls-bar>
+
           <!-- A·B Loop -->
           <Button
             variant="ghost"

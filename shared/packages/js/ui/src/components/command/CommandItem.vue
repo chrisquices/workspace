@@ -24,7 +24,9 @@ const isRender = computed(() => {
   }
   else {
     const filteredCurrentItem = filterState.filtered.items.get(id)
+
     // If the filtered items is undefined means not in the all times map yet
+
     // Do the first render to add into the map
     if (filteredCurrentItem === undefined) {
       return true
@@ -45,6 +47,7 @@ onMounted(() => {
   allItems.value.set(id, currentElement.value.textContent ?? (props.value?.toString() ?? ""))
 
   const groupId = groupContext?.id
+
   if (groupId) {
     if (!allGroups.value.has(groupId)) {
       allGroups.value.set(groupId, new Set([id]))

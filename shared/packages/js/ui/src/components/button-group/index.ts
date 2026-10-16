@@ -1,7 +1,9 @@
 import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
 export {default as ButtonGroup} from "./ButtonGroup.vue"
+
 export {default as ButtonGroupSeparator} from "./ButtonGroupSeparator.vue"
+
 export {default as ButtonGroupText} from "./ButtonGroupText.vue"
 
 export const buttonGroupVariants = cva(

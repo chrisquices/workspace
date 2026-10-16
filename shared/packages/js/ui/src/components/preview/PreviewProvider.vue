@@ -89,8 +89,8 @@ watch([imageViewport, imageElement, mediaSource], ([viewport, image, src], _, on
   if (!viewport || !image || !src) return;
 
   const engine = createImage(image, {
-    viewport,
-    src,
+    viewport: viewport,
+    src: src,
     onChange: () => triggerRef(imageEngine),
   });
 
@@ -122,7 +122,9 @@ function handleImageClick(event: MouseEvent): void {
 
   if (!pointer || !viewport || event.defaultPrevented) return;
 
-  if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 8 || viewport.ownerDocument.elementFromPoint(event.clientX, event.clientY) !== viewport) return;
+  if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 8 || viewport.ownerDocument.elementFromPoint(event.clientX, event.clientY) !== viewport) {
+    return;
+  }
 
   preview.close();
 }
@@ -134,6 +136,7 @@ watch(() => preview.index, index => {
 });
 
 providePreviewContext(preview);
+
 // endregion
 </script>
 

@@ -19,6 +19,7 @@ function setItemRef(el: Element | ComponentPublicInstance | null) {
   const element = el instanceof HTMLElement ? el : null
   const prev = previous
   previous = element
+
   if (props.messageId)
     register(props.messageId, element, prev)
 }

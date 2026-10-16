@@ -2,10 +2,7 @@
 import type { NavigationMenuViewportProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
-import {
-  NavigationMenuViewport,
-  useForwardProps,
-} from "reka-ui"
+import { NavigationMenuViewport, useForwardProps } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
 
 const props = defineProps<NavigationMenuViewportProps & { class?: HTMLAttributes["class"] }>()

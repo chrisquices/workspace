@@ -51,17 +51,18 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 })
 
 // We add a state so that we can do data-state="expanded" or "collapsed".
+
 // This makes it easier to style the sidebar with Tailwind classes.
 const state = computed(() => open.value ? "expanded" : "collapsed")
 
 provideSidebarContext({
-  state,
-  open,
-  setOpen,
-  isMobile,
-  openMobile,
-  setOpenMobile,
-  toggleSidebar,
+  state: state,
+  open: open,
+  setOpen: setOpen,
+  isMobile: isMobile,
+  openMobile: openMobile,
+  setOpenMobile: setOpenMobile,
+  toggleSidebar: toggleSidebar,
 })
 </script>
 

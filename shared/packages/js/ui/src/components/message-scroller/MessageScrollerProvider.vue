@@ -24,6 +24,7 @@ watch(
   () => resolved(),
   (next, prev) => {
     engine.setProps(next)
+
     if (next.autoScroll !== prev?.autoScroll)
       engine.context.onAutoScrollChange()
   },

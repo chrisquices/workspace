@@ -4,13 +4,7 @@ import type {HTMLAttributes} from "vue"
 import {Ellipsis} from "@lucide/vue"
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from "vue"
 import {Button} from "workspace-packages/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "workspace-packages/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu"
 import {ToggleGroup, ToggleGroupItem} from "workspace-packages/ui/toggle-group"
 import {cn} from "workspace-packages/ui/utils"
 
@@ -68,7 +62,9 @@ function setValue(value: unknown) {
 }
 
 function scheduleMeasurement() {
-  if (measurementFrame !== null) cancelAnimationFrame(measurementFrame)
+  if (measurementFrame !== null) {
+    cancelAnimationFrame(measurementFrame)
+  }
 
   measurementFrame = requestAnimationFrame(measure)
 }
@@ -128,14 +124,24 @@ onMounted(async function () {
   await nextTick()
 
   resizeObserver = new ResizeObserver(scheduleMeasurement)
-  if (groupElement.value) resizeObserver.observe(groupElement.value)
-  if (probeElement.value) resizeObserver.observe(probeElement.value)
+
+  if (groupElement.value) {
+    resizeObserver.observe(groupElement.value)
+  }
+
+  if (probeElement.value) {
+    resizeObserver.observe(probeElement.value)
+  }
+
   scheduleMeasurement()
 })
 
 onBeforeUnmount(function () {
   resizeObserver?.disconnect()
-  if (measurementFrame !== null) cancelAnimationFrame(measurementFrame)
+
+  if (measurementFrame !== null) {
+    cancelAnimationFrame(measurementFrame)
+  }
 })
 </script>
 

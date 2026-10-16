@@ -3,11 +3,7 @@ import type { MenubarRadioItemEmits, MenubarRadioItemProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { Circle } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
-import {
-  MenubarItemIndicator,
-  MenubarRadioItem,
-  useForwardPropsEmits,
-} from "reka-ui"
+import { MenubarItemIndicator, MenubarRadioItem, useForwardPropsEmits } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
 
 const props = defineProps<MenubarRadioItemProps & { class?: HTMLAttributes["class"] }>()

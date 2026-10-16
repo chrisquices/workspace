@@ -1,18 +1,6 @@
 <script setup lang="ts">
 import type {HTMLAttributes} from "vue"
-import {
-  AudioWaveform,
-  Gauge,
-  Music,
-  Pause,
-  Play,
-  Repeat,
-  SkipBack,
-  SkipForward,
-  Volume1,
-  Volume2,
-  VolumeX,
-} from "@lucide/vue"
+import { AudioWaveform, Gauge, Music, Pause, Play, Repeat, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from "@lucide/vue"
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch} from "vue"
 import {createAudio, type AudioArtwork, type AudioConfig, type AudioError, type AudioSource} from "workspace-packages/ui-engines/audio"
 import {cn} from "workspace-packages/ui/utils"

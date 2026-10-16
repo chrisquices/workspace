@@ -3,11 +3,7 @@ import type { MenubarCheckboxItemEmits, MenubarCheckboxItemProps } from "reka-ui
 import type { HTMLAttributes } from "vue"
 import { Check } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
-import {
-  MenubarCheckboxItem,
-  MenubarItemIndicator,
-  useForwardPropsEmits,
-} from "reka-ui"
+import { MenubarCheckboxItem, MenubarItemIndicator, useForwardPropsEmits } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
 
 const props = defineProps<MenubarCheckboxItemProps & { class?: HTMLAttributes["class"] }>()

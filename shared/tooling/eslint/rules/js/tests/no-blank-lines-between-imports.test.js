@@ -86,7 +86,10 @@ test('fixes preserve comments and agree with comment spacing on repeated runs', 
 });
 
 test('package configuration enables the general rule for engines and shared helpers', async function () {
-    const eslint = new ESLint({cwd: fileURLToPath(new URL('../../../../../packages/js/', import.meta.url))});
+    const eslint = new ESLint({
+        cwd: fileURLToPath(new URL('../../../../../packages/js/', import.meta.url)),
+        overrideConfigFile: fileURLToPath(new URL('../../../packages.config.js', import.meta.url)),
+    });
 
     for (const filePath of ['ui-engines/src/pdf/pdf.ts', 'ui-engines/src/shared/core.ts']) {
         const config = await eslint.calculateConfigForFile(filePath);

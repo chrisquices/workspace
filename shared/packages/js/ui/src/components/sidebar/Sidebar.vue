@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from 'workspace-packages/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from 'workspace-packages/ui/sheet'
 import { useSidebar } from "./utils"
 import type { SidebarProps } from "."
 
@@ -79,6 +73,7 @@ const { isMobile, state, openMobile, setOpenMobile } = useSidebar(props.collapsi
           : position === 'fixed'
             ? 'right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-instance-width)*-1)]'
             : '',
+
         // Adjust the padding for floating and inset variants.
         variant === 'floating' || variant === 'inset'
           ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-compact)+(--spacing(4))+2px)]'

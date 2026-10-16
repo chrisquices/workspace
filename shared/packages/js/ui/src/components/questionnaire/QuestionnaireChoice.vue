@@ -1,22 +1,26 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-
 import { CheckIcon } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { cn } from 'workspace-packages/ui/utils'
 import { getAnswerKeyShortcuts, injectQuestionnaireItemContext } from './useQuestionnaire'
 
 const props = withDefaults(defineProps<{
+
   /** Controlled checked state. Use with `v-model:checked`. */
   checked?: boolean
   class?: HTMLAttributes['class']
+
   /** Checks the choice on mount and after a native form reset. */
   defaultChecked?: boolean
   disabled?: boolean
+
   /** Submitted as the answer of the parent item. */
   value: string
 }>(), {
+
   // `undefined` keeps the choice uncontrolled. Without this default, Vue casts
+
   // the absent boolean prop to `false` and every choice looks controlled.
   checked: undefined,
   defaultChecked: false,
@@ -80,6 +84,7 @@ function handleChange(event: Event) {
   }
 
   // Checking a radio clears its siblings, so the whole group has to re-sync in
+
   // case the host keeps the previous answer.
   item.requestControlSync()
 }
@@ -98,7 +103,7 @@ watch([inputElement, disabled, () => props.disabled, () => props.value], ([eleme
 
   unregisterControl = item.registerAnswerControl({
     disabled: disabled.value,
-    element,
+    element: element,
     id: answerId,
     ownDisabled: props.disabled,
     type: 'choice',
@@ -124,6 +129,7 @@ watch([checked, inputElement, () => props.defaultChecked, item.resetVersion], ()
   }
 
   // Keep the native reset target aligned with the questionnaire owned default,
+
   // including controlled choices whose `checked` prop stays authoritative.
   inputElement.value.defaultChecked = controlled.value ? props.checked! : props.defaultChecked
 

@@ -241,7 +241,7 @@ test('invalid factory arguments fail before workers, subscriptions or DOM resour
     for (const config of invalid) {
         const options = config === null ? null : {source: createPdfBytes(), ...config};
         if (config && Object.keys(config).length === 0) delete options.source;
-        assert.throws(() => createPdf({canvas: f.canvas, config: options}), /createPdf:/);
+        assert.throws(() => createPdf({canvas: f.canvas, config: options}), TypeError);
     }
     assert.throws(() => createPdf({config: {source: createPdfBytes()}}), /canvas element/);
     assert.throws(() => createPdf({canvas: {}, config: {source: createPdfBytes()}}), /canvas element/);

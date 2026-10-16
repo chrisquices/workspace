@@ -18,10 +18,13 @@ const forwarded = useForwardProps(delegatedProps)
     v-bind="forwarded"
     :class="cn(
       'inline-flex items-center justify-center rounded-full text-foreground-muted/50 w-8 h-control-height',
+
       // Disabled
       'group-data-[disabled]:text-foreground-muted group-data-[disabled]:opacity-50',
+
       // Active
       'group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground',
+
       // Completed
       'group-data-[state=completed]:bg-accent group-data-[state=completed]:text-accent-foreground',
       props.class,

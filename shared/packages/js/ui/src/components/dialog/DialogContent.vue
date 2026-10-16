@@ -3,11 +3,7 @@ import type { DialogContentEmits, DialogContentProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { X } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
-import {
-  DialogContent,
-  DialogPortal,
-  useForwardPropsEmits,
-} from "reka-ui"
+import { DialogContent, DialogPortal, useForwardPropsEmits } from "reka-ui"
 import { inject, ref } from "vue"
 import { cn } from "workspace-packages/ui/utils"
 import { dialogProcessingKey } from "./context"

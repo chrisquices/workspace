@@ -1,33 +1,25 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-import type {
-  ItemRegistration,
-  QuestionnaireItemDefinition,
-  QuestionnaireShortcutMode,
-} from './useQuestionnaire'
+import type { ItemRegistration, QuestionnaireItemDefinition, QuestionnaireShortcutMode } from './useQuestionnaire'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { cn } from 'workspace-packages/ui/utils'
-import {
-  compareDocumentOrder,
-  createQuestionnaireCollection,
-  getInitialItemName,
-  getShortcutFromKey,
-  isAnswerFilled,
-  isRadioTarget,
-  isTextEntryTarget,
-  provideQuestionnaireRootContext,
-} from './useQuestionnaire'
+import { compareDocumentOrder, createQuestionnaireCollection, getInitialItemName, getShortcutFromKey, isAnswerFilled, isRadioTarget, isTextEntryTarget, provideQuestionnaireRootContext } from './useQuestionnaire'
 
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes['class']
+
   /** Item shown first. Ignored when `item` is provided. */
   defaultItem?: string
+
   /** Controlled active item. Use with `v-model:item`. */
   item?: string
+
   /** Declares the item order, and the choice order shortcuts are assigned in. */
   items?: readonly QuestionnaireItemDefinition[]
+
   /** Set to `false` to run native constraint validation on answered items. */
   noValidate?: boolean
+
   /** Assigns a keyboard shortcut to every choice. */
   shortcuts?: QuestionnaireShortcutMode
 }>(), {
@@ -62,6 +54,7 @@ const nativeValidation = computed(() => props.noValidate === false)
 let previousActiveItemName = activeItemName.value
 
 const runtimeItems = computed(() => {
+
   // Re-sort whenever items are added to or removed from the DOM.
   void domVersion.value
 
@@ -72,6 +65,7 @@ const runtimeItems = computed(() => {
 const runtimeItemByName = computed(
   () => new Map(runtimeItems.value.map(runtimeItem => [runtimeItem.name, runtimeItem])),
 )
+
 /** `items` is authoritative when provided, so items can be declared before they render. */
 const logicalItems = computed<readonly { name: string }[]>(
   () => collection.value?.enabledItems ?? runtimeItems.value,
@@ -418,22 +412,22 @@ onBeforeUnmount(() => {
 })
 
 provideQuestionnaireRootContext({
-  activeItem,
-  activeItemName,
-  activeItemRequired,
-  activeItemStatus,
-  current,
-  domVersion,
-  first,
-  goNext,
-  goPrevious,
+  activeItem: activeItem,
+  activeItemName: activeItemName,
+  activeItemRequired: activeItemRequired,
+  activeItemStatus: activeItemStatus,
+  current: current,
+  domVersion: domVersion,
+  first: first,
+  goNext: goNext,
+  goPrevious: goPrevious,
   itemDefinitionByName: computed(() => collection.value?.itemByName ?? null),
-  last,
-  nativeValidation,
-  registerItem,
-  shortcuts,
-  skipCurrent,
-  total,
+  last: last,
+  nativeValidation: nativeValidation,
+  registerItem: registerItem,
+  shortcuts: shortcuts,
+  skipCurrent: skipCurrent,
+  total: total,
 })
 </script>
 

@@ -2,6 +2,7 @@ import type { ComputedRef, Ref } from 'vue'
 import { createContext } from 'reka-ui'
 
 export type QuestionnaireItemStatus = 'unanswered' | 'answered' | 'skipped'
+
 export type QuestionnaireShortcutMode = 'letters' | 'numbers'
 
 export type QuestionnaireInputType
@@ -82,6 +83,7 @@ export interface QuestionnaireRootContext {
 
 export interface QuestionnaireItemContext {
   active: ComputedRef<boolean>
+
   /** Bumped after a controlled answer interaction so every control re-syncs. */
   controlSyncVersion: Ref<number>
   disabled: ComputedRef<boolean>
@@ -93,6 +95,7 @@ export interface QuestionnaireItemContext {
   registerAnswerSelection: (answerId: string, defaultSelected: boolean) => () => void
   registerDescription: (descriptionId: string) => () => void
   registerError: (errorId: string) => () => void
+
   /** Only used when the title does not render as the fieldset legend. */
   registerTitle: (titleId: string) => () => void
   requestControlSync: () => void
@@ -214,7 +217,7 @@ export function createQuestionnaireCollection(
   return {
     enabledItems: items.filter(item => !item.disabled),
     itemByName: new Map(items.map(item => [item.name, item])),
-    items,
+    items: items,
   }
 }
 

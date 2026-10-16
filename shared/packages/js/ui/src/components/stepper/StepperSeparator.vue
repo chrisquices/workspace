@@ -17,8 +17,10 @@ const forwarded = useForwardProps(delegatedProps)
     v-bind="forwarded"
     :class="cn(
       'bg-surface-muted data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px',
+
       // Disabled
       'group-data-[disabled]:bg-surface-muted group-data-[disabled]:opacity-50',
+
       // Completed
       'group-data-[state=completed]:bg-accent',
       props.class,

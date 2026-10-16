@@ -3,22 +3,21 @@ import type { HTMLAttributes } from 'vue'
 import type { QuestionnaireInputType } from './useQuestionnaire'
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { cn } from 'workspace-packages/ui/utils'
-import {
-  getAnswerKeyShortcuts,
-  hasInputValue,
-  injectQuestionnaireItemContext,
-} from './useQuestionnaire'
+import { getAnswerKeyShortcuts, hasInputValue, injectQuestionnaireItemContext } from './useQuestionnaire'
 
 defineOptions({
+
   // The wrapper is the root element, so attributes have to reach the input.
   inheritAttrs: false,
 })
 
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes['class']
+
   /** Fills the answer on mount and after a native form reset. */
   defaultValue?: string | number
   disabled?: boolean
+
   /** Controlled value. Use with `v-model`. */
   modelValue?: string | number
   type?: QuestionnaireInputType
@@ -41,7 +40,9 @@ const uncontrolledValue = ref(String(props.defaultValue ?? ''))
 const controlled = computed(() => props.modelValue !== undefined)
 const defaultFilled = computed(() => hasInputValue(props.defaultValue))
 const disabled = computed(() => item.disabled.value || props.disabled)
+
 // Vue re-applies `value` on every render, so the input always renders the value
+
 // the questionnaire owns instead of an undefined binding that would clear it.
 const value = computed(() =>
   controlled.value ? String(props.modelValue ?? '') : uncontrolledValue.value)
@@ -60,6 +61,7 @@ function handleInput(event: Event) {
   emits('update:modelValue', nextValue)
 
   if (controlled.value) {
+
     // The host owns the value, so restore whatever it kept.
     nextTick(syncValueElement)
     return
@@ -83,7 +85,7 @@ watch([inputElement, disabled, () => props.disabled], ([element]) => {
 
   unregisterControl = item.registerAnswerControl({
     disabled: disabled.value,
-    element,
+    element: element,
     id: answerId,
     ownDisabled: props.disabled,
     type: 'input',
@@ -96,6 +98,7 @@ watch(defaultFilled, (nextDefaultFilled) => {
 })
 
 // Watching the value as well as `filled` lets a host update clear the skipped
+
 // state even when the answer stays filled.
 watch([value, filled], () => {
   if (controlled.value) {
@@ -115,6 +118,7 @@ watch([value, inputElement], () => {
   }
 
   // A native form reset restores `defaultValue`, so keep it in sync with the
+
   // value the questionnaire owns.
   inputElement.value.defaultValue = String(
     (controlled.value ? props.modelValue : props.defaultValue) ?? '',

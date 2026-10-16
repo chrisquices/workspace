@@ -47,8 +47,10 @@ let resizeFrame = 0
 
 onMounted(() => {
   const viewport = viewportRef.current
+
   if (!viewport || typeof ResizeObserver === "undefined")
     return
+
   resizeObserver = new ResizeObserver(() => {
     window.cancelAnimationFrame(resizeFrame)
     resizeFrame = window.requestAnimationFrame(handleResize)

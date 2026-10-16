@@ -18,8 +18,6 @@ tester.run('require-error-structure', rule, {
         ...errorNames.map(name => `new ${name}(\`Invalid 'value'.\`);`),
         'new AggregateError([], `Failed.`);',
         'new TypeError(`Invalid ${value}.`);',
-        'new Error();',
-        'new AggregateError([]);',
         'new CustomError("Failed.");',
         'function createError(TypeError) { return new TypeError("Custom."); }',
         'import {Error} from "custom"; new Error("Custom.");',
@@ -30,6 +28,16 @@ tester.run('require-error-structure', rule, {
         'new globalThis.Error(`Failed.`);',
     ],
     invalid: [
+        {
+            code: 'new Error();',
+            output: null,
+            errors: [{messageId: 'missing', data: {name: 'Error'}}],
+        },
+        {
+            code: 'new AggregateError([]);',
+            output: null,
+            errors: [{messageId: 'missing', data: {name: 'AggregateError'}}],
+        },
         ...errorNames.flatMap(name => [
             {
                 code: `new ${name}("Failed.", {cause});`,
@@ -97,18 +105,31 @@ test('autofixes preserve message values and remain stable when applied again', f
         const result = linter.verifyAndFix(code, config);
 
         assert.equal(result.fixed, true);
-        assert.deepEqual(result.messages, []);
+        assert.deepEqual(
+            result.messages.map(function (message) {
+                return message.messageId;
+            }),
+            message.endsWith('.') ? [] : ['period'],
+        );
         assert.equal(runInNewContext(result.output), message);
-        assert.equal(linter.verifyAndFix(result.output, config).fixed, false);
+
+        const repeated = linter.verifyAndFix(result.output, config);
+
+        assert.equal(repeated.fixed, false);
+        assert.equal(repeated.output, result.output);
+        assert.deepEqual(repeated.messages, result.messages);
     }
 });
 
-test('package configuration enables the rule for engines and shared helpers', async function () {
-    const eslint = new ESLint({cwd: fileURLToPath(new URL('../../', import.meta.url))});
+test('package configuration enables error structure for engine implementations and excludes shared helpers', async function () {
+    const eslint = new ESLint({
+        cwd: fileURLToPath(new URL('../../', import.meta.url)),
+        overrideConfigFile: fileURLToPath(new URL('../../../../tooling/eslint/packages.config.js', import.meta.url)),
+    });
 
-    for (const filePath of ['ui-engines/src/pdf/pdf.ts', 'ui-engines/src/shared/core.ts']) {
-        const config = await eslint.calculateConfigForFile(filePath);
+    const engineConfig = await eslint.calculateConfigForFile('ui-engines/src/pdf/pdf.ts');
+    const sharedConfig = await eslint.calculateConfigForFile('ui-engines/src/shared/core.ts');
 
-        assert.equal(config.rules['ui-engines/require-error-structure'][0], 2);
-    }
+    assert.equal(engineConfig.rules['ui-engines/require-error-structure'][0], 2);
+    assert.equal(sharedConfig.rules['ui-engines/require-error-structure'], undefined);
 });

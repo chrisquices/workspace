@@ -1,8 +1,11 @@
 import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
 export {default as Bubble} from "./Bubble.vue"
+
 export {default as BubbleContent} from "./BubbleContent.vue"
+
 export {default as BubbleGroup} from "./BubbleGroup.vue"
+
 export {default as BubbleReactions} from "./BubbleReactions.vue"
 
 export const bubbleVariants = cva(
@@ -24,6 +27,7 @@ export const bubbleVariants = cva(
         },
     },
 )
+
 export type BubbleVariants = VariantProps<typeof bubbleVariants>
 
 export const bubbleReactionsVariants = cva(
@@ -55,4 +59,5 @@ export const bubbleReactionsVariants = cva(
         },
     },
 )
+
 export type BubbleReactionsVariants = VariantProps<typeof bubbleReactionsVariants>

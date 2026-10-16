@@ -9,7 +9,7 @@ const props = defineProps<{
 
 const element = ref<HTMLElement | null>(null)
 
-defineExpose({ element })
+defineExpose({ element: element })
 </script>
 
 <template>

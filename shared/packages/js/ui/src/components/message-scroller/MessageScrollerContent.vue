@@ -25,6 +25,7 @@ let resizeFrame = 0
 
 onMounted(() => {
   const content = contentRef.value
+
   if (!content)
     return
 
