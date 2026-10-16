@@ -1,38 +1,7 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import type {SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState} from 'workspace-packages/ui-engines/search/types';
+import type {SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession} from 'workspace-packages/ui-engines/search/types';
 
 export type {SearchScalar, SearchAttribute, SearchMatchMode, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
-
-type NormalizedText = {text: string; symbols: string[]; offsets: number[]; starts: number[]; ends: number[]};
-type ParsedQuery = {text: string; tokens: NormalizedText[]};
-type IndexItem<T> = {item: SearchItem<T>; fields: Map<string, NormalizedText>};
-type FieldMatch = {field: string; token: number; quality: number; range: [number, number]};
-type SearchOperation = {controller: AbortController; cancelled: Promise<null>; settle: () => void};
-type SourceSession<T> = {
-    source: SearchSource<T>;
-    order: number;
-    weight: number;
-    index: Map<string, IndexItem<T>>;
-    indexUsed: boolean;
-    loaded: boolean;
-    loading: boolean;
-    indexing: boolean;
-    loadFailed: boolean;
-    searchFailed: boolean;
-    subscriptionFailed: boolean;
-    loadRevision: number;
-    loadOperation: SearchOperation | null;
-    loadPromise: Promise<boolean> | null;
-    operation: SearchOperation | null;
-    searching: boolean;
-    loadingMore: boolean;
-    succeeded: boolean;
-    results: SearchResult<T>[];
-    localResults: SearchBatch<T>['results'] | null;
-    nextCursor: string | null;
-    totalCount: number | null;
-    consumedCursors: Set<string | null>;
-};
 
 export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
@@ -530,7 +499,12 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
                     return false;
                 }
 
-                syncIndex(sourceId, snapshot);
+                const indexed = await syncIndex(sourceId, snapshot, revision, operation);
+
+                if (!indexed || destroyed || revision !== session.loadRevision || operation.controller.signal.aborted) {
+                    return false;
+                }
+
                 session.loaded = true;
                 return true;
             } catch (error) {
@@ -563,21 +537,62 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         const snapshot = createItemSnapshot(item);
         return {
             item: snapshot,
-            fields: new Map(fieldDefinitions.filter(function (field) { return Object.hasOwn(snapshot.fields, field.name); }).map(function (field) { return [field.name, createNormalizedText(snapshot.fields[field.name], caseSensitive, diacriticSensitive)]; }))
+            fields: new Map(fieldDefinitions.filter(function (field) { return Object.hasOwn(snapshot.fields, field.name); }).map(function (field) { return [field.name, createIndexedText(snapshot.fields[field.name], caseSensitive, diacriticSensitive)]; }))
         };
     }
 
-    function syncIndex(sourceId: string, items: readonly SearchItem<T>[]) {
-        if (destroyed) return;
+    async function syncIndex(sourceId: string, items: readonly SearchItem<T>[], revision: number, operation: SearchOperation): Promise<boolean> {
         const session = sourceSessions.get(sourceId)!;
-        const next = new Map<string, IndexItem<T>>();
-        for (const item of items) {
-            const previous = session.index.get(item.id);
-            next.set(item.id, previous && isSameItem(previous.item, item) ? previous : createIndexItem(item));
+
+        if (destroyed || revision !== session.loadRevision || operation.controller.signal.aborted) {
+            return false;
         }
+
+        const previousIndex = session.index;
+        const next = new Map<string, IndexItem<T>>();
+        let sliceStartedAt = defaultView.performance?.now() ?? Date.now();
+
+        for (let index = 0; index < items.length; index++) {
+            const item = items[index];
+            const previous = previousIndex.get(item.id);
+            next.set(item.id, previous && isSameItem(previous.item, item) ? previous : createIndexItem(item));
+
+            if (index + 1 < items.length && (defaultView.performance?.now() ?? Date.now()) - sliceStartedAt >= 4) {
+                await resolveIndexYield(operation);
+
+                if (destroyed || revision !== session.loadRevision || operation.controller.signal.aborted) {
+                    return false;
+                }
+
+                sliceStartedAt = defaultView.performance?.now() ?? Date.now();
+            }
+        }
+
+        if (destroyed || revision !== session.loadRevision || operation.controller.signal.aborted) {
+            return false;
+        }
+
         session.index = next;
         session.indexUsed = false;
         session.localResults = null;
+        return true;
+    }
+
+    function resolveIndexYield(operation: SearchOperation): Promise<void> {
+        return new Promise(function (resolve) {
+            const timer = defaultView.setTimeout(settleYield, 0);
+            operation.cancelYield = settleYield;
+
+            function settleYield() {
+                defaultView.clearTimeout(timer);
+
+                if (operation.cancelYield === settleYield) {
+                    operation.cancelYield = null;
+                }
+
+                resolve();
+            }
+        });
     }
 
     function clearIndex(sourceId: string) {
@@ -627,6 +642,8 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     // endregion
 
     // region ----- Matching and Ranking -----------------------------------------------------------------------------------
+    const editDistanceRows: EditDistanceRows = [[], [], []];
+
     function parseQuery(value: string): ParsedQuery {
         const normalized = createNormalizedText(value.trim(), caseSensitive, diacriticSensitive);
         return {
@@ -678,8 +695,8 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         return matches;
     }
 
-    function findFieldMatch(field: NormalizedText, token: NormalizedText): {quality: number; start: number; end: number} | null {
-        let best: {quality: number; start: number; end: number} | null = null;
+    function findFieldMatch(field: IndexedText, token: NormalizedText): FieldCandidate | null {
+        let best: FieldCandidate | null = null;
         let offset = field.text.indexOf(token.text);
         while (offset !== -1) {
             const start = field.offsets[offset];
@@ -707,13 +724,16 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         }
 
         const limit = token.symbols.length < 6 ? 1 : 2;
-        for (const word of field.text.matchAll(/[\p{L}\p{N}\p{M}_]+/gu)) {
-            const symbols = Array.from(word[0]);
-            const start = field.offsets[word.index];
+        const minLength = Math.max(1, token.symbols.length - limit);
+        for (const word of field.words) {
+            const start = word.start;
+            const maxLength = Math.min(word.end - start, token.symbols.length + limit);
+            if (maxLength < minLength) continue;
             if (!isNormalizedBoundary(field, start)) continue;
-            for (let length = Math.max(1, token.symbols.length - limit); length <= Math.min(symbols.length, token.symbols.length + limit); length++) {
+            const distances = resolvePrefixDistances(token.symbols, field.symbols, start, maxLength, limit, editDistanceRows);
+            for (let length = minLength; length <= maxLength; length++) {
                 if (!isNormalizedBoundary(field, start + length)) continue;
-                const distance = resolveEditDistance(token.symbols, symbols.slice(0, length), limit);
+                const distance = distances[length];
                 if (distance > limit) continue;
                 const quality = 0.75 * (1 - distance / Math.max(length, token.symbols.length));
 
@@ -1024,7 +1044,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         const controller = new (defaultView as Window & typeof globalThis).AbortController();
         let resolveCancellation!: (value: null) => void;
         const cancelled = new Promise<null>(function (resolve) { resolveCancellation = resolve; });
-        const operation = {controller: controller, cancelled: cancelled, settle: settleCancellation};
+        const operation: SearchOperation = {controller: controller, cancelled: cancelled, settle: settleCancellation, cancelYield: null};
         pendingOperations.add(operation);
         return operation;
 
@@ -1035,6 +1055,8 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     function clearOperation(operation: SearchOperation | null) {
         if (!operation) return;
+        operation.cancelYield?.();
+        operation.cancelYield = null;
         operation.settle();
         pendingOperations.delete(operation);
         operation.controller.abort();
@@ -1108,6 +1130,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
                 session.source.items = [];
             }
         }
+        for (const row of editDistanceRows) row.length = 0;
         composing = false;
         clearResults();
         lastState = getState();
@@ -1279,30 +1302,48 @@ function createNormalizedText(text: string, caseSensitive: boolean, diacriticSen
     return {text: symbols.join(''), symbols: symbols, offsets: offsets, starts: starts, ends: ends};
 }
 
+function createIndexedText(text: string, caseSensitive: boolean, diacriticSensitive: boolean): IndexedText {
+    const normalized = createNormalizedText(text, caseSensitive, diacriticSensitive);
+    const words: IndexedText['words'] = [];
+    for (const word of normalized.text.matchAll(/[\p{L}\p{N}\p{M}_]+/gu)) {
+        words.push({start: normalized.offsets[word.index], end: normalized.offsets[word.index + word[0].length]});
+    }
+    return {...normalized, words: words};
+}
+
 function isNormalizedBoundary(text: NormalizedText, offset: number) {
     return offset === 0 || offset === text.symbols.length || text.starts[offset] >= text.ends[offset - 1];
 }
 
-function resolveEditDistance(left: string[], right: string[], limit: number) {
-    if (Math.abs(left.length - right.length) > limit) {
-        return limit + 1;
-    }
-
-    let previous = Array.from({length: right.length + 1}, function (_, index) { return index; });
-    let beforePrevious: number[] = [];
+function resolvePrefixDistances(left: string[], right: string[], start: number, maxLength: number, limit: number, rows: EditDistanceRows) {
+    const outside = limit + 1;
+    let beforePrevious = rows[0];
+    let previous = rows[1];
+    let current = rows[2];
+    for (let column = 0; column <= Math.min(maxLength, limit); column++) previous[column] = column;
+    previous[limit + 1] = outside;
     for (let row = 1; row <= left.length; row++) {
-        const current = [row];
-        for (let column = 1; column <= right.length; column++) {
-            current[column] = Math.min(previous[column] + 1, current[column - 1] + 1, previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1));
+        const first = Math.max(1, row - limit);
+        const last = Math.min(maxLength, row + limit);
+        current[0] = row <= limit ? row : outside;
+        if (first > 1) current[first - 1] = outside;
+        current[last + 1] = outside;
 
-            if (row > 1 && column > 1 && left[row - 1] === right[column - 2] && left[row - 2] === right[column - 1]) {
+        // A path within the edit limit cannot leave this diagonal band. Reset its
+        // edges because the three rows are reused across words and query lengths.
+        for (let column = first; column <= last; column++) {
+            current[column] = Math.min(previous[column] + 1, current[column - 1] + 1, previous[column - 1] + (left[row - 1] === right[start + column - 1] ? 0 : 1));
+
+            if (row > 1 && column > 1 && left[row - 1] === right[start + column - 2] && left[row - 2] === right[start + column - 1]) {
                 current[column] = Math.min(current[column], beforePrevious[column - 2] + 1);
             }
         }
+        const reusable = beforePrevious;
         beforePrevious = previous;
         previous = current;
+        current = reusable;
     }
-    return previous[right.length];
+    return previous;
 }
 
 function createMatches(evidence: FieldMatch[]): SearchMatch[] {

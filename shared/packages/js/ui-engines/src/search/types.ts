@@ -153,3 +153,45 @@ export type SearchEngine<T> = {
     loadMore: () => Promise<boolean>;
     destroy: () => Promise<void>;
 };
+
+export type NormalizedText = {text: string; symbols: string[]; offsets: number[]; starts: number[]; ends: number[]};
+
+export type IndexedText = NormalizedText & {words: Array<{start: number; end: number}>};
+
+export type ParsedQuery = {text: string; tokens: NormalizedText[]};
+
+export type IndexItem<T> = {item: SearchItem<T>; fields: Map<string, IndexedText>};
+
+export type FieldMatch = {field: string; token: number; quality: number; range: [number, number]};
+
+export type FieldCandidate = {quality: number; start: number; end: number};
+
+export type EditDistanceRows = [number[], number[], number[]];
+
+export type SearchOperation = {controller: AbortController; cancelled: Promise<null>; settle: () => void; cancelYield: (() => void) | null};
+
+export type SourceSession<T> = {
+    source: SearchSource<T>;
+    order: number;
+    weight: number;
+    index: Map<string, IndexItem<T>>;
+    indexUsed: boolean;
+    loaded: boolean;
+    loading: boolean;
+    indexing: boolean;
+    loadFailed: boolean;
+    searchFailed: boolean;
+    subscriptionFailed: boolean;
+    loadRevision: number;
+    loadOperation: SearchOperation | null;
+    loadPromise: Promise<boolean> | null;
+    operation: SearchOperation | null;
+    searching: boolean;
+    loadingMore: boolean;
+    succeeded: boolean;
+    results: SearchResult<T>[];
+    localResults: SearchBatch<T>['results'] | null;
+    nextCursor: string | null;
+    totalCount: number | null;
+    consumedCursors: Set<string | null>;
+};

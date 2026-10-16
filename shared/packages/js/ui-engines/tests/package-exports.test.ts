@@ -11,9 +11,7 @@ test('Search package subpath loads TypeScript without a build', function () {
     assert.equal(typeof createSearch, 'function');
 });
 
-describe('unfinished engine exports and behavior', {
-    skip: 'These engines are not implemented yet.',
-}, async function () {
+describe('engine exports and behavior', async function () {
     const {createAudio} = await import('workspace-packages/ui-engines/audio');
     const {createVideo} = await import('workspace-packages/ui-engines/video');
     const {createSelection} = await import('workspace-packages/ui-engines/selection');

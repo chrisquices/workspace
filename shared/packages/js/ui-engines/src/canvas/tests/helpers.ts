@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {createCanvas} from 'workspace-packages/ui-interactions/canvas-mvp';
+import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 
 const require = createRequire(import.meta.url);
 const {createCanvas: createRaster} = require('@napi-rs/canvas');
@@ -8,7 +8,7 @@ const {createCanvas: createRaster} = require('@napi-rs/canvas');
 export function createFixture(test, config = {}, options = {}) {
     const document = new EventTarget();
     const window = new EventTarget();
-    const rect = {left: 10, top: 20, width: 800, height: 600};
+    const rect = {left: 10, top: 20, width: options.width ?? 800, height: options.height ?? 600};
     const events = [], errors = [], canvases = [], editors = [];
     const frames = new Map();
     const registrations = [];
@@ -75,7 +75,7 @@ export function createFixture(test, config = {}, options = {}) {
     window.requestAnimationFrame = function (callback) { assert.equal(this, window); const id = ++nextFrame; frames.set(id, callback); return id; };
     window.cancelAnimationFrame = function (id) { assert.equal(this, window); frames.delete(id); };
     const canvas = createElement('canvas');
-    const engine = createCanvas(canvas, {onChange: state => events.push(state), onError: error => errors.push(error), ...config});
+    const engine = createCanvas({element: canvas, config: {onChange: state => events.push(state), onError: error => errors.push(error), ...config}});
 
     function dispatch(target, type, values = {}) {
         const event = new Event(type, {cancelable: true});

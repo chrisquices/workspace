@@ -1,24 +1,24 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, addRectangle, validatePoint} from './helpers/canvas-mvp.ts';
+import {createFixture, addRectangle, validatePoint} from './helpers.ts';
 
 test('camera transforms invert at negative coordinates and zoom keeps its anchor fixed', function (t) {
     const f = createFixture(t);
     f.engine.setCamera({x: 25, y: -10, zoom: 2});
-    validatePoint(f.engine.canvasToViewport(-10, 20), {x: 5, y: 30});
-    validatePoint(f.engine.viewportToCanvas(5, 30), {x: -10, y: 20});
-    validatePoint(f.engine.clientToCanvas(15, 50), {x: -10, y: 20});
-    const anchor = f.engine.viewportToCanvas(120, 80);
+    validatePoint(f.engine.getViewportPointFromCanvas(-10, 20), {x: 5, y: 30});
+    validatePoint(f.engine.getCanvasPointFromViewport(5, 30), {x: -10, y: 20});
+    validatePoint(f.engine.getCanvasPointFromClient(15, 50), {x: -10, y: 20});
+    const anchor = f.engine.getCanvasPointFromViewport(120, 80);
     f.engine.zoomToPoint(4, 120, 80);
-    validatePoint(f.engine.viewportToCanvas(120, 80), anchor);
-    assert.equal(f.engine.canUndo(), false);
+    validatePoint(f.engine.getCanvasPointFromViewport(120, 80), anchor);
+    assert.equal(f.engine.isUndoAvailable(), false);
 });
 
 test('rotated shape coordinates and hit tests use its local geometry', function (t) {
     const f = createFixture(t);
     const id = addRectangle(f, {width: 100, height: 50, rotation: 90});
-    validatePoint(f.engine.shapeToCanvas(id, 0, 0), {x: 175, y: 75});
-    validatePoint(f.engine.canvasToShape(id, 175, 75), {x: 0, y: 0});
+    validatePoint(f.engine.getCanvasPointFromShape(id, 0, 0), {x: 175, y: 75});
+    validatePoint(f.engine.getShapePointFromCanvas(id, 175, 75), {x: 0, y: 0});
     assert.deepEqual(f.engine.getShapeBounds(id), {x: 125, y: 75, width: 50, height: 100});
     assert.equal(f.engine.getShapeAtPoint(150, 100), id);
     assert.equal(f.engine.getShapeAtPoint(105, 120, 0), null);
@@ -49,9 +49,9 @@ test('pressure drawing creates one undo entry and captures the final pointer loc
     assert.equal(state.shapes[0].points.length, 3);
     assert.deepEqual(state.shapes[0].points.at(-1), {x: 60, y: 40, pressure: 0.6});
     assert.equal(state.undoCount, 1);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.equal(f.engine.getState().shapes.length, 0);
-    f.engine.redo();
+    f.engine.applyRedo();
     assert.deepEqual(f.engine.getState().shapes, state.shapes);
 });
 
@@ -65,7 +65,7 @@ test('strokes expand in every direction and pointer cancellation leaves no docum
     assert.deepEqual(shape.points[0], {x: 50, y: 20, pressure: 0.5});
     f.pointer('pointercancel', 50, 80);
     assert.equal(f.engine.getState().shapes.length, 0);
-    assert.equal(f.engine.canUndo(), false);
+    assert.equal(f.engine.isUndoAvailable(), false);
     assert.equal(f.engine.getState().interaction, 'idle');
 });
 
@@ -100,7 +100,7 @@ test('selection dragging is atomic and escape restores its initial position', fu
     assert.equal(f.engine.getShape(id).x, 150);
     f.key('keydown', 'Escape');
     assert.equal(f.engine.getShape(id).x, 100);
-    assert.equal(f.engine.canUndo(), false);
+    assert.equal(f.engine.isUndoAvailable(), false);
     f.pointer('pointerdown', 150, 140);
     f.pointer('pointermove', 170, 160);
     f.pointer('pointerup', 200, 180);
@@ -112,13 +112,13 @@ test('resize handles keep the opposite corner fixed for rotated objects', functi
     const f = createFixture(t, {snapping: false});
     const id = addRectangle(f, {rotation: 90, width: 100, height: 80});
     f.engine.setSelection([id]);
-    const anchor = f.engine.shapeToCanvas(id, 0, 0);
-    const handle = f.engine.shapeToCanvas(id, 100, 80);
+    const anchor = f.engine.getCanvasPointFromShape(id, 0, 0);
+    const handle = f.engine.getCanvasPointFromShape(id, 100, 80);
     f.pointer('pointerdown', handle.x, handle.y);
     f.pointer('pointerup', handle.x - 40, handle.y + 50);
     assert.equal(f.engine.getShape(id).width, 150);
     assert.equal(f.engine.getShape(id).height, 120);
-    validatePoint(f.engine.shapeToCanvas(id, 0, 0), anchor);
+    validatePoint(f.engine.getCanvasPointFromShape(id, 0, 0), anchor);
 });
 
 test('centered resizing and crossing handles produce finite positive dimensions', function (t) {
@@ -133,7 +133,7 @@ test('centered resizing and crossing handles produce finite positive dimensions'
     assert.ok(f.engine.getShape(id).width > 0);
     assert.ok(f.engine.getShape(id).height > 0);
     const other = createFixture(t);
-    assert.equal(other.engine.load(f.engine.serialize()), true);
+    assert.equal(other.engine.load(f.engine.getSerializedDocument()), true);
 });
 
 test('rotation handle rotates selection around its center and snaps with shift', function (t) {
@@ -155,7 +155,7 @@ test('eraser sweeps remove objects between input samples and preserve locked sha
     assert.equal(f.engine.getShape(erased), null);
     assert.notEqual(f.engine.getShape(locked), null);
     assert.equal(f.engine.getState().undoCount, 1);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.notEqual(f.engine.getShape(erased), null);
 });
 
@@ -163,10 +163,10 @@ test('wheel navigation normalizes deltas and preserves the zoom anchor', functio
     const f = createFixture(t);
     f.dispatch(f.canvas, 'wheel', {deltaX: 2, deltaY: 3, deltaMode: 1, clientX: 110, clientY: 120});
     assert.deepEqual(f.engine.getState().camera, {x: -32, y: -48, zoom: 1});
-    const anchor = f.engine.viewportToCanvas(100, 100);
+    const anchor = f.engine.getCanvasPointFromViewport(100, 100);
     const event = f.dispatch(f.canvas, 'wheel', {deltaX: 0, deltaY: -100, deltaMode: 0, clientX: 110, clientY: 120, ctrlKey: true});
     assert.equal(event.defaultPrevented, true);
-    validatePoint(f.engine.viewportToCanvas(100, 100), anchor);
+    validatePoint(f.engine.getCanvasPointFromViewport(100, 100), anchor);
     assert.ok(f.engine.getState().camera.zoom > 1);
 });
 
@@ -178,11 +178,11 @@ test('two-finger navigation cancels accidental drawing and anchors its moving mi
     assert.equal(f.engine.getState().interaction, 'pinching');
     f.pointer('pointermove', 300, 100, {pointerId: 2, pointerType: 'touch'});
     assert.equal(f.engine.getState().camera.zoom, 2);
-    validatePoint(f.engine.viewportToCanvas(200, 100), {x: 150, y: 100});
+    validatePoint(f.engine.getCanvasPointFromViewport(200, 100), {x: 150, y: 100});
     f.pointer('pointerup', 300, 100, {pointerId: 2, pointerType: 'touch'});
     f.pointer('pointerup', 100, 100, {pointerId: 1, pointerType: 'touch'});
     assert.equal(f.engine.getState().interaction, 'idle');
-    assert.equal(f.engine.canUndo(), false);
+    assert.equal(f.engine.isUndoAvailable(), false);
 });
 
 test('keyboard nudges repeat within one history step and shortcuts ignore editable targets', function (t) {
@@ -201,6 +201,28 @@ test('keyboard nudges repeat within one history step and shortcuts ignore editab
     assert.notEqual(f.engine.getShape(id), null);
 });
 
+test('bracket shortcuts step layers and shifted brace keys send selections to either end', function (t) {
+    const f = createFixture(t);
+    const ids = [addRectangle(f), addRectangle(f), addRectangle(f), addRectangle(f)];
+    f.engine.setSelection([ids[1]]);
+    f.engine.clearHistory();
+
+    f.key('keydown', ']');
+    assert.deepEqual(f.engine.getState().shapes.map(shape => shape.id), [ids[0], ids[2], ids[1], ids[3]]);
+    f.key('keydown', '[');
+    assert.deepEqual(f.engine.getState().shapes.map(shape => shape.id), ids);
+
+    assert.equal(f.key('keydown', '{', {shiftKey: true}).defaultPrevented, true);
+    assert.deepEqual(f.engine.getState().shapes.map(shape => shape.id), [ids[1], ids[0], ids[2], ids[3]]);
+    assert.equal(f.key('keydown', '}', {shiftKey: true}).defaultPrevented, true);
+    assert.deepEqual(f.engine.getState().shapes.map(shape => shape.id), [ids[0], ids[2], ids[3], ids[1]]);
+
+    f.engine.applyUndo();
+    assert.deepEqual(f.engine.getState().shapes.map(shape => shape.id), [ids[1], ids[0], ids[2], ids[3]]);
+    f.engine.applyRedo();
+    assert.deepEqual(f.engine.getState().shapes.map(shape => shape.id), [ids[0], ids[2], ids[3], ids[1]]);
+});
+
 test('native text editing grows wrapped text and commits creation as one undo step', function (t) {
     const f = createFixture(t, {tool: 'text'});
     f.pointer('pointerdown', 100, 100);
@@ -212,10 +234,10 @@ test('native text editing grows wrapped text and commits creation as one undo st
     f.dispatch(editor, 'input');
     assert.equal(f.engine.getShape(id).text, 'Hello\nclassroom');
     assert.ok(f.engine.getShape(id).height >= 60);
-    assert.equal(f.engine.commitTextEditing(), true);
+    assert.equal(f.engine.applyTextChanges(), true);
     assert.equal(f.engine.getState().undoCount, 1);
     assert.equal(f.engine.getState().editingId, null);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.equal(f.engine.getShape(id), null);
 });
 
@@ -225,15 +247,67 @@ test('cancelling text restores content and empty new text creates no history', f
     f.engine.startTextEditing(id);
     f.editors[0].value = 'After';
     f.dispatch(f.editors[0], 'input');
-    f.engine.cancelTextEditing();
+    f.engine.resetTextEditing();
     assert.equal(f.engine.getShape(id).text, 'Before');
     f.engine.clearHistory();
     f.engine.setTool('text');
     f.pointer('pointerdown', 300, 200);
     f.pointer('pointerup', 300, 200);
-    f.engine.commitTextEditing();
+    f.engine.applyTextChanges();
     assert.equal(f.engine.getState().shapes.length, 1);
-    assert.equal(f.engine.canUndo(), false);
+    assert.equal(f.engine.isUndoAvailable(), false);
+});
+
+test('rotated text editors stay clipped to the canvas while the camera changes', function (t) {
+    const f = createFixture(t);
+    const id = f.engine.addShape({type: 'note', x: 700, y: 500, width: 200, height: 100, rotation: 90, text: 'Edge'});
+    f.engine.startTextEditing(id);
+    const editor = f.editors[0];
+
+    assert.ok(editor.style.clipPath?.startsWith('polygon('));
+    assert.deepEqual(Array.from(editor.style.clipPath.matchAll(/(-?[\d.e+-]+)px/g), match => Math.round(Number(match[1]))), [-450, 850, -450, 50, 150, 50, 150, 850]);
+
+    f.engine.setCamera({x: -1400, y: -1000, zoom: 2});
+
+    assert.deepEqual(Array.from(editor.style.clipPath.matchAll(/(-?[\d.e+-]+)px/g), match => Math.round(Number(match[1]))), [100, 300, 100, -500, 700, -500, 700, 300]);
+    assert.equal(f.engine.getState().editingId, id);
+    assert.equal(f.engine.getShape(id).text, 'Edge');
+});
+
+test('text editors follow ancestor clipping axes and disappear when the canvas scrolls out of view', function (t) {
+    const f = createFixture(t);
+    const outer = {
+        parentElement: null, clientLeft: 5, clientTop: 0, clientWidth: 480, clientHeight: 1000,
+        getBoundingClientRect: () => ({left: 50, top: 0, width: 500, height: 1000}),
+        computedStyle: {overflowX: 'hidden', overflowY: 'visible'},
+    };
+    f.canvas.parentElement = {
+        parentElement: outer, clientLeft: 2, clientTop: 3, clientWidth: 990, clientHeight: 290,
+        getBoundingClientRect: () => ({left: 0, top: 100, width: 1000, height: 300}),
+        computedStyle: {overflowX: 'visible', overflowY: 'auto'},
+    };
+    f.window.getComputedStyle = function (element) { assert.equal(this, f.window); return element.computedStyle; };
+    const id = f.engine.addShape({type: 'text', x: 0, y: 0, width: 200, height: 100, text: 'Clipped'});
+    f.engine.startTextEditing(id);
+    const editor = f.editors[0];
+
+    assert.equal(editor.style.clipPath, 'polygon(45px 83px, 525px 83px, 525px 373px, 45px 373px)');
+
+    f.rect.top = -80;
+    f.dispatch(f.window, 'scroll');
+
+    assert.equal(editor.style.clipPath, 'polygon(45px 183px, 525px 183px, 525px 473px, 45px 473px)');
+
+    f.rect.top = -700;
+    f.dispatch(f.window, 'scroll');
+
+    assert.equal(editor.style.clipPath, 'inset(100%)');
+    assert.equal(f.engine.getState().editingId, id);
+    f.rect.top = 20;
+    f.dispatch(f.window, 'scroll');
+    assert.equal(editor.style.clipPath, 'polygon(45px 83px, 525px 83px, 525px 373px, 45px 373px)');
+    f.engine.destroy();
+    assert.equal(editor.removed, true);
 });
 
 test('grid and shape snapping publish guides and Alt bypasses snapping', function (t) {
@@ -316,7 +390,7 @@ test('arrow drawing binds endpoints and dragging the arrow away detaches its tar
     f.pointer('pointerdown', 290, 140);
     f.pointer('pointerup', 310, 180);
     assert.deepEqual(f.engine.getShape(arrow.id).bindings, {start: null, end: null});
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.equal(f.engine.getShape(arrow.id).bindings.end.shapeId, b);
 });
 
@@ -325,7 +399,7 @@ test('zoom-to-fit and selection fitting center document bounds with configured l
     const a = addRectangle(f, {x: -100, y: -100, width: 200, height: 100});
     assert.equal(f.engine.zoomToFit(50), true);
     assert.equal(f.engine.getState().camera.zoom, 3.5);
-    validatePoint(f.engine.canvasToViewport(0, -50), {x: 400, y: 300});
+    validatePoint(f.engine.getViewportPointFromCanvas(0, -50), {x: 400, y: 300});
     f.engine.setSelection([a]);
     f.engine.zoomToSelection(0);
     assert.equal(f.engine.getState().camera.zoom, 4);
@@ -361,7 +435,7 @@ test('resizing a selection keeps its relative arrangement and can preserve its a
     assert.equal(f.engine.getShape(a).width, 200);
     assert.equal(f.engine.getShape(a).height, 200);
     assert.equal(f.engine.getShape(b).x, 500);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.equal(f.engine.getShape(b).x, 300);
 });
 
@@ -396,8 +470,8 @@ test('line endpoints resize independently and a selected vertical line can drag 
     f.pointer('pointerdown', 150, 320);
     f.pointer('pointerup', 250, 220);
     const shape = f.engine.getShape(id);
-    validatePoint(f.engine.shapeToCanvas(id, shape.points[0].x, shape.points[0].y), {x: 150, y: 120});
-    validatePoint(f.engine.shapeToCanvas(id, shape.points[1].x, shape.points[1].y), {x: 250, y: 220});
+    validatePoint(f.engine.getCanvasPointFromShape(id, shape.points[0].x, shape.points[0].y), {x: 150, y: 120});
+    validatePoint(f.engine.getCanvasPointFromShape(id, shape.points[1].x, shape.points[1].y), {x: 250, y: 220});
 });
 
 test('an arrow endpoint can reconnect to a target while preserving its opposite endpoint', function (t) {
@@ -409,8 +483,8 @@ test('an arrow endpoint can reconnect to a target while preserving its opposite 
     f.pointer('pointerup', 450, 140);
     const shape = f.engine.getShape(id);
     assert.equal(shape.bindings.end.shapeId, target);
-    validatePoint(f.engine.shapeToCanvas(id, shape.points[0].x, shape.points[0].y), {x: 100, y: 100});
-    f.engine.undo();
+    validatePoint(f.engine.getCanvasPointFromShape(id, shape.points[0].x, shape.points[0].y), {x: 100, y: 100});
+    f.engine.applyUndo();
     assert.equal(f.engine.getShape(id).bindings.end, null);
 });
 
@@ -423,14 +497,14 @@ test('eraser and marquee follow the painted freehand curve instead of its contro
     f.pointer('pointerup', 100, 100);
 
     assert.notEqual(f.engine.getShape(id), null);
-    assert.equal(f.engine.canUndo(), false);
+    assert.equal(f.engine.isUndoAvailable(), false);
     assert.deepEqual(f.engine.getShapesInBounds({x: 98, y: 98, width: 4, height: 4}), []);
     assert.deepEqual(f.engine.getShapesInBounds({x: 48, y: 48, width: 4, height: 4}), [id]);
     f.pointer('pointerdown', 40, 40);
     f.pointer('pointerup', 60, 60);
     assert.equal(f.engine.getShape(id), null);
     assert.equal(f.engine.getState().undoCount, 1);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.notEqual(f.engine.getShape(id), null);
 });
 
@@ -459,7 +533,7 @@ test('marquee and swept erasing include the filled arrowhead beyond its shaft', 
     f.pointer('pointerdown', 200, 125);
     f.pointer('pointerup', 340, 125);
     assert.equal(f.engine.getShape(id), null);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.notEqual(f.engine.getShape(id), null);
 });
 
@@ -485,11 +559,11 @@ test('holding Alt bypasses snapping and bindings throughout arrow creation', fun
     f.pointer('pointerup', 451, 141, {altKey: true});
     const arrow = f.engine.getState().shapes.at(-1);
     assert.deepEqual(arrow.bindings, {start: null, end: null});
-    validatePoint(f.engine.shapeToCanvas(arrow.id, arrow.points[0].x, arrow.points[0].y), {x: 151, y: 141});
-    validatePoint(f.engine.shapeToCanvas(arrow.id, arrow.points[1].x, arrow.points[1].y), {x: 451, y: 141});
+    validatePoint(f.engine.getCanvasPointFromShape(arrow.id, arrow.points[0].x, arrow.points[0].y), {x: 151, y: 141});
+    validatePoint(f.engine.getCanvasPointFromShape(arrow.id, arrow.points[1].x, arrow.points[1].y), {x: 451, y: 141});
 });
 
-for (const action of ['commitTransaction', 'cancelTransaction']) {
+for (const action of ['applyTransaction', 'resetTransaction']) {
     test(`keyboard nudges resume as one transaction after a public ${action}`, function (t) {
         const f = createFixture(t);
         const id = addRectangle(f);
@@ -504,7 +578,7 @@ for (const action of ['commitTransaction', 'cancelTransaction']) {
         f.key('keyup', 'ArrowRight');
         assert.equal(f.engine.getState().undoCount, history + 1);
         assert.equal(f.engine.getShape(id).x, x + 2);
-        f.engine.undo();
+        f.engine.applyUndo();
         assert.equal(f.engine.getShape(id).x, x);
     });
 }
@@ -545,7 +619,7 @@ test('resizing a triangle through its opposite edge reflects its painted orienta
     f.pointer('pointerup', 150, 20);
     assert.equal(f.engine.getShapeAtPoint(105, 25, 0), id);
     assert.equal(f.engine.getShapeAtPoint(105, 95, 0), null);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.equal(f.engine.getShapeAtPoint(105, 175, 0), id);
 });
 
@@ -575,7 +649,7 @@ test('coalesced pen batches rebase in every direction and enforce the point limi
     assert.deepEqual(shape.points, [{x: 50, y: 50, pressure: 0.5}, {x: 0, y: 50, pressure: 0.2}, {x: 0, y: 100, pressure: 0.8}, {x: 50, y: 0, pressure: 0.5}]);
     assert.equal(f.engine.getState().undoCount, 1);
     const other = createFixture(t);
-    assert.equal(other.engine.load(f.engine.serialize()), true);
+    assert.equal(other.engine.load(f.engine.getSerializedDocument()), true);
 });
 
 test('arrow bindings follow the constrained endpoint and clicking creates a usable default arrow', function (t) {
@@ -586,7 +660,7 @@ test('arrow bindings follow the constrained endpoint and clicking creates a usab
     f.pointer('pointerup', 200, 50, {shiftKey: true});
     const constrained = f.engine.getState().shapes.at(-1);
     assert.equal(constrained.bindings.end, null);
-    validatePoint(f.engine.shapeToCanvas(constrained.id, constrained.points[1].x, constrained.points[1].y), {x: 100 + Math.sqrt(6250), y: Math.sqrt(6250)});
+    validatePoint(f.engine.getCanvasPointFromShape(constrained.id, constrained.points[1].x, constrained.points[1].y), {x: 100 + Math.sqrt(6250), y: Math.sqrt(6250)});
     f.engine.setTool('arrow');
     f.pointer('pointerdown', 200, 50);
     f.pointer('pointerup', 200, 50);
@@ -609,7 +683,7 @@ test('overlapping arrow keys share one history transaction until every direction
     assert.equal(f.engine.getState().undoCount, 1);
     assert.equal(f.engine.getShape(id).x, 102);
     assert.equal(f.engine.getShape(id).y, 101);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.equal(f.engine.getShape(id).x, 100);
     assert.equal(f.engine.getShape(id).y, 100);
 });
@@ -651,18 +725,18 @@ test('built-in resize gestures preserve serializable geometry and exact undo-red
                 const id = f.engine.addShape({type, x: -50.7, y: 87.3, width: 60.3, height: 40.9, rotation, text: 'Resize', points: path ? [{x: 0, y: 0, pressure: 0.2}, {x: 60.3, y: 40.9, pressure: 0.8}] : []});
                 f.engine.setSelection([id]);
                 f.engine.clearHistory();
-                const before = f.engine.serialize();
+                const before = f.engine.getSerializedDocument();
                 const handleY = ['line', 'arrow'].includes(type) ? 40.9 : 20.45;
-                const start = f.engine.shapeToCanvas(id, 60.3, handleY), end = f.engine.shapeToCanvas(id, -25.7, handleY + 7.3);
+                const start = f.engine.getCanvasPointFromShape(id, 60.3, handleY), end = f.engine.getCanvasPointFromShape(id, -25.7, handleY + 7.3);
                 f.pointer('pointerdown', start.x, start.y);
                 f.pointer('pointerup', end.x, end.y, modifiers);
-                const after = f.engine.serialize();
+                const after = f.engine.getSerializedDocument();
                 assert.equal(loaded.engine.load(after), true, `${type} ${rotation} load`);
-                assert.deepEqual(loaded.engine.serialize(), after, `${type} ${rotation} round trip`);
-                assert.equal(f.engine.undo(), true, `${type} ${rotation} undo`);
-                assert.deepEqual(f.engine.serialize(), before);
-                assert.equal(f.engine.redo(), true);
-                assert.deepEqual(f.engine.serialize(), after);
+                assert.deepEqual(loaded.engine.getSerializedDocument(), after, `${type} ${rotation} round trip`);
+                assert.equal(f.engine.applyUndo(), true, `${type} ${rotation} undo`);
+                assert.deepEqual(f.engine.getSerializedDocument(), before);
+                assert.equal(f.engine.applyRedo(), true);
+                assert.deepEqual(f.engine.getSerializedDocument(), after);
             }
         }
     }
@@ -701,8 +775,8 @@ test('rotated elongated ellipses distinguish tangent eraser hits from nearby mis
         const nx = Math.cos(angle) / rx / normalLength, ny = Math.sin(angle) / ry / normalLength;
         const length = Math.max(width, height) * 2;
         for (const gap of [2, 0.5]) {
-            const start = f.engine.shapeToCanvas(id, x + nx * gap - ny * length, y + ny * gap + nx * length);
-            const end = f.engine.shapeToCanvas(id, x + nx * gap + ny * length, y + ny * gap - nx * length);
+            const start = f.engine.getCanvasPointFromShape(id, x + nx * gap - ny * length, y + ny * gap + nx * length);
+            const end = f.engine.getCanvasPointFromShape(id, x + nx * gap + ny * length, y + ny * gap - nx * length);
             f.pointer('pointerdown', start.x * 16, start.y * 16);
             f.pointer('pointerup', end.x * 16, end.y * 16);
             assert.equal(f.engine.getShape(id) === null, gap === 0.5, `${width} × ${height}, gap ${gap}`);
@@ -720,7 +794,7 @@ for (const edge of [
         const f = createFixture(t, {snapping: false});
         const id = addRectangle(f);
         f.engine.setSelection([id]);
-        const anchor = f.engine.shapeToCanvas(id, edge.anchor[0] * 100, edge.anchor[1] * 80);
+        const anchor = f.engine.getCanvasPointFromShape(id, edge.anchor[0] * 100, edge.anchor[1] * 80);
 
         f.pointer('pointerdown', ...edge.start);
         f.pointer('pointerup', ...edge.end, {shiftKey: true});
@@ -728,7 +802,7 @@ for (const edge of [
         const shape = f.engine.getShape(id);
         assert.equal(shape.width, 75);
         assert.equal(shape.height, 60);
-        validatePoint(f.engine.shapeToCanvas(id, edge.anchor[0] * shape.width, edge.anchor[1] * shape.height), anchor);
+        validatePoint(f.engine.getCanvasPointFromShape(id, edge.anchor[0] * shape.width, edge.anchor[1] * shape.height), anchor);
     });
 }
 
@@ -736,8 +810,8 @@ test('Shift and Alt shrink a rotated shape proportionally around its center', fu
     const f = createFixture(t, {snapping: false});
     const id = addRectangle(f, {rotation: 90});
     f.engine.setSelection([id]);
-    const center = f.engine.shapeToCanvas(id, 50, 40);
-    const handle = f.engine.shapeToCanvas(id, 100, 40);
+    const center = f.engine.getCanvasPointFromShape(id, 50, 40);
+    const handle = f.engine.getCanvasPointFromShape(id, 100, 40);
 
     f.pointer('pointerdown', handle.x, handle.y);
     f.pointer('pointerup', handle.x, handle.y - 12.5, {shiftKey: true, altKey: true});
@@ -745,7 +819,7 @@ test('Shift and Alt shrink a rotated shape proportionally around its center', fu
     const shape = f.engine.getShape(id);
     assert.equal(shape.width, 75);
     assert.equal(shape.height, 60);
-    validatePoint(f.engine.shapeToCanvas(id, 37.5, 30), center);
+    validatePoint(f.engine.getCanvasPointFromShape(id, 37.5, 30), center);
 });
 
 for (const reflection of [
@@ -759,17 +833,17 @@ for (const reflection of [
         const other = addRectangle(f, {x: 0, y: 0, width: 600, height: 400});
         f.engine.setSelection([arrow, other]);
         f.engine.clearHistory();
-        const before = f.engine.serialize();
+        const before = f.engine.getSerializedDocument();
 
         f.pointer('pointerdown', ...reflection.start);
         f.pointer('pointerup', ...reflection.end);
 
         const shape = f.engine.getShape(arrow);
-        validatePoint(f.engine.shapeToCanvas(arrow, shape.points[0].x, shape.points[0].y), {x: 175 * reflection.sign[0], y: 75 * reflection.sign[1]});
-        validatePoint(f.engine.shapeToCanvas(arrow, shape.points[1].x, shape.points[1].y), {x: 125 * reflection.sign[0], y: 175 * reflection.sign[1]});
+        validatePoint(f.engine.getCanvasPointFromShape(arrow, shape.points[0].x, shape.points[0].y), {x: 175 * reflection.sign[0], y: 75 * reflection.sign[1]});
+        validatePoint(f.engine.getCanvasPointFromShape(arrow, shape.points[1].x, shape.points[1].y), {x: 125 * reflection.sign[0], y: 175 * reflection.sign[1]});
         assert.equal(f.engine.getState().undoCount, 1);
-        f.engine.undo();
-        assert.deepEqual(f.engine.serialize(), before);
+        f.engine.applyUndo();
+        assert.deepEqual(f.engine.getSerializedDocument(), before);
     });
 }
 
@@ -783,7 +857,7 @@ test('reflection preserves the tip of an arrow rotated between the cardinal axes
     f.pointer('pointerup', -600, 200);
 
     const shape = f.engine.getShape(arrow);
-    validatePoint(f.engine.shapeToCanvas(arrow, shape.points[1].x, shape.points[1].y), {x: -167.6776695296637, y: 178.03300858899107});
+    validatePoint(f.engine.getCanvasPointFromShape(arrow, shape.points[1].x, shape.points[1].y), {x: -167.6776695296637, y: 178.03300858899107});
     assert.equal(shape.rotation, 315);
 });
 
@@ -804,7 +878,7 @@ for (const movement of [
         assert.ok(f.engine.getState().snapLines.every(line => line.axis === movement.axis));
         f.pointer('pointerup', ...movement.end, {shiftKey: true});
         assert.equal(f.engine.getState().undoCount, 1);
-        f.engine.undo();
+        f.engine.applyUndo();
         validatePoint(f.engine.getShape(id), {x: 103, y: 103});
     });
 }
@@ -824,10 +898,10 @@ test('keyboard nudges detach external arrow bindings and undo restores the conne
     assert.equal(f.engine.getShape(id).x, 152);
     assert.deepEqual(f.engine.getShape(id).bindings, {start: null, end: null});
     assert.equal(f.engine.getState().undoCount, 1);
-    f.engine.undo();
+    f.engine.applyUndo();
     assert.equal(f.engine.getShape(id).x, 150);
     assert.deepEqual(f.engine.getShape(id).bindings, bindings);
-    f.engine.redo();
+    f.engine.applyRedo();
     assert.equal(f.engine.getShape(id).x, 152);
 });
 
@@ -873,10 +947,10 @@ for (const ellipse of [{name: 'wide', width: 1000, height: 200, rotation: 0}, {n
         const nx = 1 / ellipse.width / length, ny = 1 / ellipse.height / length;
 
         for (const offset of [-3, 3]) {
-            const point = f.engine.shapeToCanvas(id, x + nx * offset, y + ny * offset);
+            const point = f.engine.getCanvasPointFromShape(id, x + nx * offset, y + ny * offset);
             assert.equal(f.engine.getShapeAtPoint(point.x, point.y, 1), null);
         }
-        const near = f.engine.shapeToCanvas(id, x + nx / 2, y + ny / 2);
+        const near = f.engine.getCanvasPointFromShape(id, x + nx / 2, y + ny / 2);
         assert.equal(f.engine.getShapeAtPoint(near.x, near.y, 0), id);
     });
 }

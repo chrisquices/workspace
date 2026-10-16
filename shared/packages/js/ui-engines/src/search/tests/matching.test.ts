@@ -96,6 +96,57 @@ test('search fuzzy matches substitution, insertion, deletion, and adjacent trans
     assert.equal(f.engine.getState().isEmpty, true);
 });
 
+test('search keeps fuzzy edit limits, prefix scores, and earliest equal-score highlights', async function (t) {
+    const samples = [
+        {query: 'abcde', title: 'abxde', score: 0.75 * (1 - 1 / 5), range: [0, 5]},
+        {query: 'abcde', title: 'axyde', score: null},
+        {query: 'abcdef', title: 'abxyef', score: 0.5, range: [0, 6]},
+        {query: 'abcdef', title: 'axyzef', score: null},
+        {query: 'abcdef', title: 'bacdfe', score: 0.5, range: [0, 5]},
+        {query: 'abcdef', title: 'abdcxy', score: null},
+        {query: 'abcdef', title: 'zabcxefg', score: 0.75 * (1 - 2 / 7), range: [0, 7]},
+        {query: 'abcd', title: 'abxcd', score: 0.75 * (1 - 1 / 5), range: [0, 5]},
+        {query: 'abcdef', title: 'zzzzzz bacdfe abcdeg abcdeg', score: 0.625, range: [14, 19]},
+        {query: 'abcdef', title: '😀-abxyef', score: 0.5, range: [3, 9]},
+        {query: 'abc𐐨ef', title: 'abc𐐩ef', score: 0.625, range: [0, 7]},
+        {query: 'a'.repeat(40) + 'bc', title: 'a'.repeat(40) + 'cb', score: 0.75 * (1 - 1 / 42), range: [0, 41]},
+    ];
+    for (const sample of samples) {
+        const f = createFixture(t, {initialQuery: sample.query, sources: [{
+            id: 'local', label: 'Local', type: 'static', items: [createItem('a', sample.title)],
+        }]});
+
+        await f.engine.collectResults();
+
+        const actual = f.engine.getState().results.map(result => ({score: result.score, matches: result.matches}));
+        const expected = sample.score === null ? [] : [{score: sample.score, matches: [{field: 'title', ranges: [sample.range]}]}];
+        assert.deepEqual(actual, expected, `${sample.query} / ${sample.title}`);
+    }
+});
+
+test('search refreshes fuzzy word positions when live fields change', async function (t) {
+    let items = [createItem('a', 'abxyef')];
+    let invalidate;
+    const f = createFixture(t, {initialQuery: 'abcdef', sources: [{
+        id: 'live', label: 'Live', type: 'live', collectItems() { return items; },
+        subscribe(callback) { invalidate = callback; return function () {}; },
+    }]});
+    await f.engine.collectResults();
+    assert.deepEqual(f.engine.getState().results[0].matches, [{field: 'title', ranges: [[0, 6]]}]);
+
+    items = [createItem('a', '😀:abcdeg')];
+    invalidate();
+    await settle();
+
+    assert.deepEqual(f.engine.getState().results[0].matches, [{field: 'title', ranges: [[3, 8]]}]);
+
+    items = [createItem('a', 'zzzzzz')];
+    invalidate();
+    await settle();
+
+    assert.equal(f.engine.getState().isEmpty, true);
+});
+
 test('search requires all query tokens, permits matches across fields, and respects field weights', async function (t) {
     const f = createFixture(t, {
         initialQuery: 'alpha beta', fields: [{name: 'title', weight: 3}, {name: 'body', weight: 1}],

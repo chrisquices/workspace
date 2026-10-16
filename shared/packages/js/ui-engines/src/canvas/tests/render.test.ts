@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createRequire} from 'node:module';
-import {createFixture, addRectangle} from './helpers/canvas.ts';
+import {createFixture, addRectangle} from './helpers.ts';
 
 const require = createRequire(import.meta.url);
 const {createCanvas: createRaster, loadImage} = require('@napi-rs/canvas');

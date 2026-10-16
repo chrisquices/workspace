@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createCanvas} from 'workspace-packages/ui-interactions/canvas';
-import {createFixture, addRectangle} from './helpers/canvas.ts';
+import {createCanvas} from 'workspace-packages/ui-engines/canvas';
+import {createFixture, addRectangle} from './helpers.ts';
 
 test('a document loaded into a collapsed canvas stays silent until the first real change', function (t) {
     const source = createFixture(t);
@@ -33,7 +33,7 @@ test('failed viewport setup releases registered listeners and restores the host 
         };
     };
 
-    assert.throws(() => createCanvas(f.canvas), /observer unavailable/);
+    assert.throws(() => createCanvas({element: f.canvas, config: {}}), /observer unavailable/);
 
     assert.equal(disconnected, 1);
     assert.ok(f.registrations.every(entry => entry.removed));
@@ -50,10 +50,10 @@ test('configuration errors occur before listeners and DOM resources are register
     f.engine.destroy();
     const count = f.registrations.length, editors = f.editors.length;
     const invalid = [null, {minZoom: 0}, {minZoom: 3, maxZoom: 2}, {zoomStep: 1}, {historyLimit: 0.5}, {maxPointsPerShape: 1}, {wheelMode: 'scroll'}, {grid: 'yes'}, {onChange: 3}, {style: null}, {style: {fontSize: -1}}, {tool: 'unknown'}, {shapeDefinitions: [{type: 'draw', render() {}}]}, {camera: {zoom: NaN}}];
-    for (const config of invalid) assert.throws(() => createCanvas(f.canvas, config), /createCanvas:/);
+    for (const config of invalid) assert.throws(() => createCanvas({element: f.canvas, config: config}), TypeError);
     assert.equal(f.registrations.length, count);
     assert.equal(f.editors.length, editors);
-    assert.throws(() => createCanvas({}), /canvas element/);
+    assert.throws(() => createCanvas({element: {}, config: {}}), /canvas element/);
 });
 
 test('malformed shape fields fail loudly and undefined optional style fields retain defaults', function (t) {

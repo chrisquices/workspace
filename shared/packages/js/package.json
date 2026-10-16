@@ -17,6 +17,10 @@
       "types": "./ui-engines/src/audio/index.ts",
       "default": "./ui-engines/src/audio/index.ts"
     },
+    "./ui-engines/canvas": {
+      "types": "./ui-engines/src/canvas/index.ts",
+      "default": "./ui-engines/src/canvas/index.ts"
+    },
     "./ui-engines/draggable": {
       "types": "./ui-engines/src/draggable/index.ts",
       "default": "./ui-engines/src/draggable/index.ts"
