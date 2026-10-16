@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {audioFile, createFixture, createHost, createTarget, deferred, entryItem, file, fileEntry, fileList, mockUrls, settle, transfer} from './helpers/dropzone.ts';
+import {audioFile, createFixture, createHost, createTarget, deferred, entryItem, file, fileEntry, fileList, mockUrls, settle, transfer} from './helpers.ts';
 
 test('dropzone destruction removes each exact acquisition listener once and silently resets dragging', function (t) {
     const f = createFixture(t);

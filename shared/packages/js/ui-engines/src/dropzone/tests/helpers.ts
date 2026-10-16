@@ -1,5 +1,5 @@
 import {setImmediate} from 'node:timers/promises';
-import {createDropzone} from 'workspace-packages/ui-interactions/dropzone';
+import {createDropzone} from 'workspace-packages/ui-engines/dropzone';
 
 // Controlled event targets retain exact listener identities for teardown and late-event tests.
 export function createTarget() {
@@ -77,10 +77,13 @@ export function createFixture(t, options = {}, host = createHost()) {
     const events = [];
     const errors = [];
     const {onChange, onError, ...config} = options;
-    const engine = createDropzone(host.element, {
-        ...config,
-        onChange(state) { events.push(state); onChange?.(state); },
-        onError(error) { errors.push(error); onError?.(error); },
+    const engine = createDropzone({
+        element: host.element,
+        config: {
+            ...config,
+            onChange(state) { events.push(state); onChange?.(state); },
+            onError(error) { errors.push(error); onError?.(error); },
+        },
     });
     t.after(() => engine.destroy());
     return {...host, engine, events, errors};

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createDropzone} from 'workspace-packages/ui-interactions/dropzone';
-import {createFixture, createHost, file, transfer} from './helpers/dropzone.ts';
+import {createDropzone} from 'workspace-packages/ui-engines/dropzone';
+import {createFixture, createHost, file, transfer} from './helpers.ts';
 
 test('dropzone construction, subscriptions and state reads remain silent until a synchronous change', function (t) {
     const f = createFixture(t);
@@ -95,7 +95,7 @@ test('dropzone duplicate subscriptions share identity and either handle unsubscr
     const host = createHost();
     const received = [];
     const listener = state => received.push(state);
-    const engine = createDropzone(host.element, {onChange: listener});
+    const engine = createDropzone({element: host.element, config: {onChange: listener}});
     t.after(() => engine.destroy());
     const first = engine.subscribe(listener);
     const second = engine.subscribe(listener);

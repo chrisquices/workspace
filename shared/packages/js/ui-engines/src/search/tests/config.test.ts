@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createSearch} from 'workspace-packages/ui-engines/search';
-import {createFixture, createHost, createItem, getIds} from './helpers.ts';
+import {createBatch, createFixture, createHost, createItem, getIds, settle} from './helpers.ts';
 
 test('search validates options, host capabilities, and each config option at creation', function () {
     const host = createHost();
@@ -86,6 +86,105 @@ test('search snapshots configured identities, fields, items, and filters while r
     assert.equal(state.groups[0].sourceLabel, 'Local');
     assert.equal(state.results[0].item.fields.title, 'Alpha');
     assert.equal(state.results[0].item.data, item.data);
+});
+
+test('search snapshots non-enumerable inherited static source properties', async function (t) {
+    const item = createItem('a', 'Alpha');
+    const prototype = Object.defineProperties({}, {
+        id: {value: 'inherited', writable: true},
+        label: {value: 'Inherited', writable: true},
+        type: {value: 'static', writable: true},
+        weight: {value: 2, writable: true},
+        items: {value: [item], writable: true},
+    });
+    const source = Object.create(prototype);
+    const f = createFixture(t, {initialQuery: 'alpha', sources: [source]});
+    prototype.id = 'changed';
+    prototype.label = 'Changed';
+    prototype.type = 'remote';
+    prototype.weight = 0;
+    prototype.items.length = 0;
+    item.fields.title = 'Changed';
+    assert.equal(await f.engine.collectResults(), true);
+    const state = f.engine.getState();
+    assert.deepEqual(getIds(state), ['a']);
+    assert.equal(state.results[0].sourceId, 'inherited');
+    assert.equal(state.groups[0].sourceLabel, 'Inherited');
+    assert.equal(state.results[0].item.fields.title, 'Alpha');
+});
+
+test('search preserves prototype provider callbacks, their receiver, and captured identity', async function (t) {
+    class RemoteSource {
+        #calls = 0;
+        #identity = {id: 'remote', label: 'Remote', weight: 2};
+        get id() { return this.#identity.id; }
+        get label() { return this.#identity.label; }
+        get type() { return 'remote'; }
+        get weight() { return this.#identity.weight; }
+        get calls() { return this.#calls; }
+        collectResults() {
+            this.#calls++;
+            return createBatch([createItem('remote-item', 'Alpha')], null, 1, 0.8);
+        }
+        changeIdentity() { this.#identity = {id: 'changed', label: 'Changed', weight: 0.1}; }
+    }
+    const source = new RemoteSource();
+    const f = createFixture(t, {initialQuery: 'alpha', sources: [
+        source,
+        {id: 'local', label: 'Local', type: 'static', items: [createItem('local-item', 'Alpha')]},
+    ]});
+    source.changeIdentity();
+    source.collectResults = () => { throw new Error('A replacement callback must not run.'); };
+    assert.equal(await f.engine.collectResults(), true);
+    assert.equal(source.calls, 1);
+    const state = f.engine.getState();
+    assert.deepEqual(getIds(state), ['remote-item', 'local-item']);
+    assert.equal(state.results[0].sourceId, 'remote');
+    assert.equal(state.groups[0].sourceLabel, 'Remote');
+    assert.deepEqual(f.errors, []);
+});
+
+test('search retains class live callbacks and subscription cleanup after caller mutations', async function (t) {
+    class LiveSource {
+        id = 'live';
+        label = 'Live';
+        type = 'live';
+        #items = [createItem('a', 'Alpha')];
+        #invalidate;
+        #collections = 0;
+        #subscriptions = 0;
+        #unsubscriptions = 0;
+        get collections() { return this.#collections; }
+        get subscriptions() { return this.#subscriptions; }
+        get unsubscriptions() { return this.#unsubscriptions; }
+        collectItems() { this.#collections++; return this.#items; }
+        subscribe(invalidate) {
+            this.#subscriptions++;
+            this.#invalidate = invalidate;
+            return () => { this.#unsubscriptions++; };
+        }
+        update(items) { this.#items = items; this.#invalidate(); }
+    }
+    const source = new LiveSource();
+    const f = createFixture(t, {initialQuery: 'alpha', sources: [source]});
+    source.id = 'changed';
+    source.label = 'Changed';
+    source.type = 'remote';
+    source.collectItems = () => { throw new Error('A replacement callback must not run.'); };
+    source.subscribe = () => { throw new Error('A replacement subscription must not run.'); };
+    assert.equal(await f.engine.collectResults(), true);
+    assert.equal(source.collections, 1);
+    assert.equal(source.subscriptions, 1);
+    source.update([createItem('b', 'Alpha')]);
+    await settle();
+    assert.equal(source.collections, 2);
+    assert.deepEqual(getIds(f.engine.getState()), ['b']);
+    assert.equal(f.engine.getState().groups[0].sourceId, 'live');
+    assert.equal(f.engine.getState().groups[0].sourceLabel, 'Live');
+    assert.deepEqual(f.errors, []);
+    await f.engine.destroy();
+    await f.engine.destroy();
+    assert.equal(source.unsubscriptions, 1);
 });
 
 test('search uses the host realm and has exactly the approved flat handle', async function (t) {

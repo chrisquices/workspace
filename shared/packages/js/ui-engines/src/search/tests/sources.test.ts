@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createBatch, createDeferred, createFixture, createItem, getIds, settle, settlePromptly} from './helpers.ts';
+import {createSearch} from 'workspace-packages/ui-engines/search';
+import {createBatch, createDeferred, createFixture, createHost, createItem, getIds, settle, settlePromptly} from './helpers.ts';
 
 test('search accepts sources incrementally, retains partial success, and reports source errors without storing payloads', async function (t) {
     const deferred = createDeferred();
@@ -316,4 +317,49 @@ test('search handles a subscription that invalidates synchronously during regist
     assert.equal(count, 1);
     await f.engine.destroy();
     assert.equal(unsubscriptions, 1);
+});
+
+test('search accepts large valid batches during explicit, automatic, and paginated searches', async function () {
+    const size = 150000;
+    for (const mode of ['explicit', 'automatic', 'pagination']) {
+        const host = createHost();
+        const errors = [];
+        const engine = createSearch({element: host.input, config: {
+            initialQuery: 'alpha', batchSize: size, fields: [{name: 'title'}],
+            onError(error) { errors.push(error); },
+            sources: [{
+                id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {
+                    if (mode === 'pagination' && cursor === null) {
+                        return createBatch([createItem('first', 'Alpha')], 'next', size + 1);
+                    }
+                    return {
+                        results: Array.from({length: size}, (_, index) => ({
+                            item: {id: String(index), fields: {title: 'Alpha'}, data: null},
+                            score: 0.8, matches: [],
+                        })),
+                        nextCursor: null,
+                        totalCount: size + (mode === 'pagination' ? 1 : 0),
+                    };
+                },
+            }],
+        }});
+        try {
+            if (mode === 'automatic') {
+                host.advance(150);
+                await settle();
+            } else {
+                assert.equal(await engine.collectResults(), true, mode);
+                if (mode === 'pagination') assert.equal(await engine.loadMore(), true);
+            }
+            const state = engine.getState();
+            assert.equal(state.resultCount, size + (mode === 'pagination' ? 1 : 0), mode);
+            assert.equal(state.totalCount, state.resultCount, mode);
+            assert.equal(state.status, 'ready', mode);
+            assert.equal(state.hasSourceErrors, false, mode);
+            assert.equal(state.hasMore, false, mode);
+            assert.deepEqual(errors, [], mode);
+        } finally {
+            await engine.destroy();
+        }
+    }
 });

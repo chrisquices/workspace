@@ -49,7 +49,7 @@ await search.destroy();
 | `initialQuery` | `""` | String reflected into the input on creation. |
 | `initialFilters` | `[]` | Typed filter descriptors below. |
 | `matchMode` | `"fuzzy"` | `"fuzzy"`, `"prefix"`, or `"substring"`. |
-| `caseSensitive` | `false` | Controls Unicode lowercase normalization. |
+| `caseSensitive` | `false` | Controls Unicode lowercase normalization; insensitive matching also treats Greek sigma variants as equivalent. |
 | `diacriticSensitive` | `false` | Controls removal of Unicode combining marks. |
 | `minQueryLength` | `1` | Minimum normalized, trimmed Unicode code-point length; `0` permits empty-query/filter-only browsing. |
 | `debounceMs` | `150` | Finite milliseconds from `0` through `2147483647`. |
@@ -65,6 +65,8 @@ Input events update the query; composition events suspend searching until compos
 ## Local sources and ranking
 
 Static sources use `{id, label, type: 'static', items, weight?}`. Their item descriptors are copied at creation. Replacing configured sources, identities, or static collections requires destroying and recreating the engine.
+
+Source properties and callbacks may be inherited or non-enumerable, including class methods. The engine captures each declared property and callback at creation. Provider callbacks retain their original source object as `this`, so instance state and private fields remain available; later replacement of a callback or identity property does not replace the engine's captured configuration.
 
 Live sources return complete snapshots through `collectItems({signal})` and may register an invalidation subscription:
 
@@ -86,9 +88,9 @@ Each invalidation supersedes that source's pending collection/search, reconciles
 
 Local searches split the trimmed query on whitespace and require every token to match at least one configured field. Prefix mode matches the beginning of a field or word; substring mode also matches inside words. Fuzzy mode additionally accepts insertion, deletion, substitution, and adjacent transposition errors against word starts: one edit for tokens of 3–5 code points, two for longer tokens. Shorter tokens require a literal match. Fuzzy matching can bridge an accent/case difference as an edit when sensitivity is enabled.
 
-Whole-field exact matches occupy the highest local score band, ordered within that band by field weight. Other matches combine the best weighted field evidence for each query token. Scores are finite numbers in `[0, 1]`; the result's `score` precedes source weighting. The merged list orders by score times source weight, then configured source order, then item ID in code-unit order. Local pages come from this stable local ranking. Later remote pages can move newly loaded results ahead of earlier pages.
+Whole-field exact matches occupy the highest local score band, ordered within that band by field weight. Other matches combine the best weighted field evidence for each query token; a later word-start occurrence takes priority over an earlier match inside a word. Scores are finite numbers in `[0, 1]`; the result's `score` precedes source weighting. The merged list orders by score times source weight, then configured source order, then item ID in code-unit order. Local pages come from this stable local ranking. Later remote pages can move newly loaded results ahead of earlier pages.
 
-Every match has `{field, ranges: [[start, end], ...]}`. Offsets are start-inclusive/end-exclusive **UTF-16 positions in the original item field**, suitable for `original.slice(start, end)`. Ranges include the original combining marks and preserve astral characters after normalization. Overlapping local token highlights are merged.
+Every match has `{field, ranges: [[start, end], ...]}`. Offsets are start-inclusive/end-exclusive **UTF-16 positions in the original item field**, suitable for `original.slice(start, end)`. Canonically equivalent combining sequences match even when their marks appear in a different order. Ranges include the original combining marks and preserve astral characters after normalization. Overlapping local token highlights are merged.
 
 ## Filters
 

@@ -25,6 +25,10 @@
       "types": "./ui-engines/src/droppable/index.ts",
       "default": "./ui-engines/src/droppable/index.ts"
     },
+    "./ui-engines/dropzone": {
+      "types": "./ui-engines/src/dropzone/index.ts",
+      "default": "./ui-engines/src/dropzone/index.ts"
+    },
     "./ui-engines/image": {
       "types": "./ui-engines/src/image/index.ts",
       "default": "./ui-engines/src/image/index.ts"

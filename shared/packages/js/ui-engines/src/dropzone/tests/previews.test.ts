@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {artworkFrame, audioFile, createFixture, deferred, file, mockUrls, settle} from './helpers/dropzone.ts';
+import {artworkFrame, audioFile, createFixture, deferred, file, mockUrls, settle} from './helpers.ts';
 
 test('dropzone publishes automatic image, video and audio thumbnails and playable videos without consumer calls', async function (t) {
     const urls = mockUrls(t);

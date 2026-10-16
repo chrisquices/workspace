@@ -3,7 +3,7 @@ import type {SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch,
 
 export type {SearchScalar, SearchAttribute, SearchMatchMode, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
 
-type NormalizedText = {text: string; symbols: string[]; starts: number[]; ends: number[]};
+type NormalizedText = {text: string; symbols: string[]; offsets: number[]; starts: number[]; ends: number[]};
 type ParsedQuery = {text: string; tokens: NormalizedText[]};
 type IndexItem<T> = {item: SearchItem<T>; fields: Map<string, NormalizedText>};
 type FieldMatch = {field: string; token: number; quality: number; range: [number, number]};
@@ -170,10 +170,10 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     const fieldDefinitions = fields.map(function (field) { return ({name: field.name, weight: field.weight ?? 1}); });
     const maxFieldWeight = Math.max(...fieldDefinitions.map(function (field) { return field.weight; }));
     const sessions = sources.map(function (source, order): SourceSession<T> {
-        const definition = source.type === 'static' ? {...source, items: source.items.map(createItemSnapshot)} : {...source};
+        const definition = createSourceSnapshot(source);
         return {
-            source: definition, order: order, weight: source.weight ?? 1, index: new Map(), indexUsed: false,
-            loaded: source.type === 'remote', loading: false, indexing: false,
+            source: definition, order: order, weight: definition.weight ?? 1, index: new Map(), indexUsed: false,
+            loaded: definition.type === 'remote', loading: false, indexing: false,
             loadFailed: false, searchFailed: false, subscriptionFailed: false,
             loadRevision: 0, loadOperation: null, loadPromise: null, operation: null,
             searching: false, loadingMore: false, succeeded: false, results: [], localResults: null,
@@ -679,31 +679,40 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     }
 
     function findFieldMatch(field: NormalizedText, token: NormalizedText): {quality: number; start: number; end: number} | null {
+        let best: {quality: number; start: number; end: number} | null = null;
         let offset = field.text.indexOf(token.text);
         while (offset !== -1) {
-            const start = Array.from(field.text.slice(0, offset)).length;
-            const boundary = start === 0 || !/[\p{L}\p{N}\p{M}_]/u.test(field.symbols[start - 1]);
+            const start = field.offsets[offset];
+            const end = field.offsets[offset + token.text.length];
 
-            const end = start + token.symbols.length;
-            const wholeCluster = (start === 0 || field.starts[start] >= field.ends[start - 1]) && (end === field.symbols.length || field.ends[end - 1] <= field.starts[end]);
+            if (start !== undefined && end !== undefined && isNormalizedBoundary(field, start) && isNormalizedBoundary(field, end)) {
+                const boundary = start === 0 || !/[\p{L}\p{N}\p{M}_]/u.test(field.symbols[start - 1]);
 
-            if (wholeCluster && (matchMode !== 'prefix' || boundary)) {
-                return {quality: start === 0 ? 0.95 : boundary ? 0.9 : 0.8, start: start, end: start + token.symbols.length};
+                if (matchMode !== 'prefix' || boundary) {
+                    const quality = start === 0 ? 0.95 : boundary ? 0.9 : 0.8;
+
+                    if (!best || quality > best.quality) {
+                        best = {quality: quality, start: start, end: end};
+                    }
+
+                    if (boundary) return best;
+                }
             }
 
             offset = field.text.indexOf(token.text, offset + 1);
         }
 
-        if (matchMode !== 'fuzzy' || token.symbols.length < 3) {
-            return null;
+        if (best || matchMode !== 'fuzzy' || token.symbols.length < 3) {
+            return best;
         }
 
         const limit = token.symbols.length < 6 ? 1 : 2;
-        let best: {quality: number; start: number; end: number} | null = null;
         for (const word of field.text.matchAll(/[\p{L}\p{N}\p{M}_]+/gu)) {
             const symbols = Array.from(word[0]);
-            const start = Array.from(field.text.slice(0, word.index)).length;
+            const start = field.offsets[word.index];
+            if (!isNormalizedBoundary(field, start)) continue;
             for (let length = Math.max(1, token.symbols.length - limit); length <= Math.min(symbols.length, token.symbols.length + limit); length++) {
+                if (!isNormalizedBoundary(field, start + length)) continue;
                 const distance = resolveEditDistance(token.symbols, symbols.slice(0, length), limit);
                 if (distance > limit) continue;
                 const quality = 0.75 * (1 - distance / Math.max(length, token.symbols.length));
@@ -889,7 +898,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
                     return false;
                 }
 
-                session.results.push(...batch.results.map(function (match) { return createResult(sourceId, match); }));
+                for (const match of batch.results) session.results.push(createResult(sourceId, match));
                 session.nextCursor = batch.nextCursor;
                 session.totalCount = batch.nextCursor === null ? session.results.length : batch.totalCount ?? session.totalCount;
                 session.consumedCursors.add(cursor);
@@ -1157,6 +1166,27 @@ function isTextBoundary(text: string, offset: number) {
     return offset === 0 || offset === text.length || !(/[\uD800-\uDBFF]/.test(text[offset - 1]) && /[\uDC00-\uDFFF]/.test(text[offset]));
 }
 
+function createSourceSnapshot<T>(source: SearchSource<T>): SearchSource<T> {
+    const identity = {id: source.id, label: source.label, weight: source.weight};
+
+    if (source.type === 'static') {
+        return {...identity, type: 'static', items: source.items.map(createItemSnapshot)};
+    }
+
+    if (source.type === 'live') {
+        const collectItems = source.collectItems;
+        const subscribe = source.subscribe;
+        return {
+            ...identity,
+            type: 'live',
+            collectItems: collectItems.bind(source),
+            ...(subscribe ? {subscribe: subscribe.bind(source)} : {})
+        };
+    }
+
+    return {...identity, type: 'remote', collectResults: source.collectResults.bind(source)};
+}
+
 function createItemSnapshot<T>(item: SearchItem<T>): SearchItem<T> {
     return {
         id: item.id,
@@ -1222,37 +1252,35 @@ function createStateFingerprint<T>(state: SearchState<T>) {
 
 function createNormalizedText(text: string, caseSensitive: boolean, diacriticSensitive: boolean): NormalizedText {
     const symbols: string[] = [];
+    const offsets: number[] = [];
     const starts: number[] = [];
     const ends: number[] = [];
     let offset = 0;
-    let clusterStart = 0;
-    let clusterIndex = 0;
-    for (const symbol of text) {
-        if (!/\p{M}/u.test(symbol)) {
-            clusterStart = offset;
-            clusterIndex = symbols.length;
-        }
+    for (const cluster of text.matchAll(/[^\p{M}]\p{M}*|\p{M}+/gu)) {
+        let normalized = cluster[0].normalize('NFD');
 
-        let normalized = symbol.normalize('NFD');
-        if (!caseSensitive) normalized = normalized.toLowerCase();
+        if (!caseSensitive) {
+            normalized = normalized.toLowerCase().replace(/\u03c2/g, '\u03c3');
+        }
 
         if (!diacriticSensitive) {
             normalized = normalized.replace(/\p{M}/gu, '');
         }
 
         for (const point of normalized) {
+            offsets[offset] = symbols.length;
             symbols.push(point);
-            starts.push(clusterStart);
-            ends.push(offset + symbol.length);
+            starts.push(cluster.index);
+            ends.push(cluster.index + cluster[0].length);
+            offset += point.length;
         }
-
-        if (/\p{M}/u.test(symbol)) {
-            for (let index = clusterIndex; index < ends.length; index++) ends[index] = offset + symbol.length;
-        }
-
-        offset += symbol.length;
     }
-    return {text: symbols.join(''), symbols: symbols, starts: starts, ends: ends};
+    offsets[offset] = symbols.length;
+    return {text: symbols.join(''), symbols: symbols, offsets: offsets, starts: starts, ends: ends};
+}
+
+function isNormalizedBoundary(text: NormalizedText, offset: number) {
+    return offset === 0 || offset === text.symbols.length || text.starts[offset] >= text.ends[offset - 1];
 }
 
 function resolveEditDistance(left: string[], right: string[], limit: number) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, file, fileList} from './helpers/dropzone.ts';
+import {createFixture, file, fileList} from './helpers.ts';
 
 test('dropzone accepts File, FileList and File arrays, preserving order and identity', function (t) {
     const f = createFixture(t);

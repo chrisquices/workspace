@@ -8,11 +8,11 @@ function unwrap(node) {
 export default {
     meta: {
         type: 'suggestion',
-        docs: {description: 'Restrict engine listener helper calls to registerAllEventListeners().'},
+        docs: {description: 'Restrict engine listener helper calls to registerAllEventListeners() and named scoped registration functions.'},
         schema: [],
         messages: {
-            location: 'Move this registration into registerAllEventListeners().',
-            reference: 'Call registerEventListener() directly inside registerAllEventListeners(); do not alias, reassign, or pass the helper as a callback.',
+            location: 'Move this registration into registerAllEventListeners() or a named register<Resource>EventListeners() function declared directly inside the engine.',
+            reference: 'Call registerEventListener() directly inside a registration function; do not alias, reassign, or pass the helper as a callback.',
         },
     },
 
@@ -41,7 +41,8 @@ export default {
                     while (enclosing && !['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(enclosing.type)) {
                         enclosing = enclosing.parent;
                     }
-                    if (enclosing?.type !== 'FunctionDeclaration' || enclosing.id?.name !== 'registerAllEventListeners'
+                    if (enclosing?.type !== 'FunctionDeclaration' || enclosing.async || enclosing.generator
+                        || !/^register[A-Z][A-Za-z0-9]*EventListeners$/.test(enclosing.id?.name ?? '')
                         || enclosing.parent !== engine.body) {
                         context.report({node: call, messageId: 'location'});
                     }

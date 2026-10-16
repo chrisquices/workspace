@@ -22,7 +22,7 @@ export default {
         docs: {description: 'Require listener registration to immediately record matching removal in cleanups.'},
         schema: [],
         messages: {
-            cleanup: 'Immediately record matching listener removal in cleanups.push(function() { ... }). Use the same target, event, handler, and capture setting.',
+            cleanup: 'Immediately record matching listener removal in cleanups.push(function() { ... }) or push a named zero-argument cleanup function declared inside registerEventListener(). Use the same target, event, handler, and capture setting.',
         },
     },
 
@@ -89,12 +89,17 @@ export default {
                 const statements = helper.body.body;
                 const index = statements.findIndex(statement => callOf(statement) === node);
                 const push = index < 0 ? null : callOf(statements[index + 1]);
-                const callback = push?.arguments[0];
+                const argument = unwrap(push?.arguments[0]);
+                const variable = argument?.type === 'Identifier' ? binding(argument) : null;
+                const callback = variable && !variable.references.some(reference => reference.isWrite())
+                    ? variable.defs.find(definition => definition.node.type === 'FunctionDeclaration'
+                        && definition.node.parent === helper.body)?.node
+                    : argument;
                 const cleanupBinding = source.getScope(engine).set.get('cleanups');
                 const validPush = push && memberName(push.callee) === 'push' && !push.callee.optional
                     && push.callee.object.type === 'Identifier' && push.callee.object.name === 'cleanups'
                     && cleanupBinding && binding(push.callee.object) === cleanupBinding && push.arguments.length === 1;
-                const validCallback = callback?.type === 'FunctionExpression' && !callback.async && !callback.generator
+                const validCallback = ['FunctionExpression', 'FunctionDeclaration'].includes(callback?.type) && !callback.async && !callback.generator
                     && callback.params.length === 0 && callback.body.body.length === 1;
                 if (node.optional || node.callee.optional || !validPush || !validCallback
                     || !matches(node, callOf(callback.body.body[0]))) {

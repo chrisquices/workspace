@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, directoryEntry, entryItem, file, fileEntry, fileList, settle, transfer} from './helpers/dropzone.ts';
+import {createFixture, directoryEntry, entryItem, file, fileEntry, fileList, settle, transfer} from './helpers.ts';
 
 test('dropzone nested file drags highlight once until the last leave', function (t) {
     const f = createFixture(t);

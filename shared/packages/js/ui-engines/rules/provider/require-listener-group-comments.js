@@ -37,6 +37,10 @@ export default {
                 let statement = call;
                 while (unwrap(statement.parent) === call) statement = statement.parent;
                 if (statement.parent.type === 'ExpressionStatement') statement = statement.parent;
+                else if (statement.parent.type === 'VariableDeclarator' && statement.parent.init === statement
+                    && statement.parent.parent.type === 'VariableDeclaration' && statement.parent.parent.declarations.length === 1) {
+                    statement = statement.parent.parent;
+                }
                 registrations.add(statement);
             }
 
