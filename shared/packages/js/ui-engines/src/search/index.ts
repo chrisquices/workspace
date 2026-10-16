@@ -1,0 +1,1296 @@
+import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
+import type {SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState} from 'workspace-packages/ui-engines/search/types';
+
+export type {SearchScalar, SearchAttribute, SearchMatchMode, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
+
+type NormalizedText = {text: string; symbols: string[]; starts: number[]; ends: number[]};
+type ParsedQuery = {text: string; tokens: NormalizedText[]};
+type IndexItem<T> = {item: SearchItem<T>; fields: Map<string, NormalizedText>};
+type FieldMatch = {field: string; token: number; quality: number; range: [number, number]};
+type SearchOperation = {controller: AbortController; cancelled: Promise<null>; settle: () => void};
+type SourceSession<T> = {
+    source: SearchSource<T>;
+    order: number;
+    weight: number;
+    index: Map<string, IndexItem<T>>;
+    indexUsed: boolean;
+    loaded: boolean;
+    loading: boolean;
+    indexing: boolean;
+    loadFailed: boolean;
+    searchFailed: boolean;
+    subscriptionFailed: boolean;
+    loadRevision: number;
+    loadOperation: SearchOperation | null;
+    loadPromise: Promise<boolean> | null;
+    operation: SearchOperation | null;
+    searching: boolean;
+    loadingMore: boolean;
+    succeeded: boolean;
+    results: SearchResult<T>[];
+    localResults: SearchBatch<T>['results'] | null;
+    nextCursor: string | null;
+    totalCount: number | null;
+    consumedCursors: Set<string | null>;
+};
+
+export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
+
+    // region ----- Configuration ------------------------------------------------------------------------------------------
+    validateOptions();
+
+    const {element: input, config: config} = options;
+    const {
+        sources: sources,
+        fields: fields,
+        initialQuery: initialQuery = '',
+        initialFilters: initialFilters = [],
+        matchMode: matchMode = 'fuzzy',
+        caseSensitive: caseSensitive = false,
+        diacriticSensitive: diacriticSensitive = false,
+        minQueryLength: minQueryLength = 1,
+        debounceMs: debounceMs = 150,
+        batchSize: batchSize = 20,
+        onChange: onChange,
+        onError: onError
+    } = config;
+
+    validateConfig();
+
+    function validateOptions() {
+        if (!options || typeof options !== 'object' || Array.isArray(options)) {
+            throw new TypeError(`createSearch: 'options' must be an object.`);
+        }
+
+        if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
+            throw new TypeError(`createSearch: 'config' must be an options object.`);
+        }
+
+        if (!options.element || typeof options.element.value !== 'string' || typeof options.element.addEventListener !== 'function' || typeof options.element.removeEventListener !== 'function' || !options.element.ownerDocument?.defaultView || typeof options.element.ownerDocument.defaultView.setTimeout !== 'function' || typeof options.element.ownerDocument.defaultView.clearTimeout !== 'function' || typeof (options.element.ownerDocument.defaultView as Window & typeof globalThis).AbortController !== 'function') {
+            throw new TypeError(`createSearch: 'element' must be an input with an owner document, window, timers, and AbortController.`);
+        }
+    }
+
+    function validateConfig() {
+        if (!Array.isArray(sources) || sources.length === 0) {
+            throw new TypeError(`sources must be a non-empty array.`);
+        }
+
+        if (!Array.isArray(fields) || fields.length === 0) {
+            throw new TypeError(`fields must be a non-empty array.`);
+        }
+
+        for (const field of fields) {
+            if (!isRecord(field) || typeof field.name !== 'string' || !field.name.trim() || (field.weight !== undefined && (typeof field.weight !== 'number' || !Number.isFinite(field.weight) || field.weight <= 0))) {
+                throw new TypeError(`createSearch: each field requires a non-empty name and an optional positive finite weight.`);
+            }
+        }
+        for (const source of sources) {
+            if (!isRecord(source) || typeof source.id !== 'string' || !source.id.trim() || typeof source.label !== 'string' || !source.label.trim() || !['static', 'live', 'remote'].includes(source.type) || (source.weight !== undefined && (!Number.isFinite(source.weight) || source.weight <= 0))) {
+                throw new TypeError(`createSearch: each source requires a non-empty id, label, valid type, and optional positive finite weight.`);
+            }
+
+            if (source.type === 'static') {
+                validateSourceItems(source.items);
+            }
+
+            if (source.type === 'live' && (typeof source.collectItems !== 'function' || (source.subscribe !== undefined && typeof source.subscribe !== 'function'))) {
+                throw new TypeError(`createSearch: a live source requires collectItems and an optional subscribe function.`);
+            }
+
+            if (source.type === 'remote' && typeof source.collectResults !== 'function') {
+                throw new TypeError(`createSearch: a remote source requires a collectResults function.`);
+            }
+
+            if ((source.type !== 'static' && 'items' in source) || (source.type !== 'live' && ('collectItems' in source || 'subscribe' in source)) || (source.type !== 'remote' && 'collectResults' in source)) {
+                throw new TypeError(`createSearch: a source must define only the collection callbacks or items belonging to its type.`);
+            }
+        }
+
+        if (typeof initialQuery !== 'string') {
+            throw new TypeError(`initialQuery must be a string.`);
+        }
+
+        if (!Array.isArray(initialFilters)) {
+            throw new TypeError(`initialFilters must be an array.`);
+        }
+
+        validateFilters(initialFilters);
+
+        if (!['fuzzy', 'prefix', 'substring'].includes(matchMode)) {
+            throw new TypeError(`matchMode must be 'fuzzy', 'prefix', or 'substring'.`);
+        }
+
+        if (typeof caseSensitive !== 'boolean') {
+            throw new TypeError(`caseSensitive must be a boolean.`);
+        }
+
+        if (typeof diacriticSensitive !== 'boolean') {
+            throw new TypeError(`diacriticSensitive must be a boolean.`);
+        }
+
+        if (!Number.isSafeInteger(minQueryLength) || minQueryLength < 0) {
+            throw new TypeError(`minQueryLength must be a non-negative safe integer.`);
+        }
+
+        if (!Number.isFinite(debounceMs) || debounceMs < 0 || debounceMs > 2_147_483_647) {
+            throw new TypeError(`debounceMs must be a finite number from 0 through 2147483647.`);
+        }
+
+        if (!Number.isSafeInteger(batchSize) || batchSize < 1) {
+            throw new TypeError(`batchSize must be a positive safe integer.`);
+        }
+
+        if (onChange !== undefined && typeof onChange !== 'function') {
+            throw new TypeError(`onChange must be a function when provided.`);
+        }
+
+        if (onError !== undefined && typeof onError !== 'function') {
+            throw new TypeError(`onError must be a function when provided.`);
+        }
+
+        if (new Set(fields.map(function (field) { return field.name; })).size !== fields.length) {
+            throw new TypeError(`fields must have unique names.`);
+        }
+
+        if (new Set(sources.map(function (source) { return source.id; })).size !== sources.length) {
+            throw new TypeError(`sources must have unique ids.`);
+        }
+    }
+
+    // endregion
+
+    // region ----- Instance State -----------------------------------------------------------------------------------------
+    const ownerDocument = input.ownerDocument;
+    const defaultView = ownerDocument.defaultView!;
+    const reportError = createErrorReporter(onError);
+    const notifier = createNotifier(getState);
+    const subscribers = new WeakMap<(state: SearchState<T>) => void, (state: SearchState<T>) => void>();
+    const cleanups: Array<() => void> = [];
+    const fieldDefinitions = fields.map(function (field) { return ({name: field.name, weight: field.weight ?? 1}); });
+    const maxFieldWeight = Math.max(...fieldDefinitions.map(function (field) { return field.weight; }));
+    const sessions = sources.map(function (source, order): SourceSession<T> {
+        const definition = source.type === 'static' ? {...source, items: source.items.map(createItemSnapshot)} : {...source};
+        return {
+            source: definition, order: order, weight: source.weight ?? 1, index: new Map(), indexUsed: false,
+            loaded: source.type === 'remote', loading: false, indexing: false,
+            loadFailed: false, searchFailed: false, subscriptionFailed: false,
+            loadRevision: 0, loadOperation: null, loadPromise: null, operation: null,
+            searching: false, loadingMore: false, succeeded: false, results: [], localResults: null,
+            nextCursor: null, totalCount: null, consumedCursors: new Set()
+        };
+    });
+    const sourceSessions = new Map(sessions.map(function (session) { return [session.source.id, session]; }));
+    const maxSourceWeight = Math.max(...sessions.map(function (session) { return session.weight; }));
+    const pendingOperations = new Set<SearchOperation>();
+    let destroyed = false;
+    let destroyPromise: Promise<void> | null = null;
+    let settleDestruction!: (value: null) => void;
+    const destruction = new Promise<null>(function (resolve) { settleDestruction = resolve; });
+    let query = initialQuery;
+    let filters = initialFilters.map(createFilterSnapshot);
+    let composing = false;
+    let searchTimer: number | null = null;
+    let waiting = false;
+    let queryRevision = 0;
+    let searchStarted = false;
+    let paginationPromise: Promise<boolean> | null = null;
+    let results: SearchResult<T>[] = [];
+    let groups: SearchGroup<T>[] = createGroups(results);
+    let lastState = getState();
+
+    // endregion
+
+    // region ----- Boundary Validation ------------------------------------------------------------------------------------
+    function validateQuery(value: unknown): asserts value is string {
+        if (typeof value !== 'string') {
+            throw new TypeError(`createSearch: 'query' must be a string.`);
+        }
+    }
+
+    function validateFilters(value: unknown): asserts value is SearchFilter[] {
+        if (!Array.isArray(value)) {
+            throw new TypeError(`createSearch: 'filters' must be an array.`);
+        }
+
+        for (const filter of value) {
+            if (!isRecord(filter) || typeof filter.field !== 'string' || !filter.field.trim()) {
+                throw new TypeError(`createSearch: each filter requires a non-empty field.`);
+            }
+
+            if (filter.operator === 'equals') {
+                if (!isScalar(filter.value)) {
+                    throw new TypeError(`createSearch: an equals filter requires a string, finite number, boolean, or null value.`);
+                }
+
+                continue;
+            }
+
+            if (filter.operator === 'includes') {
+                if (!Array.isArray(filter.values) || filter.values.length === 0 || !filter.values.every(function (value) { return typeof value === 'string'; }) || !['any', 'all'].includes(filter.mode)) {
+                    throw new TypeError(`createSearch: an includes filter requires non-empty string values and mode 'any' or 'all'.`);
+                }
+
+                continue;
+            }
+
+            if (filter.operator !== 'range' || !['number', 'date'].includes(filter.type)) {
+                throw new TypeError(`createSearch: a filter operator must be 'equals', 'includes', or a typed 'range'.`);
+            }
+
+            if (filter.min === undefined && filter.max === undefined) {
+                throw new TypeError(`createSearch: a range filter requires at least one bound.`);
+            }
+
+            for (const bound of [filter.min, filter.max]) {
+                if (bound === undefined) continue;
+
+                if (filter.type === 'number' ? typeof bound !== 'number' || !Number.isFinite(bound) : !isDateValue(bound)) {
+                    throw new TypeError(`createSearch: range bounds must be finite numbers or valid ISO dates matching the range type.`);
+                }
+            }
+            const minimum = filter.type === 'date' ? Date.parse(filter.min as string) : filter.min;
+            const maximum = filter.type === 'date' ? Date.parse(filter.max as string) : filter.max;
+
+            if (filter.min !== undefined && filter.max !== undefined && minimum! > maximum!) {
+                throw new TypeError(`createSearch: a range minimum cannot exceed its maximum.`);
+            }
+        }
+    }
+
+    function validateSourceItems(value: unknown): asserts value is SearchItem<T>[] {
+        if (!Array.isArray(value)) {
+            throw new TypeError(`createSearch: source items must be an array.`);
+        }
+
+        const ids = new Set<string>();
+        for (const item of value) {
+            if (!isRecord(item) || typeof item.id !== 'string' || !item.id.trim() || !isRecord(item.fields) || !Object.values(item.fields).every(function (value) { return typeof value === 'string'; }) || !Object.hasOwn(item, 'data')) {
+                throw new TypeError(`createSearch: each item requires a non-empty id, string fields, and data.`);
+            }
+
+            if (item.attributes !== undefined && (!isRecord(item.attributes) || !Object.values(item.attributes).every(function (value) { return isScalar(value) || (Array.isArray(value) && value.every(function (entry) { return typeof entry === 'string'; })); }))) {
+                throw new TypeError(`createSearch: item attributes must contain scalars or string arrays.`);
+            }
+
+            if (ids.has(item.id)) {
+                throw new TypeError(`createSearch: item ids must be unique within a source.`);
+            }
+
+            ids.add(item.id);
+        }
+    }
+
+    function validateSourceBatch(value: unknown, session: SourceSession<T>, request: SearchRequest): asserts value is SearchBatch<T> {
+        if (!isRecord(value) || !Array.isArray(value.results) || value.results.length > request.limit || (value.nextCursor !== null && (typeof value.nextCursor !== 'string' || !value.nextCursor.trim()))) {
+            throw new TypeError(`createSearch: a source batch requires results within the requested limit and a non-empty nextCursor or null.`);
+        }
+
+        if (value.totalCount !== undefined && value.totalCount !== null && (!Number.isSafeInteger(value.totalCount) || value.totalCount < 0)) {
+            throw new TypeError(`createSearch: a batch totalCount must be a non-negative safe integer or null.`);
+        }
+
+        validateSourceItems(value.results.map(function (result) { return isRecord(result) ? result.item : null; }));
+        const existingIds = new Set(session.results.map(function (result) { return result.item.id; }));
+        for (const result of value.results) {
+            if (!Number.isFinite(result.score) || result.score < 0 || result.score > 1 || !Array.isArray(result.matches)) {
+                throw new TypeError(`createSearch: every batch result requires a finite score from 0 through 1 and a matches array.`);
+            }
+
+            if (existingIds.has(result.item.id)) {
+                throw new TypeError(`createSearch: a source page cannot repeat an already loaded item id.`);
+            }
+
+            const names = new Set<string>();
+            for (const match of result.matches) {
+                if (!isRecord(match) || typeof match.field !== 'string' || !fieldDefinitions.some(function (field) { return field.name === match.field; }) || !Object.hasOwn(result.item.fields, match.field) || names.has(match.field) || !Array.isArray(match.ranges) || match.ranges.length === 0) {
+                    throw new TypeError(`createSearch: matches must reference unique configured fields with original-text ranges.`);
+                }
+
+                names.add(match.field);
+                const text = result.item.fields[match.field];
+                let previousEnd = 0;
+                for (const range of match.ranges) {
+                    if (!Array.isArray(range) || range.length !== 2 || !Number.isSafeInteger(range[0]) || !Number.isSafeInteger(range[1]) || range[0] < previousEnd || range[1] <= range[0] || range[1] > text.length || !isTextBoundary(text, range[0]) || !isTextBoundary(text, range[1])) {
+                        throw new TypeError(`createSearch: match ranges must be sorted, non-overlapping UTF-16 boundaries in the original text.`);
+                    }
+
+                    previousEnd = range[1];
+                }
+            }
+        }
+        const count = session.results.length + value.results.length;
+        const total = value.totalCount ?? session.totalCount;
+
+        if (session.totalCount !== null && value.totalCount != null && session.totalCount !== value.totalCount) {
+            throw new TypeError(`createSearch: a source totalCount must remain consistent across pages.`);
+        }
+
+        if (total !== null && (total < count || (value.nextCursor === null ? total !== count : total <= count))) {
+            throw new TypeError(`createSearch: totalCount must agree with the loaded results and pagination cursor.`);
+        }
+
+        if (value.nextCursor !== null && (value.results.length === 0 || value.nextCursor === request.cursor || session.consumedCursors.has(value.nextCursor))) {
+            throw new TypeError(`createSearch: a next cursor must advance to an unseen page after a non-empty batch.`);
+        }
+    }
+
+    // endregion
+
+    // region ----- State and Notifications --------------------------------------------------------------------------------
+    function getState(): SearchState<T> {
+        const states = sessions.map(function (session): SearchSourceState {
+            const failed = session.loadFailed || session.searchFailed || session.subscriptionFailed;
+            return {
+                sourceId: session.source.id,
+                sourceLabel: session.source.label,
+                status: session.indexing ? 'indexing' : session.loading ? 'loading' : session.searching || session.loadingMore ? 'searching' : failed ? 'error' : session.succeeded ? 'ready' : 'idle',
+                loading: session.loading,
+                indexing: session.indexing,
+                searching: session.searching,
+                loadingMore: session.loadingMore,
+                failed: failed,
+                resultCount: session.results.length,
+                totalCount: session.totalCount,
+                hasMore: session.nextCursor !== null
+            };
+        });
+        const searching = states.some(function (source) { return source.searching; });
+        const loadingMore = states.some(function (source) { return source.loadingMore; });
+        const hasSourceErrors = states.some(function (source) { return source.failed; });
+        const hasMore = states.some(function (source) { return source.hasMore; });
+        const status = waiting ? 'waiting' : searching || loadingMore ? 'searching' : !searchStarted ? 'idle' : sessions.some(function (session) { return session.succeeded; }) ? 'ready' : 'error';
+        const total = searchStarted && !hasSourceErrors && states.every(function (source) { return source.totalCount !== null; }) ? states.reduce(function (sum, source) { return sum + source.totalCount!; }, 0) : null;
+        return {
+            status: status,
+            query: query,
+            filters: filters.map(createFilterSnapshot),
+            waiting: waiting,
+            indexing: states.some(function (source) { return source.indexing; }),
+            searching: searching,
+            loadingMore: loadingMore,
+            results: results.map(createResultSnapshot),
+            groups: groups.map(function (group) { return ({sourceId: group.sourceId, sourceLabel: group.sourceLabel, results: group.results.map(createResultSnapshot)}); }),
+            sources: states,
+            resultCount: results.length,
+            totalCount: total !== null && Number.isSafeInteger(total) ? total : null,
+            hasResults: results.length > 0,
+            isEmpty: status === 'ready' && !hasSourceErrors && !hasMore && results.length === 0,
+            hasMore: hasMore,
+            hasSourceErrors: hasSourceErrors
+        };
+    }
+
+    function subscribe(listener: (state: SearchState<T>) => void) {
+        if (destroyed) return function unsubscribe() {};
+
+        if (typeof listener !== 'function') {
+            throw new TypeError(`createSearch: 'listener' must be a function.`);
+        }
+
+        let wrapped = subscribers.get(listener);
+
+        if (!wrapped) {
+            wrapped = callListener;
+            subscribers.set(listener, wrapped);
+        }
+
+        return notifier.subscribe(wrapped);
+
+        function callListener() {
+            callConsumer(listener, getState());
+        }
+    }
+
+    function notify() {
+        if (destroyed) return;
+        const state = getState();
+        if (isSameState(state, lastState)) return;
+        lastState = state;
+        notifier.notify();
+    }
+
+    // endregion
+
+    // region ----- Query and Filters --------------------------------------------------------------------------------------
+    function setQuery(value: string): boolean {
+        if (destroyed) return false;
+        validateQuery(value);
+
+        if (query === value) {
+            applyQuery();
+            return false;
+        }
+
+        query = value;
+        applyQuery();
+        const revision = clearSearch();
+        if (destroyed || revision !== queryRevision) return true;
+        clearResults();
+        startSearchDelay();
+        notify();
+        return true;
+    }
+
+    function clearQuery(): boolean {
+        return setQuery('');
+    }
+
+    function setFilters(value: SearchFilter[]): boolean {
+        if (destroyed) return false;
+        validateFilters(value);
+        const next = value.map(createFilterSnapshot);
+
+        if (JSON.stringify(filters) === JSON.stringify(next)) {
+            return false;
+        }
+
+        filters = next;
+        const revision = clearSearch();
+        if (destroyed || revision !== queryRevision) return true;
+        clearResults();
+        startSearchDelay();
+        notify();
+        return true;
+    }
+
+    function clearFilters(): boolean {
+        return setFilters([]);
+    }
+
+    function applyQuery() {
+        if (input.value !== query) input.value = query;
+    }
+
+    function startSearchDelay() {
+        if (destroyed) return;
+        clearSearchDelay();
+        if (composing || !isQueryEligible()) return;
+        waiting = true;
+        searchTimer = defaultView.setTimeout(function () {
+            searchTimer = null;
+            waiting = false;
+            if (!destroyed) void collectResults();
+        }, debounceMs);
+    }
+
+    function clearSearchDelay() {
+        if (searchTimer !== null) {
+            defaultView.clearTimeout(searchTimer);
+        }
+
+        searchTimer = null;
+        waiting = false;
+    }
+
+    function isQueryEligible() {
+        return createNormalizedText(query.trim(), caseSensitive, diacriticSensitive).symbols.length >= minQueryLength;
+    }
+
+    // endregion
+
+    // region ----- Sources and Indexing -----------------------------------------------------------------------------------
+    function loadSources() {
+        if (destroyed) return;
+        for (const session of sessions) void loadSource(session.source.id);
+    }
+
+    function loadSource(sourceId: string): Promise<boolean> {
+        if (destroyed) return Promise.resolve(false);
+        const session = sourceSessions.get(sourceId)!;
+        if (session.loaded) return Promise.resolve(true);
+        if (session.loadPromise) return session.loadPromise;
+        const operation = createOperation();
+        const revision = ++session.loadRevision;
+        session.loadOperation = operation;
+        session.loading = session.source.type === 'live';
+        session.indexing = session.source.type === 'static';
+        session.loadFailed = false;
+        const pending = Promise.resolve().then(async function () {
+            try {
+                if (destroyed || operation.controller.signal.aborted) {
+                    return false;
+                }
+
+                const source = session.source;
+                if (source.type === 'remote') return true;
+                const items = source.type === 'static' ? source.items : await resolveOperation(Promise.resolve(source.collectItems({signal: operation.controller.signal})), operation);
+
+                if (destroyed || revision !== session.loadRevision || operation.controller.signal.aborted) {
+                    return false;
+                }
+
+                if (source.type === 'live') validateSourceItems(items);
+                const snapshot = source.type === 'live' ? items!.map(createItemSnapshot) : items!;
+                session.loading = false;
+                session.indexing = true;
+                notify();
+
+                if (destroyed || revision !== session.loadRevision || operation.controller.signal.aborted) {
+                    return false;
+                }
+
+                syncIndex(sourceId, snapshot);
+                session.loaded = true;
+                return true;
+            } catch (error) {
+                if (destroyed || revision !== session.loadRevision || operation.controller.signal.aborted) {
+                    return false;
+                }
+
+                session.loadFailed = true;
+                clearIndex(sourceId);
+                reportError('source-load-failed', 'The search collection could not be loaded.', {sourceId: sourceId, cause: error});
+                return false;
+            } finally {
+                pendingOperations.delete(operation);
+
+                if (session.loadOperation === operation) {
+                    session.loadOperation = null;
+                    session.loadPromise = null;
+                    session.loading = false;
+                    session.indexing = false;
+                    notify();
+                }
+            }
+        });
+        session.loadPromise = pending;
+        notify();
+        return pending;
+    }
+
+    function createIndexItem(item: SearchItem<T>): IndexItem<T> {
+        const snapshot = createItemSnapshot(item);
+        return {
+            item: snapshot,
+            fields: new Map(fieldDefinitions.filter(function (field) { return Object.hasOwn(snapshot.fields, field.name); }).map(function (field) { return [field.name, createNormalizedText(snapshot.fields[field.name], caseSensitive, diacriticSensitive)]; }))
+        };
+    }
+
+    function syncIndex(sourceId: string, items: readonly SearchItem<T>[]) {
+        if (destroyed) return;
+        const session = sourceSessions.get(sourceId)!;
+        const next = new Map<string, IndexItem<T>>();
+        for (const item of items) {
+            const previous = session.index.get(item.id);
+            next.set(item.id, previous && isSameItem(previous.item, item) ? previous : createIndexItem(item));
+        }
+        session.index = next;
+        session.indexUsed = false;
+        session.localResults = null;
+    }
+
+    function clearIndex(sourceId: string) {
+        const session = sourceSessions.get(sourceId)!;
+        session.index.clear();
+        session.indexUsed = false;
+        session.localResults = null;
+        session.loaded = session.source.type === 'remote';
+    }
+
+    function syncSource(sourceId: string) {
+        if (destroyed) return;
+        const session = sourceSessions.get(sourceId)!;
+        if (session.source.type !== 'live') return;
+        const revision = ++session.loadRevision;
+        const loadOperation = session.loadOperation;
+        const searchOperation = session.operation;
+        session.loadOperation = null;
+        session.loadPromise = null;
+        session.loaded = false;
+        session.loading = false;
+        session.indexing = false;
+        session.operation = null;
+        session.searching = false;
+        session.loadingMore = false;
+        session.searchFailed = false;
+        session.succeeded = false;
+        session.results = [];
+        session.localResults = null;
+        session.nextCursor = null;
+        session.totalCount = null;
+        session.consumedCursors.clear();
+        syncResults();
+        clearOperation(loadOperation);
+        clearOperation(searchOperation);
+        if (destroyed || revision !== session.loadRevision) return;
+
+        if (searchStarted && !waiting && !composing && isQueryEligible()) {
+            void collectSourceResults(sourceId, null, queryRevision);
+        } else {
+            void loadSource(sourceId);
+        }
+
+        notify();
+    }
+
+    // endregion
+
+    // region ----- Matching and Ranking -----------------------------------------------------------------------------------
+    function parseQuery(value: string): ParsedQuery {
+        const normalized = createNormalizedText(value.trim(), caseSensitive, diacriticSensitive);
+        return {
+            text: normalized.text,
+            tokens: normalized.text.split(/\s+/u).filter(Boolean).map(function (token) { return createNormalizedText(token, true, true); })
+        };
+    }
+
+    function isFilterMatch(item: SearchItem<T>, constraints: SearchFilter[]) {
+        return constraints.every(function (filter) {
+            if (!item.attributes || !Object.hasOwn(item.attributes, filter.field)) {
+                return false;
+            }
+
+            const value = item.attributes[filter.field];
+
+            if (filter.operator === 'equals') {
+                return value === filter.value;
+            }
+
+            if (filter.operator === 'includes') {
+                if (!Array.isArray(value)) return false;
+                return filter.mode === 'all' ? filter.values.every(function (entry) { return value.includes(entry); }) : filter.values.some(function (entry) { return value.includes(entry); });
+            }
+
+            if (filter.type === 'number') {
+                return typeof value === 'number' && (filter.min === undefined || value >= filter.min) && (filter.max === undefined || value <= filter.max);
+            }
+
+            if (!isDateValue(value)) return false;
+            const date = Date.parse(value);
+            return (filter.min === undefined || date >= Date.parse(filter.min)) && (filter.max === undefined || date <= Date.parse(filter.max));
+        });
+    }
+
+    function findMatches(item: IndexItem<T>, parsed: ParsedQuery): FieldMatch[] | null {
+        const matches: FieldMatch[] = [];
+        for (let tokenIndex = 0; tokenIndex < parsed.tokens.length; tokenIndex++) {
+            const token = parsed.tokens[tokenIndex];
+            let found = false;
+            for (const [name, field] of item.fields) {
+                const match = findFieldMatch(field, token);
+                if (!match) continue;
+                found = true;
+                matches.push({field: name, token: tokenIndex, quality: match.quality, range: [field.starts[match.start], field.ends[match.end - 1]]});
+            }
+            if (!found) return null;
+        }
+        return matches;
+    }
+
+    function findFieldMatch(field: NormalizedText, token: NormalizedText): {quality: number; start: number; end: number} | null {
+        let offset = field.text.indexOf(token.text);
+        while (offset !== -1) {
+            const start = Array.from(field.text.slice(0, offset)).length;
+            const boundary = start === 0 || !/[\p{L}\p{N}\p{M}_]/u.test(field.symbols[start - 1]);
+
+            const end = start + token.symbols.length;
+            const wholeCluster = (start === 0 || field.starts[start] >= field.ends[start - 1]) && (end === field.symbols.length || field.ends[end - 1] <= field.starts[end]);
+
+            if (wholeCluster && (matchMode !== 'prefix' || boundary)) {
+                return {quality: start === 0 ? 0.95 : boundary ? 0.9 : 0.8, start: start, end: start + token.symbols.length};
+            }
+
+            offset = field.text.indexOf(token.text, offset + 1);
+        }
+
+        if (matchMode !== 'fuzzy' || token.symbols.length < 3) {
+            return null;
+        }
+
+        const limit = token.symbols.length < 6 ? 1 : 2;
+        let best: {quality: number; start: number; end: number} | null = null;
+        for (const word of field.text.matchAll(/[\p{L}\p{N}\p{M}_]+/gu)) {
+            const symbols = Array.from(word[0]);
+            const start = Array.from(field.text.slice(0, word.index)).length;
+            for (let length = Math.max(1, token.symbols.length - limit); length <= Math.min(symbols.length, token.symbols.length + limit); length++) {
+                const distance = resolveEditDistance(token.symbols, symbols.slice(0, length), limit);
+                if (distance > limit) continue;
+                const quality = 0.75 * (1 - distance / Math.max(length, token.symbols.length));
+
+                if (!best || quality > best.quality) {
+                    best = {quality: quality, start: start, end: start + length};
+                }
+            }
+        }
+        return best;
+    }
+
+    function resolveMatchScore(item: IndexItem<T>, matches: FieldMatch[], parsed: ParsedQuery) {
+        if (!parsed.tokens.length) return 0;
+
+        let exactWeight = 0;
+        for (const field of fieldDefinitions) {
+            if (item.fields.get(field.name)?.text === parsed.text) {
+                exactWeight = Math.max(exactWeight, field.weight);
+            }
+        }
+
+        if (exactWeight) {
+            return 0.96 + 0.04 * (exactWeight / maxFieldWeight);
+        }
+
+        let sum = 0;
+        for (let token = 0; token < parsed.tokens.length; token++) {
+            let best = 0;
+            for (const match of matches) {
+                if (match.token !== token) continue;
+                const field = fieldDefinitions.find(function (field) { return field.name === match.field; })!;
+                best = Math.max(best, match.quality * (field.weight / maxFieldWeight));
+            }
+            sum += best;
+        }
+        return sum / parsed.tokens.length;
+    }
+
+    function resolveResultOrder(values: SearchResult<T>[]) {
+        return values.sort(function (left, right) {
+            const leftSource = sourceSessions.get(left.sourceId)!;
+            const rightSource = sourceSessions.get(right.sourceId)!;
+            const difference = right.score * (rightSource.weight / maxSourceWeight) - left.score * (leftSource.weight / maxSourceWeight);
+            return difference || leftSource.order - rightSource.order || (left.item.id < right.item.id ? -1 : left.item.id > right.item.id ? 1 : 0);
+        });
+    }
+
+    // endregion
+
+    // region ----- Search Execution ---------------------------------------------------------------------------------------
+    function collectResults(): Promise<boolean> {
+        if (destroyed || composing) return Promise.resolve(false);
+        const revision = clearSearch();
+
+        if (destroyed || revision !== queryRevision) {
+            return Promise.resolve(false);
+        }
+
+        clearResults();
+
+        if (!isQueryEligible()) {
+            notify();
+            return Promise.resolve(false);
+        }
+
+        searchStarted = true;
+        for (const session of sessions) {
+            if (session.source.type === 'live' && session.indexUsed) {
+                session.loaded = false;
+            }
+        }
+        const pending = sessions.map(function (session) { return collectSourceResults(session.source.id, null, revision); });
+        notify();
+        return Promise.all(pending).then(function (outcomes) {
+            return !destroyed && revision === queryRevision && outcomes.some(Boolean);
+        });
+    }
+
+    function collectLocalResults(sourceId: string, request: SearchRequest): SearchBatch<T> {
+        const session = sourceSessions.get(sourceId)!;
+
+        if (!session.localResults) {
+            const parsed = parseQuery(request.query);
+            const found: SearchBatch<T>['results'] = [];
+            for (const item of session.index.values()) {
+                if (!isFilterMatch(item.item, request.filters)) continue;
+                const matches = findMatches(item, parsed);
+                if (matches === null) continue;
+                found.push({item: item.item, score: resolveMatchScore(item, matches, parsed), matches: createMatches(matches)});
+            }
+            found.sort(function (left, right) {
+                return right.score - left.score || (left.item.id < right.item.id ? -1 : left.item.id > right.item.id ? 1 : 0);
+            });
+            session.localResults = found;
+            session.indexUsed = true;
+        }
+
+        const offset = request.cursor === null ? 0 : Number(request.cursor);
+        const end = Math.min(offset + request.limit, session.localResults.length);
+        return {
+            results: session.localResults.slice(offset, end),
+            nextCursor: end < session.localResults.length ? String(end) : null,
+            totalCount: session.localResults.length
+        };
+    }
+
+    async function callSource(sourceId: string, request: SearchRequest, operation: SearchOperation): Promise<SearchBatch<T> | null> {
+        if (destroyed || operation.controller.signal.aborted) {
+            return null;
+        }
+
+        const session = sourceSessions.get(sourceId)!;
+        try {
+            if (session.source.type !== 'remote') {
+                return collectLocalResults(sourceId, request);
+            }
+
+            const boundaryRequest = {...request, filters: request.filters.map(createFilterSnapshot), fields: request.fields.map(function (field) { return ({...field}); })};
+            const batch = await resolveOperation(Promise.resolve(session.source.collectResults(boundaryRequest)), operation);
+
+            if (destroyed || operation.controller.signal.aborted) {
+                return null;
+            }
+
+            validateSourceBatch(batch, session, request);
+            return {
+                results: batch.results.map(function (result) { return ({item: createItemSnapshot(result.item), score: result.score, matches: result.matches.map(createMatchSnapshot)}); }),
+                nextCursor: batch.nextCursor,
+                totalCount: batch.totalCount
+            };
+        } catch (error) {
+            if (destroyed || operation.controller.signal.aborted) {
+                return null;
+            }
+
+            session.searchFailed = true;
+            reportError('source-search-failed', 'Results from a search source could not be loaded.', {sourceId: sourceId, cause: error});
+            return null;
+        }
+    }
+
+    function createResult(sourceId: string, match: SearchBatch<T>['results'][number]): SearchResult<T> {
+        return {item: match.item, sourceId: sourceId, score: match.score, matches: match.matches};
+    }
+
+    function collectSourceResults(sourceId: string, cursor: string | null, revision: number): Promise<boolean> {
+        if (destroyed || revision !== queryRevision) {
+            return Promise.resolve(false);
+        }
+
+        const session = sourceSessions.get(sourceId)!;
+
+        if (session.operation || session.consumedCursors.has(cursor)) {
+            return Promise.resolve(false);
+        }
+
+        const operation = createOperation();
+        const request: SearchRequest = {
+            query: query, filters: filters.map(createFilterSnapshot), fields: fieldDefinitions.map(function (field) { return ({...field}); }),
+            matchMode: matchMode, caseSensitive: caseSensitive, diacriticSensitive: diacriticSensitive,
+            limit: batchSize, cursor: cursor, signal: operation.controller.signal
+        };
+        session.operation = operation;
+        session.searching = cursor === null;
+        session.loadingMore = cursor !== null;
+        session.searchFailed = false;
+        return Promise.resolve().then(async function () {
+            try {
+                if (destroyed || operation.controller.signal.aborted) {
+                    return false;
+                }
+
+                const loaded = await resolveOperation(loadSource(sourceId), operation);
+
+                if (!loaded || destroyed || revision !== queryRevision || operation.controller.signal.aborted) {
+                    return false;
+                }
+
+                const batch = await callSource(sourceId, request, operation);
+
+                if (!batch || destroyed || revision !== queryRevision || operation.controller.signal.aborted) {
+                    return false;
+                }
+
+                session.results.push(...batch.results.map(function (match) { return createResult(sourceId, match); }));
+                session.nextCursor = batch.nextCursor;
+                session.totalCount = batch.nextCursor === null ? session.results.length : batch.totalCount ?? session.totalCount;
+                session.consumedCursors.add(cursor);
+                session.succeeded = true;
+                return true;
+            } finally {
+                pendingOperations.delete(operation);
+
+                if (session.operation === operation) {
+                    session.operation = null;
+                    session.searching = false;
+                    session.loadingMore = false;
+                    syncResults();
+                    notify();
+                }
+            }
+        });
+    }
+
+    function clearSearch() {
+        clearSearchDelay();
+        const revision = ++queryRevision;
+        paginationPromise = null;
+        const operations = sessions.map(function (session) { return session.operation; });
+        for (const session of sessions) {
+            session.operation = null;
+            session.searching = false;
+            session.loadingMore = false;
+        }
+
+        // Abort dispatches provider listeners synchronously. Detach every old operation first.
+        for (const operation of operations) clearOperation(operation);
+        return revision;
+    }
+
+    // endregion
+
+    // region ----- Results and Pagination ---------------------------------------------------------------------------------
+    function loadMore(): Promise<boolean> {
+        if (destroyed || !searchStarted || waiting || composing) {
+            return Promise.resolve(false);
+        }
+
+        if (paginationPromise) return paginationPromise;
+
+        if (sessions.some(function (session) { return session.searching; })) {
+            return Promise.resolve(false);
+        }
+
+        const available = sessions.filter(function (session) { return session.nextCursor !== null && !session.operation; });
+        if (!available.length) return Promise.resolve(false);
+        const revision = queryRevision;
+        const pending = Promise.all(available.map(function (session) { return collectSourceResults(session.source.id, session.nextCursor, revision); })).then(function (outcomes) {
+            return !destroyed && revision === queryRevision && outcomes.some(Boolean);
+        });
+        paginationPromise = pending;
+        void pending.then(function () {
+            if (paginationPromise === pending) paginationPromise = null;
+        });
+        notify();
+        return pending;
+    }
+
+    function syncResults() {
+        if (destroyed) return;
+        results = resolveResultOrder(sessions.flatMap(function (session) { return session.results; }));
+        groups = createGroups(results);
+    }
+
+    function createGroups(values: SearchResult<T>[]): SearchGroup<T>[] {
+        return sessions.map(function (session) { return ({sourceId: session.source.id, sourceLabel: session.source.label, results: values.filter(function (result) { return result.sourceId === session.source.id; })}); });
+    }
+
+    function clearResults() {
+        searchStarted = false;
+        for (const session of sessions) {
+            session.results = [];
+            session.localResults = null;
+            session.nextCursor = null;
+            session.totalCount = null;
+            session.succeeded = false;
+            session.searchFailed = false;
+            session.consumedCursors.clear();
+        }
+        results = [];
+        groups = createGroups(results);
+    }
+
+    // endregion
+
+    // region ----- Input --------------------------------------------------------------------------------------------------
+    function handleInput(event: Event) {
+        if (destroyed) return;
+
+        if ((event as InputEvent).isComposing && !composing) {
+            handleCompositionStart();
+        }
+
+        setQuery(input.value);
+    }
+
+    function handleCompositionStart() {
+        if (destroyed || composing) return;
+        composing = true;
+        const revision = clearSearch();
+        if (destroyed || revision !== queryRevision) return;
+        clearResults();
+        notify();
+    }
+
+    function handleCompositionEnd() {
+        if (destroyed || !composing) return;
+        composing = false;
+        if (setQuery(input.value)) return;
+        startSearchDelay();
+        notify();
+    }
+
+    // endregion
+
+    // region ----- Lifecycle and Event Listeners --------------------------------------------------------------------------
+    function createOperation(): SearchOperation {
+        const controller = new (defaultView as Window & typeof globalThis).AbortController();
+        let resolveCancellation!: (value: null) => void;
+        const cancelled = new Promise<null>(function (resolve) { resolveCancellation = resolve; });
+        const operation = {controller: controller, cancelled: cancelled, settle: settleCancellation};
+        pendingOperations.add(operation);
+        return operation;
+
+        function settleCancellation() {
+            resolveCancellation(null);
+        }
+    }
+
+    function clearOperation(operation: SearchOperation | null) {
+        if (!operation) return;
+        operation.settle();
+        pendingOperations.delete(operation);
+        operation.controller.abort();
+    }
+
+    function resolveOperation<R>(pending: Promise<R>, operation: SearchOperation): Promise<R | null> {
+        return Promise.race([pending, operation.cancelled, destruction]);
+    }
+
+    function registerEventListener(target: EventTarget, type: string, handler: EventListener) {
+        target.addEventListener(type, handler);
+        cleanups.push(function () { target.removeEventListener(type, handler); });
+    }
+
+    function registerSourceSubscription(sourceId: string) {
+        if (destroyed) return;
+        const session = sourceSessions.get(sourceId)!;
+        const source = session.source;
+        if (source.type !== 'live' || !source.subscribe) return;
+        try {
+            const unsubscribe = source.subscribe(function () { syncSource(sourceId); });
+
+            if (typeof unsubscribe !== 'function') {
+                throw new TypeError(`createSearch: a source subscribe callback must return an unsubscribe function.`);
+            }
+
+            if (destroyed) {
+                callConsumer(unsubscribe, undefined);
+                return;
+            }
+
+            cleanups.push(function () { callConsumer(unsubscribe, undefined); });
+        } catch (error) {
+            if (destroyed) return;
+            session.subscriptionFailed = true;
+            reportError('source-subscription-failed', 'Changes to a search collection could not be observed.', {sourceId: sourceId, cause: error});
+        }
+    }
+
+    function registerAllEventListeners() {
+
+        // Query input and IME composition.
+        registerEventListener(input, 'input', handleInput);
+        registerEventListener(input, 'compositionstart', handleCompositionStart);
+        registerEventListener(input, 'compositionend', handleCompositionEnd);
+
+        // Configured local collection invalidations.
+        for (const session of sessions) registerSourceSubscription(session.source.id);
+    }
+
+    function destroy(): Promise<void> {
+        if (destroyPromise) return destroyPromise;
+        destroyed = true;
+        destroyPromise = Promise.resolve();
+        settleDestruction(null);
+        clearSearch();
+        for (const operation of pendingOperations) clearOperation(operation);
+        notifier.destroy();
+        for (const cleanup of cleanups.splice(0)) callConsumer(cleanup, undefined);
+        for (const session of sessions) {
+            session.loadRevision++;
+            session.loadOperation = null;
+            session.loadPromise = null;
+            session.loading = false;
+            session.indexing = false;
+            session.loadFailed = false;
+            session.subscriptionFailed = false;
+            clearIndex(session.source.id);
+
+            if (session.source.type === 'static') {
+                session.source.items = [];
+            }
+        }
+        composing = false;
+        clearResults();
+        lastState = getState();
+        return destroyPromise;
+    }
+
+    function init() {
+        if (onChange) subscribe(onChange);
+        try {
+            applyQuery();
+            registerAllEventListeners();
+            loadSources();
+            startSearchDelay();
+            notify();
+        } catch (error) {
+            void destroy();
+            throw error;
+        }
+    }
+
+    // endregion
+
+    init();
+
+    return {
+        getState: getState,
+        subscribe: subscribe,
+        setQuery: setQuery,
+        clearQuery: clearQuery,
+        setFilters: setFilters,
+        clearFilters: clearFilters,
+        collectResults: collectResults,
+        loadMore: loadMore,
+        destroy: destroy
+    };
+}
+
+function isRecord(value: unknown): value is Record<string, any> {
+    return value !== null && typeof value === 'object' && Object.prototype.toString.call(value) === '[object Object]';
+}
+
+function isScalar(value: unknown) {
+    return value === null || typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function isDateValue(value: unknown): value is string {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(value)) {
+        return false;
+    }
+
+    const date = Date.parse(value);
+    return Number.isFinite(date) && new Date(date).toISOString() === (value.length === 10 ? value + 'T00:00:00.000Z' : value);
+}
+
+function isTextBoundary(text: string, offset: number) {
+    return offset === 0 || offset === text.length || !(/[\uD800-\uDBFF]/.test(text[offset - 1]) && /[\uDC00-\uDFFF]/.test(text[offset]));
+}
+
+function createItemSnapshot<T>(item: SearchItem<T>): SearchItem<T> {
+    return {
+        id: item.id,
+        fields: {...item.fields},
+        ...(item.attributes ? {attributes: Object.fromEntries(Object.entries(item.attributes).map(function ([name, value]) { return [name, Array.isArray(value) ? value.slice() : value]; }))} : {}),
+        data: item.data
+    };
+}
+
+function createFilterSnapshot(filter: SearchFilter): SearchFilter {
+    if (filter.operator === 'equals') {
+        return {field: filter.field, operator: filter.operator, value: filter.value};
+    }
+
+    if (filter.operator === 'includes') {
+        return {field: filter.field, operator: filter.operator, values: filter.values.slice(), mode: filter.mode};
+    }
+
+    if (filter.type === 'number') {
+        return {field: filter.field, operator: filter.operator, type: filter.type, min: filter.min, max: filter.max};
+    }
+
+    return {field: filter.field, operator: filter.operator, type: filter.type, min: filter.min, max: filter.max};
+}
+
+function createMatchSnapshot(match: SearchMatch): SearchMatch {
+    return {field: match.field, ranges: match.ranges.map(function (range) { return [range[0], range[1]]; })};
+}
+
+function createResultSnapshot<T>(result: SearchResult<T>): SearchResult<T> {
+    return {item: createItemSnapshot(result.item), sourceId: result.sourceId, score: result.score, matches: result.matches.map(createMatchSnapshot)};
+}
+
+function isSameItem<T>(left: SearchItem<T>, right: SearchItem<T>) {
+    return left.id === right.id && Object.is(left.data, right.data) && isSameRecord(left.fields, right.fields) && isSameRecord(left.attributes ?? {}, right.attributes ?? {});
+}
+
+function isSameRecord(left: Record<string, unknown>, right: Record<string, unknown>) {
+    const names = Object.keys(left);
+    return names.length === Object.keys(right).length && names.every(function (name) {
+        if (!Object.hasOwn(right, name)) return false;
+        const first = left[name];
+        const second = right[name];
+        return Array.isArray(first) && Array.isArray(second) ? first.length === second.length && first.every(function (value, index) { return value === second[index]; }) : first === second;
+    });
+}
+
+function isSameState<T>(left: SearchState<T>, right: SearchState<T>) {
+    if (left.results.length !== right.results.length || left.results.some(function (result, index) { return !Object.is(result.item.data, right.results[index].item.data); })) {
+        return false;
+    }
+
+    return createStateFingerprint(left) === createStateFingerprint(right);
+}
+
+function createStateFingerprint<T>(state: SearchState<T>) {
+    return JSON.stringify({
+        ...state,
+        results: state.results.map(function (result) { return ({...result, item: {...result.item, data: undefined}}); }),
+        groups: state.groups.map(function (group) { return ({sourceId: group.sourceId, sourceLabel: group.sourceLabel, ids: group.results.map(function (result) { return result.item.id; })}); })
+    });
+}
+
+function createNormalizedText(text: string, caseSensitive: boolean, diacriticSensitive: boolean): NormalizedText {
+    const symbols: string[] = [];
+    const starts: number[] = [];
+    const ends: number[] = [];
+    let offset = 0;
+    let clusterStart = 0;
+    let clusterIndex = 0;
+    for (const symbol of text) {
+        if (!/\p{M}/u.test(symbol)) {
+            clusterStart = offset;
+            clusterIndex = symbols.length;
+        }
+
+        let normalized = symbol.normalize('NFD');
+        if (!caseSensitive) normalized = normalized.toLowerCase();
+
+        if (!diacriticSensitive) {
+            normalized = normalized.replace(/\p{M}/gu, '');
+        }
+
+        for (const point of normalized) {
+            symbols.push(point);
+            starts.push(clusterStart);
+            ends.push(offset + symbol.length);
+        }
+
+        if (/\p{M}/u.test(symbol)) {
+            for (let index = clusterIndex; index < ends.length; index++) ends[index] = offset + symbol.length;
+        }
+
+        offset += symbol.length;
+    }
+    return {text: symbols.join(''), symbols: symbols, starts: starts, ends: ends};
+}
+
+function resolveEditDistance(left: string[], right: string[], limit: number) {
+    if (Math.abs(left.length - right.length) > limit) {
+        return limit + 1;
+    }
+
+    let previous = Array.from({length: right.length + 1}, function (_, index) { return index; });
+    let beforePrevious: number[] = [];
+    for (let row = 1; row <= left.length; row++) {
+        const current = [row];
+        for (let column = 1; column <= right.length; column++) {
+            current[column] = Math.min(previous[column] + 1, current[column - 1] + 1, previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1));
+
+            if (row > 1 && column > 1 && left[row - 1] === right[column - 2] && left[row - 2] === right[column - 1]) {
+                current[column] = Math.min(current[column], beforePrevious[column - 2] + 1);
+            }
+        }
+        beforePrevious = previous;
+        previous = current;
+    }
+    return previous[right.length];
+}
+
+function createMatches(evidence: FieldMatch[]): SearchMatch[] {
+    const fields = new Map<string, Array<[number, number]>>();
+    for (const match of evidence) {
+        if (!fields.has(match.field)) fields.set(match.field, []);
+        fields.get(match.field)!.push(match.range);
+    }
+    return [...fields].map(function ([field, candidates]) {
+        const ranges: Array<[number, number]> = [];
+        for (const range of candidates.sort(function (left, right) { return left[0] - right[0]; })) {
+            const previous = ranges.at(-1);
+
+            if (previous && range[0] <= previous[1]) previous[1] = Math.max(previous[1], range[1]);
+            else ranges.push([range[0], range[1]]);
+        }
+        return {field: field, ranges: ranges};
+    });
+}

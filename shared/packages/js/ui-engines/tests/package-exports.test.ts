@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 import {createPdf} from 'workspace-packages/ui-engines/pdf';
+import {createSearch} from 'workspace-packages/ui-engines/search';
 
 test('PDF package subpath loads TypeScript without a build', function () {
     assert.equal(typeof createPdf, 'function');
+});
+
+test('Search package subpath loads TypeScript without a build', function () {
+    assert.equal(typeof createSearch, 'function');
 });
 
 describe('unfinished engine exports and behavior', {
@@ -48,7 +53,7 @@ describe('unfinished engine exports and behavior', {
         for (const factory of [createAudio, createVideo, createSelection, createDraggable, createDroppable, createDropzone, createVirtualizer, createPdf]) {
             assert.equal(typeof factory, 'function');
         }
-        const selection = createSelection({count: 3, getItemKey: index => `item-${index}`, mode: 'multi'});
+        const selection = createSelection({element: null, config: {count: 3, getItemKey: index => `item-${index}`, mode: 'multi'}});
         selection.selectRange(0, 2);
         assert.deepEqual(selection.getState().selected, ['item-0', 'item-1', 'item-2']);
         selection.destroy();

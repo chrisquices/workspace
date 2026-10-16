@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture} from './helpers/selection.ts';
+import {createFixture} from './helpers.ts';
 
 test('selection subscription and state reads are silent until a synchronous change', function (t) {
     const f = createFixture(t);

@@ -146,6 +146,9 @@ export function createImage(options: ImageOptions): ImageEngine {
     let destroyed = false; // late load/resize events must not still fire callbacks after teardown
 
     function init() {
+        cleanups.push(function () {
+            for (const id of layerProxies.keys()) clearLayerProxy(id);
+        });
 
         registerAllEventListeners();
 
@@ -3525,10 +3528,6 @@ export function createImage(options: ImageOptions): ImageEngine {
     let layerRenderCanvas: HTMLCanvasElement | null = null;
     let layerMaskCanvas: HTMLCanvasElement | null = null;
     let layerMaskStrokeCanvas: HTMLCanvasElement | null = null;
-
-    cleanups.push(function () {
-        for (const id of layerProxies.keys()) clearLayerProxy(id);
-    });
 
     function applyRender(target: HTMLCanvasElement) {
         if (destroyed) return false;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createContainer, selection} from './helpers/selection.ts';
+import {createFixture, createContainer, selection} from './helpers.ts';
 
 for (const [key, expected] of [['ArrowRight', 0], ['ArrowDown', 0], ['ArrowLeft', 5], ['ArrowUp', 5]]) {
     test(`selection ${key} starts navigation at the correct end when focus is unset`, function (t) {

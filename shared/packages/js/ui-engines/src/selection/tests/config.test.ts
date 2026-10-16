@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createSelection} from 'workspace-packages/ui-interactions/selection';
-import {createContainer, createFixture} from './helpers/selection.ts';
+import {createSelection} from 'workspace-packages/ui-engines/selection';
+import {createContainer, createFixture} from './helpers.ts';
 
 test('selection defaults to an empty multi-selection with no DOM requirement', function (t) {
-    const engine = createSelection();
+    const engine = createSelection({element: null, config: {}});
     t.after(() => engine.destroy());
     const initial = {selected: [], selectedCount: 0, anchor: null, focused: null, mode: 'multi', count: 0, marqueeing: false, marquee: null};
     assert.deepEqual(engine.getState(), initial);
@@ -18,7 +18,7 @@ test('selection defaults to an empty multi-selection with no DOM requirement', f
 
 test('selection emits one synchronous initial state with default numeric keys', function (t) {
     const states = [];
-    const engine = createSelection({count: 3, onChange: state => states.push(state)});
+    const engine = createSelection({element: null, config: {count: 3, onChange: state => states.push(state)}});
     t.after(() => engine.destroy());
     assert.equal(states.length, 1);
     assert.deepEqual(states[0], engine.getState());
@@ -26,9 +26,10 @@ test('selection emits one synchronous initial state with default numeric keys', 
     assert.deepEqual(states[1].selected, [2]);
 });
 
-test('selection rejects non-object options', function () {
-    for (const config of [null, false, 0, 'config', () => {}]) {
-        assert.throws(() => createSelection(config), {name: 'TypeError', message: "createSelection: 'config' must be an options object."});
+test('selection rejects non-object options and config', function () {
+    for (const value of [undefined, null, false, 0, 'config', () => {}, []]) {
+        assert.throws(() => createSelection(value), {name: 'TypeError', message: "createSelection: 'options' must be an object."});
+        assert.throws(() => createSelection({element: null, config: value}), {name: 'TypeError', message: "createSelection: 'config' must be an options object."});
     }
 });
 
@@ -36,9 +37,9 @@ for (const name of ['onChange', 'onError', 'onEnter', 'onFocusRequest', 'getItem
     test(`selection rejects malformed ${name} before registering listeners`, function () {
         for (const value of [null, false, 1, 'callback', [], {}]) {
             const host = createContainer();
-            assert.throws(() => createSelection({container: host.container, [name]: value}), error => {
+            assert.throws(() => createSelection({element: host.container, config: {[name]: value}}), error => {
                 assert.equal(error.name, 'TypeError');
-                assert.ok(error.message.includes(`'${name}'`));
+                assert.ok(name === 'element' ? error.message.includes(`'element'`) : error.message.startsWith(`${name} must `));
                 return true;
             });
             assert.equal(host.registrations.length, 0);
@@ -53,13 +54,13 @@ for (const [name, values] of [
     ['marquee', [null, 0, 'true', {}]],
     ['collectIndicesInRect', [false, 1, 'callback', [], {}]],
     ['itemSelector', [false, 1, [], {}]],
-    ['container', [false, 1, '', {}, {addEventListener: true}]],
+    ['element', [undefined, false, 1, '', {}, {addEventListener: true}]],
 ]) {
     test(`selection validates ${name}`, function () {
         for (const value of values) {
-            assert.throws(() => createSelection({[name]: value}), error => {
+            assert.throws(() => createSelection(name === 'element' ? {element: value, config: {}} : {element: null, config: {[name]: value}}), error => {
                 assert.equal(error.name, 'TypeError');
-                assert.ok(error.message.includes(`'${name}'`));
+                assert.ok(name === 'element' ? error.message.includes(`'element'`) : error.message.startsWith(`${name} must `));
                 return true;
             });
         }

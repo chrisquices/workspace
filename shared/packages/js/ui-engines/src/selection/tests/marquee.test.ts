@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createContainer, createFixture, selection} from './helpers/selection.ts';
+import {createContainer, createFixture, selection} from './helpers.ts';
 
 test('selection marquee begins synchronously, uses the four-pixel axis threshold, and continues below it after crossing', function (t) {
     const rectangles = [];

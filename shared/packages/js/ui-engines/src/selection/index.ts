@@ -1,95 +1,7 @@
-import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-interactions/internal/core';
+import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
+import type {SelectionRect, SelectionState, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
 
-export type SelectionMode = "single" | "multi"
-
-export interface SelectionRect {
-    x: number
-    y: number
-    width: number
-    height: number
-}
-
-export interface SelectionState<TKey = string | number> {
-    /** Selected keys sorted by key; their order does not indicate selection recency. */
-    selected: TKey[]
-    selectedCount: number
-    anchor: number | null
-    /** Logical navigation index, which may identify an unselected item. */
-    focused: number | null
-    mode: SelectionMode
-    count: number
-    marqueeing: boolean
-    marquee: SelectionRect | null
-}
-
-export interface SelectionError {
-    id: string
-    message: string
-    metadata: unknown
-}
-
-export interface SelectionConfig<TKey = string | number> {
-    onChange?: (state: SelectionState<TKey>) => void
-    onError?: (error: SelectionError) => void
-    /** Handles Enter without changing selection; the consumer chooses the action. */
-    onEnter?: (context: {state: SelectionState<TKey>; event: KeyboardEvent}) => void
-    /** Requests DOM focus after arrow navigation; the consumer moves focus and scrolls. */
-    onFocusRequest?: (context: {index: number; event: KeyboardEvent}) => void
-    count?: number
-    getItemKey?: (index: number) => TKey
-    mode?: SelectionMode
-    container?: HTMLElement | null
-    keyboard?: boolean
-    /** Returns a positive integer column count (1 for a list); unused when itemSelector supplies the layout. */
-    calculateColumnCount?: () => number
-    marquee?: boolean
-    collectIndicesInRect?: ((rect: SelectionRect) => number[]) | null
-    /**
-     * Matches one rendered element per configured item, covering the complete
-     * collection in logical index order (0 through count - 1). Match positions
-     * supply indices for native focus tracking and default marquee hit testing;
-     * the matched layout also supplies the grid column count.
-     *
-     * For virtualized collections, omit this option and keep count/getItemKey
-     * based on the complete collection. Call setFocused with the logical index
-     * when native focus changes, return logical indices from collectIndicesInRect
-     * for marquee selection, and provide calculateColumnCount for grids. In
-     * onFocusRequest, render the requested logical item if needed, then move DOM
-     * focus and scroll in the consumer.
-     */
-    itemSelector?: string | null
-}
-
-export interface SelectionEngine<TKey = string | number> {
-    getState(): SelectionState<TKey>
-    subscribe(listener: (state: SelectionState<TKey>) => void): () => void
-    /** Updates logical focus only. Pass null to clear it; invalid indices are ignored. */
-    setFocused(index: number | null): void
-    /**
-     * Resolves a click from an item index and normalized modifier flags.
-     * Set meta for either Command or Ctrl; set shift from the event's Shift flag.
-     * @example
-     * selection.select(index, {
-     *   meta: event.metaKey || event.ctrlKey,
-     *   shift: event.shiftKey
-     * });
-     */
-    select(index: number, modifiers?: {shift?: boolean; meta?: boolean}): void
-    toggle(index: number): void
-    deselect(index: number): void
-    selectRange(fromIndex: number, toIndex: number): void
-    selectAll(): void
-    clear(): void
-    /**
-     * Checks membership by item key, using the same keys stored in state.selected.
-     * To query a logical index, resolve it with the configured getItemKey first.
-     * @example
-     * selection.select(index);
-     * selection.isSelected(getItemKey(index)); // true
-     */
-    isSelected(key: TKey): boolean
-    destroy(): void
-}
+export type {SelectionMode, SelectionRect, SelectionState, SelectionError, SelectionConfig, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
 
 const interactiveControlSelector =
     "button, a[href], input, textarea, select, option, label, summary, audio[controls], video[controls], " +
@@ -97,118 +9,106 @@ const interactiveControlSelector =
     "[role='combobox'], [role='listbox'], [role='slider'], [role='spinbutton'], [role='tab'], " +
     "[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [contenteditable]:not([contenteditable='false'])";
 
-function arrowDelta(key: string, columns: number) {
-    if (key === "ArrowUp") {
-        return -columns;
-    }
+export function createSelection<TKey = string | number>(options: SelectionOptions<TKey>): SelectionEngine<TKey> {
 
-    if (key === "ArrowDown") {
-        return columns;
-    }
+    // region ----- Configuration ------------------------------------------------------------------------------------------
+    validateOptions();
 
-    if (key === "ArrowLeft") {
-        return -1;
-    }
-
-    if (key === "ArrowRight") {
-        return 1;
-    }
-
-    return 0;
-}
-
-export function createSelection<TKey = string | number>(config: SelectionConfig<TKey> = {}): SelectionEngine<TKey> {
-    if (!config || typeof config !== "object") {
-        throw new TypeError("createSelection: 'config' must be an options object.");
-    }
-
-    // region ===== Config =============================================================================================
+    const {element: container, config: config} = options;
     const {
-        onChange, onError, onEnter, onFocusRequest,
-        count = 0,
-        getItemKey = function (index) {return index as TKey;},
-        mode = "multi",
-        container = null,
-        keyboard = true,
-        calculateColumnCount = function () {return 1;},
-        marquee = true,
-        collectIndicesInRect = null,
-        itemSelector = null
+        onChange: onChange, onError: onError, onEnter: onEnter, onFocusRequest: onFocusRequest,
+        count: count = 0,
+        getItemKey: getItemKey = function (index) {return index as TKey;},
+        mode: mode = "multi",
+        keyboard: keyboard = true,
+        calculateColumnCount: calculateColumnCount = function () {return 1;},
+        marquee: marquee = true,
+        collectIndicesInRect: collectIndicesInRect = null,
+        itemSelector: itemSelector = null
     } = config;
 
     validateConfig();
+
+    function validateOptions() {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
+            throw new TypeError(`createSelection: 'options' must be an object.`);
+        }
+
+        if (options.element !== null && (!options.element || typeof options.element.addEventListener !== "function")) {
+            throw new TypeError(`createSelection: 'element' must be a DOM element or null.`);
+        }
+
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
+            throw new TypeError(`createSelection: 'config' must be an options object.`);
+        }
+    }
 
     function validateConfig() {
 
         // On Change
         if (onChange !== undefined && typeof onChange !== "function") {
-            throw new TypeError("createSelection: the 'onChange' option must be a function when provided.");
+            throw new TypeError(`onChange must be a function when provided.`);
         }
 
         // On Error
         if (onError !== undefined && typeof onError !== "function") {
-            throw new TypeError("createSelection: the 'onError' option must be a function when provided.");
+            throw new TypeError(`onError must be a function when provided.`);
         }
 
         // On Enter
         if (onEnter !== undefined && typeof onEnter !== "function") {
-            throw new TypeError("createSelection: the 'onEnter' option must be a function when provided.");
+            throw new TypeError(`onEnter must be a function when provided.`);
         }
 
         // On Focus Request
         if (onFocusRequest !== undefined && typeof onFocusRequest !== "function") {
-            throw new TypeError("createSelection: the 'onFocusRequest' option must be a function when provided.");
+            throw new TypeError(`onFocusRequest must be a function when provided.`);
         }
 
         // Count
         if (!Number.isInteger(count) || count < 0) {
-            throw new TypeError("createSelection: the 'count' option must be a non-negative integer.");
+            throw new TypeError(`count must be a non-negative integer.`);
         }
 
         // Get Item Key
         if (typeof getItemKey !== "function") {
-            throw new TypeError("createSelection: the 'getItemKey' option must be a function.");
+            throw new TypeError(`getItemKey must be a function.`);
         }
 
         // Mode
         if (!["single", "multi"].includes(mode)) {
-            throw new TypeError("createSelection: the 'mode' option must be 'single' or 'multi'.");
-        }
-
-        // Container — the element keyboard and marquee listen on; null = no keyboard/marquee
-        if (container !== null && typeof container!.addEventListener !== "function") {
-            throw new TypeError("createSelection: the 'container' option must be a DOM element.");
+            throw new TypeError(`mode must be 'single' or 'multi'.`);
         }
 
         // Keyboard
         if (typeof keyboard !== "boolean") {
-            throw new TypeError("createSelection: the 'keyboard' option must be a boolean.");
+            throw new TypeError(`keyboard must be a boolean.`);
         }
 
         // Get Columns — current column count for grid-aware arrow nav (1 = a plain list)
         if (typeof calculateColumnCount !== "function") {
-            throw new TypeError("createSelection: the 'calculateColumnCount' option must be a function.");
+            throw new TypeError(`calculateColumnCount must be a function.`);
         }
 
         // Marquee
         if (typeof marquee !== "boolean") {
-            throw new TypeError("createSelection: the 'marquee' option must be a boolean.");
+            throw new TypeError(`marquee must be a boolean.`);
         }
 
         // Get Indices In Rect — marquee hit-test provider (content-space rect → indices); null disables marquee-select
         if (collectIndicesInRect !== null && typeof collectIndicesInRect !== "function") {
-            throw new TypeError("createSelection: the 'collectIndicesInRect' option must be a function or null.");
+            throw new TypeError(`collectIndicesInRect must be a function or null.`);
         }
 
         // Item Selector — optional DOM strategy for auto grid columns + marquee hit-testing
         if (itemSelector !== null && typeof itemSelector !== "string") {
-            throw new TypeError("createSelection: the 'itemSelector' option must be a string or null.");
+            throw new TypeError(`itemSelector must be a string or null.`);
         }
     }
 
     // endregion
 
-    // region ===== Init ===============================================================================================
+    // region ----- Init ---------------------------------------------------------------------------------------------------
     let destroyed = false; // late listeners must not still fire callbacks after teardown
     let initialized = false;
 
@@ -229,7 +129,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
     // endregion
 
-    // region ===== Event Listeners ====================================================================================
+    // region ----- Event Listeners ----------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
     function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) {
@@ -259,19 +159,15 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         registerEventListener(container, "pointerdown", function (event) {
             handleMarqueeDown(event);
         });
-
         registerEventListener(container, "pointermove", function (event) {
             handleMarqueeMove(event);
         });
-
         registerEventListener(container, "pointerup", function (event) {
             handleMarqueeUp(event);
         });
-
         registerEventListener(container, "pointercancel", function (event) {
             handleMarqueeCancel(event);
         });
-
         registerEventListener(container, "lostpointercapture", function (event) {
             handleMarqueeCancel(event);
         });
@@ -279,7 +175,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
     // endregion
 
-    // region ===== Error Handling =====================================================================================
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
     const reportError = createErrorReporter(onError);
 
     function handleSelectionError(operation: string, cause: unknown, snapshot = marqueeSnapshot) {
@@ -296,13 +192,13 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
     // endregion
 
-    // region ===== State ==============================================================================================
+    // region ----- State --------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
     const subscriptions = new WeakMap<(state: SelectionState<TKey>) => void, (state: SelectionState<TKey>) => void>();
     let changePending = true; // initial state, then explicit mutations waiting to be published
     let mutationVersion = 0; // a provider must not commit a draft over a newer mutation
 
-    function markChanged() {
+    function setChanged() {
         mutationVersion++;
         changePending = true;
     }
@@ -310,19 +206,23 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
     // Subscribe to selection changes. The listener gets state on every change (not immediately — read getState() for the first paint). Returns an unsubscribe function.
     function subscribe(listener: (state: SelectionState<TKey>) => void): () => void {
         if (typeof listener !== "function") {
-            throw new TypeError("createNotifier: 'listener' must be a function.");
+            throw new TypeError(`createNotifier: 'listener' must be a function.`);
         }
+
         if (destroyed) return function unsubscribe() {};
 
         let wrapped = subscriptions.get(listener);
+
         if (!wrapped) {
-            wrapped = function (state) {
+            function callListener(state: SelectionState<TKey>) {
                 listener({
                     ...state,
                     selected: [...state.selected],
                     marquee: state.marquee ? {...state.marquee} : null
                 });
-            };
+            }
+
+            wrapped = callListener;
             subscriptions.set(listener, wrapped);
         }
 
@@ -340,7 +240,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
     function getState(): SelectionState<TKey> {
         return {
-            selected: sortedSelection(),
+            selected: getSortedSelection(),
             selectedCount: selected.size,
             anchor: anchor,
             focused: focused,
@@ -359,7 +259,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         });
     }
 
-    function calculateResolvedColumnCount() {
+    function getResolvedColumnCount() {
         if (itemSelector) {
             const itemElements = collectItemElements();
             if (itemElements.length === 0) return 1;
@@ -377,8 +277,9 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         }
 
         const columnCount = calculateColumnCount();
+
         if (!Number.isInteger(columnCount) || columnCount < 1) {
-            throw new TypeError("createSelection: the 'calculateColumnCount' callback must return a positive integer.");
+            throw new TypeError(`createSelection: the 'calculateColumnCount' callback must return a positive integer.`);
         }
 
         return columnCount;
@@ -417,7 +318,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
     // endregion
 
-    // region ===== Selection State ====================================================================================
+    // region ----- Selection State ----------------------------------------------------------------------------------------
     const selected = new Set<TKey>(); // selected item ids (we store keys, not indices, so selection survives reorders)
     let anchor: number | null = null; // the index a Shift-range extends from
     let focused: number | null = null; // the active index (keyboard, DOM focus, or last click)
@@ -433,9 +334,11 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         return selected.has(key);
     }
 
-    function sortedSelection() {
+    function getSortedSelection() {
         return [...selected].sort(function (a, b) {
-            if (typeof a === "number" && typeof b === "number") return a - b;
+            if (typeof a === "number" && typeof b === "number") {
+                return a - b;
+            }
 
             return String(a).localeCompare(String(b));
         });
@@ -471,7 +374,10 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         }
 
         if (destroyed || mutationVersion !== version) return false;
-        if (operation === "marquee" && (!marqueeing || marqueeSnapshot !== snapshot)) return false;
+
+        if (operation === "marquee" && (!marqueeing || marqueeSnapshot !== snapshot)) {
+            return false;
+        }
 
         const membershipChanged = !hasSameSelection(next.selected);
         const rectChanged = marqueeRect === null || next.marquee === null
@@ -483,12 +389,14 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
                 selected.clear();
                 next.selected.forEach(function (id) {selected.add(id);});
             }
+
             anchor = next.anchor;
             focused = next.focused;
             marqueeRect = next.marquee;
             marqueeMoved = marqueeRect !== null;
-            markChanged();
+            setChanged();
         }
+
         notify();
         return !destroyed;
     }
@@ -541,6 +449,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
         applySelectionUpdate("toggle", function (next) {
             const id = getItemKey(index);
+
             if (next.selected.has(id)) {
                 next.selected.delete(id);
             } else {
@@ -563,7 +472,9 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
     // Adds the specified range to the existing selection.
     function selectRange(fromIndex: number, toIndex: number): void {
-        if (destroyed || currentMode === "single" || !isValidIndex(fromIndex) || !isValidIndex(toIndex)) return;
+        if (destroyed || currentMode === "single" || !isValidIndex(fromIndex) || !isValidIndex(toIndex)) {
+            return;
+        }
 
         applySelectionUpdate("select-range", function (next) {
             addRange(next.selected, fromIndex, toIndex);
@@ -576,28 +487,34 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         if (destroyed || currentMode === "single") return;
 
         applySelectionUpdate("select-all", function (next) {
-            if (itemCount > 0) addRange(next.selected, 0, itemCount - 1);
+            if (itemCount > 0) {
+                addRange(next.selected, 0, itemCount - 1);
+            }
         });
     }
 
     function clear(): void {
-        if (destroyed || (selected.size === 0 && anchor === null)) return;
+        if (destroyed || (selected.size === 0 && anchor === null)) {
+            return;
+        }
 
         selected.clear();
         anchor = null;
-        markChanged();
+        setChanged();
         notify();
     }
 
     // endregion
 
-    // region ===== Keyboard ===========================================================================================
+    // region ----- Keyboard -----------------------------------------------------------------------------------------------
     // Synchronize logical focus without selecting an item or requesting DOM focus.
     function setFocused(index: number | null): void {
-        if (destroyed || (index !== null && !isValidIndex(index)) || focused === index) return;
+        if (destroyed || (index !== null && !isValidIndex(index)) || focused === index) {
+            return;
+        }
 
         focused = index;
-        markChanged();
+        setChanged();
         notify();
     }
 
@@ -638,6 +555,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
             } else {
                 clear();
             }
+
             return;
         }
 
@@ -647,6 +565,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
                 event.preventDefault();
                 callConsumer(onEnter, {state: getState(), event: event});
             }
+
             return;
         }
 
@@ -667,17 +586,22 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         }
 
         // Arrow navigation (grid-aware — Up/Down move by a row, Left/Right by one)
-        if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) return;
+        if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
+            return;
+        }
 
         event.preventDefault();
         const updated = applySelectionUpdate("keyboard", function (next) {
-            const columnCount = calculateResolvedColumnCount();
-            const delta = arrowDelta(key, columnCount);
+            const columnCount = getResolvedColumnCount();
+            const delta = getArrowDelta(key, columnCount);
             let nextIndex = next.focused === null ? (delta > 0 ? 0 : itemCount - 1) : Math.max(0, Math.min(itemCount - 1, next.focused + delta));
 
             if (next.focused !== null && (key === "ArrowUp" || key === "ArrowDown")) {
                 const nextRow = Math.floor(next.focused / columnCount) + (key === "ArrowUp" ? -1 : 1);
-                if (nextRow < 0 || nextRow * columnCount >= itemCount) nextIndex = next.focused;
+
+                if (nextRow < 0 || nextRow * columnCount >= itemCount) {
+                    nextIndex = next.focused;
+                }
             }
 
             const previousFocused = next.focused;
@@ -685,7 +609,10 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
             // Shift extends the selection from the anchor; otherwise move to the new item.
             if (event.shiftKey && currentMode === "multi") {
-                if (next.anchor === null) next.anchor = previousFocused ?? nextIndex;
+                if (next.anchor === null) {
+                    next.anchor = previousFocused ?? nextIndex;
+                }
+
                 next.selected.clear();
                 addRange(next.selected, next.anchor, nextIndex);
             } else {
@@ -704,12 +631,18 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         if (event.defaultPrevented) return true;
 
         const target = event.target as HTMLElement | null;
-        if (!target || typeof target.closest !== "function") return false;
+
+        if (!target || typeof target.closest !== "function") {
+            return false;
+        }
+
         if (target.isContentEditable) return true;
 
         const control = target.closest(interactiveControlSelector);
 
-        if (!control || control === container || !container!.contains(control)) return false;
+        if (!control || control === container || !container!.contains(control)) {
+            return false;
+        }
 
         const item = itemSelector ? target.closest(itemSelector) : null;
 
@@ -719,7 +652,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
 
     // endregion
 
-    // region ===== Marquee ============================================================================================
+    // region ----- Marquee ------------------------------------------------------------------------------------------------
     let marqueeing = false; // a marquee gesture is in progress
     let marqueeMoved = false; // has it dragged past the threshold (vs a bare click)?
     let marqueeRect: SelectionRect | null = null; // {x, y, width, height} in CONTENT space (scroll included), or null
@@ -730,7 +663,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
     let marqueeSnapshot: {selected: Set<TKey>; anchor: number | null; version: number; pending: boolean} | null = null; // selection, anchor, and pending changes before the gesture
 
     // Pointer position in the container's CONTENT space, so off-screen items are covered by the box.
-    function calculateContentPoint(event: {clientX: number; clientY: number}) {
+    function getContentPoint(event: {clientX: number; clientY: number}) {
         const rect = container!.getBoundingClientRect();
 
         return {
@@ -740,7 +673,10 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
     }
 
     function handleMarqueeDown(event: PointerEvent) {
-        if (destroyed || !marquee || currentMode === "single" || event.button !== 0) return;
+        if (destroyed || !marquee || currentMode === "single" || event.button !== 0) {
+            return;
+        }
+
         if (marqueeing || event.defaultPrevented) return;
 
         let snapshot = marqueeSnapshot;
@@ -750,14 +686,20 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
             if (!itemSelector && target !== container) return;
 
             const item = itemSelector ? target.closest(itemSelector) : null;
-            if (item && item !== container && container!.contains(item)) return;
+
+            if (item && item !== container && container!.contains(item)) {
+                return;
+            }
 
             if (target.isContentEditable) return;
 
             const control = target.closest(interactiveControlSelector);
-            if (control && control !== container && container!.contains(control)) return;
 
-            const start = calculateContentPoint(event);
+            if (control && control !== container && container!.contains(control)) {
+                return;
+            }
+
+            const start = getContentPoint(event);
             if (destroyed) return;
 
             snapshot = marqueeSnapshot = {
@@ -774,7 +716,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
             marqueeBase = event.metaKey || event.ctrlKey || event.shiftKey
                 ? new Set(selected)
                 : null;
-            markChanged();
+            setChanged();
             container!.setPointerCapture(event.pointerId);
             notify();
         } catch (error) {
@@ -783,29 +725,41 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
     }
 
     function handleMarqueeMove(event: PointerEvent) {
-        if (destroyed || !marqueeing || event.pointerId !== marqueePointerId) return;
+        if (destroyed || !marqueeing || event.pointerId !== marqueePointerId) {
+            return;
+        }
 
         const snapshot = marqueeSnapshot!;
         applySelectionUpdate("marquee", function (next) {
-            const point = calculateContentPoint(event);
+            const point = getContentPoint(event);
 
             // Below the threshold it's still a click, not a marquee.
-            if (!marqueeMoved && Math.abs(point.x - marqueeStartX) < 4 && Math.abs(point.y - marqueeStartY) < 4) return false;
+            if (!marqueeMoved && Math.abs(point.x - marqueeStartX) < 4 && Math.abs(point.y - marqueeStartY) < 4) {
+                return false;
+            }
 
             next.marquee = {x: Math.min(marqueeStartX, point.x), y: Math.min(marqueeStartY, point.y), width: Math.abs(point.x - marqueeStartX), height: Math.abs(point.y - marqueeStartY)};
             const indices = collectResolvedIndicesInRect({...next.marquee});
-            if (destroyed || !marqueeing || marqueeSnapshot !== snapshot) return false;
+
+            if (destroyed || !marqueeing || marqueeSnapshot !== snapshot) {
+                return false;
+            }
 
             next.selected = new Set(marqueeBase);
             for (const index of indices) {
-                if (destroyed || !marqueeing || marqueeSnapshot !== snapshot) return false;
+                if (destroyed || !marqueeing || marqueeSnapshot !== snapshot) {
+                    return false;
+                }
+
                 next.selected.add(getItemKey(index));
             }
         });
     }
 
     function handleMarqueeUp(event: PointerEvent) {
-        if (destroyed || !marqueeing || event.pointerId !== marqueePointerId) return;
+        if (destroyed || !marqueeing || event.pointerId !== marqueePointerId) {
+            return;
+        }
 
         // A bare click on empty space (no drag, no modifier) clears the selection — Finder behavior.
         if (!marqueeMoved && marqueeBase === null) {
@@ -818,8 +772,13 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
     }
 
     function handleMarqueeCancel(event: PointerEvent) {
-        if (destroyed || !marqueeing || event.pointerId !== marqueePointerId) return;
-        if (event.type === "lostpointercapture" && event.target !== container) return;
+        if (destroyed || !marqueeing || event.pointerId !== marqueePointerId) {
+            return;
+        }
+
+        if (event.type === "lostpointercapture" && event.target !== container) {
+            return;
+        }
 
         resetMarquee(true);
         notify();
@@ -832,6 +791,7 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         const snapshot = marqueeSnapshot!;
         const unpublished = changePending && mutationVersion === snapshot.version + 1 &&
             (restoreSelection || (anchor === snapshot.anchor && hasSameSelection(snapshot.selected)));
+
         // Preserve focus changes made through navigation or native DOM focus during the gesture.
         if (restoreSelection) {
             selected.clear();
@@ -848,28 +808,32 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
         marqueeStartY = 0;
         marqueeBase = null;
         marqueeSnapshot = null;
-        markChanged();
+        setChanged();
+
         // Capture callbacks can cancel a start before it was delivered. Preserve that net no-op,
         // before releasing capture or reporting errors can reenter and publish newer changes.
         if (unpublished) changePending = snapshot.pending;
         const version = mutationVersion;
 
         try {
-            if (container!.hasPointerCapture(pointerId)) container!.releasePointerCapture(pointerId);
+            if (container!.hasPointerCapture(pointerId)) {
+                container!.releasePointerCapture(pointerId);
+            }
         } catch (error) {
             if (!restoreSelection && mutationVersion === version && (anchor !== snapshot.anchor || !hasSameSelection(snapshot.selected))) {
                 selected.clear();
                 snapshot.selected.forEach(function (id: TKey) {selected.add(id);});
                 anchor = snapshot.anchor;
-                markChanged();
+                setChanged();
             }
+
             handleSelectionError("pointer-capture", error);
         }
     }
 
     // endregion
 
-    // region ===== Tear Down ==========================================================================================
+    // region ----- Tear Down ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -890,16 +854,36 @@ export function createSelection<TKey = string | number>(config: SelectionConfig<
     init();
 
     return {
-        getState,
-        subscribe,
-        setFocused,
-        select,
-        toggle,
-        deselect,
-        selectRange,
-        selectAll,
-        clear,
-        isSelected,
-        destroy
+        getState: getState,
+        subscribe: subscribe,
+        setFocused: setFocused,
+        select: select,
+        toggle: toggle,
+        deselect: deselect,
+        selectRange: selectRange,
+        selectAll: selectAll,
+        clear: clear,
+        isSelected: isSelected,
+        destroy: destroy
     };
+}
+
+function getArrowDelta(key: string, columns: number) {
+    if (key === "ArrowUp") {
+        return -columns;
+    }
+
+    if (key === "ArrowDown") {
+        return columns;
+    }
+
+    if (key === "ArrowLeft") {
+        return -1;
+    }
+
+    if (key === "ArrowRight") {
+        return 1;
+    }
+
+    return 0;
 }

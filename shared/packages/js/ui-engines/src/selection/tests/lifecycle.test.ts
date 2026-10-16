@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, selection} from './helpers/selection.ts';
+import {createFixture, selection} from './helpers.ts';
 
 test('selection destroy removes each exact listener once and releases capture after resetting the gesture', function (t) {
     const f = createFixture(t, {collectIndicesInRect: () => [2, 3]});

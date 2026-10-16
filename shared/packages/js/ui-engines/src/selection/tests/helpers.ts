@@ -1,4 +1,4 @@
-import {createSelection} from 'workspace-packages/ui-interactions/selection';
+import {createSelection} from 'workspace-packages/ui-engines/selection';
 
 // Only the selectors used by the engine and these tests are modeled, not a CSS engine.
 function matchesPart(element, selector) {
@@ -113,11 +113,13 @@ export function createFixture(t, options = {}, host = createContainer()) {
     const errors = [];
     const {onChange, onError, ...config} = options;
     const engine = createSelection({
-        count: host.items.length,
-        container: host.container,
-        ...config,
-        onChange(state) { events.push(state); onChange?.(state); },
-        onError(error) { errors.push(error); onError?.(error); },
+        element: host.container,
+        config: {
+            count: host.items.length,
+            ...config,
+            onChange(state) { events.push(state); onChange?.(state); },
+            onError(error) { errors.push(error); onError?.(error); },
+        },
     });
     t.after(() => engine.destroy());
     return {...host, engine, events, errors};

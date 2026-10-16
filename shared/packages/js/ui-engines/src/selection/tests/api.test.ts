@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, selection} from './helpers/selection.ts';
+import {createFixture, selection} from './helpers.ts';
 
 test('selection plain clicks replace membership and set anchor and focus', function (t) {
     const f = createFixture(t);

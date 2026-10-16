@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createFixture, createItem, getIds} from './helpers.ts';
+
+test('search ranks exact text ahead of weighted prefix, substring, and typo matches', async function (t) {
+    const f = createFixture(t, {
+        initialQuery: 'hello', fields: [{name: 'title', weight: 5}, {name: 'body', weight: 1}],
+        sources: [{id: 'local', label: 'Local', type: 'static', items: [
+            createItem('typo', 'Hlelo world'), createItem('substring', 'Say hello'), createItem('prefix', 'Hello world'),
+            createItem('exact', 'Other', {}, {body: 'HELLO'}), createItem('unrelated', 'Goodbye'),
+        ]}],
+    });
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['exact', 'prefix', 'substring', 'typo']);
+    assert.ok(f.engine.getState().results[0].score > 0.95);
+    assert.ok(f.engine.getState().results.every(result => result.score >= 0 && result.score <= 1));
+});
+
+test('search prefix matches word starts and substring matches inside a word', async function (t) {
+    for (const [matchMode, expected] of [['prefix', ['word']], ['substring', ['word', 'inside']]]) {
+        const f = createFixture(t, {matchMode, initialQuery: 'art', sources: [{
+            id: 'local', label: 'Local', type: 'static', items: [createItem('word', 'Fine art'), createItem('inside', 'Cartography')],
+        }]});
+        await f.engine.collectResults();
+        assert.deepEqual(getIds(f.engine.getState()), expected);
+    }
+});
+
+test('search fuzzy matches substitution, insertion, deletion, and adjacent transposition', async function (t) {
+    const f = createFixture(t, {sources: [{id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Receive updates')]}]});
+    for (const query of ['receove', 'receiive', 'recive', 'recieve']) {
+        f.engine.setQuery(query);
+        assert.equal(await f.engine.collectResults(), true);
+        assert.deepEqual(getIds(f.engine.getState()), ['a'], query);
+    }
+    f.engine.setQuery('zzz');
+    await f.engine.collectResults();
+    assert.equal(f.engine.getState().isEmpty, true);
+});
+
+test('search requires all query tokens, permits matches across fields, and respects field weights', async function (t) {
+    const f = createFixture(t, {
+        initialQuery: 'alpha beta', fields: [{name: 'title', weight: 3}, {name: 'body', weight: 1}],
+        sources: [{id: 'local', label: 'Local', type: 'static', items: [
+            createItem('one-token', 'Alpha'),
+            createItem('body', 'Other', {}, {body: 'Alpha and beta'}),
+            createItem('cross', 'Alpha', {}, {body: 'Beta'}),
+        ]}],
+    });
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['cross', 'body']);
+    assert.deepEqual(f.engine.getState().results[0].matches.map(match => match.field), ['title', 'body']);
+});
+
+test('search ranks across source weights and breaks ties by configured source order then stable id', async function (t) {
+    const f = createFixture(t, {initialQuery: 'x', sources: [
+        {id: 'first', label: 'First', type: 'static', items: [createItem('b', 'x'), createItem('a', 'x')]},
+        {id: 'weighted', label: 'Weighted', type: 'static', weight: 2, items: [createItem('a', 'x more')]},
+        {id: 'last', label: 'Last', type: 'static', items: [createItem('a', 'x')]},
+    ]});
+    await f.engine.collectResults();
+    assert.deepEqual(f.engine.getState().results.map(result => [result.sourceId, result.item.id]), [
+        ['weighted', 'a'], ['first', 'a'], ['first', 'b'], ['last', 'a'],
+    ]);
+});
+
+test('search highlights original UTF-16 text after accents, combining marks, astral characters, and case expansion', async function (t) {
+    const samples = [
+        ['😀 CAFÉ noir', 'cafe', [3, 7]],
+        ['😀 Cafe\u0301 noir', 'cafe', [3, 8]],
+        ['İstanbul', 'istan', [0, 5]],
+        ['𐐀 alpha', '𐐨', [0, 2]],
+    ];
+    for (const [title, query, range] of samples) {
+        const f = createFixture(t, {initialQuery: query, matchMode: 'substring', sources: [{id: 'local', label: 'Local', type: 'static', items: [createItem('a', title)]}]});
+        await f.engine.collectResults();
+        assert.deepEqual(f.engine.getState().results[0].matches, [{field: 'title', ranges: [range]}], title);
+    }
+});
+
+test('search can require case and accents while matching canonically equivalent composed text', async function (t) {
+    const f = createFixture(t, {matchMode: 'substring', caseSensitive: true, diacriticSensitive: true, sources: [{
+        id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Café')],
+    }]});
+    for (const [query, expected] of [['café', []], ['Cafe', []], ['Caf', ['a']], ['Cafe\u0301', ['a']]]) {
+        f.engine.setQuery(query);
+        await f.engine.collectResults();
+        assert.deepEqual(getIds(f.engine.getState()), expected, query);
+    }
+});
+
+test('search accent-sensitive prefix and substring candidates cannot cut off composed or decomposed accents', async function (t) {
+    for (const matchMode of ['prefix', 'substring']) {
+        const f = createFixture(t, {matchMode, diacriticSensitive: true, initialQuery: 'cafe', sources: [{
+            id: 'local', label: 'Local', type: 'static', items: [createItem('composed', 'café'), createItem('decomposed', 'cafe\u0301')],
+        }]});
+        await f.engine.collectResults();
+        assert.deepEqual(getIds(f.engine.getState()), []);
+        f.engine.setQuery('café');
+        await f.engine.collectResults();
+        assert.deepEqual(getIds(f.engine.getState()), ['composed', 'decomposed']);
+        assert.deepEqual(f.engine.getState().results.map(result => result.matches[0].ranges), [[[0, 4]], [[0, 5]]]);
+    }
+});
+
+test('search applies field weights within the exact-match priority band', async function (t) {
+    const f = createFixture(t, {initialQuery: 'alpha', fields: [{name: 'title', weight: 5}, {name: 'body', weight: 1}], sources: [{
+        id: 'local', label: 'Local', type: 'static', items: [
+            createItem('a-body', 'Other', {}, {body: 'alpha'}), createItem('z-title', 'alpha'), createItem('prefix', 'alpha more'),
+        ],
+    }]});
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['z-title', 'a-body', 'prefix']);
+});
+
+test('search combines strict equality, tag inclusion, numeric ranges, and ISO date ranges', async function (t) {
+    const f = createFixture(t, {minQueryLength: 0, sources: [{id: 'local', label: 'Local', type: 'static', items: [
+        createItem('a', 'A', {kind: 'doc', tags: ['one', 'two'], price: 20, date: '2026-10-15'}),
+        createItem('b', 'B', {kind: 'doc', tags: ['one'], price: 25, date: '2026-10-16T12:00:00.000Z'}),
+        createItem('c', 'C', {kind: 'other', tags: ['two'], price: '20', date: 'not-a-date'}),
+        createItem('d', 'D'),
+    ]}]});
+    f.engine.setFilters([
+        {field: 'kind', operator: 'equals', value: 'doc'},
+        {field: 'tags', operator: 'includes', values: ['one', 'two'], mode: 'all'},
+        {field: 'price', operator: 'range', type: 'number', min: 20, max: 25},
+        {field: 'date', operator: 'range', type: 'date', min: '2026-10-15', max: '2026-10-16'},
+    ]);
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['a']);
+    f.engine.setFilters([{field: 'tags', operator: 'includes', values: ['two'], mode: 'any'}]);
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['a', 'c']);
+    f.engine.setFilters([{field: 'price', operator: 'equals', value: 20}]);
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['a']);
+    f.engine.clearFilters();
+    await f.engine.collectResults();
+    assert.equal(f.engine.getState().resultCount, 4);
+});
+
+test('search paginates local matches and resets counts and cursors when filters change', async function (t) {
+    const f = createFixture(t, {initialQuery: 'alpha', batchSize: 2, sources: [{
+        id: 'local', label: 'Local', type: 'static', items: Array.from({length: 5}, (_, i) => createItem(String(i), 'Alpha', {n: i})),
+    }]});
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['0', '1']);
+    assert.equal(f.engine.getState().totalCount, 5);
+    assert.equal(f.engine.getState().hasMore, true);
+    await f.engine.loadMore();
+    assert.deepEqual(getIds(f.engine.getState()), ['0', '1', '2', '3']);
+    await f.engine.loadMore();
+    assert.equal(f.engine.getState().resultCount, 5);
+    assert.equal(f.engine.getState().hasMore, false);
+    assert.equal(await f.engine.loadMore(), false);
+    f.engine.setFilters([{field: 'n', operator: 'range', type: 'number', min: 4}]);
+    assert.equal(f.engine.getState().totalCount, null);
+    assert.equal(f.engine.getState().resultCount, 0);
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['4']);
+});
