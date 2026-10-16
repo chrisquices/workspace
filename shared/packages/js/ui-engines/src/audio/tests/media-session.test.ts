@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createHost, settle} from './helpers/audio.ts';
+import {createFixture, createHost, settle} from './helpers.ts';
 
 test('audio media session installs metadata and syncs playback and position before consumer delivery', async function (t) {
     for (const metadataConstructor of [false, true]) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createHost, settle} from './helpers/audio.ts';
+import {createFixture, createHost, settle} from './helpers.ts';
 
 test('audio shortcut listing covers the existing keys and returns independent arrays', function (t) {
     const f = createFixture(t, {keyboardSeekStep: 7});

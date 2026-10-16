@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createDeferred, createFixture, createHost, settle} from './helpers/audio.ts';
+import {createDeferred, createFixture, createHost, settle} from './helpers.ts';
 
 test('audio sources use the owning document and reload while preserving selected playback rate', function (t) {
     const f = createFixture(t, {sources: [{src: 'first.mp3', type: 'audio/mpeg'}, {src: 'first.ogg'}]});

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createAudioContext, createDeferred, createFixture, createHost, settle} from './helpers/audio.ts';
+import {createAudioContext, createDeferred, createFixture, createHost, settle} from './helpers.ts';
 
 test('audio pitch stays native while disabled or zero and reports missing browser support', async function (t) {
     const host = createHost();

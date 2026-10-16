@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createAudioContext, createDeferred, createFixture, createHost, settle} from './helpers/audio.ts';
+import {createAudioContext, createDeferred, createFixture, createHost, settle} from './helpers.ts';
 
 test('audio no-op setters and unchanged native events stay silent from construction onward', async function (t) {
     const f = createFixture(t);

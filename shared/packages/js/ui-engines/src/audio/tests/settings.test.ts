@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createHost} from './helpers/audio.ts';
+import {createFixture, createHost} from './helpers.ts';
 
 const settingsKey = 'audio-settings';
 const progressKey = 'audio-watch-progress:episode';

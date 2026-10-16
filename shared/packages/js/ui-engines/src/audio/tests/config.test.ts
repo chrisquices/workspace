@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createAudio, formatTime} from 'workspace-packages/ui-interactions/audio';
-import {createFixture, createHost} from './helpers/audio.ts';
+import {createAudio, formatTime} from '../audio.ts';
+import {createFixture, createHost} from './helpers.ts';
 
 test('audio defaults describe live media properties without an initial delivery', function (t) {
     const f = createFixture(t);

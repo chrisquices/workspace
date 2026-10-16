@@ -1,4 +1,4 @@
-import {createAudio} from 'workspace-packages/ui-interactions/audio';
+import {createAudio} from '../audio.ts';
 
 const workletGlobals = new WeakMap();
 
