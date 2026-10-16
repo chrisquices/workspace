@@ -84,4 +84,4 @@ Implement after approval. Honor approval already given for the agreed behavior; 
 
 ## Checking shared tooling
 
-From `shared/`, run `npm run quality:check --workspace=workspace-eslint` or `npm run quality:fix --workspace=workspace-eslint`. The tooling workspace uses `quality.config.js` for JavaScript syntax checking; the consumer configuration in `eslint.config.js` remains for applications. Rule implementations inside packages are syntax-checked by those packages’ own quality scripts. Tests remain opt-in.
+From `shared/`, run `npm run quality:check --workspace=workspace-eslint` or `npm run quality:fix --workspace=workspace-eslint`. The tooling workspace uses `quality.config.js` for ESLint's recommended JavaScript correctness checks with Node globals. Its `@eslint/js` and `globals` dependencies are declared in `shared/packages/js/package.json` and installed through the shared npm workspace. The consumer configuration in `eslint.config.js` remains for applications. Rule implementations inside packages are syntax-checked by those packages’ own quality scripts. Tests remain opt-in.

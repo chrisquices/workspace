@@ -24,7 +24,9 @@ const root = process.cwd()
 const output = resolve(root, values['out-dir'])
 const port = Number(values.port)
 const ignored = new Set(['node_modules', '.git', '.idea', '.codex', '.agents', '.cache', 'coverage', '.DS_Store'])
-const roots = [...new Set([root, ...values.watch.map((path) => resolve(root, path))])]
+const roots = [...new Set([root, ...values.watch.map(function (path) {
+  return resolve(root, path)
+})])]
 const url = `ws://127.0.0.1:${port}/extension-reloader`
 let revision: string | undefined
 let stopping = false
@@ -47,19 +49,23 @@ await readFile(join(root, 'package.json'), 'utf8')
 
 const server = new WebSocketServer({
   host: '127.0.0.1',
-  port,
+  port: port,
   path: '/extension-reloader',
   maxPayload: 1024,
-  verifyClient: ({origin}: {origin: string}) => /^chrome-extension:\/\/[a-p]{32}$/.test(origin),
+  verifyClient: function ({origin}: {origin: string}) {
+    return /^chrome-extension:\/\/[a-p]{32}$/.test(origin)
+  },
 })
 
-await new Promise<void>((accept, reject) => {
+await new Promise<void>(function (accept, reject) {
   server.once('listening', accept)
   server.once('error', reject)
 })
 
-server.on('connection', (socket) => {
-  socket.on('error', (error) => console.error('[extension-reloader] Connection:', error.message))
+server.on('connection', function (socket) {
+  socket.on('error', function (error) {
+    return console.error('[extension-reloader] Connection:', error.message)
+  })
 
   if (revision) {
     socket.send(revision)
@@ -109,13 +115,19 @@ async function inject(version: string) {
   const policy = manifest.content_security_policy?.extension_pages
 
   if (policy) {
-    const directives = policy.split(';').map((part: string) => part.trim()).filter(Boolean)
-    const connection = directives.findIndex((part: string) => /^connect-src(?:\s|$)/.test(part))
+    const directives = policy.split(';').map(function (part: string) {
+      return part.trim()
+    }).filter(Boolean)
+    const connection = directives.findIndex(function (part: string) {
+      return /^connect-src(?:\s|$)/.test(part)
+    })
 
     if (connection >= 0) {
       directives[connection] = directives[connection].replace(/\s+'none'(?=\s|$)/g, '') + ` ws://127.0.0.1:${port}`
     } else {
-      const fallback = directives.find((part: string) => /^default-src(?:\s|$)/.test(part))
+      const fallback = directives.find(function (part: string) {
+        return /^default-src(?:\s|$)/.test(part)
+      })
 
       if (fallback) {
         directives.push(fallback.replace(/^default-src/, 'connect-src').replace(/\s+'none'(?=\s|$)/g, '') + ` ws://127.0.0.1:${port}`)
@@ -171,7 +183,7 @@ async function build() {
   console.info('[extension-reloader] Building…')
 
   try {
-    await new Promise<void>((accept, reject) => {
+    await new Promise<void>(function (accept, reject) {
       child = spawn(values.build, {
         cwd: root,
         shell: true,
@@ -179,7 +191,7 @@ async function build() {
         detached: process.platform !== 'win32',
       })
       child.once('error', reject)
-      child.once('exit', (code, signal) => {
+      child.once('exit', function (code, signal) {
         child = undefined
 
         if (code === 0) {
@@ -243,9 +255,13 @@ function stop(code = 0) {
   server.close()
 }
 
-process.once('SIGINT', () => stop())
-process.once('SIGTERM', () => stop())
-server.on('error', (error) => {
+process.once('SIGINT', function () {
+  return stop()
+})
+process.once('SIGTERM', function () {
+  return stop()
+})
+server.on('error', function (error) {
   console.error('[extension-reloader]', error.message)
   stop(1)
 })
@@ -258,7 +274,9 @@ try {
   while (!stopping) {
     const current = await snapshot()
 
-    if (current.size !== previous.size || [...current].some(([path, stamp]) => previous.get(path) !== stamp)) {
+    if (current.size !== previous.size || [...current].some(function ([path, stamp]) {
+      return previous.get(path) !== stamp
+    })) {
       pending = true
       lastChange = Date.now()
     }
@@ -269,7 +287,9 @@ try {
       void build()
     }
 
-    await new Promise((accept) => setTimeout(accept, 300))
+    await new Promise(function (accept) {
+      return setTimeout(accept, 300)
+    })
   }
 } catch (error) {
   console.error('[extension-reloader]', (error as Error).message)

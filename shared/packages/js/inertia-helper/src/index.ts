@@ -108,14 +108,16 @@ function useSmoothForm(data: object, minimumLoadingDuration: number) {
     }
 
     pending = callback;
-    timeout = setTimeout(() => {
+    timeout = setTimeout(function () {
       timeout = null;
       flushPending();
     }, remaining);
   }
 
   function waitForMinimumDuration(startedAt: number): Promise<void> {
-    return new Promise((resolve) => afterMinimumDuration(startedAt, resolve));
+    return new Promise(function (resolve) {
+      return afterMinimumDuration(startedAt, resolve);
+    });
   }
 
   function replaceErrors(errors: Record<string, ErrorValue>) {
@@ -157,7 +159,7 @@ function useSmoothForm(data: object, minimumLoadingDuration: number) {
         }
       },
       onFinish(event) {
-        afterMinimumDuration(startedAt, () => {
+        afterMinimumDuration(startedAt, function () {
           processing.value = false;
           onFinish?.(event);
         });
@@ -170,12 +172,40 @@ function useSmoothForm(data: object, minimumLoadingDuration: number) {
   return new Proxy(form, {
     get(target, property, receiver) {
       if (property === 'processing') return processing.value;
-      if (property === 'submit' && Reflect.get(target, property, receiver) === inertiaMethods.submit) return submit;
-      if (property === 'get' && Reflect.get(target, property, receiver) === inertiaMethods.get) return (((url, options = {}) => submit('get', url, options)) as InertiaForm<object>['get']);
-      if (property === 'post' && Reflect.get(target, property, receiver) === inertiaMethods.post) return (((url, options = {}) => submit('post', url, options)) as InertiaForm<object>['post']);
-      if (property === 'put' && Reflect.get(target, property, receiver) === inertiaMethods.put) return (((url, options = {}) => submit('put', url, options)) as InertiaForm<object>['put']);
-      if (property === 'patch' && Reflect.get(target, property, receiver) === inertiaMethods.patch) return (((url, options = {}) => submit('patch', url, options)) as InertiaForm<object>['patch']);
-      if (property === 'delete' && Reflect.get(target, property, receiver) === inertiaMethods.delete) return (((url, options = {}) => submit('delete', url, options)) as InertiaForm<object>['delete']);
+
+      if (property === 'submit' && Reflect.get(target, property, receiver) === inertiaMethods.submit) {
+        return submit;
+      }
+
+      if (property === 'get' && Reflect.get(target, property, receiver) === inertiaMethods.get) {
+        return ((function (url, options = {}) {
+          return submit('get', url, options);
+        }) as InertiaForm<object>['get']);
+      }
+
+      if (property === 'post' && Reflect.get(target, property, receiver) === inertiaMethods.post) {
+        return ((function (url, options = {}) {
+          return submit('post', url, options);
+        }) as InertiaForm<object>['post']);
+      }
+
+      if (property === 'put' && Reflect.get(target, property, receiver) === inertiaMethods.put) {
+        return ((function (url, options = {}) {
+          return submit('put', url, options);
+        }) as InertiaForm<object>['put']);
+      }
+
+      if (property === 'patch' && Reflect.get(target, property, receiver) === inertiaMethods.patch) {
+        return ((function (url, options = {}) {
+          return submit('patch', url, options);
+        }) as InertiaForm<object>['patch']);
+      }
+
+      if (property === 'delete' && Reflect.get(target, property, receiver) === inertiaMethods.delete) {
+        return ((function (url, options = {}) {
+          return submit('delete', url, options);
+        }) as InertiaForm<object>['delete']);
+      }
 
       return Reflect.get(target, property, receiver);
     },
@@ -225,11 +255,21 @@ export function useInertiaHelperForm<TConfig extends InertiaHelperFormConfig, TD
   if (!config.minimumLoading && Object.hasOwn(descriptors, 'submit')) {
     const inertiaSubmit = form.submit.bind(form);
 
-    form.get = (url, requestOptions = {}) => inertiaSubmit('get', url, requestOptions);
-    form.post = (url, requestOptions = {}) => inertiaSubmit('post', url, requestOptions);
-    form.put = (url, requestOptions = {}) => inertiaSubmit('put', url, requestOptions);
-    form.patch = (url, requestOptions = {}) => inertiaSubmit('patch', url, requestOptions);
-    form.delete = (url, requestOptions = {}) => inertiaSubmit('delete', url, requestOptions);
+    form.get = function (url, requestOptions = {}) {
+      return inertiaSubmit('get', url, requestOptions);
+    };
+    form.post = function (url, requestOptions = {}) {
+      return inertiaSubmit('post', url, requestOptions);
+    };
+    form.put = function (url, requestOptions = {}) {
+      return inertiaSubmit('put', url, requestOptions);
+    };
+    form.patch = function (url, requestOptions = {}) {
+      return inertiaSubmit('patch', url, requestOptions);
+    };
+    form.delete = function (url, requestOptions = {}) {
+      return inertiaSubmit('delete', url, requestOptions);
+    };
   }
 
   for (const descriptor of Object.values(descriptors)) {
@@ -241,21 +281,22 @@ export function useInertiaHelperForm<TConfig extends InertiaHelperFormConfig, TD
   Object.defineProperties(form, descriptors);
 
   if (config.openable) {
+
     // These managed members are installed together when openable is enabled.
     const openableForm = (form as InertiaForm<object> & OpenableInertiaHelperForm<object>);
     openableForm.isOpen = false;
-    openableForm.show = (values) => {
+    openableForm.show = function (values) {
       if (values !== undefined) {
         Object.assign(form, values);
       }
 
       openableForm.isOpen = true;
     };
-    openableForm.hide = () => {
+    openableForm.hide = function () {
       openableForm.isOpen = false;
       form.resetAndClearErrors();
     };
-    openableForm.setOpen = (open) => {
+    openableForm.setOpen = function (open) {
       open ? openableForm.show() : openableForm.hide();
     };
   }

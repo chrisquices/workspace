@@ -1,0 +1,22 @@
+{
+    "name": "workspace/php",
+    "description": "Shared development dependencies for PHP packages.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.5",
+        "ext-intl": "*"
+    },
+    "autoload-dev": {
+        "classmap": ["*/src/"]
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.3",
+        "pestphp/pest": "^5.3"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    }
+}

@@ -20,7 +20,7 @@ Import from `workspace-packages/inertia-helper`. Reuse Workspace's behavior inst
 - `submit()` sends the request and handles result callbacks. It has no processing guard and never calls `handleSubmit()` before sending its own request. A callback scheduling a later submission must enter through `handleSubmit()` again.
 - Open dialogs using `show(values)` or separate opening logic. Opening a confirmation dialog must not trigger submission. Keep queue intake and other domain operations outside the form's two custom methods.
 - These methods are explicit application conventions, not automatic library hooks. `handleSubmit()` is required even when no validation or preparation is needed.
-- Use method syntax with `this`; use arrow callbacks inside methods to retain `this`.
+- Use method syntax with `this`. When a callback needs the form instance, capture it in a local const.
 
 ## Capabilities
 
@@ -77,8 +77,12 @@ const addKeyForm = useInertiaHelperForm({
         },
 
         submit(): void {
+            const currentForm = this;
+
             this.post(KeyController.store().url, {
-                onSuccess: () => { this.resetAndClearErrors(); },
+                onSuccess() {
+                    currentForm.resetAndClearErrors();
+                },
                 onError: toastFirstValidationError,
             });
         },
@@ -99,8 +103,12 @@ const deleteKeyForm = useInertiaHelperForm({
         },
 
         submit(): void {
+            const currentForm = this;
+
             this.delete(KeyController.deleteMethod(this.uid).url, {
-                onSuccess: () => { this.resetAndClearErrors(); },
+                onSuccess() {
+                    currentForm.resetAndClearErrors();
+                },
                 onError: toastFirstValidationError,
             });
         },
@@ -127,8 +135,12 @@ const addKeyDialog = useInertiaHelperForm({
         },
 
         submit(): void {
+            const currentForm = this;
+
             this.post(KeyController.store().url, {
-                onSuccess: () => this.hide(),
+                onSuccess() {
+                    currentForm.hide();
+                },
                 onError: toastFirstValidationError,
             });
         },
@@ -150,8 +162,12 @@ const editKeyDialog = useInertiaHelperForm({
         },
 
         submit(): void {
+            const currentForm = this;
+
             this.patch(KeyController.update(this.uid).url, {
-                onSuccess: () => this.hide(),
+                onSuccess() {
+                    currentForm.hide();
+                },
                 onError: toastFirstValidationError,
             });
         },
@@ -171,8 +187,12 @@ const deleteKeyAlertDialog = useInertiaHelperForm({
         },
 
         submit(): void {
+            const currentForm = this;
+
             this.delete(KeyController.deleteMethod(this.uid).url, {
-                onSuccess: () => this.hide(),
+                onSuccess() {
+                    currentForm.hide();
+                },
                 onError: toastFirstValidationError,
             });
         },
@@ -188,5 +208,5 @@ Open with:
 
 1. `show()` opens the dialog; `show(values)` also populates the supplied fields.
 2. The user edits or confirms the values.
-3. The submit/confirm button calls `submit()`.
+3. The submit/confirm button calls `handleSubmit()`.
 4. The confirm action calls `handleSubmit()`, which checks processing, validates and prepares data, and finishes with `this.submit()` to send the request.

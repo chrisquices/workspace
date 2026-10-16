@@ -24,14 +24,25 @@ function literalName(expression) {
 
 const isTitle = (name) => typeof name === 'string' && name.toLowerCase() === 'title';
 
+function isTitleTarget(element) {
+    const name = element.rawName
+        .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+        .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+        .replace(/[.:]/g, '-')
+        .toLowerCase();
+
+    return name === 'a' || name === 'anchor'
+        || /(?:^|-)(?:button|link|img|image|input(?:-otp)?)$/.test(name);
+}
+
 export default {
     meta: {
         type: 'problem',
-        docs: {description: 'Disallow title attributes on all native elements and Vue components.'},
+        docs: {description: 'Disallow title attributes on buttons, links, images, and inputs, including their Vue components.'},
         fixable: 'code',
         schema: [],
         messages: {
-            forbidden: 'Remove {{ name }} from <{{ element }}>; title attributes are forbidden.',
+            forbidden: 'Remove {{ name }} from <{{ element }}>; title attributes are forbidden on buttons, links, images, and inputs.',
         },
     },
 
@@ -97,6 +108,8 @@ export default {
 
         return services.defineTemplateBodyVisitor({
             VAttribute(attribute) {
+                if (!isTitleTarget(attribute.parent.parent)) return;
+
                 if (!attribute.directive) {
                     reportAttribute(attribute, attribute.key.name);
                     return;

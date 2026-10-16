@@ -1,0 +1,82 @@
+name: Workspace Quality Checks
+
+on:
+  push:
+    paths:
+      - 'shared/**'
+      - '.github/workflows/workspace-quality-checks.yml'
+  pull_request:
+    paths:
+      - 'shared/**'
+      - '.github/workflows/workspace-quality-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workspace-quality-checks-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: shared
+    env:
+      npm_config_cache: ${{ runner.temp }}/npm-cache
+      COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: shared/package.json
+          package-manager-cache: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: dom, intl, mbstring, simplexml, xmlwriter
+          coverage: none
+          tools: composer:v2
+
+      - name: Restore dependency downloads
+        id: cache
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            ${{ env.npm_config_cache }}
+            ${{ env.COMPOSER_CACHE_DIR }}/files
+          key: shared-dependencies-${{ runner.os }}-${{ hashFiles('shared/package-lock.json', 'shared/packages/php/composer.lock') }}
+          restore-keys: shared-dependencies-${{ runner.os }}-
+
+      - name: Install JavaScript dependencies
+        run: npm ci --include=dev --ignore-scripts
+
+      - name: Install PHP dependencies
+        run: composer --working-dir=packages/php install --no-scripts --no-interaction --no-progress --prefer-dist
+
+      - name: Save dependency downloads
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ${{ env.npm_config_cache }}
+            ${{ env.COMPOSER_CACHE_DIR }}/files
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Check shared quality
+        run: composer quality:check
+
+      - name: Run shared tests
+        run: composer test

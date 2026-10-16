@@ -98,17 +98,19 @@ No TypeScript aliases are needed with bundler module resolution.
 
 ## Maintaining Shared Packages and Tooling
 
-Run shared quality commands from `shared/`: `composer quality:check` or `composer quality:fix`. These check PHP and directly dispatch the matching npm script across JavaScript workspaces; the shared root npm manifest has no quality scripts. Target one package with `npm run quality:fix --workspace=ui-engines` (or another workspace name). Keep package-specific scripts in the package's own `package.json`; do not add a root script per package.
+Use the Node and npm versions declared under `devEngines` in `shared/package.json`. npm checks these versions before installation and script commands; CI reads the same manifest.
 
-Workspaces include the public `workspace-packages` export manifest, individual JavaScript packages, and ESLint tooling. JavaScript dependencies remain declared in `packages/js/package.json`, while installation and the npm lockfile are managed from `shared/`. New JavaScript packages under `packages/js/` must have their own manifest and applicable quality scripts to participate. PHP dependencies and Composer lockfiles belong to their package; run `composer install --no-scripts` from each PHP package directory.
+Run shared quality commands from `shared/`: `composer quality:check` or `composer quality:fix`. These wrappers explicitly call the configured package and tooling scripts; the shared root npm manifest has no quality scripts. Target one package with `npm run quality:fix --workspace=ui-engines` (or another workspace name). Keep package-specific scripts in the package's own `package.json`; do not add a root script per package.
 
-Keep consumer rules out of provider checks. Use each package's existing type checks and provider lint rules. ESLint tooling and rule implementations currently receive syntax checks. Tests have separate scripts and are never included in these quality aggregates.
+Workspaces include the public `workspace-packages` export manifest, individual JavaScript packages, and ESLint tooling. JavaScript dependencies remain declared in `packages/js/package.json`, while installation and the npm lockfile are managed from `shared/`. New JavaScript packages under `packages/js/` must have their own manifest and applicable scripts. Shared PHP development dependencies, the Composer lockfile, and `vendor/` belong to `packages/php/`; run `composer install --no-scripts` there once for all PHP packages. Individual PHP packages retain their runtime requirements, autoload declarations, and scripts.
 
-Register additional PHP packages in the shared Composer aggregate as they are added. Individual npm scripts must not invoke the shared Composer aggregate, which would cause recursion. The application setup instructions below retain separate app-level aggregates.
+Keep consumer rules out of provider checks. Use each package's existing type checks and provider lint rules. ESLint tooling runs recommended JavaScript correctness checks. Rule implementations inside packages receive syntax checks. Tests have separate scripts and are never included in these quality aggregates.
+
+Register new JS/PHP packages and tooling targets in `shared/composer.json` for each script they provide: `quality:check`, `quality:fix`, and `test`. npm workspace registration alone does not include a target in these wrappers. Run all registered tests with `composer test` from `shared/`. Individual npm scripts must not invoke the shared Composer aggregate, which would cause recursion. The application setup instructions below retain separate app-level aggregates.
 
 PHP packages use `shared/tooling/phpstan/phpstan.neon` and supply their own analysis paths. Laravel applications use `shared/tooling/phpstan/laravel.neon`, which includes the base configuration. Both discover rules from their respective folders.
 
-Shared PHP packages declare Pest (`pestphp/pest`) and PHPStan (`phpstan/phpstan`) as development dependencies. Follow [Packages](../../../packages/README.md#php) for installation and package scripts. Run `composer test` from the PHP package directory; JavaScript packages use `npm test`.
+`packages/php/composer.json` declares Pest (`pestphp/pest`) and PHPStan (`phpstan/phpstan`) as shared development dependencies. Follow [Packages](../../../packages/README.md#php) for installation and package scripts. Run `composer test` from the individual PHP package directory; JavaScript packages use `npm test`.
 
 ## For Laravel
 

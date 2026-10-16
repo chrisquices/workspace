@@ -2,10 +2,6 @@
 
 namespace Workspace\PHPStan\Routes;
 
-use Illuminate\Routing\Route;
-use Illuminate\Routing\RouteRegistrar;
-use Illuminate\Routing\Router;
-use Illuminate\Support\Facades\Route as RouteFacade;
 use Inertia\Controller as InertiaController;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -14,7 +10,6 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\FunctionLike;
-use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
@@ -23,18 +18,11 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
-use PHPStan\Type\TypeCombinator;
 
-/**
- * @implements Rule<Node>
- * @phpstan-type RouteCall StaticCall|MethodCall|NullsafeMethodCall
- */
+/** @implements Rule<Node> */
 class NoInertiaControllerUsage implements Rule
 {
-    private const ATTRIBUTES = [
-        'as', 'name', 'prefix', 'middleware', 'controller', 'domain', 'namespace', 'where', 'can',
-        'scopebindings', 'withoutscopedbindings', 'withoutmiddleware', 'missing', 'metadata',
-    ];
+    use RouteAnalysis;
 
     /** @var \WeakMap<Node, bool>|null */
     private ?\WeakMap $processed = null;
@@ -64,73 +52,6 @@ class NoInertiaControllerUsage implements Rule
         $this->processed[$node] = true;
 
         return $this->noInertiaControllerUsage($node, $scope);
-    }
-
-    /** @phpstan-assert-if-true RouteCall $node */
-    private function isCall(Node $node): bool
-    {
-        return $node instanceof StaticCall || $node instanceof MethodCall || $node instanceof NullsafeMethodCall;
-    }
-
-    /** @param RouteCall $call */
-    private function methodName(Expr $call, Scope $scope): ?string
-    {
-        if ($call->name instanceof Identifier) {
-            return strtolower($call->name->toString());
-        }
-
-        $type = $scope->getType($call->name);
-
-        return (count($type->getConstantStrings()) === 1 && $type->isConstantScalarValue()->yes()) ? strtolower($type->getConstantStrings()[0]->getValue()) : null;
-    }
-
-    /**
-     * Classify the receiver, not the result: Route::get(...)->fallback()
-     * modifies a Route and must not be mistaken for Router::fallback(...).
-     *
-     * @param RouteCall $call
-     * @return 'router'|'registrar'|null
-     */
-    private function receiverKind(Expr $call, Scope $scope): ?string
-    {
-        $receiver = $call instanceof StaticCall ? $call->class : $call->var;
-
-        if ($receiver instanceof Name) {
-            $type = $scope->resolveTypeByName($receiver);
-        } else {
-            $type = $scope->getType($receiver);
-
-            if ($call instanceof StaticCall) {
-                $type = $type->getObjectTypeOrClassStringObjectType();
-            }
-        }
-
-        $type = TypeCombinator::removeNull($type);
-
-        if ((new ObjectType(RouteFacade::class))->isSuperTypeOf($type)->yes()
-            || (new ObjectType(Router::class))->isSuperTypeOf($type)->yes()) {
-            return 'router';
-        }
-
-        if ((new ObjectType(RouteRegistrar::class))->isSuperTypeOf($type)->yes()) {
-            return 'registrar';
-        }
-
-        // Facade magic methods may have incomplete return types. Follow only
-        // Laravel's known fluent operations from a proven routing receiver.
-        if ($receiver instanceof Expr && $this->isCall($receiver)
-            && ! $receiver->isFirstClassCallable()) {
-            $kind = $this->receiverKind($receiver, $scope);
-            $method = $this->methodName($receiver, $scope);
-
-            if ($kind !== null && (in_array($method, self::ATTRIBUTES, true)
-                || $method === 'attribute' || ($method !== null && str_starts_with($method, 'where'))
-                || ($method === 'group' && $kind === 'registrar'))) {
-                return 'registrar';
-            }
-        }
-
-        return null;
     }
 
     /** @return list<RuleError> */
@@ -221,14 +142,11 @@ class NoInertiaControllerUsage implements Rule
             return [];
         }
 
-        return [$this->error($node, __FUNCTION__, "InertiaController (Inertia\\Controller) must not be used in route files. Use an explicit method on a controller for the route group's model, module, or domain.")];
-    }
-
-    private function error(Node $node, string $method, string $message): RuleError
-    {
-        return RuleErrorBuilder::message($message)
-            ->identifier('workspace.route.'.$method)
-            ->line($node->getStartLine())
-            ->build();
+        return [
+            RuleErrorBuilder::message("InertiaController (Inertia\\Controller) must not be used in route files. Use an explicit method on a controller for the route group's model, module, or domain.")
+                ->identifier('workspace.route.'.__FUNCTION__)
+                ->line($node->getStartLine())
+                ->build(),
+        ];
     }
 }

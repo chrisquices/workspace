@@ -3,12 +3,13 @@
 ## Setting up the workspace
 
 1. Clone the repository.
-2. Install dependencies
+2. Use the Node and npm versions declared in [`shared/package.json`](shared/package.json) under `devEngines`.
+3. Install dependencies
 
 ```sh
 cd ~/Projects/workspace/shared
 npm install --include=dev --ignore-scripts
-composer --working-dir=packages/php/number-helper install --no-scripts
+composer --working-dir=packages/php install --no-scripts
 ```
 
 ## Adding new projects to the workspace
@@ -32,24 +33,30 @@ App-specific instructions follow that line. Read the [root instructions](AGENTS.
 
 For more information, see the [using-the-workspace skill](shared/skills/using-the-workspace/SKILL.md).
 
-## Running Quality & Tests in Projects
+## Running Quality & Tests
 
 - Packages
 
 ```sh
 
-# JS Packages (/workspace/shared/packages/js)
+# All shared packages and tooling
+cd ~/Projects/workspace/shared && composer quality:fix && composer test
 
+# JS packages
 cd ~/Projects/workspace/shared/packages/js/extension-reloader && npm run quality:fix && npm test
 cd ~/Projects/workspace/shared/packages/js/inertia-helper && npm run quality:fix && npm test
 cd ~/Projects/workspace/shared/packages/js/ui && npm run quality:fix && npm test
 cd ~/Projects/workspace/shared/packages/js/ui-engines && npm run quality:fix && npm test
-```
 
-PHP packages use Pest (`pestphp/pest`) for tests. Run quality and tests separately from shared-wide checks:
-
-```sh
+# PHP packages
 cd ~/Projects/workspace/shared/packages/php/number-helper && composer quality:fix && composer test
+
+# Tooling
+cd ~/Projects/workspace/shared/tooling/eslint && npm run quality:fix && npm test
 ```
 
-See [Packages](shared/packages/README.md) for dependency setup and package conventions. Shared-wide quality runs from `shared/` with `composer quality:check` or `composer quality:fix`; tests remain separate.
+
+## Notes
+
+1. Regarding Rules: Aria-anything is banned since this workspace is for personal projects, not public or commercial, the creator doesn't benefit from any accessibility features, and aria-things add an incredible amount of noise to the templates.
+2. Regarding Rules: Comments in templates are "excessive" by normal standards, mainly because how the creator works is this: most elements/tags are often collapsed, so the only way to identify what this block of code can be is via comments, code regions and the like.

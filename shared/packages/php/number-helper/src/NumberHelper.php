@@ -169,12 +169,11 @@ class NumberHelper
 
     public static function countDecimals(int|float $number): int
     {
-        if ((int) $number == $number) {
-            return 0;
-        }
+        $parts = explode('e', strtolower((string) $number));
+        $decimalPart = substr(strrchr($parts[0], '.') ?: '', 1);
+        $decimalCount = strlen(rtrim($decimalPart, '0'));
+        $exponent = (int) ($parts[1] ?? 0);
 
-        $decimalStr = rtrim(substr(strrchr((string) $number, '.') ?: '', 1), '0');
-
-        return strlen($decimalStr);
+        return max(0, $decimalCount - $exponent);
     }
 }
