@@ -1,561 +1,148 @@
-import {createNotifier, createErrorReporter} from 'workspace-packages/ui-interactions/internal/core';
-import type * as ImageInternal from 'workspace-packages/ui-interactions/internal/image-types';
-import type * as ImageRender from 'workspace-packages/ui-interactions/internal/image-render-types';
+import {createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
+import type {ImageFitMode, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerPaintFillOperation, ImageLayerRetouchOperation, ImageLayerConfig, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedDocument, ImageState, ImageExportOptions, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
+import type * as ImageTypes from 'workspace-packages/ui-engines/image/types';
 
-export type ImageFitMode = "contain" | "cover" | "actual"
-export type ImageMinZoom = "fit" | number
-export type ImagePanBounds = "contain" | "free"
-/** Image assets only. SVG files use HTMLImageElement; direct SVG nodes and video sources are unsupported. */
-export type ImageLayerSource = string | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas | ImageBitmap
-export type ImageLayerPaintOperation = ImageLayerPaintBrushOperation | ImageLayerPaintPencilOperation | ImageLayerPaintFillOperation | ImageLayerPaintGradientOperation
-export type ImageSelection = ImageRectangleSelection | ImageLassoSelection
+export type {ImageFitMode, ImageMinZoom, ImagePanBounds, ImageLayerSource, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerMask, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerLiquify, ImageLayerPaintBrushOperation, ImageLayerPaintPencilOperation, ImageLayerPaintFillOperation, ImageLayerPaintGradientOperation, ImageLayerPaint, ImageLayerRetouchOperation, ImageLayerRetouch, ImageLayer, ImageLayerConfig, ImageRectangleSelection, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedLayer, ImageSerializedDocument, ImageState, ImageError, ImageShortcut, ImageExportOptions, ImageConfig, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
 
-export interface ImageLayerTransform {
-    x: number
-    y: number
-    scaleX: number
-    scaleY: number
-    rotation: number
-    flipX: boolean
-    flipY: boolean
-    perspective: ImageLayerPerspective | null
-}
+export function createImage(options: ImageOptions): ImageEngine {
 
-export interface ImageLayerPerspective {
-    topLeft: {x: number; y: number}
-    topRight: {x: number; y: number}
-    bottomRight: {x: number; y: number}
-    bottomLeft: {x: number; y: number}
-}
+    // region ----- Configuration ------------------------------------------------------------------------------------------
+    validateOptions();
 
-export interface ImageLayerMaskOperation {
-    type: "erase" | "restore"
-    points: {x: number; y: number}[]
-    size: number
-    hardness: number
-    opacity: number
-    /** Layer coordinates; omitted uses the document selection, null is unrestricted. */
-    selection?: ImageSelection | null
-}
-
-export interface ImageLayerMask {
-    enabled: boolean
-    operations: ImageLayerMaskOperation[]
-    canUndo: boolean
-    canRedo: boolean
-}
-
-export interface ImageLayerAdjustmentValues {
-    exposure: number
-    brightness: number
-    contrast: number
-    highlights: number
-    shadows: number
-    temperature: number
-    tint: number
-    saturation: number
-    vibrance: number
-    clarity: number
-    sharpness: number
-}
-
-export interface ImageLayerAdjustments {
-    enabled: boolean
-    values: ImageLayerAdjustmentValues
-}
-
-export interface ImageLayerLiquifyOperation {
-    type: "push" | "restore" | "shrink" | "bloat" | "twirl"
-    points: {x: number; y: number}[]
-    size: number
-    strength: number
-    density: number
-    rate: number
-    /** Layer coordinates; omitted uses the document selection, null is unrestricted. */
-    selection?: ImageSelection | null
-}
-
-export interface ImageLayerLiquify {
-    enabled: boolean
-    operations: ImageLayerLiquifyOperation[]
-    canUndo: boolean
-    canRedo: boolean
-}
-
-export interface ImageLayerPaintBrushOperation {
-    type: "brush"
-    points: {x: number; y: number}[]
-    size: number
-    hardness: number
-    opacity: number
-    color: string
-    /** Layer coordinates; omitted uses the document selection, null is unrestricted. */
-    selection?: ImageSelection | null
-}
-
-export interface ImageLayerPaintPencilOperation {
-    type: "pencil"
-    points: {x: number; y: number}[]
-    size: number
-    opacity: number
-    color: string
-    /** Layer coordinates; omitted uses the document selection, null is unrestricted. */
-    selection?: ImageSelection | null
-}
-
-export interface ImageLayerPaintFillOperation {
-    type: "fill"
-    x: number
-    y: number
-    color: string
-    opacity: number
-    tolerance: number
-    /** Layer coordinates; omitted uses the document selection, null is unrestricted. */
-    selection?: ImageSelection | null
-}
-
-export interface ImageLayerPaintGradientOperation {
-    type: "gradient"
-    startX: number
-    startY: number
-    endX: number
-    endY: number
-    startColor: string
-    endColor: string
-    opacity: number
-    /** Layer coordinates; omitted uses the document selection, null is unrestricted. */
-    selection?: ImageSelection | null
-}
-
-export interface ImageLayerPaint {
-    enabled: boolean
-    operations: ImageLayerPaintOperation[]
-    canUndo: boolean
-    canRedo: boolean
-}
-
-export interface ImageLayerRetouchOperation {
-    type: "clone" | "heal"
-    sourceX: number
-    sourceY: number
-    points: {x: number; y: number}[]
-    size: number
-    hardness: number
-    opacity: number
-    /** Layer coordinates; omitted uses the document selection, null is unrestricted. */
-    selection?: ImageSelection | null
-}
-
-export interface ImageLayerRetouch {
-    enabled: boolean
-    operations: ImageLayerRetouchOperation[]
-    canUndo: boolean
-    canRedo: boolean
-}
-
-export interface ImageLayer {
-    id: string
-    source: ImageLayerSource
-    sourceReference: string | null
-    name: string
-    visible: boolean
-    opacity: number
-    transform: ImageLayerTransform
-    mask: ImageLayerMask | null
-    adjustments: ImageLayerAdjustments | null
-    liquify: ImageLayerLiquify | null
-    paint: ImageLayerPaint | null
-    retouch: ImageLayerRetouch | null
-}
-
-export interface ImageLayerConfig {
-    source: ImageLayerSource
-    sourceReference?: string
-    name?: string
-    visible?: boolean
-    opacity?: number
-}
-
-export interface ImageRectangleSelection {
-    type: "rectangle"
-    x: number
-    y: number
-    width: number
-    height: number
-}
-
-export interface ImageLassoSelection {
-    type: "lasso"
-    points: {x: number; y: number}[]
-}
-
-export interface ImageCrop {
-    x: number
-    y: number
-    width: number
-    height: number
-}
-
-export interface ImageSerializedLayerMask {
-    enabled: boolean
-    operations: ImageLayerMaskOperation[]
-    operationIndex: number
-}
-
-export interface ImageSerializedLayerLiquify {
-    enabled: boolean
-    operations: ImageLayerLiquifyOperation[]
-    historyIndex: number
-}
-
-export interface ImageSerializedLayerPaint {
-    enabled: boolean
-    operations: ImageLayerPaintOperation[]
-    historyIndex: number
-}
-
-export interface ImageSerializedLayerRetouch {
-    enabled: boolean
-    operations: ImageLayerRetouchOperation[]
-    historyIndex: number
-}
-
-export interface ImageSerializedLayer {
-    id: string
-    source: string
-    name: string
-    visible: boolean
-    opacity: number
-    transform: ImageLayerTransform
-    mask: ImageSerializedLayerMask | null
-    adjustments: ImageLayerAdjustments | null
-    liquify: ImageSerializedLayerLiquify | null
-    paint: ImageSerializedLayerPaint | null
-    retouch: ImageSerializedLayerRetouch | null
-}
-
-export interface ImageSerializedDocument {
-    canvasWidth: number
-    canvasHeight: number
-    canvasBackground: string
-    layers: ImageSerializedLayer[]
-    selection: ImageSelection | null
-    crop: ImageCrop | null
-    straighten: number
-}
-
-export interface ImageState {
-    src: string
-    loading: boolean
-    loaded: boolean
-    error: string | null
-    naturalWidth: number
-    naturalHeight: number
-    canvasWidth: number
-    canvasHeight: number
-    canvasBackground: string
-    layers: ImageLayer[]
-    selection: ImageSelection | null
-    crop: ImageCrop | null
-    straighten: number
-    viewportWidth: number
-    viewportHeight: number
-    scale: number
-    fitScale: number
-    fillScale: number
-    minScale: number
-    maxScale: number
-    zoomPercent: number
-    offsetX: number
-    offsetY: number
-    rotation: number
-    flipX: boolean
-    flipY: boolean
-    fitMode: ImageFitMode
-    transform: string
-    isFitted: boolean
-    isActualSize: boolean
-    isZoomed: boolean
-    canUndo: boolean
-    canRedo: boolean
-    canZoomIn: boolean
-    canZoomOut: boolean
-    canPan: boolean
-    isFullscreen: boolean
-    fullscreenSupported: boolean
-}
-
-export interface ImageError {
-    id: string
-    message: string
-    metadata: unknown
-}
-
-export interface ImageShortcut {
-    id: string
-    keys: string[]
-    message: string
-}
-
-export interface ImageExportOptions {
-    type?: "image/png" | "image/jpeg" | "image/webp"
-    quality?: number
-}
-
-export interface ImageConfig {
-    onChange?: (state: ImageState) => void
-    onError?: (error: ImageError) => void
-    viewport?: HTMLElement
-    src?: string
-    canvasWidth?: number
-    canvasHeight?: number
-    canvasBackground?: string
-    fitMode?: ImageFitMode
-    minZoom?: ImageMinZoom
-    maxZoom?: number
-    zoomStep?: number
-    panBounds?: ImagePanBounds
-    rotationStep?: number
-    wheelZoom?: boolean
-    dragPan?: boolean
-    pinchZoom?: boolean
-    doubleClickZoom?: boolean
-    keyboardShortcuts?: boolean
-}
-
-export interface ImageEngine {
-    getState(): ImageState
-    subscribe(listener: (state: ImageState) => void): () => void
-    retry(): boolean
-    setCanvasSize(width: number, height: number): boolean
-    resizeDocument(width: number, height: number): boolean
-    setCanvasBackground(background: string): boolean
-    addLayer(layer: ImageLayerConfig): string | false
-    resolveLayerSource(id: string, source: Exclude<ImageLayerSource, string>): boolean
-    removeLayer(id: string): boolean
-    rasterizeLayer(id: string): boolean
-    setLayerVisibility(id: string, visible: boolean): boolean
-    setLayerOpacity(id: string, opacity: number): boolean
-    setLayerTransform(id: string, transform: Partial<ImageLayerTransform>): boolean
-    resizeLayer(id: string, width: number, height: number, preserveAspectRatio?: boolean): boolean
-    setLayerPerspective(id: string, perspective: ImageLayerPerspective): boolean
-    clearLayerPerspective(id: string): boolean
-    createLayerMask(id: string): boolean
-    removeLayerMask(id: string): boolean
-    setLayerMaskEnabled(id: string, enabled: boolean): boolean
-    addLayerMaskOperation(id: string, operation: ImageLayerMaskOperation): boolean
-    undoLayerMask(id: string): boolean
-    redoLayerMask(id: string): boolean
-    canUndoLayerMask(id: string): boolean
-    canRedoLayerMask(id: string): boolean
-    createLayerAdjustments(id: string): boolean
-    removeLayerAdjustments(id: string): boolean
-    setLayerAdjustment(id: string, name: keyof ImageLayerAdjustmentValues, value: number): boolean
-    setLayerAdjustmentsEnabled(id: string, enabled: boolean): boolean
-    createLayerLiquify(id: string): boolean
-    removeLayerLiquify(id: string): boolean
-    setLayerLiquifyEnabled(id: string, enabled: boolean): boolean
-    addLayerLiquifyOperation(id: string, operation: ImageLayerLiquifyOperation): boolean
-    undoLayerLiquify(id: string): boolean
-    redoLayerLiquify(id: string): boolean
-    canUndoLayerLiquify(id: string): boolean
-    canRedoLayerLiquify(id: string): boolean
-    createLayerPaint(id: string): boolean
-    removeLayerPaint(id: string): boolean
-    setLayerPaintEnabled(id: string, enabled: boolean): boolean
-    addLayerPaintOperation(id: string, operation: ImageLayerPaintOperation): boolean
-    undoLayerPaint(id: string): boolean
-    redoLayerPaint(id: string): boolean
-    canUndoLayerPaint(id: string): boolean
-    canRedoLayerPaint(id: string): boolean
-    createLayerRetouch(id: string): boolean
-    removeLayerRetouch(id: string): boolean
-    setLayerRetouchEnabled(id: string, enabled: boolean): boolean
-    addLayerRetouchOperation(id: string, operation: ImageLayerRetouchOperation): boolean
-    undoLayerRetouch(id: string): boolean
-    redoLayerRetouch(id: string): boolean
-    canUndoLayerRetouch(id: string): boolean
-    canRedoLayerRetouch(id: string): boolean
-    moveLayer(id: string, index: number): boolean
-    setSelection(selection: ImageSelection): boolean
-    clearSelection(): boolean
-    setCrop(crop: ImageCrop): boolean
-    clearCrop(): boolean
-    setStraighten(degrees: number): boolean
-    resetStraighten(): boolean
-    undo(): boolean
-    redo(): boolean
-    canUndo(): boolean
-    canRedo(): boolean
-    beginTransaction(): boolean
-    commitTransaction(): boolean
-    cancelTransaction(): boolean
-    serialize(): ImageSerializedDocument
-    load(serialized: ImageSerializedDocument): boolean
-    render(target: HTMLCanvasElement): boolean
-    /** Bounds must be finite and at least 1 pixel; fractional bounds use their whole-pixel portion. */
-    renderPreview(target: HTMLCanvasElement, maxWidth: number, maxHeight: number): boolean
-    exportImage(options?: ImageExportOptions): Promise<Blob>
-    pickColor(x: number, y: number): {r: number; g: number; b: number; a: number; hex: string} | null | false
-    viewportToCanvas(x: number, y: number): {x: number; y: number}
-    canvasToViewport(x: number, y: number): {x: number; y: number}
-    canvasToLayer(id: string, x: number, y: number): {x: number; y: number} | false
-    layerToCanvas(id: string, x: number, y: number): {x: number; y: number} | false
-    setZoom(value: number): boolean
-    zoomIn(factor?: number): boolean
-    zoomOut(factor?: number): boolean
-    zoomToPoint(value: number, clientX: number, clientY: number): boolean
-    setFitMode(mode: ImageFitMode): boolean
-    actualSize(): boolean
-    reset(): boolean
-    setPan(x: number, y: number): boolean
-    setRotation(degrees: number): boolean
-    rotateClockwise(): boolean
-    rotateCounterClockwise(): boolean
-    setFlipHorizontal(enabled: boolean): boolean
-    setFlipVertical(enabled: boolean): boolean
-    toggleFlipHorizontal(): boolean
-    toggleFlipVertical(): boolean
-    enterFullscreen(): Promise<boolean>
-    exitFullscreen(): Promise<boolean>
-    toggleFullscreen(): void
-    setKeyboardShortcuts(enabled: boolean): boolean
-    listKeyboardShortcuts(): ImageShortcut[]
-    destroy(): void
-}
-
-function roundTo(value: number, places: number) {
-    const factor = Math.pow(10, places);
-
-    return Math.round(value * factor) / factor;
-}
-
-export function createImage(image: HTMLImageElement, config: ImageConfig = {}): ImageEngine {
-    if (!image || typeof image.addEventListener !== "function" || typeof image.getBoundingClientRect !== "function" || !("naturalWidth" in image)) {
-        throw new TypeError("createImage: 'image' must be an <img> element.");
-    }
-
-    // region ===== Config =============================================================================================
+    const {element: image, config: config} = options;
     const {
-        onChange, onError,
-        viewport: configuredViewport = image.parentElement,
-        src,
-        canvasWidth,
-        canvasHeight,
-        canvasBackground = "transparent",
-        fitMode = "contain",
-        minZoom = "fit", maxZoom = 8, zoomStep = 1.25,
-        panBounds = "contain",
-        rotationStep = 90,
-        wheelZoom = true, dragPan = true, pinchZoom = true, doubleClickZoom = true,
-        keyboardShortcuts = true
+        onChange: onChange, onError: onError,
+        viewport: viewport = image.parentElement as ImageTypes.FullscreenViewport,
+        src: src,
+        canvasWidth: canvasWidth,
+        canvasHeight: canvasHeight,
+        canvasBackground: canvasBackground = "transparent",
+        fitMode: fitMode = "contain",
+        minZoom: minZoom = "fit", maxZoom: maxZoom = 8, zoomStep: zoomStep = 1.25,
+        panBounds: panBounds = "contain",
+        rotationStep: rotationStep = 90,
+        wheelZoom: wheelZoom = true, dragPan: dragPan = true, pinchZoom: pinchZoom = true, doubleClickZoom: doubleClickZoom = true,
+        keyboardShortcuts: keyboardShortcuts = true
     } = config;
 
-    const viewport = (configuredViewport as ImageInternal.FullscreenViewport);
     validateConfig();
+
+    function validateOptions() {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
+            throw new TypeError(`createImage: 'options' must be an object.`);
+        }
+
+        if (!options.element || typeof options.element.addEventListener !== "function" || typeof options.element.getBoundingClientRect !== "function" || !("naturalWidth" in options.element)) {
+            throw new TypeError(`createImage: 'element' must be an <img> element.`);
+        }
+
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
+            throw new TypeError(`createImage: 'config' must be an options object.`);
+        }
+    }
 
     function validateConfig() {
 
         // On Change
         if (onChange !== undefined && typeof onChange !== "function") {
-            throw new TypeError("createImage: the 'onChange' option must be a function when provided.");
+            throw new TypeError(`onChange must be a function when provided.`);
         }
 
         // On Error
         if (onError !== undefined && typeof onError !== "function") {
-            throw new TypeError("createImage: the 'onError' option must be a function when provided.");
+            throw new TypeError(`onError must be a function when provided.`);
         }
 
         // Viewport — the box the view is measured against and where pointer/wheel/resize listeners live.
         if (!viewport || typeof viewport.addEventListener !== "function" || typeof viewport.getBoundingClientRect !== "function") {
-            throw new TypeError("createImage: the 'viewport' option must be a DOM element (defaults to the image's parent).");
+            throw new TypeError(`viewport must be a DOM element (defaults to the image's parent).`);
         }
 
         // Src
         if (src !== undefined && typeof src !== "string") {
-            throw new TypeError("createImage: the 'src' option must be a string when provided.");
+            throw new TypeError(`src must be a string when provided.`);
         }
 
         // Canvas Width
         if (canvasWidth !== undefined && (typeof canvasWidth !== "number" || !Number.isFinite(canvasWidth) || canvasWidth <= 0)) {
-            throw new TypeError("createImage: the 'canvasWidth' option must be a positive number when provided.");
+            throw new TypeError(`canvasWidth must be a positive number when provided.`);
         }
 
         // Canvas Height
         if (canvasHeight !== undefined && (typeof canvasHeight !== "number" || !Number.isFinite(canvasHeight) || canvasHeight <= 0)) {
-            throw new TypeError("createImage: the 'canvasHeight' option must be a positive number when provided.");
-        }
-
-        // Canvas Size
-        if ((canvasWidth === undefined) !== (canvasHeight === undefined)) {
-            throw new TypeError("createImage: the 'canvasWidth' and 'canvasHeight' options must be provided together.");
+            throw new TypeError(`canvasHeight must be a positive number when provided.`);
         }
 
         // Canvas Background
         if (typeof canvasBackground !== "string") {
-            throw new TypeError("createImage: the 'canvasBackground' option must be a string.");
+            throw new TypeError(`canvasBackground must be a string.`);
         }
 
         // Fit Mode
         if (!["contain", "cover", "actual"].includes(fitMode)) {
-            throw new TypeError("createImage: the 'fitMode' option must be 'contain', 'cover', or 'actual'.");
+            throw new TypeError(`fitMode must be 'contain', 'cover', or 'actual'.`);
         }
 
         // Min Zoom
         if (minZoom !== "fit" && (typeof minZoom !== "number" || !Number.isFinite(minZoom) || minZoom <= 0)) {
-            throw new TypeError("createImage: the 'minZoom' option must be 'fit' or a positive number.");
+            throw new TypeError(`minZoom must be 'fit' or a positive number.`);
         }
 
         // Max Zoom
         if (typeof maxZoom !== "number" || !Number.isFinite(maxZoom) || maxZoom <= 0) {
-            throw new TypeError("createImage: the 'maxZoom' option must be a positive number.");
+            throw new TypeError(`maxZoom must be a positive number.`);
         }
 
         // Zoom Step
         if (typeof zoomStep !== "number" || !Number.isFinite(zoomStep) || zoomStep <= 1) {
-            throw new TypeError("createImage: the 'zoomStep' option must be a number greater than 1.");
+            throw new TypeError(`zoomStep must be a number greater than 1.`);
         }
 
         // Pan Bounds
         if (!["contain", "free"].includes(panBounds)) {
-            throw new TypeError("createImage: the 'panBounds' option must be 'contain' or 'free'.");
+            throw new TypeError(`panBounds must be 'contain' or 'free'.`);
         }
 
         // Rotation Step
         if (typeof rotationStep !== "number" || !Number.isFinite(rotationStep) || rotationStep <= 0) {
-            throw new TypeError("createImage: the 'rotationStep' option must be a positive number of degrees.");
+            throw new TypeError(`rotationStep must be a positive number of degrees.`);
         }
 
         // Wheel Zoom
         if (typeof wheelZoom !== "boolean") {
-            throw new TypeError("createImage: the 'wheelZoom' option must be a boolean.");
+            throw new TypeError(`wheelZoom must be a boolean.`);
         }
 
         // Drag Pan
         if (typeof dragPan !== "boolean") {
-            throw new TypeError("createImage: the 'dragPan' option must be a boolean.");
+            throw new TypeError(`dragPan must be a boolean.`);
         }
 
         // Pinch Zoom
         if (typeof pinchZoom !== "boolean") {
-            throw new TypeError("createImage: the 'pinchZoom' option must be a boolean.");
+            throw new TypeError(`pinchZoom must be a boolean.`);
         }
 
         // Double Click Zoom
         if (typeof doubleClickZoom !== "boolean") {
-            throw new TypeError("createImage: the 'doubleClickZoom' option must be a boolean.");
+            throw new TypeError(`doubleClickZoom must be a boolean.`);
         }
 
         // Keyboard Shortcuts
         if (typeof keyboardShortcuts !== "boolean") {
-            throw new TypeError("createImage: the 'keyboardShortcuts' option must be a boolean.");
+            throw new TypeError(`keyboardShortcuts must be a boolean.`);
+        }
+
+        // Canvas Size
+        if ((canvasWidth === undefined) !== (canvasHeight === undefined)) {
+            throw new TypeError(`createImage: the 'canvasWidth' and 'canvasHeight' options must be provided together.`);
         }
     }
 
     // endregion
 
-    // region ===== Init ===============================================================================================
-    const ownerDocument: ImageInternal.ImageDocument = image.ownerDocument; // the image's own document, so reads work across realms/iframes
+    // region ----- Init ---------------------------------------------------------------------------------------------------
+    const ownerDocument: ImageTypes.ImageDocument = image.ownerDocument; // the image's own document, so reads work across realms/iframes
     let destroyed = false; // late load/resize events must not still fire callbacks after teardown
 
     function init() {
@@ -575,11 +162,12 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             if (!canvasWidthState && !canvasHeightState) {
                 canvasWidthState = getNaturalWidth();
                 canvasHeightState = getNaturalHeight();
-                markDocumentChanged();
+                setDocumentChanged();
             }
 
             applyFit();
         } else if (!src && image.complete && getSource()) {
+
             // A failure before initialization has no new error event to update the loading state.
             hasError = true;
             errorMessage = "The image could not be loaded.";
@@ -592,7 +180,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Event Listeners ====================================================================================
+    // region ----- Event Listeners ----------------------------------------------------------------------------------------
     const cleanups: Array<() => void> = []; // teardown functions, collected so everything can be undone at once
     let resizeObserver: ResizeObserver | null = null; // watches the viewport so the fit recomputes when its box changes
 
@@ -627,17 +215,19 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             if (!canvasWidthState && !canvasHeightState) {
                 canvasWidthState = getNaturalWidth();
                 canvasHeightState = getNaturalHeight();
-                if (canvasSizeChanged) markDocumentChanged();
+                if (canvasSizeChanged) setDocumentChanged();
             }
 
             if (canvasSizeChanged) {
                 applyFit(); // first intrinsic dimensions establish the initial view
             } else {
-                refitIfFitted();
+                applyFitIfFitted();
             }
-            if (changed || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) notify();
-        });
 
+            if (changed || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) {
+                notify();
+            }
+        });
         registerEventListener(image, "error", function () {
             reportImageError();
         });
@@ -646,7 +236,6 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         registerEventListener(ownerDocument, "fullscreenchange", function () {
             handleFullscreenChange();
         });
-
         registerEventListener(ownerDocument, "webkitfullscreenchange", function () {
             handleFullscreenChange();
         });
@@ -668,23 +257,18 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         registerEventListener(viewport, "pointerdown", function (event) {
             handlePointerDown(event);
         });
-
         registerEventListener(viewport, "pointermove", function (event) {
             handlePointerMove(event);
         });
-
         registerEventListener(viewport, "pointerup", function (event) {
             handlePointerUp(event);
         });
-
         registerEventListener(viewport, "pointercancel", function (event) {
             handlePointerUp(event);
         });
-
         registerEventListener(viewport, "lostpointercapture", function (event) {
             handlePointerUp(event);
         });
-
         registerEventListener(image, "dragstart", function (event) {
             handleImageDragStart(event);
         });
@@ -703,7 +287,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     function handleViewportResize() {
         if (destroyed) return;
 
-        refitIfFitted();
+        applyFitIfFitted();
         const state = getStateSnapshot(getCachedDocumentSnapshot());
         const previous = lastNotificationState;
 
@@ -714,7 +298,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Error Handling =====================================================================================
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
     const reportError = createErrorReporter(onError);
 
     function reportImageError() {
@@ -734,10 +318,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== State ==============================================================================================
+    // region ----- State --------------------------------------------------------------------------------------------------
     let documentRevision = 0;
     let cachedDocumentRevision = -1;
-    let cachedDocumentSnapshot: ImageInternal.DocumentSnapshot | null = null;
+    let cachedDocumentSnapshot: ImageTypes.DocumentSnapshot | null = null;
     let cachedOperationSnapshots: WeakMap<object, object> = new WeakMap();
     let lastNotificationState: ImageState | null = null;
 
@@ -753,8 +337,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     // Compare per listener so a reentrant change cannot starve subscribers still awaiting this snapshot.
     function subscribe(listener: (state: ImageState) => void) {
         if (typeof listener !== "function") {
-            throw new TypeError("createImage: 'listener' must be a function.");
+            throw new TypeError(`createImage: 'listener' must be a function.`);
         }
+
         if (destroyed) return function unsubscribe() {};
 
         const existing = subscriptions.get(listener);
@@ -771,7 +356,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
 
         function unsubscribe() {
-            if (subscriptions.get(listener) === unsubscribe) subscriptions.delete(listener);
+            if (subscriptions.get(listener) === unsubscribe) {
+                subscriptions.delete(listener);
+            }
+
             detach();
         }
 
@@ -779,21 +367,23 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return unsubscribe;
     }
 
-    function canPan(canvasWidth: number, canvasHeight: number, viewportSize: ImageInternal.ViewportSize) {
-        if (panBounds === "free") return canvasWidth > 0 && canvasHeight > 0;
+    function isPanAvailable(canvasWidth: number, canvasHeight: number, viewportSize: ImageTypes.ViewportSize) {
+        if (panBounds === "free") {
+            return canvasWidth > 0 && canvasHeight > 0;
+        }
 
         const bounds = getContainPanBounds(canvasWidth, canvasHeight, viewportSize);
 
         return bounds.maxX > 0.25 || bounds.maxY > 0.25;
     }
 
-    function markDocumentChanged() {
+    function setDocumentChanged() {
         documentRevision++;
     }
 
     function getCachedDocumentSnapshot() {
         if (!cachedDocumentSnapshot || cachedDocumentRevision !== documentRevision) {
-            cachedDocumentSnapshot = freezeDocumentSnapshot(getDocumentSnapshot(true));
+            cachedDocumentSnapshot = applyDocumentSnapshotFreeze(getDocumentSnapshot(true));
             cachedDocumentRevision = documentRevision;
         }
 
@@ -804,26 +394,29 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         let snapshot = cachedOperationSnapshots.get(operation);
 
         if (!snapshot) {
-            snapshot = freezeDocumentSnapshot(getSnapshot(operation));
+            snapshot = applyDocumentSnapshotFreeze(getSnapshot(operation));
             cachedOperationSnapshots.set(operation, snapshot);
         }
 
         return (snapshot as T);
     }
 
-    function freezeDocumentSnapshot<T extends object>(snapshot: T): T {
+    function applyDocumentSnapshotFreeze<T extends object>(snapshot: T): T {
         if (Object.isFrozen(snapshot)) return snapshot;
 
         // Sources remain runtime references; only copied document data is frozen.
         for (const name of Object.keys(snapshot)) {
             const value = (snapshot as Record<string, unknown>)[name];
-            if (name !== "source" && value && typeof value === "object") freezeDocumentSnapshot(value);
+
+            if (name !== "source" && value && typeof value === "object") {
+                applyDocumentSnapshotFreeze(value);
+            }
         }
 
         return Object.freeze(snapshot);
     }
 
-    function getDocumentSnapshot(cacheOperations: boolean = false): ImageInternal.DocumentSnapshot {
+    function getDocumentSnapshot(cacheOperations: boolean = false): ImageTypes.DocumentSnapshot {
         return {
             canvasWidth: getCanvasWidth(),
             canvasHeight: getCanvasHeight(),
@@ -851,8 +444,8 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                         operations: layer.mask.operations.slice(0, layer.mask.operationIndex).map(function (operation) {
                             return cacheOperations ? getCachedOperationSnapshot(operation, getLayerMaskOperationState) : getLayerMaskOperationState(operation);
                         }),
-                        canUndo: canUndoLayerMask(layer.id),
-                        canRedo: canRedoLayerMask(layer.id)
+                        canUndo: hasPreviousLayerMask(layer.id),
+                        canRedo: hasNextLayerMask(layer.id)
                     } : null,
                     adjustments: layer.adjustments ? getLayerAdjustmentsState(layer.adjustments) : null,
                     liquify: layer.liquify ? {
@@ -860,24 +453,24 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                         operations: layer.liquify.operations.slice(0, layer.liquify.historyIndex).map(function (operation) {
                             return cacheOperations ? getCachedOperationSnapshot(operation, getLayerLiquifyOperationState) : getLayerLiquifyOperationState(operation);
                         }),
-                        canUndo: canUndoLayerLiquify(layer.id),
-                        canRedo: canRedoLayerLiquify(layer.id)
+                        canUndo: hasPreviousLayerLiquify(layer.id),
+                        canRedo: hasNextLayerLiquify(layer.id)
                     } : null,
                     paint: layer.paint ? {
                         enabled: layer.paint.enabled,
                         operations: layer.paint.operations.slice(0, layer.paint.historyIndex).map(function (operation) {
                             return cacheOperations ? getCachedOperationSnapshot(operation, getLayerPaintOperationState) : getLayerPaintOperationState(operation);
                         }),
-                        canUndo: canUndoLayerPaint(layer.id),
-                        canRedo: canRedoLayerPaint(layer.id)
+                        canUndo: hasPreviousLayerPaint(layer.id),
+                        canRedo: hasNextLayerPaint(layer.id)
                     } : null,
                     retouch: layer.retouch ? {
                         enabled: layer.retouch.enabled,
                         operations: layer.retouch.operations.slice(0, layer.retouch.historyIndex).map(function (operation) {
                             return cacheOperations ? getCachedOperationSnapshot(operation, getLayerRetouchOperationState) : getLayerRetouchOperationState(operation);
                         }),
-                        canUndo: canUndoLayerRetouch(layer.id),
-                        canRedo: canRedoLayerRetouch(layer.id)
+                        canUndo: hasPreviousLayerRetouch(layer.id),
+                        canRedo: hasNextLayerRetouch(layer.id)
                     } : null
                 };
             }),
@@ -897,7 +490,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return getStateSnapshot(getDocumentSnapshot());
     }
 
-    function getStateSnapshot(document: ImageInternal.DocumentSnapshot): ImageState {
+    function getStateSnapshot(document: ImageTypes.DocumentSnapshot): ImageState {
         const naturalWidth = getNaturalWidth();
         const naturalHeight = getNaturalHeight();
         const viewportSize = getViewportSize();
@@ -920,17 +513,17 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             selection: document.selection,
             crop: document.crop,
             straighten: document.straighten,
-            viewportWidth: roundTo(viewportSize.width, 1),
-            viewportHeight: roundTo(viewportSize.height, 1),
-            scale: roundTo(scale, 4),
-            fitScale: roundTo(fitScale, 4),
-            fillScale: roundTo(fillScale, 4),
-            minScale: roundTo(minScale, 4),
-            maxScale: roundTo(maxScale, 4),
+            viewportWidth: getRoundedValue(viewportSize.width, 1),
+            viewportHeight: getRoundedValue(viewportSize.height, 1),
+            scale: getRoundedValue(scale, 4),
+            fitScale: getRoundedValue(fitScale, 4),
+            fillScale: getRoundedValue(fillScale, 4),
+            minScale: getRoundedValue(minScale, 4),
+            maxScale: getRoundedValue(maxScale, 4),
             zoomPercent: Math.round(scale * 100),
-            offsetX: roundTo(offsetX, 1),
-            offsetY: roundTo(offsetY, 1),
-            rotation: roundTo(rotation, 2),
+            offsetX: getRoundedValue(offsetX, 1),
+            offsetY: getRoundedValue(offsetY, 1),
+            rotation: getRoundedValue(rotation, 2),
             flipX: flipX,
             flipY: flipY,
             fitMode: getFitMode(),
@@ -938,11 +531,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             isFitted: isFitted(),
             isActualSize: isActualSize(),
             isZoomed: isZoomed(),
-            canUndo: canUndo(),
-            canRedo: canRedo(),
+            canUndo: hasPreviousDocumentState(),
+            canRedo: hasNextDocumentState(),
             canZoomIn: scale < maxScale - 0.0001,
             canZoomOut: scale > minScale + 0.0001,
-            canPan: canPan(getCanvasWidth(), getCanvasHeight(), viewportSize),
+            canPan: isPanAvailable(getCanvasWidth(), getCanvasHeight(), viewportSize),
             isFullscreen: isFullscreenActive(),
             fullscreenSupported: isFullscreenSupported()
         };
@@ -950,7 +543,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Canvas Controls ====================================================================================
+    // region ----- Canvas Controls ----------------------------------------------------------------------------------------
     let canvasWidthState = canvasWidth || 0;
     let canvasHeightState = canvasHeight || 0;
     let canvasBackgroundState = canvasBackground;
@@ -974,40 +567,42 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const nextHeight = Number(height);
 
         if (!Number.isFinite(nextWidth) || nextWidth <= 0 || !Number.isFinite(nextHeight) || nextHeight <= 0) {
-            throw new TypeError("createImage: canvas dimensions must be positive numbers.");
+            throw new TypeError(`createImage: canvas dimensions must be positive numbers.`);
         }
 
         const canvasSizeChanged = canvasWidthState !== nextWidth || canvasHeightState !== nextHeight;
         if (!canvasSizeChanged) return true;
 
-        recordHistory();
+        saveHistory();
 
         canvasWidthState = nextWidth;
         canvasHeightState = nextHeight;
-        refitIfFitted();
-        markDocumentChanged();
+        applyFitIfFitted();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function resizeDocument(width: number, height: number) {
+    function setDocumentSize(width: number, height: number) {
         if (destroyed) return false;
 
         if (typeof width !== "number" || !Number.isFinite(width) || width <= 0 || typeof height !== "number" || !Number.isFinite(height) || height <= 0) {
-            throw new TypeError("createImage: canvas dimensions must be positive numbers.");
+            throw new TypeError(`createImage: canvas dimensions must be positive numbers.`);
         }
 
         const canvasWidth = getCanvasWidth();
         const canvasHeight = getCanvasHeight();
         if (!canvasWidth || !canvasHeight) return false;
 
-        if (canvasWidth === width && canvasHeight === height) return true;
+        if (canvasWidth === width && canvasHeight === height) {
+            return true;
+        }
 
         const scaleX = width / canvasWidth;
         const scaleY = height / canvasHeight;
 
         if (!Number.isFinite(scaleX) || scaleX <= 0 || !Number.isFinite(scaleY) || scaleY <= 0) {
-            throw new TypeError("createImage: document resize scales must be positive numbers.");
+            throw new TypeError(`createImage: document resize scales must be positive numbers.`);
         }
 
         const next = getDocumentState();
@@ -1033,7 +628,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                         sourceHeight = source.naturalHeight;
                     }
 
-                    if (!Number.isFinite(sourceWidth) || sourceWidth <= 0 || !Number.isFinite(sourceHeight) || sourceHeight <= 0) return false;
+                    if (!Number.isFinite(sourceWidth) || sourceWidth <= 0 || !Number.isFinite(sourceHeight) || sourceHeight <= 0) {
+                        return false;
+                    }
 
                     transform.perspective = {
                         topLeft: {x: 0, y: 0},
@@ -1059,7 +656,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                     point.y = (resizedY * cos - resizedX * sin) / (signedScaleY * layerScaleY);
 
                     if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-                        throw new TypeError("createImage: layer perspective corners must contain finite coordinates.");
+                        throw new TypeError(`createImage: layer perspective corners must contain finite coordinates.`);
                     }
                 }
             }
@@ -1070,11 +667,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             transform.scaleY *= layerScaleY;
 
             if (!Number.isFinite(transform.x) || !Number.isFinite(transform.y)) {
-                throw new TypeError("createImage: layer coordinates must be finite numbers.");
+                throw new TypeError(`createImage: layer coordinates must be finite numbers.`);
             }
 
             if (!Number.isFinite(transform.scaleX) || transform.scaleX <= 0 || !Number.isFinite(transform.scaleY) || transform.scaleY <= 0) {
-                throw new TypeError("createImage: layer scales must be positive numbers.");
+                throw new TypeError(`createImage: layer scales must be positive numbers.`);
             }
         }
 
@@ -1085,19 +682,19 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             next.crop.height *= scaleY;
 
             if (!Number.isFinite(next.crop.x) || !Number.isFinite(next.crop.y)) {
-                throw new TypeError("createImage: crop coordinates must be finite numbers.");
+                throw new TypeError(`createImage: crop coordinates must be finite numbers.`);
             }
 
             if (!Number.isFinite(next.crop.width) || next.crop.width <= 0 || !Number.isFinite(next.crop.height) || next.crop.height <= 0) {
-                throw new TypeError("createImage: crop dimensions must be positive numbers.");
+                throw new TypeError(`createImage: crop dimensions must be positive numbers.`);
             }
         }
 
         next.selection = getResizedSelectionState(selection, scaleX, scaleY);
 
-        recordHistory();
+        saveHistory();
 
-        restoreDocumentState(next);
+        applyDocumentState(next);
         notify();
         return true;
     }
@@ -1106,30 +703,30 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (destroyed) return false;
 
         if (typeof background !== "string") {
-            throw new TypeError("createImage: canvas background must be a string.");
+            throw new TypeError(`createImage: canvas background must be a string.`);
         }
 
         if (canvasBackgroundState === background) return true;
 
-        recordHistory();
+        saveHistory();
 
         canvasBackgroundState = background;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
     // endregion
 
-    // region ===== Layer Controls =====================================================================================
-    const layers: ImageInternal.LayerState[] = [];
+    // region ----- Layer Controls -----------------------------------------------------------------------------------------
+    const layers: ImageTypes.LayerState[] = [];
     let nextLayerId = 1;
 
     function addLayer(layer: ImageLayerConfig) {
         if (destroyed) return false;
 
         if (!layer || typeof layer !== "object" || Array.isArray(layer)) {
-            throw new TypeError("createImage: layer must be an object.");
+            throw new TypeError(`createImage: layer must be an object.`);
         }
 
         while (layers.some(function (layer) {
@@ -1139,42 +736,42 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         }
 
         const {
-            source,
-            sourceReference,
-            name = "Layer " + nextLayerId,
-            visible = true,
-            opacity = 1
+            source: source,
+            sourceReference: sourceReference,
+            name: name = "Layer " + nextLayerId,
+            visible: visible = true,
+            opacity: opacity = 1
         } = layer;
 
         if (typeof source !== "string" && (!source || typeof source !== "object" || Array.isArray(source))) {
-            throw new TypeError("createImage: layer source must be a string or an image object.");
+            throw new TypeError(`createImage: layer source must be a string or an image object.`);
         }
 
         if (typeof source !== "string" && ("videoWidth" in source || "displayWidth" in source)) {
-            throw new TypeError("createImage: video elements and video frames are not supported.");
+            throw new TypeError(`createImage: video elements and video frames are not supported.`);
         }
 
         if (typeof source !== "string" && "namespaceURI" in source && source.namespaceURI === "http://www.w3.org/2000/svg" && source.localName === "image") {
-            throw new TypeError("createImage: SVG <image> layer sources are unsupported; load the SVG through an HTML <img> instead.");
+            throw new TypeError(`createImage: SVG <image> layer sources are unsupported; load the SVG through an HTML <img> instead.`);
         }
 
         if (sourceReference !== undefined && typeof sourceReference !== "string") {
-            throw new TypeError("createImage: layer source reference must be a string when provided.");
+            throw new TypeError(`createImage: layer source reference must be a string when provided.`);
         }
 
         if (typeof name !== "string") {
-            throw new TypeError("createImage: layer name must be a string.");
+            throw new TypeError(`createImage: layer name must be a string.`);
         }
 
         if (typeof visible !== "boolean") {
-            throw new TypeError("createImage: layer visibility must be a boolean.");
+            throw new TypeError(`createImage: layer visibility must be a boolean.`);
         }
 
         if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-            throw new TypeError("createImage: layer opacity must be a number between 0 and 1.");
+            throw new TypeError(`createImage: layer opacity must be a number between 0 and 1.`);
         }
 
-        recordHistory();
+        saveHistory();
 
         const id = "layer-" + nextLayerId++;
 
@@ -1201,7 +798,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             paint: null,
             retouch: null
         });
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return id;
     }
@@ -1212,22 +809,25 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || typeof layer.source !== "string") return false;
+
+        if (!layer || typeof layer.source !== "string") {
+            return false;
+        }
 
         if (!source || typeof source !== "object" || Array.isArray(source)) {
-            throw new TypeError("createImage: layer source must be a drawable image object.");
+            throw new TypeError(`createImage: layer source must be a drawable image object.`);
         }
 
         if ("videoWidth" in source || "displayWidth" in source) {
-            throw new TypeError("createImage: video elements and video frames are not supported.");
+            throw new TypeError(`createImage: video elements and video frames are not supported.`);
         }
 
         if ("namespaceURI" in source && source.namespaceURI === "http://www.w3.org/2000/svg" && source.localName === "image") {
-            throw new TypeError("createImage: SVG <image> layer sources are unsupported; load the SVG through an HTML <img> instead.");
+            throw new TypeError(`createImage: SVG <image> layer sources are unsupported; load the SVG through an HTML <img> instead.`);
         }
 
         if ("naturalWidth" in source && (!source.complete || !source.naturalWidth || !source.naturalHeight)) {
-            throw new TypeError("createImage: layer source must be a drawable image object.");
+            throw new TypeError(`createImage: layer source must be a drawable image object.`);
         }
 
         const target = ownerDocument.createElement("canvas");
@@ -1240,7 +840,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
             context.drawImage(source, 0, 0, 1, 1);
         } catch {
-            throw new TypeError("createImage: layer source must be a drawable image object.");
+            throw new TypeError(`createImage: layer source must be a drawable image object.`);
         } finally {
             target.width = 0;
             target.height = 0;
@@ -1250,14 +850,16 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         for (const stack of [undoStack, redoStack, transactionState ? [transactionState] : []]) {
             for (const state of stack) {
                 for (const previous of state.layers) {
-                    if (previous.id === id && previous.source === layer.source && previous.sourceReference === layer.sourceReference) previous.source = source;
+                    if (previous.id === id && previous.source === layer.source && previous.sourceReference === layer.sourceReference) {
+                        previous.source = source;
+                    }
                 }
             }
         }
 
         clearLayerProxy(id);
         layer.source = source;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1270,16 +872,16 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (index === -1) return false;
 
-        recordHistory();
+        saveHistory();
 
         clearLayerProxy(id);
         layers.splice(index, 1);
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function rasterizeLayer(id: string) {
+    function applyLayerRasterization(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -1288,13 +890,16 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (typeof layer.source === "string") return false;
-        if ("naturalWidth" in layer.source && (!layer.source.complete || !layer.source.naturalWidth || !layer.source.naturalHeight)) return false;
+
+        if ("naturalWidth" in layer.source && (!layer.source.complete || !layer.source.naturalWidth || !layer.source.naturalHeight)) {
+            return false;
+        }
 
         let target = null;
         let sourceReference = null;
 
         try {
-            const source = renderLayerSource(layer);
+            const source = getRenderedLayerSource(layer);
             if (!source) return false;
 
             let width = "width" in source && typeof source.width === "number" ? source.width : 0;
@@ -1305,7 +910,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 height = source.naturalHeight;
             }
 
-            if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return false;
+            if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+                return false;
+            }
 
             target = ownerDocument.createElement("canvas");
             target.width = width;
@@ -1318,7 +925,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
             const encodedSource = target.toDataURL("image/png");
             const prefix = "data:image/png;base64,";
-            if (!encodedSource.startsWith(prefix) || encodedSource.length === prefix.length) return false;
+
+            if (!encodedSource.startsWith(prefix) || encodedSource.length === prefix.length) {
+                return false;
+            }
 
             sourceReference = encodedSource;
         } catch {
@@ -1330,7 +940,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             }
         }
 
-        recordHistory();
+        saveHistory();
 
         clearLayerProxy(id);
         layer.source = target;
@@ -1340,7 +950,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         layer.paint = null;
         layer.retouch = null;
         layer.mask = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1354,15 +964,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (typeof visible !== "boolean") {
-            throw new TypeError("createImage: layer visibility must be a boolean.");
+            throw new TypeError(`createImage: layer visibility must be a boolean.`);
         }
 
         if (layer.visible === visible) return true;
 
-        recordHistory();
+        saveHistory();
 
         layer.visible = visible;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1376,15 +986,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-            throw new TypeError("createImage: layer opacity must be a number between 0 and 1.");
+            throw new TypeError(`createImage: layer opacity must be a number between 0 and 1.`);
         }
 
         if (layer.opacity === opacity) return true;
 
-        recordHistory();
+        saveHistory();
 
         layer.opacity = opacity;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1398,51 +1008,52 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (!transform || typeof transform !== "object" || Array.isArray(transform)) {
-            throw new TypeError("createImage: layer transform must be an object.");
+            throw new TypeError(`createImage: layer transform must be an object.`);
         }
 
         for (const key of Reflect.ownKeys(transform)) {
             if (typeof key !== "string" || !["x", "y", "scaleX", "scaleY", "rotation", "flipX", "flipY", "perspective"].includes(key)) {
-                throw new TypeError("createImage: layer transform contains an unknown property.");
+                throw new TypeError(`createImage: layer transform contains an unknown property.`);
             }
         }
 
         const {
-            x = layer.transform.x,
-            y = layer.transform.y,
-            scaleX = layer.transform.scaleX,
-            scaleY = layer.transform.scaleY,
-            rotation = layer.transform.rotation,
-            flipX = layer.transform.flipX,
-            flipY = layer.transform.flipY,
-            perspective = layer.transform.perspective
+            x: x = layer.transform.x,
+            y: y = layer.transform.y,
+            scaleX: scaleX = layer.transform.scaleX,
+            scaleY: scaleY = layer.transform.scaleY,
+            rotation: rotation = layer.transform.rotation,
+            flipX: flipX = layer.transform.flipX,
+            flipY: flipY = layer.transform.flipY,
+            perspective: perspective = layer.transform.perspective
         } = transform;
 
         if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-            throw new TypeError("createImage: layer coordinates must be finite numbers.");
+            throw new TypeError(`createImage: layer coordinates must be finite numbers.`);
         }
 
         if (typeof scaleX !== "number" || !Number.isFinite(scaleX) || scaleX <= 0 || typeof scaleY !== "number" || !Number.isFinite(scaleY) || scaleY <= 0) {
-            throw new TypeError("createImage: layer scales must be positive numbers.");
+            throw new TypeError(`createImage: layer scales must be positive numbers.`);
         }
 
         if (typeof rotation !== "number" || !Number.isFinite(rotation)) {
-            throw new TypeError("createImage: layer rotation must be a finite number of degrees.");
+            throw new TypeError(`createImage: layer rotation must be a finite number of degrees.`);
         }
 
         if (typeof flipX !== "boolean" || typeof flipY !== "boolean") {
-            throw new TypeError("createImage: layer flips must be booleans.");
+            throw new TypeError(`createImage: layer flips must be booleans.`);
         }
 
         if (perspective !== null) {
             if (!perspective || typeof perspective !== "object" || Array.isArray(perspective)) {
-                throw new TypeError("createImage: layer perspective must be an object or null.");
+                throw new TypeError(`createImage: layer perspective must be an object or null.`);
             }
 
             for (const name of ((["topLeft", "topRight", "bottomRight", "bottomLeft"]) as const)) {
                 const point = perspective[name];
+
                 if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                    throw new TypeError("createImage: layer perspective corners must contain finite coordinates.");
+                    throw new TypeError(`createImage: layer perspective corners must contain finite coordinates.`);
                 }
             }
         }
@@ -1458,12 +1069,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             perspective: getLayerPerspectiveState(perspective)
         };
 
-        if (isLayerTransformEqual(layer.transform, next)) return true;
+        if (isLayerTransformEqual(layer.transform, next)) {
+            return true;
+        }
 
-        recordHistory();
+        saveHistory();
 
         layer.transform = next;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1472,7 +1085,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return transform.x === previous.x && transform.y === previous.y && transform.scaleX === previous.scaleX && transform.scaleY === previous.scaleY && transform.rotation === previous.rotation && transform.flipX === previous.flipX && transform.flipY === previous.flipY && isLayerPerspectiveEqual(transform.perspective, previous.perspective);
     }
 
-    function resizeLayer(id: string, width: number, height: number, preserveAspectRatio: boolean | undefined = false) {
+    function setLayerSize(id: string, width: number, height: number, preserveAspectRatio: boolean | undefined = false) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -1481,11 +1094,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (typeof width !== "number" || !Number.isFinite(width) || width <= 0 || typeof height !== "number" || !Number.isFinite(height) || height <= 0) {
-            throw new TypeError("createImage: layer dimensions must be positive numbers.");
+            throw new TypeError(`createImage: layer dimensions must be positive numbers.`);
         }
 
         if (typeof preserveAspectRatio !== "boolean") {
-            throw new TypeError("createImage: preserveAspectRatio must be a boolean.");
+            throw new TypeError(`createImage: preserveAspectRatio must be a boolean.`);
         }
 
         const source = layer.source;
@@ -1499,7 +1112,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             sourceHeight = source.naturalHeight;
         }
 
-        if (!Number.isFinite(sourceWidth) || sourceWidth <= 0 || !Number.isFinite(sourceHeight) || sourceHeight <= 0) return false;
+        if (!Number.isFinite(sourceWidth) || sourceWidth <= 0 || !Number.isFinite(sourceHeight) || sourceHeight <= 0) {
+            return false;
+        }
 
         const scaleX = width / sourceWidth;
         const scaleY = height / sourceHeight;
@@ -1519,22 +1134,25 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (!perspective || typeof perspective !== "object" || Array.isArray(perspective)) {
-            throw new TypeError("createImage: layer perspective must be an object.");
+            throw new TypeError(`createImage: layer perspective must be an object.`);
         }
 
         for (const name of ((["topLeft", "topRight", "bottomRight", "bottomLeft"]) as const)) {
             const point = perspective[name];
+
             if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                throw new TypeError("createImage: layer perspective corners must contain finite coordinates.");
+                throw new TypeError(`createImage: layer perspective corners must contain finite coordinates.`);
             }
         }
 
-        if (isLayerPerspectiveEqual(perspective, layer.transform.perspective)) return true;
+        if (isLayerPerspectiveEqual(perspective, layer.transform.perspective)) {
+            return true;
+        }
 
-        recordHistory();
+        saveHistory();
 
         layer.transform.perspective = getLayerPerspectiveState(perspective);
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1547,10 +1165,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || !layer.transform.perspective) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.transform.perspective = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1567,7 +1185,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function isLayerPerspectiveEqual(perspective: ImageLayerPerspective | null | undefined, previous: ImageLayerPerspective | null | undefined): boolean {
-        if (!perspective || !previous) return perspective === previous;
+        if (!perspective || !previous) {
+            return perspective === previous;
+        }
 
         return ((["topLeft", "topRight", "bottomRight", "bottomLeft"]) as const).every(function (name) {
             return perspective[name].x === previous[name].x && perspective[name].y === previous[name].y;
@@ -1582,14 +1202,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || layer.mask) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.mask = {
             enabled: true,
             operations: [],
             operationIndex: 0
         };
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1602,10 +1222,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || !layer.mask) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.mask = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1619,15 +1239,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer || !layer.mask) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError("createImage: layer mask enabled must be a boolean.");
+            throw new TypeError(`createImage: layer mask enabled must be a boolean.`);
         }
 
         if (layer.mask.enabled === enabled) return true;
 
-        recordHistory();
+        saveHistory();
 
         layer.mask.enabled = enabled;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1649,35 +1269,35 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer || !layer.mask) return false;
 
         if (!operation || typeof operation !== "object" || Array.isArray(operation)) {
-            throw new TypeError("createImage: layer mask operation must be an object.");
+            throw new TypeError(`createImage: layer mask operation must be an object.`);
         }
 
-        const {type, points, size, hardness, opacity} = operation;
+        const {type: type, points: points, size: size, hardness: hardness, opacity: opacity} = operation;
 
         if (!["erase", "restore"].includes(type)) {
-            throw new TypeError("createImage: layer mask operation type must be 'erase' or 'restore'.");
+            throw new TypeError(`createImage: layer mask operation type must be 'erase' or 'restore'.`);
         }
 
         if (!Array.isArray(points) || !points.length) {
-            throw new TypeError("createImage: layer mask operation points must be a non-empty array.");
+            throw new TypeError(`createImage: layer mask operation points must be a non-empty array.`);
         }
 
         for (const point of points) {
             if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                throw new TypeError("createImage: layer mask operation points must contain finite coordinates.");
+                throw new TypeError(`createImage: layer mask operation points must contain finite coordinates.`);
             }
         }
 
         if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-            throw new TypeError("createImage: layer mask operation size must be a positive number.");
+            throw new TypeError(`createImage: layer mask operation size must be a positive number.`);
         }
 
         if (typeof hardness !== "number" || !Number.isFinite(hardness) || hardness < 0 || hardness > 1) {
-            throw new TypeError("createImage: layer mask operation hardness must be a number between 0 and 1.");
+            throw new TypeError(`createImage: layer mask operation hardness must be a number between 0 and 1.`);
         }
 
         if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-            throw new TypeError("createImage: layer mask operation opacity must be a number between 0 and 1.");
+            throw new TypeError(`createImage: layer mask operation opacity must be a number between 0 and 1.`);
         }
 
         const next = {
@@ -1694,40 +1314,46 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         layer.mask.operations = layer.mask.operations.slice(0, layer.mask.operationIndex).concat((next as ImageLayerMaskOperation));
         layer.mask.operationIndex = layer.mask.operations.length;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function undoLayerMask(id: string) {
+    function applyPreviousLayerMask(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || !layer.mask || !layer.mask.operationIndex) return false;
+
+        if (!layer || !layer.mask || !layer.mask.operationIndex) {
+            return false;
+        }
 
         layer.mask.operationIndex--;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function redoLayerMask(id: string) {
+    function applyNextLayerMask(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || !layer.mask || layer.mask.operationIndex === layer.mask.operations.length) return false;
+
+        if (!layer || !layer.mask || layer.mask.operationIndex === layer.mask.operations.length) {
+            return false;
+        }
 
         layer.mask.operationIndex++;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function canUndoLayerMask(id: string) {
+    function hasPreviousLayerMask(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -1737,7 +1363,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return Boolean(layer && layer.mask && layer.mask.operationIndex > 0);
     }
 
-    function canRedoLayerMask(id: string) {
+    function hasNextLayerMask(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -1761,7 +1387,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function isLayerMaskOperationEqual(operation: ImageLayerMaskOperation, previous: ImageLayerMaskOperation): boolean {
-        if (!isSelectionEqual(operation.selection, previous.selection)) return false;
+        if (!isSelectionEqual(operation.selection, previous.selection)) {
+            return false;
+        }
 
         return operation.type === previous.type && operation.size === previous.size && operation.hardness === previous.hardness && operation.opacity === previous.opacity && operation.points.length === previous.points.length && operation.points.every(function (point, index) {
             return point.x === previous.points[index].x && point.y === previous.points[index].y;
@@ -1776,7 +1404,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || layer.adjustments) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.adjustments = {
             enabled: true,
@@ -1794,7 +1422,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 sharpness: 0
             }
         };
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1807,10 +1435,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || !layer.adjustments) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.adjustments = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1824,16 +1452,18 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (!["exposure", "brightness", "contrast", "highlights", "shadows", "temperature", "tint", "saturation", "vibrance", "clarity", "sharpness"].includes(name)) {
-            throw new TypeError("createImage: layer adjustment name is not supported.");
+            throw new TypeError(`createImage: layer adjustment name is not supported.`);
         }
 
         if (typeof value !== "number" || !Number.isFinite(value)) {
-            throw new TypeError("createImage: layer adjustment value must be a finite number.");
+            throw new TypeError(`createImage: layer adjustment value must be a finite number.`);
         }
 
-        if (layer.adjustments && layer.adjustments.values[name] === value) return true;
+        if (layer.adjustments && layer.adjustments.values[name] === value) {
+            return true;
+        }
 
-        recordHistory();
+        saveHistory();
 
         if (!layer.adjustments) {
             layer.adjustments = {
@@ -1855,7 +1485,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         }
 
         layer.adjustments.values[name] = value;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1869,15 +1499,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer || !layer.adjustments) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError("createImage: layer adjustments enabled must be a boolean.");
+            throw new TypeError(`createImage: layer adjustments enabled must be a boolean.`);
         }
 
         if (layer.adjustments.enabled === enabled) return true;
 
-        recordHistory();
+        saveHistory();
 
         layer.adjustments.enabled = enabled;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1902,7 +1532,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function isLayerAdjustmentsEqual(adjustments: ImageLayerAdjustments | null, previous: ImageLayerAdjustments | null): boolean {
-        if (!adjustments || !previous) return adjustments === previous;
+        if (!adjustments || !previous) {
+            return adjustments === previous;
+        }
 
         return adjustments.enabled === previous.enabled && ((Object.keys(adjustments.values)) as (keyof ImageLayerAdjustmentValues)[]).every(function (name) {
             return adjustments.values[name] === previous.values[name];
@@ -1917,14 +1549,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || layer.liquify) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.liquify = {
             enabled: true,
             operations: [],
             historyIndex: 0
         };
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1937,10 +1569,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || !layer.liquify) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.liquify = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1954,15 +1586,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer || !layer.liquify) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError("createImage: layer liquify enabled must be a boolean.");
+            throw new TypeError(`createImage: layer liquify enabled must be a boolean.`);
         }
 
         if (layer.liquify.enabled === enabled) return true;
 
-        recordHistory();
+        saveHistory();
 
         layer.liquify.enabled = enabled;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -1984,39 +1616,39 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (!operation || typeof operation !== "object" || Array.isArray(operation)) {
-            throw new TypeError("createImage: layer liquify operation must be an object.");
+            throw new TypeError(`createImage: layer liquify operation must be an object.`);
         }
 
-        const {type, points, size, strength, density, rate} = operation;
+        const {type: type, points: points, size: size, strength: strength, density: density, rate: rate} = operation;
 
         if (!["push", "restore", "shrink", "bloat", "twirl"].includes(type)) {
-            throw new TypeError("createImage: layer liquify operation type must be 'push', 'restore', 'shrink', 'bloat', or 'twirl'.");
+            throw new TypeError(`createImage: layer liquify operation type must be 'push', 'restore', 'shrink', 'bloat', or 'twirl'.`);
         }
 
         if (!Array.isArray(points) || !points.length) {
-            throw new TypeError("createImage: layer liquify operation points must be a non-empty array.");
+            throw new TypeError(`createImage: layer liquify operation points must be a non-empty array.`);
         }
 
         for (const point of points) {
             if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                throw new TypeError("createImage: layer liquify operation points must contain finite coordinates.");
+                throw new TypeError(`createImage: layer liquify operation points must contain finite coordinates.`);
             }
         }
 
         if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-            throw new TypeError("createImage: layer liquify operation size must be a positive number.");
+            throw new TypeError(`createImage: layer liquify operation size must be a positive number.`);
         }
 
         if (typeof strength !== "number" || !Number.isFinite(strength)) {
-            throw new TypeError("createImage: layer liquify operation strength must be a finite number.");
+            throw new TypeError(`createImage: layer liquify operation strength must be a finite number.`);
         }
 
         if (typeof density !== "number" || !Number.isFinite(density)) {
-            throw new TypeError("createImage: layer liquify operation density must be a finite number.");
+            throw new TypeError(`createImage: layer liquify operation density must be a finite number.`);
         }
 
         if (typeof rate !== "number" || !Number.isFinite(rate)) {
-            throw new TypeError("createImage: layer liquify operation rate must be a finite number.");
+            throw new TypeError(`createImage: layer liquify operation rate must be a finite number.`);
         }
 
         const next = {
@@ -2042,40 +1674,46 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         layer.liquify.operations = layer.liquify.operations.slice(0, layer.liquify.historyIndex).concat((next as ImageLayerLiquifyOperation));
         layer.liquify.historyIndex = layer.liquify.operations.length;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function undoLayerLiquify(id: string) {
+    function applyPreviousLayerLiquify(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || !layer.liquify || !layer.liquify.historyIndex) return false;
+
+        if (!layer || !layer.liquify || !layer.liquify.historyIndex) {
+            return false;
+        }
 
         layer.liquify.historyIndex--;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function redoLayerLiquify(id: string) {
+    function applyNextLayerLiquify(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || !layer.liquify || layer.liquify.historyIndex === layer.liquify.operations.length) return false;
+
+        if (!layer || !layer.liquify || layer.liquify.historyIndex === layer.liquify.operations.length) {
+            return false;
+        }
 
         layer.liquify.historyIndex++;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function canUndoLayerLiquify(id: string) {
+    function hasPreviousLayerLiquify(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -2085,7 +1723,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return Boolean(layer && layer.liquify && layer.liquify.historyIndex > 0);
     }
 
-    function canRedoLayerLiquify(id: string) {
+    function hasNextLayerLiquify(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -2110,7 +1748,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function isLayerLiquifyOperationEqual(operation: ImageLayerLiquifyOperation, previous: ImageLayerLiquifyOperation): boolean {
-        if (!isSelectionEqual(operation.selection, previous.selection)) return false;
+        if (!isSelectionEqual(operation.selection, previous.selection)) {
+            return false;
+        }
 
         return operation.type === previous.type && operation.size === previous.size && operation.strength === previous.strength && operation.density === previous.density && operation.rate === previous.rate && operation.points.length === previous.points.length && operation.points.every(function (point, index) {
             return point.x === previous.points[index].x && point.y === previous.points[index].y;
@@ -2125,14 +1765,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || layer.paint) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.paint = {
             enabled: true,
             operations: [],
             historyIndex: 0
         };
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2145,10 +1785,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || !layer.paint) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.paint = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2162,15 +1802,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer || !layer.paint) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError("createImage: layer paint enabled must be a boolean.");
+            throw new TypeError(`createImage: layer paint enabled must be a boolean.`);
         }
 
         if (layer.paint.enabled === enabled) return true;
 
-        recordHistory();
+        saveHistory();
 
         layer.paint.enabled = enabled;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2192,44 +1832,44 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (!operation || typeof operation !== "object" || Array.isArray(operation)) {
-            throw new TypeError("createImage: layer paint operation must be an object.");
+            throw new TypeError(`createImage: layer paint operation must be an object.`);
         }
 
-        const {type} = operation;
+        const {type: type} = operation;
 
         if (!["brush", "pencil", "fill", "gradient"].includes(type)) {
-            throw new TypeError("createImage: layer paint operation type must be 'brush', 'pencil', 'fill', or 'gradient'.");
+            throw new TypeError(`createImage: layer paint operation type must be 'brush', 'pencil', 'fill', or 'gradient'.`);
         }
 
         let next: ImageLayerPaintOperation | null = null;
 
         if (type === "brush") {
-            const {points, size, hardness, opacity, color} = operation;
+            const {points: points, size: size, hardness: hardness, opacity: opacity, color: color} = operation;
 
             if (!Array.isArray(points) || !points.length) {
-                throw new TypeError("createImage: layer paint operation points must be a non-empty array.");
+                throw new TypeError(`createImage: layer paint operation points must be a non-empty array.`);
             }
 
             for (const point of points) {
                 if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                    throw new TypeError("createImage: layer paint operation points must contain finite coordinates.");
+                    throw new TypeError(`createImage: layer paint operation points must contain finite coordinates.`);
                 }
             }
 
             if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-                throw new TypeError("createImage: layer paint operation size must be a positive number.");
+                throw new TypeError(`createImage: layer paint operation size must be a positive number.`);
             }
 
             if (typeof hardness !== "number" || !Number.isFinite(hardness) || hardness < 0 || hardness > 1) {
-                throw new TypeError("createImage: layer paint operation hardness must be a number between 0 and 1.");
+                throw new TypeError(`createImage: layer paint operation hardness must be a number between 0 and 1.`);
             }
 
             if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                throw new TypeError("createImage: layer paint operation opacity must be a number between 0 and 1.");
+                throw new TypeError(`createImage: layer paint operation opacity must be a number between 0 and 1.`);
             }
 
             if (typeof color !== "string") {
-                throw new TypeError("createImage: layer paint operation color must be a string.");
+                throw new TypeError(`createImage: layer paint operation color must be a string.`);
             }
 
             next = {
@@ -2243,28 +1883,28 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 color: color
             };
         } else if (type === "pencil") {
-            const {points, size, opacity, color} = operation;
+            const {points: points, size: size, opacity: opacity, color: color} = operation;
 
             if (!Array.isArray(points) || !points.length) {
-                throw new TypeError("createImage: layer paint operation points must be a non-empty array.");
+                throw new TypeError(`createImage: layer paint operation points must be a non-empty array.`);
             }
 
             for (const point of points) {
                 if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                    throw new TypeError("createImage: layer paint operation points must contain finite coordinates.");
+                    throw new TypeError(`createImage: layer paint operation points must contain finite coordinates.`);
                 }
             }
 
             if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-                throw new TypeError("createImage: layer paint operation size must be a positive number.");
+                throw new TypeError(`createImage: layer paint operation size must be a positive number.`);
             }
 
             if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                throw new TypeError("createImage: layer paint operation opacity must be a number between 0 and 1.");
+                throw new TypeError(`createImage: layer paint operation opacity must be a number between 0 and 1.`);
             }
 
             if (typeof color !== "string") {
-                throw new TypeError("createImage: layer paint operation color must be a string.");
+                throw new TypeError(`createImage: layer paint operation color must be a string.`);
             }
 
             next = {
@@ -2277,22 +1917,22 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 color: color
             };
         } else if (type === "fill") {
-            const {x, y, color, opacity, tolerance} = operation;
+            const {x: x, y: y, color: color, opacity: opacity, tolerance: tolerance} = operation;
 
             if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-                throw new TypeError("createImage: layer paint fill coordinates must be finite numbers.");
+                throw new TypeError(`createImage: layer paint fill coordinates must be finite numbers.`);
             }
 
             if (typeof color !== "string") {
-                throw new TypeError("createImage: layer paint operation color must be a string.");
+                throw new TypeError(`createImage: layer paint operation color must be a string.`);
             }
 
             if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                throw new TypeError("createImage: layer paint operation opacity must be a number between 0 and 1.");
+                throw new TypeError(`createImage: layer paint operation opacity must be a number between 0 and 1.`);
             }
 
             if (typeof tolerance !== "number" || !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 1) {
-                throw new TypeError("createImage: layer paint fill tolerance must be a number between 0 and 1.");
+                throw new TypeError(`createImage: layer paint fill tolerance must be a number between 0 and 1.`);
             }
 
             next = {
@@ -2304,22 +1944,22 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 tolerance: tolerance
             };
         } else {
-            const {startX, startY, endX, endY, startColor, endColor, opacity} = operation;
+            const {startX: startX, startY: startY, endX: endX, endY: endY, startColor: startColor, endColor: endColor, opacity: opacity} = operation;
 
             if (typeof startX !== "number" || !Number.isFinite(startX) || typeof startY !== "number" || !Number.isFinite(startY) || typeof endX !== "number" || !Number.isFinite(endX) || typeof endY !== "number" || !Number.isFinite(endY)) {
-                throw new TypeError("createImage: layer paint gradient coordinates must be finite numbers.");
+                throw new TypeError(`createImage: layer paint gradient coordinates must be finite numbers.`);
             }
 
             if (startX === endX && startY === endY) {
-                throw new TypeError("createImage: layer paint gradient start and end positions must be different.");
+                throw new TypeError(`createImage: layer paint gradient start and end positions must be different.`);
             }
 
             if (typeof startColor !== "string" || typeof endColor !== "string") {
-                throw new TypeError("createImage: layer paint gradient colors must be strings.");
+                throw new TypeError(`createImage: layer paint gradient colors must be strings.`);
             }
 
             if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                throw new TypeError("createImage: layer paint operation opacity must be a number between 0 and 1.");
+                throw new TypeError(`createImage: layer paint operation opacity must be a number between 0 and 1.`);
             }
 
             next = {
@@ -2348,40 +1988,46 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         layer.paint.operations = layer.paint.operations.slice(0, layer.paint.historyIndex).concat(next);
         layer.paint.historyIndex = layer.paint.operations.length;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function undoLayerPaint(id: string) {
+    function applyPreviousLayerPaint(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || !layer.paint || !layer.paint.historyIndex) return false;
+
+        if (!layer || !layer.paint || !layer.paint.historyIndex) {
+            return false;
+        }
 
         layer.paint.historyIndex--;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function redoLayerPaint(id: string) {
+    function applyNextLayerPaint(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || !layer.paint || layer.paint.historyIndex === layer.paint.operations.length) return false;
+
+        if (!layer || !layer.paint || layer.paint.historyIndex === layer.paint.operations.length) {
+            return false;
+        }
 
         layer.paint.historyIndex++;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function canUndoLayerPaint(id: string) {
+    function hasPreviousLayerPaint(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -2391,7 +2037,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return Boolean(layer && layer.paint && layer.paint.historyIndex > 0);
     }
 
-    function canRedoLayerPaint(id: string) {
+    function hasNextLayerPaint(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -2455,7 +2101,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function isLayerPaintOperationEqual(operation: ImageLayerPaintOperation, previous: ImageLayerPaintOperation): boolean {
-        if (!isSelectionEqual(operation.selection, previous.selection)) return false;
+        if (!isSelectionEqual(operation.selection, previous.selection)) {
+            return false;
+        }
 
         if (operation.type === "pencil") {
             return operation.type === previous.type && operation.size === previous.size && operation.opacity === previous.opacity && operation.color === previous.color && operation.points.length === previous.points.length && operation.points.every(function (point, index) {
@@ -2484,14 +2132,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || layer.retouch) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.retouch = {
             enabled: true,
             operations: [],
             historyIndex: 0
         };
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2504,10 +2152,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
         if (!layer || !layer.retouch) return false;
 
-        recordHistory();
+        saveHistory();
 
         layer.retouch = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2521,15 +2169,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer || !layer.retouch) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError("createImage: layer retouch enabled must be a boolean.");
+            throw new TypeError(`createImage: layer retouch enabled must be a boolean.`);
         }
 
         if (layer.retouch.enabled === enabled) return true;
 
-        recordHistory();
+        saveHistory();
 
         layer.retouch.enabled = enabled;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2551,39 +2199,39 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!layer) return false;
 
         if (!operation || typeof operation !== "object" || Array.isArray(operation)) {
-            throw new TypeError("createImage: layer retouch operation must be an object.");
+            throw new TypeError(`createImage: layer retouch operation must be an object.`);
         }
 
-        const {type, sourceX, sourceY, points, size, hardness, opacity} = operation;
+        const {type: type, sourceX: sourceX, sourceY: sourceY, points: points, size: size, hardness: hardness, opacity: opacity} = operation;
 
         if (!["clone", "heal"].includes(type)) {
-            throw new TypeError("createImage: layer retouch operation type must be 'clone' or 'heal'.");
+            throw new TypeError(`createImage: layer retouch operation type must be 'clone' or 'heal'.`);
         }
 
         if (typeof sourceX !== "number" || !Number.isFinite(sourceX) || typeof sourceY !== "number" || !Number.isFinite(sourceY)) {
-            throw new TypeError("createImage: layer retouch source coordinates must be finite numbers.");
+            throw new TypeError(`createImage: layer retouch source coordinates must be finite numbers.`);
         }
 
         if (!Array.isArray(points) || !points.length) {
-            throw new TypeError("createImage: layer retouch operation points must be a non-empty array.");
+            throw new TypeError(`createImage: layer retouch operation points must be a non-empty array.`);
         }
 
         for (const point of points) {
             if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                throw new TypeError("createImage: layer retouch operation points must contain finite coordinates.");
+                throw new TypeError(`createImage: layer retouch operation points must contain finite coordinates.`);
             }
         }
 
         if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-            throw new TypeError("createImage: layer retouch operation size must be a positive number.");
+            throw new TypeError(`createImage: layer retouch operation size must be a positive number.`);
         }
 
         if (typeof hardness !== "number" || !Number.isFinite(hardness) || hardness < 0 || hardness > 1) {
-            throw new TypeError("createImage: layer retouch operation hardness must be a number between 0 and 1.");
+            throw new TypeError(`createImage: layer retouch operation hardness must be a number between 0 and 1.`);
         }
 
         if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-            throw new TypeError("createImage: layer retouch operation opacity must be a number between 0 and 1.");
+            throw new TypeError(`createImage: layer retouch operation opacity must be a number between 0 and 1.`);
         }
 
         const next = {
@@ -2610,40 +2258,46 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         layer.retouch.operations = layer.retouch.operations.slice(0, layer.retouch.historyIndex).concat((next as ImageLayerRetouchOperation));
         layer.retouch.historyIndex = layer.retouch.operations.length;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function undoLayerRetouch(id: string) {
+    function applyPreviousLayerRetouch(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || !layer.retouch || !layer.retouch.historyIndex) return false;
+
+        if (!layer || !layer.retouch || !layer.retouch.historyIndex) {
+            return false;
+        }
 
         layer.retouch.historyIndex--;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function redoLayerRetouch(id: string) {
+    function applyNextLayerRetouch(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
-        if (!layer || !layer.retouch || layer.retouch.historyIndex === layer.retouch.operations.length) return false;
+
+        if (!layer || !layer.retouch || layer.retouch.historyIndex === layer.retouch.operations.length) {
+            return false;
+        }
 
         layer.retouch.historyIndex++;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
-    function canUndoLayerRetouch(id: string) {
+    function hasPreviousLayerRetouch(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -2653,7 +2307,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return Boolean(layer && layer.retouch && layer.retouch.historyIndex > 0);
     }
 
-    function canRedoLayerRetouch(id: string) {
+    function hasNextLayerRetouch(id: string) {
         if (destroyed) return false;
 
         const layer = layers.find(function (layer) {
@@ -2679,14 +2333,16 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function isLayerRetouchOperationEqual(operation: ImageLayerRetouchOperation, previous: ImageLayerRetouchOperation): boolean {
-        if (!isSelectionEqual(operation.selection, previous.selection)) return false;
+        if (!isSelectionEqual(operation.selection, previous.selection)) {
+            return false;
+        }
 
         return operation.type === previous.type && operation.sourceX === previous.sourceX && operation.sourceY === previous.sourceY && operation.size === previous.size && operation.hardness === previous.hardness && operation.opacity === previous.opacity && operation.points.length === previous.points.length && operation.points.every(function (point, index) {
             return point.x === previous.points[index].x && point.y === previous.points[index].y;
         });
     }
 
-    function moveLayer(id: string, index: number) {
+    function setLayerIndex(id: string, index: number) {
         if (destroyed) return false;
 
         const currentIndex = layers.findIndex(function (layer) {
@@ -2695,49 +2351,49 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (currentIndex === -1) return false;
 
         if (!Number.isInteger(index) || index < 0 || index >= layers.length) {
-            throw new TypeError("createImage: layer index must be an integer within the layer stack.");
+            throw new TypeError(`createImage: layer index must be an integer within the layer stack.`);
         }
 
         if (currentIndex === index) return true;
 
-        recordHistory();
+        saveHistory();
 
         const layer = layers.splice(currentIndex, 1)[0];
         layers.splice(index, 0, layer);
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
     // endregion
 
-    // region ===== Selection Controls =================================================================================
+    // region ----- Selection Controls -------------------------------------------------------------------------------------
     let selection: ImageSelection | null = null;
 
     function setSelection(value: ImageSelection) {
         if (destroyed) return false;
 
         if (!value || typeof value !== "object" || Array.isArray(value)) {
-            throw new TypeError("createImage: selection must be an object.");
+            throw new TypeError(`createImage: selection must be an object.`);
         }
 
-        const {type} = value;
+        const {type: type} = value;
 
         if (!["rectangle", "lasso"].includes(type)) {
-            throw new TypeError("createImage: selection type must be 'rectangle' or 'lasso'.");
+            throw new TypeError(`createImage: selection type must be 'rectangle' or 'lasso'.`);
         }
 
         let next = null;
 
         if (type === "rectangle") {
-            const {x, y, width, height} = value;
+            const {x: x, y: y, width: width, height: height} = value;
 
             if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-                throw new TypeError("createImage: selection coordinates must be finite numbers.");
+                throw new TypeError(`createImage: selection coordinates must be finite numbers.`);
             }
 
             if (typeof width !== "number" || !Number.isFinite(width) || width <= 0 || typeof height !== "number" || !Number.isFinite(height) || height <= 0) {
-                throw new TypeError("createImage: selection dimensions must be positive numbers.");
+                throw new TypeError(`createImage: selection dimensions must be positive numbers.`);
             }
 
             next = {
@@ -2748,15 +2404,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 height: height
             };
         } else {
-            const {points} = value;
+            const {points: points} = value;
 
             if (!Array.isArray(points) || !points.length) {
-                throw new TypeError("createImage: selection points must be a non-empty array.");
+                throw new TypeError(`createImage: selection points must be a non-empty array.`);
             }
 
             for (const point of points) {
                 if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                    throw new TypeError("createImage: selection points must contain finite coordinates.");
+                    throw new TypeError(`createImage: selection points must contain finite coordinates.`);
                 }
             }
 
@@ -2770,10 +2426,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         if (isSelectionEqual(next, selection)) return true;
 
-        recordHistory();
+        saveHistory();
 
         selection = next;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2782,10 +2438,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (destroyed) return false;
         if (!selection) return false;
 
-        recordHistory();
+        saveHistory();
 
         selection = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2822,11 +2478,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             next.height *= scaleY;
 
             if (!Number.isFinite(next.x) || !Number.isFinite(next.y)) {
-                throw new TypeError("createImage: selection coordinates must be finite numbers.");
+                throw new TypeError(`createImage: selection coordinates must be finite numbers.`);
             }
 
             if (!Number.isFinite(next.width) || next.width <= 0 || !Number.isFinite(next.height) || next.height <= 0) {
-                throw new TypeError("createImage: selection dimensions must be positive numbers.");
+                throw new TypeError(`createImage: selection dimensions must be positive numbers.`);
             }
         } else {
             for (const point of next.points) {
@@ -2834,7 +2490,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 point.y *= scaleY;
 
                 if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-                    throw new TypeError("createImage: selection points must contain finite coordinates.");
+                    throw new TypeError(`createImage: selection points must contain finite coordinates.`);
                 }
             }
         }
@@ -2843,7 +2499,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function getOperationSelectionState(id: string, value: ImageSelection | null | undefined): ImageSelection | null | false {
-        if (value === undefined) return getLayerSelectionState(id, selection);
+        if (value === undefined) {
+            return getLayerSelectionState(id, selection);
+        }
 
         validateOperationSelection(value);
         return getSelectionState(value);
@@ -2861,8 +2519,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const next: ImageLassoSelection = {type: "lasso", points: []};
 
         for (const point of points) {
-            const local = canvasToLayer(id, point.x, point.y);
-            if (!local || !Number.isFinite(local.x) || !Number.isFinite(local.y)) return false;
+            const local = getLayerPoint(id, point.x, point.y);
+
+            if (!local || !Number.isFinite(local.x) || !Number.isFinite(local.y)) {
+                return false;
+            }
 
             next.points.push(local);
         }
@@ -2872,6 +2533,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     function isSelectionEqual(selection: ImageSelection | null | undefined, previous: ImageSelection | null | undefined): boolean {
         if (!selection || !previous) return selection === previous;
+
         if (selection.type === "rectangle") {
             return previous.type === "rectangle" && selection.x === previous.x && selection.y === previous.y && selection.width === previous.width && selection.height === previous.height;
         }
@@ -2906,35 +2568,35 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (selection === undefined || selection === null) return;
 
         if (!selection || typeof selection !== "object" || Array.isArray(selection)) {
-            throw new TypeError("createImage: layer operation selection must be an object or null.");
+            throw new TypeError(`createImage: layer operation selection must be an object or null.`);
         }
 
-        const {type} = selection;
+        const {type: type} = selection;
 
         if (!["rectangle", "lasso"].includes(type)) {
-            throw new TypeError("createImage: layer operation selection type must be 'rectangle' or 'lasso'.");
+            throw new TypeError(`createImage: layer operation selection type must be 'rectangle' or 'lasso'.`);
         }
 
         if (type === "rectangle") {
-            const {x, y, width, height} = selection;
+            const {x: x, y: y, width: width, height: height} = selection;
 
             if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-                throw new TypeError("createImage: layer operation selection coordinates must be finite numbers.");
+                throw new TypeError(`createImage: layer operation selection coordinates must be finite numbers.`);
             }
 
             if (typeof width !== "number" || !Number.isFinite(width) || width <= 0 || typeof height !== "number" || !Number.isFinite(height) || height <= 0) {
-                throw new TypeError("createImage: layer operation selection dimensions must be positive numbers.");
+                throw new TypeError(`createImage: layer operation selection dimensions must be positive numbers.`);
             }
         } else {
-            const {points} = selection;
+            const {points: points} = selection;
 
             if (!Array.isArray(points) || !points.length) {
-                throw new TypeError("createImage: layer operation selection points must be a non-empty array.");
+                throw new TypeError(`createImage: layer operation selection points must be a non-empty array.`);
             }
 
             for (const point of points) {
                 if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                    throw new TypeError("createImage: layer operation selection points must contain finite coordinates.");
+                    throw new TypeError(`createImage: layer operation selection points must contain finite coordinates.`);
                 }
             }
         }
@@ -2942,24 +2604,24 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Crop Controls ======================================================================================
+    // region ----- Crop Controls ------------------------------------------------------------------------------------------
     let crop: ImageCrop | null = null;
 
     function setCrop(value: ImageCrop) {
         if (destroyed) return false;
 
         if (!value || typeof value !== "object" || Array.isArray(value)) {
-            throw new TypeError("createImage: crop must be an object.");
+            throw new TypeError(`createImage: crop must be an object.`);
         }
 
-        const {x, y, width, height} = value;
+        const {x: x, y: y, width: width, height: height} = value;
 
         if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-            throw new TypeError("createImage: crop coordinates must be finite numbers.");
+            throw new TypeError(`createImage: crop coordinates must be finite numbers.`);
         }
 
         if (typeof width !== "number" || !Number.isFinite(width) || width <= 0 || typeof height !== "number" || !Number.isFinite(height) || height <= 0) {
-            throw new TypeError("createImage: crop dimensions must be positive numbers.");
+            throw new TypeError(`createImage: crop dimensions must be positive numbers.`);
         }
 
         const next = {
@@ -2971,10 +2633,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         if (isCropEqual(next, crop)) return true;
 
-        recordHistory();
+        saveHistory();
 
         crop = next;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -2983,10 +2645,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (destroyed) return false;
         if (!crop) return false;
 
-        recordHistory();
+        saveHistory();
 
         crop = null;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -3010,22 +2672,22 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Straighten Controls ================================================================================
+    // region ----- Straighten Controls ------------------------------------------------------------------------------------
     let straighten = 0;
 
     function setStraighten(degrees: number) {
         if (destroyed) return false;
 
         if (typeof degrees !== "number" || !Number.isFinite(degrees)) {
-            throw new TypeError("createImage: straighten must be a finite number of degrees.");
+            throw new TypeError(`createImage: straighten must be a finite number of degrees.`);
         }
 
         if (straighten === degrees) return true;
 
-        recordHistory();
+        saveHistory();
 
         straighten = degrees;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
@@ -3034,22 +2696,23 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (destroyed) return false;
         if (straighten === 0) return false;
 
-        recordHistory();
+        saveHistory();
 
         straighten = 0;
-        markDocumentChanged();
+        setDocumentChanged();
         notify();
         return true;
     }
 
     // endregion
 
-    // region ===== History Controls ===================================================================================
-    const undoStack: ImageInternal.DocumentState[] = [];
-    const redoStack: ImageInternal.DocumentState[] = [];
-    let transactionState: ImageInternal.DocumentState | null = null;
+    // region ----- History Controls ---------------------------------------------------------------------------------------
+    const undoStack: ImageTypes.DocumentState[] = [];
+    const redoStack: ImageTypes.DocumentState[] = [];
+    let transactionState: ImageTypes.DocumentState | null = null;
 
-    function getDocumentState(copyOperations: boolean = false): ImageInternal.DocumentState {
+    function getDocumentState(copyOperations: boolean = false): ImageTypes.DocumentState {
+
         // Internal snapshots share immutable operations; serialization receives independent copies.
         return {
             canvasWidth: getCanvasWidth(),
@@ -3110,7 +2773,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         };
     }
 
-    function restoreDocumentState(state: ImageInternal.DocumentState) {
+    function applyDocumentState(state: ImageTypes.DocumentState) {
         const changed = !isDocumentStateEqual(state, true);
 
         const canvasSizeChanged = canvasWidthState !== state.canvasWidth || canvasHeightState !== state.canvasHeight;
@@ -3172,13 +2835,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             });
         });
 
-        if (canvasSizeChanged) refitIfFitted();
-        if (changed) markDocumentChanged();
+        if (canvasSizeChanged) applyFitIfFitted();
+        if (changed) setDocumentChanged();
         return changed;
     }
 
-    function isDocumentStateEqual(state: ImageInternal.DocumentState, activeOnly: boolean = false) {
-        if (canvasWidthState !== state.canvasWidth || canvasHeightState !== state.canvasHeight || canvasBackgroundState !== state.canvasBackground || layers.length !== state.layers.length || !isSelectionEqual(selection, state.selection) || !isCropEqual(crop, state.crop) || straighten !== state.straighten) return false;
+    function isDocumentStateEqual(state: ImageTypes.DocumentState, activeOnly: boolean = false) {
+        if (canvasWidthState !== state.canvasWidth || canvasHeightState !== state.canvasHeight || canvasBackgroundState !== state.canvasBackground || layers.length !== state.layers.length || !isSelectionEqual(selection, state.selection) || !isCropEqual(crop, state.crop) || straighten !== state.straighten) {
+            return false;
+        }
 
         return layers.every(function (layer, index) {
             const previous = state.layers[index];
@@ -3187,59 +2852,67 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         });
     }
 
-    function recordHistory() {
+    function saveHistory() {
         if (transactionState) return;
 
         undoStack.push(getDocumentState());
         redoStack.length = 0;
     }
 
-    function undo() {
+    function applyPreviousDocumentState() {
         if (destroyed) return false;
-        if (!canUndo()) return false;
+        if (!hasPreviousDocumentState()) return false;
 
-        const couldUndo = canUndo();
-        const couldRedo = canRedo();
+        const couldUndo = hasPreviousDocumentState();
+        const couldRedo = hasNextDocumentState();
 
         redoStack.push(getDocumentState());
-        const changed = restoreDocumentState(((undoStack.pop()) as ImageInternal.DocumentState));
-        if (changed || couldUndo !== canUndo() || couldRedo !== canRedo()) notify();
+        const changed = applyDocumentState(((undoStack.pop()) as ImageTypes.DocumentState));
+
+        if (changed || couldUndo !== hasPreviousDocumentState() || couldRedo !== hasNextDocumentState()) {
+            notify();
+        }
+
         return true;
     }
 
-    function redo() {
+    function applyNextDocumentState() {
         if (destroyed) return false;
-        if (!canRedo()) return false;
+        if (!hasNextDocumentState()) return false;
 
-        const couldUndo = canUndo();
-        const couldRedo = canRedo();
+        const couldUndo = hasPreviousDocumentState();
+        const couldRedo = hasNextDocumentState();
 
         undoStack.push(getDocumentState());
-        const changed = restoreDocumentState(((redoStack.pop()) as ImageInternal.DocumentState));
-        if (changed || couldUndo !== canUndo() || couldRedo !== canRedo()) notify();
+        const changed = applyDocumentState(((redoStack.pop()) as ImageTypes.DocumentState));
+
+        if (changed || couldUndo !== hasPreviousDocumentState() || couldRedo !== hasNextDocumentState()) {
+            notify();
+        }
+
         return true;
     }
 
-    function canUndo() {
+    function hasPreviousDocumentState() {
         return !destroyed && !transactionState && undoStack.length > 0;
     }
 
-    function canRedo() {
+    function hasNextDocumentState() {
         return !destroyed && !transactionState && redoStack.length > 0;
     }
 
-    function beginTransaction() {
+    function startTransaction() {
         if (destroyed) return false;
         if (transactionState) return false;
 
-        const changed = canUndo() || canRedo();
+        const changed = hasPreviousDocumentState() || hasNextDocumentState();
 
         transactionState = getDocumentState();
         if (changed) notify();
         return true;
     }
 
-    function commitTransaction() {
+    function applyTransaction() {
         if (destroyed) return false;
         if (!transactionState) return false;
 
@@ -3251,31 +2924,39 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             redoStack.length = 0;
         }
 
-        if (canUndo() || canRedo()) notify();
+        if (hasPreviousDocumentState() || hasNextDocumentState()) {
+            notify();
+        }
+
         return true;
     }
 
-    function cancelTransaction() {
+    function revokeTransaction() {
         if (destroyed) return false;
         if (!transactionState) return false;
 
         const state = transactionState;
         transactionState = null;
-        const changed = restoreDocumentState(state);
-        if (changed || canUndo() || canRedo()) notify();
+        const changed = applyDocumentState(state);
+
+        if (changed || hasPreviousDocumentState() || hasNextDocumentState()) {
+            notify();
+        }
+
         return true;
     }
 
     // endregion
 
-    // region ===== Persistence ========================================================================================
-    function serialize() {
+    // region ----- Persistence --------------------------------------------------------------------------------------------
+    function getSerializedDocument() {
         const state = getDocumentState(true);
 
         const serializedLayers = state.layers.map(function (layer) {
-            const {sourceReference, ...serializedLayer} = layer;
+            const {sourceReference: sourceReference, ...serializedLayer} = layer;
+
             if (typeof sourceReference !== "string") {
-                throw new TypeError("createImage: layer source reference must be a string to serialize the document.");
+                throw new TypeError(`createImage: layer source reference must be a string to serialize the document.`);
             }
 
             return {...serializedLayer, source: sourceReference};
@@ -3288,28 +2969,28 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (destroyed) return false;
 
         if (!serialized || typeof serialized !== "object" || Array.isArray(serialized)) {
-            throw new TypeError("createImage: serialized document must be an object.");
+            throw new TypeError(`createImage: serialized document must be an object.`);
         }
 
-        const {canvasWidth, canvasHeight, canvasBackground, layers, selection, crop, straighten = 0} = serialized;
+        const {canvasWidth: canvasWidth, canvasHeight: canvasHeight, canvasBackground: canvasBackground, layers: layers, selection: selection, crop: crop, straighten: straighten = 0} = serialized;
 
         if (typeof canvasWidth !== "number" || !Number.isFinite(canvasWidth) || canvasWidth < 0 || typeof canvasHeight !== "number" || !Number.isFinite(canvasHeight) || canvasHeight < 0 || (canvasWidth === 0) !== (canvasHeight === 0)) {
-            throw new TypeError("createImage: serialized canvas dimensions must be positive numbers or both zero.");
+            throw new TypeError(`createImage: serialized canvas dimensions must be positive numbers or both zero.`);
         }
 
         if (typeof canvasBackground !== "string") {
-            throw new TypeError("createImage: canvas background must be a string.");
+            throw new TypeError(`createImage: canvas background must be a string.`);
         }
 
         if (!Array.isArray(layers)) {
-            throw new TypeError("createImage: serialized layers must be an array.");
+            throw new TypeError(`createImage: serialized layers must be an array.`);
         }
 
         if (typeof straighten !== "number" || !Number.isFinite(straighten)) {
-            throw new TypeError("createImage: straighten must be a finite number of degrees.");
+            throw new TypeError(`createImage: straighten must be a finite number of degrees.`);
         }
 
-        const next: ImageInternal.DocumentState = {
+        const next: ImageTypes.DocumentState = {
             canvasWidth: canvasWidth,
             canvasHeight: canvasHeight,
             canvasBackground: canvasBackground,
@@ -3322,333 +3003,334 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         for (const layer of layers) {
             if (!layer || typeof layer !== "object" || Array.isArray(layer)) {
-                throw new TypeError("createImage: layer must be an object.");
+                throw new TypeError(`createImage: layer must be an object.`);
             }
 
-            const {id, source, name, visible, opacity, transform, mask, adjustments, liquify, paint, retouch} = layer;
+            const {id: id, source: source, name: name, visible: visible, opacity: opacity, transform: transform, mask: mask, adjustments: adjustments, liquify: liquify, paint: paint, retouch: retouch} = layer;
 
             if (typeof id !== "string" || !id.length || ids.has(id)) {
-                throw new TypeError("createImage: serialized layer IDs must be unique non-empty strings.");
+                throw new TypeError(`createImage: serialized layer IDs must be unique non-empty strings.`);
             }
 
             ids.add(id);
 
             if (typeof source !== "string") {
-                throw new TypeError("createImage: serialized layer source must be a string.");
+                throw new TypeError(`createImage: serialized layer source must be a string.`);
             }
 
             if (typeof name !== "string") {
-                throw new TypeError("createImage: layer name must be a string.");
+                throw new TypeError(`createImage: layer name must be a string.`);
             }
 
             if (typeof visible !== "boolean") {
-                throw new TypeError("createImage: layer visibility must be a boolean.");
+                throw new TypeError(`createImage: layer visibility must be a boolean.`);
             }
 
             if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                throw new TypeError("createImage: layer opacity must be a number between 0 and 1.");
+                throw new TypeError(`createImage: layer opacity must be a number between 0 and 1.`);
             }
 
             if (!transform || typeof transform !== "object" || Array.isArray(transform)) {
-                throw new TypeError("createImage: layer transform must be an object.");
+                throw new TypeError(`createImage: layer transform must be an object.`);
             }
 
             for (const key of Reflect.ownKeys(transform)) {
                 if (typeof key !== "string" || !["x", "y", "scaleX", "scaleY", "rotation", "flipX", "flipY", "perspective"].includes(key)) {
-                    throw new TypeError("createImage: layer transform contains an unknown property.");
+                    throw new TypeError(`createImage: layer transform contains an unknown property.`);
                 }
             }
 
-            const {x, y, scaleX, scaleY, rotation, flipX, flipY, perspective = null} = transform;
+            const {x: x, y: y, scaleX: scaleX, scaleY: scaleY, rotation: rotation, flipX: flipX, flipY: flipY, perspective: perspective = null} = transform;
 
             if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-                throw new TypeError("createImage: layer coordinates must be finite numbers.");
+                throw new TypeError(`createImage: layer coordinates must be finite numbers.`);
             }
 
             if (typeof scaleX !== "number" || !Number.isFinite(scaleX) || scaleX <= 0 || typeof scaleY !== "number" || !Number.isFinite(scaleY) || scaleY <= 0) {
-                throw new TypeError("createImage: layer scales must be positive numbers.");
+                throw new TypeError(`createImage: layer scales must be positive numbers.`);
             }
 
             if (typeof rotation !== "number" || !Number.isFinite(rotation)) {
-                throw new TypeError("createImage: layer rotation must be a finite number of degrees.");
+                throw new TypeError(`createImage: layer rotation must be a finite number of degrees.`);
             }
 
             if (typeof flipX !== "boolean" || typeof flipY !== "boolean") {
-                throw new TypeError("createImage: layer flips must be booleans.");
+                throw new TypeError(`createImage: layer flips must be booleans.`);
             }
 
             if (perspective !== null) {
                 if (!perspective || typeof perspective !== "object" || Array.isArray(perspective)) {
-                    throw new TypeError("createImage: layer perspective must be an object or null.");
+                    throw new TypeError(`createImage: layer perspective must be an object or null.`);
                 }
 
                 for (const name of ((["topLeft", "topRight", "bottomRight", "bottomLeft"]) as const)) {
                     const point = perspective[name];
+
                     if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                        throw new TypeError("createImage: layer perspective corners must contain finite coordinates.");
+                        throw new TypeError(`createImage: layer perspective corners must contain finite coordinates.`);
                     }
                 }
             }
 
             if (mask !== null) {
                 if (!mask || typeof mask !== "object" || Array.isArray(mask)) {
-                    throw new TypeError("createImage: layer mask must be an object or null.");
+                    throw new TypeError(`createImage: layer mask must be an object or null.`);
                 }
 
                 if (typeof mask.enabled !== "boolean") {
-                    throw new TypeError("createImage: layer mask enabled must be a boolean.");
+                    throw new TypeError(`createImage: layer mask enabled must be a boolean.`);
                 }
 
                 if (!Array.isArray(mask.operations)) {
-                    throw new TypeError("createImage: layer mask operations must be an array.");
+                    throw new TypeError(`createImage: layer mask operations must be an array.`);
                 }
 
                 if (!Number.isInteger(mask.operationIndex) || mask.operationIndex < 0 || mask.operationIndex > mask.operations.length) {
-                    throw new TypeError("createImage: layer mask operation index must be an integer within its history.");
+                    throw new TypeError(`createImage: layer mask operation index must be an integer within its history.`);
                 }
 
                 for (const operation of mask.operations) {
                     if (!operation || typeof operation !== "object" || Array.isArray(operation)) {
-                        throw new TypeError("createImage: layer mask operation must be an object.");
+                        throw new TypeError(`createImage: layer mask operation must be an object.`);
                     }
 
                     validateOperationSelection(operation.selection);
 
-                    const {type, points, size, hardness, opacity} = operation;
+                    const {type: type, points: points, size: size, hardness: hardness, opacity: opacity} = operation;
 
                     if (!["erase", "restore"].includes(type)) {
-                        throw new TypeError("createImage: layer mask operation type must be 'erase' or 'restore'.");
+                        throw new TypeError(`createImage: layer mask operation type must be 'erase' or 'restore'.`);
                     }
 
                     if (!Array.isArray(points) || !points.length) {
-                        throw new TypeError("createImage: layer mask operation points must be a non-empty array.");
+                        throw new TypeError(`createImage: layer mask operation points must be a non-empty array.`);
                     }
 
                     for (const point of points) {
                         if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                            throw new TypeError("createImage: layer mask operation points must contain finite coordinates.");
+                            throw new TypeError(`createImage: layer mask operation points must contain finite coordinates.`);
                         }
                     }
 
                     if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-                        throw new TypeError("createImage: layer mask operation size must be a positive number.");
+                        throw new TypeError(`createImage: layer mask operation size must be a positive number.`);
                     }
 
                     if (typeof hardness !== "number" || !Number.isFinite(hardness) || hardness < 0 || hardness > 1) {
-                        throw new TypeError("createImage: layer mask operation hardness must be a number between 0 and 1.");
+                        throw new TypeError(`createImage: layer mask operation hardness must be a number between 0 and 1.`);
                     }
 
                     if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                        throw new TypeError("createImage: layer mask operation opacity must be a number between 0 and 1.");
+                        throw new TypeError(`createImage: layer mask operation opacity must be a number between 0 and 1.`);
                     }
                 }
             }
 
             if (adjustments !== null) {
                 if (!adjustments || typeof adjustments !== "object" || Array.isArray(adjustments)) {
-                    throw new TypeError("createImage: layer adjustments must be an object or null.");
+                    throw new TypeError(`createImage: layer adjustments must be an object or null.`);
                 }
 
                 if (typeof adjustments.enabled !== "boolean") {
-                    throw new TypeError("createImage: layer adjustments enabled must be a boolean.");
+                    throw new TypeError(`createImage: layer adjustments enabled must be a boolean.`);
                 }
 
-                const {values} = adjustments;
+                const {values: values} = adjustments;
 
                 if (!values || typeof values !== "object" || Array.isArray(values)) {
-                    throw new TypeError("createImage: layer adjustment values must be an object.");
+                    throw new TypeError(`createImage: layer adjustment values must be an object.`);
                 }
 
                 const names = ((["exposure", "brightness", "contrast", "highlights", "shadows", "temperature", "tint", "saturation", "vibrance", "clarity", "sharpness"]) as const);
 
                 for (const name of Reflect.ownKeys(values)) {
                     if (!names.some(function (key) {return key === name;})) {
-                        throw new TypeError("createImage: layer adjustment name is not supported.");
+                        throw new TypeError(`createImage: layer adjustment name is not supported.`);
                     }
                 }
 
                 for (const name of names) {
                     if (typeof values[name] !== "number" || !Number.isFinite(values[name])) {
-                        throw new TypeError("createImage: layer adjustment value must be a finite number.");
+                        throw new TypeError(`createImage: layer adjustment value must be a finite number.`);
                     }
                 }
             }
 
             if (liquify !== null) {
                 if (!liquify || typeof liquify !== "object" || Array.isArray(liquify)) {
-                    throw new TypeError("createImage: layer liquify must be an object or null.");
+                    throw new TypeError(`createImage: layer liquify must be an object or null.`);
                 }
 
                 if (typeof liquify.enabled !== "boolean") {
-                    throw new TypeError("createImage: layer liquify enabled must be a boolean.");
+                    throw new TypeError(`createImage: layer liquify enabled must be a boolean.`);
                 }
 
                 if (!Array.isArray(liquify.operations)) {
-                    throw new TypeError("createImage: layer liquify operations must be an array.");
+                    throw new TypeError(`createImage: layer liquify operations must be an array.`);
                 }
 
                 if (!Number.isInteger(liquify.historyIndex) || liquify.historyIndex < 0 || liquify.historyIndex > liquify.operations.length) {
-                    throw new TypeError("createImage: layer liquify history index must be an integer within its history.");
+                    throw new TypeError(`createImage: layer liquify history index must be an integer within its history.`);
                 }
 
                 for (const operation of liquify.operations) {
                     if (!operation || typeof operation !== "object" || Array.isArray(operation)) {
-                        throw new TypeError("createImage: layer liquify operation must be an object.");
+                        throw new TypeError(`createImage: layer liquify operation must be an object.`);
                     }
 
                     validateOperationSelection(operation.selection);
 
-                    const {type, points, size, strength, density, rate} = operation;
+                    const {type: type, points: points, size: size, strength: strength, density: density, rate: rate} = operation;
 
                     if (!["push", "restore", "shrink", "bloat", "twirl"].includes(type)) {
-                        throw new TypeError("createImage: layer liquify operation type must be 'push', 'restore', 'shrink', 'bloat', or 'twirl'.");
+                        throw new TypeError(`createImage: layer liquify operation type must be 'push', 'restore', 'shrink', 'bloat', or 'twirl'.`);
                     }
 
                     if (!Array.isArray(points) || !points.length) {
-                        throw new TypeError("createImage: layer liquify operation points must be a non-empty array.");
+                        throw new TypeError(`createImage: layer liquify operation points must be a non-empty array.`);
                     }
 
                     for (const point of points) {
                         if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                            throw new TypeError("createImage: layer liquify operation points must contain finite coordinates.");
+                            throw new TypeError(`createImage: layer liquify operation points must contain finite coordinates.`);
                         }
                     }
 
                     if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-                        throw new TypeError("createImage: layer liquify operation size must be a positive number.");
+                        throw new TypeError(`createImage: layer liquify operation size must be a positive number.`);
                     }
 
                     if (typeof strength !== "number" || !Number.isFinite(strength)) {
-                        throw new TypeError("createImage: layer liquify operation strength must be a finite number.");
+                        throw new TypeError(`createImage: layer liquify operation strength must be a finite number.`);
                     }
 
                     if (typeof density !== "number" || !Number.isFinite(density)) {
-                        throw new TypeError("createImage: layer liquify operation density must be a finite number.");
+                        throw new TypeError(`createImage: layer liquify operation density must be a finite number.`);
                     }
 
                     if (typeof rate !== "number" || !Number.isFinite(rate)) {
-                        throw new TypeError("createImage: layer liquify operation rate must be a finite number.");
+                        throw new TypeError(`createImage: layer liquify operation rate must be a finite number.`);
                     }
                 }
             }
 
             if (paint !== null) {
                 if (!paint || typeof paint !== "object" || Array.isArray(paint)) {
-                    throw new TypeError("createImage: layer paint must be an object or null.");
+                    throw new TypeError(`createImage: layer paint must be an object or null.`);
                 }
 
                 if (typeof paint.enabled !== "boolean") {
-                    throw new TypeError("createImage: layer paint enabled must be a boolean.");
+                    throw new TypeError(`createImage: layer paint enabled must be a boolean.`);
                 }
 
                 if (!Array.isArray(paint.operations)) {
-                    throw new TypeError("createImage: layer paint operations must be an array.");
+                    throw new TypeError(`createImage: layer paint operations must be an array.`);
                 }
 
                 if (!Number.isInteger(paint.historyIndex) || paint.historyIndex < 0 || paint.historyIndex > paint.operations.length) {
-                    throw new TypeError("createImage: layer paint history index must be an integer within its history.");
+                    throw new TypeError(`createImage: layer paint history index must be an integer within its history.`);
                 }
 
                 for (const operation of paint.operations) {
                     if (!operation || typeof operation !== "object" || Array.isArray(operation)) {
-                        throw new TypeError("createImage: layer paint operation must be an object.");
+                        throw new TypeError(`createImage: layer paint operation must be an object.`);
                     }
 
                     validateOperationSelection(operation.selection);
 
-                    const {type} = operation;
+                    const {type: type} = operation;
 
                     if (!["brush", "pencil", "fill", "gradient"].includes(type)) {
-                        throw new TypeError("createImage: layer paint operation type must be 'brush', 'pencil', 'fill', or 'gradient'.");
+                        throw new TypeError(`createImage: layer paint operation type must be 'brush', 'pencil', 'fill', or 'gradient'.`);
                     }
 
                     if (type === "brush") {
-                        const {points, size, hardness, opacity, color} = operation;
+                        const {points: points, size: size, hardness: hardness, opacity: opacity, color: color} = operation;
 
                         if (!Array.isArray(points) || !points.length) {
-                            throw new TypeError("createImage: layer paint operation points must be a non-empty array.");
+                            throw new TypeError(`createImage: layer paint operation points must be a non-empty array.`);
                         }
 
                         for (const point of points) {
                             if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                                throw new TypeError("createImage: layer paint operation points must contain finite coordinates.");
+                                throw new TypeError(`createImage: layer paint operation points must contain finite coordinates.`);
                             }
                         }
 
                         if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-                            throw new TypeError("createImage: layer paint operation size must be a positive number.");
+                            throw new TypeError(`createImage: layer paint operation size must be a positive number.`);
                         }
 
                         if (typeof hardness !== "number" || !Number.isFinite(hardness) || hardness < 0 || hardness > 1) {
-                            throw new TypeError("createImage: layer paint operation hardness must be a number between 0 and 1.");
+                            throw new TypeError(`createImage: layer paint operation hardness must be a number between 0 and 1.`);
                         }
 
                         if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                            throw new TypeError("createImage: layer paint operation opacity must be a number between 0 and 1.");
+                            throw new TypeError(`createImage: layer paint operation opacity must be a number between 0 and 1.`);
                         }
 
                         if (typeof color !== "string") {
-                            throw new TypeError("createImage: layer paint operation color must be a string.");
+                            throw new TypeError(`createImage: layer paint operation color must be a string.`);
                         }
                     } else if (type === "pencil") {
-                        const {points, size, opacity, color} = operation;
+                        const {points: points, size: size, opacity: opacity, color: color} = operation;
 
                         if (!Array.isArray(points) || !points.length) {
-                            throw new TypeError("createImage: layer paint operation points must be a non-empty array.");
+                            throw new TypeError(`createImage: layer paint operation points must be a non-empty array.`);
                         }
 
                         for (const point of points) {
                             if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                                throw new TypeError("createImage: layer paint operation points must contain finite coordinates.");
+                                throw new TypeError(`createImage: layer paint operation points must contain finite coordinates.`);
                             }
                         }
 
                         if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-                            throw new TypeError("createImage: layer paint operation size must be a positive number.");
+                            throw new TypeError(`createImage: layer paint operation size must be a positive number.`);
                         }
 
                         if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                            throw new TypeError("createImage: layer paint operation opacity must be a number between 0 and 1.");
+                            throw new TypeError(`createImage: layer paint operation opacity must be a number between 0 and 1.`);
                         }
 
                         if (typeof color !== "string") {
-                            throw new TypeError("createImage: layer paint operation color must be a string.");
+                            throw new TypeError(`createImage: layer paint operation color must be a string.`);
                         }
                     } else if (type === "fill") {
-                        const {x, y, color, opacity, tolerance} = operation;
+                        const {x: x, y: y, color: color, opacity: opacity, tolerance: tolerance} = operation;
 
                         if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-                            throw new TypeError("createImage: layer paint fill coordinates must be finite numbers.");
+                            throw new TypeError(`createImage: layer paint fill coordinates must be finite numbers.`);
                         }
 
                         if (typeof color !== "string") {
-                            throw new TypeError("createImage: layer paint operation color must be a string.");
+                            throw new TypeError(`createImage: layer paint operation color must be a string.`);
                         }
 
                         if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                            throw new TypeError("createImage: layer paint operation opacity must be a number between 0 and 1.");
+                            throw new TypeError(`createImage: layer paint operation opacity must be a number between 0 and 1.`);
                         }
 
                         if (typeof tolerance !== "number" || !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 1) {
-                            throw new TypeError("createImage: layer paint fill tolerance must be a number between 0 and 1.");
+                            throw new TypeError(`createImage: layer paint fill tolerance must be a number between 0 and 1.`);
                         }
                     } else {
-                        const {startX, startY, endX, endY, startColor, endColor, opacity} = operation;
+                        const {startX: startX, startY: startY, endX: endX, endY: endY, startColor: startColor, endColor: endColor, opacity: opacity} = operation;
 
                         if (typeof startX !== "number" || !Number.isFinite(startX) || typeof startY !== "number" || !Number.isFinite(startY) || typeof endX !== "number" || !Number.isFinite(endX) || typeof endY !== "number" || !Number.isFinite(endY)) {
-                            throw new TypeError("createImage: layer paint gradient coordinates must be finite numbers.");
+                            throw new TypeError(`createImage: layer paint gradient coordinates must be finite numbers.`);
                         }
 
                         if (startX === endX && startY === endY) {
-                            throw new TypeError("createImage: layer paint gradient start and end positions must be different.");
+                            throw new TypeError(`createImage: layer paint gradient start and end positions must be different.`);
                         }
 
                         if (typeof startColor !== "string" || typeof endColor !== "string") {
-                            throw new TypeError("createImage: layer paint gradient colors must be strings.");
+                            throw new TypeError(`createImage: layer paint gradient colors must be strings.`);
                         }
 
                         if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                            throw new TypeError("createImage: layer paint operation opacity must be a number between 0 and 1.");
+                            throw new TypeError(`createImage: layer paint operation opacity must be a number between 0 and 1.`);
                         }
                     }
                 }
@@ -3656,58 +3338,58 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
             if (retouch !== null) {
                 if (!retouch || typeof retouch !== "object" || Array.isArray(retouch)) {
-                    throw new TypeError("createImage: layer retouch must be an object or null.");
+                    throw new TypeError(`createImage: layer retouch must be an object or null.`);
                 }
 
                 if (typeof retouch.enabled !== "boolean") {
-                    throw new TypeError("createImage: layer retouch enabled must be a boolean.");
+                    throw new TypeError(`createImage: layer retouch enabled must be a boolean.`);
                 }
 
                 if (!Array.isArray(retouch.operations)) {
-                    throw new TypeError("createImage: layer retouch operations must be an array.");
+                    throw new TypeError(`createImage: layer retouch operations must be an array.`);
                 }
 
                 if (!Number.isInteger(retouch.historyIndex) || retouch.historyIndex < 0 || retouch.historyIndex > retouch.operations.length) {
-                    throw new TypeError("createImage: layer retouch history index must be an integer within its history.");
+                    throw new TypeError(`createImage: layer retouch history index must be an integer within its history.`);
                 }
 
                 for (const operation of retouch.operations) {
                     if (!operation || typeof operation !== "object" || Array.isArray(operation)) {
-                        throw new TypeError("createImage: layer retouch operation must be an object.");
+                        throw new TypeError(`createImage: layer retouch operation must be an object.`);
                     }
 
                     validateOperationSelection(operation.selection);
 
-                    const {type, sourceX, sourceY, points, size, hardness, opacity} = operation;
+                    const {type: type, sourceX: sourceX, sourceY: sourceY, points: points, size: size, hardness: hardness, opacity: opacity} = operation;
 
                     if (!["clone", "heal"].includes(type)) {
-                        throw new TypeError("createImage: layer retouch operation type must be 'clone' or 'heal'.");
+                        throw new TypeError(`createImage: layer retouch operation type must be 'clone' or 'heal'.`);
                     }
 
                     if (typeof sourceX !== "number" || !Number.isFinite(sourceX) || typeof sourceY !== "number" || !Number.isFinite(sourceY)) {
-                        throw new TypeError("createImage: layer retouch source coordinates must be finite numbers.");
+                        throw new TypeError(`createImage: layer retouch source coordinates must be finite numbers.`);
                     }
 
                     if (!Array.isArray(points) || !points.length) {
-                        throw new TypeError("createImage: layer retouch operation points must be a non-empty array.");
+                        throw new TypeError(`createImage: layer retouch operation points must be a non-empty array.`);
                     }
 
                     for (const point of points) {
                         if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                            throw new TypeError("createImage: layer retouch operation points must contain finite coordinates.");
+                            throw new TypeError(`createImage: layer retouch operation points must contain finite coordinates.`);
                         }
                     }
 
                     if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
-                        throw new TypeError("createImage: layer retouch operation size must be a positive number.");
+                        throw new TypeError(`createImage: layer retouch operation size must be a positive number.`);
                     }
 
                     if (typeof hardness !== "number" || !Number.isFinite(hardness) || hardness < 0 || hardness > 1) {
-                        throw new TypeError("createImage: layer retouch operation hardness must be a number between 0 and 1.");
+                        throw new TypeError(`createImage: layer retouch operation hardness must be a number between 0 and 1.`);
                     }
 
                     if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-                        throw new TypeError("createImage: layer retouch operation opacity must be a number between 0 and 1.");
+                        throw new TypeError(`createImage: layer retouch operation opacity must be a number between 0 and 1.`);
                     }
                 }
             }
@@ -3763,35 +3445,35 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         if (selection !== null) {
             if (!selection || typeof selection !== "object" || Array.isArray(selection)) {
-                throw new TypeError("createImage: selection must be an object or null.");
+                throw new TypeError(`createImage: selection must be an object or null.`);
             }
 
-            const {type} = selection;
+            const {type: type} = selection;
 
             if (!["rectangle", "lasso"].includes(type)) {
-                throw new TypeError("createImage: selection type must be 'rectangle' or 'lasso'.");
+                throw new TypeError(`createImage: selection type must be 'rectangle' or 'lasso'.`);
             }
 
             if (type === "rectangle") {
-                const {x, y, width, height} = selection;
+                const {x: x, y: y, width: width, height: height} = selection;
 
                 if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-                    throw new TypeError("createImage: selection coordinates must be finite numbers.");
+                    throw new TypeError(`createImage: selection coordinates must be finite numbers.`);
                 }
 
                 if (typeof width !== "number" || !Number.isFinite(width) || width <= 0 || typeof height !== "number" || !Number.isFinite(height) || height <= 0) {
-                    throw new TypeError("createImage: selection dimensions must be positive numbers.");
+                    throw new TypeError(`createImage: selection dimensions must be positive numbers.`);
                 }
             } else {
-                const {points} = selection;
+                const {points: points} = selection;
 
                 if (!Array.isArray(points) || !points.length) {
-                    throw new TypeError("createImage: selection points must be a non-empty array.");
+                    throw new TypeError(`createImage: selection points must be a non-empty array.`);
                 }
 
                 for (const point of points) {
                     if (!point || typeof point !== "object" || Array.isArray(point) || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
-                        throw new TypeError("createImage: selection points must contain finite coordinates.");
+                        throw new TypeError(`createImage: selection points must contain finite coordinates.`);
                     }
                 }
             }
@@ -3801,25 +3483,25 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         if (crop !== null) {
             if (!crop || typeof crop !== "object" || Array.isArray(crop)) {
-                throw new TypeError("createImage: crop must be an object or null.");
+                throw new TypeError(`createImage: crop must be an object or null.`);
             }
 
-            const {x, y, width, height} = crop;
+            const {x: x, y: y, width: width, height: height} = crop;
 
             if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-                throw new TypeError("createImage: crop coordinates must be finite numbers.");
+                throw new TypeError(`createImage: crop coordinates must be finite numbers.`);
             }
 
             if (typeof width !== "number" || !Number.isFinite(width) || width <= 0 || typeof height !== "number" || !Number.isFinite(height) || height <= 0) {
-                throw new TypeError("createImage: crop dimensions must be positive numbers.");
+                throw new TypeError(`createImage: crop dimensions must be positive numbers.`);
             }
 
             next.crop = getCropState(crop);
         }
 
-        const couldUndo = canUndo();
-        const couldRedo = canRedo();
-        const changed = restoreDocumentState(next);
+        const couldUndo = hasPreviousDocumentState();
+        const couldRedo = hasNextDocumentState();
+        const changed = applyDocumentState(next);
         undoStack.length = 0;
         redoStack.length = 0;
         transactionState = null;
@@ -3829,8 +3511,8 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Rendering ==========================================================================================
-    const layerProxies: Map<string, ImageInternal.LayerProxy> = new Map();
+    // region ----- Rendering ----------------------------------------------------------------------------------------------
+    const layerProxies: Map<string, ImageTypes.LayerProxy> = new Map();
     let documentRenderCanvas: HTMLCanvasElement | null = null;
     let layerPerspectiveCanvas: HTMLCanvasElement | null = null;
     let layerAdjustmentsCanvas: HTMLCanvasElement | null = null;
@@ -3848,54 +3530,56 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         for (const id of layerProxies.keys()) clearLayerProxy(id);
     });
 
-    function render(target: HTMLCanvasElement) {
+    function applyRender(target: HTMLCanvasElement) {
         if (destroyed) return false;
 
-        return renderDocument(target, 1);
+        return applyDocumentRender(target, 1);
     }
 
-    function renderPreview(target: HTMLCanvasElement, maxWidth: number, maxHeight: number) {
+    function applyPreviewRender(target: HTMLCanvasElement, maxWidth: number, maxHeight: number) {
         if (destroyed) return false;
 
         if (typeof maxWidth !== "number" || !Number.isFinite(maxWidth) || maxWidth < 1 || typeof maxHeight !== "number" || !Number.isFinite(maxHeight) || maxHeight < 1) {
-            throw new TypeError("createImage: preview dimensions must be finite numbers of at least 1 pixel.");
+            throw new TypeError(`createImage: preview dimensions must be finite numbers of at least 1 pixel.`);
         }
 
         const width = getRasterDimension(crop ? crop.width : getCanvasWidth());
         const height = getRasterDimension(crop ? crop.height : getCanvasHeight());
         const outputScale = Math.min(1, Math.floor(maxWidth) / width, Math.floor(maxHeight) / height);
 
-        return renderDocument(target, outputScale, true, true);
+        return applyDocumentRender(target, outputScale, true, true);
     }
 
-    async function exportImage(options: ImageExportOptions | undefined = {}) {
-        if (destroyed) throw new Error("createImage: the image has been destroyed.");
-
-        if (!options || typeof options !== "object" || Array.isArray(options)) {
-            throw new TypeError("createImage: export options must be an object.");
+    async function createExport(options: ImageExportOptions | undefined = {}) {
+        if (destroyed) {
+            throw new Error(`createImage: the image has been destroyed.`);
         }
 
-        const {type = "image/png", quality = 0.92} = options;
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
+            throw new TypeError(`createImage: export options must be an object.`);
+        }
+
+        const {type: type = "image/png", quality: quality = 0.92} = options;
 
         if (!["image/png", "image/jpeg", "image/webp"].includes(type)) {
-            throw new TypeError("createImage: export type must be 'image/png', 'image/jpeg', or 'image/webp'.");
+            throw new TypeError(`createImage: export type must be 'image/png', 'image/jpeg', or 'image/webp'.`);
         }
 
         if (typeof quality !== "number" || !Number.isFinite(quality) || quality < 0 || quality > 1) {
-            throw new TypeError("createImage: export quality must be a number between 0 and 1.");
+            throw new TypeError(`createImage: export quality must be a number between 0 and 1.`);
         }
 
         try {
             const target = ownerDocument.createElement("canvas");
 
-            if (!render(target)) {
-                throw new Error("createImage: the image could not be rendered for export.");
+            if (!applyRender(target)) {
+                throw new Error(`createImage: the image could not be rendered for export.`);
             }
 
             const blob = await new Promise(function (resolve: (value: Blob) => void, reject) {
                 target.toBlob(function (blob) {
                     if (!blob || blob.type !== type) {
-                        reject(new Error("createImage: the image could not be encoded as the requested type."));
+                        reject(new Error(`createImage: the image could not be encoded as the requested type.`));
                         return;
                     }
 
@@ -3903,26 +3587,36 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 }, type, type === "image/png" ? undefined : quality);
             });
 
-            if (destroyed) throw new Error("createImage: the image has been destroyed.");
+            if (destroyed) {
+                throw new Error(`createImage: the image has been destroyed.`);
+            }
 
             return blob;
         } catch (error) {
-            if (!destroyed) reportError("image-export-failed", "The image could not be exported.", error);
+            if (!destroyed) {
+                reportError("image-export-failed", "The image could not be exported.", error);
+            }
+
             throw error;
         }
     }
 
-    function pickColor(x: number, y: number) {
+    function getColorAt(x: number, y: number) {
         if (destroyed) return false;
 
         if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) {
-            throw new TypeError("createImage: canvas coordinates must be finite numbers.");
+            throw new TypeError(`createImage: canvas coordinates must be finite numbers.`);
         }
 
-        if (x < 0 || y < 0 || x >= getCanvasWidth() || y >= getCanvasHeight()) return null;
+        if (x < 0 || y < 0 || x >= getCanvasWidth() || y >= getCanvasHeight()) {
+            return null;
+        }
 
         const radians = getStraightenRadians();
-        if (!radians && crop && (x < crop.x || y < crop.y || x >= crop.x + crop.width || y >= crop.y + crop.height)) return null;
+
+        if (!radians && crop && (x < crop.x || y < crop.y || x >= crop.x + crop.width || y >= crop.y + crop.height)) {
+            return null;
+        }
 
         let sampleX = x;
         let sampleY = y;
@@ -3940,11 +3634,13 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         sampleX = Math.floor(sampleX - (crop ? crop.x : 0));
         sampleY = Math.floor(sampleY - (crop ? crop.y : 0));
 
-        if (sampleX < 0 || sampleY < 0 || sampleX >= getRasterDimension(crop ? crop.width : getCanvasWidth()) || sampleY >= getRasterDimension(crop ? crop.height : getCanvasHeight())) return null;
+        if (sampleX < 0 || sampleY < 0 || sampleX >= getRasterDimension(crop ? crop.width : getCanvasWidth()) || sampleY >= getRasterDimension(crop ? crop.height : getCanvasHeight())) {
+            return null;
+        }
 
         try {
             const target = ownerDocument.createElement("canvas");
-            if (!render(target)) return false;
+            if (!applyRender(target)) return false;
 
             const context = target.getContext("2d");
             if (!context) return false;
@@ -3968,36 +3664,41 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function getRasterDimension(value: number) {
+
         // Positive logical dimensions always need at least one backing pixel.
         return value > 0 ? Math.max(1, Math.floor(value)) : 0;
     }
 
-    function renderDocument(target: HTMLCanvasElement, outputScale: number, transformDocument = true, preview = false) {
+    function applyDocumentRender(target: HTMLCanvasElement, outputScale: number, transformDocument = true, preview = false) {
         const targetDocument = target && target.ownerDocument;
+
         // Detached documents have no window, but their canvases still carry the correct native prototype.
         const canvasPrototype = targetDocument && (targetDocument.defaultView?.HTMLCanvasElement?.prototype || Object.getPrototypeOf(targetDocument.createElement("canvas")));
 
         if (!canvasPrototype || !Object.prototype.isPrototypeOf.call(canvasPrototype, target)) {
-            throw new TypeError("createImage: render target must be a <canvas> element.");
+            throw new TypeError(`createImage: render target must be a <canvas> element.`);
         }
 
         // History shares source objects, so rendering into one would also alter a future restoration.
         for (const stack of [undoStack, redoStack, transactionState ? [transactionState] : []]) {
             for (const state of stack) {
                 if (state.layers.some(function (layer) {return layer.source === target;})) {
-                    throw new TypeError("createImage: render target must not be a layer source retained by history.");
+                    throw new TypeError(`createImage: render target must not be a layer source retained by history.`);
                 }
             }
         }
 
         for (const layer of layers) {
             if (layer.source === target) {
-                throw new TypeError("createImage: render target must not be a layer source.");
+                throw new TypeError(`createImage: render target must not be a layer source.`);
             }
 
             if (!layer.visible) continue;
             if (typeof layer.source === "string") return false;
-            if ("naturalWidth" in layer.source && (!layer.source.complete || !layer.source.naturalWidth || !layer.source.naturalHeight)) return false;
+
+            if ("naturalWidth" in layer.source && (!layer.source.complete || !layer.source.naturalWidth || !layer.source.naturalHeight)) {
+                return false;
+            }
         }
 
         try {
@@ -4043,7 +3744,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
                     // Compose before applying the document angle and crop, using preview resolution only for previews.
                     const documentScale = preview ? outputScale : 1;
-                    if (!renderDocument(documentRenderCanvas, documentScale, false, preview)) return false;
+
+                    if (!applyDocumentRender(documentRenderCanvas, documentScale, false, preview)) {
+                        return false;
+                    }
 
                     context.translate(getCanvasWidth() / 2, getCanvasHeight() / 2);
                     context.rotate(radians);
@@ -4063,10 +3767,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                     const proxy = preview ? getLayerProxy(layer, Math.max(outputScaleX, outputScaleY)) : null;
                     const sourceScaleX = proxy ? proxy.canvas.width / proxy.width : 1;
                     const sourceScaleY = proxy ? proxy.canvas.height / proxy.height : 1;
-                    const source = renderLayerSource(layer, proxy);
+                    const source = getRenderedLayerSource(layer, proxy);
                     if (!source) return false;
 
-                    const {x, y, scaleX, scaleY, rotation, flipX, flipY} = layer.transform;
+                    const {x: x, y: y, scaleX: scaleX, scaleY: scaleY, rotation: rotation, flipX: flipX, flipY: flipY} = layer.transform;
                     context.save();
 
                     try {
@@ -4076,7 +3780,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                         context.scale(flipX ? -scaleX : scaleX, flipY ? -scaleY : scaleY);
 
                         if (layer.transform.perspective) {
-                            if (!renderLayerPerspective(context, layer, source, sourceScaleX, sourceScaleY)) return false;
+                            if (!applyLayerPerspectiveRender(context, layer, source, sourceScaleX, sourceScaleY)) {
+                                return false;
+                            }
                         } else if (proxy) {
                             context.drawImage(source, 0, 0, proxy.width, proxy.height);
                         } else {
@@ -4096,7 +3802,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return true;
     }
 
-    function getLayerProxy(layer: ImageInternal.LayerState, outputScale: number) {
+    function getLayerProxy(layer: ImageTypes.LayerState, outputScale: number) {
         const source = layer.source;
         if (typeof source === "string") return null;
 
@@ -4115,13 +3821,18 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             clearLayerProxy(layer.id);
         }
 
-        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+            return null;
+        }
 
         const previewWidth = Math.floor(crop ? crop.width : getCanvasWidth()) * outputScale;
         const previewHeight = Math.floor(crop ? crop.height : getCanvasHeight()) * outputScale;
-        if (width < previewWidth * 2 && height < previewHeight * 2) return null;
 
-        const {scaleX, scaleY, perspective} = layer.transform;
+        if (width < previewWidth * 2 && height < previewHeight * 2) {
+            return null;
+        }
+
+        const {scaleX: scaleX, scaleY: scaleY, perspective: perspective} = layer.transform;
         let scale = outputScale * Math.max(scaleX, scaleY);
 
         if (perspective) {
@@ -4140,11 +3851,16 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             scale = outputScale * Math.sqrt(Math.max(xx + xy, yx + yy) * Math.max(xx + yx, xy + yy)) / (denominator * denominator);
         }
 
-        if (!Number.isFinite(scale) || scale <= 0 || scale > 0.5) return null;
+        if (!Number.isFinite(scale) || scale <= 0 || scale > 0.5) {
+            return null;
+        }
 
         const proxyWidth = Math.max(1, Math.ceil(width * scale));
         const proxyHeight = Math.max(1, Math.ceil(height * scale));
-        if (proxyWidth >= width && proxyHeight >= height) return null;
+
+        if (proxyWidth >= width && proxyHeight >= height) {
+            return null;
+        }
 
         const cached = layerProxies.get(layer.id);
         const reusable = cached && cached.canvas.width >= proxyWidth && cached.canvas.height >= proxyHeight;
@@ -4154,6 +3870,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const canvas = reusable ? cached.canvas : ownerDocument.createElement("canvas");
         const canvasWidth = reusable ? canvas.width : proxyWidth;
         const canvasHeight = reusable ? canvas.height : proxyHeight;
+
         // Reset reused proxies so erased pixels and previous canvas state cannot survive a refresh.
         canvas.width = canvasWidth;
         canvas.height = canvasHeight;
@@ -4184,15 +3901,18 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         layerProxies.delete(id);
     }
 
-    function renderLayerPerspective(context: CanvasRenderingContext2D, layer: ImageInternal.LayerState, source: ImageInternal.LayerSource, sourceScaleX = 1, sourceScaleY = 1) {
+    function applyLayerPerspectiveRender(context: CanvasRenderingContext2D, layer: ImageTypes.LayerState, source: ImageTypes.LayerSource, sourceScaleX = 1, sourceScaleY = 1) {
         const matrix = getLayerPerspectiveTransform(layer, true);
         if (!matrix) return false;
 
         const transform = context.getTransform();
         const determinant = transform.a * transform.d - transform.b * transform.c;
-        if (!Number.isFinite(determinant) || !determinant) return false;
 
-        const {topLeft, topRight, bottomRight, bottomLeft} = ((layer.transform.perspective) as ImageLayerPerspective);
+        if (!Number.isFinite(determinant) || !determinant) {
+            return false;
+        }
+
+        const {topLeft: topLeft, topRight: topRight, bottomRight: bottomRight, bottomLeft: bottomLeft} = ((layer.transform.perspective) as ImageLayerPerspective);
         const corners = [topLeft, topRight, bottomRight, bottomLeft];
         let left = 0;
         let top = 0;
@@ -4226,7 +3946,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             height = source.naturalHeight;
         }
 
-        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return false;
+        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+            return false;
+        }
 
         const cornerTolerance = Number.EPSILON * 16 * Math.max(1, ...corners.map(function (point) {
             return Math.max(Math.abs(point.x), Math.abs(point.y));
@@ -4285,8 +4007,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             for (let x = left; x < right; x++) {
                 const px = x + 0.5 - transform.e;
                 const py = y + 0.5 - transform.f;
-                const point = transformLayerPerspectivePoint(matrix, (transform.d * px - transform.c * py) / determinant, (transform.a * py - transform.b * px) / determinant);
-                if (!point || point.x < 0 || point.x * sourceScaleX >= width || point.y < 0 || point.y * sourceScaleY >= height) continue;
+                const point = getLayerPerspectivePoint(matrix, (transform.d * px - transform.c * py) / determinant, (transform.a * py - transform.b * px) / determinant);
+
+                if (!point || point.x < 0 || point.x * sourceScaleX >= width || point.y < 0 || point.y * sourceScaleY >= height) {
+                    continue;
+                }
 
                 const sourceX = Math.max(0, Math.min(width - 1, point.x * sourceScaleX - 0.5));
                 const sourceY = Math.max(0, Math.min(height - 1, point.y * sourceScaleY - 0.5));
@@ -4336,27 +4061,47 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return true;
     }
 
-    function renderLayerSource(layer: ImageInternal.LayerState, proxy: ImageInternal.LayerProxy | null = null): ImageInternal.LayerSource | null {
-        let source: ImageInternal.LayerSource | null = proxy ? proxy.canvas : typeof layer.source === "string" ? null : layer.source;
+    function getRenderedLayerSource(layer: ImageTypes.LayerState, proxy: ImageTypes.LayerProxy | null = null): ImageTypes.LayerSource | null {
+        let source: ImageTypes.LayerSource | null = proxy ? proxy.canvas : typeof layer.source === "string" ? null : layer.source;
         if (!source) return null;
         const scaleX = proxy ? proxy.canvas.width / proxy.width : 1;
         const scaleY = proxy ? proxy.canvas.height / proxy.height : 1;
 
-        if (layer.adjustments && layer.adjustments.enabled) source = renderLayerAdjustments(layer, source, scaleX, scaleY);
+        if (layer.adjustments && layer.adjustments.enabled) {
+            source = applyLayerAdjustmentsRender(layer, source, scaleX, scaleY);
+        }
+
         if (!source) return null;
-        if (layer.liquify && layer.liquify.enabled && layer.liquify.historyIndex) source = renderLayerLiquify(layer, source, scaleX, scaleY);
+
+        if (layer.liquify && layer.liquify.enabled && layer.liquify.historyIndex) {
+            source = applyLayerLiquifyRender(layer, source, scaleX, scaleY);
+        }
+
         if (!source) return null;
-        if (layer.retouch && layer.retouch.enabled && layer.retouch.historyIndex) source = renderLayerRetouch(layer, source, scaleX, scaleY);
+
+        if (layer.retouch && layer.retouch.enabled && layer.retouch.historyIndex) {
+            source = applyLayerRetouchRender(layer, source, scaleX, scaleY);
+        }
+
         if (!source) return null;
-        if (layer.paint && layer.paint.enabled && layer.paint.historyIndex) source = renderLayerPaint(layer, source, scaleX, scaleY);
+
+        if (layer.paint && layer.paint.enabled && layer.paint.historyIndex) {
+            source = applyLayerPaintRender(layer, source, scaleX, scaleY);
+        }
+
         if (!source) return null;
-        if (layer.mask && layer.mask.enabled && layer.mask.operationIndex) source = renderLayerMask(layer, source, scaleX, scaleY);
+
+        if (layer.mask && layer.mask.enabled && layer.mask.operationIndex) {
+            source = applyLayerMaskRender(layer, source, scaleX, scaleY);
+        }
+
         return source;
     }
 
-    function renderLayerAdjustments(layer: ImageInternal.LayerState, source: ImageInternal.LayerSource, scaleX = 1, scaleY = 1) {
+    function applyLayerAdjustmentsRender(layer: ImageTypes.LayerState, source: ImageTypes.LayerSource, scaleX = 1, scaleY = 1) {
         const adjustments = ((layer.adjustments) as ImageLayerAdjustments);
         const values = adjustments.values;
+
         if (!Object.keys(values).some(function (name) {
             return values[(name as keyof ImageLayerAdjustmentValues)] !== 0;
         })) return source;
@@ -4369,7 +4114,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             height = source.naturalHeight;
         }
 
-        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+            return null;
+        }
 
         if (!layerAdjustmentsCanvas) {
             layerAdjustmentsCanvas = ownerDocument.createElement("canvas");
@@ -4394,15 +4141,23 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         // Apply tone and color first, then broad local contrast and fine sharpening.
         applyLayerAdjustmentColors(result.data, values);
-        if (values.clarity) applyLayerAdjustmentDetail(result, 8, values.clarity, scaleX, scaleY);
-        if (values.sharpness) applyLayerAdjustmentDetail(result, 1, values.sharpness, scaleX, scaleY);
+
+        if (values.clarity) {
+            applyLayerAdjustmentDetail(result, 8, values.clarity, scaleX, scaleY);
+        }
+
+        if (values.sharpness) {
+            applyLayerAdjustmentDetail(result, 1, values.sharpness, scaleX, scaleY);
+        }
 
         context.putImageData(result, 0, 0);
         return layerAdjustmentsCanvas;
     }
 
     function applyLayerAdjustmentColors(data: Uint8ClampedArray, values: ImageLayerAdjustmentValues) {
-        if (!values.exposure && !values.brightness && !values.contrast && !values.highlights && !values.shadows && !values.temperature && !values.tint && !values.saturation && !values.vibrance) return;
+        if (!values.exposure && !values.brightness && !values.contrast && !values.highlights && !values.shadows && !values.temperature && !values.tint && !values.saturation && !values.vibrance) {
+            return;
+        }
 
         // Exposure uses stops in linear light; other controls use normalized amounts without changing stored values.
         const exposure = Math.pow(2, Math.max(-32, Math.min(32, values.exposure)));
@@ -4498,8 +4253,13 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 const right = x + radiusX + 1;
 
                 for (let channel = 0; channel < 4; channel++) {
-                    if (left >= 0) totals[channel] -= columns[left * 4 + channel];
-                    if (right < width) totals[channel] += columns[right * 4 + channel];
+                    if (left >= 0) {
+                        totals[channel] -= columns[left * 4 + channel];
+                    }
+
+                    if (right < width) {
+                        totals[channel] += columns[right * 4 + channel];
+                    }
                 }
             }
 
@@ -4511,12 +4271,20 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 const last = (bottom * width + x) * 4;
 
                 for (let channel = 0; channel < 3; channel++) {
-                    if (top >= 0) columns[x * 4 + channel] -= original[first + channel] * original[first + 3];
-                    if (bottom < height) columns[x * 4 + channel] += original[last + channel] * original[last + 3];
+                    if (top >= 0) {
+                        columns[x * 4 + channel] -= original[first + channel] * original[first + 3];
+                    }
+
+                    if (bottom < height) {
+                        columns[x * 4 + channel] += original[last + channel] * original[last + 3];
+                    }
                 }
 
                 if (top >= 0) columns[x * 4 + 3] -= original[first + 3];
-                if (bottom < height) columns[x * 4 + 3] += original[last + 3];
+
+                if (bottom < height) {
+                    columns[x * 4 + 3] += original[last + 3];
+                }
             }
         }
     }
@@ -4528,7 +4296,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
-                if (isSelectionPoint(selection, (x + 0.5) / scaleX, (y + 0.5) / scaleY)) mask[y * width + x] = 1;
+                if (isSelectionPoint(selection, (x + 0.5) / scaleX, (y + 0.5) / scaleY)) {
+                    mask[y * width + x] = 1;
+                }
             }
         }
 
@@ -4557,7 +4327,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         }
     }
 
-    function renderLayerLiquify(layer: ImageInternal.LayerState, source: ImageInternal.LayerSource, scaleX = 1, scaleY = 1) {
+    function applyLayerLiquifyRender(layer: ImageTypes.LayerState, source: ImageTypes.LayerSource, scaleX = 1, scaleY = 1) {
         let width = "width" in source && typeof source.width === "number" ? source.width : NaN;
         let height = "height" in source && typeof source.height === "number" ? source.height : NaN;
 
@@ -4566,7 +4336,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             height = source.naturalHeight;
         }
 
-        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+            return null;
+        }
 
         if (!layerLiquifyCanvas) {
             layerLiquifyCanvas = ownerDocument.createElement("canvas");
@@ -4597,8 +4369,8 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (!context || !sourceContext) return null;
 
         const points = getLayerLiquifyPoints(layer, width, height, scaleX, scaleY);
-        const cache: ImageRender.LiquifyCache = {keys: null, values: null, ages: null, clock: 0};
-        const sourceCache: Map<string, ImageRender.LiquifySource> = new Map();
+        const cache: ImageTypes.LiquifyCache = {keys: null, values: null, ages: null, clock: 0};
+        const sourceCache: Map<string, ImageTypes.LiquifySource> = new Map();
         const length = Math.min(width, size + border * 2) * Math.min(height, size + border * 2) * 2;
         const tile = {x: 0, y: 0, width: 0, height: 0, field: new Float32Array(length), scratch: new Float32Array(length)};
         const result = context.createImageData(size, size);
@@ -4623,7 +4395,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                     for (let step = range.first; step <= range.last; step++) {
                         const index = segment.index + step - 1;
                         getLayerLiquifyPoint(segment, index, width, height, scaleX, scaleY, point);
-                        renderLayerLiquifyPoint(tile, point, points, index, width, height, scaleX, scaleY, cache);
+                        applyLayerLiquifyPointRender(tile, point, points, index, width, height, scaleX, scaleY, cache);
                     }
                 }
 
@@ -4654,7 +4426,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                             for (let column = 0; column < 2; column++) {
                                 const sampleX = firstX + column;
                                 const sampleY = firstY + row;
-                                if (!original || sampleX < 0 || sampleX >= width || sampleY < 0 || sampleY >= height) continue;
+
+                                if (!original || sampleX < 0 || sampleX >= width || sampleY < 0 || sampleY >= height) {
+                                    continue;
+                                }
 
                                 const sample = ((sampleY - original.y) * (size + 1) + sampleX - original.x) * 4;
                                 const weight = (column ? fractionX : 1 - fractionX) * (row ? fractionY : 1 - fractionY);
@@ -4680,7 +4455,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return layerLiquifyCanvas;
     }
 
-    function getLayerLiquifySource(context: CanvasRenderingContext2D, source: ImageInternal.LayerSource, x: number, y: number, size: number, cache: Map<string, ImageRender.LiquifySource>) {
+    function getLayerLiquifySource(context: CanvasRenderingContext2D, source: ImageTypes.LayerSource, x: number, y: number, size: number, cache: Map<string, ImageTypes.LiquifySource>) {
         const left = Math.floor(x / size) * size;
         const top = Math.floor(y / size) * size;
         const key = left + ":" + top;
@@ -4691,14 +4466,18 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         context.drawImage(source, -left, -top);
 
         const next = {x: left, y: top, pixels: context.getImageData(0, 0, size + 1, size + 1)};
-        if (cache.size === 16) cache.delete(((cache.keys().next().value) as string));
+
+        if (cache.size === 16) {
+            cache.delete(((cache.keys().next().value) as string));
+        }
+
         cache.set(key, next);
         return next;
     }
 
-    function getLayerLiquifyPoints(layer: ImageInternal.LayerState, width: number, height: number, scaleX: number, scaleY: number) {
+    function getLayerLiquifyPoints(layer: ImageTypes.LayerState, width: number, height: number, scaleX: number, scaleY: number) {
         const liquify = ((layer.liquify) as ImageSerializedLayerLiquify);
-        const points: ImageRender.LiquifyPoints = {segments: [], length: 0};
+        const points: ImageTypes.LiquifyPoints = {segments: [], length: 0};
 
         for (let index = 0; index < liquify.historyIndex; index++) {
             const operation = liquify.operations[index];
@@ -4733,7 +4512,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                     const maximum = (axis === "x" ? width / scaleX : height / scaleY) + radius;
 
                     if (!delta) {
-                        if (previous[axis] < -radius || previous[axis] > maximum) end = -1;
+                        if (previous[axis] < -radius || previous[axis] > maximum) {
+                            end = -1;
+                        }
                     } else {
                         const first = (-radius - previous[axis]) / delta;
                         const last = (maximum - previous[axis]) / delta;
@@ -4759,7 +4540,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return points;
     }
 
-    function addLayerLiquifyPoints(points: ImageRender.LiquifyPoints, type: ImageLayerLiquifyOperation['type'], x: number, y: number, radius: number, density: number, amount: number, deltaX: number, deltaY: number, steps: number, selection: ImageSelection | null | undefined) {
+    function addLayerLiquifyPoints(points: ImageTypes.LiquifyPoints, type: ImageLayerLiquifyOperation['type'], x: number, y: number, radius: number, density: number, amount: number, deltaX: number, deltaY: number, steps: number, selection: ImageSelection | null | undefined) {
         if (!amount) return;
 
         // Keep each interpolated segment compact instead of allocating one object for every brush stamp.
@@ -4767,12 +4548,13 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         points.length += steps;
     }
 
-    function getLayerLiquifySegment(points: ImageRender.LiquifyPoints, index: number) {
+    function getLayerLiquifySegment(points: ImageTypes.LiquifyPoints, index: number) {
         let first = 0;
         let last = points.segments.length - 1;
 
         while (first < last) {
             const middle = Math.ceil((first + last) / 2);
+
             if (points.segments[middle].index <= index) first = middle;
             else last = middle - 1;
         }
@@ -4780,7 +4562,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return points.segments[first];
     }
 
-    function getLayerLiquifyRange(segment: ImageRender.LiquifySegment, left: number, top: number, right: number, bottom: number, scaleX: number, scaleY: number) {
+    function getLayerLiquifyRange(segment: ImageTypes.LiquifySegment, left: number, top: number, right: number, bottom: number, scaleX: number, scaleY: number) {
         let first = 1;
         let last = segment.steps;
 
@@ -4790,7 +4572,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             const maximum = (axis === "x" ? right / scaleX : bottom / scaleY) + segment.radius;
 
             if (!delta) {
-                if (segment[axis] < minimum || segment[axis] > maximum) return null;
+                if (segment[axis] < minimum || segment[axis] > maximum) {
+                    return null;
+                }
             } else {
                 const start = (minimum - segment[axis]) / delta;
                 const end = (maximum - segment[axis]) / delta;
@@ -4802,7 +4586,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return first <= last ? {first: first, last: last} : null;
     }
 
-    function getLayerLiquifyPoint(segment: ImageRender.LiquifySegment, index: number, width: number, height: number, scaleX: number, scaleY: number, point: Partial<ImageRender.LiquifyPoint>): asserts point is ImageRender.LiquifyPoint {
+    function getLayerLiquifyPoint(segment: ImageTypes.LiquifySegment, index: number, width: number, height: number, scaleX: number, scaleY: number, point: Partial<ImageTypes.LiquifyPoint>): asserts point is ImageTypes.LiquifyPoint {
         const step = index - segment.index + 1;
         point.type = segment.type;
         point.x = segment.x + segment.deltaX * step;
@@ -4819,9 +4603,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         point.bottom = Math.min(height - 1, Math.floor((point.y + point.radius) * scaleY - 0.5));
     }
 
-    function getLayerLiquifySample(point: ImageRender.LiquifyPoint, x: number, y: number, scaleX: number, scaleY: number, sample: ImageRender.LiquifySample) {
-        if (x < point.left || x > point.right || y < point.top || y > point.bottom) return false;
-        if (!isSelectionPoint(point.selection, (x + 0.5) / scaleX, (y + 0.5) / scaleY)) return false;
+    function getLayerLiquifySample(point: ImageTypes.LiquifyPoint, x: number, y: number, scaleX: number, scaleY: number, sample: ImageTypes.LiquifySample) {
+        if (x < point.left || x > point.right || y < point.top || y > point.bottom) {
+            return false;
+        }
+
+        if (!isSelectionPoint(point.selection, (x + 0.5) / scaleX, (y + 0.5) / scaleY)) {
+            return false;
+        }
 
         const relativeX = (x + 0.5) / scaleX - point.x;
         const relativeY = (y + 0.5) / scaleY - point.y;
@@ -4854,7 +4643,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return true;
     }
 
-    function getLayerLiquifyCached(cache: ImageRender.LiquifyCache, index: number, position: number) {
+    function getLayerLiquifyCached(cache: ImageTypes.LiquifyCache, index: number, position: number) {
         if (!cache.keys) return -1;
 
         const ages = ((cache.ages) as Uint32Array);
@@ -4872,7 +4661,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return -1;
     }
 
-    function setLayerLiquifyCached(cache: ImageRender.LiquifyCache, index: number, position: number, value: ImageRender.Point) {
+    function setLayerLiquifyCached(cache: ImageTypes.LiquifyCache, index: number, position: number, value: ImageTypes.Point) {
         if (!cache.keys) {
             cache.keys = new Float64Array(262144 * 2);
             cache.values = new Float32Array(262144 * 2);
@@ -4896,20 +4685,21 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         ages[next] = ++cache.clock;
     }
 
-    function getLayerLiquifyDisplacement(points: ImageRender.LiquifyPoints, index: number, x: number, y: number, width: number, height: number, scaleX: number, scaleY: number, cache: ImageRender.LiquifyCache): ImageRender.Point {
+    function getLayerLiquifyDisplacement(points: ImageTypes.LiquifyPoints, index: number, x: number, y: number, width: number, height: number, scaleX: number, scaleY: number, cache: ImageTypes.LiquifyCache): ImageTypes.Point {
         if (index < 0) return {x: 0, y: 0};
 
         const previous = getLayerLiquifyCached(cache, index, y * width + x);
+
         if (previous >= 0) {
             const values = ((cache.values) as Float32Array);
             return {x: values[previous * 2], y: values[previous * 2 + 1]};
         }
 
         // A bounded cache and an explicit stack keep long histories and distant dependencies off the call stack.
-        const stack: ImageRender.PendingLiquifyFrame[] = [{index: index, x: x, y: y}];
+        const stack: ImageTypes.PendingLiquifyFrame[] = [{index: index, x: x, y: y}];
         const point = {};
         const sample = {x: 0, y: 0, restore: -1};
-        let result: ImageRender.Point | null = null;
+        let result: ImageTypes.Point | null = null;
 
         while (stack.length) {
             const frame = stack[stack.length - 1];
@@ -4926,7 +4716,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
                     frame.index = Math.min(frame.index, segment.index + range.last - 1);
                     getLayerLiquifyPoint(segment, frame.index, width, height, scaleX, scaleY, point);
-                    if (getLayerLiquifySample(point, frame.x, frame.y, scaleX, scaleY, sample)) break;
+
+                    if (getLayerLiquifySample(point, frame.x, frame.y, scaleX, scaleY, sample)) {
+                        break;
+                    }
+
                     frame.index--;
                 }
 
@@ -4937,6 +4731,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 }
 
                 const previous = getLayerLiquifyCached(cache, frame.index, frame.y * width + frame.x);
+
                 if (previous >= 0) {
                     const values = ((cache.values) as Float32Array);
                     result = {x: values[previous * 2], y: values[previous * 2 + 1]};
@@ -4961,7 +4756,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 result = null;
             }
 
-            const sampled = (frame as ImageRender.LiquifyFrame);
+            const sampled = (frame as ImageTypes.LiquifyFrame);
 
             if (sampled.samples.length < (sampled.restore >= 0 ? 1 : 4)) {
                 const x = sampled.restore >= 0 ? sampled.x : sampled.samples.length % 2 ? sampled.x1 : sampled.x0;
@@ -4988,10 +4783,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             stack.pop();
         }
 
-        return (result as ImageRender.Point);
+        return (result as ImageTypes.Point);
     }
 
-    function getLayerLiquifyField(tile: ImageRender.LiquifyTile, points: ImageRender.LiquifyPoints, index: number, x: number, y: number, axis: number, width: number, height: number, scaleX: number, scaleY: number, cache: ImageRender.LiquifyCache) {
+    function getLayerLiquifyField(tile: ImageTypes.LiquifyTile, points: ImageTypes.LiquifyPoints, index: number, x: number, y: number, axis: number, width: number, height: number, scaleX: number, scaleY: number, cache: ImageTypes.LiquifyCache) {
         if (!index) return 0;
 
         if (x >= tile.x && x < tile.x + tile.width && y >= tile.y && y < tile.y + tile.height) {
@@ -5002,7 +4797,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return axis ? sample.y : sample.x;
     }
 
-    function renderLayerLiquifyPoint(tile: ImageRender.LiquifyTile, point: ImageRender.LiquifyPoint, points: ImageRender.LiquifyPoints, index: number, width: number, height: number, scaleX: number, scaleY: number, cache: ImageRender.LiquifyCache) {
+    function applyLayerLiquifyPointRender(tile: ImageTypes.LiquifyTile, point: ImageTypes.LiquifyPoint, points: ImageTypes.LiquifyPoints, index: number, width: number, height: number, scaleX: number, scaleY: number, cache: ImageTypes.LiquifyCache) {
         const left = Math.max(tile.x, point.left);
         const top = Math.max(tile.y, point.top);
         const right = Math.min(tile.x + tile.width - 1, point.right);
@@ -5018,7 +4813,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 const offset = ((y - top) * brushWidth + x - left) * 2;
                 tile.scratch[offset] = tile.field[position];
                 tile.scratch[offset + 1] = tile.field[position + 1];
-                if (!getLayerLiquifySample(point, x, y, scaleX, scaleY, sample)) continue;
+
+                if (!getLayerLiquifySample(point, x, y, scaleX, scaleY, sample)) {
+                    continue;
+                }
 
                 if (sample.restore >= 0) {
                     tile.scratch[offset] *= sample.restore;
@@ -5050,7 +4848,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         }
     }
 
-    function renderLayerRetouch(layer: ImageInternal.LayerState, source: ImageInternal.LayerSource, scaleX = 1, scaleY = 1) {
+    function applyLayerRetouchRender(layer: ImageTypes.LayerState, source: ImageTypes.LayerSource, scaleX = 1, scaleY = 1) {
         const retouch = ((layer.retouch) as ImageSerializedLayerRetouch);
         let width = "width" in source && typeof source.width === "number" ? source.width : NaN;
         let height = "height" in source && typeof source.height === "number" ? source.height : NaN;
@@ -5060,7 +4858,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             height = source.naturalHeight;
         }
 
-        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+            return null;
+        }
 
         if (!layerRetouchCanvas) {
             layerRetouchCanvas = ownerDocument.createElement("canvas");
@@ -5097,17 +4897,23 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
             const offsetX = (operation.points[0].x - operation.sourceX) * scaleX;
             const offsetY = (operation.points[0].y - operation.sourceY) * scaleY;
-            if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) continue;
+
+            if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) {
+                continue;
+            }
 
             strokeContext.globalCompositeOperation = "source-over";
-            renderLayerMaskOperation(strokeContext, operation, scaleX, scaleY);
+            applyLayerMaskOperationRender(strokeContext, operation, scaleX, scaleY);
             strokeContext.globalCompositeOperation = "source-in";
             strokeContext.globalAlpha = 1;
 
             // Sample the completed layer before this stroke, with a fixed source-to-destination offset.
             strokeContext.drawImage(layerRetouchCanvas, offsetX, offsetY);
             applyLayerSelectionMask(strokeContext, getLayerSelectionMask(operation.selection, width, height, scaleX, scaleY));
-            if (operation.type === "heal") renderLayerRetouchHeal(layerContext, strokeContext, operation, scaleX, scaleY);
+
+            if (operation.type === "heal") {
+                applyLayerRetouchHealRender(layerContext, strokeContext, operation, scaleX, scaleY);
+            }
 
             layerContext.globalAlpha = operation.opacity;
             layerContext.drawImage(strokeCanvas, 0, 0);
@@ -5116,7 +4922,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return layerRetouchCanvas;
     }
 
-    function renderLayerRetouchHeal(context: CanvasRenderingContext2D, strokeContext: CanvasRenderingContext2D, operation: ImageLayerRetouchOperation, scaleX: number, scaleY: number) {
+    function applyLayerRetouchHealRender(context: CanvasRenderingContext2D, strokeContext: CanvasRenderingContext2D, operation: ImageLayerRetouchOperation, scaleX: number, scaleY: number) {
         const width = context.canvas.width;
         const height = context.canvas.height;
         const radius = operation.size / 2;
@@ -5163,7 +4969,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         strokeContext.putImageData(stroke, left, top);
     }
 
-    function renderLayerPaint(layer: ImageInternal.LayerState, source: ImageInternal.LayerSource, scaleX = 1, scaleY = 1) {
+    function applyLayerPaintRender(layer: ImageTypes.LayerState, source: ImageTypes.LayerSource, scaleX = 1, scaleY = 1) {
         const paint = ((layer.paint) as ImageSerializedLayerPaint);
         let width = "width" in source && typeof source.width === "number" ? source.width : NaN;
         let height = "height" in source && typeof source.height === "number" ? source.height : NaN;
@@ -5173,7 +4979,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             height = source.naturalHeight;
         }
 
-        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+            return null;
+        }
 
         if (!layerPaintCanvas) {
             layerPaintCanvas = ownerDocument.createElement("canvas");
@@ -5218,7 +5026,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                     context.clearRect(0, 0, width, height);
                 }
 
-                if (scaleX !== 1 || scaleY !== 1) context.scale(scaleX, scaleY);
+                if (scaleX !== 1 || scaleY !== 1) {
+                    context.scale(scaleX, scaleY);
+                }
 
                 const gradient = context.createLinearGradient(operation.startX, operation.startY, operation.endX, operation.endY);
                 gradient.addColorStop(0, operation.startColor);
@@ -5227,7 +5037,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 context.globalAlpha = selectionMask ? 1 : operation.opacity;
                 context.fillRect(0, 0, width / scaleX, height / scaleY);
 
-                if (scaleX !== 1 || scaleY !== 1) context.setTransform(1, 0, 0, 1, 0, 0);
+                if (scaleX !== 1 || scaleY !== 1) {
+                    context.setTransform(1, 0, 0, 1, 0, 0);
+                }
 
                 if (selectionMask) {
                     applyLayerSelectionMask(strokeContext, selectionMask);
@@ -5242,15 +5054,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             strokeContext.globalAlpha = 1;
 
             if (operation.type === "fill") {
-                renderLayerPaintFill(layerContext, strokeContext, operation, selectionMask, scaleX, scaleY);
+                applyLayerPaintFillRender(layerContext, strokeContext, operation, selectionMask, scaleX, scaleY);
             } else if (operation.type === "pencil") {
-                renderLayerMaskOperation(strokeContext, {
+                applyLayerMaskOperationRender(strokeContext, {
                     points: operation.points,
                     size: operation.size,
                     hardness: 1
                 }, scaleX, scaleY);
             } else {
-                renderLayerMaskOperation(strokeContext, operation, scaleX, scaleY);
+                applyLayerMaskOperationRender(strokeContext, operation, scaleX, scaleY);
             }
 
             applyLayerSelectionMask(strokeContext, selectionMask);
@@ -5267,15 +5079,21 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return layerPaintCanvas;
     }
 
-    function renderLayerPaintFill(context: CanvasRenderingContext2D, strokeContext: CanvasRenderingContext2D, operation: ImageLayerPaintFillOperation, selectionMask: Uint8Array | null, scaleX: number, scaleY: number) {
+    function applyLayerPaintFillRender(context: CanvasRenderingContext2D, strokeContext: CanvasRenderingContext2D, operation: ImageLayerPaintFillOperation, selectionMask: Uint8Array | null, scaleX: number, scaleY: number) {
         const width = context.canvas.width;
         const height = context.canvas.height;
         const seedX = Math.floor(operation.x * scaleX);
         const seedY = Math.floor(operation.y * scaleY);
 
         strokeContext.clearRect(0, 0, width, height);
-        if (seedX < 0 || seedY < 0 || seedX >= width || seedY >= height) return;
-        if (selectionMask && !selectionMask[seedY * width + seedX]) return;
+
+        if (seedX < 0 || seedY < 0 || seedX >= width || seedY >= height) {
+            return;
+        }
+
+        if (selectionMask && !selectionMask[seedY * width + seedX]) {
+            return;
+        }
 
         const original = context.getImageData(0, 0, width, height);
         const stroke = strokeContext.createImageData(width, height);
@@ -5290,7 +5108,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             const y = Math.floor(pixel / width);
             let x = pixel % width;
             let offset = pixel * 4;
-            if (!isLayerPaintFillPixel(original.data, stroke.data, offset, seed, tolerance, selectionMask)) continue;
+
+            if (!isLayerPaintFillPixel(original.data, stroke.data, offset, seed, tolerance, selectionMask)) {
+                continue;
+            }
 
             while (x > 0 && isLayerPaintFillPixel(original.data, stroke.data, offset - 4, seed, tolerance, selectionMask)) {
                 x--;
@@ -5306,8 +5127,13 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
                 const matchesAbove = y > 0 && isLayerPaintFillPixel(original.data, stroke.data, offset - width * 4, seed, tolerance, selectionMask);
                 const matchesBelow = y < height - 1 && isLayerPaintFillPixel(original.data, stroke.data, offset + width * 4, seed, tolerance, selectionMask);
 
-                if (matchesAbove && !above) pending.push((y - 1) * width + x);
-                if (matchesBelow && !below) pending.push((y + 1) * width + x);
+                if (matchesAbove && !above) {
+                    pending.push((y - 1) * width + x);
+                }
+
+                if (matchesBelow && !below) {
+                    pending.push((y + 1) * width + x);
+                }
 
                 above = matchesAbove;
                 below = matchesBelow;
@@ -5321,7 +5147,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return (!selectionMask || selectionMask[offset / 4]) && !stroke[offset + 3] && Math.abs(data[offset] - seed[0]) <= tolerance && Math.abs(data[offset + 1] - seed[1]) <= tolerance && Math.abs(data[offset + 2] - seed[2]) <= tolerance && Math.abs(data[offset + 3] - seed[3]) <= tolerance;
     }
 
-    function renderLayerMask(layer: ImageInternal.LayerState, source: ImageInternal.LayerSource, scaleX = 1, scaleY = 1) {
+    function applyLayerMaskRender(layer: ImageTypes.LayerState, source: ImageTypes.LayerSource, scaleX = 1, scaleY = 1) {
         const mask = ((layer.mask) as ImageSerializedLayerMask);
         let width = "width" in source && typeof source.width === "number" ? source.width : NaN;
         let height = "height" in source && typeof source.height === "number" ? source.height : NaN;
@@ -5331,7 +5157,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             height = source.naturalHeight;
         }
 
-        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+            return null;
+        }
 
         if (!layerRenderCanvas) {
             layerRenderCanvas = ownerDocument.createElement("canvas");
@@ -5362,7 +5190,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const layerContext = layerRenderCanvas.getContext("2d");
         const maskContext = maskCanvas.getContext("2d");
         const strokeContext = strokeCanvas.getContext("2d");
-        if (!layerContext || !maskContext || !strokeContext) return null;
+
+        if (!layerContext || !maskContext || !strokeContext) {
+            return null;
+        }
 
         layerContext.drawImage(source, 0, 0);
         maskContext.fillStyle = "white";
@@ -5372,7 +5203,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             const operation = mask.operations[index];
             if (!operation.opacity) continue;
 
-            renderLayerMaskOperation(strokeContext, operation, scaleX, scaleY);
+            applyLayerMaskOperationRender(strokeContext, operation, scaleX, scaleY);
             applyLayerSelectionMask(strokeContext, getLayerSelectionMask(operation.selection, width, height, scaleX, scaleY));
             maskContext.globalCompositeOperation = operation.type === "erase" ? "destination-out" : "source-over";
             maskContext.globalAlpha = operation.opacity;
@@ -5385,13 +5216,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return layerRenderCanvas;
     }
 
-    function renderLayerMaskOperation(context: CanvasRenderingContext2D, operation: Pick<ImageLayerMaskOperation, 'points' | 'size' | 'hardness'>, scaleX = 1, scaleY = 1) {
+    function applyLayerMaskOperationRender(context: CanvasRenderingContext2D, operation: Pick<ImageLayerMaskOperation, 'points' | 'size' | 'hardness'>, scaleX = 1, scaleY = 1) {
         context.clearRect(0, 0, context.canvas.width, context.canvas.height);
 
         const radius = operation.size / 2;
         if (!radius) return;
 
-        if (scaleX !== 1 || scaleY !== 1) context.scale(scaleX, scaleY);
+        if (scaleX !== 1 || scaleY !== 1) {
+            context.scale(scaleX, scaleY);
+        }
 
         const steps = operation.hardness === 1 ? 1 : Math.max(2, Math.min(64, Math.ceil(radius * (1 - operation.hardness))));
         const first = operation.points[0];
@@ -5407,7 +5240,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         for (let index = 1; index < operation.points.length; index++) {
             const point = operation.points[index];
             context.lineTo(point.x, point.y);
-            if (point.x !== first.x || point.y !== first.y) hasSegments = true;
+
+            if (point.x !== first.x || point.y !== first.y) {
+                hasSegments = true;
+            }
         }
 
         // Build the soft edge in bounded passes; stroke opacity is applied once to the complete footprint.
@@ -5425,12 +5261,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             }
         }
 
-        if (scaleX !== 1 || scaleY !== 1) context.setTransform(1, 0, 0, 1, 0, 0);
+        if (scaleX !== 1 || scaleY !== 1) {
+            context.setTransform(1, 0, 0, 1, 0, 0);
+        }
     }
 
     // endregion
 
-    // region ===== View State =========================================================================================
+    // region ----- View State ---------------------------------------------------------------------------------------------
     let scale = 1;
     let offsetX = 0;
     let offsetY = 0;
@@ -5447,7 +5285,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return image.naturalHeight || 0;
     }
 
-    function getViewportSize(): ImageInternal.ViewportSize {
+    function getViewportSize(): ImageTypes.ViewportSize {
         const rect = viewport.getBoundingClientRect();
 
         return {width: rect.width, height: rect.height, centerX: rect.left + rect.width / 2, centerY: rect.top + rect.height / 2};
@@ -5465,16 +5303,20 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         };
     }
 
-    function getFitScale(canvasWidth: number, canvasHeight: number, viewportSize: ImageInternal.ViewportSize) {
-        if (!canvasWidth || !canvasHeight || !viewportSize.width || !viewportSize.height) return 1;
+    function getFitScale(canvasWidth: number, canvasHeight: number, viewportSize: ImageTypes.ViewportSize) {
+        if (!canvasWidth || !canvasHeight || !viewportSize.width || !viewportSize.height) {
+            return 1;
+        }
 
         const bounds = getRotatedBounds(canvasWidth, canvasHeight);
 
         return Math.min(viewportSize.width / bounds.width, viewportSize.height / bounds.height);
     }
 
-    function getFillScale(canvasWidth: number, canvasHeight: number, viewportSize: ImageInternal.ViewportSize) {
-        if (!canvasWidth || !canvasHeight || !viewportSize.width || !viewportSize.height) return 1;
+    function getFillScale(canvasWidth: number, canvasHeight: number, viewportSize: ImageTypes.ViewportSize) {
+        if (!canvasWidth || !canvasHeight || !viewportSize.width || !viewportSize.height) {
+            return 1;
+        }
 
         const radians = rotation * Math.PI / 180;
         const cos = Math.abs(Math.cos(radians));
@@ -5501,7 +5343,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         return Math.max(getMinScale(fitScale), Math.min(value, getMaxScale(fitScale)));
     }
 
-    function getContainPanBounds(canvasWidth: number, canvasHeight: number, viewportSize: ImageInternal.ViewportSize) {
+    function getContainPanBounds(canvasWidth: number, canvasHeight: number, viewportSize: ImageTypes.ViewportSize) {
         const radians = rotation * Math.PI / 180;
         const cos = Math.cos(radians);
         const sin = Math.sin(radians);
@@ -5532,7 +5374,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     // Re-apply the fit for automatic views; preserve manual navigation within the current limits.
-    function refitIfFitted() {
+    function applyFitIfFitted() {
         if (fitted) {
             applyFit();
         } else {
@@ -5545,18 +5387,18 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const scaleX = flipX ? -scale : scale;
         const scaleY = flipY ? -scale : scale;
 
-        return `translate(${roundTo(offsetX, 2)}px, ${roundTo(offsetY, 2)}px) rotate(${roundTo(rotation, 2)}deg) scale(${roundTo(scaleX, 4)}, ${roundTo(scaleY, 4)})`;
+        return `translate(${getRoundedValue(offsetX, 2)}px, ${getRoundedValue(offsetY, 2)}px) rotate(${getRoundedValue(rotation, 2)}deg) scale(${getRoundedValue(scaleX, 4)}, ${getRoundedValue(scaleY, 4)})`;
     }
 
     // endregion
 
-    // region ===== Coordinate Conversion ==============================================================================
-    function viewportToCanvas(x: number, y: number) {
+    // region ----- Coordinate Conversion ----------------------------------------------------------------------------------
+    function getCanvasPoint(x: number, y: number) {
         const nextX = Number(x);
         const nextY = Number(y);
 
         if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
-            throw new TypeError("createImage: viewport coordinates must be finite numbers.");
+            throw new TypeError(`createImage: viewport coordinates must be finite numbers.`);
         }
 
         const viewportSize = getViewportSize();
@@ -5574,12 +5416,12 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         };
     }
 
-    function canvasToViewport(x: number, y: number) {
+    function getViewportPoint(x: number, y: number) {
         const nextX = Number(x);
         const nextY = Number(y);
 
         if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
-            throw new TypeError("createImage: canvas coordinates must be finite numbers.");
+            throw new TypeError(`createImage: canvas coordinates must be finite numbers.`);
         }
 
         const viewportSize = getViewportSize();
@@ -5597,7 +5439,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         };
     }
 
-    function canvasToLayer(id: string, x: number, y: number) {
+    function getLayerPoint(id: string, x: number, y: number) {
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
@@ -5607,7 +5449,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const nextY = Number(y);
 
         if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
-            throw new TypeError("createImage: canvas coordinates must be finite numbers.");
+            throw new TypeError(`createImage: canvas coordinates must be finite numbers.`);
         }
 
         const transform = layer.transform;
@@ -5629,10 +5471,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const matrix = getLayerPerspectiveTransform(layer, true);
         if (!matrix) return false;
 
-        return transformLayerPerspectivePoint(matrix, point.x, point.y);
+        return getLayerPerspectivePoint(matrix, point.x, point.y);
     }
 
-    function layerToCanvas(id: string, x: number, y: number) {
+    function getLayerCanvasPoint(id: string, x: number, y: number) {
         const layer = layers.find(function (layer) {
             return layer.id === id;
         });
@@ -5642,7 +5484,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const nextY = Number(y);
 
         if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
-            throw new TypeError("createImage: layer coordinates must be finite numbers.");
+            throw new TypeError(`createImage: layer coordinates must be finite numbers.`);
         }
 
         const transform = layer.transform;
@@ -5652,7 +5494,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             const matrix = getLayerPerspectiveTransform(layer);
             if (!matrix) return false;
 
-            point = transformLayerPerspectivePoint(matrix, nextX, nextY);
+            point = getLayerPerspectivePoint(matrix, nextX, nextY);
             if (!point) return false;
         }
 
@@ -5670,7 +5512,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         };
     }
 
-    function getLayerPerspectiveTransform(layer: ImageInternal.LayerState, inverse: boolean = false): number[] | null {
+    function getLayerPerspectiveTransform(layer: ImageTypes.LayerState, inverse: boolean = false): number[] | null {
         const source = layer.source;
         if (typeof source === "string") return null;
 
@@ -5682,9 +5524,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             height = source.naturalHeight;
         }
 
-        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+        if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+            return null;
+        }
 
-        const {topLeft, topRight, bottomRight, bottomLeft} = ((layer.transform.perspective) as ImageLayerPerspective);
+        const {topLeft: topLeft, topRight: topRight, bottomRight: bottomRight, bottomLeft: bottomLeft} = ((layer.transform.perspective) as ImageLayerPerspective);
         const dx1 = topRight.x - bottomRight.x;
         const dx2 = bottomLeft.x - bottomRight.x;
         const dx3 = topLeft.x - topRight.x + bottomRight.x - bottomLeft.x;
@@ -5696,7 +5540,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         if (dx3 || dy3) {
             const denominator = dx1 * dy2 - dx2 * dy1;
-            if (!denominator || !Number.isFinite(denominator)) return null;
+
+            if (!denominator || !Number.isFinite(denominator)) {
+                return null;
+            }
 
             g = (dx3 * dy2 - dx2 * dy3) / denominator;
             h = (dx1 * dy3 - dx3 * dy1) / denominator;
@@ -5714,9 +5561,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         const matrix = [a, b, c, d, e, f, g, h, 1];
         const determinant = a * (e - f * h) - b * (d - f * g) + c * (d * h - e * g);
+
         if (!matrix.every(function (value) {
             return Number.isFinite(value);
         }) || !Number.isFinite(determinant) || !determinant) return null;
+
         if (!inverse) return matrix;
 
         const result = [e - f * h, c * h - b, b * f - c * e, f * g - d, a - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d].map(function (value) {
@@ -5728,20 +5577,26 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         }) ? result : null;
     }
 
-    function transformLayerPerspectivePoint(matrix: number[], x: number, y: number) {
+    function getLayerPerspectivePoint(matrix: number[], x: number, y: number) {
         const denominator = matrix[6] * x + matrix[7] * y + matrix[8];
-        if (!denominator || !Number.isFinite(denominator)) return false;
+
+        if (!denominator || !Number.isFinite(denominator)) {
+            return false;
+        }
 
         const nextX = (matrix[0] * x + matrix[1] * y + matrix[2]) / denominator;
         const nextY = (matrix[3] * x + matrix[4] * y + matrix[5]) / denominator;
-        if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) return false;
+
+        if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
+            return false;
+        }
 
         return {x: nextX, y: nextY};
     }
 
     // endregion
 
-    // region ===== Zoom Controls ======================================================================================
+    // region ----- Zoom Controls ------------------------------------------------------------------------------------------
     function setZoom(value: number) {
         if (destroyed) return false;
 
@@ -5771,7 +5626,10 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const viewportSize = getViewportSize();
         const px = Number(clientX) - viewportSize.centerX;
         const py = Number(clientY) - viewportSize.centerY;
-        if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
+
+        if (!Number.isFinite(px) || !Number.isFinite(py)) {
+            return false;
+        }
 
         return applyZoomAt(parseScale(value), px, py, deferred);
     }
@@ -5789,14 +5647,19 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         offsetY = py - (py - offsetY) * ratio + deltaY;
         if (scaleChanged) scale = clamped;
         clampPan();
-        if (!scaleChanged && offsetX === previousX && offsetY === previousY) return false;
+
+        if (!scaleChanged && offsetX === previousX && offsetY === previousY) {
+            return false;
+        }
 
         fitted = false;
+
         if (deferred) {
             notifyFrame();
         } else {
             notify();
         }
+
         return true;
     }
 
@@ -5804,7 +5667,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const next = Number(value);
 
         if (!Number.isFinite(next) || next <= 0) {
-            throw new TypeError("createImage: zoom scale must be a positive number.");
+            throw new TypeError(`createImage: zoom scale must be a positive number.`);
         }
 
         return next;
@@ -5814,7 +5677,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const factor = Number(value);
 
         if (!Number.isFinite(factor) || factor <= 0) {
-            throw new TypeError("createImage: the zoom factor must be a positive number.");
+            throw new TypeError(`createImage: the zoom factor must be a positive number.`);
         }
 
         return factor;
@@ -5822,7 +5685,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Fit Controls =======================================================================================
+    // region ----- Fit Controls -------------------------------------------------------------------------------------------
     let fitModeState = fitMode; // the live fit mode; the `fitMode` config is only the initial value
 
     // Set the view to the current fit mode: contain fits the whole image, cover fills, actual is 1:1. Recenters.
@@ -5848,7 +5711,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (destroyed) return false;
 
         if (!["contain", "cover", "actual"].includes(mode)) {
-            throw new TypeError("createImage: fit mode must be 'contain', 'cover', or 'actual'.");
+            throw new TypeError(`createImage: fit mode must be 'contain', 'cover', or 'actual'.`);
         }
 
         const previousMode = fitModeState;
@@ -5858,11 +5721,15 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
         fitModeState = mode;
         applyFit();
-        if (fitModeState !== previousMode || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) notify();
+
+        if (fitModeState !== previousMode || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) {
+            notify();
+        }
+
         return true;
     }
 
-    function actualSize() {
+    function setActualSize() {
         if (destroyed) return false;
 
         return applyZoomAt(1, 0, 0);
@@ -5883,7 +5750,11 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         flipX = false;
         flipY = false;
         applyFit();
-        if (rotation !== previousRotation || flipX !== previousFlipX || flipY !== previousFlipY || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) notify();
+
+        if (rotation !== previousRotation || flipX !== previousFlipX || flipY !== previousFlipY || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) {
+            notify();
+        }
+
         return true;
     }
 
@@ -5907,7 +5778,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Pan Controls =======================================================================================
+    // region ----- Pan Controls -------------------------------------------------------------------------------------------
     function setPan(x: number, y: number) {
         if (destroyed) return false;
 
@@ -5915,7 +5786,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const nextY = Number(y);
 
         if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
-            throw new TypeError("createImage: pan offsets must be finite numbers.");
+            throw new TypeError(`createImage: pan offsets must be finite numbers.`);
         }
 
         const previousX = offsetX;
@@ -5924,15 +5795,17 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         offsetX = nextX;
         offsetY = nextY;
         clampPan();
+
         if (offsetX !== previousX || offsetY !== previousY) {
             fitted = false;
             notify();
         }
+
         return true;
     }
 
     // Shift the pan by a screen-space delta (used by drag and the arrow keys). Returns whether anything moved.
-    function panScreenBy(deltaX: number, deltaY: number) {
+    function applyScreenPan(deltaX: number, deltaY: number) {
         const beforeX = offsetX;
         const beforeY = offsetY;
 
@@ -5940,7 +5813,9 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         offsetY += deltaY;
         clampPan();
 
-        if (offsetX === beforeX && offsetY === beforeY) return false;
+        if (offsetX === beforeX && offsetY === beforeY) {
+            return false;
+        }
 
         fitted = false;
         notifyFrame();
@@ -5949,14 +5824,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Rotation Controls ==================================================================================
+    // region ----- Rotation Controls --------------------------------------------------------------------------------------
     function setRotation(degrees: number) {
         if (destroyed) return false;
 
         const next = Number(degrees);
 
         if (!Number.isFinite(next)) {
-            throw new TypeError("createImage: rotation must be a finite number of degrees.");
+            throw new TypeError(`createImage: rotation must be a finite number of degrees.`);
         }
 
         const previousRotation = rotation;
@@ -5965,8 +5840,12 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         const previousY = offsetY;
 
         rotation = ((next % 360) + 360) % 360; // normalise into [0, 360)
-        refitIfFitted(); // preserve the current view within the limits of the rotated bounds
-        if (rotation !== previousRotation || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) notify();
+        applyFitIfFitted(); // preserve the current view within the limits of the rotated bounds
+
+        if (rotation !== previousRotation || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) {
+            notify();
+        }
+
         return true;
     }
 
@@ -5984,12 +5863,12 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Flip Controls ======================================================================================
+    // region ----- Flip Controls ------------------------------------------------------------------------------------------
     function setFlipHorizontal(enabled: boolean) {
         if (destroyed) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError("createImage: flip must be a boolean.");
+            throw new TypeError(`createImage: flip must be a boolean.`);
         }
 
         if (flipX === enabled) return true;
@@ -6003,7 +5882,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         if (destroyed) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError("createImage: flip must be a boolean.");
+            throw new TypeError(`createImage: flip must be a boolean.`);
         }
 
         if (flipY === enabled) return true;
@@ -6023,7 +5902,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Fullscreen Controls ================================================================================
+    // region ----- Fullscreen Controls ------------------------------------------------------------------------------------
     let fullscreenActive = isFullscreenActive();
 
     function handleFullscreenChange() {
@@ -6041,6 +5920,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function getFullscreenElement() {
+
         // The document retargets fullscreen elements inside Shadow DOM to their host.
         const root = viewport.getRootNode?.();
         const fullscreenElement = root && "fullscreenElement" in root ? root.fullscreenElement : null;
@@ -6107,7 +5987,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Sources ============================================================================================
+    // region ----- Sources ------------------------------------------------------------------------------------------------
     let loaded = false;
     let hasError = false;
     let errorMessage = "";
@@ -6149,7 +6029,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Pointer Controls ===================================================================================
+    // region ----- Pointer Controls ---------------------------------------------------------------------------------------
     const doubleTapDelay = 300;
     const tapMoveTolerance = 8; // px of movement below which a press still counts as a tap, not a drag
     const activePointers: Map<number, {x: number, y: number}> = new Map(); // pointerId → last client position, so drag/pinch can measure deltas
@@ -6159,14 +6039,20 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     let lastTap: {x: number, y: number, time: number} | null = null; // the previous tap, for double-tap detection
 
     function handleImageDragStart(event: DragEvent) {
-        if (destroyed || activePointers.size !== 1 || !isDragPanEnabled()) return;
-        if (!canPan(getCanvasWidth(), getCanvasHeight(), getViewportSize())) return;
+        if (destroyed || activePointers.size !== 1 || !isDragPanEnabled()) {
+            return;
+        }
+
+        if (!isPanAvailable(getCanvasWidth(), getCanvasHeight(), getViewportSize())) {
+            return;
+        }
 
         event.preventDefault(); // keep native image dragging from cancelling the active pan
     }
 
     function handlePointerDown(event: PointerEvent) {
         if (destroyed) return;
+
         if (event.defaultPrevented || (event.pointerType === "mouse" && event.button !== 0) || (!isDragPanEnabled() && !isPinchZoomEnabled() && !isDoubleClickZoomEnabled())) {
             lastTap = null;
             pointerDownPosition = null;
@@ -6178,6 +6064,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
             if (target === viewport) break;
 
             const element = (target as HTMLElement);
+
             if (element.isContentEditable || ["BUTTON", "A", "LABEL", "INPUT", "SELECT", "TEXTAREA", "SUMMARY"].includes(element.tagName?.toUpperCase())) {
                 lastTap = null;
                 pointerDownPosition = null;
@@ -6247,15 +6134,20 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
         }
 
         // One pointer: drag to pan, only while there's overflow to move within.
-        if (activePointers.size === 1 && isDragPanEnabled() && canPan(getCanvasWidth(), getCanvasHeight(), getViewportSize())) {
-            panScreenBy(deltaX, deltaY);
+        if (activePointers.size === 1 && isDragPanEnabled() && isPanAvailable(getCanvasWidth(), getCanvasHeight(), getViewportSize())) {
+            applyScreenPan(deltaX, deltaY);
             event.preventDefault();
         }
     }
 
     function handlePointerUp(event: PointerEvent) {
-        if (destroyed || !activePointers.has(event.pointerId)) return;
-        if (event.type === "lostpointercapture" && event.target !== viewport) return;
+        if (destroyed || !activePointers.has(event.pointerId)) {
+            return;
+        }
+
+        if (event.type === "lostpointercapture" && event.target !== viewport) {
+            return;
+        }
 
         const wasSinglePointer = activePointers.size === 1;
         activePointers.delete(event.pointerId);
@@ -6347,14 +6239,14 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Keyboard Shortcuts =================================================================================
+    // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
     let keyboardShortcutsEnabled = keyboardShortcuts;
 
     function setKeyboardShortcuts(enabled: boolean) {
         if (destroyed) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError("createImage: keyboard shortcuts must be a boolean.");
+            throw new TypeError(`createImage: keyboard shortcuts must be a boolean.`);
         }
 
         if (isKeyboardShortcutsEnabled() === enabled) return true;
@@ -6419,12 +6311,18 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     }
 
     function shouldIgnoreKeyboardShortcut(event: KeyboardEvent) {
-        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return true;
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+            return true;
+        }
 
         // Shadow DOM retargets event.target to the host; the composed path still identifies editable controls.
         for (const target of event.composedPath()) {
             const element = (target as HTMLElement);
-            if (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(element.tagName?.toUpperCase())) return true;
+
+            if (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(element.tagName?.toUpperCase())) {
+                return true;
+            }
+
             if (target === viewport) break;
         }
 
@@ -6433,7 +6331,7 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
 
     // endregion
 
-    // region ===== Tear Down ==========================================================================================
+    // region ----- Tear Down ----------------------------------------------------------------------------------------------
     function destroy() {
         if (destroyed) return;
 
@@ -6457,102 +6355,108 @@ export function createImage(image: HTMLImageElement, config: ImageConfig = {}): 
     init();
 
     return {
-        getState,
-        subscribe,
-        retry,
-        setCanvasSize,
-        resizeDocument,
-        setCanvasBackground,
-        addLayer,
-        resolveLayerSource,
-        removeLayer,
-        rasterizeLayer,
-        setLayerVisibility,
-        setLayerOpacity,
-        setLayerTransform,
-        resizeLayer,
-        setLayerPerspective,
-        clearLayerPerspective,
-        createLayerMask,
-        removeLayerMask,
-        setLayerMaskEnabled,
-        addLayerMaskOperation,
-        undoLayerMask,
-        redoLayerMask,
-        canUndoLayerMask,
-        canRedoLayerMask,
-        createLayerAdjustments,
-        removeLayerAdjustments,
-        setLayerAdjustment,
-        setLayerAdjustmentsEnabled,
-        createLayerLiquify,
-        removeLayerLiquify,
-        setLayerLiquifyEnabled,
-        addLayerLiquifyOperation,
-        undoLayerLiquify,
-        redoLayerLiquify,
-        canUndoLayerLiquify,
-        canRedoLayerLiquify,
-        createLayerPaint,
-        removeLayerPaint,
-        setLayerPaintEnabled,
-        addLayerPaintOperation,
-        undoLayerPaint,
-        redoLayerPaint,
-        canUndoLayerPaint,
-        canRedoLayerPaint,
-        createLayerRetouch,
-        removeLayerRetouch,
-        setLayerRetouchEnabled,
-        addLayerRetouchOperation,
-        undoLayerRetouch,
-        redoLayerRetouch,
-        canUndoLayerRetouch,
-        canRedoLayerRetouch,
-        moveLayer,
-        setSelection,
-        clearSelection,
-        setCrop,
-        clearCrop,
-        setStraighten,
-        resetStraighten,
-        undo,
-        redo,
-        canUndo,
-        canRedo,
-        beginTransaction,
-        commitTransaction,
-        cancelTransaction,
-        serialize,
-        load,
-        render,
-        renderPreview,
-        exportImage,
-        pickColor,
-        viewportToCanvas,
-        canvasToViewport,
-        canvasToLayer,
-        layerToCanvas,
-        setZoom,
-        zoomIn,
-        zoomOut,
-        zoomToPoint,
-        setFitMode,
-        actualSize,
-        reset,
-        setPan,
-        setRotation,
-        rotateClockwise,
-        rotateCounterClockwise,
-        setFlipHorizontal,
-        setFlipVertical,
-        toggleFlipHorizontal,
-        toggleFlipVertical,
-        enterFullscreen,
-        exitFullscreen,
-        toggleFullscreen,
-        setKeyboardShortcuts,
-        listKeyboardShortcuts,
-        destroy
+        getState: getState,
+        subscribe: subscribe,
+        retry: retry,
+        setCanvasSize: setCanvasSize,
+        resizeDocument: setDocumentSize,
+        setCanvasBackground: setCanvasBackground,
+        addLayer: addLayer,
+        resolveLayerSource: resolveLayerSource,
+        removeLayer: removeLayer,
+        rasterizeLayer: applyLayerRasterization,
+        setLayerVisibility: setLayerVisibility,
+        setLayerOpacity: setLayerOpacity,
+        setLayerTransform: setLayerTransform,
+        resizeLayer: setLayerSize,
+        setLayerPerspective: setLayerPerspective,
+        clearLayerPerspective: clearLayerPerspective,
+        createLayerMask: createLayerMask,
+        removeLayerMask: removeLayerMask,
+        setLayerMaskEnabled: setLayerMaskEnabled,
+        addLayerMaskOperation: addLayerMaskOperation,
+        undoLayerMask: applyPreviousLayerMask,
+        redoLayerMask: applyNextLayerMask,
+        canUndoLayerMask: hasPreviousLayerMask,
+        canRedoLayerMask: hasNextLayerMask,
+        createLayerAdjustments: createLayerAdjustments,
+        removeLayerAdjustments: removeLayerAdjustments,
+        setLayerAdjustment: setLayerAdjustment,
+        setLayerAdjustmentsEnabled: setLayerAdjustmentsEnabled,
+        createLayerLiquify: createLayerLiquify,
+        removeLayerLiquify: removeLayerLiquify,
+        setLayerLiquifyEnabled: setLayerLiquifyEnabled,
+        addLayerLiquifyOperation: addLayerLiquifyOperation,
+        undoLayerLiquify: applyPreviousLayerLiquify,
+        redoLayerLiquify: applyNextLayerLiquify,
+        canUndoLayerLiquify: hasPreviousLayerLiquify,
+        canRedoLayerLiquify: hasNextLayerLiquify,
+        createLayerPaint: createLayerPaint,
+        removeLayerPaint: removeLayerPaint,
+        setLayerPaintEnabled: setLayerPaintEnabled,
+        addLayerPaintOperation: addLayerPaintOperation,
+        undoLayerPaint: applyPreviousLayerPaint,
+        redoLayerPaint: applyNextLayerPaint,
+        canUndoLayerPaint: hasPreviousLayerPaint,
+        canRedoLayerPaint: hasNextLayerPaint,
+        createLayerRetouch: createLayerRetouch,
+        removeLayerRetouch: removeLayerRetouch,
+        setLayerRetouchEnabled: setLayerRetouchEnabled,
+        addLayerRetouchOperation: addLayerRetouchOperation,
+        undoLayerRetouch: applyPreviousLayerRetouch,
+        redoLayerRetouch: applyNextLayerRetouch,
+        canUndoLayerRetouch: hasPreviousLayerRetouch,
+        canRedoLayerRetouch: hasNextLayerRetouch,
+        moveLayer: setLayerIndex,
+        setSelection: setSelection,
+        clearSelection: clearSelection,
+        setCrop: setCrop,
+        clearCrop: clearCrop,
+        setStraighten: setStraighten,
+        resetStraighten: resetStraighten,
+        undo: applyPreviousDocumentState,
+        redo: applyNextDocumentState,
+        canUndo: hasPreviousDocumentState,
+        canRedo: hasNextDocumentState,
+        beginTransaction: startTransaction,
+        commitTransaction: applyTransaction,
+        cancelTransaction: revokeTransaction,
+        serialize: getSerializedDocument,
+        load: load,
+        render: applyRender,
+        renderPreview: applyPreviewRender,
+        exportImage: createExport,
+        pickColor: getColorAt,
+        viewportToCanvas: getCanvasPoint,
+        canvasToViewport: getViewportPoint,
+        canvasToLayer: getLayerPoint,
+        layerToCanvas: getLayerCanvasPoint,
+        setZoom: setZoom,
+        zoomIn: zoomIn,
+        zoomOut: zoomOut,
+        zoomToPoint: zoomToPoint,
+        setFitMode: setFitMode,
+        actualSize: setActualSize,
+        reset: reset,
+        setPan: setPan,
+        setRotation: setRotation,
+        rotateClockwise: rotateClockwise,
+        rotateCounterClockwise: rotateCounterClockwise,
+        setFlipHorizontal: setFlipHorizontal,
+        setFlipVertical: setFlipVertical,
+        toggleFlipHorizontal: toggleFlipHorizontal,
+        toggleFlipVertical: toggleFlipVertical,
+        enterFullscreen: enterFullscreen,
+        exitFullscreen: exitFullscreen,
+        toggleFullscreen: toggleFullscreen,
+        setKeyboardShortcuts: setKeyboardShortcuts,
+        listKeyboardShortcuts: listKeyboardShortcuts,
+        destroy: destroy
     };
+}
+
+function getRoundedValue(value: number, places: number) {
+    const factor = Math.pow(10, places);
+
+    return Math.round(value * factor) / factor;
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ScrollArea, ScrollBar} from 'workspace-packages/ui/scroll-area'
+import {ScrollArea} from 'workspace-packages/ui/scroll-area'
 
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
@@ -65,7 +65,7 @@ const artworks = Array.from({length: 12}, (_, i) => `Study #${i + 1}`)
                   <figcaption class="pt-2 text-xs text-foreground-subtle">{{ art }}</figcaption>
                 </figure>
               </div>
-              <ScrollBar orientation="horizontal"/>
+
             </ScrollArea>
           </CardContent>
         </Card>

@@ -17,6 +17,10 @@
       "types": "./ui-engines/src/audio/index.ts",
       "default": "./ui-engines/src/audio/index.ts"
     },
+    "./ui-engines/image": {
+      "types": "./ui-engines/src/image/index.ts",
+      "default": "./ui-engines/src/image/index.ts"
+    },
     "./ui-engines/pdf": {
       "types": "./ui-engines/src/pdf/index.ts",
       "default": "./ui-engines/src/pdf/index.ts"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {reactive} from "vue"
 import {
   Sheet,
   SheetClose,
@@ -7,7 +8,6 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from 'workspace-packages/ui/sheet'
 import { Button } from 'workspace-packages/ui/button'
 import { Input } from 'workspace-packages/ui/input'
@@ -22,6 +22,8 @@ import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSection
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
 
 const sides = ['right', 'left', 'top', 'bottom'] as const
+
+const sheetStates = reactive<Record<string, boolean>>({demo1: false, top: false, right: false, bottom: false, left: false})
 </script>
 
 <template>
@@ -40,10 +42,8 @@ const sides = ['right', 'left', 'top', 'bottom'] as const
     <ComponentItemSection>
       <ComponentItemSectionTitle>Edit profile (right)</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Sheet>
-          <SheetTrigger as-child>
-            <Button variant="secondary">Open sheet</Button>
-          </SheetTrigger>
+        <Button @click="sheetStates.demo1 = true" variant="secondary">Open sheet</Button>
+        <Sheet v-model:open="sheetStates.demo1">
           <SheetContent>
             <SheetHeader>
               <SheetTitle>Edit profile</SheetTitle>
@@ -77,10 +77,9 @@ const sides = ['right', 'left', 'top', 'bottom'] as const
       <ComponentItemSectionTitle>Sides</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex flex-wrap gap-2">
-          <Sheet v-for="side in sides" :key="side">
-            <SheetTrigger as-child>
-              <Button variant="secondary" class="capitalize">{{ side }}</Button>
-            </SheetTrigger>
+          <template v-for="side in sides" :key="side">
+            <Button @click="sheetStates[side] = true" variant="secondary" class="capitalize">{{ side }}</Button>
+            <Sheet v-model:open="sheetStates[side]">
             <SheetContent :side="side">
               <SheetHeader>
                 <SheetTitle class="capitalize">{{ side }} sheet</SheetTitle>
@@ -90,6 +89,7 @@ const sides = ['right', 'left', 'top', 'bottom'] as const
               </SheetHeader>
             </SheetContent>
           </Sheet>
+          </template>
         </div>
       </ComponentItemSectionExample>
     </ComponentItemSection>

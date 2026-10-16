@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createImage} from '../src/image.ts';
-import {createFixture, addTestLayer, createOperation, modifiers, validateFrozen, validatePoint} from './helpers/image.ts';
+import {createImage} from '../index.ts';
+import {createFixture, addTestLayer, createOperation, modifiers, validateFrozen, validatePoint} from './helpers.ts';
 
 const changes = [
     ["canvas size", function (f) { f.engine.setCanvasSize(600, 400); }],
@@ -663,7 +663,7 @@ test("an image document without a window initializes and cleans up safely", func
         src: "asset:image"
     });
     const events = [];
-    const engine = createImage(image, {panBounds: "free", onChange: function (state) { events.push(state); }});
+    const engine = createImage({element: image, config: {panBounds: "free", onChange: function (state) { events.push(state); }}});
     t.after(function () { engine.destroy(); });
     events.length = 0;
     assert.equal(engine.getState().loaded, true);

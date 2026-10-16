@@ -1,0 +1,155 @@
+export type SearchScalar = string | number | boolean | null;
+
+export type SearchAttribute = SearchScalar | string[];
+
+export type SearchMatchMode = 'fuzzy' | 'prefix' | 'substring';
+
+export type SearchItem<T> = {
+    id: string;
+    fields: Record<string, string>;
+    attributes?: Record<string, SearchAttribute>;
+
+    /** Opaque application-owned data, retained by reference. */
+    data: T;
+};
+
+export type SearchFilter =
+    | {field: string; operator: 'equals'; value: SearchScalar}
+    | {field: string; operator: 'includes'; values: string[]; mode: 'any' | 'all'}
+    | {field: string; operator: 'range'; type: 'number'; min?: number; max?: number}
+    | {field: string; operator: 'range'; type: 'date'; min?: string; max?: string};
+
+export type SearchMatch = {
+    field: string;
+
+    /** Start-inclusive, end-exclusive UTF-16 offsets in the original field text. */
+    ranges: Array<[number, number]>;
+};
+
+export type SearchRequest = {
+    query: string;
+    filters: SearchFilter[];
+    fields: Array<{name: string; weight: number}>;
+    matchMode: SearchMatchMode;
+    caseSensitive: boolean;
+    diacriticSensitive: boolean;
+    limit: number;
+    cursor: string | null;
+    signal: AbortSignal;
+};
+
+export type SearchBatch<T> = {
+    results: Array<{
+        item: SearchItem<T>;
+
+        /** A finite relevance score from 0 through 1, before source weighting. */
+        score: number;
+        matches: SearchMatch[];
+    }>;
+    nextCursor: string | null;
+    totalCount?: number | null;
+};
+
+export type SearchSource<T> = {
+    id: string;
+    label: string;
+    weight?: number;
+} & (
+    | {type: 'static'; items: readonly SearchItem<T>[]}
+    | {
+        type: 'live';
+        collectItems: (request: {signal: AbortSignal}) => readonly SearchItem<T>[] | Promise<readonly SearchItem<T>[]>;
+
+        /** Invalidate the complete local snapshot; the engine collects it again. */
+        subscribe?: (invalidate: () => void) => () => void;
+    }
+    | {type: 'remote'; collectResults: (request: SearchRequest) => SearchBatch<T> | Promise<SearchBatch<T>>}
+);
+
+export type SearchResult<T> = {
+    item: SearchItem<T>;
+    sourceId: string;
+    score: number;
+    matches: SearchMatch[];
+};
+
+export type SearchGroup<T> = {
+    sourceId: string;
+    sourceLabel: string;
+    results: SearchResult<T>[];
+};
+
+export type SearchSourceState = {
+    sourceId: string;
+    sourceLabel: string;
+    status: 'idle' | 'loading' | 'indexing' | 'searching' | 'ready' | 'error';
+    loading: boolean;
+    indexing: boolean;
+    searching: boolean;
+    loadingMore: boolean;
+    failed: boolean;
+    resultCount: number;
+    totalCount: number | null;
+    hasMore: boolean;
+};
+
+export type SearchError = {
+    id: string;
+    message: string;
+    metadata: unknown | null;
+};
+
+export type SearchState<T> = {
+    status: 'idle' | 'waiting' | 'searching' | 'ready' | 'error';
+    query: string;
+    filters: SearchFilter[];
+    waiting: boolean;
+    indexing: boolean;
+    searching: boolean;
+    loadingMore: boolean;
+    results: SearchResult<T>[];
+    groups: SearchGroup<T>[];
+    sources: SearchSourceState[];
+    resultCount: number;
+    totalCount: number | null;
+    hasResults: boolean;
+    isEmpty: boolean;
+    hasMore: boolean;
+    hasSourceErrors: boolean;
+};
+
+export type SearchConfig<T> = {
+    sources: SearchSource<T>[];
+    fields: Array<{name: string; weight?: number}>;
+    initialQuery?: string;
+    initialFilters?: SearchFilter[];
+    matchMode?: SearchMatchMode;
+    caseSensitive?: boolean;
+    diacriticSensitive?: boolean;
+    minQueryLength?: number;
+    debounceMs?: number;
+    batchSize?: number;
+    onChange?: (state: SearchState<T>) => void;
+    onError?: (error: SearchError) => void;
+};
+
+export type SearchOptions<T> = {
+    element: HTMLInputElement;
+    config: SearchConfig<T>;
+};
+
+export type SearchEngine<T> = {
+    getState: () => SearchState<T>;
+    subscribe: (listener: (state: SearchState<T>) => void) => () => void;
+    setQuery: (query: string) => boolean;
+    clearQuery: () => boolean;
+    setFilters: (filters: SearchFilter[]) => boolean;
+    clearFilters: () => boolean;
+
+    /** Refresh immediately. False means ineligible, superseded, destroyed, or no source succeeded. */
+    collectResults: () => Promise<boolean>;
+
+    /** Load the next available pages. False means no page succeeded or work was superseded. */
+    loadMore: () => Promise<boolean>;
+    destroy: () => Promise<void>;
+};

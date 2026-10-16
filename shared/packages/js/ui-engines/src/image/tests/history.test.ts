@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, addTestLayer, createOperation, modifiers} from './helpers/image.ts';
+import {createFixture, addTestLayer, createOperation, modifiers} from './helpers.ts';
 
 test("global undo/redo restores document state without restoring view navigation", function (t) {
     const f = createFixture(t);

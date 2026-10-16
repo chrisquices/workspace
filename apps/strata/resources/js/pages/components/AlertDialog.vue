@@ -12,7 +12,6 @@ import {
   AlertDialogHeader,
   AlertDialogIcon,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from 'workspace-packages/ui/alert-dialog'
 
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
@@ -47,10 +46,8 @@ const threeButtonDialogIsOpen = ref(false)
     <ComponentItemSection>
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
+        <Button @click="defaultDialogIsOpen = true" variant="secondary">Confirm action</Button>
         <AlertDialog v-model:open="defaultDialogIsOpen">
-          <AlertDialogTrigger as-child>
-            <Button variant="secondary">Confirm action</Button>
-          </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogIcon />
@@ -70,10 +67,8 @@ const threeButtonDialogIsOpen = ref(false)
     <ComponentItemSection>
       <ComponentItemSectionTitle>Destructive</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
+        <Button @click="destructiveDialogIsOpen = true" variant="secondary">Delete file…</Button>
         <AlertDialog v-model:open="destructiveDialogIsOpen">
-          <AlertDialogTrigger as-child>
-            <Button variant="secondary">Delete file…</Button>
-          </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogIcon />
@@ -93,10 +88,8 @@ const threeButtonDialogIsOpen = ref(false)
     <ComponentItemSection>
       <ComponentItemSectionTitle>Custom icon</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
+        <Button @click="customIconDialogIsOpen = true" variant="secondary">Create item…</Button>
         <AlertDialog v-model:open="customIconDialogIsOpen">
-          <AlertDialogTrigger as-child>
-            <Button variant="secondary">Create item…</Button>
-          </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogIcon>
@@ -120,10 +113,8 @@ const threeButtonDialogIsOpen = ref(false)
       <ComponentItemSectionExample>
         <div class="flex flex-wrap items-center gap-2.5">
 
+          <Button @click="oneButtonDialogIsOpen = true" variant="secondary">One button</Button>
           <AlertDialog v-model:open="oneButtonDialogIsOpen">
-            <AlertDialogTrigger as-child>
-              <Button variant="secondary">One button</Button>
-            </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogIcon />
@@ -136,10 +127,8 @@ const threeButtonDialogIsOpen = ref(false)
             </AlertDialogContent>
           </AlertDialog>
 
+          <Button @click="twoButtonDialogIsOpen = true" variant="secondary">Two buttons</Button>
           <AlertDialog v-model:open="twoButtonDialogIsOpen">
-            <AlertDialogTrigger as-child>
-              <Button variant="secondary">Two buttons</Button>
-            </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogIcon />
@@ -153,10 +142,8 @@ const threeButtonDialogIsOpen = ref(false)
             </AlertDialogContent>
           </AlertDialog>
 
+          <Button @click="threeButtonDialogIsOpen = true" variant="secondary">Three buttons</Button>
           <AlertDialog v-model:open="threeButtonDialogIsOpen">
-            <AlertDialogTrigger as-child>
-              <Button variant="secondary">Three buttons</Button>
-            </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogIcon />

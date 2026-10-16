@@ -97,11 +97,14 @@ let imageBackgroundPointer: { id: number; x: number; y: number } | null = null;
 watch([imageViewport, imageElement, mediaSource], function ([viewport, image, src], _, onCleanup) {
   if (!viewport || !image || !src) return;
 
-  const engine = createImage(image, {
-    viewport: viewport,
-    src: src,
-    onChange: function () {
-      return triggerRef(imageEngine);
+  const engine = createImage({
+    element: image,
+    config: {
+      viewport: viewport,
+      src: src,
+      onChange: function () {
+        return triggerRef(imageEngine);
+      },
     },
   });
 

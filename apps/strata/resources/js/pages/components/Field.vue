@@ -47,7 +47,7 @@ const plan = ref('pro')
     <ComponentItemSection>
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Field class="max-w-sm">
+        <Field orientation="vertical" class="max-w-sm">
           <FieldLabel for="field-email">Email</FieldLabel>
           <Input id="field-email" type="email" placeholder="you@example.com" />
           <FieldDescription>We'll only use this to send you receipts.</FieldDescription>
@@ -60,16 +60,16 @@ const plan = ref('pro')
       <ComponentItemSectionTitle>Field group</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <FieldGroup class="max-w-sm">
-          <Field>
+          <Field orientation="vertical">
             <FieldLabel for="field-name">Name</FieldLabel>
             <Input id="field-name" placeholder="Ada Lovelace" />
           </Field>
-          <Field>
+          <Field orientation="vertical">
             <FieldLabel for="field-username">Username</FieldLabel>
             <Input id="field-username" placeholder="ada" />
             <FieldDescription>This is your public display name.</FieldDescription>
           </Field>
-          <Field>
+          <Field orientation="vertical">
             <FieldLabel for="field-bio">Bio</FieldLabel>
             <Textarea id="field-bio" placeholder="Tell us a little about yourself" />
           </Field>
@@ -112,22 +112,22 @@ const plan = ref('pro')
       <ComponentItemSectionTitle>Choice cards</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <RadioGroup v-model="plan" class="max-w-sm gap-3">
-          <FieldLabel class="cursor-pointer">
+          <FieldLabel for="field-plan-free" class="cursor-pointer">
             <Field orientation="horizontal">
               <FieldContent>
                 <FieldTitle>Free</FieldTitle>
                 <FieldDescription>For individuals just getting started.</FieldDescription>
               </FieldContent>
-              <RadioGroupItem value="free" />
+              <RadioGroupItem id="field-plan-free" value="free" />
             </Field>
           </FieldLabel>
-          <FieldLabel class="cursor-pointer">
+          <FieldLabel for="field-plan-pro" class="cursor-pointer">
             <Field orientation="horizontal">
               <FieldContent>
                 <FieldTitle>Pro</FieldTitle>
                 <FieldDescription>For teams that need more room to grow.</FieldDescription>
               </FieldContent>
-              <RadioGroupItem value="pro" />
+              <RadioGroupItem id="field-plan-pro" value="pro" />
             </Field>
           </FieldLabel>
         </RadioGroup>
@@ -160,11 +160,11 @@ const plan = ref('pro')
       <ComponentItemSectionTitle>Separator</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <FieldGroup class="max-w-sm">
-          <Field>
+          <Field orientation="vertical">
             <Button variant="outline">Continue with Google</Button>
           </Field>
           <FieldSeparator>Or continue with</FieldSeparator>
-          <Field>
+          <Field orientation="vertical">
             <FieldLabel for="field-separator-email">Email</FieldLabel>
             <Input id="field-separator-email" type="email" placeholder="you@example.com" />
           </Field>
@@ -176,7 +176,7 @@ const plan = ref('pro')
     <ComponentItemSection>
       <ComponentItemSectionTitle>Invalid</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Field data-invalid="true" class="max-w-sm">
+        <Field orientation="vertical" data-invalid="true" class="max-w-sm">
           <FieldLabel for="field-invalid-email">Email</FieldLabel>
           <Input id="field-invalid-email" type="email" aria-invalid="true" default-value="not-an-email" />
           <FieldError>Enter a valid email address.</FieldError>
@@ -188,7 +188,7 @@ const plan = ref('pro')
     <ComponentItemSection>
       <ComponentItemSectionTitle>Disabled</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Field data-disabled="true" class="max-w-sm">
+        <Field orientation="vertical" data-disabled="true" class="max-w-sm">
           <FieldLabel for="field-disabled-email">Email</FieldLabel>
           <Input id="field-disabled-email" placeholder="you@example.com" disabled />
           <FieldDescription>Managed by your organization.</FieldDescription>

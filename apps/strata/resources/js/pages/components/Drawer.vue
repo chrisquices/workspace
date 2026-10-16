@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {reactive} from "vue"
 import { Button } from 'workspace-packages/ui/button'
 import {
   Drawer,
@@ -8,7 +9,6 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-  DrawerTrigger,
 } from 'workspace-packages/ui/drawer'
 
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
@@ -18,6 +18,8 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
+
+const drawerStates = reactive<Record<string, boolean>>({demo1: false, demo2: false})
 </script>
 
 <template>
@@ -36,10 +38,8 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
     <ComponentItemSection>
       <ComponentItemSectionTitle>Bottom</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Drawer>
-          <DrawerTrigger as-child>
-            <Button variant="secondary">Open drawer</Button>
-          </DrawerTrigger>
+        <Button @click="drawerStates.demo1 = true" variant="secondary">Open drawer</Button>
+        <Drawer v-model:open="drawerStates.demo1">
           <DrawerContent>
             <div class="mx-auto w-full max-w-sm">
               <DrawerHeader>
@@ -64,10 +64,8 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
     <ComponentItemSection>
       <ComponentItemSectionTitle>Right</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Drawer direction="right">
-          <DrawerTrigger as-child>
-            <Button variant="secondary">Open side drawer</Button>
-          </DrawerTrigger>
+        <Button @click="drawerStates.demo2 = true" variant="secondary">Open side drawer</Button>
+        <Drawer direction="right" v-model:open="drawerStates.demo2">
           <DrawerContent>
             <DrawerHeader>
               <DrawerTitle>Side panel</DrawerTitle>

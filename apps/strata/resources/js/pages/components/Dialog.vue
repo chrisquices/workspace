@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {reactive} from "vue"
 import { Button } from 'workspace-packages/ui/button'
 import {
   Dialog,
@@ -8,7 +9,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from 'workspace-packages/ui/dialog'
 
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
@@ -18,6 +18,8 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
+
+const dialogStates = reactive<Record<string, boolean>>({demo1: false, demo2: false})
 </script>
 
 <template>
@@ -36,10 +38,8 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
     <ComponentItemSection>
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Dialog>
-          <DialogTrigger as-child>
-            <Button variant="secondary">Open dialog</Button>
-          </DialogTrigger>
+        <Button @click="dialogStates.demo1 = true" variant="secondary">Open dialog</Button>
+        <Dialog v-model:open="dialogStates.demo1">
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Dialog title</DialogTitle>
@@ -64,10 +64,8 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
     <ComponentItemSection>
       <ComponentItemSectionTitle>With body content</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Dialog>
-          <DialogTrigger as-child>
-            <Button variant="secondary">Edit profile</Button>
-          </DialogTrigger>
+        <Button @click="dialogStates.demo2 = true" variant="secondary">Edit profile</Button>
+        <Dialog v-model:open="dialogStates.demo2">
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Edit profile</DialogTitle>

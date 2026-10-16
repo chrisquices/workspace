@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { getLocalTimeZone, today } from '@internationalized/date'
 import { DatePicker } from 'workspace-packages/ui/date-picker'
-import { Field, FieldDescription, FieldLabel } from 'workspace-packages/ui/field'
+import { Field, FieldDescription, FieldTitle } from 'workspace-packages/ui/field'
 
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
@@ -41,8 +41,8 @@ const rangeDate = ref()
     <ComponentItemSection>
       <ComponentItemSectionTitle>With field</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Field class="max-w-xs">
-          <FieldLabel>Date of birth</FieldLabel>
+        <Field orientation="vertical" class="max-w-xs">
+          <FieldTitle>Date of birth</FieldTitle>
           <DatePicker v-model="fieldDate" class="w-full" />
           <FieldDescription>Used to verify your age.</FieldDescription>
         </Field>

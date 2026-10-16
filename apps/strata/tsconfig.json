@@ -4,6 +4,8 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"],
     "paths": {
+      "vue": ["./node_modules/vue"],
+      "@vue/*": ["./node_modules/@vue/*"],
       "@/*": ["./resources/js/*"],
       "@assets/*": ["./resources/assets/*"]
     }
@@ -12,6 +14,9 @@
     "resources/js/**/*.ts",
     "resources/js/components/**/*.vue",
     "resources/js/pages/index/Index.vue",
+    "resources/js/pages/Unavailable.vue",
+    "resources/js/pages/engines/MusicPlayer.vue",
+    "resources/js/pages/engines/Virtualize.vue",
     "resources/js/pages/components/**/*.vue",
     "vite.config.ts"
   ],

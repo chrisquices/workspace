@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {createImage} from 'workspace-packages/ui-interactions/image';
+import {createImage} from 'workspace-packages/ui-engines/image';
 
 const require = createRequire(import.meta.url);
 const {createCanvas} = require("@napi-rs/canvas");
@@ -92,16 +92,19 @@ export function createFixture(test, config = {}, options = {}) {
         }
     }, options.image);
 
-    const engine = createImage(image, {
-        viewport: viewport,
-        canvasWidth: 1000,
-        canvasHeight: 800,
-        minZoom: 0.01,
-        panBounds: "free",
-        onChange: function (state) {
-            events.push(state);
-        },
-        ...config
+    const engine = createImage({
+        element: image,
+        config: {
+            viewport: viewport,
+            canvasWidth: 1000,
+            canvasHeight: 800,
+            minZoom: 0.01,
+            panBounds: "free",
+            onChange: function (state) {
+                events.push(state);
+            },
+            ...config
+        }
     });
 
     function dispatch(target, type, properties = {}) {
