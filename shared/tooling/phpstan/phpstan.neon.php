@@ -86,10 +86,5 @@ sort($cacheFiles);
 
 // Added or removed rule files must rebuild PHPStan's cached service container.
 $config['parameters']['tmpDir'] = sys_get_temp_dir().'/workspace-phpstan/'.hash('sha256', __DIR__."\0".$projectDirectory."\0".implode("\0", $cacheFiles));
-$pestExtension = $projectDirectory.'/vendor/pestphp/pest-plugin-phpstan/extension.neon';
-
-if (is_file($pestExtension)) {
-    $config['includes'] = [$pestExtension];
-}
 
 return $config;

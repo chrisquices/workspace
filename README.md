@@ -8,6 +8,7 @@
 ```sh
 cd ~/Projects/workspace/shared
 npm install --include=dev --ignore-scripts
+composer --working-dir=packages/php/number-helper install --no-scripts
 ```
 
 ## Adding new projects to the workspace
@@ -44,3 +45,11 @@ cd ~/Projects/workspace/shared/packages/js/inertia-helper && npm run quality:fix
 cd ~/Projects/workspace/shared/packages/js/ui && npm run quality:fix && npm test
 cd ~/Projects/workspace/shared/packages/js/ui-engines && npm run quality:fix && npm test
 ```
+
+PHP packages use Pest (`pestphp/pest`) for tests. Run quality and tests separately from shared-wide checks:
+
+```sh
+cd ~/Projects/workspace/shared/packages/php/number-helper && composer quality:fix && composer test
+```
+
+See [Packages](shared/packages/README.md) for dependency setup and package conventions. Shared-wide quality runs from `shared/` with `composer quality:check` or `composer quality:fix`; tests remain separate.

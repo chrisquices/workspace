@@ -36,7 +36,7 @@
 
 - These examples belong in `js/example-package/`; replace `example-package` with the package directory name.
 - Adjust test patterns and compiler settings for the package's runtime. Vue packages use `vue-tsc` and include `src/**/*.vue`.
-- This example lints rule files; include implementation files when the package has provider rules for them.
+- Lint implementation files and rule files. General JS rules apply to TypeScript files and Vue script blocks; package provider rules apply within their configured scope.
 
 **`package.json`**
 
@@ -49,8 +49,8 @@
     "test": "node --test tests/*.test.ts",
     "rules:generate": "node ../../../tooling/eslint/generate-llm-rules.js",
     "types:check": "tsc --noEmit -p tsconfig.json",
-    "lint:check": "cd .. && eslint --config ../../tooling/eslint/packages.config.js \"example-package/rules/**/*.js\" --max-warnings 0 --no-error-on-unmatched-pattern",
-    "lint:fix": "cd .. && eslint --config ../../tooling/eslint/packages.config.js \"example-package/rules/**/*.js\" --max-warnings 0 --no-error-on-unmatched-pattern --fix",
+    "lint:check": "cd .. && eslint --config ../../tooling/eslint/packages.config.js example-package/src \"example-package/rules/**/*.js\" --max-warnings 0 --no-error-on-unmatched-pattern",
+    "lint:fix": "cd .. && eslint --config ../../tooling/eslint/packages.config.js example-package/src \"example-package/rules/**/*.js\" --max-warnings 0 --no-error-on-unmatched-pattern --fix",
     "quality:check": "npm run lint:check && npm run types:check",
     "quality:fix": "npm run rules:generate && npm run lint:fix && npm run types:check"
   }
@@ -71,3 +71,26 @@
 ```
 
 ## PHP
+
+- PHP packages live in `php/<package>/` and declare runtime requirements, autoloading, and scripts in `composer.json`.
+- Development dependencies include Pest (`pestphp/pest`) for tests and PHPStan (`phpstan/phpstan`) for static analysis.
+- Restore dependencies with `composer install --no-scripts` from the package directory. Install each PHP package's dependencies separately; the shared root Composer manifest orchestrates quality commands.
+- For a new package, add the development dependencies from its directory:
+
+```sh
+composer config allow-plugins.pestphp/pest-plugin true
+composer require --dev pestphp/pest phpstan/phpstan --no-scripts
+```
+
+- Keep tests in `tests/`; expose them through `"test": "pest --bootstrap vendor/autoload.php tests"`.
+- Point `types:check` at `../../../tooling/phpstan/phpstan.neon` and supply the package's source paths. Analysis level and general rules belong to the shared config.
+- Laravel applications use `tooling/phpstan/laravel.neon`, which includes the base PHP config and adds Laravel rules and extensions.
+- Keep tests separate from `quality:check` and `quality:fix`. Quality scripts validate the manifest and run the package's configured syntax, lint, and analysis tools; fix mode also generates rule documentation and applies fixes where a fixer is configured.
+- Number Helper currently runs PHP syntax checks and PHPStan; it has no formatter configured.
+- Run package commands from that package's directory:
+
+```sh
+composer quality:check
+composer quality:fix
+composer test
+```

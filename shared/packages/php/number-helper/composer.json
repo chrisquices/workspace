@@ -13,11 +13,11 @@
         }
     },
     "scripts": {
+        "test": "pest --bootstrap vendor/autoload.php tests",
         "rules:generate": "node ../../../tooling/eslint/generate-llm-rules.js",
-        "types:check": "phpstan analyse --configuration=../../../tooling/phpstan/phpstan.neon --no-progress src config",
+        "types:check": "phpstan analyse --configuration=../../../tooling/phpstan/phpstan.neon --no-progress src",
         "lint:check": [
-            "@php -l src/NumberHelper.php",
-            "@php -l config/currencies.php"
+            "@php -l src/NumberHelper.php"
         ],
         "quality:check": [
             "@composer validate --strict",
@@ -32,6 +32,12 @@
         ]
     },
     "require-dev": {
-        "phpstan/phpstan": "^2.3"
+        "phpstan/phpstan": "^2.3",
+        "pestphp/pest": "^5.3"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
     }
 }

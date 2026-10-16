@@ -1,6 +1,6 @@
 ---
 name: using-the-workspace
-description: "Use when setting up apps in the workspace monorepo, integrating shared packages and tooling, or working on shared ESLint rules. Also covers workspace-packages UI components, interaction engines, and Vue/Inertia helpers."
+description: "Use when setting up workspace projects, integrating or maintaining shared packages and tooling, or working on shared UI components, UI engines, and Vue/Inertia helpers."
 ---
 
 ## Required Docs
@@ -13,7 +13,7 @@ Read and apply only the files relevant to the current task in hand, do not read 
 
 Match guidance to the project’s actual dependencies and runtime. Using shared packages does not imply Laravel or Inertia; use the project’s existing state, routing, and request patterns when Inertia is absent.
 
-- If the current task involves setting up an app in the workspace or integrating shared packages and tooling:
+- If the current task involves setting up a workspace project or integrating or maintaining shared packages and tooling:
     - Read and apply [Setting Up the Workspace](references/setting-up-the-workspace.md) completely.
 
 - If the current task involves adding, editing, refactoring, or reading shared ESLint tooling files (`shared/tooling/eslint/`) to work on the tooling itself:

@@ -1,9 +1,9 @@
 # Setting Up The Workspace
 
-Follow every section that applies to the app.
+Follow the sections that apply to the project's stack and the resources being maintained.
 
 - Every app’s `AGENTS.md` must start with: `Read and follow: ../../AGENTS.md`.
-- Run commands from the app’s root directory under `apps/`.
+- Run app commands from the app's root directory under `apps/`; run shared commands from the directories specified below.
 - Reuse existing implementations from `shared/` before adding app-local equivalents.
 - Merge examples into existing configuration, preserving unrelated entries.
 - Examples use npm. Preserve the app’s existing package manager and lockfile.
@@ -32,7 +32,7 @@ npm install --install-links=false --ignore-scripts
 npm add @lucide/vue
 ```
 
-`workspace-packages` requires compatible versions of `vue`, `tailwindcss`, and `vue-sonner`, as declared in its `peerDependencies`. `@inertiajs/vue3` is an optional peer for consumers using only UI components or interaction engines. Apps consuming `workspace-packages/inertia-helper` must install a compatible version of `@inertiajs/vue3`.
+`workspace-packages` requires compatible versions of `vue`, `tailwindcss`, and `vue-sonner`, as declared in its `peerDependencies`. `@inertiajs/vue3` is an optional peer for consumers using only UI components or UI engines. Apps consuming `workspace-packages/inertia-helper` must install a compatible version of `@inertiajs/vue3`.
 
 ---
 
@@ -100,13 +100,15 @@ No TypeScript aliases are needed with bundler module resolution.
 
 Run shared quality commands from `shared/`: `composer quality:check` or `composer quality:fix`. These check PHP and directly dispatch the matching npm script across JavaScript workspaces; the shared root npm manifest has no quality scripts. Target one package with `npm run quality:fix --workspace=ui-engines` (or another workspace name). Keep package-specific scripts in the package's own `package.json`; do not add a root script per package.
 
-Workspaces include the public `workspace-packages` export manifest, individual JavaScript packages, and ESLint tooling. Dependencies remain declared in `packages/js/package.json`, while installation and the lockfile are managed from `shared/`. New JavaScript packages under `packages/js/` must have their own manifest and applicable quality scripts to participate.
+Workspaces include the public `workspace-packages` export manifest, individual JavaScript packages, and ESLint tooling. JavaScript dependencies remain declared in `packages/js/package.json`, while installation and the npm lockfile are managed from `shared/`. New JavaScript packages under `packages/js/` must have their own manifest and applicable quality scripts to participate. PHP dependencies and Composer lockfiles belong to their package; run `composer install --no-scripts` from each PHP package directory.
 
 Keep consumer rules out of provider checks. Use each package's existing type checks and provider lint rules. ESLint tooling and rule implementations currently receive syntax checks. Tests have separate scripts and are never included in these quality aggregates.
 
 Register additional PHP packages in the shared Composer aggregate as they are added. Individual npm scripts must not invoke the shared Composer aggregate, which would cause recursion. The application setup instructions below retain separate app-level aggregates.
 
-PHP packages use `shared/tooling/phpstan/phpstan.neon` and supply their own analysis paths. Laravel applications use `shared/tooling/phpstan/laravel.neon`, which includes the base configuration. Both discover rules from their respective folders. The base also loads the Pest PHPStan extension when `pestphp/pest-plugin-phpstan` is installed.
+PHP packages use `shared/tooling/phpstan/phpstan.neon` and supply their own analysis paths. Laravel applications use `shared/tooling/phpstan/laravel.neon`, which includes the base configuration. Both discover rules from their respective folders.
+
+Shared PHP packages declare Pest (`pestphp/pest`) and PHPStan (`phpstan/phpstan`) as development dependencies. Follow [Packages](../../../packages/README.md#php) for installation and package scripts. Run `composer test` from the PHP package directory; JavaScript packages use `npm test`.
 
 ## For Laravel
 
@@ -115,7 +117,8 @@ PHP packages use `shared/tooling/phpstan/phpstan.neon` and supply their own anal
 #### 1. Install tooling dependencies
 
 ```sh
-composer require --dev deptrac/deptrac phpstan/phpstan larastan/larastan laravel/pint friendsofphp/php-cs-fixer rector/rector nesbot/carbon
+composer config allow-plugins.pestphp/pest-plugin true
+composer require --dev deptrac/deptrac phpstan/phpstan larastan/larastan laravel/pint friendsofphp/php-cs-fixer rector/rector nesbot/carbon pestphp/pest pestphp/pest-plugin-laravel --no-scripts
 ```
 
 ---
@@ -123,6 +126,7 @@ composer require --dev deptrac/deptrac phpstan/phpstan larastan/larastan laravel
 #### 2. Add to `composer.json` under the `scripts` section:
 
 ```json
+"test": "pest",
 "architecture:check": "deptrac analyse --config-file=../../shared/tooling/deptrac/deptrac.php",
 "lint:check": [
     "pint --test --config=../../shared/tooling/pint/pint.json",
@@ -189,12 +193,14 @@ composer refactor:check
 composer refactor:fix
 ```
 
-To run all of the above:
+To run the quality tools:
 
 ```sh
 composer quality:check
 composer quality:fix
 ```
+
+Run Pest separately with `composer test` or the application's existing test command.
 
 ## For Vue
 

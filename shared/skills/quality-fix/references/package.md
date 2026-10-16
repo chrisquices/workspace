@@ -4,5 +4,5 @@
 - Run `npm run quality:fix` for JavaScript or `composer quality:fix` for PHP from the package directory.
 - Fix all violations reported by the `quality:fix` command.
 - Read the package’s provider rules and its dependencies’ consumer rules, and fix their LLM-rule violations.
-  - `<package>/rules/provider/README.md`
-  - `<dependency>/rules/consumer/README.md`
+  - `<package>/rules/provider/MORE_RULES.md`
+  - `<dependency>/rules/consumer/MORE_RULES.md`
