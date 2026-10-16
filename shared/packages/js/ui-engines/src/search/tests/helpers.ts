@@ -16,6 +16,7 @@ export function createHost() {
     }
     const defaultView = {
         AbortController: HostAbortController,
+        performance: {now() { return time; }},
         setTimeout(callback, delay) {
             const id = ++timerId;
             timers.set(id, {at: time + delay, callback});
