@@ -81,23 +81,25 @@ function createBoardEngine() {
   droppable.value?.destroy()
 
   droppable.value = createDroppable<DragPayload, DropTarget>({
-    container: boardElement.value,
-    dragThreshold: dragThreshold.value,
-    getPayload(event) {
-      return resolveDragPayload(event)
-    },
-    canDrop(payload, target) {
-      return canDropOnTarget(payload, target)
-    },
-    onDrop(payload, target) {
-      handleDrop(payload, target)
-    },
-    onChange() {
-      changeCount.value += 1
-      triggerRef(droppable)
-    },
-    onError(error) {
-      errors.value = [error, ...errors.value].slice(0, 3)
+    element: boardElement.value,
+    config: {
+      dragThreshold: dragThreshold.value,
+      getPayload(event) {
+        return resolveDragPayload(event)
+      },
+      canDrop(payload, target) {
+        return canDropOnTarget(payload, target)
+      },
+      onDrop(payload, target) {
+        handleDrop(payload, target)
+      },
+      onChange() {
+        changeCount.value += 1
+        triggerRef(droppable)
+      },
+      onError(error) {
+        errors.value = [error, ...errors.value].slice(0, 3)
+      },
     },
   })
 

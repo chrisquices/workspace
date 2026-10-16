@@ -53,22 +53,25 @@ function createPanelEngine() {
 
   engine.value?.destroy()
 
-  engine.value = createDraggable(boxElement.value, {
-    handle: selectedHandle.value === "handle only" ? "[data-draggable-handle]" : null,
-    axis: selectedAxis.value,
-    bounds: selectedBounds.value,
-    threshold: threshold.value,
-    disabled: selectedDisabled.value === "true",
-    resizable: selectedResizable.value === "true",
-    minWidth: minWidth.value,
-    minHeight: minHeight.value,
-    maxWidth: maxWidth.value,
-    maxHeight: maxHeight.value,
-    aspectRatio: resolveAspectRatio(),
-    resizeEdgeSize: resizeEdgeSize.value,
-    resizeHandles: selectedResizeHandles.value,
-    onChange() {
-      triggerRef(engine)
+  engine.value = createDraggable({
+    element: boxElement.value,
+    config: {
+      handle: selectedHandle.value === "handle only" ? "[data-draggable-handle]" : null,
+      axis: selectedAxis.value,
+      bounds: selectedBounds.value,
+      threshold: threshold.value,
+      disabled: selectedDisabled.value === "true",
+      resizable: selectedResizable.value === "true",
+      minWidth: minWidth.value,
+      minHeight: minHeight.value,
+      maxWidth: maxWidth.value,
+      maxHeight: maxHeight.value,
+      aspectRatio: resolveAspectRatio(),
+      resizeEdgeSize: resizeEdgeSize.value,
+      resizeHandles: selectedResizeHandles.value,
+      onChange() {
+        triggerRef(engine)
+      },
     },
   })
 }

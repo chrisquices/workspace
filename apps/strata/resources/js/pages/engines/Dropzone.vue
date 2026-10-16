@@ -43,7 +43,7 @@ const videoPreviews = shallowRef(new Map<File, string | null>())
 const errors = ref<DropzoneError[]>([])
 
 const state = computed(() => engine.value?.getState())
-const files = computed(() => state.value?.files ?? [])
+const files = computed(() => state.value?.files.map(function (entry) { return entry.file }) ?? [])
 const acceptedTypes = computed(() => parseExtensionList(acceptValue.value) ?? [])
 
 onMounted(() => {
@@ -63,24 +63,27 @@ function createDropzoneEngine() {
   thumbnails.value = new Map()
   videoPreviews.value = new Map()
 
-  engine.value = createDropzone(element, {
-    accept: parseExtensionList(acceptValue.value),
-    exclude: parseExtensionList(excludeValue.value),
-    minSize: optionalPositiveNumber(minSize.value),
-    maxSize: optionalPositiveNumber(maxSize.value),
-    maxFiles: optionalPositiveInteger(maxFiles.value),
-    maxTotalSize: optionalPositiveNumber(maxTotalSize.value),
-    multiple: selectedMultiple.value === "true",
-    openOnClick: selectedOpenOnClick.value === "true",
-    disabled: selectedDisabled.value === "true",
-    dedupe: selectedDedupe.value === "true",
-    videoPreview: selectedVideoPreview.value === "true",
-    onChange() {
-      triggerRef(engine)
-      syncPreviews()
-    },
-    onError(error) {
-      errors.value = [error, ...errors.value].slice(0, 3)
+  engine.value = createDropzone({
+    element: element,
+    config: {
+      accept: parseExtensionList(acceptValue.value),
+      exclude: parseExtensionList(excludeValue.value),
+      minSize: optionalPositiveNumber(minSize.value),
+      maxSize: optionalPositiveNumber(maxSize.value),
+      maxFiles: optionalPositiveInteger(maxFiles.value),
+      maxTotalSize: optionalPositiveNumber(maxTotalSize.value),
+      multiple: selectedMultiple.value === "true",
+      openOnClick: selectedOpenOnClick.value === "true",
+      disabled: selectedDisabled.value === "true",
+      dedupe: selectedDedupe.value === "true",
+      videoPreview: selectedVideoPreview.value === "true",
+      onChange() {
+        triggerRef(engine)
+        syncPreviews()
+      },
+      onError(error) {
+        errors.value = [error, ...errors.value].slice(0, 3)
+      },
     },
   })
 }

@@ -12,12 +12,7 @@
   },
   "include": [
     "resources/js/**/*.ts",
-    "resources/js/components/**/*.vue",
-    "resources/js/pages/index/Index.vue",
-    "resources/js/pages/Unavailable.vue",
-    "resources/js/pages/engines/MusicPlayer.vue",
-    "resources/js/pages/engines/Virtualize.vue",
-    "resources/js/pages/components/**/*.vue",
+    "resources/js/**/*.vue",
     "vite.config.ts"
   ],
   "exclude": ["dist", "node_modules"]

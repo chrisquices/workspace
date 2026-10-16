@@ -68,25 +68,28 @@ function createImageEngine() {
 
   engine.value?.destroy()
 
-  engine.value = createImage(image.value, {
-    viewport: viewport.value,
-    src: imageSource.value || undefined,
-    fitMode: selectedFitMode.value,
-    minZoom: selectedMinZoom.value === "fit" ? "fit" : minZoom.value,
-    maxZoom: maxZoom.value,
-    zoomStep: zoomStep.value,
-    panBounds: selectedPanBounds.value,
-    rotationStep: rotationStep.value,
-    wheelZoom: selectedWheelZoom.value === "true",
-    dragPan: selectedDragPan.value === "true",
-    pinchZoom: selectedPinchZoom.value === "true",
-    doubleClickZoom: selectedDoubleClickZoom.value === "true",
-    keyboardShortcuts: selectedKeyboardShortcuts.value === "true",
-    onChange() {
-      triggerRef(engine)
-    },
-    onError(error) {
-      latestError.value = error
+  engine.value = createImage({
+    element: image.value,
+    config: {
+      viewport: viewport.value,
+      src: imageSource.value || undefined,
+      fitMode: selectedFitMode.value,
+      minZoom: selectedMinZoom.value === "fit" ? "fit" : minZoom.value,
+      maxZoom: maxZoom.value,
+      zoomStep: zoomStep.value,
+      panBounds: selectedPanBounds.value,
+      rotationStep: rotationStep.value,
+      wheelZoom: selectedWheelZoom.value === "true",
+      dragPan: selectedDragPan.value === "true",
+      pinchZoom: selectedPinchZoom.value === "true",
+      doubleClickZoom: selectedDoubleClickZoom.value === "true",
+      keyboardShortcuts: selectedKeyboardShortcuts.value === "true",
+      onChange() {
+        triggerRef(engine)
+      },
+      onError(error) {
+        latestError.value = error
+      },
     },
   })
 }

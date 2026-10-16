@@ -60,24 +60,26 @@ function createSelectionEngine() {
   selectionError.value = null
 
   selection.value = createSelection<SelectionKey>({
-    container: scrollEl.value,
-    count: itemCount.value,
-    getItemKey(index) {
-      return resolveItemKey(index)
-    },
-    mode: selectedMode.value,
-    keyboard: selectedKeyboard.value === "true",
-    calculateColumnCount() {
-      return columnCount.value
-    },
-    marquee: selectedMarquee.value === "true",
-    collectIndicesInRect: selectedCollector.value === "manual" ? collectSelectionIndicesInRect : null,
-    itemSelector: selectedItemSelector.value === "enabled" ? ".selection-item" : null,
-    onChange() {
-      triggerRef(selection)
-    },
-    onError(error) {
-      selectionError.value = error
+    element: scrollEl.value,
+    config: {
+      count: itemCount.value,
+      getItemKey(index) {
+        return resolveItemKey(index)
+      },
+      mode: selectedMode.value,
+      keyboard: selectedKeyboard.value === "true",
+      calculateColumnCount() {
+        return columnCount.value
+      },
+      marquee: selectedMarquee.value === "true",
+      collectIndicesInRect: selectedCollector.value === "manual" ? collectSelectionIndicesInRect : null,
+      itemSelector: selectedItemSelector.value === "enabled" ? ".selection-item" : null,
+      onChange() {
+        triggerRef(selection)
+      },
+      onError(error) {
+        selectionError.value = error
+      },
     },
   })
 }
