@@ -70,7 +70,9 @@ function filterItems() {
   filterState.filtered.count = itemCount
 }
 
-watch(() => filterState.search, () => {
+watch(function () {
+  return filterState.search
+}, function () {
   filterItems()
 })
 

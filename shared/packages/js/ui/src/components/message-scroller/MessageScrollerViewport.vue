@@ -21,7 +21,9 @@ const {
 } = useMessageScrollerContext()
 
 preserveScrollOnPrependRef.current = props.preserveScrollOnPrepend
-watch(() => props.preserveScrollOnPrepend, (value) => {
+watch(function () {
+  return props.preserveScrollOnPrepend
+}, function (value) {
   preserveScrollOnPrependRef.current = value
 })
 
@@ -45,20 +47,20 @@ function onKeyDown(event: KeyboardEvent) {
 let resizeObserver: ResizeObserver | null = null
 let resizeFrame = 0
 
-onMounted(() => {
+onMounted(function () {
   const viewport = viewportRef.current
 
   if (!viewport || typeof ResizeObserver === "undefined")
     return
 
-  resizeObserver = new ResizeObserver(() => {
+  resizeObserver = new ResizeObserver(function () {
     window.cancelAnimationFrame(resizeFrame)
     resizeFrame = window.requestAnimationFrame(handleResize)
   })
   resizeObserver.observe(viewport)
 })
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   window.cancelAnimationFrame(resizeFrame)
   resizeObserver?.disconnect()
   resizeObserver = null

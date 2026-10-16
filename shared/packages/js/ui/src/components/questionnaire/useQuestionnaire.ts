@@ -119,7 +119,9 @@ export const [injectQuestionnaireItemContext, provideQuestionnaireItemContext]
 
 export function hasInputValue(value: unknown) {
   if (Array.isArray(value)) {
-    return value.some(item => String(item).trim().length > 0)
+    return value.some(function (item) {
+      return String(item).trim().length > 0
+    })
   }
 
   return value !== undefined && value !== null && String(value).trim().length > 0
@@ -127,11 +129,15 @@ export function hasInputValue(value: unknown) {
 
 export function getShortcutKeys(shortcuts: QuestionnaireShortcutMode | null) {
   if (shortcuts === 'letters') {
-    return Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index))
+    return Array.from({ length: 26 }, function (_, index) {
+      return String.fromCharCode(65 + index)
+    })
   }
 
   if (shortcuts === 'numbers') {
-    return Array.from({ length: 9 }, (_, index) => String(index + 1))
+    return Array.from({ length: 9 }, function (_, index) {
+      return String(index + 1)
+    })
   }
 
   return []
@@ -215,8 +221,12 @@ export function createQuestionnaireCollection(
   }
 
   return {
-    enabledItems: items.filter(item => !item.disabled),
-    itemByName: new Map(items.map(item => [item.name, item])),
+    enabledItems: items.filter(function (item) {
+      return !item.disabled
+    }),
+    itemByName: new Map(items.map(function (item) {
+      return [item.name, item]
+    })),
     items: items,
   }
 }

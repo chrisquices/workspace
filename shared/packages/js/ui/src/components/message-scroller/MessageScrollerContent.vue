@@ -23,7 +23,7 @@ let mutationObserver: MutationObserver | null = null
 let resizeObserver: ResizeObserver | null = null
 let resizeFrame = 0
 
-onMounted(() => {
+onMounted(function () {
   const content = contentRef.value
 
   if (!content)
@@ -34,12 +34,14 @@ onMounted(() => {
   handleContentChange()
 
   if (typeof MutationObserver !== "undefined") {
-    mutationObserver = new MutationObserver(() => handleContentChange())
+    mutationObserver = new MutationObserver(function () {
+      return handleContentChange()
+    })
     mutationObserver.observe(content, { childList: true })
   }
 
   if (typeof ResizeObserver !== "undefined") {
-    resizeObserver = new ResizeObserver(() => {
+    resizeObserver = new ResizeObserver(function () {
       window.cancelAnimationFrame(resizeFrame)
       resizeFrame = window.requestAnimationFrame(handleResize)
     })
@@ -47,7 +49,7 @@ onMounted(() => {
   }
 })
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   window.cancelAnimationFrame(resizeFrame)
   mutationObserver?.disconnect()
   resizeObserver?.disconnect()

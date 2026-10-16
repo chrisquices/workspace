@@ -59,11 +59,17 @@ const runtimeItems = computed(() => {
   void domVersion.value
 
   return registrations.value
-    .filter(registration => !registration.isDisabled())
-    .sort((first, second) => compareDocumentOrder(first.element, second.element))
+    .filter(function (registration) {
+      return !registration.isDisabled()
+    })
+    .sort(function (first, second) {
+      return compareDocumentOrder(first.element, second.element)
+    })
 })
 const runtimeItemByName = computed(
-  () => new Map(runtimeItems.value.map(runtimeItem => [runtimeItem.name, runtimeItem])),
+  () => new Map(runtimeItems.value.map(function (runtimeItem) {
+    return [runtimeItem.name, runtimeItem]
+  })),
 )
 
 /** `items` is authoritative when provided, so items can be declared before they render. */
@@ -71,7 +77,9 @@ const logicalItems = computed<readonly { name: string }[]>(
   () => collection.value?.enabledItems ?? runtimeItems.value,
 )
 const currentIndex = computed(
-  () => logicalItems.value.findIndex(logicalItem => logicalItem.name === activeItemName.value),
+  () => logicalItems.value.findIndex(function (logicalItem) {
+    return logicalItem.name === activeItemName.value
+  }),
 )
 const activeItem = computed(() => {
   if (currentIndex.value < 0 || !activeItemName.value) {
@@ -104,7 +112,7 @@ const orderedRegistrations = computed(() => {
     return runtimeItems.value
   }
 
-  return collection.value.enabledItems.flatMap((definition) => {
+  return collection.value.enabledItems.flatMap(function (definition) {
     const registration = runtimeItemByName.value.get(definition.name)
 
     return registration ? [registration] : []
@@ -132,13 +140,17 @@ function setItem(nextItem: string, focusTarget: PendingFocus['target'] = 'item')
 function registerItem(registration: ItemRegistration) {
   registrations.value = [
     ...registrations.value.filter(
-      current => current.element !== registration.element && current.name !== registration.name,
+      function (current) {
+        return current.element !== registration.element && current.name !== registration.name
+      },
     ),
     registration,
   ]
 
-  return () => {
-    registrations.value = registrations.value.filter(current => current !== registration)
+  return function () {
+    registrations.value = registrations.value.filter(function (current) {
+      return current !== registration
+    })
   }
 }
 
@@ -201,7 +213,7 @@ function skipCurrent() {
     return
   }
 
-  queueMicrotask(() => {
+  queueMicrotask(function () {
     rootElement.value?.requestSubmit()
   })
 }
@@ -219,7 +231,9 @@ function handleReset(event: Event) {
 
   const resetItemName = collection.value
     ? getInitialItemName(collection.value, props.defaultItem)
-    : (runtimeItems.value.find(registration => registration.name === props.defaultItem)?.name
+    : (runtimeItems.value.find(function (registration) {
+      return registration.name === props.defaultItem
+    })?.name
       ?? runtimeItems.value[0]?.name)
 
   if (resetItemName) {
@@ -228,7 +242,9 @@ function handleReset(event: Event) {
 }
 
 function handleSubmit(event: Event) {
-  const firstInvalidItem = orderedRegistrations.value.find(registration => !registration.validate())
+  const firstInvalidItem = orderedRegistrations.value.find(function (registration) {
+    return !registration.validate()
+  })
 
   if (firstInvalidItem) {
     event.preventDefault()
@@ -344,8 +360,10 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 watch(
-  () => [activeItemName.value, currentIndex.value, total.value, activeItem.value] as const,
-  () => {
+  function () {
+    return [activeItemName.value, currentIndex.value, total.value, activeItem.value] as const
+  },
+  function () {
     if (total.value === 0) {
       return
     }
@@ -394,19 +412,19 @@ watch(
 
 let observer: MutationObserver | null = null
 
-onMounted(() => {
+onMounted(function () {
   if (!rootElement.value || typeof MutationObserver === 'undefined') {
     return
   }
 
-  observer = new MutationObserver(() => {
+  observer = new MutationObserver(function () {
     domVersion.value += 1
   })
 
   observer.observe(rootElement.value, { childList: true, subtree: true })
 })
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   observer?.disconnect()
   observer = null
 })

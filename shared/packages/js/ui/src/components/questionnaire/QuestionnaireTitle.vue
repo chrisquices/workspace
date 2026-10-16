@@ -20,7 +20,7 @@ const fallbackId = props.id ?? useId()
 
 let unregisterTitle: (() => void) | null = null
 
-onMounted(() => {
+onMounted(function () {
   const element = primitiveRef.value?.$el as HTMLElement | undefined
 
   // A legend already names the fieldset. Anything else, for example a
@@ -37,7 +37,9 @@ onMounted(() => {
   unregisterTitle = item.registerTitle(element.id)
 })
 
-onBeforeUnmount(() => unregisterTitle?.())
+onBeforeUnmount(function () {
+  return unregisterTitle?.()
+})
 </script>
 
 <template>

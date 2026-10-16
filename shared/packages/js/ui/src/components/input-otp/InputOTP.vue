@@ -16,7 +16,9 @@ const InputOTPProvider = defineComponent({
   },
   setup(providerProps, { slots }) {
     provide(inputOTPSlotsKey, toRef(providerProps, "slots"))
-    return () => slots.default?.()
+    return function () {
+      return slots.default?.()
+    }
   },
 })
 

@@ -21,8 +21,10 @@ function resolved() {
 const engine = provideMessageScroller(resolved())
 
 watch(
-  () => resolved(),
-  (next, prev) => {
+  function () {
+    return resolved()
+  },
+  function (next, prev) {
     engine.setProps(next)
 
     if (next.autoScroll !== prev?.autoScroll)
@@ -31,7 +33,7 @@ watch(
   { deep: true },
 )
 
-onMounted(() => {
+onMounted(function () {
   engine.context.applyDefaultScrollPosition()
 })
 </script>

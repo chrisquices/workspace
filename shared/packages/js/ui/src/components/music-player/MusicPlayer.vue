@@ -18,9 +18,15 @@ const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]
 }>(), {
   size: "full",
-  sources: () => [],
-  artwork: () => [],
-  config: () => ({}),
+  sources: function () {
+    return []
+  },
+  artwork: function () {
+    return []
+  },
+  config: function () {
+    return ({})
+  },
 })
 
 const playerContainer = ref<HTMLElement | null>(null)
@@ -68,13 +74,15 @@ function createAudioEngine() {
   })
 }
 
-onMounted(() => {
+onMounted(function () {
   createAudioEngine()
 })
 
 watch(
-  () => props.sources,
-  (sources) => {
+  function () {
+    return props.sources
+  },
+  function (sources) {
     if (props.config.sources) return
 
     audioEngine.value?.setSources(sources)
@@ -84,7 +92,7 @@ watch(
 
 watch(
   mediaSession,
-  (nextMediaSession) => {
+  function (nextMediaSession) {
     if (props.config.mediaSession) return
 
     audioEngine.value?.setMediaSession(nextMediaSession)
@@ -93,14 +101,16 @@ watch(
 )
 
 watch(
-  () => props.config,
-  () => {
+  function () {
+    return props.config
+  },
+  function () {
     createAudioEngine()
   },
   {deep: true},
 )
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   audioEngine.value?.pause()
   audioEngine.value?.destroy()
 })

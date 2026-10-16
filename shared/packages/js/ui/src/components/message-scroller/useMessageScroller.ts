@@ -112,22 +112,28 @@ function createStore<T>(initial: T, isEqual: (a: T, b: T) => boolean): Store<T> 
   let snapshot = initial
   const listeners = new Set<() => void>()
   return {
-    getSnapshot: () => snapshot,
-    hasListeners: () => listeners.size > 0,
-    setSnapshot: (next) => {
+    getSnapshot: function () {
+      return snapshot
+    },
+    hasListeners: function () {
+      return listeners.size > 0
+    },
+    setSnapshot: function (next) {
       if (!isEqual(snapshot, next)) {
         snapshot = next
-        listeners.forEach(listener => listener())
+        listeners.forEach(function (listener) {
+          return listener()
+        })
       }
     },
-    subscribe: (listener, onFirstListener, onLastListener) => {
+    subscribe: function (listener, onFirstListener, onLastListener) {
       const isFirst = listeners.size === 0
       listeners.add(listener)
 
       if (isFirst)
         onFirstListener?.()
 
-      return () => {
+      return function () {
         listeners.delete(listener)
 
         if (listeners.size === 0)
@@ -152,7 +158,9 @@ function visibilityEqual(
     return false
   }
 
-  return a.visibleMessageIds.every((id, index) => id === b.visibleMessageIds[index])
+  return a.visibleMessageIds.every(function (id, index) {
+    return id === b.visibleMessageIds[index]
+  })
 }
 
 // -----------------------------------------------------------------------------
@@ -196,8 +204,9 @@ function getMessageChildren(
   spacer: HTMLElement | null,
 ): HTMLElement[] {
   return Array.from(content.children).filter(
-    (child): child is HTMLElement =>
-      child instanceof HTMLElement && child !== spacer,
+    function (child): child is HTMLElement {
+      return child instanceof HTMLElement && child !== spacer
+    },
   )
 }
 
@@ -571,7 +580,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
   function scheduleStateCommit() {
     if (stateFrameRef.current === null) {
-      stateFrameRef.current = window.requestAnimationFrame(() => {
+      stateFrameRef.current = window.requestAnimationFrame(function () {
         stateFrameRef.current = null
         commitScrollState()
       })
@@ -583,7 +592,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       return
 
     if (visibilityFrameRef.current === null) {
-      visibilityFrameRef.current = window.requestAnimationFrame(() => {
+      visibilityFrameRef.current = window.requestAnimationFrame(function () {
         visibilityFrameRef.current = null
 
         if (visibilityStore.hasListeners()) {
@@ -616,7 +625,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     }
 
     if (active) {
-      autoscrollingTimeoutRef.current = window.setTimeout(() => {
+      autoscrollingTimeoutRef.current = window.setTimeout(function () {
         autoscrollingTimeoutRef.current = null
         autoscrollingRef.current = false
         commitScrollState()
@@ -817,7 +826,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
   function schedulePrependFlush() {
     if (pendingScrollFrameRef.current === null) {
-      pendingScrollFrameRef.current = window.requestAnimationFrame(() => {
+      pendingScrollFrameRef.current = window.requestAnimationFrame(function () {
         pendingScrollFrameRef.current = null
 
         if (flushPendingScrollToMessage())
@@ -889,7 +898,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     itemCountRef.current = children.length
     firstItemRef.current = children[0] ?? null
 
-    ;(() => {
+    ;(function () {
       if (flushPendingScrollToMessage())
         return
 
@@ -993,7 +1002,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
     if (!visibilityObserverRef.current) {
       visibilityObserverRef.current = new IntersectionObserver(
-        (entries) => {
+        function (entries) {
           for (const entry of entries) {
             const messageId = (entry.target as HTMLElement).dataset.messageId
 
@@ -1015,7 +1024,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
       )
     }
 
-    messageElementsRef.current.forEach((element) => {
+    messageElementsRef.current.forEach(function (element) {
       visibilityObserverRef.current?.observe(element)
     })
     scheduleVisibilitySync()
@@ -1033,7 +1042,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
     visibilityStore.setSnapshot(EMPTY_VISIBILITY)
   }
 
-  const registerMessage: RegisterMessage = (messageId, element, previousElement) => {
+  const registerMessage: RegisterMessage = function (messageId, element, previousElement) {
     if (element) {
       messageElementsRef.current.set(messageId, element)
       visibilityObserverRef.current?.observe(element)
@@ -1186,7 +1195,9 @@ export function provideMessageScroller(props: Required<MessageScrollerProviderPr
   provide(REGISTER_KEY, engine.registerMessage)
 
   if (getCurrentInstance())
-    onUnmounted(() => engine.destroy())
+    onUnmounted(function () {
+      return engine.destroy()
+    })
 
   return engine
 }
@@ -1220,7 +1231,7 @@ function useStore<T>(
   subscribe: (listener: () => void) => () => void,
 ): Ref<T> {
   const state = shallowRef(store.getSnapshot())
-  const unsubscribe = subscribe(() => {
+  const unsubscribe = subscribe(function () {
     state.value = store.getSnapshot()
   })
 
@@ -1237,13 +1248,16 @@ export function useMessageScroller() {
 
 export function useMessageScrollerScrollable(): Ref<MessageScrollerScrollable> {
   const { stateStore } = useMessageScrollerContext()
-  return useStore(stateStore, listener => stateStore.subscribe(listener))
+  return useStore(stateStore, function (listener) {
+    return stateStore.subscribe(listener)
+  })
 }
 
 export function useMessageScrollerVisibility(): Ref<MessageScrollerVisibilityState> {
   const { observeVisibility, unobserveVisibility, visibilityStore } = useMessageScrollerContext()
-  return useStore(visibilityStore, listener =>
-    visibilityStore.subscribe(listener, observeVisibility, unobserveVisibility))
+  return useStore(visibilityStore, function (listener) {
+    return visibilityStore.subscribe(listener, observeVisibility, unobserveVisibility)
+  })
 }
 
 export const DEFAULTS = {

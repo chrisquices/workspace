@@ -75,7 +75,9 @@ const unregisterSelection = item.registerAnswerSelection(answerId, initialDefaul
 
 let unregisterControl: (() => void) | null = null
 
-watch([inputElement, disabled, () => props.disabled], ([element]) => {
+watch([inputElement, disabled, function () {
+  return props.disabled
+}], function ([element]) {
   unregisterControl?.()
   unregisterControl = null
 
@@ -93,26 +95,26 @@ watch([inputElement, disabled, () => props.disabled], ([element]) => {
   })
 }, { flush: 'post' })
 
-watch(defaultFilled, (nextDefaultFilled) => {
+watch(defaultFilled, function (nextDefaultFilled) {
   item.setAnswerDefault(answerId, nextDefaultFilled)
 })
 
 // Watching the value as well as `filled` lets a host update clear the skipped
 
 // state even when the answer stays filled.
-watch([value, filled], () => {
+watch([value, filled], function () {
   if (controlled.value) {
     item.syncControlledAnswerSelection(answerId, filled.value)
   }
 }, { immediate: true })
 
-watch(item.resetVersion, () => {
+watch(item.resetVersion, function () {
   if (!controlled.value) {
     uncontrolledValue.value = String(props.defaultValue ?? '')
   }
 })
 
-watch([value, inputElement], () => {
+watch([value, inputElement], function () {
   if (!inputElement.value) {
     return
   }
@@ -125,7 +127,7 @@ watch([value, inputElement], () => {
   )
 }, { flush: 'post' })
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   unregisterControl?.()
   unregisterControl = null
   unregisterSelection()

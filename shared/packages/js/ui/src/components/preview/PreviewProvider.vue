@@ -26,7 +26,9 @@ const mediaIcons = { image: Image, video: Video, audio: Music, file: File };
 
 const preview = reactive({
   isOpen: false,
-  source: (): readonly PreviewFile[] => [],
+  source: function (): readonly PreviewFile[] {
+    return [];
+  },
   currentUid: null as string | null,
 
   get files(): readonly PreviewFile[] {
@@ -34,7 +36,10 @@ const preview = reactive({
   },
 
   get index(): number {
-    return this.files.findIndex(file => file.uid === this.currentUid);
+    const currentPreview = this;
+    return this.files.findIndex(function (file) {
+      return file.uid === currentPreview.currentUid;
+    });
   },
 
   set index(index: number) {
@@ -46,11 +51,15 @@ const preview = reactive({
   },
 
   open(source: PreviewSource, uid: string): void {
-    if (!toValue(source).some(file => file.uid === uid)) {
+    if (!toValue(source).some(function (file) {
+      return file.uid === uid;
+    })) {
       return;
     }
 
-    this.source = () => toValue(source);
+    this.source = function () {
+      return toValue(source);
+    };
     this.currentUid = uid;
     this.isOpen = true;
   },
@@ -68,7 +77,7 @@ const audioConfig = computed<Partial<AudioConfig>>(() => ({
 }));
 
 const currentFile = computed(() => preview.files[preview.index]);
-const objectUrl = useObjectUrl(() => {
+const objectUrl = useObjectUrl(function () {
   const source = currentFile.value?.src;
   return source instanceof Blob ? source : undefined;
 });
@@ -85,17 +94,19 @@ const imageState = computed(() => imageEngine.value?.getState());
 let imageBackgroundPointer: { id: number; x: number; y: number } | null = null;
 
 // Keep the fitted image and toolbar until the closing dialog actually unmounts.
-watch([imageViewport, imageElement, mediaSource], ([viewport, image, src], _, onCleanup) => {
+watch([imageViewport, imageElement, mediaSource], function ([viewport, image, src], _, onCleanup) {
   if (!viewport || !image || !src) return;
 
   const engine = createImage(image, {
     viewport: viewport,
     src: src,
-    onChange: () => triggerRef(imageEngine),
+    onChange: function () {
+      return triggerRef(imageEngine);
+    },
   });
 
   imageEngine.value = engine;
-  onCleanup(() => {
+  onCleanup(function () {
     engine.destroy();
     imageEngine.value = null;
     imageBackgroundPointer = null;
@@ -129,7 +140,9 @@ function handleImageClick(event: MouseEvent): void {
   preview.close();
 }
 
-watch(() => preview.index, index => {
+watch(function () {
+  return preview.index;
+}, function (index) {
   if (index < 0) {
     preview.close();
   }

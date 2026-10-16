@@ -39,7 +39,7 @@ const isRender = computed(() => {
 
 const itemRef = ref()
 const currentElement = useCurrentElement(itemRef)
-onMounted(() => {
+onMounted(function () {
   if (!(currentElement.value instanceof HTMLElement))
     return
 
@@ -57,7 +57,7 @@ onMounted(() => {
     }
   }
 })
-onUnmounted(() => {
+onUnmounted(function () {
   allItems.value.delete(id)
 })
 </script>

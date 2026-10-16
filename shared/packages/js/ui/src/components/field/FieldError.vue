@@ -16,7 +16,7 @@ const content = computed(() => {
     ...new Map(
       props.errors
         .filter(Boolean)
-        .map((error) => {
+        .map(function (error) {
           const message = typeof error === "string" ? error : error?.message
           return [message, error]
         }),
@@ -27,7 +27,9 @@ const content = computed(() => {
     return typeof uniqueErrors[0] === "string" ? uniqueErrors[0] : uniqueErrors[0].message
   }
 
-  return uniqueErrors.map(error => typeof error === "string" ? error : error?.message)
+  return uniqueErrors.map(function (error) {
+    return typeof error === "string" ? error : error?.message
+  })
 })
 </script>
 

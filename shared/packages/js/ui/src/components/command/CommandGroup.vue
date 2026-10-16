@@ -21,11 +21,11 @@ const id = useId()
 const isRender = computed(() => !filterState.search ? true : filterState.filtered.groups.has(id))
 
 provideCommandGroupContext({ id: id })
-onMounted(() => {
+onMounted(function () {
   if (!allGroups.value.has(id))
     allGroups.value.set(id, new Set())
 })
-onUnmounted(() => {
+onUnmounted(function () {
   allGroups.value.delete(id)
 })
 </script>

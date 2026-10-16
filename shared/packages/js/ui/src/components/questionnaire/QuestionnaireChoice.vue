@@ -93,7 +93,11 @@ const unregisterSelection = item.registerAnswerSelection(answerId, initialDefaul
 
 let unregisterControl: (() => void) | null = null
 
-watch([inputElement, disabled, () => props.disabled, () => props.value], ([element]) => {
+watch([inputElement, disabled, function () {
+  return props.disabled
+}, function () {
+  return props.value
+}], function ([element]) {
   unregisterControl?.()
   unregisterControl = null
 
@@ -111,11 +115,15 @@ watch([inputElement, disabled, () => props.disabled, () => props.value], ([eleme
   })
 }, { flush: 'post' })
 
-watch(() => props.defaultChecked, (defaultChecked) => {
+watch(function () {
+  return props.defaultChecked
+}, function (defaultChecked) {
   item.setAnswerDefault(answerId, defaultChecked)
 })
 
-watch([() => props.checked, item.resetVersion], () => {
+watch([function () {
+  return props.checked
+}, item.resetVersion], function () {
   if (controlled.value) {
     item.syncControlledAnswerSelection(answerId, props.checked!)
   }
@@ -123,7 +131,9 @@ watch([() => props.checked, item.resetVersion], () => {
 
 watch(item.controlSyncVersion, syncCheckedElement, { flush: 'post' })
 
-watch([checked, inputElement, () => props.defaultChecked, item.resetVersion], () => {
+watch([checked, inputElement, function () {
+  return props.defaultChecked
+}, item.resetVersion], function () {
   if (!inputElement.value) {
     return
   }
@@ -136,7 +146,7 @@ watch([checked, inputElement, () => props.defaultChecked, item.resetVersion], ()
   syncCheckedElement()
 }, { flush: 'post' })
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   unregisterControl?.()
   unregisterControl = null
   unregisterSelection()

@@ -22,7 +22,7 @@ const lines = computed(() => props.code.split("\n"))
 async function copyCode() {
   await navigator.clipboard.writeText(props.code)
   copied.value = true
-  window.setTimeout(() => {
+  window.setTimeout(function () {
     copied.value = false
   }, 1500)
 }

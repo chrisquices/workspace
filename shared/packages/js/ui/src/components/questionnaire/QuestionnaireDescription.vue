@@ -21,7 +21,7 @@ const descriptionId = ref(fallbackId)
 
 let unregisterDescription = item.registerDescription(descriptionId.value)
 
-onMounted(() => {
+onMounted(function () {
 
   // With `as-child` the rendered child can bring its own id, for example a
 
@@ -44,7 +44,9 @@ onMounted(() => {
   }
 })
 
-onBeforeUnmount(() => unregisterDescription())
+onBeforeUnmount(function () {
+  return unregisterDescription()
+})
 </script>
 
 <template>

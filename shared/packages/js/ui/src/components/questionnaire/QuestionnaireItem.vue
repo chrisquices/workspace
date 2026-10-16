@@ -59,12 +59,17 @@ const orderedAnswerControls = computed(() => {
   // Re-sort whenever answers are added to or removed from the DOM.
   void root.domVersion.value
 
-  return [...answerControls.value].sort((first, second) =>
-    compareDocumentOrder(first.element, second.element))
+  return [...answerControls.value].sort(function (first, second) {
+    return compareDocumentOrder(first.element, second.element)
+  })
 })
-const answers = computed(() => orderedAnswerControls.value.filter(answer => !answer.disabled))
+const answers = computed(() => orderedAnswerControls.value.filter(function (answer) {
+  return !answer.disabled
+}))
 const answered = computed(() =>
-  answers.value.some(answer => selectedAnswerIds.value.includes(answer.id)))
+  answers.value.some(function (answer) {
+    return selectedAnswerIds.value.includes(answer.id)
+  }))
 const status = computed<QuestionnaireItemStatus>(() => {
   if (skipped.value) {
     return 'skipped'
@@ -81,7 +86,9 @@ const invalid = computed(() =>
   !props.disabled
   && !intentionallySkipped.value
   && (props.invalid || (validationAttempted.value && !valid.value)))
-const hasInputAnswer = computed(() => answers.value.some(answer => answer.type === 'input'))
+const hasInputAnswer = computed(() => answers.value.some(function (answer) {
+  return answer.type === 'input'
+}))
 const itemDefinition = computed(() => root.itemDefinitionByName.value?.get(props.name))
 const shortcutByChoiceValue = computed(() =>
   root.itemDefinitionByName.value
@@ -95,12 +102,16 @@ const shortcutByAnswerId = computed(() => {
   }
 
   const keys = getShortcutKeys(root.shortcuts.value)
-  const shortcutAnswers = answers.value.filter(answer => answer.type === 'choice')
+  const shortcutAnswers = answers.value.filter(function (answer) {
+    return answer.type === 'choice'
+  })
 
   return new Map(
     shortcutAnswers
       .slice(0, keys.length)
-      .flatMap((answer, index) => (keys[index] ? [[answer.id, keys[index]!] as const] : [])),
+      .flatMap(function (answer, index) {
+        return (keys[index] ? [[answer.id, keys[index]!] as const] : [])
+      }),
   )
 })
 
@@ -126,7 +137,9 @@ const keyShortcuts = computed(() =>
 
 function updateAnswerSelected(answerId: string, selected: boolean) {
   if (!selected) {
-    selectedAnswerIds.value = selectedAnswerIds.value.filter(current => current !== answerId)
+    selectedAnswerIds.value = selectedAnswerIds.value.filter(function (current) {
+      return current !== answerId
+    })
     return
   }
 
@@ -156,7 +169,9 @@ function syncControlledAnswerSelection(answerId: string, selected: boolean) {
 function registerAnswerSelection(answerId: string, defaultSelected: boolean) {
   if (defaultSelected) {
     defaultSelectedAnswerIds = [
-      ...defaultSelectedAnswerIds.filter(current => current !== answerId),
+      ...defaultSelectedAnswerIds.filter(function (current) {
+        return current !== answerId
+      }),
       answerId,
     ]
 
@@ -170,9 +185,13 @@ function registerAnswerSelection(answerId: string, defaultSelected: boolean) {
     }
   }
 
-  return () => {
-    defaultSelectedAnswerIds = defaultSelectedAnswerIds.filter(current => current !== answerId)
-    selectedAnswerIds.value = selectedAnswerIds.value.filter(current => current !== answerId)
+  return function () {
+    defaultSelectedAnswerIds = defaultSelectedAnswerIds.filter(function (current) {
+      return current !== answerId
+    })
+    selectedAnswerIds.value = selectedAnswerIds.value.filter(function (current) {
+      return current !== answerId
+    })
   }
 }
 
@@ -185,7 +204,9 @@ function setAnswerDefault(answerId: string, defaultSelected: boolean) {
     return
   }
 
-  defaultSelectedAnswerIds = defaultSelectedAnswerIds.filter(current => current !== answerId)
+  defaultSelectedAnswerIds = defaultSelectedAnswerIds.filter(function (current) {
+    return current !== answerId
+  })
 }
 
 /**
@@ -200,13 +221,17 @@ function requestControlSync() {
 function registerAnswerControl(registration: AnswerControlRegistration) {
   answerControls.value = [
     ...answerControls.value.filter(
-      current => current.element !== registration.element && current.id !== registration.id,
+      function (current) {
+        return current.element !== registration.element && current.id !== registration.id
+      },
     ),
     registration,
   ]
 
-  return () => {
-    answerControls.value = answerControls.value.filter(current => current !== registration)
+  return function () {
+    answerControls.value = answerControls.value.filter(function (current) {
+      return current !== registration
+    })
   }
 }
 
@@ -215,8 +240,10 @@ function registerDescription(descriptionId: string) {
     descriptionIds.value = [...descriptionIds.value, descriptionId]
   }
 
-  return () => {
-    descriptionIds.value = descriptionIds.value.filter(current => current !== descriptionId)
+  return function () {
+    descriptionIds.value = descriptionIds.value.filter(function (current) {
+      return current !== descriptionId
+    })
   }
 }
 
@@ -225,8 +252,10 @@ function registerTitle(titleId: string) {
     titleIds.value = [...titleIds.value, titleId]
   }
 
-  return () => {
-    titleIds.value = titleIds.value.filter(current => current !== titleId)
+  return function () {
+    titleIds.value = titleIds.value.filter(function (current) {
+      return current !== titleId
+    })
   }
 }
 
@@ -235,8 +264,10 @@ function registerError(errorId: string) {
     errorIds.value = [...errorIds.value, errorId]
   }
 
-  return () => {
-    errorIds.value = errorIds.value.filter(current => current !== errorId)
+  return function () {
+    errorIds.value = errorIds.value.filter(function (current) {
+      return current !== errorId
+    })
   }
 }
 
@@ -252,8 +283,9 @@ function validate() {
   }
 
   const invalidAnswer = answers.value.find(
-    answer =>
-      isAnswerFilled(answer) && answer.element.willValidate && !answer.element.validity.valid,
+    function (answer) {
+      return isAnswerFilled(answer) && answer.element.willValidate && !answer.element.validity.valid
+    },
   )
 
   if (!invalidAnswer) {
@@ -300,29 +332,41 @@ function skip() {
 }
 
 function getAnswerByElement(element: Element) {
-  return answers.value.find(answer => answer.element === element) ?? null
+  return answers.value.find(function (answer) {
+    return answer.element === element
+  }) ?? null
 }
 
 function getAnswerByShortcut(shortcut: string) {
   if (shortcutByChoiceValue.value) {
     const choiceValue = Array.from(shortcutByChoiceValue.value.entries()).find(
-      ([, choiceShortcut]) => choiceShortcut === shortcut,
+      function ([, choiceShortcut]) {
+        return choiceShortcut === shortcut
+      },
     )?.[0]
 
     return (
-      answers.value.find(answer => answer.type === 'choice' && answer.value === choiceValue) ?? null
+      answers.value.find(function (answer) {
+        return answer.type === 'choice' && answer.value === choiceValue
+      }) ?? null
     )
   }
 
   const answerId = Array.from(shortcutByAnswerId.value.entries()).find(
-    ([, answerShortcut]) => answerShortcut === shortcut,
+    function ([, answerShortcut]) {
+      return answerShortcut === shortcut
+    },
   )?.[0]
 
-  return answers.value.find(answer => answer.id === answerId) ?? null
+  return answers.value.find(function (answer) {
+    return answer.id === answerId
+  }) ?? null
 }
 
 function moveAnswerFocus(currentElement: Element, direction: 'next' | 'previous') {
-  const currentIndex = answers.value.findIndex(answer => answer.element === currentElement)
+  const currentIndex = answers.value.findIndex(function (answer) {
+    return answer.element === currentElement
+  })
   const currentAnswer = currentIndex < 0 ? null : (answers.value[currentIndex] ?? null)
 
   if (
@@ -364,23 +408,29 @@ function moveAnswerFocus(currentElement: Element, direction: 'next' | 'previous'
   return true
 }
 
-watch(status, (nextStatus) => {
+watch(status, function (nextStatus) {
   emits('update:status', nextStatus)
 })
 
-watch(() => props.multiple, (multiple, wasMultiple) => {
+watch(function () {
+  return props.multiple
+}, function (multiple, wasMultiple) {
   if (!wasMultiple || multiple) {
     return
   }
 
-  const selectedAnswer = answers.value.find(answer => selectedAnswerIds.value.includes(answer.id))
+  const selectedAnswer = answers.value.find(function (answer) {
+    return selectedAnswerIds.value.includes(answer.id)
+  })
 
   selectedAnswerIds.value = selectedAnswer ? [selectedAnswer.id] : []
 })
 
 let unregisterItem: (() => void) | null = null
 
-watch([itemElement, () => props.name], ([element, name]) => {
+watch([itemElement, function () {
+  return props.name
+}], function ([element, name]) {
   unregisterItem?.()
   unregisterItem = null
 
@@ -394,21 +444,29 @@ watch([itemElement, () => props.name], ([element, name]) => {
     focusInvalid: focusInvalid,
     getAnswerByElement: getAnswerByElement,
     getAnswerByShortcut: getAnswerByShortcut,
-    getChoices: () =>
-      orderedAnswerControls.value.flatMap(answer =>
-        answer.type === 'choice' ? [{ disabled: answer.ownDisabled, value: answer.value }] : []),
-    isDisabled: () => props.disabled,
-    isRequired: () => props.required,
+    getChoices: function () {
+      return orderedAnswerControls.value.flatMap(function (answer) {
+      return answer.type === 'choice' ? [{ disabled: answer.ownDisabled, value: answer.value }] : []
+    })
+    },
+    isDisabled: function () {
+      return props.disabled
+    },
+    isRequired: function () {
+      return props.required
+    },
     moveAnswerFocus: moveAnswerFocus,
     name: name,
     reset: reset,
     skip: skip,
-    status: () => status.value,
+    status: function () {
+      return status.value
+    },
     validate: validate,
   })
 }, { flush: 'post' })
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   unregisterItem?.()
   unregisterItem = null
 })

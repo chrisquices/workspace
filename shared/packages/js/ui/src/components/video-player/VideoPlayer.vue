@@ -32,10 +32,14 @@ const props = withDefaults(defineProps<{
   config?: Partial<VideoConfig>
   class?: HTMLAttributes["class"]
 }>(), {
-  config: () => ({}),
+  config: function () {
+    return ({})
+  },
 })
 
-const playerDomId = (suffix: string) => `${props.playerId}-${suffix}`
+const playerDomId = function (suffix: string) {
+  return `${props.playerId}-${suffix}`
+}
 
 const playerContainer = ref<HTMLElement | null>(null)
 const videoElement = ref<HTMLVideoElement | null>(null)
@@ -121,13 +125,15 @@ function createVideoEngine() {
   }
 }
 
-onMounted(() => {
+onMounted(function () {
   createVideoEngine()
 })
 
 watch(
-  () => props.sources,
-  (sources) => {
+  function () {
+    return props.sources
+  },
+  function (sources) {
     if (props.config.sources) return
 
     videoEngine.value?.setSources(sources)
@@ -137,7 +143,7 @@ watch(
 
 watch(
   mediaSession,
-  (nextMediaSession) => {
+  function (nextMediaSession) {
     if (props.config.mediaSession) return
 
     videoEngine.value?.setMediaSession(nextMediaSession)
@@ -146,23 +152,27 @@ watch(
 )
 
 watch(
-  () => props.config,
-  () => {
+  function () {
+    return props.config
+  },
+  function () {
     createVideoEngine()
   },
   {deep: true},
 )
 
 watch(
-  () => props.muted,
-  (muted) => {
+  function () {
+    return props.muted
+  },
+  function (muted) {
     if (muted === undefined) return
 
     videoEngine.value?.setMuted(muted)
   },
 )
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   if (statusOverlayTimeout) {
     clearTimeout(statusOverlayTimeout)
   }
@@ -185,7 +195,7 @@ const duration = computed(() => state.value?.duration ?? 0)
 const durationFormatted = computed(() => state.value?.durationFormatted ?? "0:00")
 const remainingTimeFormatted = computed(() => state.value?.remainingTimeFormatted ?? "-0:00")
 const bufferedRanges = computed(() => (state.value?.bufferedRanges ?? [])
-  .map((range) => {
+  .map(function (range) {
     const startPercent = Math.max(0, Math.min(range.startPercent, 100))
     const endPercent = Math.max(startPercent, Math.min(range.endPercent, 100))
 
@@ -194,7 +204,9 @@ const bufferedRanges = computed(() => (state.value?.bufferedRanges ?? [])
       widthPercent: endPercent - startPercent,
     }
   })
-  .filter(range => range.widthPercent > 0)
+  .filter(function (range) {
+    return range.widthPercent > 0
+  })
 )
 const watchProgressState = computed(() => state.value?.watchProgress ?? {
   enabled: false,
@@ -228,8 +240,10 @@ const canResumeWatchProgress = computed(() => (
 const showResumePrompt = computed(() => canResumeWatchProgress.value && !resumePromptDismissed.value)
 
 watch(
-  () => [videoEngine.value, showResumePrompt.value] as const,
-  ([engine, shouldBlockPlayback]) => {
+  function () {
+    return [videoEngine.value, showResumePrompt.value] as const
+  },
+  function ([engine, shouldBlockPlayback]) {
     engine?.setKeyboardShortcuts((props.config.keyboardShortcuts ?? true) && !shouldBlockPlayback)
   },
   {immediate: true},
@@ -290,7 +304,9 @@ const captionsTrack = computed({
       return
     }
 
-    const nextTrack = captionTracks.value.find(track => track.src === val)
+    const nextTrack = captionTracks.value.find(function (track) {
+      return track.src === val
+    })
 
     if (nextTrack) {
       videoEngine.value?.setCaption(nextTrack)
@@ -338,7 +354,7 @@ const centerOverlayLabel = computed(() => statusOverlay.value?.label ?? (isBuffe
 const centerOverlayDetail = computed(() => statusOverlay.value?.detail)
 const isCenterOverlayLoading = computed(() => !statusOverlay.value && isBuffering.value)
 
-watch(state, (nextState) => {
+watch(state, function (nextState) {
   if (!nextState) return
 
   const nextSnapshot = {
@@ -429,7 +445,7 @@ function showStatusOverlay(icon: Component, label: string, detail?: string) {
     clearTimeout(statusOverlayTimeout)
   }
 
-  statusOverlayTimeout = setTimeout(() => {
+  statusOverlayTimeout = setTimeout(function () {
     statusOverlay.value = null
     statusOverlayTimeout = null
   }, 900)
@@ -510,21 +526,21 @@ function formatShortcutKey(key: string) {
 
 function onCaptionsOpenAutoFocus(event: Event) {
   event.preventDefault()
-  nextTick(() => {
+  nextTick(function () {
     captionsPanel.value?.focus({preventScroll: true})
   })
 }
 
 function onSettingsOpenAutoFocus(event: Event) {
   event.preventDefault()
-  nextTick(() => {
+  nextTick(function () {
     settingsPanel.value?.focus({preventScroll: true})
   })
 }
 
 function onShortcutsOpenAutoFocus(event: Event) {
   event.preventDefault()
-  nextTick(() => {
+  nextTick(function () {
     shortcutsPanel.value?.focus({preventScroll: true})
   })
 }
