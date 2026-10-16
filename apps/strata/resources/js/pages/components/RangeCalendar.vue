@@ -2,15 +2,15 @@
 import { shallowRef } from 'vue'
 import { getLocalTimeZone, today } from '@internationalized/date'
 import type { DateRange } from 'reka-ui'
-import { RangeCalendar } from '@components/range-calendar'
+import { RangeCalendar } from 'workspace-packages/ui/range-calendar'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 
 const start = today(getLocalTimeZone())
 

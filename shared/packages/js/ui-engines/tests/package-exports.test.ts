@@ -57,7 +57,7 @@ describe('unfinished engine exports and behavior', {
     for (const [name, createMedia] of [['audio', createAudio], ['video', createVideo]] as const) {
         test(`${name} validates replacement sources and preserves playback settings`, () => {
             const {media, sources} = mediaFixture();
-            const engine = createMedia(media);
+            const engine = createMedia({element: media, config: {}});
             media.playbackRate = 1.5;
             assert.equal(engine.setSources([{src: '/clip', type: `${name}/example`}]), true);
             assert.equal(sources[0].src, '/clip');
@@ -70,7 +70,7 @@ describe('unfinished engine exports and behavior', {
             const {media} = mediaFixture();
             const errors: Array<{id: string}> = [];
             media.play = async () => { throw {name: 'NotAllowedError'}; };
-            const engine = createMedia(media, {onError: error => errors.push(error)});
+            const engine = createMedia({element: media, config: {onError: error => errors.push(error)}});
             assert.equal(await engine.play(), false);
             assert.equal(errors[0].id, 'playback-blocked');
             engine.destroy();

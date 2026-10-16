@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { File as FileIcon } from '@lucide/vue'
-import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from '@components/grid'
+import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from 'workspace-packages/ui/grid'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
 
-import squareImage from '@assets/demo/img-1080x1080.png'
-import portraitImage from '@assets/demo/img-1080x1920.png'
-import landscapeImage from '@assets/demo/img-1920x1080.png'
-import videoPoster from '@assets/demo/Logos.png'
+import squareImage from '@assets/img-1080x1080.png'
+import portraitImage from '@assets/img-1080x1920.png'
+import landscapeImage from '@assets/img-1920x1080.png'
+import videoPoster from '@assets/Logos.png'
 
 const assets = [
   { id: 1, name: 'brand-symbol-export-final.png', src: squareImage, aspect: 'square' },

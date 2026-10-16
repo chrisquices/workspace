@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createVirtualizer} from 'workspace-packages/ui-interactions/virtualize';
-import {createFixture, createHost, getIndices} from './helpers/virtualize.ts';
+import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
+import {createFixture, createHost, getIndices} from './helpers.ts';
 
 test('virtualize requires an options object and a grid with geometry and document capabilities', function () {
-    for (const config of [undefined, null, false, 1, '', () => {}]) {
-        assert.throws(() => createVirtualizer(config), /createVirtualizer.*options object/);
+    for (const options of [undefined, null, false, 1, '', () => {}]) {
+        assert.throws(() => createVirtualizer(options), /createVirtualizer.*'options'.*object/);
+    }
+    for (const config of [undefined, null, false, 1, '', () => {}, []]) {
+        assert.throws(() => createVirtualizer({element: createHost().gridElement, config}), /createVirtualizer.*'config'.*options object/);
     }
     for (const gridElement of [undefined, null, false, {}, {getBoundingClientRect() {}}, {ownerDocument: {}}]) {
-        assert.throws(() => createVirtualizer({gridElement}), /createVirtualizer.*gridElement.*DOM element/);
+        assert.throws(() => createVirtualizer({element: gridElement, config: {}}), /createVirtualizer.*element.*DOM element/);
     }
 });
 
@@ -27,10 +30,9 @@ for (const [name, values] of Object.entries(invalidOptions)) {
     test(`virtualize rejects malformed ${name} before registering resources`, function () {
         for (const value of values) {
             const host = createHost();
-            assert.throws(() => createVirtualizer({gridElement: host.gridElement, [name]: value}), error => {
+            assert.throws(() => createVirtualizer({element: host.gridElement, config: {[name]: value}}), error => {
                 assert.equal(error.name, 'TypeError');
-                assert.ok(error.message.startsWith('createVirtualizer:'));
-                assert.ok(error.message.includes(`'${name}'`));
+                assert.ok(error.message.startsWith(`${name} must `));
                 return true;
             });
             assert.equal(host.gridElement.registrations.length, 0);
@@ -73,7 +75,7 @@ test('virtualize uses index keys by default and accepts custom string and number
 
 test('virtualize can construct without callbacks or ResizeObserver and validates subscriptions', function (t) {
     const host = createHost({resizeObserver: false});
-    const engine = createVirtualizer({gridElement: host.gridElement, count: 2, onChange: undefined, onError: undefined});
+    const engine = createVirtualizer({element: host.gridElement, config: {count: 2, onChange: undefined, onError: undefined}});
     t.after(() => engine.destroy());
     assert.equal(engine.getState().items.length, 2);
     assert.equal(host.observers.length, 0);

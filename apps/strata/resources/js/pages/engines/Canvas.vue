@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
 import {
     ArrowDownToLine,
     ArrowUpRight,
@@ -59,9 +58,9 @@ import type {
     CanvasStyle,
     CanvasTool,
 } from 'workspace-packages/ui-engines/canvas';
-import ComponentHeader from '@/components/app/catalog/ComponentHeader.vue';
-import ComponentHeaderDescription from '@/components/app/catalog/ComponentHeaderDescription.vue';
-import ComponentHeaderTitle from '@/components/app/catalog/ComponentHeaderTitle.vue';
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue';
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue';
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue';
 
 const surface = ref<HTMLCanvasElement | null>(null);
 const fileInput = shallowRef<InstanceType<typeof Input> | null>(null);
@@ -440,8 +439,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="min-w-0">
-        <Head title="Canvas" />
-
         <ComponentHeader>
             <ComponentHeaderTitle>Canvas</ComponentHeaderTitle>
             <ComponentHeaderDescription>

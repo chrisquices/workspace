@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Caption } from "@components/caption"
+import { Caption } from "workspace-packages/ui/caption"
 </script>
 
 <template>

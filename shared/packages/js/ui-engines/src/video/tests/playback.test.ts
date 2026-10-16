@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createDeferred, createFixture, createHost, settle} from './helpers/video.ts';
+import {createDeferred, createFixture, createHost, settle} from './helpers.ts';
 
 test('video sources use the owning document and reload while preserving selected playback rate', function (t) {
     const f = createFixture(t, {sources: [{src: 'first.mp3', type: 'video/mpeg'}, {src: 'first.ogg'}]});

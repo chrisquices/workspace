@@ -1,150 +1,114 @@
-import {createNotifier, createErrorReporter} from 'workspace-packages/ui-interactions/internal/core';
+import {createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
+import type {VirtualizerState, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
 
-export type VirtualizerStrategy = "css" | "virtual" | "auto";
+export type {VirtualizerStrategy, VirtualizerItem, VirtualizerState, VirtualizerConfig, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
 
-export type VirtualizerItem = {
-    key: string | number;
-    index: number;
-    start: number | null;
-    size: number | null;
-    style: Record<string, string | number>;
-};
+export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngine {
 
-export type VirtualizerState = {
-    strategy: "css" | "virtual";
-    items: VirtualizerItem[];
-    totalSize: number | null;
-    containerStyle: Record<string, string | number>;
-    columns: number;
-    cellWidth: number;
-    cellHeight: number;
-    count: number;
-    range?: {
-        startIndex: number;
-        endIndex: number;
-    };
-};
+    // region ----- Configuration ------------------------------------------------------------------------------------------
+    validateOptions();
 
-export type VirtualizerConfig = {
-    onChange?: (state: VirtualizerState) => void;
-    onError?: (error: {id: string; message: string}) => void;
-    gridElement: HTMLElement;
-    count?: number;
-    getItemKey?: (index: number) => string | number;
-    strategy?: VirtualizerStrategy;
-    threshold?: number;
-    scrollElement?: HTMLElement;
-    overscan?: number;
-};
-
-export type VirtualizerEngine = {
-    getState: () => VirtualizerState;
-    subscribe: (listener: (state: VirtualizerState) => void) => () => void;
-    scrollToIndex: (index: number) => void;
-    scrollToOffset: (offset: number) => void;
-    getItemRect: (index: number) => {top: number; left: number; width: number; height: number};
-    getIndicesInRect: (rect: {x: number; y: number; width: number; height: number}) => number[];
-    destroy: () => void;
-};
-
-function roundTo(value: number, places: number) {
-    const factor = Math.pow(10, places);
-
-    return Math.round(value * factor) / factor;
-}
-
-export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine {
-    if (!config || typeof config !== "object") {
-        throw new TypeError("createVirtualizer: 'config' must be an options object.");
-    }
-
-    // region ===== Config =============================================================================================
+    const {element: gridElement, config: config} = options;
     const {
-        onChange, onError,
-        gridElement,
-        count = 0,
-        getItemKey = function (index) {return index;},
-        strategy = "auto",
-        threshold = 1500,
-        scrollElement = gridElement,
-        overscan = 3
+        onChange: onChange,
+        onError: onError,
+        count: count = 0,
+        getItemKey: getItemKey = function (index) {return index;},
+        strategy: strategy = "auto",
+        threshold: threshold = 1500,
+        scrollElement: scrollElement = gridElement,
+        overscan: overscan = 3
     } = config;
 
     validateConfig();
+
+    function validateOptions() {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
+            throw new TypeError(`createVirtualizer: 'options' must be an object.`);
+        }
+
+        if (!options.element || typeof options.element.getBoundingClientRect !== "function" || !("ownerDocument" in options.element)) {
+            throw new TypeError(`createVirtualizer: 'element' must be a DOM element.`);
+        }
+
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
+            throw new TypeError(`createVirtualizer: 'config' must be an options object.`);
+        }
+    }
 
     function validateConfig() {
 
         // On Change
         if (onChange !== undefined && typeof onChange !== "function") {
-            throw new TypeError("createVirtualizer: the 'onChange' option must be a function when provided.");
+            throw new TypeError(`onChange must be a function when provided.`);
         }
 
         // On Error
         if (onError !== undefined && typeof onError !== "function") {
-            throw new TypeError("createVirtualizer: the 'onError' option must be a function when provided.");
-        }
-
-        // Grid Element — the element whose resolved grid geometry we read, and where items render
-        if (!gridElement || typeof gridElement.getBoundingClientRect !== "function" || !("ownerDocument" in gridElement)) {
-            throw new TypeError("createVirtualizer: the 'gridElement' option must be a DOM element.");
+            throw new TypeError(`onError must be a function when provided.`);
         }
 
         // Count
         if (!Number.isInteger(count) || count < 0) {
-            throw new TypeError("createVirtualizer: the 'count' option must be a non-negative integer.");
+            throw new TypeError(`count must be a non-negative integer.`);
         }
 
         // Get Item Key
         if (typeof getItemKey !== "function") {
-            throw new TypeError("createVirtualizer: the 'getItemKey' option must be a function.");
+            throw new TypeError(`getItemKey must be a function.`);
         }
 
         // Strategy
         if (!["css", "virtual", "auto"].includes(strategy)) {
-            throw new TypeError("createVirtualizer: the 'strategy' option must be 'css', 'virtual', or 'auto'.");
+            throw new TypeError(`strategy must be 'css', 'virtual', or 'auto'.`);
         }
 
         // Threshold
         if (!Number.isInteger(threshold) || threshold < 0) {
-            throw new TypeError("createVirtualizer: the 'threshold' option must be a non-negative integer.");
+            throw new TypeError(`threshold must be a non-negative integer.`);
         }
 
-        // Scroll Element — the scroll container we read scrollTop/height from (defaults to the grid)
+        // Scroll Element
         if (!scrollElement || typeof scrollElement.getBoundingClientRect !== "function") {
-            throw new TypeError("createVirtualizer: the 'scrollElement' option must be a DOM element.");
+            throw new TypeError(`scrollElement must be a DOM element.`);
         }
 
         // Overscan
         if (!Number.isInteger(overscan) || overscan < 0) {
-            throw new TypeError("createVirtualizer: the 'overscan' option must be a non-negative integer.");
+            throw new TypeError(`overscan must be a non-negative integer.`);
         }
     }
 
     // endregion
 
-    // region ===== Init ===============================================================================================
+    // region ----- Init ---------------------------------------------------------------------------------------------------
     const ownerDocument = gridElement.ownerDocument; // the grid's own document, so reads work across realms/iframes
     const defaultView = ownerDocument.defaultView!; // the window: for ResizeObserver + scroll reads later
     let destroyed = false; // late scroll/resize events must not still fire callbacks after teardown
 
     function init() {
+        try {
 
-        // Wire up subscribers and listeners first, so nothing that follows goes unheard
-        if (onChange) subscribe(onChange);
+            // Wire up subscribers and listeners first, so nothing that follows goes unheard
+            if (onChange) subscribe(onChange);
 
-        registerAllEventListeners();
+            registerAllEventListeners();
 
-        // Read the grid's resolved geometry before the first emit
-        readGeometry();
+            // Read the grid's resolved geometry before the first emit
+            readGeometry();
 
-        // Emit the initial state so the consumer can render the first window
-        notify();
+            // Emit the initial state so the consumer can render the first window
+            notify();
+        } catch (error) {
+            destroy();
+            throw error;
+        }
     }
 
     // endregion
 
-    // region ===== Event Listeners ====================================================================================
-    const cleanups: {(): void; (): void;}[] = []; // teardown functions, collected so everything can be undone at once
+    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
     function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) {
         target.addEventListener(type, handler as EventListener, options);
@@ -177,12 +141,12 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
 
     // endregion
 
-    // region ===== Error Handling =====================================================================================
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
     const reportError = createErrorReporter(onError);
 
     // endregion
 
-    // region ===== State ==============================================================================================
+    // region ----- State --------------------------------------------------------------------------------------------------
     let lastLayout: ReturnType<typeof getLayout> | null = null;
     let lastKeys: (string | number)[] = [];
     let preparationRevision = 0;
@@ -192,20 +156,24 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
     // Subscribe to changes. The listener gets state on every change (not immediately — read getState() for the first paint). Returns an unsubscribe function.
     function subscribe(listener: (state: VirtualizerState) => void): () => void {
         if (typeof listener !== "function") {
-            throw new TypeError("createNotifier: 'listener' must be a function.");
+            throw new TypeError(`createNotifier: 'listener' must be a function.`);
         }
+
         if (destroyed) return function unsubscribe() {};
 
         let wrapped = subscriptions.get(listener);
+
         if (!wrapped) {
-            wrapped = function (state) {
+            function callListener(state: VirtualizerState) {
                 listener({
                     ...state,
                     items: state.items.map(function (item) {return {...item, style: {...item.style}};}),
                     containerStyle: {...state.containerStyle},
                     ...(state.range ? {range: {...state.range}} : {})
                 });
-            };
+            }
+
+            wrapped = callListener;
             subscriptions.set(listener, wrapped);
         }
 
@@ -244,19 +212,22 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
     function getKeys(layout: ReturnType<typeof getLayout>, revision?: number) {
         const keys = [];
         for (let index = layout.startIndex; index <= layout.endIndex; index++) {
-            if (revision !== undefined && (destroyed || revision !== preparationRevision)) break;
+            if (revision !== undefined && (destroyed || revision !== preparationRevision)) {
+                break;
+            }
+
             keys.push(getItemKey(index));
         }
         return keys;
     }
 
     function getSnapshot(layout: ReturnType<typeof getLayout>, keys: (string | number)[]): VirtualizerState {
-        return layout.strategy === "virtual" ? buildVirtualState(layout, keys) : buildCssState(layout, keys);
+        return layout.strategy === "virtual" ? createVirtualState(layout, keys) : createCssState(layout, keys);
     }
 
     // endregion
 
-    // region ===== Geometry ===========================================================================================
+    // region ----- Geometry -----------------------------------------------------------------------------------------------
     let columns = 1; // how many columns the grid resolved to (1 = a plain list)
     let cellWidth = 0; // a cell's current width, from the resolved track (responsive)
     let cellHeight = 0; // a cell's current height, derived from width × the measured aspect
@@ -283,7 +254,10 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
         // Measure the cell's aspect ratio ONCE, before we pin the rows, then derive height from the width.
         if (!cellAspect && firstCell) {
             const rect = firstCell.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) cellAspect = rect.height / rect.width;
+
+            if (rect.width > 0 && rect.height > 0) {
+                cellAspect = rect.height / rect.width;
+            }
         }
 
         cellHeight = cellAspect ? cellWidth * cellAspect : cellWidth;
@@ -311,8 +285,8 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
 
     // endregion
 
-    // region ===== CSS Strategy =======================================================================================
-    function buildCssState(layout: ReturnType<typeof getLayout>, keys: (string | number)[]): VirtualizerState {
+    // region ----- CSS Strategy -------------------------------------------------------------------------------------------
+    function createCssState(layout: ReturnType<typeof getLayout>, keys: (string | number)[]): VirtualizerState {
         const itemStyle: Record<string, string | number> = layout.hasIntrinsicSize ? {contentVisibility: "auto", containIntrinsicSize: layout.cellWidth + "px " + layout.cellHeight + "px"} : {contentVisibility: "auto"};
 
         // Pin the grid's row height so off-screen (size-contained) rows can't collapse and overlap.
@@ -333,15 +307,15 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
 
     // endregion
 
-    // region ===== Virtual Strategy ===================================================================================
-    function resolvedStrategy() {
+    // region ----- Virtual Strategy ---------------------------------------------------------------------------------------
+    function resolveStrategy() {
         if (strategy !== "auto") return strategy;
 
         return count > threshold ? "virtual" : "css";
     }
 
     function getLayout() {
-        const currentStrategy = resolvedStrategy();
+        const currentStrategy = resolveStrategy();
         const rowHeight = cellHeight + rowGap;
         const totalRows = Math.ceil(count / columns);
         const viewportHeight = scrollElement.clientHeight;
@@ -352,19 +326,19 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
         return {
             strategy: currentStrategy,
             columns: columns,
-            cellWidth: roundTo(cellWidth, 2),
-            cellHeight: roundTo(cellHeight, 2),
+            cellWidth: getRoundedValue(cellWidth, 2),
+            cellHeight: getRoundedValue(cellHeight, 2),
             hasIntrinsicSize: currentStrategy === "css" && count > 0 && !!(cellWidth && cellHeight),
             hasAutoRows: currentStrategy === "virtual" || !!(cellAspect && cellHeight),
             startIndex: currentStrategy === "virtual" ? startRow * columns : 0,
             endIndex: currentStrategy === "virtual" ? Math.min(count - 1, (endRow + 1) * columns - 1) : count - 1,
-            totalSize: currentStrategy === "virtual" ? roundTo(totalRows ? totalRows * rowHeight - rowGap : 0, 2) : null,
-            paddingTop: currentStrategy === "virtual" ? roundTo(startRow * rowHeight, 2) : 0,
-            paddingBottom: currentStrategy === "virtual" ? roundTo(Math.max(0, totalRows - 1 - endRow) * rowHeight, 2) : 0
+            totalSize: currentStrategy === "virtual" ? getRoundedValue(totalRows ? totalRows * rowHeight - rowGap : 0, 2) : null,
+            paddingTop: currentStrategy === "virtual" ? getRoundedValue(startRow * rowHeight, 2) : 0,
+            paddingBottom: currentStrategy === "virtual" ? getRoundedValue(Math.max(0, totalRows - 1 - endRow) * rowHeight, 2) : 0
         };
     }
 
-    function buildVirtualState(layout: ReturnType<typeof getLayout>, keys: (string | number)[]): VirtualizerState {
+    function createVirtualState(layout: ReturnType<typeof getLayout>, keys: (string | number)[]): VirtualizerState {
         const items = keys.map(function (key, index) {return {key: key, index: layout.startIndex + index, start: null, size: null, style: {}};});
 
         return {
@@ -382,11 +356,12 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
 
     // endregion
 
-    // region ===== Scroll Controls ====================================================================================
+    // region ----- Scroll Controls ----------------------------------------------------------------------------------------
     function scrollToOffset(offset: number): void {
         if (destroyed) return;
+
         if (typeof offset !== "number" || !Number.isFinite(offset)) {
-            throw new TypeError("scrollToOffset: 'offset' must be a finite number.");
+            throw new TypeError(`scrollToOffset: 'offset' must be a finite number.`);
         }
 
         scrollElement.scrollTop = Math.max(0, offset); // the browser clamps the upper bound
@@ -394,8 +369,9 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
 
     function scrollToIndex(index: number): void {
         if (destroyed) return;
+
         if (!Number.isInteger(index) || index < 0) {
-            throw new TypeError("scrollToIndex: 'index' must be a non-negative integer.");
+            throw new TypeError(`scrollToIndex: 'index' must be a non-negative integer.`);
         }
 
         const rowHeight = cellHeight + rowGap;
@@ -404,15 +380,15 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
 
     // endregion
 
-    // region ===== Positioning ========================================================================================
-    function getItemRect(index: number): {top: number; left: number; width: number; height: number} {
+    // region ----- Positioning --------------------------------------------------------------------------------------------
+    function getItemRect(index: number): VirtualizerItemRect {
         const rowHeight = cellHeight + rowGap;
         const colWidth = cellWidth + colGap;
 
         return {top: Math.floor(index / columns) * rowHeight, left: (index % columns) * colWidth, width: cellWidth, height: cellHeight};
     }
 
-    function getIndicesInRect(rect: {x: number; y: number; width: number; height: number}): number[] {
+    function getIndicesInRect(rect: VirtualizerRect): number[] {
         const rowHeight = cellHeight + rowGap;
         const colWidth = cellWidth + colGap;
         if (rowHeight <= 0 || colWidth <= 0) return [];
@@ -434,13 +410,17 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
 
     // endregion
 
-    // region ===== Tear Down ==========================================================================================
+    // region ----- Tear Down ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
         destroyed = true; // make future work and future destroy calls harmless
         notifier.destroy();
-        if (scrollFrame !== null) defaultView.cancelAnimationFrame(scrollFrame);
+
+        if (scrollFrame !== null) {
+            defaultView.cancelAnimationFrame(scrollFrame);
+        }
+
         scrollFrame = null;
 
         cleanups.forEach(function (cleanup) {
@@ -452,20 +432,21 @@ export function createVirtualizer(config: VirtualizerConfig): VirtualizerEngine 
 
     // endregion
 
-    try {
-        init();
-    } catch (error) {
-        destroy();
-        throw error;
-    }
+    init();
 
     return {
-        getState,
-        subscribe,
-        scrollToIndex,
-        scrollToOffset,
-        getItemRect,
-        getIndicesInRect,
-        destroy
+        getState: getState,
+        subscribe: subscribe,
+        scrollToIndex: scrollToIndex,
+        scrollToOffset: scrollToOffset,
+        getItemRect: getItemRect,
+        getIndicesInRect: getIndicesInRect,
+        destroy: destroy
     };
+}
+
+function getRoundedValue(value: number, places: number) {
+    const factor = Math.pow(10, places);
+
+    return Math.round(value * factor) / factor;
 }

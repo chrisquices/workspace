@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, usePage } from "@inertiajs/vue3"
+import {RouterLink, useRoute} from "vue-router"
 import type { Component } from "vue"
 import {
   AppWindow,
@@ -70,7 +70,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@components/sidebar"
+} from "workspace-packages/ui/sidebar"
 
 const componentPages = import.meta.glob("../pages/components/*.vue")
 const components = Object.keys(componentPages)
@@ -80,13 +80,15 @@ const components = Object.keys(componentPages)
       .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
       .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
 
-    return { id, name }
+    const slug = id.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").toLowerCase()
+
+    return { id, name, path: `/components/${slug}` }
   })
   .filter((component) => component.id)
   .sort((a, b) => a.name.localeCompare(b.name))
 
-const page = usePage()
-const isActive = (href: string) => page.url === href
+const route = useRoute()
+const isActive = (href: string) => route.path === href
 
 const componentIcons: Record<string, Component> = {
   Accordion: ChevronDownSquare,
@@ -159,82 +161,82 @@ const componentIcons: Record<string, Component> = {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/canvas')">
-                  <Link href="/engines/canvas">
+                  <RouterLink to="/engines/canvas">
                     <PencilLine />
                     <span>Canvas</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/draggable')">
-                  <Link href="/engines/draggable">
+                  <RouterLink to="/engines/draggable">
                     <MousePointer2 />
                     <span>Draggable</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/droppable')">
-                  <Link href="/engines/droppable">
+                  <RouterLink to="/engines/droppable">
                     <SquareMousePointer />
                     <span>Droppable</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/dropzone')">
-                  <Link href="/engines/dropzone">
+                  <RouterLink to="/engines/dropzone">
                     <Inbox />
                     <span>Dropzone</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/image-viewer')">
-                  <Link href="/engines/image-viewer">
+                  <RouterLink to="/engines/image-viewer">
                     <ImageIcon />
                     <span>Image Viewer</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/music-player')">
-                  <Link href="/engines/music-player">
+                  <RouterLink to="/engines/music-player">
                     <Music />
                     <span>Music Player</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/pdf')">
-                  <Link href="/engines/pdf">
+                  <RouterLink to="/engines/pdf">
                     <FileText />
                     <span>PDF Viewer</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/selection')">
-                  <Link href="/engines/selection">
+                  <RouterLink to="/engines/selection">
                     <SquareCheck />
                     <span>Selection</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/video-player')">
-                  <Link href="/engines/video-player">
+                  <RouterLink to="/engines/video-player">
                     <PanelTop />
                     <span>Video Player</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/virtualize')">
-                  <Link href="/engines/virtualize">
+                  <RouterLink to="/engines/virtualize">
                     <Rows3 />
                     <span>Virtualize</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -246,11 +248,11 @@ const componentIcons: Record<string, Component> = {
         <SidebarGroupContent>
           <SidebarMenu>
             <SidebarMenuItem v-for="c in components" :key="c.id">
-              <SidebarMenuButton as-child :is-active="isActive(`/components/${c.id}`)">
-                  <Link :href="`/components/${c.id}`">
+              <SidebarMenuButton as-child :is-active="isActive(c.path)">
+                  <RouterLink :to="c.path">
                     <component :is="componentIcons[c.id] ?? FileCode2" />
                     <span>{{ c.name }}</span>
-                  </Link>
+                  </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

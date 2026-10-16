@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createHost, getIndices} from './helpers/virtualize.ts';
+import {createFixture, createHost, getIndices} from './helpers.ts';
 
 test('virtualize starts from the current scroll position without waiting for a scroll event', function (t) {
     const f = createFixture(t, {count: 40, strategy: 'virtual', overscan: 0}, createHost({scrollTop: 440}));

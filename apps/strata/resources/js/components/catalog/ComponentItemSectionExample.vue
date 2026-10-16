@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import { cn } from "@components/utils"
+import { cn } from "workspace-packages/ui/utils"
 
 const props = withDefaults(defineProps<{
   variant?: "framed" | "bare"

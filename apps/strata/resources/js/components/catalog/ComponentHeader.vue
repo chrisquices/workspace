@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { usePage } from "@inertiajs/vue3"
+import {useRoute} from "vue-router"
 import { computed } from "vue"
 
 const props = defineProps<{
   eyebrow?: string
 }>()
 
-const page = usePage()
-const eyebrow = computed(() => props.eyebrow ?? (page.url.startsWith("/engines/") ? "Engine" : "Component"))
+const route = useRoute()
+const eyebrow = computed(() => props.eyebrow ?? (route.path.startsWith("/engines/") ? "Engine" : "Component"))
 </script>
 
 <template>

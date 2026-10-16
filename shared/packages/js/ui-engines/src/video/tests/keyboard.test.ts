@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {applyPresentation, createFixture, createHost, settle} from './helpers/video.ts';
+import {applyPresentation, createFixture, createHost, settle} from './helpers.ts';
 
 test('video shortcut listing covers the existing keys and returns independent arrays', function (t) {
     const f = createFixture(t, {keyboardSeekStep: 7});

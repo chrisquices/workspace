@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createHost} from './helpers/virtualize.ts';
+import {createFixture, createHost} from './helpers.ts';
 
 test('virtualize subscriptions and reads stay silent until a synchronous resize change', function (t) {
     const f = createFixture(t, {count: 4});

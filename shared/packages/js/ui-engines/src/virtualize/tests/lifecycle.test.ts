@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createVirtualizer} from 'workspace-packages/ui-interactions/virtualize';
-import {createFixture, createHost} from './helpers/virtualize.ts';
+import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
+import {createFixture, createHost} from './helpers.ts';
 
 test('virtualize releases exact listeners and observer and cancels an outstanding frame once', function (t) {
     const f = createFixture(t, {count: 40, strategy: 'virtual'}, createHost({separateScrollElement: true}));
@@ -127,9 +127,12 @@ test('virtualize construction failures release initialized resources and rethrow
             };
         }
         assert.throws(() => createVirtualizer({
-            gridElement: host.gridElement, count: 1,
-            onError: error => reported.push(error),
-            getItemKey(index) { if (source === 'keys') throw failure; return index; },
+            element: host.gridElement,
+            config: {
+                count: 1,
+                onError: error => reported.push(error),
+                getItemKey(index) { if (source === 'keys') throw failure; return index; },
+            },
         }), error => error === failure);
         assert.deepEqual(host.gridElement.removals, host.gridElement.registrations);
         assert.equal(host.gridElement.handlers.get('scroll')?.size || 0, 0);

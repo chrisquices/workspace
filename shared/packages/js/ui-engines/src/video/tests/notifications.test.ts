@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {applyPresentation, createFixture, createHost} from './helpers/video.ts';
+import {applyPresentation, createFixture, createHost} from './helpers.ts';
 
 test('video no-op setters and unchanged native events stay silent from construction onward', async function (t) {
     const f = createFixture(t);

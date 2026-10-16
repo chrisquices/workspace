@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createHost} from './helpers/video.ts';
+import {createFixture, createHost} from './helpers.ts';
 
 const settingsKey = 'settings';
 const progressKey = 'video-watch-progress:episode';

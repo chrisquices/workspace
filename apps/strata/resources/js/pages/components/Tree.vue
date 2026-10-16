@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { FileCode, FileText, Folder, Image, Music, Video } from '@lucide/vue'
-import { Tree } from '@components/tree'
+import { Tree } from 'workspace-packages/ui/tree'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
-import { Card } from "@components/card"
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
+import { Card } from "workspace-packages/ui/card"
 
 const files = [
   {

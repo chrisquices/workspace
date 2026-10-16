@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {applyPresentation, createDeferred, createFixture, createHost} from './helpers/video.ts';
+import {applyPresentation, createDeferred, createFixture, createHost} from './helpers.ts';
 
 test('video fullscreen chooses standard, WebKit document or iOS video capabilities', async function (t) {
     for (const variant of ['standard', 'webkit', 'ios']) {

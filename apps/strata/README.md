@@ -47,39 +47,26 @@ Import the public stylesheet once from your application's main CSS file:
 @import 'workspace-packages/ui/theme.css';
 ```
 
-## About this repository
+## Development
 
-This repository is the StrataUI catalog and development environment. Laravel provides the HTTP shell, Inertia renders the Vue pages, and Vite builds the frontend. The catalog has no authentication flow, application database, API, or domain backend.
+Strata is a Vue + Vite application. Use the Node and npm versions declared in `../../shared/package.json`.
 
-`/` renders the landing page. `/components/{page}` and `/engines/{page}` resolve to the matching catalog page.
-
-## Running the catalog locally
-
-These requirements apply only to running the catalog.
-
-### Local requirements
-
-- PHP 8.3 or newer
-- Composer
-- Node.js and npm
-
-No database service or migrations are required.
-
-### Installation
-
-```bash
-composer run setup
-composer run dev
+```sh
+npm install --install-links=false --ignore-scripts
+npm run dev
 ```
 
-Open [http://localhost:8000](http://localhost:8000).
+## Static build
 
-### Development checks
-
-```bash
+```sh
 npm run build
-npm run types:check
-npm run lint:check
-npm run format:check
-composer run ci:check
+npm run preview
+```
+
+Deploy the contents of `dist/` to a static host. Navigation uses clean paths such as `/components/button`. Configure the host to serve the app entry for requests that do not match a static file.
+
+## Quality
+
+```sh
+npm run quality:check
 ```

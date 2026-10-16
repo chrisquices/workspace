@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {applyPresentation, createClock, createFixture, createHost, settle} from './helpers/video.ts';
+import {applyPresentation, createClock, createFixture, createHost, settle} from './helpers.ts';
 
 test('video mouse clicks toggle immediately and a double-click restores playback before fullscreen', async function (t) {
     const clock = createClock(t);

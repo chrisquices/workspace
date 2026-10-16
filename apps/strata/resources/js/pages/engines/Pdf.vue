@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
 import {
     ArrowDownToLine,
     ChevronLeft,
@@ -38,9 +37,9 @@ import type {
     PdfSource,
     PdfState,
 } from 'workspace-packages/ui-engines/pdf';
-import ComponentHeader from '@/components/app/catalog/ComponentHeader.vue';
-import ComponentHeaderDescription from '@/components/app/catalog/ComponentHeaderDescription.vue';
-import ComponentHeaderTitle from '@/components/app/catalog/ComponentHeaderTitle.vue';
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue';
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue';
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue';
 import lockedSampleUrl from '../../../assets/strata-field-guide-locked.pdf?url';
 import sampleUrl from '../../../assets/strata-field-guide.pdf?url';
 
@@ -85,7 +84,6 @@ const pdfEngine = createPdf({
 
 <template>
     <div class="w-full min-w-0 space-y-6 py-6">
-        <Head title="PDF Viewer" />
         <ComponentHeader>
             <ComponentHeaderTitle>PDF Viewer</ComponentHeaderTitle>
             <ComponentHeaderDescription>

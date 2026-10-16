@@ -1,3 +1,4 @@
+import ts from 'typescript';
 import {isEngineFactory} from '../shared/engine.js';
 
 function unwrap(node) {
@@ -8,7 +9,7 @@ function unwrap(node) {
 export default {
     meta: {
         type: 'suggestion',
-        docs: {description: 'Reject direct invocation of typed config callbacks and their local aliases.'},
+        docs: {description: 'Reject direct invocation of typed config notification callbacks and their local aliases.'},
         schema: [],
         messages: {
             isolated: 'Invoke this consumer callback through callConsumer() or an existing isolation helper, rather than calling it directly.',
@@ -34,8 +35,18 @@ export default {
         function callable(node) {
             const tsNode = services.esTreeNodeToTSNodeMap.get(node);
             if (!tsNode) return false;
+
             const type = checker.getNonNullableType(checker.getTypeAtLocation(tsNode));
-            return type.getCallSignatures().length > 0;
+
+            return type.getCallSignatures().some(function (signature) {
+                const result = checker.getReturnTypeOfSignature(signature);
+
+                return Boolean(result.flags & (
+                    ts.TypeFlags.Void |
+                    ts.TypeFlags.Undefined |
+                    ts.TypeFlags.Never
+                ));
+            });
         }
 
         function validateEngine(engine) {

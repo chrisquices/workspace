@@ -2,15 +2,15 @@
 import { shallowRef } from 'vue'
 import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date'
 import type { DateValue } from 'reka-ui'
-import { Calendar } from '@components/calendar'
+import { Calendar } from 'workspace-packages/ui/calendar'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 
 const selected = shallowRef<DateValue>(today(getLocalTimeZone()))
 const monthYear = shallowRef<DateValue>(new CalendarDate(2026, 7, 11))

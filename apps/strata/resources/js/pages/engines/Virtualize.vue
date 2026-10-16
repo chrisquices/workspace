@@ -6,20 +6,20 @@ import {
   type VirtualizerEngine,
   type VirtualizerState,
   type VirtualizerStrategy,
-} from "@engines/virtualize.js"
-import exampleImage from "@assets/demo/img-1920x1080.png"
+} from "workspace-packages/ui-engines/virtualize"
+import exampleImage from "@assets/img-1920x1080.png"
 
-import ComponentContent from "@app/catalog/ComponentContent.vue"
-import ComponentHeader from "@app/catalog/ComponentHeader.vue"
-import ComponentHeaderDescription from "@app/catalog/ComponentHeaderDescription.vue"
-import ComponentHeaderTitle from "@app/catalog/ComponentHeaderTitle.vue"
-import ComponentItemSection from "@app/catalog/ComponentItemSection.vue"
-import ComponentItemSectionExample from "@app/catalog/ComponentItemSectionExample.vue"
-import ComponentItemSectionTitle from "@app/catalog/ComponentItemSectionTitle.vue"
-import {Card, CardContent} from "@components/card"
-import {Input} from "@components/input"
-import {Label} from "@components/label"
-import {Tabs, TabsList, TabsTrigger} from "@components/tabs"
+import ComponentContent from "@/components/catalog/ComponentContent.vue"
+import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
+import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
+import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
+import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
+import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
+import ComponentItemSectionTitle from "@/components/catalog/ComponentItemSectionTitle.vue"
+import {Card, CardContent} from "workspace-packages/ui/card"
+import {Input} from "workspace-packages/ui/input"
+import {Label} from "workspace-packages/ui/label"
+import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 
 type CardRef = ComponentPublicInstance & { element?: HTMLElement | null }
 type VirtualizerKey = number | string
@@ -59,20 +59,22 @@ function createGridVirtualizer() {
   virtualizerError.value = null
 
   virtualizer.value = createVirtualizer({
-    gridElement: gridElement.value,
-    scrollElement: scrollContainer.value.element,
-    count: itemCount.value,
-    getItemKey(index) {
-      return resolveItemKey(index)
-    },
-    strategy: selectedStrategy.value,
-    threshold: threshold.value,
-    overscan: overscan.value,
-    onChange() {
-      triggerRef(virtualizer)
-    },
-    onError(error) {
-      virtualizerError.value = error
+    element: gridElement.value,
+    config: {
+      scrollElement: scrollContainer.value.element,
+      count: itemCount.value,
+      getItemKey(index) {
+        return resolveItemKey(index)
+      },
+      strategy: selectedStrategy.value,
+      threshold: threshold.value,
+      overscan: overscan.value,
+      onChange() {
+        triggerRef(virtualizer)
+      },
+      onError(error) {
+        virtualizerError.value = error
+      },
     },
   })
 }

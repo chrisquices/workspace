@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createVideo} from 'workspace-packages/ui-interactions/video';
-import {createFixture, createHost} from './helpers/video.ts';
+import {createVideo} from 'workspace-packages/ui-engines/video';
+import {createFixture, createHost} from './helpers.ts';
 
 const captions = [
     {src: 'en.vtt', language: 'en', label: 'English', default: true},
@@ -15,7 +15,8 @@ test('video validates caption shapes, required fields, kinds and duplicate sourc
     ]), [{...valid, kind: 'metadata'}], [{...valid, default: 1}], [valid, {...valid}]];
     for (const value of invalid) {
         const host = createHost();
-        assert.throws(() => createVideo(host.video, {captions: value}), /createVideo:/);
+        const message = Array.isArray(value) ? /^createVideo:/ : /^captions must be an array\./;
+        assert.throws(() => createVideo({element: host.video, config: {captions: value}}), {name: 'TypeError', message});
         assert.equal(host.video.registrations.length, 0);
         assert.equal(host.created.length, 0);
     }

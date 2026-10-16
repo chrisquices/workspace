@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from "@inertiajs/vue3"
+import {RouterLink} from "vue-router"
 import logoUrl from "../../../img/logo.png?url"
 import {
   ArrowRight,
@@ -16,8 +16,8 @@ import {
   SquareCheck,
   SquareMousePointer,
 } from "@lucide/vue"
-import { Badge } from "@components/badge"
-import { buttonVariants } from "@components/button"
+import { Badge } from "workspace-packages/ui/badge"
+import { buttonVariants } from "workspace-packages/ui/button"
 
 const componentCount = Object.keys(import.meta.glob("../components/*.vue")).length
 
@@ -52,14 +52,14 @@ const principles = [
 ]
 
 const featuredComponents = [
-  { name: "Button", path: "/components/Button" },
-  { name: "Dialog", path: "/components/Dialog" },
-  { name: "Calendar", path: "/components/Calendar" },
-  { name: "Combobox", path: "/components/Combobox" },
-  { name: "Table", path: "/components/Table" },
-  { name: "Message", path: "/components/Message" },
-  { name: "Tree", path: "/components/Tree" },
-  { name: "Command Palette", path: "/components/CommandPalette" },
+  { name: "Button", path: "/components/button" },
+  { name: "Dialog", path: "/components/dialog" },
+  { name: "Calendar", path: "/components/calendar" },
+  { name: "Combobox", path: "/components/combobox" },
+  { name: "Table", path: "/components/table" },
+  { name: "Message", path: "/components/message" },
+  { name: "Tree", path: "/components/tree" },
+  { name: "Command Palette", path: "/components/command-palette" },
 ]
 
 const engines = [
@@ -107,20 +107,20 @@ const engines = [
         </p>
 
         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/components/Button"
+          <RouterLink
+            to="/components/button"
             :class="[buttonVariants({ variant: 'primary', size: 'lg' }), 'w-full sm:w-auto']"
           >
             Browse components
             <ArrowRight aria-hidden="true" />
-          </Link>
+          </RouterLink>
 
-          <Link
-            href="/engines/draggable"
+          <RouterLink
+            to="/engines/draggable"
             :class="[buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full sm:w-auto']"
           >
             Explore engines
-          </Link>
+          </RouterLink>
         </div>
       </div>
 
@@ -219,23 +219,23 @@ const engines = [
           </p>
 
           <div class="mt-6 flex flex-wrap gap-2">
-            <Link
+            <RouterLink
               v-for="component in featuredComponents"
               :key="component.name"
-              :href="component.path"
+              :to="component.path"
               class="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground-muted outline-none transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {{ component.name }}
-            </Link>
+            </RouterLink>
           </div>
 
-          <Link
-            href="/components/Accordion"
+          <RouterLink
+            to="/components/accordion"
             class="group mt-8 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-foreground outline-none transition-colors hover:text-foreground-muted focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             View the component catalog
             <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
-          </Link>
+          </RouterLink>
         </article>
 
         <article class="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-5 shadow-raised sm:p-6">
@@ -252,24 +252,24 @@ const engines = [
           </p>
 
           <div class="engine-grid mt-6 gap-2">
-            <Link
+            <RouterLink
               v-for="engine in engines"
               :key="engine.name"
-              :href="engine.path"
+              :to="engine.path"
               class="group flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2.5 text-xs text-foreground-muted outline-none transition-[border-color,color,background-color,transform] hover:border-foreground/20 hover:bg-surface-muted/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.99] motion-reduce:transform-none"
             >
               <component :is="engine.icon" class="size-3.5 shrink-0" aria-hidden="true" />
               <span class="min-w-0 truncate">{{ engine.name }}</span>
-            </Link>
+            </RouterLink>
           </div>
 
-          <Link
-            href="/engines/draggable"
+          <RouterLink
+            to="/engines/draggable"
             class="group mt-8 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-foreground outline-none transition-colors hover:text-foreground-muted focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             Explore the engines
             <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
-          </Link>
+          </RouterLink>
         </article>
       </div>
     </section>
@@ -284,13 +284,13 @@ const engines = [
         <p class="mt-4 text-sm leading-6 text-foreground-muted sm:text-base sm:leading-7">
           Browse the catalog, borrow what helps, and make it yours. Strata will keep growing one considered layer at a time.
         </p>
-        <Link
-          href="/components/Accordion"
+        <RouterLink
+          to="/components/accordion"
           :class="[buttonVariants({ variant: 'primary', size: 'lg' }), 'mt-7 w-full sm:w-auto']"
         >
           Open the catalog
           <ArrowRight aria-hidden="true" />
-        </Link>
+        </RouterLink>
       </div>
     </section>
 

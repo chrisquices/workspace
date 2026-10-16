@@ -6,19 +6,19 @@ import {
   MessageFooter,
   MessageGroup,
   MessageHeader,
-} from '@components/message'
-import { Bubble, BubbleContent } from '@components/bubble'
-import { Avatar, AvatarFallback, AvatarImage } from '@components/avatar'
-import testImg from '@assets/demo/img-1080x1080.png?url'
+} from 'workspace-packages/ui/message'
+import { Bubble, BubbleContent } from 'workspace-packages/ui/bubble'
+import { Avatar, AvatarFallback, AvatarImage } from 'workspace-packages/ui/avatar'
+import testImg from '@assets/img-1080x1080.png?url'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
-import {Card, CardContent} from "@components/card";
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
+import {Card, CardContent} from "workspace-packages/ui/card";
 </script>
 
 <template>

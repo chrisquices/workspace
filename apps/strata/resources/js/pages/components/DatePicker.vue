@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { getLocalTimeZone, today } from '@internationalized/date'
-import { DatePicker } from '@components/date-picker'
-import { Field, FieldDescription, FieldLabel } from '@components/field'
+import { DatePicker } from 'workspace-packages/ui/date-picker'
+import { Field, FieldDescription, FieldLabel } from 'workspace-packages/ui/field'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
 
 const date = ref()
 const fieldDate = ref()

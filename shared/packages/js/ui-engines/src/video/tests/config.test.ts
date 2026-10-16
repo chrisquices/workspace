@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createVideo, formatTime} from 'workspace-packages/ui-interactions/video';
-import {createFixture, createHost} from './helpers/video.ts';
+import {createVideo, formatTime} from 'workspace-packages/ui-engines/video';
+import {createFixture, createHost} from './helpers.ts';
 
 test('video defaults describe live media properties without an initial delivery', function (t) {
     const f = createFixture(t);
@@ -28,7 +28,7 @@ test('video defaults describe live media properties without an initial delivery'
 
 test('video validates media capabilities, config types, and numeric boundaries before setup', function () {
     for (const video of [null, {}, {addEventListener() {}, play() {}}, {addEventListener() {}, pause() {}}]) {
-        assert.throws(() => createVideo(video), /createVideo: 'video' must be a media element/);
+        assert.throws(() => createVideo({element: video, config: {}}), /createVideo: 'element' must be a media element/);
     }
     const invalid = [
         ['onChange', 1], ['onError', {}], ...['onSingleClick', 'onDoubleClick', 'onSingleTap', 'onDoubleTap'].map(key => [key, 1]), ['videoId', 12], ['playerContainer', {}],
@@ -41,25 +41,27 @@ test('video validates media capabilities, config types, and numeric boundaries b
     ];
     for (const [key, value] of invalid) {
         const host = createHost();
-        assert.throws(() => createVideo(host.video, {[key]: value}), /createVideo:/, `${key}: ${value}`);
+        assert.throws(() => createVideo({element: host.video, config: {[key]: value}}), {name: 'TypeError', message: new RegExp(`^${key} must `)}, `${key}: ${value}`);
         assert.equal(host.video.registrations.length, 0);
     }
     for (const videoId of [undefined, '', ' ']) {
-        assert.throws(() => createVideo(createHost().video, {watchProgress: true, videoId}), /non-empty string/);
+        assert.throws(() => createVideo({element: createHost().video, config: {watchProgress: true, videoId}}), /non-empty string/);
     }
 });
 
 test('video validates source and metadata structures through constructor and setters', function (t) {
     const f = createFixture(t);
     for (const value of [null, {}, [null], ['song'], [{}], [{src: ''}], [{src: 1}], [{src: 'song', type: 1}]]) {
-        assert.throws(() => createVideo(createHost().video, {sources: value}), /createVideo:/);
+        const message = Array.isArray(value) ? /^createVideo: each source/ : /^sources must be an array\./;
+        assert.throws(() => createVideo({element: createHost().video, config: {sources: value}}), {name: 'TypeError', message});
         assert.throws(() => f.engine.setSources(value), /createVideo:/);
     }
     const metadata = [false, [], 'title', ...['title', 'artist', 'album'].map(key => ({[key]: 1})),
         {artwork: {}}, {artwork: [null]}, {artwork: [[]]}, {artwork: [{}]}, {artwork: [{src: ''}]},
         {artwork: [{src: 'cover', sizes: 1}]}, {artwork: [{src: 'cover', type: 1}]}];
     for (const value of metadata) {
-        assert.throws(() => createVideo(createHost().video, {mediaSession: value}), /createVideo:/);
+        const message = typeof value !== 'object' || Array.isArray(value) ? /^mediaSession must be a metadata object\./ : /^createVideo: mediaSession/;
+        assert.throws(() => createVideo({element: createHost().video, config: {mediaSession: value}}), {name: 'TypeError', message});
         assert.throws(() => f.engine.setMediaSession(value), /createVideo:/);
     }
     assert.equal(f.engine.setMediaSession(null), true);

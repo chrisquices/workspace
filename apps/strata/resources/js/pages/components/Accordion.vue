@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import
-  ComponentContent from "@app/catalog/ComponentContent.vue";
+  ComponentContent from "@/components/catalog/ComponentContent.vue";
 import {ref} from 'vue';
 
-import Accordion from '@components/accordion/Accordion.vue';
-import AccordionItem from '@components/accordion/AccordionItem.vue';
-import AccordionTrigger from '@components/accordion/AccordionTrigger.vue';
-import AccordionContent from '@components/accordion/AccordionContent.vue';
+import {Accordion} from 'workspace-packages/ui/accordion';
+import {AccordionItem} from 'workspace-packages/ui/accordion';
+import {AccordionTrigger} from 'workspace-packages/ui/accordion';
+import {AccordionContent} from 'workspace-packages/ui/accordion';
 
-import ComponentHeader from '@app/catalog/ComponentHeader.vue';
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue';
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue';
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue';
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue';
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue';
-import {Card, CardContent} from "@components/card";
-import {Button} from "@components/button";
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue';
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue';
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue';
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue';
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue';
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue';
+import {Card, CardContent} from "workspace-packages/ui/card";
+import {Button} from "workspace-packages/ui/button";
 
 const frequentlyAskedQuestions = [
   {

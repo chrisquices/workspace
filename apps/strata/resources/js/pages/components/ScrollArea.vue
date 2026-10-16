@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import {ScrollArea, ScrollBar} from '@components/scroll-area'
+import {ScrollArea, ScrollBar} from 'workspace-packages/ui/scroll-area'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
-import {Card, CardContent} from "@components/card";
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
+import {Card, CardContent} from "workspace-packages/ui/card";
 
 const tags = Array.from({length: 40}, (_, i) => `v1.2.0-beta.${40 - i}`)
 const artworks = Array.from({length: 12}, (_, i) => `Study #${i + 1}`)

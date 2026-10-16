@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { MusicPlayer } from '@components/music-player'
-import type { AudioConfig } from '@engines/audio.js'
+import { MusicPlayer } from 'workspace-packages/ui/music-player'
+import type { AudioConfig } from 'workspace-packages/ui-engines/audio'
 import { computed, ref } from 'vue'
-import exampleArtwork from '@assets/demo/img-1080x1080.png?url'
-import exampleAudio from '@assets/demo/music.mp3?url'
+import exampleArtwork from '@assets/img-1080x1080.png?url'
+import exampleAudio from '@assets/music.mp3?url'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
-import { Card, CardContent } from "@components/card"
-import { Input } from '@components/input'
-import { Label } from '@components/label'
-import { Tabs, TabsList, TabsTrigger } from '@components/tabs'
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
+import { Card, CardContent } from "workspace-packages/ui/card"
+import { Input } from 'workspace-packages/ui/input'
+import { Label } from 'workspace-packages/ui/label'
+import { Tabs, TabsList, TabsTrigger } from 'workspace-packages/ui/tabs'
 
 const exampleSources = [
   {src: exampleAudio, type: 'audio/mpeg'},

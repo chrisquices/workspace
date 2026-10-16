@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createDeferred, createFixture, settle} from './helpers/video.ts';
+import {createDeferred, createFixture, settle} from './helpers.ts';
 
 function createVtt(sprite = 'sprites.jpg') {
     return `WEBVTT\r\n\r\n1\r\n00:00:00.000 --> 00:01:00.000\r\n${sprite}#xywh=10,20,100,50\r\n\r\n2\r\n01:00.000 --> 02:00.000\r\n${sprite}#xywh=110,20,100,50\r\n`;

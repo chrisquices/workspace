@@ -21,6 +21,14 @@
       "types": "./ui-engines/src/pdf/index.ts",
       "default": "./ui-engines/src/pdf/index.ts"
     },
+    "./ui-engines/video": {
+      "types": "./ui-engines/src/video/index.ts",
+      "default": "./ui-engines/src/video/index.ts"
+    },
+    "./ui-engines/virtualize": {
+      "types": "./ui-engines/src/virtualize/index.ts",
+      "default": "./ui-engines/src/virtualize/index.ts"
+    },
     "./ui-engines/*": {
       "types": "./ui-engines/src/*.ts",
       "default": "./ui-engines/src/*.ts"

@@ -11,21 +11,21 @@ import {
   FieldSeparator,
   FieldSet,
   FieldTitle,
-} from '@components/field'
-import { Input } from '@components/input'
-import { Textarea } from '@components/textarea'
-import { Switch } from '@components/switch'
-import { Checkbox } from '@components/checkbox'
-import { RadioGroup, RadioGroupItem } from '@components/radio-group'
-import { Button } from '@components/button'
+} from 'workspace-packages/ui/field'
+import { Input } from 'workspace-packages/ui/input'
+import { Textarea } from 'workspace-packages/ui/textarea'
+import { Switch } from 'workspace-packages/ui/switch'
+import { Checkbox } from 'workspace-packages/ui/checkbox'
+import { RadioGroup, RadioGroupItem } from 'workspace-packages/ui/radio-group'
+import { Button } from 'workspace-packages/ui/button'
 
-import ComponentContent from '@app/catalog/ComponentContent.vue'
-import ComponentHeader from '@app/catalog/ComponentHeader.vue'
-import ComponentHeaderTitle from '@app/catalog/ComponentHeaderTitle.vue'
-import ComponentHeaderDescription from '@app/catalog/ComponentHeaderDescription.vue'
-import ComponentItemSection from '@app/catalog/ComponentItemSection.vue'
-import ComponentItemSectionTitle from '@app/catalog/ComponentItemSectionTitle.vue'
-import ComponentItemSectionExample from '@app/catalog/ComponentItemSectionExample.vue'
+import ComponentContent from '@/components/catalog/ComponentContent.vue'
+import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
+import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
+import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
+import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
+import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
+import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
 
 const plan = ref('pro')
 </script>

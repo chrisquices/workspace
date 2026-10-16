@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, createHost, getIndices} from './helpers/virtualize.ts';
+import {createFixture, createHost, getIndices} from './helpers.ts';
 
 test('virtualize reads resolved equal tracks and first-cell aspect into CSS and grid-local rectangles', function (t) {
     const f = createFixture(t, {count: 5}, createHost({

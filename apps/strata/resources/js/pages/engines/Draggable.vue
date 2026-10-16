@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import type {DraggableAxis, DraggableEngine, DraggableResizeSide} from "@engines/draggable.js"
+import type {DraggableAxis, DraggableEngine, DraggableResizeSide} from "workspace-packages/ui-engines/draggable"
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef} from "vue"
-import {createDraggable} from "@engines/draggable.js"
+import {createDraggable} from "workspace-packages/ui-engines/draggable"
 
-import ComponentContent from "@app/catalog/ComponentContent.vue"
-import ComponentHeader from "@app/catalog/ComponentHeader.vue"
-import ComponentHeaderDescription from "@app/catalog/ComponentHeaderDescription.vue"
-import ComponentHeaderTitle from "@app/catalog/ComponentHeaderTitle.vue"
-import ComponentItemSection from "@app/catalog/ComponentItemSection.vue"
-import ComponentItemSectionExample from "@app/catalog/ComponentItemSectionExample.vue"
-import {Card, CardContent} from "@components/card"
-import {Checkbox} from "@components/checkbox"
-import {Input} from "@components/input"
-import {Label} from "@components/label"
-import {Tabs, TabsList, TabsTrigger} from "@components/tabs"
+import ComponentContent from "@/components/catalog/ComponentContent.vue"
+import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
+import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
+import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
+import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
+import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
+import {Card, CardContent} from "workspace-packages/ui/card"
+import {Checkbox} from "workspace-packages/ui/checkbox"
+import {Input} from "workspace-packages/ui/input"
+import {Label} from "workspace-packages/ui/label"
+import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 
 const boxElement = ref<HTMLElement | null>(null)
 const engine = shallowRef<DraggableEngine | null>(null)

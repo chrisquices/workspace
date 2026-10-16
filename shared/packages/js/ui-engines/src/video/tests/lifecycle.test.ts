@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createDeferred, createFixture, createHost} from './helpers/video.ts';
+import {createDeferred, createFixture, createHost} from './helpers.ts';
 
 test('video destruction removes exact listener identities and makes retained handlers inert', function (t) {
     const host = createHost({mediaSession: true});

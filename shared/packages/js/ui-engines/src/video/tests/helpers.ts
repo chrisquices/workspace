@@ -1,4 +1,4 @@
-import {createVideo} from 'workspace-packages/ui-interactions/video';
+import {createVideo} from 'workspace-packages/ui-engines/video';
 
 export function createDeferred() {
     let resolve;
@@ -129,10 +129,13 @@ export function createFixture(t, options = {}, host = createHost()) {
     const events = [];
     const errors = [];
     const {onChange, onError, ...config} = options;
-    const engine = createVideo(host.video, {
-        ...config,
-        onChange(state) { events.push(state); onChange?.(state); },
-        onError(error) { errors.push(error); onError?.(error); },
+    const engine = createVideo({
+        element: host.video,
+        config: {
+            ...config,
+            onChange(state) { events.push(state); onChange?.(state); },
+            onError(error) { errors.push(error); onError?.(error); },
+        },
     });
     t.after(() => engine.destroy());
     return {...host, engine, events, errors};

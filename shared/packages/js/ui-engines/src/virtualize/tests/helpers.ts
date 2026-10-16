@@ -1,4 +1,4 @@
-import {createVirtualizer} from 'workspace-packages/ui-interactions/virtualize';
+import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
 
 function createElement(ownerDocument, rect, options = {}) {
     const handlers = new Map();
@@ -99,10 +99,12 @@ export function createFixture(t, options = {}, host = createHost()) {
     const events = [];
     const {onChange, ...config} = options;
     const engine = createVirtualizer({
-        gridElement: host.gridElement,
-        scrollElement: host.scrollElement,
-        ...config,
-        onChange(state) { events.push(state); onChange?.(state); },
+        element: host.gridElement,
+        config: {
+            scrollElement: host.scrollElement,
+            ...config,
+            onChange(state) { events.push(state); onChange?.(state); },
+        },
     });
     t.after(() => engine.destroy());
     return {...host, engine, events};

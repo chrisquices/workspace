@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {ImageEngine, ImageError, ImageFitMode, ImagePanBounds} from "@engines/image.js"
+import type {ImageEngine, ImageError, ImageFitMode, ImagePanBounds} from "workspace-packages/ui-engines/image"
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef} from "vue"
 import {
   Expand,
@@ -12,23 +12,23 @@ import {
   RotateCw,
   Undo2,
 } from "@lucide/vue"
-import {createImage} from "@engines/image.js"
-import exampleImage from "@assets/demo/img-1920x1080.png"
+import {createImage} from "workspace-packages/ui-engines/image"
+import exampleImage from "@assets/img-1920x1080.png"
 
-import ComponentContent from "@app/catalog/ComponentContent.vue"
-import ComponentHeader from "@app/catalog/ComponentHeader.vue"
-import ComponentHeaderTitle from "@app/catalog/ComponentHeaderTitle.vue"
-import ComponentHeaderDescription from "@app/catalog/ComponentHeaderDescription.vue"
-import ComponentItemSection from "@app/catalog/ComponentItemSection.vue"
-import ComponentItemSectionTitle from "@app/catalog/ComponentItemSectionTitle.vue"
-import ComponentItemSectionExample from "@app/catalog/ComponentItemSectionExample.vue"
-import {Badge} from "@components/badge"
-import {Button} from "@components/button"
-import {Card, CardContent} from "@components/card"
-import {Input} from "@components/input"
-import {Kbd, KbdGroup} from "@components/kbd"
-import {Label} from "@components/label"
-import {Tabs, TabsList, TabsTrigger} from "@components/tabs"
+import ComponentContent from "@/components/catalog/ComponentContent.vue"
+import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
+import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
+import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
+import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
+import ComponentItemSectionTitle from "@/components/catalog/ComponentItemSectionTitle.vue"
+import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
+import {Badge} from "workspace-packages/ui/badge"
+import {Button} from "workspace-packages/ui/button"
+import {Card, CardContent} from "workspace-packages/ui/card"
+import {Input} from "workspace-packages/ui/input"
+import {Kbd, KbdGroup} from "workspace-packages/ui/kbd"
+import {Label} from "workspace-packages/ui/label"
+import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 
 const fitModeOptions: ImageFitMode[] = ["contain", "cover", "actual"]
 const minZoomOptions = ["fit", "custom"] as const

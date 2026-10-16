@@ -100,23 +100,26 @@ function createVideoEngine() {
   resumePromptDismissed.value = false
   lastStatusSnapshot = null
 
-  videoEngine.value = createVideo(videoElement.value, {
-    ...props.config,
-    videoId: props.playerId,
-    playerContainer: playerContainer.value,
-    autoplayMuted: props.muted ?? props.config.autoplayMuted,
-    poster: props.config.poster ?? props.poster,
-    thumbnails: props.config.thumbnails ?? props.thumbnails,
-    captions: props.config.captions ?? props.captions,
-    sources: props.config.sources ?? props.sources,
-    mediaSession: props.config.mediaSession ?? mediaSession.value,
-    onChange(state) {
-      triggerRef(videoEngine)
-      props.config.onChange?.(state)
-    },
-    onError(error: VideoError) {
-      videoError.value = error
-      props.config.onError?.(error)
+  videoEngine.value = createVideo({
+    element: videoElement.value,
+    config: {
+      ...props.config,
+      videoId: props.playerId,
+      playerContainer: playerContainer.value,
+      autoplayMuted: props.muted ?? props.config.autoplayMuted,
+      poster: props.config.poster ?? props.poster,
+      thumbnails: props.config.thumbnails ?? props.thumbnails,
+      captions: props.config.captions ?? props.captions,
+      sources: props.config.sources ?? props.sources,
+      mediaSession: props.config.mediaSession ?? mediaSession.value,
+      onChange(state) {
+        triggerRef(videoEngine)
+        props.config.onChange?.(state)
+      },
+      onError(error: VideoError) {
+        videoError.value = error
+        props.config.onError?.(error)
+      },
     },
   })
 

@@ -1,0 +1,19 @@
+{
+  "extends": "../../shared/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/*": ["./resources/js/*"],
+      "@assets/*": ["./resources/assets/*"]
+    }
+  },
+  "include": [
+    "resources/js/**/*.ts",
+    "resources/js/components/**/*.vue",
+    "resources/js/pages/index/Index.vue",
+    "resources/js/pages/components/**/*.vue",
+    "vite.config.ts"
+  ],
+  "exclude": ["dist", "node_modules"]
+}
