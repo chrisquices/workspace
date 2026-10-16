@@ -6,7 +6,7 @@ import { ListboxGroup, ListboxGroupLabel, useId } from "reka-ui"
 import { computed, onMounted, onUnmounted } from "vue"
 import { Caption } from "workspace-packages/ui/caption"
 import { cn } from "workspace-packages/ui/utils"
-import { provideCommandGroupContext, useCommand } from "."
+import { provideCommandGroupContext, useCommand } from "#ui/components/command/index"
 
 const props = defineProps<ListboxGroupProps & {
   class?: HTMLAttributes["class"]

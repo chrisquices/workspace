@@ -12,53 +12,53 @@ export interface SidebarProps {
   class?: HTMLAttributes["class"]
 }
 
-export { default as Sidebar } from "./Sidebar.vue"
+export { default as Sidebar } from "#ui/components/sidebar/Sidebar.vue"
 
-export { default as SidebarContent } from "./SidebarContent.vue"
+export { default as SidebarContent } from "#ui/components/sidebar/SidebarContent.vue"
 
-export { default as SidebarFooter } from "./SidebarFooter.vue"
+export { default as SidebarFooter } from "#ui/components/sidebar/SidebarFooter.vue"
 
-export { default as SidebarGroup } from "./SidebarGroup.vue"
+export { default as SidebarGroup } from "#ui/components/sidebar/SidebarGroup.vue"
 
-export { default as SidebarGroupAction } from "./SidebarGroupAction.vue"
+export { default as SidebarGroupAction } from "#ui/components/sidebar/SidebarGroupAction.vue"
 
-export { default as SidebarGroupContent } from "./SidebarGroupContent.vue"
+export { default as SidebarGroupContent } from "#ui/components/sidebar/SidebarGroupContent.vue"
 
-export { default as SidebarGroupLabel } from "./SidebarGroupLabel.vue"
+export { default as SidebarGroupLabel } from "#ui/components/sidebar/SidebarGroupLabel.vue"
 
-export { default as SidebarHeader } from "./SidebarHeader.vue"
+export { default as SidebarHeader } from "#ui/components/sidebar/SidebarHeader.vue"
 
-export { default as SidebarInput } from "./SidebarInput.vue"
+export { default as SidebarInput } from "#ui/components/sidebar/SidebarInput.vue"
 
-export { default as SidebarInset } from "./SidebarInset.vue"
+export { default as SidebarInset } from "#ui/components/sidebar/SidebarInset.vue"
 
-export { default as SidebarMenu } from "./SidebarMenu.vue"
+export { default as SidebarMenu } from "#ui/components/sidebar/SidebarMenu.vue"
 
-export { default as SidebarMenuAction } from "./SidebarMenuAction.vue"
+export { default as SidebarMenuAction } from "#ui/components/sidebar/SidebarMenuAction.vue"
 
-export { default as SidebarMenuBadge } from "./SidebarMenuBadge.vue"
+export { default as SidebarMenuBadge } from "#ui/components/sidebar/SidebarMenuBadge.vue"
 
-export { default as SidebarMenuButton } from "./SidebarMenuButton.vue"
+export { default as SidebarMenuButton } from "#ui/components/sidebar/SidebarMenuButton.vue"
 
-export { default as SidebarMenuItem } from "./SidebarMenuItem.vue"
+export { default as SidebarMenuItem } from "#ui/components/sidebar/SidebarMenuItem.vue"
 
-export { default as SidebarMenuSkeleton } from "./SidebarMenuSkeleton.vue"
+export { default as SidebarMenuSkeleton } from "#ui/components/sidebar/SidebarMenuSkeleton.vue"
 
-export { default as SidebarMenuSub } from "./SidebarMenuSub.vue"
+export { default as SidebarMenuSub } from "#ui/components/sidebar/SidebarMenuSub.vue"
 
-export { default as SidebarMenuSubButton } from "./SidebarMenuSubButton.vue"
+export { default as SidebarMenuSubButton } from "#ui/components/sidebar/SidebarMenuSubButton.vue"
 
-export { default as SidebarMenuSubItem } from "./SidebarMenuSubItem.vue"
+export { default as SidebarMenuSubItem } from "#ui/components/sidebar/SidebarMenuSubItem.vue"
 
-export { default as SidebarProvider } from "./SidebarProvider.vue"
+export { default as SidebarProvider } from "#ui/components/sidebar/SidebarProvider.vue"
 
-export { default as SidebarRail } from "./SidebarRail.vue"
+export { default as SidebarRail } from "#ui/components/sidebar/SidebarRail.vue"
 
-export { default as SidebarSeparator } from "./SidebarSeparator.vue"
+export { default as SidebarSeparator } from "#ui/components/sidebar/SidebarSeparator.vue"
 
-export { default as SidebarTrigger } from "./SidebarTrigger.vue"
+export { default as SidebarTrigger } from "#ui/components/sidebar/SidebarTrigger.vue"
 
-export { useSidebar } from "./utils"
+export { useSidebar } from "#ui/components/sidebar/utils"
 
 const sidebarMenuButtonBase = [
   "peer/menu-button relative mx-2 w-[calc(100%-1rem)] select-none justify-start overflow-hidden text-left",

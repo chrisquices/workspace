@@ -4,8 +4,8 @@ import type { HTMLAttributes } from "vue"
 import { Primitive } from "reka-ui"
 import { computed, inject, useAttrs } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { gridItemVariants } from "."
-import { gridVirtualizedKey } from "./context"
+import { gridItemVariants } from "#ui/components/grid/index"
+import { gridVirtualizedKey } from "#ui/components/grid/context"
 
 defineOptions({ inheritAttrs: false })
 

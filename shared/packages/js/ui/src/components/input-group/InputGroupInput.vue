@@ -3,7 +3,7 @@ import type { HTMLAttributes } from "vue"
 import { inject } from "vue"
 import { cn } from "workspace-packages/ui/utils"
 import { Input, type InputVariants } from 'workspace-packages/ui/input'
-import { inputGroupSizeKey } from "./context"
+import { inputGroupSizeKey } from "#ui/components/input-group/context"
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]

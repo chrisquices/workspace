@@ -1,7 +1,7 @@
-export { default as Tooltip } from "./Tooltip.vue"
+export { default as Tooltip } from "#ui/components/tooltip/Tooltip.vue"
 
-export { default as TooltipContent } from "./TooltipContent.vue"
+export { default as TooltipContent } from "#ui/components/tooltip/TooltipContent.vue"
 
-export { default as TooltipProvider } from "./TooltipProvider.vue"
+export { default as TooltipProvider } from "#ui/components/tooltip/TooltipProvider.vue"
 
-export { default as TooltipTrigger } from "./TooltipTrigger.vue"
+export { default as TooltipTrigger } from "#ui/components/tooltip/TooltipTrigger.vue"

@@ -5,7 +5,7 @@ import { reactiveOmit } from "@vueuse/core"
 import { DialogOverlay } from "reka-ui"
 import { computed, inject } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { sheetPortalToKey } from "./context"
+import { sheetPortalToKey } from "#ui/components/sheet/context"
 
 const props = defineProps<DialogOverlayProps & { class?: HTMLAttributes["class"] }>()
 

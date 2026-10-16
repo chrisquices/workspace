@@ -4,7 +4,7 @@ import { useVModel } from "@vueuse/core"
 import { computed, useAttrs } from "vue"
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip"
 import { cn } from "workspace-packages/ui/utils"
-import { inputVariants, type InputVariants } from "."
+import { inputVariants, type InputVariants } from "#ui/components/input/index"
 
 const props = defineProps<{
   defaultValue?: string | number

@@ -2,7 +2,7 @@
 import type { DialogCloseProps } from "reka-ui"
 import { DialogClose as RekaDialogClose } from "reka-ui"
 import { inject, ref } from "vue"
-import { dialogDismissibleKey } from "./context"
+import { dialogDismissibleKey } from "#ui/components/dialog/context"
 
 const props = defineProps<DialogCloseProps>()
 const dismissible = inject(dialogDismissibleKey, ref(true))

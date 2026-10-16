@@ -5,7 +5,7 @@ import { X } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { DialogContent, DialogOverlay, DialogPortal, useForwardPropsEmits } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
-import DialogClose from "./DialogClose.vue"
+import DialogClose from "#ui/components/dialog/DialogClose.vue"
 
 defineOptions({
   inheritAttrs: false,

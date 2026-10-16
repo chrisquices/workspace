@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { MessageScrollerProviderProps } from "./useMessageScroller"
+import type { MessageScrollerProviderProps } from "#ui/components/message-scroller/useMessageScroller"
 import { onMounted, watch } from "vue"
-import { DEFAULTS, provideMessageScroller } from "./useMessageScroller"
+import { DEFAULTS, provideMessageScroller } from "#ui/components/message-scroller/useMessageScroller"
 
 const props = withDefaults(defineProps<MessageScrollerProviderProps>(), {
   autoScroll: false,

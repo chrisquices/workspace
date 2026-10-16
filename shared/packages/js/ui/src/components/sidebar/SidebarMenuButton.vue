@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { Component } from "vue"
-import type { SidebarMenuButtonProps } from "./SidebarMenuButtonChild.vue"
+import type { SidebarMenuButtonProps } from "#ui/components/sidebar/SidebarMenuButtonChild.vue"
 import { reactiveOmit } from "@vueuse/core"
 import { Tooltip, TooltipContent, TooltipTrigger } from 'workspace-packages/ui/tooltip'
-import SidebarMenuButtonChild from "./SidebarMenuButtonChild.vue"
-import { useSidebar } from "./utils"
+import SidebarMenuButtonChild from "#ui/components/sidebar/SidebarMenuButtonChild.vue"
+import { useSidebar } from "#ui/components/sidebar/utils"
 
 defineOptions({
   inheritAttrs: false,

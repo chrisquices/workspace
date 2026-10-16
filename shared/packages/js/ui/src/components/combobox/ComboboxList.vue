@@ -4,7 +4,7 @@ import type {HTMLAttributes} from "vue"
 import {reactiveOmit} from "@vueuse/core"
 import {ComboboxContent, ComboboxPortal, useForwardPropsEmits} from "reka-ui"
 import {cn} from "workspace-packages/ui/utils"
-import { Card, CardContent } from '../card';
+import { Card, CardContent } from '#ui/components/card/index';
 
 defineOptions({
   inheritAttrs: false,

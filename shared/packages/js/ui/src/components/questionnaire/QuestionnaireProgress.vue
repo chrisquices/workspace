@@ -4,7 +4,7 @@ import type { HTMLAttributes } from 'vue'
 import { Primitive } from 'reka-ui'
 import { computed } from 'vue'
 import { cn } from 'workspace-packages/ui/utils'
-import { injectQuestionnaireRootContext } from './useQuestionnaire'
+import { injectQuestionnaireRootContext } from '#ui/components/questionnaire/useQuestionnaire'
 
 const props = withDefaults(defineProps<PrimitiveProps & {
   class?: HTMLAttributes['class']

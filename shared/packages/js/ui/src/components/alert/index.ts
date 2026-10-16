@@ -1,10 +1,10 @@
 import { cva, type VariantProps } from 'workspace-packages/ui/utils';
 
-export { default as Alert } from './Alert.vue';
+export { default as Alert } from '#ui/components/alert/Alert.vue';
 
-export { default as AlertDescription } from './AlertDescription.vue';
+export { default as AlertDescription } from '#ui/components/alert/AlertDescription.vue';
 
-export { default as AlertTitle } from './AlertTitle.vue';
+export { default as AlertTitle } from '#ui/components/alert/AlertTitle.vue';
 
 export const alertVariants = cva(
   'relative w-full rounded-lg border p-6 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-3 gap-y-2 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current',

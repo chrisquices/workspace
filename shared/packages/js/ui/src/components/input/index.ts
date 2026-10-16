@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "workspace-packages/ui/utils"
 
-export { default as Input } from "./Input.vue"
+export { default as Input } from "#ui/components/input/Input.vue"
 
 export const inputSizes = {
   default: "h-control-height px-3 text-base md:text-sm rounded-sm",

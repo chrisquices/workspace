@@ -3,7 +3,7 @@ import type { HTMLAttributes } from 'vue'
 import { CheckIcon } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { cn } from 'workspace-packages/ui/utils'
-import { getAnswerKeyShortcuts, injectQuestionnaireItemContext } from './useQuestionnaire'
+import { getAnswerKeyShortcuts, injectQuestionnaireItemContext } from '#ui/components/questionnaire/useQuestionnaire'
 
 const props = withDefaults(defineProps<{
 

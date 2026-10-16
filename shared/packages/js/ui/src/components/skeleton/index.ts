@@ -1,1 +1,1 @@
-export { default as Skeleton } from "./Skeleton.vue"
+export { default as Skeleton } from "#ui/components/skeleton/Skeleton.vue"

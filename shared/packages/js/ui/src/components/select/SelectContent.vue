@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { SelectContent, SelectPortal, SelectViewport, useForwardPropsEmits } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
-import { SelectScrollDownButton, SelectScrollUpButton } from "."
+import { SelectScrollDownButton, SelectScrollUpButton } from "#ui/components/select/index"
 
 defineOptions({
   inheritAttrs: false,

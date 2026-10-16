@@ -1,18 +1,18 @@
 import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
-export { default as Grid } from "./Grid.vue"
+export { default as Grid } from "#ui/components/grid/Grid.vue"
 
-export { default as GridItem } from "./GridItem.vue"
+export { default as GridItem } from "#ui/components/grid/GridItem.vue"
 
-export { default as GridItemAction } from "./GridItemAction.vue"
+export { default as GridItemAction } from "#ui/components/grid/GridItemAction.vue"
 
-export { default as GridItemActionRemove } from "./GridItemActionRemove.vue"
+export { default as GridItemActionRemove } from "#ui/components/grid/GridItemActionRemove.vue"
 
-export { default as GridItemContent } from "./GridItemContent.vue"
+export { default as GridItemContent } from "#ui/components/grid/GridItemContent.vue"
 
-export { default as GridItemLabel } from "./GridItemLabel.vue"
+export { default as GridItemLabel } from "#ui/components/grid/GridItemLabel.vue"
 
-export { default as GridItemOverlay } from "./GridItemOverlay.vue"
+export { default as GridItemOverlay } from "#ui/components/grid/GridItemOverlay.vue"
 
 export const gridVariants = cva(
   "min-w-0",

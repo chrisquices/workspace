@@ -5,7 +5,7 @@ import { reactiveOmit, useCurrentElement } from "@vueuse/core"
 import { ListboxItem, useForwardPropsEmits, useId } from "reka-ui"
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { useCommand, useCommandGroup } from "."
+import { useCommand, useCommandGroup } from "#ui/components/command/index"
 
 const props = defineProps<ListboxItemProps & { class?: HTMLAttributes["class"] }>()
 const emits = defineEmits<ListboxItemEmits>()

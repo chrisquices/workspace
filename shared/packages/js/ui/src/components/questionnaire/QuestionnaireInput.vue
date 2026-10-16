@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-import type { QuestionnaireInputType } from './useQuestionnaire'
+import type { QuestionnaireInputType } from '#ui/components/questionnaire/useQuestionnaire'
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { cn } from 'workspace-packages/ui/utils'
-import { getAnswerKeyShortcuts, hasInputValue, injectQuestionnaireItemContext } from './useQuestionnaire'
+import { getAnswerKeyShortcuts, hasInputValue, injectQuestionnaireItemContext } from '#ui/components/questionnaire/useQuestionnaire'
 
 defineOptions({
 

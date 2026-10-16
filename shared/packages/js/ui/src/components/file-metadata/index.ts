@@ -1,1 +1,1 @@
-export { default as FileMetadata } from "./FileMetadata.vue"
+export { default as FileMetadata } from "#ui/components/file-metadata/FileMetadata.vue"

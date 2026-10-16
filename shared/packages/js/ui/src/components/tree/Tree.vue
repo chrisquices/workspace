@@ -2,7 +2,7 @@
 import {computed} from 'vue';
 import type {PropType} from 'vue';
 import {TreeRoot} from 'reka-ui';
-import TreeNode from './TreeNode.vue';
+import TreeNode from '#ui/components/tree/TreeNode.vue';
 
 interface TreeItemData extends Record<string, unknown> {
   id: string;

@@ -5,7 +5,7 @@ import { reactiveOmit } from "@vueuse/core"
 import { ListboxRoot, useFilter, useForwardPropsEmits } from "reka-ui"
 import { reactive, ref, watch } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { provideCommandContext } from "."
+import { provideCommandContext } from "#ui/components/command/index"
 
 const props = withDefaults(defineProps<ListboxRootProps & { class?: HTMLAttributes["class"] }>(), {
   modelValue: "",

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type {PrimitiveProps} from "reka-ui"
 import type {HTMLAttributes} from "vue"
-import type {ButtonVariants} from "../button"
-import Button from "../button/Button.vue"
+import type {ButtonVariants} from "#ui/components/button/index"
+import Button from "#ui/components/button/Button.vue"
 
 interface Props extends PrimitiveProps {
   class?: HTMLAttributes["class"]

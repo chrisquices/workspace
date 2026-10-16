@@ -2,8 +2,8 @@
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "workspace-packages/ui/utils"
-import TableCell from "./TableCell.vue"
-import TableRow from "./TableRow.vue"
+import TableCell from "#ui/components/table/TableCell.vue"
+import TableRow from "#ui/components/table/TableRow.vue"
 
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]

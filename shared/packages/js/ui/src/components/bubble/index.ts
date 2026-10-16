@@ -1,12 +1,12 @@
 import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
-export {default as Bubble} from "./Bubble.vue"
+export {default as Bubble} from "#ui/components/bubble/Bubble.vue"
 
-export {default as BubbleContent} from "./BubbleContent.vue"
+export {default as BubbleContent} from "#ui/components/bubble/BubbleContent.vue"
 
-export {default as BubbleGroup} from "./BubbleGroup.vue"
+export {default as BubbleGroup} from "#ui/components/bubble/BubbleGroup.vue"
 
-export {default as BubbleReactions} from "./BubbleReactions.vue"
+export {default as BubbleReactions} from "#ui/components/bubble/BubbleReactions.vue"
 
 export const bubbleVariants = cva(
     "gap-1 data-[align=end]:self-end max-w-[80%] data-[variant=ghost]:max-w-full group-data-[align=end]/message:self-end group/bubble relative flex w-fit min-w-0 flex-col",

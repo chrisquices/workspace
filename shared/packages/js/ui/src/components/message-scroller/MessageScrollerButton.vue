@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import type { MessageScrollerButtonDirection } from "./useMessageScroller"
+import type { MessageScrollerButtonDirection } from "#ui/components/message-scroller/useMessageScroller"
 import type { ButtonVariants } from 'workspace-packages/ui/button'
 import { ArrowDownIcon } from "@lucide/vue"
 import { computed } from "vue"
 import { cn } from "workspace-packages/ui/utils"
 import { Button } from 'workspace-packages/ui/button'
-import { useMessageScroller, useMessageScrollerScrollable } from "./useMessageScroller"
+import { useMessageScroller, useMessageScrollerScrollable } from "#ui/components/message-scroller/useMessageScroller"
 
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]

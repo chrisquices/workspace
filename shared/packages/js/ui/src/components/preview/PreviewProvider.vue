@@ -12,9 +12,9 @@ import { Card } from 'workspace-packages/ui/card';
 import { MusicPlayer } from 'workspace-packages/ui/music-player';
 import { Spinner } from 'workspace-packages/ui/spinner';
 import { VideoPlayer } from 'workspace-packages/ui/video-player';
-import Preview from './Preview.vue';
-import { providePreviewContext } from './utils';
-import type { PreviewFile, PreviewSource } from './types';
+import Preview from '#ui/components/preview/Preview.vue';
+import { providePreviewContext } from '#ui/components/preview/utils';
+import type { PreviewFile, PreviewSource } from '#ui/components/preview/types';
 
 defineSlots<{
   default?: () => unknown;

@@ -5,7 +5,7 @@ import { Search } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { ListboxFilter, useForwardProps } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
-import { useCommand } from "."
+import { useCommand } from "#ui/components/command/index"
 
 defineOptions({
   inheritAttrs: false,

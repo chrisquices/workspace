@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import type { EmptyMediaVariants } from "."
+import type { EmptyMediaVariants } from "#ui/components/empty/index"
 import { cn } from "workspace-packages/ui/utils"
-import { emptyMediaVariants } from "."
+import { emptyMediaVariants } from "#ui/components/empty/index"
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type {HTMLAttributes} from "vue"
-import type {ButtonGroupVariants} from "."
+import type {ButtonGroupVariants} from "#ui/components/button-group/index"
 import {cn} from "workspace-packages/ui/utils"
-import {buttonGroupVariants} from "."
+import {buttonGroupVariants} from "#ui/components/button-group/index"
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]

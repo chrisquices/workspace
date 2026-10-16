@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import type { MarkerVariants } from "."
+import type { MarkerVariants } from "#ui/components/marker/index"
 import { Primitive } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
-import { markerVariants } from "."
+import { markerVariants } from "#ui/components/marker/index"
 
 interface Props extends PrimitiveProps {
   variant?: MarkerVariants["variant"]

@@ -1,1 +1,1 @@
-export { default as Form } from "./Form.vue"
+export { default as Form } from "#ui/components/form/Form.vue"

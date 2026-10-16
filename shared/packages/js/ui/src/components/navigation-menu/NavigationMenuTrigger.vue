@@ -5,7 +5,7 @@ import { ChevronDown } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { NavigationMenuTrigger, useForwardProps } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
-import { navigationMenuTriggerStyle } from "."
+import { navigationMenuTriggerStyle } from "#ui/components/navigation-menu/index"
 
 const props = defineProps<NavigationMenuTriggerProps & { class?: HTMLAttributes["class"] }>()
 

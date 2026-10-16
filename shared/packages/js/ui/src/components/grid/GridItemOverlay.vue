@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import type { GridItemOverlayVariants } from "."
+import type { GridItemOverlayVariants } from "#ui/components/grid/index"
 import { cn } from "workspace-packages/ui/utils"
-import { gridItemOverlayVariants } from "."
+import { gridItemOverlayVariants } from "#ui/components/grid/index"
 
 interface Props {
   class?: HTMLAttributes["class"]

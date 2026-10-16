@@ -3,7 +3,7 @@ import type { HTMLAttributes } from "vue"
 import { PanelLeft } from "@lucide/vue"
 import { cn } from "workspace-packages/ui/utils"
 import { Button } from 'workspace-packages/ui/button'
-import { useSidebar } from "./utils"
+import { useSidebar } from "#ui/components/sidebar/utils"
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]

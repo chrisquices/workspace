@@ -1,6 +1,6 @@
 import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
-export { default as Caption } from "./Caption.vue"
+export { default as Caption } from "#ui/components/caption/Caption.vue"
 
 export const captionVariants = cva(
   "block text-[11px] font-medium uppercase tracking-[0.08em] flex items-center gap-1 [&_svg]:size-3.5",

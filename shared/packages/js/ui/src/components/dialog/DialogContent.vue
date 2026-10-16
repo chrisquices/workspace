@@ -6,9 +6,9 @@ import { reactiveOmit } from "@vueuse/core"
 import { DialogContent, DialogPortal, useForwardPropsEmits } from "reka-ui"
 import { inject, ref } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { dialogProcessingKey } from "./context"
-import DialogClose from "./DialogClose.vue"
-import DialogOverlay from "./DialogOverlay.vue"
+import { dialogProcessingKey } from "#ui/components/dialog/context"
+import DialogClose from "#ui/components/dialog/DialogClose.vue"
+import DialogOverlay from "#ui/components/dialog/DialogOverlay.vue"
 
 defineOptions({
   inheritAttrs: false,

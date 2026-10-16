@@ -6,8 +6,8 @@ import { reactiveOmit } from "@vueuse/core"
 import { DialogClose, DialogContent, DialogPortal, useForwardPropsEmits } from "reka-ui"
 import { computed, inject } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { sheetPortalToKey } from "./context"
-import SheetOverlay from "./SheetOverlay.vue"
+import { sheetPortalToKey } from "#ui/components/sheet/context"
+import SheetOverlay from "#ui/components/sheet/SheetOverlay.vue"
 
 interface SheetContentProps extends DialogContentProps {
   class?: HTMLAttributes["class"]

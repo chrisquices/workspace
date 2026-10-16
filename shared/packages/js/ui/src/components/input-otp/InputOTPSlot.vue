@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from "vue"
 import { computed, inject } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { inputOTPSlotsKey } from "./context"
+import { inputOTPSlotsKey } from "#ui/components/input-otp/context"
 
 const props = defineProps<{ index: number; class?: HTMLAttributes["class"] }>()
 

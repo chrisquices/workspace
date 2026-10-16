@@ -2,8 +2,8 @@
 import { computed } from "vue"
 import { cn } from "workspace-packages/ui/utils"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from 'workspace-packages/ui/sheet'
-import { useSidebar } from "./utils"
-import type { SidebarProps } from "."
+import { useSidebar } from "#ui/components/sidebar/utils"
+import type { SidebarProps } from "#ui/components/sidebar/index"
 
 defineOptions({
   inheritAttrs: false,

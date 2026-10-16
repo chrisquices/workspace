@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from "vue"
 import { onBeforeUnmount, onMounted, watch } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { SCROLL_KEYS, useMessageScrollerContext } from "./useMessageScroller"
+import { SCROLL_KEYS, useMessageScrollerContext } from "#ui/components/message-scroller/useMessageScroller"
 
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]

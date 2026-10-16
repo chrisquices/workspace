@@ -3,9 +3,9 @@ import { File as FileIcon, Image as ImageIcon, Music2, Video as VideoIcon } from
 import type { PrimitiveProps } from "reka-ui"
 import { Primitive } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import type { GridItemContentVariants } from "."
+import type { GridItemContentVariants } from "#ui/components/grid/index"
 import { cn } from "workspace-packages/ui/utils"
-import { gridItemContentVariants } from "."
+import { gridItemContentVariants } from "#ui/components/grid/index"
 
 interface Props extends PrimitiveProps {
   class?: HTMLAttributes["class"]

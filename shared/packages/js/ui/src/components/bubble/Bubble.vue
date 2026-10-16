@@ -1,10 +1,10 @@
 <script lang='ts' setup>
 import type { PrimitiveProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import type { BubbleVariants } from "."
+import type { BubbleVariants } from "#ui/components/bubble/index"
 import { Primitive } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
-import { bubbleVariants } from "."
+import { bubbleVariants } from "#ui/components/bubble/index"
 
 interface Props extends PrimitiveProps {
   variant?: BubbleVariants["variant"]

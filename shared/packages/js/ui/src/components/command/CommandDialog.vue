@@ -2,7 +2,7 @@
 import type { DialogRootEmits, DialogRootProps } from "reka-ui"
 import { useForwardPropsEmits } from "reka-ui"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog'
-import Command from "./Command.vue"
+import Command from "#ui/components/command/Command.vue"
 
 const props = withDefaults(defineProps<DialogRootProps & {
   title?: string

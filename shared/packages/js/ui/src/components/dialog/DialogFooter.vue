@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from "vue"
 import { cn } from "workspace-packages/ui/utils"
 import { Button } from 'workspace-packages/ui/button'
-import DialogClose from "./DialogClose.vue"
+import DialogClose from "#ui/components/dialog/DialogClose.vue"
 
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]

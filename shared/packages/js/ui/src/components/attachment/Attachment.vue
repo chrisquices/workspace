@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type {HTMLAttributes} from "vue"
-import type {AttachmentVariants} from "."
+import type {AttachmentVariants} from "#ui/components/attachment/index"
 import {cn} from "workspace-packages/ui/utils"
-import {attachmentVariants} from "."
+import {attachmentVariants} from "#ui/components/attachment/index"
 
 interface Props {
   size?: AttachmentVariants["size"]

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import type { ButtonVariants } from "."
+import type { ButtonVariants } from "#ui/components/button/index"
 import { Primitive } from "reka-ui"
 import { Spinner } from "workspace-packages/ui/spinner"
 import { cn } from "workspace-packages/ui/utils"
-import { buttonVariants } from "."
+import { buttonVariants } from "#ui/components/button/index"
 
 interface Props extends PrimitiveProps {
   variant?: ButtonVariants["variant"]

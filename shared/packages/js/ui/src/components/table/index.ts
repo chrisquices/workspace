@@ -1,17 +1,17 @@
-export { default as Table } from "./Table.vue"
+export { default as Table } from "#ui/components/table/Table.vue"
 
-export { default as TableBody } from "./TableBody.vue"
+export { default as TableBody } from "#ui/components/table/TableBody.vue"
 
-export { default as TableCaption } from "./TableCaption.vue"
+export { default as TableCaption } from "#ui/components/table/TableCaption.vue"
 
-export { default as TableCell } from "./TableCell.vue"
+export { default as TableCell } from "#ui/components/table/TableCell.vue"
 
-export { default as TableEmpty } from "./TableEmpty.vue"
+export { default as TableEmpty } from "#ui/components/table/TableEmpty.vue"
 
-export { default as TableFooter } from "./TableFooter.vue"
+export { default as TableFooter } from "#ui/components/table/TableFooter.vue"
 
-export { default as TableHead } from "./TableHead.vue"
+export { default as TableHead } from "#ui/components/table/TableHead.vue"
 
-export { default as TableHeader } from "./TableHeader.vue"
+export { default as TableHeader } from "#ui/components/table/TableHeader.vue"
 
-export { default as TableRow } from "./TableRow.vue"
+export { default as TableRow } from "#ui/components/table/TableRow.vue"

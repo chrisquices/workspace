@@ -1,22 +1,22 @@
 import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
-export { default as Attachment } from "./Attachment.vue"
+export { default as Attachment } from "#ui/components/attachment/Attachment.vue"
 
-export { default as AttachmentAction } from "./AttachmentAction.vue"
+export { default as AttachmentAction } from "#ui/components/attachment/AttachmentAction.vue"
 
-export { default as AttachmentActions } from "./AttachmentActions.vue"
+export { default as AttachmentActions } from "#ui/components/attachment/AttachmentActions.vue"
 
-export { default as AttachmentContent } from "./AttachmentContent.vue"
+export { default as AttachmentContent } from "#ui/components/attachment/AttachmentContent.vue"
 
-export { default as AttachmentDescription } from "./AttachmentDescription.vue"
+export { default as AttachmentDescription } from "#ui/components/attachment/AttachmentDescription.vue"
 
-export { default as AttachmentGroup } from "./AttachmentGroup.vue"
+export { default as AttachmentGroup } from "#ui/components/attachment/AttachmentGroup.vue"
 
-export { default as AttachmentMedia } from "./AttachmentMedia.vue"
+export { default as AttachmentMedia } from "#ui/components/attachment/AttachmentMedia.vue"
 
-export { default as AttachmentTitle } from "./AttachmentTitle.vue"
+export { default as AttachmentTitle } from "#ui/components/attachment/AttachmentTitle.vue"
 
-export { default as AttachmentTrigger } from "./AttachmentTrigger.vue"
+export { default as AttachmentTrigger } from "#ui/components/attachment/AttachmentTrigger.vue"
 
 export const attachmentVariants = cva(
   "rounded-xl w-fit focus-within:ring-1 focus-within:ring-ring/50 group/attachment relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-surface text-surface-foreground transition-colors has-[>a,>button]:hover:bg-surface-muted data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed",

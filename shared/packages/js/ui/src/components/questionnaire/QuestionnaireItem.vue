@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-import type { AnswerControlRegistration, QuestionnaireItemStatus } from './useQuestionnaire'
+import type { AnswerControlRegistration, QuestionnaireItemStatus } from '#ui/components/questionnaire/useQuestionnaire'
 import { computed, onBeforeUnmount, ref, shallowRef, useAttrs, watch } from 'vue'
 import { cn } from 'workspace-packages/ui/utils'
-import { compareDocumentOrder, getShortcutByChoiceValue, getShortcutKeys, injectQuestionnaireRootContext, isAnswerFilled, isEmptyNavigableInput, isRadioTarget, isTextEntryTarget, provideQuestionnaireItemContext } from './useQuestionnaire'
+import { compareDocumentOrder, getShortcutByChoiceValue, getShortcutKeys, injectQuestionnaireRootContext, isAnswerFilled, isEmptyNavigableInput, isRadioTarget, isTextEntryTarget, provideQuestionnaireItemContext } from '#ui/components/questionnaire/useQuestionnaire'
 
 defineOptions({
   inheritAttrs: false,

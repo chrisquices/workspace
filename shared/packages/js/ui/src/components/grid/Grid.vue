@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import type { GridVariants } from "."
+import type { GridVariants } from "#ui/components/grid/index"
 import { Primitive } from "reka-ui"
 import { computed, provide, toRef } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { gridVariants } from "."
-import { gridVirtualizedKey } from "./context"
+import { gridVariants } from "#ui/components/grid/index"
+import { gridVirtualizedKey } from "#ui/components/grid/context"
 
 export type GridItemSize = "sm" | "md" | "lg" | `${number}rem`
 

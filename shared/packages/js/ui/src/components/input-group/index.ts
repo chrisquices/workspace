@@ -1,16 +1,16 @@
 import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
-export { default as InputGroup } from "./InputGroup.vue"
+export { default as InputGroup } from "#ui/components/input-group/InputGroup.vue"
 
-export { default as InputGroupAddon } from "./InputGroupAddon.vue"
+export { default as InputGroupAddon } from "#ui/components/input-group/InputGroupAddon.vue"
 
-export { default as InputGroupButton } from "./InputGroupButton.vue"
+export { default as InputGroupButton } from "#ui/components/input-group/InputGroupButton.vue"
 
-export { default as InputGroupInput } from "./InputGroupInput.vue"
+export { default as InputGroupInput } from "#ui/components/input-group/InputGroupInput.vue"
 
-export { default as InputGroupText } from "./InputGroupText.vue"
+export { default as InputGroupText } from "#ui/components/input-group/InputGroupText.vue"
 
-export { default as InputGroupTextarea } from "./InputGroupTextarea.vue"
+export { default as InputGroupTextarea } from "#ui/components/input-group/InputGroupTextarea.vue"
 
 export const inputGroupAddonVariants = cva(
   "bg-transparent text-foreground-muted flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium select-none [&>svg:not([class*='size-'])]:size-4 [&>kbd]:rounded-[calc(var(--radius)-5px)] group-data-[disabled=true]/input-group:opacity-50",

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type {HTMLAttributes} from "vue"
-import type {GridItemLabelVariants} from "."
+import type {GridItemLabelVariants} from "#ui/components/grid/index"
 import {computed} from "vue"
 import {cn} from "workspace-packages/ui/utils"
-import {gridItemLabelVariants} from "."
+import {gridItemLabelVariants} from "#ui/components/grid/index"
 import {TruncateMiddle} from "workspace-packages/ui/truncate-middle"
 
 type GridItemLabelTruncate = boolean | "middle" | "end"

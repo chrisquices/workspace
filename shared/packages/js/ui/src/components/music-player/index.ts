@@ -1,1 +1,1 @@
-export { default as MusicPlayer } from "./MusicPlayer.vue"
+export { default as MusicPlayer } from "#ui/components/music-player/MusicPlayer.vue"

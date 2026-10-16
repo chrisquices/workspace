@@ -1,1 +1,1 @@
-export { default as Tree } from "./Tree.vue"
+export { default as Tree } from "#ui/components/tree/Tree.vue"

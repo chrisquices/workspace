@@ -5,7 +5,7 @@ import { reactiveOmit } from "@vueuse/core"
 import { Primitive } from "reka-ui"
 import { computed } from "vue"
 import { cn } from "workspace-packages/ui/utils"
-import { useCommand } from "."
+import { useCommand } from "#ui/components/command/index"
 
 const props = defineProps<PrimitiveProps & { class?: HTMLAttributes["class"] }>()
 

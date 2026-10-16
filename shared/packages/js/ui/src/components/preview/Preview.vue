@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from 'workspace-packages/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
-import type { PreviewFile, PreviewProps } from './types';
+import type { PreviewFile, PreviewProps } from '#ui/components/preview/types';
 
 const props = defineProps<PreviewProps<TFile>>();
 const open = defineModel<boolean>('open', { default: false });
