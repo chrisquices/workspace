@@ -167,7 +167,7 @@ export function createFixture(test, config = {}, options = {}) {
     }
 
     const engine = createPdf({
-        canvas,
+        element: canvas,
         config: {
             source: createPdfBytes(),
             onChange: state => events.push(state),

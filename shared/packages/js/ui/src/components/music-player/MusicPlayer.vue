@@ -48,28 +48,31 @@ function createAudioEngine() {
 
   audioEngine.value?.destroy()
 
-  audioEngine.value = createAudio(audioElement.value, {
-    ...props.config,
-    audioId: props.config.audioId ?? `music-player-${props.title}`,
-    playerContainer: playerContainer.value,
-    autoplay: props.config.autoplay ?? false,
-    loop: props.config.loop ?? false,
-    sources: props.config.sources ?? props.sources,
-    keyboardShortcuts: props.config.keyboardShortcuts ?? true,
-    keyboardSeekStep: props.config.keyboardSeekStep ?? 5,
-    keyboardVolumeStep: props.config.keyboardVolumeStep ?? 0.05,
-    mediaSession: props.config.mediaSession ?? mediaSession.value,
-    pitchShift: props.config.pitchShift ?? true,
-    watchProgress: props.config.watchProgress ?? true,
-    watchProgressSaveInterval: props.config.watchProgressSaveInterval ?? 1000,
-    persistSettings: props.config.persistSettings ?? true,
-    onChange(state) {
-      triggerRef(audioEngine)
-      props.config.onChange?.(state)
-    },
-    onError(error: AudioError) {
-      audioError.value = error
-      props.config.onError?.(error)
+  audioEngine.value = createAudio({
+    element: audioElement.value,
+    config: {
+      ...props.config,
+      audioId: props.config.audioId ?? `music-player-${props.title}`,
+      playerContainer: playerContainer.value,
+      autoplay: props.config.autoplay ?? false,
+      loop: props.config.loop ?? false,
+      sources: props.config.sources ?? props.sources,
+      keyboardShortcuts: props.config.keyboardShortcuts ?? true,
+      keyboardSeekStep: props.config.keyboardSeekStep ?? 5,
+      keyboardVolumeStep: props.config.keyboardVolumeStep ?? 0.05,
+      mediaSession: props.config.mediaSession ?? mediaSession.value,
+      pitchShift: props.config.pitchShift ?? true,
+      watchProgress: props.config.watchProgress ?? true,
+      watchProgressSaveInterval: props.config.watchProgressSaveInterval ?? 1000,
+      persistSettings: props.config.persistSettings ?? true,
+      onChange(state) {
+        triggerRef(audioEngine)
+        props.config.onChange?.(state)
+      },
+      onError(error: AudioError) {
+        audioError.value = error
+        props.config.onError?.(error)
+      },
     },
   })
 }

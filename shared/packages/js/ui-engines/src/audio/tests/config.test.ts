@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createAudio, formatTime} from '../audio.ts';
+import {createAudio, formatTime} from '../index.ts';
 import {createFixture, createHost} from './helpers.ts';
 
 test('audio defaults describe live media properties without an initial delivery', function (t) {
@@ -26,7 +26,7 @@ test('audio defaults describe live media properties without an initial delivery'
 
 test('audio validates media capabilities, config types, and numeric boundaries before setup', function () {
     for (const audio of [null, {}, {addEventListener() {}, play() {}}, {addEventListener() {}, pause() {}}]) {
-        assert.throws(() => createAudio(audio), /createAudio: 'audio' must be a media element/);
+        assert.throws(() => createAudio({element: audio, config: {}}), /createAudio: 'element' must be a media element/);
     }
     const invalid = [
         ['onChange', 1], ['onError', {}], ['audioId', 12], ['playerContainer', {}],
@@ -37,25 +37,27 @@ test('audio validates media capabilities, config types, and numeric boundaries b
     ];
     for (const [key, value] of invalid) {
         const host = createHost();
-        assert.throws(() => createAudio(host.audio, {[key]: value}), /createAudio:/, `${key}: ${value}`);
+        assert.throws(() => createAudio({element: host.audio, config: {[key]: value}}), {name: 'TypeError', message: new RegExp(`^${key} must `)}, `${key}: ${value}`);
         assert.equal(host.audio.registrations.length, 0);
     }
     for (const audioId of [undefined, '', ' ']) {
-        assert.throws(() => createAudio(createHost().audio, {watchProgress: true, audioId}), /non-empty string/);
+        assert.throws(() => createAudio({element: createHost().audio, config: {watchProgress: true, audioId}}), /non-empty string/);
     }
 });
 
 test('audio validates source and metadata structures through constructor and setters', function (t) {
     const f = createFixture(t);
     for (const value of [null, {}, [null], ['song'], [{}], [{src: ''}], [{src: 1}], [{src: 'song', type: 1}]]) {
-        assert.throws(() => createAudio(createHost().audio, {sources: value}), /createAudio:/);
+        const message = Array.isArray(value) ? /^createAudio: each source/ : /^sources must be an array\./;
+        assert.throws(() => createAudio({element: createHost().audio, config: {sources: value}}), {name: 'TypeError', message});
         assert.throws(() => f.engine.setSources(value), /createAudio:/);
     }
     const metadata = [false, [], 'title', ...['title', 'artist', 'album'].map(key => ({[key]: 1})),
         {artwork: {}}, {artwork: [null]}, {artwork: [[]]}, {artwork: [{}]}, {artwork: [{src: ''}]},
         {artwork: [{src: 'cover', sizes: 1}]}, {artwork: [{src: 'cover', type: 1}]}];
     for (const value of metadata) {
-        assert.throws(() => createAudio(createHost().audio, {mediaSession: value}), /createAudio:/);
+        const message = typeof value !== 'object' || Array.isArray(value) ? /^mediaSession must be a metadata object\./ : /^createAudio: mediaSession/;
+        assert.throws(() => createAudio({element: createHost().audio, config: {mediaSession: value}}), {name: 'TypeError', message});
         assert.throws(() => f.engine.setMediaSession(value), /createAudio:/);
     }
     assert.equal(f.engine.setMediaSession(null), true);

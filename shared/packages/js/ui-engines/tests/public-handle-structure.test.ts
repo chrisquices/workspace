@@ -52,7 +52,7 @@ test('package configuration enables the renamed rule and removes the old rule ID
         overrideConfigFile: fileURLToPath(new URL('../../../../tooling/eslint/packages.config.js', import.meta.url)),
     });
 
-    const config = await eslint.calculateConfigForFile('ui-engines/src/pdf/pdf.ts');
+    const config = await eslint.calculateConfigForFile('ui-engines/src/pdf/index.ts');
 
     assert.equal(config.rules['ui-engines/require-public-handle-structure'][0], 2);
     assert.equal(config.rules['ui-engines/require-shorthand-public-handle'], undefined);

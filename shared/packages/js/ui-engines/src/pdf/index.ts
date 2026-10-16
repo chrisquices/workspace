@@ -8,7 +8,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
     // region ----- Configuration ------------------------------------------------------------------------------------------
     validateOptions();
 
-    const { canvas: canvas, config: config } = options;
+    const { element: canvas, config: config } = options;
     const {
         source: source,
         initialPage: initialPage = 1,
@@ -40,8 +40,8 @@ export function createPdf(options: PdfOptions): PdfEngine {
             throw new TypeError(`createPdf: 'config' must be an options object.`);
         }
 
-        if (!options.canvas || typeof options.canvas.getContext !== 'function' || typeof options.canvas.addEventListener !== 'function' || typeof options.canvas.removeEventListener !== 'function' || !options.canvas.style || typeof options.canvas.ownerDocument?.createElement !== 'function' || !options.canvas.ownerDocument.defaultView) {
-            throw new TypeError(`createPdf: 'canvas' must be a canvas element with an owner document and window.`);
+        if (!options.element || typeof options.element.getContext !== 'function' || typeof options.element.addEventListener !== 'function' || typeof options.element.removeEventListener !== 'function' || !options.element.style || typeof options.element.ownerDocument?.createElement !== 'function' || !options.element.ownerDocument.defaultView) {
+            throw new TypeError(`createPdf: 'element' must be a canvas element with an owner document and window.`);
         }
     }
 

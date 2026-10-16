@@ -236,15 +236,15 @@ test('invalid factory arguments fail before workers, subscriptions or DOM resour
             name: 'TypeError', message: "createPdf: 'options' must be an object.",
         });
     }
-    assert.throws(() => createPdf({canvas: f.canvas}), /'config' must be an options object/);
-    assert.throws(() => createPdf({canvas: f.canvas, config: []}), /'config' must be an options object/);
+    assert.throws(() => createPdf({element: f.canvas}), /'config' must be an options object/);
+    assert.throws(() => createPdf({element: f.canvas, config: []}), /'config' must be an options object/);
     for (const config of invalid) {
         const options = config === null ? null : {source: createPdfBytes(), ...config};
         if (config && Object.keys(config).length === 0) delete options.source;
-        assert.throws(() => createPdf({canvas: f.canvas, config: options}), TypeError);
+        assert.throws(() => createPdf({element: f.canvas, config: options}), TypeError);
     }
     assert.throws(() => createPdf({config: {source: createPdfBytes()}}), /canvas element/);
-    assert.throws(() => createPdf({canvas: {}, config: {source: createPdfBytes()}}), /canvas element/);
+    assert.throws(() => createPdf({element: {}, config: {source: createPdfBytes()}}), /canvas element/);
     assert.equal(f.workers.length, workers);
     assert.equal(f.registrations.length, registrations);
 });

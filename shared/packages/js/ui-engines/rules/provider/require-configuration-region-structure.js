@@ -9,7 +9,12 @@ function isCall(statement, name) {
 function isDestructuring(statement, name) {
     if (statement?.type !== 'VariableDeclaration' || statement.kind !== 'const' || statement.declarations.length !== 1) return false;
     const declaration = statement.declarations[0];
-    return declaration.id.type === 'ObjectPattern' && declaration.init?.type === 'Identifier' && declaration.init.name === name;
+    if (declaration.id.type !== 'ObjectPattern' || declaration.init?.type !== 'Identifier' || declaration.init.name !== name) return false;
+    if (name !== 'options') return true;
+
+    const properties = declaration.id.properties;
+    return properties.length === 2 && ['element', 'config'].every(key => properties.some(property => property.type === 'Property'
+        && !property.computed && (property.key.type === 'Identifier' ? property.key.name : property.key.value) === key));
 }
 
 function isFunction(statement, name) {
@@ -25,7 +30,7 @@ export default {
         schema: [],
         messages: {
             first: 'Place exactly one Configuration region as the first content inside the engine.',
-            structure: 'Configuration must contain only validateOptions();, const destructuring of options, const destructuring of config, validateConfig();, function validateOptions() {}, and function validateConfig() {}, in that order. Close the region after those declarations.',
+            structure: 'Configuration must contain only validateOptions();, const destructuring of only element and config from options, const destructuring of config, validateConfig();, function validateOptions() {}, and function validateConfig() {}, in that order. Close the region after those declarations.',
             spacing: 'Use {{count}} blank line(s) {{position}}; do not insert other comments or content in that gap.',
         },
     },

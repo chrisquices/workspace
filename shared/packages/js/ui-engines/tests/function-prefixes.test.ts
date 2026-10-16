@@ -67,7 +67,7 @@ test('package lint scopes engine names to implementations and keeps general rule
         overrideConfigFile: fileURLToPath(new URL('../../../../tooling/eslint/packages.config.js', import.meta.url)),
     });
 
-    for (const filePath of ['ui-engines/src/pdf/pdf.ts', 'ui-engines/src/pdf/types.ts']) {
+    for (const filePath of ['ui-engines/src/pdf/index.ts', 'ui-engines/src/pdf/types.ts']) {
         const [result] = await eslint.lintText('function fetchVolume() {}', {filePath});
         const messages = result.messages.filter(function (message) {
             return message.ruleId === 'ui-engines/require-valid-function-prefixes';

@@ -65,6 +65,13 @@
 }
 ```
 
+## UI Engines
+
+- An engine should have a tests folder, regardless of whether they have tests or not.
+- An engine should have a main ts file that's the entry point for the engine. it should be named `index.ts`
+- Types must go into a `types.ts` file, never inside the `index.ts`.
+- Every engine accepts one options object with the keys `element` and `config`. Apply this shape when migrating each engine.
+- 
 ## PHP
 
 - PHP packages live in `php/<package>/` and declare runtime requirements, autoloading, and scripts in `composer.json`.

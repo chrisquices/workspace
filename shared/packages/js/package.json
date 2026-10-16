@@ -13,9 +13,13 @@
       "types": "./ui/src/components/*/index.ts",
       "default": "./ui/src/components/*/index.ts"
     },
+    "./ui-engines/audio": {
+      "types": "./ui-engines/src/audio/index.ts",
+      "default": "./ui-engines/src/audio/index.ts"
+    },
     "./ui-engines/pdf": {
-      "types": "./ui-engines/src/pdf/pdf.ts",
-      "default": "./ui-engines/src/pdf/pdf.ts"
+      "types": "./ui-engines/src/pdf/index.ts",
+      "default": "./ui-engines/src/pdf/index.ts"
     },
     "./ui-engines/*": {
       "types": "./ui-engines/src/*.ts",

@@ -1,4 +1,4 @@
-import {createAudio} from '../audio.ts';
+import {createAudio} from '../index.ts';
 
 const workletGlobals = new WeakMap();
 
@@ -103,10 +103,13 @@ export function createFixture(t, options = {}, host = createHost()) {
     const events = [];
     const errors = [];
     const {onChange, onError, ...config} = options;
-    const engine = createAudio(host.audio, {
-        ...config,
-        onChange(state) { events.push(state); onChange?.(state); },
-        onError(error) { errors.push(error); onError?.(error); },
+    const engine = createAudio({
+        element: host.audio,
+        config: {
+            ...config,
+            onChange(state) { events.push(state); onChange?.(state); },
+            onError(error) { errors.push(error); onError?.(error); },
+        },
     });
     t.after(() => engine.destroy());
     return {...host, engine, events, errors};

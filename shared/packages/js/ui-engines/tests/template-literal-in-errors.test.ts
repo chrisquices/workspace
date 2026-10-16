@@ -127,7 +127,7 @@ test('package configuration enables error structure for engine implementations a
         overrideConfigFile: fileURLToPath(new URL('../../../../tooling/eslint/packages.config.js', import.meta.url)),
     });
 
-    const engineConfig = await eslint.calculateConfigForFile('ui-engines/src/pdf/pdf.ts');
+    const engineConfig = await eslint.calculateConfigForFile('ui-engines/src/pdf/index.ts');
     const sharedConfig = await eslint.calculateConfigForFile('ui-engines/src/shared/core.ts');
 
     assert.equal(engineConfig.rules['ui-engines/require-error-structure'][0], 2);

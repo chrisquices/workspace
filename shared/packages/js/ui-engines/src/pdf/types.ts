@@ -66,7 +66,7 @@ export type PdfConfig = {
 };
 
 export type PdfOptions = {
-    canvas: HTMLCanvasElement;
+    element: HTMLCanvasElement;
     config: PdfConfig;
 };
 
