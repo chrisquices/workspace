@@ -32,7 +32,7 @@ npm install --install-links=false --ignore-scripts
 npm add @lucide/vue
 ```
 
-`workspace-packages` requires compatible versions of `vue`, `tailwindcss`, `@inertiajs/vue3`, and `vue-sonner`, as declared in its `peerDependencies`. These requirements currently apply even when consuming only UI or interaction exports.
+`workspace-packages` requires compatible versions of `vue`, `tailwindcss`, and `vue-sonner`, as declared in its `peerDependencies`. `@inertiajs/vue3` is an optional peer for consumers using only UI components or interaction engines. Apps consuming `workspace-packages/inertia-helper` must install a compatible version of `@inertiajs/vue3`.
 
 ---
 
@@ -94,8 +94,6 @@ Exports and dependencies are managed in `shared/packages/js/package.json`.
 
 Use `workspace-packages/inertia-helper` only in Inertia apps; follow [Using Inertia Helper](packages/using-inertia-helper.md).
 
-For interaction engines, follow [UI Engines](../../../packages/js/ui-engines/README.md).
-
 No TypeScript aliases are needed with bundler module resolution.
 
 ## Maintaining Shared Packages and Tooling
@@ -108,6 +106,8 @@ Keep consumer rules out of provider checks. Use each package's existing type che
 
 Register additional PHP packages in the shared Composer aggregate as they are added. Individual npm scripts must not invoke the shared Composer aggregate, which would cause recursion. The application setup instructions below retain separate app-level aggregates.
 
+PHP packages use `shared/tooling/phpstan/phpstan.neon` and supply their own analysis paths. Laravel applications use `shared/tooling/phpstan/laravel.neon`, which includes the base configuration. Both discover rules from their respective folders. The base also loads the Pest PHPStan extension when `pestphp/pest-plugin-phpstan` is installed.
+
 ## For Laravel
 
 ### Tooling
@@ -115,7 +115,7 @@ Register additional PHP packages in the shared Composer aggregate as they are ad
 #### 1. Install tooling dependencies
 
 ```sh
-composer require --dev deptrac/deptrac phpstan/phpstan larastan/larastan laravel/pint friendsofphp/php-cs-fixer rector/rector pestphp/pest-plugin-phpstan nesbot/carbon
+composer require --dev deptrac/deptrac phpstan/phpstan larastan/larastan laravel/pint friendsofphp/php-cs-fixer rector/rector nesbot/carbon
 ```
 
 ---
@@ -132,7 +132,7 @@ composer require --dev deptrac/deptrac phpstan/phpstan larastan/larastan laravel
     "pint --config=../../shared/tooling/pint/pint.json",
     "php-cs-fixer fix --config=../../shared/tooling/php-cs-fixer/php-cs-fixer.php"
 ],
-"types:check": "phpstan analyse --configuration=../../shared/tooling/phpstan/phpstan.neon",
+"types:check": "phpstan analyse --configuration=../../shared/tooling/phpstan/laravel.neon",
 "refactor:check": "rector process --dry-run --config=../../shared/tooling/rector/rector.php",
 "refactor:fix": "rector process --config=../../shared/tooling/rector/rector.php",
 

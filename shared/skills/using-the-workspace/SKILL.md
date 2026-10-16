@@ -22,9 +22,6 @@ Match guidance to the project’s actual dependencies and runtime. Using shared 
 - If the current task involves building or editing UI using shared components:
     - Read and apply the relevant `<family>.js` under [Component Families](../../packages/js/ui/rules/consumer/) when present. This does not require loading the ESLint tooling reference or unrelated families.
 
-- If the current task involves using or editing the shared framework-independent interaction engines:
-    - Read and apply [UI Engines](../../packages/js/ui-engines/README.md).
-
 - If the current task involves implementing Inertia forms or toast feedback in a Vue/Inertia project using
   `workspace-packages`:
     - Read and apply [Using Inertia Helper](references/packages/using-inertia-helper.md) completely.

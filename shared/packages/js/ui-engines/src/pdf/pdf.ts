@@ -1,16 +1,5 @@
 import { createErrorReporter, createNotifier } from 'workspace-packages/ui-engines/shared/core';
-import type {
-    PdfSource,
-    PdfFit,
-    PdfState,
-    PdfOptions,
-    PdfEngine,
-    PdfRenderTask,
-    PdfDocument,
-    PdfLoadingTask,
-    PdfWorker,
-    PdfLibrary
-} from 'workspace-packages/ui-engines/pdf/types';
+import type { PdfSource, PdfFit, PdfState, PdfOptions, PdfEngine, PdfRenderTask, PdfDocument, PdfLoadingTask, PdfWorker, PdfLibrary } from 'workspace-packages/ui-engines/pdf/types';
 
 export type { PdfSource, PdfFit, PdfError, PdfState, PdfConfig, PdfOptions, PdfEngine } from 'workspace-packages/ui-engines/pdf/types';
 
@@ -148,6 +137,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
         styleWidth: canvas.style.width,
         styleHeight: canvas.style.height
     };
+
     // PDF.js transfers its data buffer to the worker. Retain our own copy for retries and caller isolation.
     const sourceBytes = typeof source === 'string' || isBlobSource(source) ? null : new Uint8Array(source instanceof Uint8Array ? source : source as ArrayBuffer).slice();
     const headers = httpHeaders ? { ...httpHeaders } : undefined;
@@ -206,7 +196,9 @@ export function createPdf(options: PdfOptions): PdfEngine {
     let viewportHeight = 0;
     let viewportPixelRatio = 0;
     let lastState = getState();
+
     // endregion
+
     // region ----- State and Notifications --------------------------------------------------------------------------------
     function getState(): PdfState {
         return {
@@ -351,6 +343,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
                 password: password,
                 ownerDocument: ownerDocument,
                 worker: pdfWorker,
+
                 // Resource bytes are bundled locally, including CMaps and fonts for non-Latin documents.
                 BinaryDataFactory: createBinaryDataFactory,
                 useWorkerFetch: false,
@@ -971,6 +964,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
             url = (defaultView as Window & typeof globalThis).URL.createObjectURL(blob);
             downloadUrls.set(url, null);
             const downloadUrl = url;
+
             // Keep the URL alive long enough for the browser to begin reading the file.
             downloadUrls.set(url, defaultView.setTimeout(function() {
                 revokeDownloadUrl(downloadUrl);

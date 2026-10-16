@@ -1,97 +1,46 @@
 import {readdir} from 'node:fs/promises';
-import requireSingleCallClickHandler from './rules/vue/require-single-call-click-handler.js';
-import requireConsistentElementLayout from './rules/html/require-consistent-element-layout.js';
-import requireInterpolationLayout from './rules/vue/require-interpolation-layout.js';
-import requireInterpolationTernaryLayout from './rules/vue/require-interpolation-ternary-layout.js';
-import requireSingleLineAttributeExpressions from './rules/vue/require-single-line-attribute-expressions.js';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import noAriaAttributes from './rules/html/no-aria-attributes.js';
-import noTitleAttributes from './rules/html/no-title-attributes.js';
-import requireArrayClassBindings from './rules/vue/require-array-class-bindings.js';
-import noStandaloneTagClosings from './rules/html/no-standalone-tag-closings.js';
-
-import requireBlankLineAboveInertiaRequest from './rules/vue/require-blank-line-above-inertia-request.js';
-// import requireCodeFoldingRegions from './rules/vue/require-code-folding-regions.js';
-import requireConstProps from './rules/vue/require-const-props.js';
-import requireMultiLineInertiaRequestOptions from './rules/vue/require-multi-line-inertia-request-options.js';
-import requireScriptOrder from './rules/vue/require-script-order.js';
 
 const generalRules = {};
-const generalDirectory = new URL('./rules/js/', import.meta.url);
-const generalFiles = (await readdir(generalDirectory, {withFileTypes: true}))
-    .filter(entry => entry.isFile() && entry.name.endsWith('.js'))
-    .map(entry => entry.name)
-    .sort();
-
-for (const file of generalFiles) {
-    const {default: rule} = await import(new URL(file, generalDirectory).href);
-    generalRules[file.slice(0, -3)] = rule;
-}
-
-const scriptRules = {
-    'require-blank-line-above-inertia-request': requireBlankLineAboveInertiaRequest,
-    // 'require-code-folding-regions': requireCodeFoldingRegions,
-    'require-const-props': requireConstProps,
-    'require-multi-line-inertia-request-options': requireMultiLineInertiaRequestOptions,
-    'require-script-order': requireScriptOrder,
-};
-
-const inertiaHelperDirectory = new URL('../../packages/js/inertia-helper/rules/consumer/', import.meta.url);
-const inertiaHelperFiles = (await readdir(inertiaHelperDirectory, {withFileTypes: true}))
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
-    .map((entry) => entry.name)
-    .sort();
 const inertiaHelperRules = {};
+const templateRules = {};
+const strata = {rules: {}};
 
-for (const file of inertiaHelperFiles) {
-    // The <Form> component already owns require-form-structure.
-    const name = file === 'require-form-structure.js' ? 'require-inertia-helper-form-structure' : file.slice(0, -3);
-    if (Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name)) {
-        throw new Error(`Duplicate Inertia Helper rule: ${name} (${file}).`);
-    }
-    const {default: rule} = await import(new URL(file, inertiaHelperDirectory).href);
-    inertiaHelperRules[name] = rule;
-}
-
-// UI files export standalone rules or generated rule maps; native-element files export rule maps.
-const structureRules = {};
-
-for (const [folder, selectedFiles] of [
-    ['../../packages/js/ui/rules/consumer/', null],
-    ['./rules/html/', ['require-element-p-structure.js', 'require-element-pre-structure.js']],
+for (const [folder, target] of [
+    ['./rules/js/', generalRules],
+    ['./rules/vue/', templateRules],
+    ['./rules/html/', templateRules],
+    ['../../packages/js/inertia-helper/rules/consumer/', inertiaHelperRules],
+    ['../../packages/js/ui/rules/consumer/', templateRules],
 ]) {
     const directory = new URL(folder, import.meta.url);
     const files = (await readdir(directory, {withFileTypes: true}))
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && (!selectedFiles || selectedFiles.includes(entry.name)))
-        .map((entry) => entry.name)
+        .filter(entry => entry.isFile() && entry.name.endsWith('.js') && !entry.name.startsWith('llm-'))
+        .map(entry => entry.name)
         .sort();
 
     for (const file of files) {
         const {default: rules} = await import(new URL(file, directory).href);
-        const entries = typeof rules.create === 'function' ? [[file.slice(0, -3), rules]] : Object.entries(rules);
-        for (const [name, rule] of entries) {
-            if (Object.hasOwn(structureRules, name) || Object.hasOwn(generalRules, name) || Object.hasOwn(scriptRules, name) || Object.hasOwn(inertiaHelperRules, name)) {
-                throw new Error(`Duplicate structure rule: ${name} (${folder}/${file}).`);
+        // The UI <Form> component already owns require-form-structure.
+        const name = target === inertiaHelperRules && file === 'require-form-structure.js'
+            ? 'require-inertia-helper-form-structure'
+            : file.slice(0, -3);
+        const entries = typeof rules.create === 'function' ? [[name, rules]] : Object.entries(rules);
+
+        for (const [ruleName, rule] of entries) {
+            if (Object.hasOwn(strata.rules, ruleName)) {
+                throw new Error(`Duplicate shared ESLint rule: ${ruleName} (${folder}${file}).`);
             }
-            structureRules[name] = rule;
+            if (typeof rule?.create !== 'function') {
+                throw new Error(`Invalid shared ESLint rule: ${ruleName} (${folder}${file}).`);
+            }
+            target[ruleName] = rule;
+            strata.rules[ruleName] = rule;
         }
     }
 }
-
-const templateRules = {
-    'no-aria-attributes': noAriaAttributes,
-    'no-title-attributes': noTitleAttributes,
-    'require-array-class-bindings': requireArrayClassBindings,
-    'no-standalone-tag-closings': noStandaloneTagClosings,
-    'require-single-call-click-handler': requireSingleCallClickHandler,
-    'require-consistent-element-layout': requireConsistentElementLayout,
-    'require-interpolation-layout': requireInterpolationLayout,
-    'require-interpolation-ternary-layout': requireInterpolationTernaryLayout,
-    'require-single-line-attribute-expressions': requireSingleLineAttributeExpressions,
-};
-const strata = {rules: {...generalRules, ...scriptRules, ...inertiaHelperRules, ...structureRules, ...templateRules}};
 
 const projectDirectory = process.cwd();
 
@@ -198,7 +147,10 @@ export default defineConfigWithVueTs(
         plugins: {
             strata
         },
-        rules: Object.fromEntries(Object.keys({...scriptRules, ...structureRules, ...templateRules}).map((name) => [`strata/${name}`, 'error']))
+        rules: {
+            ...Object.fromEntries(Object.keys(templateRules).map(name => [`strata/${name}`, 'error'])),
+            'strata/require-code-folding-regions': 'off',
+        }
     },
     {
         plugins: {

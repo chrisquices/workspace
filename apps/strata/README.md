@@ -7,7 +7,7 @@
 <h1 align="center">StrataUI</h1>
 
 <p align="center">
-    A source-first Vue UI kit with reusable interface primitives and focused interaction engines.
+    A showcase and gallery for the shared Vue UI package.
     <br />
     <br />
     <br />
@@ -26,57 +26,26 @@
 
 ## What is StrataUI?
 
-StrataUI is a collection of Vue components, shared design foundations, and focused interaction engines for building application interfaces.
-
-It is source-first: copy the pieces you need into your project, then own and edit them like any other application code. There is no StrataUI package abstraction or required update cycle.
-
-### Benefits
-
-- Copy only what your project needs.
-- Edit markup, behavior, styles, and variants directly.
-- Keep dependencies and implementation details visible.
-- Share one token system across components and interactions.
-- Adopt future fixes selectively without upgrading existing source.
+StrataUI is the showcase and gallery for [`shared/packages/js/ui`](../../shared/packages/js/ui/).
 
 ## What is included?
 
 The UI catalog covers buttons, fields, menus, dialogs, sheets, tabs, tables, calendars, dropdowns, popovers, tooltips, navigation, upload controls, feedback, and layout utilities.
 
-StrataUI also includes draggable, droppable, dropzone, image viewer, music player, selection, video player, and virtualization engines.
-
 ```text
-resources/js/components/ui/   Vue UI primitives
-resources/js/engines/         Interaction engines
-packages/ui/app.css         Theme tokens and shared styles
+../../shared/packages/js/ui/src/components/   Shared Vue UI components
+../../shared/packages/js/ui/src/css/base.css  Shared theme tokens and styles
 ```
 
-## Using the source
+## Using the shared UI
 
-Copy `resources/js/components/ui/` and `packages/ui/app.css` into an existing Vue project. Copy `resources/js/engines/` when using the standalone engines or components that depend on them.
+For consumer setup and component imports, follow [Setting Up the Workspace](../../shared/skills/using-the-workspace/references/setting-up-the-workspace.md#for-apps-using-shared-packages-js).
 
-Preserve the directory structure and `@` alias, or update the imports for your project. Import the stylesheet once from your application entry point:
+Import the public stylesheet once from your application's main CSS file:
 
-```ts
-import '@components/app.css'
+```css
+@import 'workspace-packages/ui/theme.css';
 ```
-
-### Component requirements
-
-The reusable source requires Vue 3, Tailwind CSS v4, and TypeScript support. Laravel, Inertia, PHP, and Composer are not required.
-
-For the complete UI directory, install the shared dependencies with:
-
-```bash
-npm install @internationalized/date @lucide/vue @vueuse/core class-variance-authority clsx reka-ui tailwind-merge tw-animate-css vaul-vue vue-input-otp
-```
-
-If you copy individual components, install only the packages they import. `vue-sonner` is used by the catalog application, not the reusable UI directory.
-
-## Customizing and updating
-
-Edit copied components directly. Shared colors, typography, spacing, radii, shadows, and animations live in `packages/ui/app.css`.
-
-Updates are optional. Copy newer components or fixes into your project only when they are useful, merging them with any local changes.
 
 ## About this repository
 
@@ -86,7 +55,7 @@ This repository is the StrataUI catalog and development environment. Laravel pro
 
 ## Running the catalog locally
 
-These requirements apply only to this repository, not to projects consuming copied StrataUI source.
+These requirements apply only to running the catalog.
 
 ### Local requirements
 

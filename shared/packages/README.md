@@ -49,8 +49,8 @@
     "test": "node --test tests/*.test.ts",
     "rules:generate": "node ../../../tooling/eslint/generate-llm-rules.js",
     "types:check": "tsc --noEmit -p tsconfig.json",
-    "lint:check": "cd .. && eslint \"example-package/rules/**/*.js\" --max-warnings 0 --no-error-on-unmatched-pattern",
-    "lint:fix": "cd .. && eslint \"example-package/rules/**/*.js\" --max-warnings 0 --no-error-on-unmatched-pattern --fix",
+    "lint:check": "cd .. && eslint --config ../../tooling/eslint/packages.config.js \"example-package/rules/**/*.js\" --max-warnings 0 --no-error-on-unmatched-pattern",
+    "lint:fix": "cd .. && eslint --config ../../tooling/eslint/packages.config.js \"example-package/rules/**/*.js\" --max-warnings 0 --no-error-on-unmatched-pattern --fix",
     "quality:check": "npm run lint:check && npm run types:check",
     "quality:fix": "npm run rules:generate && npm run lint:fix && npm run types:check"
   }

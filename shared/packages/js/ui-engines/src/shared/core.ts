@@ -1,10 +1,12 @@
 
-
 // core.ts
+
 // Shared primitives every engine (video, dropzone, …) is built on. No shared module-level mutable
+
 // state lives here — factories may keep per-instance state in their own closures.
 
 // Invoke a consumer-supplied callback in isolation: one that throws can't abort an in-progress
+
 // update or starve the other subscribers. The error surfaces to the console rather than vanishing.
 export function callConsumer<T>(callback: (argument: T) => unknown, argument: T) {
     try {
@@ -125,6 +127,7 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
 }
 
 // Per-instance fire-and-forget error reporter, shared by every engine: fires {id, message, metadata} at the consumer's onError.
+
 // The engine stores nothing — keeping, toasting, or ignoring an error is entirely the consumer's job.
 export function createErrorReporter<TMetadata = unknown>(onError: ((error: {id: string, message: string, metadata: TMetadata | null}) => void) | null | undefined) {
     return function reportError(id: string, text: string, metadata: TMetadata | null = null) {

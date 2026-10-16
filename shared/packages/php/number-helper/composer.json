@@ -13,19 +13,25 @@
         }
     },
     "scripts": {
+        "rules:generate": "node ../../../tooling/eslint/generate-llm-rules.js",
+        "types:check": "phpstan analyse --configuration=../../../tooling/phpstan/phpstan.neon --no-progress src config",
         "lint:check": [
             "@php -l src/NumberHelper.php",
             "@php -l config/currencies.php"
         ],
         "quality:check": [
             "@composer validate --strict",
-            "@lint:check"
+            "@lint:check",
+            "@types:check"
         ],
         "quality:fix": [
             "@rules:generate",
             "@composer validate --strict",
-            "@lint:check"
-        ],
-        "rules:generate": "node ../../../tooling/eslint/generate-llm-rules.js"
+            "@lint:check",
+            "@types:check"
+        ]
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.3"
     }
 }

@@ -64,24 +64,13 @@ Files are stored as originals in extension-local IndexedDB, survive reopening th
 
 The workspace context menu provides Copy and Delete. Copy places images on the clipboard as PNG and text files as plain text. Other formats are copied only when the browser supports their clipboard type; otherwise an error directs you to drag the original. Image conversion affects only the clipboard, never the stored file. Delete removes the original and its metadata from IndexedDB and releases the preview URL, with no trash or retained copy. Files are never uploaded automatically.
 
-## Build and load
-
-From the workspace root, using its configured Node and pnpm versions:
-
-```sh
-pnpm install
-pnpm --filter blackbox build
-```
+## Load in Chrome
 
 In Chrome, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `apps/blackbox/dist`. Click Blackbox's toolbar action to open the side panel.
 
-For a release build without any development helpers, use `pnpm --filter blackbox build:production`.
-
 ## Automatic extension reload
 
-Run `pnpm --filter blackbox dev:extension`. This starts a local reload server at `127.0.0.1:5188` and builds `dist` with the development helper. Reload Blackbox once in Brave's extensions page to activate it. Leave that command running while developing. Subsequent `pnpm --filter blackbox build` commands detect the server and reload Blackbox automatically, after all bundles have built successfully. `build:dev` explicitly selects this mode. Source edits still require a build; failed builds never trigger a reload.
-
-To also refresh a particular test tab, run these commands from `apps/blackbox`:
+To refresh a particular test tab, run these commands from `apps/blackbox`:
 
 ```sh
 node scripts/reload.js tab <tab-id> <exact-url>
@@ -94,11 +83,6 @@ The selected tab refreshes once after Blackbox connects with the completed build
 The helper polls only the local server every two seconds. A development-only Chrome alarm reconnects if the server or browser restarts. It exchanges build IDs and the selected test tab only; it does not serve or execute JavaScript received from the server. Production builds exclude the helper, localhost permission, and development marker; the alarms permission remains for the daily feed. Stop the server with Ctrl+C when finished. Loading a production build disables automatic reload; activating development again requires one manual extension reload.
 
 ## Development
-
-```sh
-pnpm --filter blackbox dev
-pnpm --filter blackbox lint
-```
 
 For a browser preview, open `/sidepanel.html` at the Vite development URL. The preview displays the ChatGPT shell and uses browser local storage for settings; active-tab detection and extension-local settings require loading the built extension in Chrome. Preview storage is separate from the installed extension.
 

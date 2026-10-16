@@ -1,6 +1,6 @@
 <?php
 
-namespace Workspace\PHPStan\General;
+namespace Workspace\PHPStan\Auth;
 
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\Guard;

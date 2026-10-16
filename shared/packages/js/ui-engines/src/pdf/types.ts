@@ -55,8 +55,10 @@ export type PdfConfig = {
     password?: string;
     httpHeaders?: Record<string, string>;
     withCredentials?: boolean;
+
     /** Overrides the host window's pixel ratio when provided. */
     pixelRatio?: number;
+
     /** Caps the backing canvas allocation without changing its CSS dimensions. */
     maxCanvasPixels?: number;
     onChange?: (state: PdfState) => void;
@@ -71,6 +73,7 @@ export type PdfOptions = {
 export type PdfEngine = {
     getState: () => PdfState;
     subscribe: (listener: (state: PdfState) => void) => () => void;
+
     /** Waits for automatic loading, or retries the same source after a load failure. */
     load: () => Promise<boolean>;
     setPage: (pageNumber: number) => boolean;
@@ -87,12 +90,15 @@ export type PdfEngine = {
     listKeyboardShortcuts: () => Array<{id: string; keys: string[]; message: string}>;
     setPassword: (password: string) => boolean;
     applyRender: () => Promise<boolean>;
+
     /** Extracts the current page into state, ignoring results superseded by navigation or clearing. */
     collectText: () => Promise<boolean>;
     clearText: () => boolean;
+
     /** Returns embedded text without changing extraction state; scanned images require separate OCR. */
     collectPageText: (pageNumber?: number) => Promise<string | null>;
     createDownload: () => Promise<Blob | null>;
+
     /** Requests a browser download of the original PDF; does not wait for the file to be saved. */
     saveDocument: (filename?: string) => Promise<boolean>;
     destroy: () => Promise<void>;

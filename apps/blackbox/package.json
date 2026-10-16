@@ -25,7 +25,7 @@
     "vue": "^3.5.17",
     "vue-router": "^4.6.4",
     "vue-sonner": "^2.0.9",
-    "workspace-packages": "file:../../shared/packages-js"
+    "workspace-packages": "file:../../shared/packages/js"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "^5.10.0",

@@ -41,8 +41,8 @@ import type {
 import ComponentHeader from '@/components/app/catalog/ComponentHeader.vue';
 import ComponentHeaderDescription from '@/components/app/catalog/ComponentHeaderDescription.vue';
 import ComponentHeaderTitle from '@/components/app/catalog/ComponentHeaderTitle.vue';
-import lockedSampleUrl from '../../../assets/demo/strata-field-guide-locked.pdf?url';
-import sampleUrl from '../../../assets/demo/strata-field-guide.pdf?url';
+import lockedSampleUrl from '../../../assets/strata-field-guide-locked.pdf?url';
+import sampleUrl from '../../../assets/strata-field-guide.pdf?url';
 
 const pdfEngine = createPdf({
     canvas: document.querySelector<HTMLCanvasElement>('#pdf-canvas')!, // Required, No Default, Canvas onto which PDF pages are rendered.

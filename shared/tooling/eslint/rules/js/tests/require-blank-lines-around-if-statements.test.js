@@ -200,7 +200,10 @@ test('long one-line guards become separated blocks without padding the function 
 });
 
 test('package configuration enables if spacing for engines and shared helpers', async function () {
-    const eslint = new ESLint({cwd: fileURLToPath(new URL('../../../../../packages/js/', import.meta.url))});
+    const eslint = new ESLint({
+        cwd: fileURLToPath(new URL('../../../../../packages/js/', import.meta.url)),
+        overrideConfigFile: fileURLToPath(new URL('../../../packages.config.js', import.meta.url)),
+    });
 
     for (const filePath of ['ui-engines/src/pdf/pdf.ts', 'ui-engines/src/shared/core.ts']) {
         const config = await eslint.calculateConfigForFile(filePath);

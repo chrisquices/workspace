@@ -1,70 +1,95 @@
 <?php
 
-require_once __DIR__ . '/helpers/routes/file-node-index.php';
-require_once __DIR__ . '/rules/controllers/no-model-usage.php';
-require_once __DIR__ . '/rules/controllers/no-eloquent-queries.php';
-require_once __DIR__ . '/rules/controllers/no-request-validation.php';
-require_once __DIR__ . '/rules/controllers/no-route-model-binding.php';
-require_once __DIR__ . '/rules/controllers/no-arithmetic-operations.php';
-require_once __DIR__ . '/rules/controllers/no-loops.php';
-require_once __DIR__.'/rules/controllers/require-named-method-arguments.php';
-require_once __DIR__.'/rules/controllers/require-response-return-types.php';
-require_once __DIR__.'/rules/controllers/require-multi-line-inertia-props.php';
-require_once __DIR__.'/rules/controllers/require-variable-inertia-props.php';
-require_once __DIR__.'/rules/controllers/require-matching-inertia-prop-names.php';
-require_once __DIR__.'/rules/controllers/require-raw-suffix-for-service-get-results.php';
-require_once __DIR__ . '/rules/controllers/no-invokable-controllers.php';
-require_once __DIR__ . '/rules/services/no-model-parameters.php';
-require_once __DIR__.'/rules/eloquent/require-query-start-for-long-chains.php';
-require_once __DIR__.'/rules/eloquent/require-array-select-arguments.php';
-require_once __DIR__ . '/rules/eloquent/require-eager-load-columns.php';
-require_once __DIR__ . '/rules/general/no-arrow-functions.php';
-require_once __DIR__.'/rules/general/require-authenticated-user-variables.php';
-require_once __DIR__.'/rules/general/require-named-variables-in-returned-arrays.php';
-require_once __DIR__ . '/rules/eloquent/no-queries-outside-services.php';
-require_once __DIR__ . '/rules/models/require-allowed-properties.php';
-require_once __DIR__ . '/rules/models/require-allowed-methods.php';
-require_once __DIR__ . '/rules/models/require-allowed-traits.php';
-require_once __DIR__ . '/rules/models/require-member-order.php';
-require_once __DIR__.'/rules/models/no-overlapping-fillable-and-guarded.php';
-require_once __DIR__ . '/rules/models/require-table-property.php';
-require_once __DIR__.'/rules/models/require-protected-table-property.php';
-require_once __DIR__.'/rules/models/require-non-empty-string-table-property.php';
-require_once __DIR__ . '/rules/models/require-guarded-property.php';
-require_once __DIR__.'/rules/models/require-protected-guarded-property.php';
-require_once __DIR__.'/rules/models/require-primary-key-in-guarded-property.php';
-require_once __DIR__ . '/rules/models/require-fillable-property.php';
-require_once __DIR__.'/rules/models/require-protected-fillable-property.php';
-require_once __DIR__ . '/rules/models/require-array-fillable-property.php';
-require_once __DIR__.'/rules/models/require-string-values-in-fillable-property.php';
-require_once __DIR__.'/rules/models/require-unique-values-in-fillable-property.php';
-require_once __DIR__ . '/rules/models/require-hidden-property.php';
-require_once __DIR__.'/rules/models/require-protected-hidden-property.php';
-require_once __DIR__ . '/rules/models/require-array-hidden-property.php';
-require_once __DIR__.'/rules/models/require-string-values-in-hidden-property.php';
-require_once __DIR__.'/rules/models/require-unique-values-in-hidden-property.php';
-require_once __DIR__.'/rules/models/require-protected-attributes-property.php';
-require_once __DIR__.'/rules/models/require-array-attributes-property.php';
-require_once __DIR__.'/rules/models/require-string-keys-in-attributes-property.php';
-require_once __DIR__.'/rules/models/require-raw-values-in-attributes-property.php';
-require_once __DIR__ . '/rules/models/require-casts-property.php';
-require_once __DIR__.'/rules/models/require-protected-casts-property.php';
-require_once __DIR__ . '/rules/models/require-array-casts-property.php';
-require_once __DIR__.'/rules/models/require-string-keys-in-casts-property.php';
-require_once __DIR__ . '/rules/routes/no-named-arguments.php';
-require_once __DIR__ . '/rules/routes/require-prefix-group.php';
-require_once __DIR__ . '/rules/routes/require-group-name.php';
-require_once __DIR__.'/rules/routes/require-matching-prefix-and-name.php';
-require_once __DIR__ . '/rules/routes/no-prefix-in-middleware-groups.php';
-require_once __DIR__ . '/rules/routes/require-group-comment.php';
-require_once __DIR__ . '/rules/routes/require-controller-action.php';
-require_once __DIR__ . '/rules/routes/no-mixed-controllers-in-groups.php';
-require_once __DIR__ . '/rules/routes/no-inertia-controller-usage.php';
-require_once __DIR__ . '/rules/routes/require-route-name.php';
-require_once __DIR__.'/rules/routes/require-top-level-middleware-group.php';
-require_once __DIR__ . '/rules/requests/require-module-directory.php';
-require_once __DIR__ . '/rules/requests/require-action-first-name.php';
-require_once __DIR__.'/rules/requests/require-matching-controller-module.php';
+namespace Workspace\PHPStan;
 
-// Included PHP configuration files must return an array.
-return [];
+use FilesystemIterator;
+use PHPStan\Parser\Parser;
+use PHPStan\Rules\Rule;
+use ReflectionClass;
+use ReflectionNamedType;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+
+if (! function_exists(__NAMESPACE__.'\\loadRules')) {
+    /**
+     * @param list<string> $directories
+     * @return array{services: list<array<string, mixed>>}
+     */
+    function loadRules(array $directories): array
+    {
+        $files = [];
+
+        foreach ($directories as $directory) {
+            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+
+            foreach ($iterator as $file) {
+                if ($file->isFile() && $file->getExtension() === 'php') {
+                    $files[$file->getRealPath()] = true;
+                }
+            }
+        }
+
+        ksort($files);
+
+        foreach (array_keys($files) as $file) {
+            require_once $file;
+        }
+
+        $services = [];
+
+        foreach (get_declared_classes() as $class) {
+            $reflection = new ReflectionClass($class);
+
+            if (! isset($files[$reflection->getFileName()]) || ! $reflection->isInstantiable() || ! $reflection->implementsInterface(Rule::class)) {
+                continue;
+            }
+
+            $service = [
+                'class' => $class,
+                'tags' => ['phpstan.rules.rule'],
+            ];
+
+            foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
+                $type = $parameter->getType();
+
+                if ($type instanceof ReflectionNamedType && $type->getName() === Parser::class) {
+                    $service['arguments'][$parameter->getName()] = '@defaultAnalysisParser';
+                }
+            }
+
+            $services[$class] = $service;
+        }
+
+        ksort($services);
+
+        return ['services' => array_values($services)];
+    }
+}
+
+$config = loadRules([__DIR__.'/rules/general']);
+$projectDirectory = getcwd();
+
+if ($projectDirectory === false) {
+    throw new \RuntimeException('Unable to determine the project directory.');
+}
+
+$cacheFiles = [];
+$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__, FilesystemIterator::SKIP_DOTS));
+
+foreach ($iterator as $file) {
+    if ($file->isFile() && in_array($file->getExtension(), ['php', 'neon'], true)) {
+        $cacheFiles[] = $file->getPathname();
+    }
+}
+
+sort($cacheFiles);
+
+// Added or removed rule files must rebuild PHPStan's cached service container.
+$config['parameters']['tmpDir'] = sys_get_temp_dir().'/workspace-phpstan/'.hash('sha256', __DIR__."\0".$projectDirectory."\0".implode("\0", $cacheFiles));
+$pestExtension = $projectDirectory.'/vendor/pestphp/pest-plugin-phpstan/extension.neon';
+
+if (is_file($pestExtension)) {
+    $config['includes'] = [$pestExtension];
+}
+
+return $config;
