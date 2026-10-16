@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture} from './helpers/droppable.ts';
+import {createFixture} from './helpers.ts';
 
 for (const reverse of [false, true]) {
     test(`droppable selects the smallest containing target with reverse registration=${reverse}`, function (t) {

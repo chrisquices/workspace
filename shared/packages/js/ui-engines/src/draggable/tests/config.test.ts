@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createDraggable} from 'workspace-packages/ui-interactions/draggable';
-import {createHost, createFixture} from './helpers/draggable.ts';
+import {createDraggable} from 'workspace-packages/ui-engines/draggable';
+import {createHost, createFixture} from './helpers.ts';
 
 test('draggable requires an element with event, geometry and document capabilities', function () {
     for (const element of [undefined, null, false, {}, {addEventListener() {}}, {addEventListener() {}, getBoundingClientRect() {}}]) {
-        assert.throws(() => createDraggable(element), {name: 'TypeError', message: "createDraggable: 'element' must be a DOM element."});
+        assert.throws(() => createDraggable({element: element, config: {}}), {name: 'TypeError', message: "createDraggable: 'element' must be a DOM element."});
     }
 });
 
@@ -31,10 +31,9 @@ for (const [name, values] of Object.entries(invalidOptions)) {
     test(`draggable rejects malformed ${name} before setup`, function () {
         for (const value of values) {
             const host = createHost();
-            assert.throws(() => createDraggable(host.element, {[name]: value}), error => {
+            assert.throws(() => createDraggable({element: host.element, config: {[name]: value}}), error => {
                 assert.equal(error.name, 'TypeError');
-                assert.ok(error.message.startsWith('createDraggable:'));
-                assert.ok(error.message.includes(`'${name}'`));
+                assert.ok(error.message.startsWith(`${name} must `));
                 return true;
             });
             assert.equal(host.element.registrations.length, 0);
@@ -46,7 +45,7 @@ for (const [name, values] of Object.entries(invalidOptions)) {
 test('draggable rejects minimum dimensions exceeding their maximum', function () {
     for (const options of [{minWidth: 21, maxWidth: 20}, {minHeight: 21, maxHeight: 20}]) {
         const host = createHost();
-        assert.throws(() => createDraggable(host.element, options), /cannot exceed/);
+        assert.throws(() => createDraggable({element: host.element, config: options}), /cannot exceed/);
         assert.equal(host.element.registrations.length, 0);
     }
 });
@@ -75,10 +74,10 @@ test('draggable captures initial dimensions only when resizing is enabled', func
 
 test('draggable accepts zero limits, no resize handles and undefined optional callbacks', function (t) {
     const host = createHost();
-    const engine = createDraggable(host.element, {
+    const engine = createDraggable({element: host.element, config: {
         onChange: undefined, onError: undefined, threshold: 0, resizable: true,
         resizeHandles: [], minWidth: 0, minHeight: 0, maxWidth: 0, maxHeight: 0,
-    });
+    }});
     t.after(() => engine.destroy());
     engine.setSize(10, 20);
     assert.equal(engine.getState().width, 0);

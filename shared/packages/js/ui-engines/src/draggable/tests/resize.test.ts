@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createHost, createFixture, geometry, resizePoints} from './helpers/draggable.ts';
+import {createHost, createFixture, geometry, resizePoints} from './helpers.ts';
 
 const cursors = {nw: 'nwse-resize', n: 'ns-resize', ne: 'nesw-resize', e: 'ew-resize', se: 'nwse-resize', s: 'ns-resize', sw: 'nesw-resize', w: 'ew-resize'};
 const resized = {

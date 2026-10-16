@@ -1,99 +1,73 @@
-import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-interactions/internal/core';
+import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
+import type {DroppablePoint, DroppableState, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
 
-export interface DroppablePoint {
-    x: number
-    y: number
-}
+export type {DroppablePoint, DroppableState, DroppableError, DroppableConfig, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
 
-export interface DroppableState<TPayload = unknown, TTarget = unknown> {
-    dragging: boolean
-    payload: TPayload | null
-    point: DroppablePoint | null
-    origin: DroppablePoint | null
-    activeTarget: TTarget | null
-    canDropHere: boolean
-}
+export function createDroppable<TPayload = unknown, TTarget = unknown>(options: DroppableOptions<TPayload, TTarget>): DroppableEngine<TPayload, TTarget> {
 
-export interface DroppableError {
-    id: string
-    message: string
-    metadata: unknown
-}
+    // region ----- Configuration ------------------------------------------------------------------------------------------
+    validateOptions();
 
-export interface DroppableConfig<TPayload = unknown, TTarget = unknown> {
-    onChange?: (state: DroppableState<TPayload, TTarget>) => void
-    onError?: (error: DroppableError) => void
-    onDrop?: (payload: TPayload, target: TTarget) => void
-    container: HTMLElement
-    getPayload?: (event: PointerEvent) => TPayload | null | undefined
-    canDrop?: (payload: TPayload, target: TTarget) => boolean
-    dragThreshold?: number
-}
-
-export interface DroppableEngine<TPayload = unknown, TTarget = unknown> {
-    getState(): DroppableState<TPayload, TTarget>
-    subscribe(listener: (state: DroppableState<TPayload, TTarget>) => void): () => void
-    registerTarget(element: HTMLElement, data: TTarget): () => void
-    destroy(): void
-}
-
-export function createDroppable<TPayload = unknown, TTarget = unknown>(config: DroppableConfig<TPayload, TTarget>): DroppableEngine<TPayload, TTarget> {
-    if (!config || typeof config !== "object") {
-        throw new TypeError("createDroppable: 'config' must be an options object.");
-    }
-
-    // region ===== Config =============================================================================================
+    const {element: container, config: config} = options;
     const {
-        onChange, onError, onDrop,
-        container,
-        getPayload = function () {return null;},
-        canDrop = function () {return true;},
-        dragThreshold = 4
+        onChange: onChange, onError: onError, onDrop: onDrop,
+        getPayload: getPayload = function () {return null;},
+        canDrop: canDrop = function () {return true;},
+        dragThreshold: dragThreshold = 4
     } = config;
 
     validateConfig();
+
+    function validateOptions() {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
+            throw new TypeError(`createDroppable: 'options' must be an object.`);
+        }
+
+        if (!options.element || typeof options.element.getBoundingClientRect !== "function" || !("ownerDocument" in options.element)) {
+            throw new TypeError(`createDroppable: 'element' must be a DOM element.`);
+        }
+
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
+            throw new TypeError(`createDroppable: 'config' must be an options object.`);
+        }
+    }
 
     function validateConfig() {
 
         // On Change
         if (onChange !== undefined && typeof onChange !== "function") {
-            throw new TypeError("createDroppable: the 'onChange' option must be a function when provided.");
+            throw new TypeError(`onChange must be a function when provided.`);
         }
 
         // On Error
         if (onError !== undefined && typeof onError !== "function") {
-            throw new TypeError("createDroppable: the 'onError' option must be a function when provided.");
+            throw new TypeError(`onError must be a function when provided.`);
         }
 
         // On Drop
         if (onDrop !== undefined && typeof onDrop !== "function") {
-            throw new TypeError("createDroppable: the 'onDrop' option must be a function when provided.");
-        }
-
-        // Container — the element we listen on for the drag gesture (shared with the grid/selection)
-        if (!container || typeof container.getBoundingClientRect !== "function" || !("ownerDocument" in container)) {
-            throw new TypeError("createDroppable: the 'container' option must be a DOM element.");
+            throw new TypeError(`onDrop must be a function when provided.`);
         }
 
         // Get Payload — resolves a pointerdown into the thing being dragged (or null to ignore it)
         if (typeof getPayload !== "function") {
-            throw new TypeError("createDroppable: the 'getPayload' option must be a function.");
+            throw new TypeError(`getPayload must be a function.`);
         }
 
         // Can Drop — validates a payload against a zone's data
         if (typeof canDrop !== "function") {
-            throw new TypeError("createDroppable: the 'canDrop' option must be a function.");
+            throw new TypeError(`canDrop must be a function.`);
         }
 
         // Drag Threshold — pixels of movement before a press becomes a drag
         if (typeof dragThreshold !== "number" || !Number.isFinite(dragThreshold) || dragThreshold < 0) {
-            throw new TypeError("createDroppable: the 'dragThreshold' option must be a non-negative number.");
+            throw new TypeError(`dragThreshold must be a non-negative number.`);
         }
     }
 
     // endregion
 
-    // region ===== Init ===============================================================================================
+    // region ----- Init ---------------------------------------------------------------------------------------------------
     let destroyed = false; // late pointer events must not still fire callbacks after teardown
 
     function init() {
@@ -109,7 +83,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
 
     // endregion
 
-    // region ===== Event Listeners ====================================================================================
+    // region ----- Event Listeners ----------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
     function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) {
@@ -124,7 +98,6 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
 
         // Capture-phase pointerdown so we still hear cell presses that stopPropagation to suppress the marquee.
         registerEventListener(container, "pointerdown", handlePointerDown, {capture: true});
-
         registerEventListener(container, "pointermove", handlePointerMove);
         registerEventListener(container, "pointerup", handlePointerUp);
         registerEventListener(container, "pointercancel", handlePointerCancel);
@@ -132,12 +105,12 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
 
     // endregion
 
-    // region ===== Error Handling =====================================================================================
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
     const reportError = createErrorReporter(onError);
 
     // endregion
 
-    // region ===== State ==============================================================================================
+    // region ----- State --------------------------------------------------------------------------------------------------
     let dragging = false; // true once a press has moved past the threshold
     let payload: TPayload | null = null; // the opaque thing being dragged (from getPayload), or null
     let point: DroppablePoint | null = null; // {x, y} current pointer in client coords, for the ghost
@@ -151,19 +124,23 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
 
     function subscribe(listener: (state: DroppableState<TPayload, TTarget>) => void) {
         if (typeof listener !== "function") {
-            throw new TypeError("createNotifier: 'listener' must be a function.");
+            throw new TypeError(`createNotifier: 'listener' must be a function.`);
         }
+
         if (destroyed) return function unsubscribe() {};
 
         let wrapped = subscriptions.get(listener);
+
         if (!wrapped) {
-            wrapped = function (state) {
+            function callListener(state: DroppableState<TPayload, TTarget>) {
                 listener({
                     ...state,
                     point: state.point ? {...state.point} : null,
                     origin: state.origin ? {...state.origin} : null
                 });
-            };
+            }
+
+            wrapped = callListener;
             subscriptions.set(listener, wrapped);
         }
 
@@ -184,26 +161,29 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
 
     // endregion
 
-    // region ===== Targets ============================================================================================
+    // region ----- Targets ------------------------------------------------------------------------------------------------
     const targets = new Map<HTMLElement, TTarget>(); // registered drop zones, element → opaque data
 
     // Register a drop zone. Returns an unregister function (like subscribe). The data rides in getState() + onDrop.
     function registerTarget(element: HTMLElement, data: TTarget): () => void {
-        if (destroyed) return function unregister() {};
+        if (destroyed) {
+            return function removeTargetRegistration() {};
+        }
+
         if (!element || typeof element.getBoundingClientRect !== "function") {
-            throw new TypeError("registerTarget: 'element' must be a DOM element.");
+            throw new TypeError(`registerTarget: 'element' must be a DOM element.`);
         }
 
         targets.set(element, data);
 
-        return function unregister() {
+        return function removeTargetRegistration() {
             targets.delete(element);
         };
     }
 
     // endregion
 
-    // region ===== Hit-Testing ========================================================================================
+    // region ----- Hit-Testing --------------------------------------------------------------------------------------------
     // The drop zone under a point — the smallest-area match, so nested zones resolve to the innermost. Null if none.
     function findTargetAtPoint(clientX: number, clientY: number) {
         let bestEntry = null;
@@ -214,6 +194,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
             if (!inside) continue;
 
             const area = rect.width * rect.height;
+
             if (area < bestArea) {
                 bestArea = area;
                 bestEntry = {element: element, data: data};
@@ -225,7 +206,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
 
     // endregion
 
-    // region ===== Drag Gesture =======================================================================================
+    // region ----- Drag Gesture -------------------------------------------------------------------------------------------
     let activePointerId: number | null = null; // the pointer we're tracking through the gesture
     let pressStartX = 0; // where the press began (client coords), for the threshold check
     let pressStartY = 0;
@@ -247,7 +228,9 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
     }
 
     function handlePointerMove(event: PointerEvent) {
-        if (destroyed || event.pointerId !== activePointerId) return;
+        if (destroyed || event.pointerId !== activePointerId) {
+            return;
+        }
 
         let changed = false;
 
@@ -255,7 +238,10 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
         if (!dragging) {
             const movedX = event.clientX - pressStartX;
             const movedY = event.clientY - pressStartY;
-            if (movedX * movedX + movedY * movedY < dragThreshold * dragThreshold) return;
+
+            if (movedX * movedX + movedY * movedY < dragThreshold * dragThreshold) {
+                return;
+            }
 
             startDrag();
             changed = true;
@@ -286,7 +272,9 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
     }
 
     function handlePointerUp(event: PointerEvent) {
-        if (destroyed || event.pointerId !== activePointerId) return;
+        if (destroyed || event.pointerId !== activePointerId) {
+            return;
+        }
 
         const droppedPayload = payload;
         const droppedTarget = activeTarget;
@@ -298,12 +286,14 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
 
         // Fire the action callback in isolation, after state has already settled back to idle.
         if (!destroyed && accepted && onDrop) {
-            callConsumer(function () {onDrop(droppedPayload!, droppedTarget!);}, undefined);
+            callConsumer(onDrop.bind(undefined, droppedPayload!), droppedTarget!);
         }
     }
 
     function handlePointerCancel(event: PointerEvent) {
-        if (destroyed || event.pointerId !== activePointerId) return;
+        if (destroyed || event.pointerId !== activePointerId) {
+            return;
+        }
 
         const changed = dragging;
         resetDrag();
@@ -317,7 +307,9 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
         payload = pressPayload;
         origin = {x: pressStartX, y: pressStartY};
 
-        if (container.setPointerCapture) container.setPointerCapture(activePointerId!);
+        if (container.setPointerCapture) {
+            container.setPointerCapture(activePointerId!);
+        }
     }
 
     // Release the pointer and wipe every drag field back to idle.
@@ -341,7 +333,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
 
     // endregion
 
-    // region ===== Tear Down ==========================================================================================
+    // region ----- Tear Down ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -361,9 +353,9 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(config: D
     init();
 
     return {
-        getState,
-        subscribe,
-        registerTarget,
-        destroy
+        getState: getState,
+        subscribe: subscribe,
+        registerTarget: registerTarget,
+        destroy: destroy
     };
 }

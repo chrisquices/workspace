@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createHost, createFixture} from './helpers/draggable.ts';
+import {createHost, createFixture} from './helpers.ts';
 
 test('draggable captures a press immediately and crosses the radial threshold inclusively', function (t) {
     const f = createFixture(t);

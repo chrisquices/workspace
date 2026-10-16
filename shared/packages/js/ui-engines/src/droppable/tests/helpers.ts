@@ -1,4 +1,4 @@
-import {createDroppable} from 'workspace-packages/ui-interactions/droppable';
+import {createDroppable} from 'workspace-packages/ui-engines/droppable';
 
 export function createContainer() {
     const handlers = new Map();
@@ -38,11 +38,13 @@ export function createFixture(t, options = {}) {
     const drops = [];
     const payload = {id: 'item'};
     const engine = createDroppable({
-        container: host.container,
-        getPayload: () => payload,
-        onChange: state => events.push(state),
-        onDrop: (value, target) => drops.push({value, target, state: engine.getState()}),
-        ...options,
+        element: host.container,
+        config: {
+            getPayload: () => payload,
+            onChange: state => events.push(state),
+            onDrop: (value, target) => drops.push({value, target, state: engine.getState()}),
+            ...options,
+        },
     });
     t.after(() => engine.destroy());
 

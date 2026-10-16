@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture} from './helpers/droppable.ts';
+import {createFixture} from './helpers.ts';
 
 test('droppable detaches exactly its registered listeners and preserves capture-phase options', function (t) {
     const f = createFixture(t);

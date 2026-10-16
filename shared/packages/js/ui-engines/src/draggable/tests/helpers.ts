@@ -1,4 +1,4 @@
-import {createDraggable} from 'workspace-packages/ui-interactions/draggable';
+import {createDraggable} from 'workspace-packages/ui-engines/draggable';
 
 function createEventTarget(ownerDocument, getBoundingClientRect) {
     const handlers = new Map();
@@ -65,12 +65,15 @@ export function createHost(options = {}) {
 export function createFixture(t, options = {}, host = createHost()) {
     const events = [];
     const {onChange, ...config} = options;
-    const engine = createDraggable(host.element, {
-        ...config,
-        onChange(state) {
-            host.applyState(state);
-            events.push(state);
-            onChange?.(state);
+    const engine = createDraggable({
+        element: host.element,
+        config: {
+            ...config,
+            onChange(state) {
+                host.applyState(state);
+                events.push(state);
+                onChange?.(state);
+            },
         },
     });
     t.after(() => engine.destroy());

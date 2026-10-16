@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createFixture, geometry} from './helpers/draggable.ts';
+import {createFixture, geometry} from './helpers.ts';
 
 test('draggable subscription and state reads are silent until a synchronous change', function (t) {
     const f = createFixture(t);

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createDroppable} from 'workspace-packages/ui-interactions/droppable';
-import {createContainer, createFixture} from './helpers/droppable.ts';
+import {createDroppable} from 'workspace-packages/ui-engines/droppable';
+import {createContainer, createFixture} from './helpers.ts';
 
-test('droppable rejects missing and non-object configuration', function () {
-    for (const config of [undefined, null, false, 1, 'options', () => {}]) {
-        assert.throws(() => createDroppable(config), {name: 'TypeError', message: "createDroppable: 'config' must be an options object."});
+test('droppable rejects missing and non-object options and configuration', function () {
+    for (const config of [undefined, null, false, 1, 'options', () => {}, []]) {
+        const host = createContainer();
+        assert.throws(() => createDroppable(config), {name: 'TypeError', message: "createDroppable: 'options' must be an object."});
+        assert.throws(() => createDroppable({element: host.container, config: config}), {name: 'TypeError', message: "createDroppable: 'config' must be an options object."});
+        assert.equal(host.registrations.length, 0);
     }
 });
 
@@ -13,10 +16,9 @@ for (const name of ['onChange', 'onError', 'onDrop', 'getPayload', 'canDrop']) {
     test(`droppable rejects malformed ${name} before attaching listeners`, function () {
         for (const value of [null, false, 0, '', [], {}]) {
             const f = createContainer();
-            assert.throws(() => createDroppable({container: f.container, [name]: value}), error => {
+            assert.throws(() => createDroppable({element: f.container, config: {[name]: value}}), error => {
                 assert.equal(error.name, 'TypeError');
-                assert.ok(error.message.startsWith('createDroppable:'));
-                assert.ok(error.message.includes(`'${name}'`));
+                assert.ok(error.message.startsWith(`${name} must `));
                 return true;
             });
             assert.equal(f.registrations.length, 0);
@@ -24,23 +26,23 @@ for (const name of ['onChange', 'onError', 'onDrop', 'getPayload', 'canDrop']) {
     });
 }
 
-test('droppable requires the documented container capabilities', function () {
-    for (const container of [undefined, null, {}, {ownerDocument: {}}, {getBoundingClientRect() {}}, {ownerDocument: {}, getBoundingClientRect: true}]) {
-        assert.throws(() => createDroppable({container}), {name: 'TypeError', message: "createDroppable: the 'container' option must be a DOM element."});
+test('droppable requires the documented element capabilities', function () {
+    for (const element of [undefined, null, {}, {ownerDocument: {}}, {getBoundingClientRect() {}}, {ownerDocument: {}, getBoundingClientRect: true}]) {
+        assert.throws(() => createDroppable({element: element, config: {}}), {name: 'TypeError', message: "createDroppable: 'element' must be a DOM element."});
     }
 });
 
 test('droppable rejects negative, non-finite and nonnumeric thresholds before setup', function () {
     for (const dragThreshold of [-1, NaN, Infinity, -Infinity, null, '4', false, {}]) {
         const f = createContainer();
-        assert.throws(() => createDroppable({container: f.container, dragThreshold}), /'dragThreshold'.*non-negative number/);
+        assert.throws(() => createDroppable({element: f.container, config: {dragThreshold: dragThreshold}}), /dragThreshold.*non-negative number/);
         assert.equal(f.registrations.length, 0);
     }
 });
 
 test('droppable supports a duck-typed container and defaults to an inert payload resolver', function (t) {
     const f = createContainer();
-    const engine = createDroppable({container: f.container});
+    const engine = createDroppable({element: f.container, config: {}});
     t.after(() => engine.destroy());
     const idle = {dragging: false, payload: null, point: null, origin: null, activeTarget: null, canDropHere: false};
     assert.deepEqual(engine.getState(), idle);
