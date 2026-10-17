@@ -77,8 +77,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             if (key === "historyLimit" || key === "maxShapes" || key === "maxPointsPerShape" || key === "maxTextLength") {
                 validateConfigLimit(value, key, key === "maxPointsPerShape" ? 2 : 1);
 
+                if (key === "maxShapes" && getRetainedShapes().some(function (entries) {return entries.length > value;})) {
                     throw new TypeError(`createCanvas: maxShapes cannot exclude retained document or history shapes.`);
                 }
+
                 if (key === "maxPointsPerShape" && getRetainedShapes().some(function (entries) {return entries.some(function (shape) {return shape.points.length > value;});})) {
                     throw new TypeError(`createCanvas: maxPointsPerShape cannot exclude retained shape points.`);
                 }
