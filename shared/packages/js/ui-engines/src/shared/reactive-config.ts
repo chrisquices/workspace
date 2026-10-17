@@ -1,9 +1,83 @@
-import type {ReactiveConfigOptions} from 'workspace-packages/ui-engines/shared/types';
+import {createConfigUpdater} from 'workspace-packages/ui-engines/shared/config-updates';
+import type {ConfigUpdate, ReactiveConfigController, ReactiveConfigOptions} from 'workspace-packages/ui-engines/shared/types';
 
-export function createReactiveConfig<T extends object>(options: ReactiveConfigOptions<T>): T {
+export function createReactiveConfig<T extends object>(options: ReactiveConfigOptions<T>): ReactiveConfigController<T> {
     const views = new Map<string, object>();
     const sources = new WeakMap<object, readonly string[]>();
     const mutators = new Set(['copyWithin', 'fill', 'pop', 'push', 'reverse', 'shift', 'sort', 'splice', 'unshift']);
+    const keys = new Set([...Object.keys(options.values), ...Object.keys(options.read ?? {})]);
+    const protections = new Map<Extract<keyof T, string>, () => void>();
+    let destroyed = false;
+    let revision = 0;
+    const updates = createConfigUpdater<Extract<keyof T, string>>({
+        validate: options.validate,
+        apply: applyUpdate,
+        getGroup: function (key) {return key;},
+        reportFailure: function (update, error) {
+            if (destroyed) return;
+
+            if (options.reportFailure) options.reportFailure(update, error);
+            else console.error('A reactive configuration update failed:', error);
+        },
+        cleanups: options.cleanups,
+    });
+
+    function syncProtection() {
+        if (destroyed || options.canApply?.() === false) return;
+
+        for (const name of Object.keys(options.blocked ?? {})) {
+            if (destroyed || options.canApply?.() === false) return;
+            const key = name as Extract<keyof T, string>;
+
+            if (options.blocked![key]!()) {
+                if (!protections.has(key)) {
+                    protections.set(key, updates.protect(key));
+                }
+            } else {
+                const release = protections.get(key);
+                protections.delete(key);
+                release?.();
+            }
+        }
+    }
+
+    function sync() {
+        if (destroyed) return;
+        revision++;
+        syncProtection();
+    }
+
+    function getRevision() {
+        return revision + updates.getRevision();
+    }
+
+    function applyUpdate(update: ConfigUpdate<Extract<keyof T, string>>) {
+        if (destroyed || options.canApply?.() === false) return;
+        revision++;
+        const handler = options.apply && Object.hasOwn(options.apply, update.key) ? options.apply[update.key] : undefined;
+
+        if (handler) {
+            handler(update.value as T[typeof update.key]);
+        } else if (!Object.is(options.values[update.key], update.value)) {
+            Reflect.set(options.values, update.key, update.value);
+            options.notify();
+        }
+    }
+
+    function applyValueUpdate(key: string, value: unknown, path: readonly string[]) {
+        if (destroyed || options.canApply?.() === false) return;
+        syncProtection();
+        if (destroyed || options.canApply?.() === false) return;
+        updates.apply({key: key as Extract<keyof T, string>, value: value, path: path});
+    }
+
+    function readValue(key: string): unknown {
+        const name = key as Extract<keyof T, string>;
+        const pending = updates.getPending(name);
+        if (pending) return pending.value;
+        const read = options.read && Object.hasOwn(options.read, name) ? options.read[name] : undefined;
+        return read ? read() : Reflect.get(options.values, key);
+    }
 
     function isContainer(value: unknown): value is Record<string, unknown> {
         if (!value || typeof value !== 'object') return false;
@@ -16,8 +90,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
         for (let index = 0; index < path.length; index++) {
             const key = path[index];
             if (!isContainer(value)) return undefined;
-            const pending = index === 0 ? options.getPending?.(key as Extract<keyof T, string>) : undefined;
-            value = pending ? pending.value : Reflect.get(value, key);
+            value = index === 0 ? readValue(key) : Reflect.get(value, key);
         }
         return value;
     }
@@ -40,10 +113,10 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
     }
 
     function applyValue(path: readonly string[], value: unknown, remove = false) {
-        const revision = options.getRevision();
+        const revision = getRevision();
         const key = path[0];
 
-        if (!key || !Object.hasOwn(options.values, key)) {
+        if (!key || !keys.has(key)) {
             throw new TypeError(`Unknown reactive configuration property '${key}'.`);
         }
 
@@ -54,7 +127,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
 
             const next = getCopy(value);
             validateRevision(revision);
-            options.apply(key as keyof T, next, path);
+            applyValueUpdate(key, next, path);
             return;
         }
 
@@ -77,11 +150,11 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
         else Object.defineProperty(parent, path.at(-1)!, {value: getCopy(value), enumerable: true, configurable: true, writable: true});
 
         validateRevision(revision);
-        options.apply(key as keyof T, next, path);
+        applyValueUpdate(key, next, path);
     }
 
     function validateRevision(revision: number) {
-        if (revision !== options.getRevision()) {
+        if (revision !== getRevision()) {
             throw new TypeError(`Configuration changed during the update.`);
         }
     }
@@ -98,7 +171,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
 
                 if (Array.isArray(current) && typeof key === 'string' && mutators.has(key)) {
                     return function (...args: unknown[]) {
-                        const revision = options.getRevision();
+                        const revision = getRevision();
                         const copy = getCopy(getValue(path));
 
                         if (!Array.isArray(copy)) {
@@ -113,10 +186,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
                     };
                 }
 
-                const pending = path.length === 0 && typeof key === 'string'
-                    ? options.getPending?.(key as Extract<keyof T, string>)
-                    : undefined;
-                const value = pending ? pending.value : Reflect.get(current, key);
+                const value = path.length === 0 && typeof key === 'string' ? readValue(key) : Reflect.get(current, key);
                 return typeof key === 'string' && isContainer(value)
                     ? createView([...path, key], Array.isArray(value))
                     : value;
@@ -138,17 +208,22 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
                 return true;
             },
             ownKeys() {
+                if (!path.length) return Array.from(keys);
                 const current = getValue(path);
                 return isContainer(current) ? Reflect.ownKeys(current) : Reflect.ownKeys(target);
             },
             has(_target, key) {
+                if (!path.length) {
+                    return typeof key === 'string' && keys.has(key);
+                }
+
                 const current = getValue(path);
                 return isContainer(current) && Reflect.has(current, key);
             },
             getOwnPropertyDescriptor(_target, key): PropertyDescriptor | undefined {
                 const current = getValue(path);
 
-                if (!isContainer(current) || !Object.hasOwn(current, key)) {
+                if (!isContainer(current) || !(path.length ? Object.hasOwn(current, key) : typeof key === 'string' && keys.has(key))) {
                     return Reflect.getOwnPropertyDescriptor(target, key);
                 }
 
@@ -169,6 +244,12 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
         return view;
     }
 
-    options.cleanups.push(function () {views.clear();});
-    return createView([], false) as T;
+    options.cleanups.push(function () {
+        destroyed = true;
+        revision++;
+        protections.clear();
+        views.clear();
+    });
+
+    return {config: createView([], false) as T, sync: sync};
 }

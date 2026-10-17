@@ -1,9 +1,18 @@
 export interface ReactiveConfigOptions<T extends object> {
-    values: T;
-    apply: (key: keyof T, value: unknown, path: readonly string[]) => void;
-    getRevision: () => number;
-    getPending?: (key: Extract<keyof T, string>) => {value: unknown} | undefined;
+    values: Partial<T>;
+    validate: (update: ConfigUpdate<Extract<keyof T, string>>) => boolean | void;
+    canApply?: () => boolean;
+    read?: {[K in keyof T]?: () => T[K]};
+    apply?: {[K in keyof T]?: (value: T[K]) => unknown};
+    blocked?: {[K in keyof T]?: () => boolean};
+    notify: () => void;
+    reportFailure?: (update: ConfigUpdate<Extract<keyof T, string>>, error: unknown) => void;
     cleanups: Array<() => void>;
+}
+
+export interface ReactiveConfigController<T extends object> {
+    readonly config: T;
+    sync(): void;
 }
 
 export interface ConfigUpdate<TKey extends string = string> {

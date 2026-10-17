@@ -27,6 +27,8 @@ function createEngine(contents: string) {
         // endregion
         // region ----- State -----
         // endregion
+        // region ----- Reactive Configuration -----
+        // endregion
         ${contents}
     }`;
 }
@@ -48,6 +50,10 @@ tester.run('require-error-handling-region-structure', rule, {
             code: createEngine(`// region ----- Other -----
                 // endregion
                 ${errorHandling}`),
+            errors: [{messageId: 'structure'}],
+        },
+        {
+            code: createEngine(errorHandling).replace('        // region ----- Reactive Configuration -----\n        // endregion\n', ''),
             errors: [{messageId: 'structure'}],
         },
         {

@@ -3,8 +3,8 @@ import {createErrorReporterHelpers, unwrap} from '../shared/error-reporter.js';
 
 export default createEngineRegionStructureRule({
     name: 'Error Handling',
-    after: 'State',
-    index: 4,
+    after: 'Reactive Configuration',
+    index: 5,
     validateContents(context, contents, region, engine) {
         const {binding, isSharedFactory} = createErrorReporterHelpers(context);
         const onError = context.sourceCode.getScope(engine).set.get('onError');

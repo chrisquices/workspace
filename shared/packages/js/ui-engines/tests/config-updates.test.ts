@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createConfigUpdater} from 'workspace-packages/ui-engines/shared/config-updates';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 
 function createFixture() {
     const values = {first: {x: 0, y: 0}, second: 0, immediate: 0};
@@ -18,38 +17,30 @@ function createFixture() {
         reportFailure(update, error) {errors.push({key: update.key, error});},
         cleanups,
     });
-    const config = createReactiveConfig({
-        values,
-        apply(key, value, path) {updater.apply({key, value, path});},
-        getPending: updater.getPending,
-        getRevision: updater.getRevision,
-        cleanups,
-    });
-    return {values, config, updater, applied, errors, cleanups};
+    return {values, updater, applied, errors, cleanups};
 }
 
 test('protected keys retain the latest value separately while unrelated updates apply immediately', function () {
     const f = createFixture();
     const release = f.updater.protect('transition');
-    f.config.first = {x: 1, y: 2};
-    f.config.second = 1;
-    f.config.second = 2;
-    f.config.immediate = 3;
+    f.updater.apply({key: 'first', value: {x: 1, y: 2}, path: ['first']});
+    f.updater.apply({key: 'second', value: 1, path: ['second']});
+    f.updater.apply({key: 'second', value: 2, path: ['second']});
+    f.updater.apply({key: 'immediate', value: 3, path: ['immediate']});
     assert.deepEqual(f.applied, ['immediate']);
     assert.equal(f.values.second, 0);
-    assert.equal(f.config.second, 2);
+    assert.equal(f.updater.getPending('second').value, 2);
     release();
     assert.deepEqual(f.applied, ['immediate', 'first', 'second']);
     assert.deepEqual(f.values.first, {x: 1, y: 2});
     assert.equal(f.values.second, 2);
 });
 
-test('nested pending writes merge and multiple protections require separate releases', function () {
+test('multiple protections require separate releases and repeated releases do nothing', function () {
     const f = createFixture();
     const first = f.updater.protect('transition');
     const second = f.updater.protect('transition');
-    f.config.first.x = 10;
-    f.config.first.y = 20;
+    f.updater.apply({key: 'first', value: {x: 10, y: 20}, path: ['first']});
     assert.deepEqual(f.values.first, {x: 0, y: 0});
     first();
     first();
@@ -62,9 +53,9 @@ test('nested pending writes merge and multiple protections require separate rele
 test('invalid pending writes fail immediately without replacing valid pending updates', function () {
     const f = createFixture();
     const release = f.updater.protect('transition');
-    f.config.second = 2;
-    assert.throws(() => { f.config.second = 'invalid'; }, /invalid/);
-    assert.equal(f.config.second, 2);
+    f.updater.apply({key: 'second', value: 2, path: ['second']});
+    assert.throws(() => f.updater.apply({key: 'second', value: 'invalid', path: ['second']}), /invalid/);
+    assert.equal(f.updater.getPending('second').value, 2);
     release();
     assert.equal(f.values.second, 2);
 });
@@ -114,10 +105,10 @@ test('failed deferred validation reports once and does not starve other pending 
 test('cleanup discards pending updates and retained releases cannot revive the updater', function () {
     const f = createFixture();
     const release = f.updater.protect('transition');
-    f.config.second = 2;
+    f.updater.apply({key: 'second', value: 2, path: ['second']});
     for (const cleanup of f.cleanups) cleanup();
     release();
-    f.config.immediate = 3;
+    f.updater.apply({key: 'immediate', value: 3, path: ['immediate']});
     assert.deepEqual(f.applied, []);
     assert.equal(f.updater.getPending('second'), undefined);
 });

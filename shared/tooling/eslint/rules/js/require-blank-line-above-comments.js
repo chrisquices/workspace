@@ -34,6 +34,7 @@ export default {
                     if (checkedLines.has(line)) continue;
                     checkedLines.add(line);
                     if (comment.type === 'Line' && lineCommentLines.has(line - 1)) continue;
+                    if (lineCommentLines.has(line - 1) && /^\s*\/\/\s*region\b/u.test(sourceCode.lines[line - 2])) continue;
                     if (line > 1 && !sourceCode.lines[line - 2].trim()) continue;
 
                     context.report({

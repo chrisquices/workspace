@@ -185,6 +185,8 @@ export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'docum
     pixelRatio: number | undefined;
 }
 
+export type CanvasConfigValues = Omit<CanvasReactiveConfig, 'document'>;
+
 export interface CanvasOptions {
     element: HTMLCanvasElement;
     config: CanvasConfig;

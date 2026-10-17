@@ -3,17 +3,39 @@ import {isEngineFactory} from '../shared/engine.js';
 export default {
     meta: {
         type: 'suggestion',
-        docs: {description: 'Require engine code inside regions with 120-character opening markers, except the final init call and return statement.'},
+        docs: {description: 'Require engine code inside regions with 120-character opening markers and no blank lines after openings, except the final init call and return statement.'},
         fixable: 'code',
         schema: [],
         messages: {
             outside: 'Place this entire statement inside a comment region. Only the final init(); followed by the final return statement may remain outside regions.',
             format: 'Use // region ----- <Region Name> followed by a space and trailing hyphens, totaling 120 characters from // to the last hyphen, excluding indentation. Found {{length}} characters.',
             tooLong: 'Shorten this region name so the opening marker fits 120 characters, including // region ----- and at least one trailing hyphen, excluding indentation.',
+            openingPadding: 'Remove the blank lines immediately after this region opening.',
         },
     },
 
     create(context) {
+        const source = context.sourceCode;
+
+        function validateOpeningPadding(comment) {
+            const next = source.getTokenAfter(comment, {includeComments: true});
+            if (!next || next.loc.start.line <= comment.loc.end.line + 1) return;
+
+            const range = [comment.range[1], next.range[0]];
+            const gap = source.text.slice(...range);
+            if (!/^\s*$/u.test(gap)) return;
+
+            context.report({
+                node: comment,
+                messageId: 'openingPadding',
+                fix(fixer) {
+                    const newline = gap.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
+                    const indent = source.lines[next.loc.start.line - 1].slice(0, next.loc.start.column);
+                    return fixer.replaceTextRange(range, newline + indent);
+                },
+            });
+        }
+
         function validateOpening(comment) {
             const text = context.sourceCode.getText(comment);
             const match = /^\/\/\s*region\s+[-=]+\s+(.+?)\s+[-=]+\s*$/.exec(text);
@@ -52,7 +74,10 @@ export default {
             for (const comment of context.sourceCode.getAllComments()) {
                 if (comment.type !== 'Line' || comment.range[0] <= node.body.range[0] || comment.range[1] >= node.body.range[1]) continue;
 
-                if (/^\s*region\b/.test(comment.value)) validateOpening(comment);
+                if (/^\s*region\b/.test(comment.value)) {
+                    validateOpening(comment);
+                    validateOpeningPadding(comment);
+                }
 
                 // Nested function or expression regions cannot cover engine-body statements.
                 if (statements.some(statement => statement.range[0] <= comment.range[0] && comment.range[1] <= statement.range[1])) continue;

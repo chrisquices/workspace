@@ -567,7 +567,6 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     // endregion
 
     // region ----- Input Sources ------------------------------------------------------------------------------------------
-
     // State
     let isDisabled = disabled; // a disabled dropzone ignores drags and clicks
     let isDraggingOver = false; // whether a file drag is currently over the zone (the highlighted state)
@@ -923,7 +922,6 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     // endregion
 
     // region ----- Tear Down ----------------------------------------------------------------------------------------------
-
     // Tears down the whole dropzone: runs every registered cleanup, detaching all listeners it attached.
     function destroy(): void {
         if (destroyed) return;
