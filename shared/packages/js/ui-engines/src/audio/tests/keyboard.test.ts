@@ -55,10 +55,10 @@ test('audio keyboard ignores modifiers, editable targets, prevented and unknown 
         assert.equal(f.audio.dispatch('keydown', {key: 'ArrowRight', ...details}).defaultPrevented, true);
     }
     assert.equal(f.audio.currentTime, 35);
-    assert.equal(f.engine.setKeyboardShortcuts(false), true);
+    f.engine.config.keyboardShortcutsEnabled = false;
     assert.equal(f.audio.dispatch('keydown', {key: 'Home'}).defaultPrevented, false);
     assert.equal(f.audio.currentTime, 35);
-    assert.equal(f.engine.setKeyboardShortcuts(true), true);
+    f.engine.config.keyboardShortcutsEnabled = true;
     assert.equal(f.audio.dispatch('keydown', {key: 'Home'}).defaultPrevented, true);
     assert.equal(f.audio.currentTime, 0);
 });

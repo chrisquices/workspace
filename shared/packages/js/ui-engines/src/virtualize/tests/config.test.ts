@@ -88,3 +88,53 @@ test('virtualize can construct without callbacks or ResizeObserver and validates
     host.flushFrames();
     assert.deepEqual(received, []);
 });
+
+test('virtualize publishes live count changes even when the visible geometry is unchanged', function (t) {
+    const f = createFixture(t, {count: 20, strategy: 'virtual'});
+    const before = f.engine.getState();
+    f.engine.config.count = 19;
+    assert.equal(f.engine.getState().count, 19);
+    assert.deepEqual(f.engine.getState().range, before.range);
+    assert.equal(f.events.length, 2);
+    f.engine.config.getItemKey = index => `key-${index}`;
+    assert.equal(f.engine.getState().items[0].key, 'key-0');
+    f.engine.config.strategy = 'css';
+    assert.equal(f.engine.getState().items.length, 19);
+    f.engine.config.threshold = 0;
+    f.engine.config.strategy = 'auto';
+    assert.equal(f.engine.getState().strategy, 'virtual');
+});
+
+test('virtualize rejects provider failures before changing the applied config', function (t) {
+    const f = createFixture(t, {count: 3});
+    const previous = f.engine.config.getItemKey;
+    const before = f.engine.getState();
+    const count = f.events.length;
+    assert.throws(() => {f.engine.config.getItemKey = () => {throw new Error('keys failed');};}, /keys failed/);
+    assert.throws(() => {f.engine.config.count = -1;}, /count/);
+    assert.equal(f.engine.config.getItemKey, previous);
+    assert.deepEqual(f.engine.getState(), before);
+    assert.equal(f.events.length, count);
+});
+
+test('virtualize replaces scroll listeners and ignores a cancelled target frame', function (t) {
+    const f = createFixture(t, {count: 40, strategy: 'virtual', overscan: 0});
+    f.scrollTo(220);
+    const stale = f.requestedFrames[0].callback;
+    const next = createHost({scrollTop: 440}).scrollElement;
+    next.ownerDocument = f.ownerDocument;
+    f.engine.config.scrollElement = next;
+    assert.equal(f.engine.config.scrollElement, next);
+    assert.equal(f.scrollElement.handlers.get('scroll').size, 0);
+    assert.equal(f.engine.getState().range.startIndex, 8);
+    next.scrollTop = 660;
+    next.dispatch('scroll');
+    stale();
+    assert.equal(f.frames.size, 1);
+    f.flushFrames();
+    assert.equal(f.engine.getState().range.startIndex, 12);
+    f.engine.destroy();
+    assert.equal(next.handlers.get('scroll').size, 0);
+    f.engine.config.count = 0;
+    assert.equal(f.engine.getState().count, 40);
+});

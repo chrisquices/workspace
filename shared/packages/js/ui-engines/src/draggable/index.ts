@@ -1,7 +1,9 @@
-import {createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
-import type {DraggableState, DraggableResizeSide, DraggableOptions, DraggableEngine} from 'workspace-packages/ui-engines/draggable/types';
+import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
+import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
+import type {DraggableReactiveConfig, DraggablePosition, DraggableSize, DraggableState, DraggableResizeSide, DraggableOptions, DraggableEngine} from 'workspace-packages/ui-engines/draggable/types';
 
-export type {DraggableAxis, DraggableBounds, DraggableResizeSide, DraggableState, DraggableError, DraggableConfig, DraggableOptions, DraggableEngine} from 'workspace-packages/ui-engines/draggable/types';
+export type {DraggableReactiveConfig, DraggableAxis, DraggableBounds, DraggableResizeSide, DraggableState, DraggableError, DraggableConfig, DraggableOptions, DraggableEngine} from 'workspace-packages/ui-engines/draggable/types';
 
 export function createDraggable(options: DraggableOptions): DraggableEngine {
 
@@ -10,20 +12,23 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     const {element: element, config: config} = options;
     const {
-        onChange: onChange, onError: onError,
+        position: initialPosition = {x: 0, y: 0},
+        size: initialSize,
         handle: handle = null,
         axis: axis = "both",
         bounds: bounds = "none",
         threshold: threshold = 5,
         disabled: disabled = false,
-        resizable: resizable = false,
+        resizeEnabled: resizeEnabled = false,
         resizeHandles: resizeHandles = ["nw", "n", "ne", "e", "se", "s", "sw", "w"],
         minWidth: minWidth = 0,
         minHeight: minHeight = 0,
         maxWidth: maxWidth = Infinity,
         maxHeight: maxHeight = Infinity,
         aspectRatio: aspectRatio = null,
-        resizeEdgeSize: resizeEdgeSize = 12
+        resizeEdgeSize: resizeEdgeSize = 12,
+        onChange: onChange,
+        onError: onError,
     } = config;
 
     validateConfig();
@@ -33,7 +38,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             throw new TypeError(`createDraggable: 'options' must be an object.`);
         }
 
-        if (!options.element || typeof options.element.addEventListener !== "function" || typeof options.element.getBoundingClientRect !== "function" || !("ownerDocument" in options.element)) {
+        if (!options.element || typeof options.element.addEventListener !== "function" || typeof options.element.removeEventListener !== "function" || typeof options.element.getBoundingClientRect !== "function" || !("ownerDocument" in options.element)) {
             throw new TypeError(`createDraggable: 'element' must be a DOM element.`);
         }
 
@@ -42,83 +47,152 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         }
     }
 
-    function validateConfig() {
+    function validateConfig(update?: ConfigUpdate<keyof DraggableReactiveConfig>) {
+        if (update) {
+            if (destroyed) return false;
+            const values = {...configValues, [update.key]: update.value};
 
-        // On Change
-        if (onChange !== undefined && typeof onChange !== "function") {
-            throw new TypeError(`onChange must be a function when provided.`);
+            if (!values.position || typeof values.position !== 'object' || Array.isArray(values.position) || !Number.isFinite(values.position.x) || !Number.isFinite(values.position.y)) {
+                throw new TypeError(`position must contain finite x and y coordinates.`);
+            }
+    
+            if (values.size === undefined || (!values.size || typeof values.size !== 'object' || Array.isArray(values.size) || !Number.isFinite(values.size.width) || !Number.isFinite(values.size.height))) {
+                throw new TypeError(`size must contain finite width and height values when provided.`);
+            }
+    
+            if (values.handle !== null && typeof values.handle !== 'string' && (!values.handle || typeof values.handle.addEventListener !== 'function' || typeof values.handle.removeEventListener !== 'function')) {
+                throw new TypeError(`handle must be null, a CSS selector string, or a DOM element.`);
+            }
+    
+            if (!['both', 'x', 'y'].includes(values.axis)) {
+                throw new TypeError(`axis must be 'both', 'x', or 'y'.`);
+            }
+    
+            if (!isValidBounds(values.bounds)) {
+                throw new TypeError(`bounds must be 'none', 'parent', 'viewport', a DOM element, or a rect.`);
+            }
+    
+            if (typeof values.threshold !== 'number' || !Number.isFinite(values.threshold) || values.threshold < 0) {
+                throw new TypeError(`threshold must be a number >= 0.`);
+            }
+    
+            if (typeof values.disabled !== 'boolean') {
+                throw new TypeError(`disabled must be a boolean.`);
+            }
+    
+            if (typeof values.resizeEnabled !== 'boolean') {
+                throw new TypeError(`resizeEnabled must be a boolean.`);
+            }
+    
+            if (!Array.isArray(values.resizeHandles) || !values.resizeHandles.every(function (side) {return ['nw','n','ne','e','se','s','sw','w'].includes(side);})) {
+                throw new TypeError(`resizeHandles must be an array of 'nw','n','ne','e','se','s','sw','w'.`);
+            }
+    
+            if (!Number.isFinite(values.minWidth) || values.minWidth < 0) {
+                throw new TypeError(`minWidth must be a number >= 0.`);
+            }
+    
+            if (!Number.isFinite(values.minHeight) || values.minHeight < 0) {
+                throw new TypeError(`minHeight must be a number >= 0.`);
+            }
+    
+            if (values.maxWidth !== Infinity && (!Number.isFinite(values.maxWidth) || values.maxWidth < 0)) {
+                throw new TypeError(`maxWidth must be a number >= 0 (or Infinity).`);
+            }
+    
+            if (values.maxHeight !== Infinity && (!Number.isFinite(values.maxHeight) || values.maxHeight < 0)) {
+                throw new TypeError(`maxHeight must be a number >= 0 (or Infinity).`);
+            }
+    
+            if (values.aspectRatio !== null && values.aspectRatio !== 'auto' && (typeof values.aspectRatio !== 'number' || !Number.isFinite(values.aspectRatio) || values.aspectRatio <= 0)) {
+                throw new TypeError(`aspectRatio must be null, 'auto', or a positive number.`);
+            }
+    
+            if (!Number.isFinite(values.resizeEdgeSize) || values.resizeEdgeSize <= 0) {
+                throw new TypeError(`resizeEdgeSize must be a number > 0.`);
+            }
+    
+            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+                throw new TypeError(`onChange must be a function when provided.`);
+            }
+    
+            if (values.onError !== undefined && typeof values.onError !== 'function') {
+                throw new TypeError(`onError must be a function when provided.`);
+            }
+    
+            if (values.minWidth > values.maxWidth || values.minHeight > values.maxHeight) {
+                throw new TypeError(`createDraggable: 'minWidth'/'minHeight' cannot exceed 'maxWidth'/'maxHeight'.`);
+            }
+
+            return !destroyed;
         }
 
-        // On Error
-        if (onError !== undefined && typeof onError !== "function") {
-            throw new TypeError(`onError must be a function when provided.`);
+        if (!initialPosition || typeof initialPosition !== 'object' || Array.isArray(initialPosition) || !Number.isFinite(initialPosition.x) || !Number.isFinite(initialPosition.y)) {
+            throw new TypeError(`position must contain finite x and y coordinates.`);
         }
 
-        // Handle — restricts the grab zone to a sub-element (CSS selector or element); null = the whole element.
-        if (handle !== null && typeof handle !== "string" && typeof handle.addEventListener !== "function") {
+        if (initialSize !== undefined && (!initialSize || typeof initialSize !== 'object' || Array.isArray(initialSize) || !Number.isFinite(initialSize.width) || !Number.isFinite(initialSize.height))) {
+            throw new TypeError(`size must contain finite width and height values when provided.`);
+        }
+
+        if (handle !== null && typeof handle !== 'string' && (typeof handle.addEventListener !== 'function' || typeof handle.removeEventListener !== 'function')) {
             throw new TypeError(`handle must be null, a CSS selector string, or a DOM element.`);
         }
 
-        // Axis
-        if (!["both", "x", "y"].includes(axis)) {
+        if (!['both', 'x', 'y'].includes(axis)) {
             throw new TypeError(`axis must be 'both', 'x', or 'y'.`);
         }
 
-        // Bounds — where the element may move: 'none' | 'parent' | 'viewport' | an element | a rect.
         if (!isValidBounds(bounds)) {
             throw new TypeError(`bounds must be 'none', 'parent', 'viewport', a DOM element, or a rect.`);
         }
 
-        // Threshold
-        if (typeof threshold !== "number" || !Number.isFinite(threshold) || threshold < 0) {
+        if (typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold < 0) {
             throw new TypeError(`threshold must be a number >= 0.`);
         }
 
-        // Disabled
-        if (typeof disabled !== "boolean") {
+        if (typeof disabled !== 'boolean') {
             throw new TypeError(`disabled must be a boolean.`);
         }
 
-        // Resizable
-        if (typeof resizable !== "boolean") {
-            throw new TypeError(`resizable must be a boolean.`);
+        if (typeof resizeEnabled !== 'boolean') {
+            throw new TypeError(`resizeEnabled must be a boolean.`);
         }
 
-        // Resize Handles — any of the eight compass sides
-        if (!Array.isArray(resizeHandles) || !resizeHandles.every(function (side) {
-            return ["nw", "n", "ne", "e", "se", "s", "sw", "w"].includes(side);
-        })) {
+        if (!Array.isArray(resizeHandles) || !resizeHandles.every(function (side) {return ['nw','n','ne','e','se','s','sw','w'].includes(side);})) {
             throw new TypeError(`resizeHandles must be an array of 'nw','n','ne','e','se','s','sw','w'.`);
         }
 
-        // Min Width
         if (!Number.isFinite(minWidth) || minWidth < 0) {
             throw new TypeError(`minWidth must be a number >= 0.`);
         }
 
-        // Min Height
         if (!Number.isFinite(minHeight) || minHeight < 0) {
             throw new TypeError(`minHeight must be a number >= 0.`);
         }
 
-        // Max Width — a number >= 0, or Infinity for "no cap"
         if (maxWidth !== Infinity && (!Number.isFinite(maxWidth) || maxWidth < 0)) {
             throw new TypeError(`maxWidth must be a number >= 0 (or Infinity).`);
         }
 
-        // Max Height — a number >= 0, or Infinity for "no cap"
         if (maxHeight !== Infinity && (!Number.isFinite(maxHeight) || maxHeight < 0)) {
             throw new TypeError(`maxHeight must be a number >= 0 (or Infinity).`);
         }
 
-        // Aspect Ratio — null (free), "auto" (lock to the element's own ratio), or a positive number (e.g. 16/9)
-        if (aspectRatio !== null && aspectRatio !== "auto" && (typeof aspectRatio !== "number" || !Number.isFinite(aspectRatio) || aspectRatio <= 0)) {
+        if (aspectRatio !== null && aspectRatio !== 'auto' && (typeof aspectRatio !== 'number' || !Number.isFinite(aspectRatio) || aspectRatio <= 0)) {
             throw new TypeError(`aspectRatio must be null, 'auto', or a positive number.`);
         }
 
-        // Resize Edge Size — how many px from the border count as a resize zone
         if (!Number.isFinite(resizeEdgeSize) || resizeEdgeSize <= 0) {
             throw new TypeError(`resizeEdgeSize must be a number > 0.`);
+        }
+
+        if (onChange !== undefined && typeof onChange !== 'function') {
+            throw new TypeError(`onChange must be a function when provided.`);
+        }
+
+        if (onError !== undefined && typeof onError !== 'function') {
+            throw new TypeError(`onError must be a function when provided.`);
         }
 
         if (minWidth > maxWidth || minHeight > maxHeight) {
@@ -129,33 +203,54 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
     // endregion
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
+    const configValues: DraggableReactiveConfig = {
+        position: {x: 0, y: 0},
+        size: {width: 0, height: 0},
+        handle: handle,
+        axis: axis,
+        bounds: typeof bounds === 'object' && !('getBoundingClientRect' in bounds) ? {...bounds} : bounds,
+        threshold: threshold,
+        disabled: disabled,
+        resizeEnabled: resizeEnabled,
+        resizeHandles: resizeHandles.slice(),
+        minWidth: minWidth,
+        minHeight: minHeight,
+        maxWidth: maxWidth,
+        maxHeight: maxHeight,
+        aspectRatio: aspectRatio,
+        resizeEdgeSize: resizeEdgeSize,
+        onChange: onChange,
+        onError: onError,
+    };
     const ownerDocument = element.ownerDocument; // the element's own document, so reads work across realms/iframes
     const defaultView = ownerDocument.defaultView!; // the window: for viewport bounds, RAF, and ResizeObserver later
-    const handleElement = resolveHandle(); // the sub-element that starts a drag, or the element itself
+    let handleElement = resolveHandle(); // the sub-element that starts a drag, or the element itself
+    let initialized = false;
     let destroyed = false; // late pointer/RAF/resize events must not still fire callbacks after teardown
 
     function init() {
 
         // Wire up subscribers and listeners first, so nothing that follows goes unheard
-        if (onChange) subscribe(onChange);
+        subscribe(function (state) {
+            if (configValues.onChange) {
+                callConsumer(configValues.onChange, state);
+            }
+        });
 
         registerAllEventListeners();
 
         // When resizable, seed the size from the element's starting box so getState can report it
-        if (resizable) readSize();
+        if (configValues.resizeEnabled) readSize();
+
+        if (initialSize !== undefined) {
+            reactiveConfig.size = initialSize;
+        }
+
+        setPosition(initialPosition.x, initialPosition.y);
+        initialized = true;
 
         // Emit the initial state so the consumer can render the starting position
         notify();
-    }
-
-    function resolveHandle() {
-        if (handle === null) return element;
-
-        if (typeof handle === "string") {
-            return element.querySelector(handle) || element;
-        }
-
-        return handle;
     }
 
     // endregion
@@ -163,15 +258,33 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
     // region ----- Event Listeners ----------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
-    function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) {
-        target.addEventListener(type, handler as EventListener, options);
+    const handleCleanups: (() => void)[] = [];
+    let handleRevision = 0;
 
-        cleanups.push(function () {
-            target.removeEventListener(type, handler as EventListener, options); // detach the exact listener that was registered
-        });
+    function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) {
+        const revision = handleRevision;
+        function handleEvent(event: Event) {
+            if (!destroyed && revision === handleRevision) {
+                handler(event as HTMLElementEventMap[K]);
+            }
+        }
+        target.addEventListener(type, handleEvent, options);
+        cleanups.push(removeListener);
+        handleCleanups.push(removeListener);
+        function removeListener() {target.removeEventListener(type, handleEvent, options);}
     }
 
     function registerAllEventListeners() {
+        registerHandleEventListeners();
+    }
+
+    function registerHandleEventListeners() {
+        handleRevision++;
+        for (const cleanup of handleCleanups.splice(0)) {
+            cleanup();
+            const index = cleanups.indexOf(cleanup);
+            if (index !== -1) cleanups.splice(index, 1);
+        }
 
         // Pointer drag — grab on the handle, then track globally via pointer capture
         registerEventListener(handleElement, "pointerdown", function (event) {
@@ -191,7 +304,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         registerEventListener(handleElement, "pointerleave", function () {
             if (destroyed) return;
 
-            if (resizable && hoverSide !== null) {
+            if (configValues.resizeEnabled && hoverSide !== null) {
                 hoverSide = null;
                 if (!resizing) notify();
             }
@@ -200,15 +313,12 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
-    const reportError = createErrorReporter(onError);
-
-    // endregion
-
     // region ----- State --------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
+
     const subscriptions = new WeakMap<(state: DraggableState) => void, (state: DraggableState) => void>();
-    const notify = notifier.notify;
+
+    let lastPublished: DraggableState | null = null;
 
     // Subscribe to drag changes. The listener gets state on every change (not immediately — read getState() for the first paint). Returns an unsubscribe function.
     function subscribe(listener: (state: DraggableState) => void): () => void {
@@ -233,21 +343,35 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         return notifier.subscribe(wrapped);
     }
 
+    function notify() {
+        if (destroyed || !initialized) return;
+        configuration.sync();
+        if (destroyed) return;
+        const state = getState();
+
+        if (lastPublished && (Object.keys(state) as Array<keyof DraggableState>).every(function (key) {return Object.is(state[key], lastPublished![key]);})) {
+            return;
+        }
+
+        lastPublished = {...state};
+        notifier.notify();
+    }
+
     function getState(): DraggableState {
         return {
-            x: getRoundedValue(x, 2),
-            y: getRoundedValue(y, 2),
+            x: getRoundedValue(configValues.position.x, 2),
+            y: getRoundedValue(configValues.position.y, 2),
             dragging: dragging,
-            axis: axis,
-            disabled: isDisabled,
-            canDrag: !isDisabled,
-            boundsMode: typeof bounds === "string" ? bounds : "custom",
-            resizable: resizable,
+            axis: configValues.axis,
+            disabled: configValues.disabled,
+            canDrag: !configValues.disabled,
+            boundsMode: typeof configValues.bounds === "string" ? configValues.bounds : "custom",
+            resizable: configValues.resizeEnabled,
             resizing: resizing,
             resizeSide: resizeSide,
-            width: getRoundedValue(width, 2),
-            height: getRoundedValue(height, 2),
-            canResize: resizable && !isDisabled,
+            width: getRoundedValue(configValues.size.width, 2),
+            height: getRoundedValue(configValues.size.height, 2),
+            canResize: configValues.resizeEnabled && !configValues.disabled,
             cursor: resizing ? getResizeCursor(resizeSide!) : hoverSide ? getResizeCursor(hoverSide) : "",
             transform: getTransform()
         };
@@ -255,20 +379,124 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
+    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    const configuration = createReactiveConfig<DraggableReactiveConfig>({
+        values: configValues,
+        validate: validateConfig,
+        canApply: function () {return !destroyed;},
+        apply: {
+            position: function (value) {setPosition(value.x, value.y);},
+            size: function (value) {setSize(value.width, value.height);},
+            handle: setHandle,
+            bounds: function (value) {configValues.bounds = value; syncConstraints();},
+            disabled: setDisabled,
+            resizeEnabled: setResizeEnabled,
+            minWidth: function (value) {configValues.minWidth = value; syncConstraints();},
+            minHeight: function (value) {configValues.minHeight = value; syncConstraints();},
+            maxWidth: function (value) {configValues.maxWidth = value; syncConstraints();},
+            maxHeight: function (value) {configValues.maxHeight = value; syncConstraints();},
+            onChange: function (value) {configValues.onChange = value;},
+            onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
+        },
+        blocked: {
+            position: isGestureActive,
+            handle: isGestureActive,
+            axis: isGestureActive,
+            bounds: isGestureActive,
+            threshold: isGestureActive,
+            resizeHandles: isGestureActive,
+            minWidth: isGestureActive,
+            minHeight: isGestureActive,
+            maxWidth: isGestureActive,
+            maxHeight: isGestureActive,
+            aspectRatio: isGestureActive,
+            resizeEdgeSize: isGestureActive,
+            size: function () {return isGestureActive() || !configValues.resizeEnabled;},
+        },
+        notify: notify,
+        reportFailure: function (update, error) {if (!destroyed) {
+            reportError('config-update-failed', 'A draggable setting could not be updated.', {key: update.key, error: error});
+        }},
+        cleanups: cleanups,
+    });
+    const reactiveConfig = configuration.config;
+
+    // endregion
+
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    let reportError = createErrorReporter(onError);
+
+    // endregion
+
+    // region ----- Settings -----------------------------------------------------------------------------------------------
+    function resolveHandle(value = configValues.handle) {
+        if (value === null) return element;
+
+        if (typeof value === "string") {
+            return element.querySelector(value) || element;
+        }
+
+        return value;
+    }
+
+    function setHandle(value: DraggableReactiveConfig['handle']) {
+        const next = resolveHandle(value);
+        const previous = configValues.handle;
+        const target = handleElement;
+        configValues.handle = value;
+        if (target === next) return;
+        handleElement = next;
+        try {registerHandleEventListeners();}
+        catch (error) {
+            configValues.handle = previous;
+            handleElement = target;
+            registerHandleEventListeners();
+            throw error;
+        }
+    }
+
+    function isGestureActive() {return activePointerId !== null;}
+
+    function setResizeEnabled(value: boolean) {
+        if (configValues.resizeEnabled === value) return;
+        configValues.resizeEnabled = value;
+
+        if (!value) {
+            if (resizing) resetGesture();
+            hoverSide = null;
+        } else if (!configValues.size.width && !configValues.size.height) {
+            readSize();
+        }
+
+        notify();
+    }
+
+    function syncConstraints() {
+        const position = clampOffset(configValues.position.x, configValues.position.y, getLayoutRect());
+        configValues.position.x = position.x;
+        configValues.position.y = position.y;
+
+        if (configValues.resizeEnabled) {
+            configValues.size.width = clamp(configValues.size.width, configValues.minWidth, configValues.maxWidth);
+            configValues.size.height = clamp(configValues.size.height, configValues.minHeight, configValues.maxHeight);
+        }
+
+        notify();
+    }
+
+    // endregion
+
     // region ----- Drag State ---------------------------------------------------------------------------------------------
-    let x = 0; // horizontal offset from the element's natural layout position, in px
-    let y = 0; // vertical offset
     let dragging = false; // true once a press has moved past the threshold
-    let isDisabled = disabled; // mutable copy, so dragging can be switched off/on at runtime
 
     function getTransform() {
-        return "translate(" + getRoundedValue(x, 2) + "px, " + getRoundedValue(y, 2) + "px)";
+        return "translate(" + getRoundedValue(configValues.position.x, 2) + "px, " + getRoundedValue(configValues.position.y, 2) + "px)";
     }
 
     function getBoundsRect() {
-        if (bounds === "none") return null;
+        if (configValues.bounds === "none") return null;
 
-        if (bounds === "viewport") {
+        if (configValues.bounds === "viewport") {
             return {
                 top: 0,
                 left: 0,
@@ -277,15 +505,15 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             };
         }
 
-        if (bounds === "parent") {
+        if (configValues.bounds === "parent") {
             return element.parentElement ? element.parentElement.getBoundingClientRect() : null;
         }
 
-        if ("getBoundingClientRect" in bounds && typeof bounds.getBoundingClientRect === "function") {
-            return bounds.getBoundingClientRect();
+        if ("getBoundingClientRect" in configValues.bounds && typeof configValues.bounds.getBoundingClientRect === "function") {
+            return configValues.bounds.getBoundingClientRect();
         }
 
-        return bounds as Pick<DOMRect, "left" | "right" | "top" | "bottom">; // an explicit {top, left, right, bottom} rect
+        return configValues.bounds as Pick<DOMRect, "left" | "right" | "top" | "bottom">; // an explicit {top, left, right, bottom} rect
     }
 
     // The element's layout box (where it sits with NO offset) — its current on-screen box minus the current offset.
@@ -293,10 +521,10 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         const rect = element.getBoundingClientRect();
 
         return {
-            left: rect.left - x,
-            top: rect.top - y,
-            right: rect.right - x,
-            bottom: rect.bottom - y
+            left: rect.left - configValues.position.x,
+            top: rect.top - configValues.position.y,
+            right: rect.right - configValues.position.x,
+            bottom: rect.bottom - configValues.position.y
         };
     }
 
@@ -328,25 +556,27 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
     let grabLayout: {left: number; top: number; right: number; bottom: number;} | null = null; // the element's layout box captured at grab, so clamping stays stable mid-drag
 
     function handlePointerDown(event: {clientX: number; clientY: number; pointerId: number;}) {
-        if (destroyed || isDisabled) return;
+        if (destroyed || configValues.disabled) return;
         if (activePointerId !== null) return; // a gesture is already in progress
 
         // Near an edge and resizable? Start a resize. Otherwise, a drag.
-        if (resizable) {
-            const side = getResizeSide(element.getBoundingClientRect(), event.clientX, event.clientY, resizeEdgeSize, resizeHandles);
+        if (configValues.resizeEnabled) {
+            const side = getResizeSide(element.getBoundingClientRect(), event.clientX, event.clientY, configValues.resizeEdgeSize, configValues.resizeHandles);
 
             if (side) {
-                if (!width || !height) readSize();
+                if (!configValues.size.width || !configValues.size.height) {
+                    readSize();
+                }
 
                 resizing = true;
                 resizeSide = side;
                 activePointerId = event.pointerId;
                 resizeStartClientX = event.clientX;
                 resizeStartClientY = event.clientY;
-                startWidth = width;
-                startHeight = height;
-                resizeStartX = x;
-                resizeStartY = y;
+                startWidth = configValues.size.width;
+                startHeight = configValues.size.height;
+                resizeStartX = configValues.position.x;
+                resizeStartY = configValues.position.y;
                 resizeLayout = getLayoutRect();
                 handleElement.setPointerCapture(event.pointerId);
                 notify();
@@ -358,18 +588,18 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         activePointerId = event.pointerId;
         startClientX = event.clientX;
         startClientY = event.clientY;
-        originX = x;
-        originY = y;
+        originX = configValues.position.x;
+        originY = configValues.position.y;
         grabLayout = getLayoutRect();
         handleElement.setPointerCapture(event.pointerId); // keep receiving moves even off the element
     }
 
     function handlePointerMove(event: PointerEvent) {
-        if (destroyed || isDisabled) return;
+        if (destroyed || configValues.disabled) return;
 
         // No active gesture: keep the resize cursor in sync while hovering (resizable only)
         if (activePointerId === null) {
-            if (resizable) syncHoverCursor(event);
+            if (configValues.resizeEnabled) syncHoverCursor(event);
             return;
         }
 
@@ -380,20 +610,20 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             return;
         }
 
-        const deltaX = axis === "y" ? 0 : event.clientX - startClientX;
-        const deltaY = axis === "x" ? 0 : event.clientY - startClientY;
+        const deltaX = configValues.axis === "y" ? 0 : event.clientX - startClientX;
+        const deltaY = configValues.axis === "x" ? 0 : event.clientY - startClientY;
 
         // Below the threshold it's still a click, not a drag
-        if (!dragging && Math.hypot(deltaX, deltaY) < threshold) {
+        if (!dragging && Math.hypot(deltaX, deltaY) < configValues.threshold) {
             return;
         }
 
         const clamped = clampOffset(originX + deltaX, originY + deltaY, grabLayout!);
-        const changed = !dragging || getRoundedValue(x, 2) !== getRoundedValue(clamped.x, 2) || getRoundedValue(y, 2) !== getRoundedValue(clamped.y, 2);
+        const changed = !dragging || getRoundedValue(configValues.position.x, 2) !== getRoundedValue(clamped.x, 2) || getRoundedValue(configValues.position.y, 2) !== getRoundedValue(clamped.y, 2);
 
         dragging = true;
-        x = clamped.x;
-        y = clamped.y;
+        configValues.position.x = clamped.x;
+        configValues.position.y = clamped.y;
 
         if (changed) notify();
     }
@@ -423,6 +653,8 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             dragging = false;
             notify(); // emit the settled, not-dragging state
         }
+
+        configuration.sync();
     }
 
     function resetGesture() {
@@ -450,11 +682,11 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             throw new TypeError(`setPosition: 'x' and 'y' must both be finite numbers.`);
         }
 
-        const clamped = clampOffset(axis === "y" ? x : nextX, axis === "x" ? y : nextY, getLayoutRect());
-        const changed = getRoundedValue(x, 2) !== getRoundedValue(clamped.x, 2) || getRoundedValue(y, 2) !== getRoundedValue(clamped.y, 2);
+        const clamped = clampOffset(configValues.axis === "y" ? configValues.position.x : nextX, configValues.axis === "x" ? configValues.position.y : nextY, getLayoutRect());
+        const changed = getRoundedValue(configValues.position.x, 2) !== getRoundedValue(clamped.x, 2) || getRoundedValue(configValues.position.y, 2) !== getRoundedValue(clamped.y, 2);
 
-        x = clamped.x;
-        y = clamped.y;
+        configValues.position.x = clamped.x;
+        configValues.position.y = clamped.y;
 
         if (changed) notify();
     }
@@ -472,10 +704,10 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             throw new TypeError(`setDisabled: the value must be a boolean.`);
         }
 
-        const changed = isDisabled !== value || (value && (dragging || resizing || hoverSide !== null));
-        isDisabled = value;
+        const changed = configValues.disabled !== value || (value && (dragging || resizing || hoverSide !== null));
+        configValues.disabled = value;
 
-        if (isDisabled) {
+        if (configValues.disabled) {
             resetGesture();
         }
 
@@ -485,8 +717,6 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
     // endregion
 
     // region ----- Resize Controls ----------------------------------------------------------------------------------------
-    let width = 0; // the element's current width in px — managed only when resizable
-    let height = 0; // current height
     let resizing = false; // true while a resize gesture is in progress
     let resizeSide: DraggableResizeSide | null = null; // the edge driving the resize ("se", "n", ...), or null
     let hoverSide: string | null = null; // the edge the idle pointer is over, for cursor feedback
@@ -501,12 +731,12 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
     function readSize() {
         const rect = element.getBoundingClientRect();
 
-        width = rect.width;
-        height = rect.height;
+        configValues.size.width = rect.width;
+        configValues.size.height = rect.height;
     }
 
     function syncHoverCursor(event: PointerEvent) {
-        const side = getResizeSide(element.getBoundingClientRect(), event.clientX, event.clientY, resizeEdgeSize, resizeHandles);
+        const side = getResizeSide(element.getBoundingClientRect(), event.clientX, event.clientY, configValues.resizeEdgeSize, configValues.resizeHandles);
 
         if (side !== hoverSide) {
             const changed = getResizeCursor(side || "") !== getResizeCursor(hoverSide || "");
@@ -526,26 +756,26 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         const nextX = movesWest ? resizeStartX + (startWidth - resizedDimensions.width) : resizeStartX;
         const nextY = movesNorth ? resizeStartY + (startHeight - resizedDimensions.height) : resizeStartY;
         const clamped = clampResizeToBounds(resizedDimensions.width, resizedDimensions.height, nextX, nextY);
-        const changed = getRoundedValue(width, 2) !== getRoundedValue(clamped.width, 2) || getRoundedValue(height, 2) !== getRoundedValue(clamped.height, 2)
-            || getRoundedValue(x, 2) !== getRoundedValue(clamped.x, 2) || getRoundedValue(y, 2) !== getRoundedValue(clamped.y, 2);
+        const changed = getRoundedValue(configValues.size.width, 2) !== getRoundedValue(clamped.width, 2) || getRoundedValue(configValues.size.height, 2) !== getRoundedValue(clamped.height, 2)
+            || getRoundedValue(configValues.position.x, 2) !== getRoundedValue(clamped.x, 2) || getRoundedValue(configValues.position.y, 2) !== getRoundedValue(clamped.y, 2);
 
-        width = clamped.width;
-        height = clamped.height;
-        x = clamped.x;
-        y = clamped.y;
+        configValues.size.width = clamped.width;
+        configValues.size.height = clamped.height;
+        configValues.position.x = clamped.x;
+        configValues.position.y = clamped.y;
 
         if (changed) notify();
     }
 
     function applyAspectAndClamp(nextWidth: number, nextHeight: number) {
-        if (aspectRatio !== null) {
-            const ratio = aspectRatio === "auto" ? startWidth / startHeight : aspectRatio;
+        if (configValues.aspectRatio !== null) {
+            const ratio = configValues.aspectRatio === "auto" ? startWidth / startHeight : configValues.aspectRatio;
 
             if (resizeSide === "n" || resizeSide === "s") {
-                nextHeight = clamp(nextHeight, Math.max(minHeight, minWidth / ratio), Math.min(maxHeight, maxWidth / ratio));
+                nextHeight = clamp(nextHeight, Math.max(configValues.minHeight, configValues.minWidth / ratio), Math.min(configValues.maxHeight, configValues.maxWidth / ratio));
                 nextWidth = nextHeight * ratio;
             } else {
-                nextWidth = clamp(nextWidth, Math.max(minWidth, minHeight * ratio), Math.min(maxWidth, maxHeight * ratio));
+                nextWidth = clamp(nextWidth, Math.max(configValues.minWidth, configValues.minHeight * ratio), Math.min(configValues.maxWidth, configValues.maxHeight * ratio));
                 nextHeight = nextWidth / ratio;
             }
 
@@ -553,8 +783,8 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         }
 
         return {
-            width: clamp(nextWidth, minWidth, maxWidth),
-            height: clamp(nextHeight, minHeight, maxHeight)
+            width: clamp(nextWidth, configValues.minWidth, configValues.maxWidth),
+            height: clamp(nextHeight, configValues.minHeight, configValues.maxHeight)
         };
     }
 
@@ -569,24 +799,24 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         const maxRight = boundsRect.right - resizeLayout.left;
         const minY = boundsRect.top - resizeLayout.top;
         const maxBottom = boundsRect.bottom - resizeLayout.top;
-        const clampedX = clamp(nextX, minX, maxRight - minWidth);
-        const clampedY = clamp(nextY, minY, maxBottom - minHeight);
+        const clampedX = clamp(nextX, minX, maxRight - configValues.minWidth);
+        const clampedY = clamp(nextY, minY, maxBottom - configValues.minHeight);
         const movesWest = resizeSide!.includes("w");
         const movesNorth = resizeSide!.includes("n");
         const fixedRight = Math.min(maxRight, resizeStartX + startWidth);
         const fixedBottom = Math.min(maxBottom, resizeStartY + startHeight);
         const availableWidth = movesWest ? fixedRight - minX : maxRight - clampedX;
         const availableHeight = movesNorth ? fixedBottom - minY : maxBottom - clampedY;
-        let clampedWidth = clamp(nextWidth, minWidth, availableWidth);
-        let clampedHeight = clamp(nextHeight, minHeight, availableHeight);
+        let clampedWidth = clamp(nextWidth, configValues.minWidth, availableWidth);
+        let clampedHeight = clamp(nextHeight, configValues.minHeight, availableHeight);
 
         // Bounds may limit either dimension; keep a feasible locked ratio after that limit.
-        if (aspectRatio !== null) {
-            const ratio = aspectRatio === "auto" ? startWidth / startHeight : aspectRatio;
+        if (configValues.aspectRatio !== null) {
+            const ratio = configValues.aspectRatio === "auto" ? startWidth / startHeight : configValues.aspectRatio;
             const ratioWidth = Math.min(clampedWidth, clampedHeight * ratio);
             const ratioHeight = ratioWidth / ratio;
 
-            if (ratioWidth >= minWidth && ratioHeight >= minHeight) {
+            if (ratioWidth >= configValues.minWidth && ratioHeight >= configValues.minHeight) {
                 clampedWidth = ratioWidth;
                 clampedHeight = ratioHeight;
             }
@@ -596,31 +826,31 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         return {
             width: clampedWidth,
             height: clampedHeight,
-            x: movesWest ? clamp(fixedRight - clampedWidth, minX, maxRight - minWidth) : clampedX,
-            y: movesNorth ? clamp(fixedBottom - clampedHeight, minY, maxBottom - minHeight) : clampedY
+            x: movesWest ? clamp(fixedRight - clampedWidth, minX, maxRight - configValues.minWidth) : clampedX,
+            y: movesNorth ? clamp(fixedBottom - clampedHeight, minY, maxBottom - configValues.minHeight) : clampedY
         };
     }
 
     function setSize(nextWidth: number, nextHeight: number): void {
-        if (destroyed || !resizable) return;
+        if (destroyed || !configValues.resizeEnabled) return;
 
         if (typeof nextWidth !== "number" || !Number.isFinite(nextWidth) || typeof nextHeight !== "number" || !Number.isFinite(nextHeight)) {
             throw new TypeError(`setSize: 'width' and 'height' must both be finite numbers.`);
         }
 
-        const clampedWidth = clamp(nextWidth, minWidth, maxWidth);
-        const clampedHeight = clamp(nextHeight, minHeight, maxHeight);
-        const changed = getRoundedValue(width, 2) !== getRoundedValue(clampedWidth, 2) || getRoundedValue(height, 2) !== getRoundedValue(clampedHeight, 2);
+        const clampedWidth = clamp(nextWidth, configValues.minWidth, configValues.maxWidth);
+        const clampedHeight = clamp(nextHeight, configValues.minHeight, configValues.maxHeight);
+        const changed = getRoundedValue(configValues.size.width, 2) !== getRoundedValue(clampedWidth, 2) || getRoundedValue(configValues.size.height, 2) !== getRoundedValue(clampedHeight, 2);
 
-        width = clampedWidth;
-        height = clampedHeight;
+        configValues.size.width = clampedWidth;
+        configValues.size.height = clampedHeight;
 
         if (changed) notify();
     }
 
     // endregion
 
-    // region ----- Tear Down ----------------------------------------------------------------------------------------------
+    // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -641,12 +871,10 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
     init();
 
     return {
+        config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
-        setPosition: setPosition,
         reset: reset,
-        setDisabled: setDisabled,
-        setSize: setSize,
         destroy: destroy
     };
 }

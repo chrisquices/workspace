@@ -15,7 +15,7 @@ export function createTarget() {
     const handlers = new Map();
     const registrations = [];
     const removals = [];
-    return {
+    return Object.assign(new EventTarget(), {
         handlers, registrations, removals,
         addEventListener(type, handler, options) {
             registrations.push({type, handler, options});
@@ -31,7 +31,7 @@ export function createTarget() {
             for (const handler of [...(handlers.get(type) || [])]) handler(event);
             return event;
         },
-    };
+    });
 }
 
 export function createClock(t) {
@@ -73,27 +73,27 @@ export function createHost(options = {}) {
     const fetches = [];
     const defaultView = {
         localStorage: storage, navigator: options.mediaSession ? {mediaSession} : {},
-        fetch(url) { const pending = createDeferred(); fetches.push({url, ...pending}); return pending.promise; },
+        fetch(url, options) { const pending = createDeferred(); fetches.push({url, options, ...pending}); return pending.promise; },
     };
     if (options.metadataConstructor) defaultView.MediaMetadata = function (metadata) { Object.assign(this, metadata); };
     const children = [];
     const created = [];
-    const ownerDocument = {
-        ...createTarget(), baseURI: 'https://video.test/player/', defaultView,
+    const ownerDocument = Object.assign(createTarget(), {
+        baseURI: 'https://video.test/player/', defaultView,
         fullscreenElement: null, webkitFullscreenElement: null, pictureInPictureElement: null, pictureInPictureEnabled: false,
         createElement(tag) {
-            const element = {
-                ...createTarget(), tagName: tag.toUpperCase(), ownerDocument, parentNode: null, src: '', type: '',
+            const element = Object.assign(createTarget(), {
+                tagName: tag.toUpperCase(), ownerDocument, parentNode: null, src: '', type: '',
                 remove() { this.parentNode?.removeChild(this); },
-            };
+            });
             if (tag === 'track') Object.assign(element, {kind: 'subtitles', srclang: '', label: '', default: false, readyState: 0, track: {mode: 'disabled'}});
             created.push(element);
             return element;
         },
-    };
+    });
     let ranges = options.ranges || [];
-    const video = {
-        ...createTarget(), ownerDocument, tagName: 'VIDEO', src: 'https://video.test/movie.mp4', currentSrc: '',
+    const video = Object.assign(createTarget(), {
+        ownerDocument, tagName: 'VIDEO', src: 'https://video.test/movie.mp4', currentSrc: '',
         paused: true, ended: false, seeking: false, duration: 120, currentTime: 0,
         volume: 1, muted: false, playbackRate: 1, loop: false, error: null,
         videoWidth: 1920, videoHeight: 1080, poster: '', playsInline: false, disablePictureInPicture: false,
@@ -120,8 +120,8 @@ export function createHost(options = {}) {
         pause() { this.pauseCalls++; this.paused = true; this.pauseHook?.(); },
         fastSeek(time) { this.fastSeeks.push(time); this.currentTime = time; },
         ...options.video,
-    };
-    const container = {...createTarget(), ownerDocument, tagName: 'DIV', getBoundingClientRect() { return {left: 10, width: 300}; }};
+    });
+    const container = Object.assign(createTarget(), {ownerDocument, tagName: 'DIV', getBoundingClientRect() { return {left: 10, width: 300}; }});
     return {video, container, ownerDocument, defaultView, mediaSession, storage, children, created, fetches};
 }
 

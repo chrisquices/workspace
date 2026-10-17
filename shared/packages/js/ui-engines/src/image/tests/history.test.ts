@@ -6,8 +6,8 @@ test("global undo/redo restores document state without restoring view navigation
     const f = createFixture(t);
     const id = addTestLayer(f);
     f.engine.setLayerOpacity(id, 0.4);
-    f.engine.setZoom(2);
-    f.engine.setPan(30, 40);
+    (f.engine.config.zoom = 2);
+    (f.engine.config.pan = {x: 30, y: 40});
     f.events.length = 0;
     assert.equal(f.engine.undo(), true);
     assert.equal(f.events.length, 1);
@@ -19,7 +19,7 @@ test("global undo/redo restores document state without restoring view navigation
     assert.equal(f.events.length, 2);
     assert.equal(f.events[1].layers[0].opacity, 0.4);
     f.engine.undo();
-    f.engine.setCanvasBackground("white");
+    (f.engine.config.canvasBackgroundColor = "white");
     assert.equal(f.engine.canRedo(), false);
     assert.equal(f.engine.redo(), false);
 });
@@ -37,7 +37,7 @@ test("a transaction commits one global entry containing complete local histories
         f.engine["addLayer" + modifier.name + "Operation"](id, createOperation(modifier.type, 20));
         f.engine["undoLayer" + modifier.name](id);
     }
-    f.engine.setCanvasBackground("white");
+    (f.engine.config.canvasBackgroundColor = "white");
     f.engine.setCrop({x: 4, y: 5, width: 60, height: 70});
     f.engine.setSelection({type: "lasso", points: [{x: 0, y: 0}, {x: 30, y: 0}, {x: 10, y: 30}]});
     f.engine.setStraighten(10);
@@ -83,7 +83,7 @@ for (const modifier of modifiers) {
         const f = createFixture(t);
         const id = addTestLayer(f);
         f.engine["createLayer" + modifier.name](id);
-        f.engine.setCanvasBackground("white");
+        (f.engine.config.canvasBackgroundColor = "white");
         f.engine.undo();
         assert.equal(f.engine.canRedo(), true);
         f.engine["addLayer" + modifier.name + "Operation"](id, createOperation(modifier.type));
@@ -121,7 +121,7 @@ test("serialize/load preserves modifiers and local histories but omits runtime/v
     f.engine.setLayerPerspective(id, {topLeft: {x: 0, y: 0}, topRight: {x: 32, y: 1}, bottomRight: {x: 30, y: 24}, bottomLeft: {x: 1, y: 23}});
     f.engine.setCrop({x: 3, y: 4, width: 100, height: 150});
     f.engine.setStraighten(-7);
-    f.engine.setZoom(3);
+    (f.engine.config.zoom = 3);
     const serialized = f.engine.serialize();
     const data = JSON.parse(JSON.stringify(serialized));
     assert.deepEqual(data, serialized);
@@ -133,8 +133,8 @@ test("serialize/load preserves modifiers and local histories but omits runtime/v
         assert.equal(data.layers[0][modifier.key][modifier.index], 1);
     }
     const other = createFixture(t);
-    other.engine.setZoom(2);
-    other.engine.setCanvasBackground("black");
+    (other.engine.config.zoom = 2);
+    (other.engine.config.canvasBackgroundColor = "black");
     other.events.length = 0;
     assert.equal(other.engine.load(data), true);
     assert.equal(other.events.length, 1);
@@ -211,13 +211,13 @@ test("canvas changes, undo, redo and load reconcile fitted and manual views", fu
     assert.equal(f.engine.getState().scale, 0.875);
     f.engine.redo();
     assert.equal(f.engine.getState().scale, 0.5);
-    f.engine.setZoom(2);
-    f.engine.setPan(1000, 1000);
+    (f.engine.config.zoom = 2);
+    (f.engine.config.pan = {x: 1000, y: 1000});
     f.engine.setCanvasSize(100, 100);
     assert.equal(f.engine.getState().scale, 2);
     assert.equal(f.engine.getState().offsetX, 0);
     assert.equal(f.engine.getState().offsetY, 0);
-    f.engine.setFitMode("contain");
+    (f.engine.config.fitMode = "contain");
     const data = f.engine.serialize();
     data.canvasWidth = 900;
     data.canvasHeight = 700;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createSearch} from 'workspace-packages/ui-engines/search';
-import {createBatch, createFixture, createHost, createItem, getIds, settle} from './helpers.ts';
+import {createBatch, createDeferred, createFixture, createHost, createItem, getIds, settle, settlePromptly} from './helpers.ts';
 
 test('search validates options, host capabilities, and each config option at creation', function () {
     const host = createHost();
@@ -16,8 +16,8 @@ test('search validates options, host capabilities, and each config option at cre
     for (const invalid of [
         {sources: []}, {sources: null}, {fields: []}, {fields: [{name: ''}]},
         {fields: [{name: 'title', weight: 0}]}, {fields: [{name: 'title'}, {name: 'title'}]},
-        {initialQuery: null}, {initialFilters: null}, {matchMode: 'exact'},
-        {caseSensitive: 0}, {diacriticSensitive: 'false'}, {minQueryLength: -1}, {minQueryLength: 1.2},
+        {query: null}, {filters: null}, {matchMode: 'exact'},
+        {caseSensitiveEnabled: 0}, {diacriticSensitiveEnabled: 'false'}, {minQueryLength: -1}, {minQueryLength: 1.2},
         {debounceMs: Infinity}, {debounceMs: -1}, {debounceMs: 2 ** 31},
         {batchSize: 0}, {batchSize: 1.1}, {onChange: true}, {onError: true},
     ]) assert.throws(() => createSearch({element: host.input, config: {...config, ...invalid}}), TypeError);
@@ -58,8 +58,8 @@ test('search validates typed filters at both creation and setter boundaries', fu
         [{field: 'x', operator: 'range', type: 'date', min: 'yesterday'}],
         [{field: 'x', operator: 'unknown'}],
     ];
-    for (const filters of invalidFilters) assert.throws(() => f.engine.setFilters(filters), /createSearch:/);
-    assert.throws(() => f.engine.setQuery(42), /query/);
+    for (const filters of invalidFilters) assert.throws(() => (f.engine.config.filters = filters), /filters|createSearch:/);
+    assert.throws(() => (f.engine.config.query = 42), /query/);
     assert.throws(() => f.engine.subscribe(null), /listener/);
     assert.deepEqual(f.engine.getState().filters, []);
 });
@@ -70,7 +70,7 @@ test('search snapshots configured identities, fields, items, and filters while r
     const source = {id: 'local', label: 'Local', type: 'static', items: [item]};
     const fields = [{name: 'title', weight: 1}];
     const filters = [{field: 'tags', operator: 'includes', values: ['a'], mode: 'all'}];
-    const f = createFixture(t, {sources: [source], fields, initialFilters: filters, initialQuery: 'Alpha'});
+    const f = createFixture(t, {sources: [source], fields, filters: filters, query: 'Alpha'});
     source.id = 'changed';
     source.label = 'Changed';
     source.items.length = 0;
@@ -98,7 +98,7 @@ test('search snapshots non-enumerable inherited static source properties', async
         items: {value: [item], writable: true},
     });
     const source = Object.create(prototype);
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [source]});
+    const f = createFixture(t, {query: 'alpha', sources: [source]});
     prototype.id = 'changed';
     prototype.label = 'Changed';
     prototype.type = 'remote';
@@ -129,7 +129,7 @@ test('search preserves prototype provider callbacks, their receiver, and capture
         changeIdentity() { this.#identity = {id: 'changed', label: 'Changed', weight: 0.1}; }
     }
     const source = new RemoteSource();
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [
+    const f = createFixture(t, {query: 'alpha', sources: [
         source,
         {id: 'local', label: 'Local', type: 'static', items: [createItem('local-item', 'Alpha')]},
     ]});
@@ -166,7 +166,7 @@ test('search retains class live callbacks and subscription cleanup after caller 
         update(items) { this.#items = items; this.#invalidate(); }
     }
     const source = new LiveSource();
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [source]});
+    const f = createFixture(t, {query: 'alpha', sources: [source]});
     source.id = 'changed';
     source.label = 'Changed';
     source.type = 'remote';
@@ -188,9 +188,111 @@ test('search retains class live callbacks and subscription cleanup after caller 
 });
 
 test('search uses the host realm and has exactly the approved flat handle', async function (t) {
-    const f = createFixture(t, {initialQuery: 'x'});
+    const f = createFixture(t, {query: 'x'});
     assert.equal(await f.engine.collectResults(), true);
     assert.ok(f.controllers.length >= 2);
-    assert.deepEqual(Object.keys(f.engine), ['getState', 'subscribe', 'setQuery', 'clearQuery', 'setFilters', 'clearFilters', 'collectResults', 'loadMore', 'destroy']);
+    assert.deepEqual(Object.keys(f.engine), ['config', 'getState', 'subscribe', 'clearQuery', 'clearFilters', 'collectResults', 'loadMore', 'destroy']);
     assert.deepEqual(f.registrations.map(event => event.type), ['input', 'compositionstart', 'compositionend']);
+});
+
+test('search reactive sources, query and nested filters preserve owned config and opaque data', async function (t) {
+    const first = createItem('a', 'Alpha', {kind: 'a'});
+    const second = createItem('b', 'Alpha', {kind: 'b'});
+    first.data.self = first.data;
+    const f = createFixture(t);
+    f.engine.config.sources = [{id: 'local', label: 'Local', type: 'static', items: [first, second]}];
+    f.engine.config.query = 'alpha';
+    const filters = [{field: 'kind', operator: 'equals', value: 'a'}];
+    f.engine.config.filters = filters;
+    filters[0].value = 'external';
+    await f.engine.collectResults();
+    assert.equal(f.input.value, 'alpha');
+    assert.deepEqual(getIds(f.engine.getState()), ['a']);
+    assert.equal(f.engine.getState().results[0].item.data, first.data);
+    assert.equal(f.engine.config.sources[0].items[0].data, first.data);
+    f.engine.config.filters[0].value = 'b';
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['b']);
+    const before = f.engine.getState();
+    assert.throws(() => {f.engine.config.filters[0].operator = 'invalid';}, TypeError);
+    assert.deepEqual(f.engine.getState(), before);
+});
+
+test('search matching options, fields and static items rebuild the index through reactive config', async function (t) {
+    const f = createFixture(t, {
+        query: 'alpha', matchMode: 'substring',
+        sources: [{id: 'local', label: 'Local', type: 'static', items: [
+            createItem('a', 'Alpha', {}, {description: 'omega'}),
+            createItem('b', 'Álpha', {}, {description: 'other'}),
+        ]}],
+    });
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['a', 'b']);
+    f.engine.config.caseSensitiveEnabled = true;
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), []);
+    f.engine.config.query = 'Alpha';
+    f.engine.config.diacriticSensitiveEnabled = true;
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['a']);
+    f.engine.config.fields = [{name: 'description'}];
+    f.engine.config.query = 'omega';
+    f.engine.config.sources[0].items.push(createItem('c', 'Hidden', {}, {description: 'omega'}));
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['a', 'c']);
+});
+
+test('search source replacement aborts old requests and preserves the new provider receiver', async function (t) {
+    const deferred = createDeferred();
+    let request;
+    const f = createFixture(t, {query: 'alpha', sources: [{
+        id: 'remote', label: 'Remote', type: 'remote',
+        collectResults(value) {
+            request = value;
+            value.signal.addEventListener('abort', () => {f.engine.config.matchMode = 'prefix';}, {once: true});
+            return deferred.promise;
+        },
+    }]});
+    const pending = f.engine.collectResults();
+    await settle();
+    const source = {
+        id: 'remote', label: 'Replacement', type: 'remote', calls: 0,
+        collectResults() {this.calls++; return createBatch([createItem('new', 'Alpha')]);},
+    };
+    f.engine.config.sources = [source];
+    assert.equal(request.signal.aborted, true);
+    assert.equal(await settlePromptly(pending), false);
+    await f.engine.collectResults();
+    assert.equal(source.calls, 1);
+    assert.deepEqual(getIds(f.engine.getState()), ['new']);
+    deferred.resolve(createBatch([createItem('stale', 'Alpha')]));
+    await settle();
+    assert.deepEqual(getIds(f.engine.getState()), ['new']);
+});
+
+test('search source replacement releases subscriptions and ignores old invalidation callbacks', async function (t) {
+    const invalidators = [];
+    let detached = 0;
+    let collections = 0;
+    function source(id) {
+        return {
+            id: 'live', label: 'Live', type: 'live',
+            collectItems() {collections++; return [createItem(id, 'Alpha')];},
+            subscribe(invalidate) {invalidators.push(invalidate); return () => {detached++;};},
+        };
+    }
+    const f = createFixture(t, {query: 'alpha', sources: [source('old')]});
+    await f.engine.collectResults();
+    f.engine.config.sources = [source('new')];
+    await f.engine.collectResults();
+    assert.equal(detached, 1);
+    assert.deepEqual(getIds(f.engine.getState()), ['new']);
+    const count = collections;
+    invalidators[0]();
+    await settle();
+    assert.equal(collections, count);
+    await f.engine.destroy();
+    assert.equal(detached, 2);
+    f.engine.config.query = 'ignored';
+    assert.equal(f.engine.config.query, 'alpha');
 });

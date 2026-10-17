@@ -1,5 +1,7 @@
 import {createDraggable} from 'workspace-packages/ui-engines/draggable';
 
+class HostElement {}
+
 function createEventTarget(ownerDocument, getBoundingClientRect) {
     const handlers = new Map();
     const captures = new Set();
@@ -7,7 +9,7 @@ function createEventTarget(ownerDocument, getBoundingClientRect) {
     const removals = [];
     const captureCalls = [];
     const releaseCalls = [];
-    return {
+    const target = {
         ownerDocument,
         getBoundingClientRect,
         handlers, captures, registrations, removals, captureCalls, releaseCalls,
@@ -28,6 +30,7 @@ function createEventTarget(ownerDocument, getBoundingClientRect) {
             return event;
         },
     };
+    return Object.setPrototypeOf(target, HostElement.prototype);
 }
 
 export function createHost(options = {}) {

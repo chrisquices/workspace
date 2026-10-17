@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createDropzone} from 'workspace-packages/ui-engines/dropzone';
-import {createFixture, createHost} from './helpers.ts';
+import {createFixture, createHost, file} from './helpers.ts';
 
 test('dropzone requires an element with DOM event capabilities', function () {
     for (const element of [undefined, null, false, {}, {addEventListener: 1}]) {
@@ -44,7 +44,7 @@ test('dropzone validates count integrality and compatible size limits', function
     createFixture(t, {minSize: 1.5, maxSize: 1.5, maxTotalSize: 1.5, maxFiles: 1});
 });
 
-for (const name of ['multiple', 'openOnClick', 'disabled', 'dedupe', 'videoPreview', 'generateImageThumbnail', 'generateVideoThumbnail', 'generateAudioThumbnail']) {
+for (const name of ['multipleEnabled', 'openOnClickEnabled', 'disabled', 'dedupeEnabled', 'videoPreviewEnabled', 'imageThumbnailsEnabled', 'videoThumbnailsEnabled', 'audioThumbnailsEnabled']) {
     test(`dropzone requires boolean ${name}`, function (t) {
         for (const value of [null, 0, 1, 'true', [], {}]) {
             assert.throws(() => createDropzone({element: createHost().element, config: {[name]: value}}), new RegExp(`${name}.*boolean`));
@@ -67,7 +67,7 @@ test('dropzone defaults are empty, enabled, and silent; picker belongs to the el
 });
 
 test('dropzone passes explicit picker configuration and initial disabled state', function (t) {
-    const f = createFixture(t, {accept: ['.PNG', '.tar.gz'], exclude: ['.bad'], multiple: false, disabled: true});
+    const f = createFixture(t, {accept: ['.PNG', '.tar.gz'], exclude: ['.bad'], multipleEnabled: false, disabled: true});
     assert.equal(f.picker.accept, '.PNG,.tar.gz');
     assert.equal(f.picker.multiple, false);
     assert.equal(f.engine.getState().disabled, true);
@@ -81,6 +81,31 @@ test('dropzone rejects invalid subscribers and supports absent optional callback
     const engine = createDropzone({element: host.element, config: {onChange: undefined, onError: undefined}});
     t.after(() => engine.destroy());
     for (const listener of [null, undefined, 1, false, {}]) assert.throws(() => engine.subscribe(listener), /listener.*function/);
-    engine.setDisabled(true);
+    (engine.config.disabled = true);
     assert.equal(engine.getState().disabled, true);
+});
+
+test('dropzone keeps native picker settings and file intake in sync with reactive config', function (t) {
+    const f = createFixture(t);
+    const accept = ['.png'];
+    f.engine.config.accept = accept;
+    accept.push('.bad');
+    assert.equal(f.picker.accept, '.png');
+    f.engine.config.accept.push('.jpg');
+    assert.equal(f.picker.accept, '.png,.jpg');
+    const image = file('image.jpg');
+    assert.deepEqual(f.engine.addFiles(image).accepted, [image]);
+    f.engine.config.multipleEnabled = false;
+    assert.equal(f.picker.multiple, false);
+    assert.equal(f.engine.addFiles(file('other.png')).errors[0].id, 'single-file');
+    const before = f.engine.getState();
+    assert.throws(() => {f.engine.config.accept.push('jpg');}, /accept/);
+    assert.deepEqual(f.engine.getState(), before);
+    assert.equal(f.picker.accept, '.png,.jpg');
+    f.engine.config.openOnClickEnabled = false;
+    f.element.emit('click');
+    assert.equal(f.picker.clicks, 0);
+    f.engine.config.openOnClickEnabled = true;
+    f.element.emit('click');
+    assert.equal(f.picker.clicks, 1);
 });

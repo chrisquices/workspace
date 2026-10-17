@@ -1,7 +1,9 @@
-import {createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
-import type {VirtualizerState, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
+import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
+import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
+import type {VirtualizerReactiveConfig, VirtualizerState, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
 
-export type {VirtualizerStrategy, VirtualizerItem, VirtualizerState, VirtualizerConfig, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
+export type {VirtualizerReactiveConfig, VirtualizerStrategy, VirtualizerItem, VirtualizerState, VirtualizerConfig, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
 
 export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngine {
 
@@ -10,14 +12,14 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
 
     const {element: gridElement, config: config} = options;
     const {
-        onChange: onChange,
-        onError: onError,
         count: count = 0,
         getItemKey: getItemKey = function (index) {return index;},
         strategy: strategy = "auto",
         threshold: threshold = 1500,
         scrollElement: scrollElement = gridElement,
-        overscan: overscan = 3
+        overscan: overscan = 3,
+        onChange: onChange,
+        onError: onError,
     } = config;
 
     validateConfig();
@@ -36,52 +38,93 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         }
     }
 
-    function validateConfig() {
+    function validateConfig(update?: ConfigUpdate<keyof VirtualizerReactiveConfig>) {
+        if (update) {
+            if (destroyed) return false;
+            const values = {...configValues, [update.key]: update.value};
 
-        // On Change
-        if (onChange !== undefined && typeof onChange !== "function") {
-            throw new TypeError(`onChange must be a function when provided.`);
+            if (!Number.isInteger(values.count) || values.count < 0) {
+                throw new TypeError(`count must be a non-negative integer.`);
+            }
+    
+            if (typeof values.getItemKey !== 'function') {
+                throw new TypeError(`getItemKey must be a function.`);
+            }
+    
+            if (!['css', 'virtual', 'auto'].includes(values.strategy)) {
+                throw new TypeError(`strategy must be 'css', 'virtual', or 'auto'.`);
+            }
+    
+            if (!Number.isInteger(values.threshold) || values.threshold < 0) {
+                throw new TypeError(`threshold must be a non-negative integer.`);
+            }
+    
+            if (!values.scrollElement || typeof values.scrollElement.getBoundingClientRect !== 'function' || typeof values.scrollElement.addEventListener !== 'function' || typeof values.scrollElement.removeEventListener !== 'function' || values.scrollElement.ownerDocument !== gridElement.ownerDocument) {
+                throw new TypeError(`scrollElement must be a DOM element in the grid document.`);
+            }
+    
+            if (!Number.isInteger(values.overscan) || values.overscan < 0) {
+                throw new TypeError(`overscan must be a non-negative integer.`);
+            }
+    
+            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+                throw new TypeError(`onChange must be a function when provided.`);
+            }
+    
+            if (values.onError !== undefined && typeof values.onError !== 'function') {
+                throw new TypeError(`onError must be a function when provided.`);
+            }
+
+            return !destroyed;
         }
 
-        // On Error
-        if (onError !== undefined && typeof onError !== "function") {
-            throw new TypeError(`onError must be a function when provided.`);
-        }
-
-        // Count
         if (!Number.isInteger(count) || count < 0) {
             throw new TypeError(`count must be a non-negative integer.`);
         }
 
-        // Get Item Key
-        if (typeof getItemKey !== "function") {
+        if (typeof getItemKey !== 'function') {
             throw new TypeError(`getItemKey must be a function.`);
         }
 
-        // Strategy
-        if (!["css", "virtual", "auto"].includes(strategy)) {
+        if (!['css', 'virtual', 'auto'].includes(strategy)) {
             throw new TypeError(`strategy must be 'css', 'virtual', or 'auto'.`);
         }
 
-        // Threshold
         if (!Number.isInteger(threshold) || threshold < 0) {
             throw new TypeError(`threshold must be a non-negative integer.`);
         }
 
-        // Scroll Element
-        if (!scrollElement || typeof scrollElement.getBoundingClientRect !== "function") {
-            throw new TypeError(`scrollElement must be a DOM element.`);
+        if (!scrollElement || typeof scrollElement.getBoundingClientRect !== 'function' || typeof scrollElement.addEventListener !== 'function' || typeof scrollElement.removeEventListener !== 'function' || scrollElement.ownerDocument !== gridElement.ownerDocument) {
+            throw new TypeError(`scrollElement must be a DOM element in the grid document.`);
         }
 
-        // Overscan
         if (!Number.isInteger(overscan) || overscan < 0) {
             throw new TypeError(`overscan must be a non-negative integer.`);
         }
+
+        if (onChange !== undefined && typeof onChange !== 'function') {
+            throw new TypeError(`onChange must be a function when provided.`);
+        }
+
+        if (onError !== undefined && typeof onError !== 'function') {
+            throw new TypeError(`onError must be a function when provided.`);
+        }
+
     }
 
     // endregion
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
+    const configValues: VirtualizerReactiveConfig = {
+        count: count,
+        getItemKey: getItemKey,
+        strategy: strategy,
+        threshold: threshold,
+        scrollElement: scrollElement,
+        overscan: overscan,
+        onChange: onChange,
+        onError: onError,
+    };
     const ownerDocument = gridElement.ownerDocument; // the grid's own document, so reads work across realms/iframes
     const defaultView = ownerDocument.defaultView!; // the window: for ResizeObserver + scroll reads later
     let destroyed = false; // late scroll/resize events must not still fire callbacks after teardown
@@ -90,7 +133,11 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         try {
 
             // Wire up subscribers and listeners first, so nothing that follows goes unheard
-            if (onChange) subscribe(onChange);
+            subscribe(function (state) {
+            if (configValues.onChange) {
+                callConsumer(configValues.onChange, state);
+            }
+        });
 
             registerAllEventListeners();
 
@@ -110,12 +157,14 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     // region ----- Event Listeners ----------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
+    let removeScrollListener: (() => void) | null = null;
+
     function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) {
         target.addEventListener(type, handler as EventListener, options);
 
-        cleanups.push(function () {
-            target.removeEventListener(type, handler as EventListener, options); // detach the exact listener that was registered
-        });
+        cleanups.push(removeListener);
+        function removeListener() {target.removeEventListener(type, handler as EventListener, options);}
+        return removeListener;
     }
 
     function registerAllEventListeners() {
@@ -133,19 +182,39 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
             resizeObserver.observe(gridElement);
         }
 
-        // Scroll — the window recomputes as the user scrolls (only meaningful in the virtual strategy)
-        registerEventListener(scrollElement, "scroll", function () {
-            handleScroll();
+        registerScrollEventListeners();
+    }
+
+    function registerScrollEventListeners() {
+        const previous = removeScrollListener;
+        removeScrollListener = null;
+
+        if (previous) {
+            previous();
+            const index = cleanups.indexOf(previous);
+            if (index !== -1) cleanups.splice(index, 1);
+        }
+
+        const target = configValues.scrollElement;
+
+        // Scroll — ignore callbacks retained from a replaced target.
+        const remove = registerEventListener(target, 'scroll', function () {
+            if (configValues.scrollElement === target) handleScroll();
         }, {passive: true});
+        removeScrollListener = remove;
     }
 
     // endregion
 
     // region ----- State --------------------------------------------------------------------------------------------------
     let lastLayout: ReturnType<typeof getLayout> | null = null;
+
     let lastKeys: (string | number)[] = [];
+
     let preparationRevision = 0;
+
     const notifier = createNotifier(function () {return getSnapshot(lastLayout!, lastKeys);});
+
     const subscriptions = new WeakMap<(state: VirtualizerState) => void, (state: VirtualizerState) => void>();
 
     // Subscribe to changes. The listener gets state on every change (not immediately — read getState() for the first paint). Returns an unsubscribe function.
@@ -176,15 +245,115 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         return notifier.subscribe(wrapped);
     }
 
-    // Compare only published geometry and key identity; no-op events need no item/style snapshots.
     function notify() {
+        if (destroyed) return;
+        configuration.sync();
         if (destroyed) return;
         const revision = ++preparationRevision;
         const layout = getLayout();
         const keys = getKeys(layout, revision);
         if (destroyed || revision !== preparationRevision) return;
+        applyLayoutSnapshot(layout, keys);
+    }
+
+    function getState(): VirtualizerState {
+        const layout = getLayout();
+        return getSnapshot(layout, getKeys(layout));
+    }
+
+    // endregion
+
+    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    const configuration = createReactiveConfig<VirtualizerReactiveConfig>({
+        values: configValues,
+        validate: validateConfig,
+        canApply: function () {return !destroyed;},
+        apply: {
+            count: function (value) {setLayoutConfig('count', value);},
+            getItemKey: function (value) {setLayoutConfig('getItemKey', value);},
+            strategy: function (value) {setLayoutConfig('strategy', value);},
+            threshold: function (value) {setLayoutConfig('threshold', value);},
+            overscan: function (value) {setLayoutConfig('overscan', value);},
+            scrollElement: setScrollElement,
+            onChange: function (value) {configValues.onChange = value;},
+            onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
+        },
+        notify: notify,
+        reportFailure: function (update, error) {if (!destroyed) {
+            reportError('config-update-failed', 'A virtualizer setting could not be updated.', {key: update.key, error: error});
+        }},
+        cleanups: cleanups,
+    });
+    const reactiveConfig = configuration.config;
+
+    // endregion
+
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    let reportError = createErrorReporter(onError);
+
+    // endregion
+
+    // region ----- Settings -----------------------------------------------------------------------------------------------
+    function setLayoutConfig<K extends 'count' | 'getItemKey' | 'strategy' | 'threshold' | 'overscan'>(key: K, value: VirtualizerReactiveConfig[K]) {
+        if (Object.is(configValues[key], value) && key !== 'count' && key !== 'getItemKey') {
+            return;
+        }
+
+        const revision = ++preparationRevision;
+        const values = {...configValues, [key]: value};
+        const layout = getLayout(values);
+        const keys = getKeys(layout, revision, values.getItemKey);
+        if (destroyed || revision !== preparationRevision) return;
+        configValues[key] = value;
+        applyLayoutSnapshot(layout, keys);
+    }
+
+    function setScrollElement(value: HTMLElement) {
+        if (configValues.scrollElement === value) return;
+        const previous = configValues.scrollElement;
+        const previousTop = scrollTop;
+
+        if (scrollFrame !== null) {
+            defaultView.cancelAnimationFrame(scrollFrame);
+        }
+
+        scrollFrameRevision++;
+        scrollFrame = null;
+        configValues.scrollElement = value;
+        scrollTop = value.scrollTop;
+        try {
+            registerScrollEventListeners();
+            notify();
+        } catch (error) {
+            configValues.scrollElement = previous;
+            scrollTop = previousTop;
+            registerScrollEventListeners();
+            throw error;
+        }
+    }
+
+    // endregion
+
+    // region ----- Snapshots ----------------------------------------------------------------------------------------------
+    function getKeys(layout: ReturnType<typeof getLayout>, revision?: number, provider = configValues.getItemKey) {
+        const keys = [];
+        for (let index = layout.startIndex; index <= layout.endIndex; index++) {
+            if (revision !== undefined && (destroyed || revision !== preparationRevision)) {
+                break;
+            }
+
+            keys.push(provider(index));
+        }
+        return keys;
+    }
+
+    function getSnapshot(layout: ReturnType<typeof getLayout>, keys: (string | number)[]): VirtualizerState {
+        return layout.strategy === "virtual" ? createVirtualState(layout, keys) : createCssState(layout, keys);
+    }
+
+    function applyLayoutSnapshot(layout: ReturnType<typeof getLayout>, keys: (string | number)[]) {
         const previous = lastLayout;
-        const changed = !previous ||
+        const changed = !previous || layout.strategy !== previous.strategy || layout.count !== previous.count ||
             layout.columns !== previous.columns ||
             layout.cellWidth !== previous.cellWidth || layout.cellHeight !== previous.cellHeight ||
             layout.hasIntrinsicSize !== previous.hasIntrinsicSize || layout.hasAutoRows !== previous.hasAutoRows ||
@@ -199,27 +368,6 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         notifier.notify();
     }
 
-    function getState(): VirtualizerState {
-        const layout = getLayout();
-        return getSnapshot(layout, getKeys(layout));
-    }
-
-    function getKeys(layout: ReturnType<typeof getLayout>, revision?: number) {
-        const keys = [];
-        for (let index = layout.startIndex; index <= layout.endIndex; index++) {
-            if (revision !== undefined && (destroyed || revision !== preparationRevision)) {
-                break;
-            }
-
-            keys.push(getItemKey(index));
-        }
-        return keys;
-    }
-
-    function getSnapshot(layout: ReturnType<typeof getLayout>, keys: (string | number)[]): VirtualizerState {
-        return layout.strategy === "virtual" ? createVirtualState(layout, keys) : createCssState(layout, keys);
-    }
-
     // endregion
 
     // region ----- Geometry -----------------------------------------------------------------------------------------------
@@ -229,8 +377,9 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     let cellAspect = 0; // a cell's height/width ratio, measured once before the rows are pinned
     let rowGap = 0; // the gap between rows
     let colGap = 0; // the gap between columns
-    let scrollTop = scrollElement.scrollTop; // include an already-scrolled container in the initial window
+    let scrollTop = configValues.scrollElement.scrollTop; // include an already-scrolled container in the initial window
     let scrollFrame: number | null = null; // coalesces scroll events and owns the pending frame for teardown
+    let scrollFrameRevision = 0;
     let resizeObserver: ResizeObserver | null = null; // re-reads geometry when the container width changes
 
     // Read the browser's RESOLVED grid: columns + track width from computed style; cell aspect measured once.
@@ -262,18 +411,19 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         if (destroyed) return;
 
         readGeometry();
-        scrollTop = scrollElement.scrollTop;
+        scrollTop = configValues.scrollElement.scrollTop;
         notify();
     }
 
     function handleScroll() {
         if (destroyed || scrollFrame !== null) return;
 
+        const revision = ++scrollFrameRevision;
         scrollFrame = defaultView.requestAnimationFrame(function () {
+            if (destroyed || revision !== scrollFrameRevision) return;
             scrollFrame = null;
-            if (destroyed) return;
 
-            scrollTop = scrollElement.scrollTop;
+            scrollTop = configValues.scrollElement.scrollTop;
             notify();
         });
     }
@@ -296,37 +446,38 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
             columns: layout.columns,
             cellWidth: layout.cellWidth,
             cellHeight: layout.cellHeight,
-            count: count
+            count: configValues.count
         };
     }
 
     // endregion
 
     // region ----- Virtual Strategy ---------------------------------------------------------------------------------------
-    function resolveStrategy() {
-        if (strategy !== "auto") return strategy;
+    function resolveStrategy(values = configValues) {
+        if (values.strategy !== "auto") return values.strategy;
 
-        return count > threshold ? "virtual" : "css";
+        return values.count > values.threshold ? "virtual" : "css";
     }
 
-    function getLayout() {
-        const currentStrategy = resolveStrategy();
+    function getLayout(values = configValues) {
+        const currentStrategy = resolveStrategy(values);
         const rowHeight = cellHeight + rowGap;
-        const totalRows = Math.ceil(count / columns);
-        const viewportHeight = scrollElement.clientHeight;
+        const totalRows = Math.ceil(values.count / columns);
+        const viewportHeight = values.scrollElement.clientHeight;
         const firstRow = rowHeight > 0 ? Math.max(0, Math.min(totalRows - 1, Math.floor(scrollTop / rowHeight))) : 0;
         const visibleRows = rowHeight > 0 ? Math.ceil(viewportHeight / rowHeight) : 0;
-        const startRow = Math.max(0, firstRow - overscan);
-        const endRow = Math.min(totalRows - 1, firstRow + visibleRows + overscan);
+        const startRow = Math.max(0, firstRow - values.overscan);
+        const endRow = Math.min(totalRows - 1, firstRow + visibleRows + values.overscan);
         return {
             strategy: currentStrategy,
+            count: values.count,
             columns: columns,
             cellWidth: getRoundedValue(cellWidth, 2),
             cellHeight: getRoundedValue(cellHeight, 2),
-            hasIntrinsicSize: currentStrategy === "css" && count > 0 && !!(cellWidth && cellHeight),
+            hasIntrinsicSize: currentStrategy === "css" && values.count > 0 && !!(cellWidth && cellHeight),
             hasAutoRows: currentStrategy === "virtual" || !!(cellAspect && cellHeight),
             startIndex: currentStrategy === "virtual" ? startRow * columns : 0,
-            endIndex: currentStrategy === "virtual" ? Math.min(count - 1, (endRow + 1) * columns - 1) : count - 1,
+            endIndex: currentStrategy === "virtual" ? Math.min(values.count - 1, (endRow + 1) * columns - 1) : values.count - 1,
             totalSize: currentStrategy === "virtual" ? getRoundedValue(totalRows ? totalRows * rowHeight - rowGap : 0, 2) : null,
             paddingTop: currentStrategy === "virtual" ? getRoundedValue(startRow * rowHeight, 2) : 0,
             paddingBottom: currentStrategy === "virtual" ? getRoundedValue(Math.max(0, totalRows - 1 - endRow) * rowHeight, 2) : 0
@@ -344,7 +495,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
             columns: layout.columns,
             cellWidth: layout.cellWidth,
             cellHeight: layout.cellHeight,
-            count: count,
+            count: configValues.count,
             range: {startIndex: layout.startIndex, endIndex: layout.endIndex}
         };
     }
@@ -359,7 +510,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
             throw new TypeError(`scrollToOffset: 'offset' must be a finite number.`);
         }
 
-        scrollElement.scrollTop = Math.max(0, offset); // the browser clamps the upper bound
+        configValues.scrollElement.scrollTop = Math.max(0, offset); // the browser clamps the upper bound
     }
 
     function scrollToIndex(index: number): void {
@@ -389,14 +540,14 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         if (rowHeight <= 0 || colWidth <= 0) return [];
 
         const startRow = Math.max(0, Math.floor(rect.y / rowHeight));
-        const endRow = Math.min(Math.ceil(count / columns) - 1, Math.floor((rect.y + rect.height) / rowHeight));
+        const endRow = Math.min(Math.ceil(configValues.count / columns) - 1, Math.floor((rect.y + rect.height) / rowHeight));
         const startCol = Math.max(0, Math.floor(rect.x / colWidth));
         const endCol = Math.min(columns - 1, Math.floor((rect.x + rect.width) / colWidth));
         const indices = [];
         for (let row = startRow; row <= endRow; row++) {
             for (let col = startCol; col <= endCol; col++) {
                 const index = row * columns + col;
-                if (index < count) indices.push(index);
+                if (index < configValues.count) indices.push(index);
             }
         }
 
@@ -405,7 +556,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
 
     // endregion
 
-    // region ----- Tear Down ----------------------------------------------------------------------------------------------
+    // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -430,6 +581,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     init();
 
     return {
+        config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
         scrollToIndex: scrollToIndex,

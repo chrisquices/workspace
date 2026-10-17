@@ -7,7 +7,7 @@ const progressKey = 'video-watch-progress:episode';
 
 test('video restores global preferences after source load and saves only explicit preferences', function (t) {
     const host = createHost({storage: {[settingsKey]: JSON.stringify({volume: 0.4, muted: true, playbackRate: 1.75, loop: true})}});
-    const f = createFixture(t, {persistSettings: true, sources: [{src: 'episode.mp3'}]}, host);
+    const f = createFixture(t, {persistSettingsEnabled: true, sources: [{src: 'episode.mp3'}]}, host);
     assert.equal(f.video.loadCalls, 1);
     assert.equal(f.video.volume, 0.4);
     assert.equal(f.video.muted, true);
@@ -19,14 +19,14 @@ test('video restores global preferences after source load and saves only explici
     f.video.playbackRate = 1;
     f.video.dispatch('ratechange');
     assert.deepEqual(f.storage.writes, []);
-    f.engine.setPlaybackRate(1.5);
+    f.engine.config.playbackRate = 1.5;
     assert.deepEqual(JSON.parse(f.storage.values.get(settingsKey)), {volume: 0.2, muted: true, playbackRate: 1.5, loop: true, autoplay: false, selectedCaption: null});
     const count = f.storage.writes.length;
-    f.engine.setPlaybackRate(1.5);
-    f.engine.setMuted(true);
-    f.engine.setLoop(true);
+    f.engine.config.playbackRate = 1.5;
+    f.engine.config.muted = true;
+    f.engine.config.loopEnabled = true;
     assert.equal(f.storage.writes.length, count);
-    f.engine.setVolume(0.5);
+    f.engine.config.volume = 0.5;
     f.engine.toggleMuted();
     f.engine.toggleLoop();
     assert.equal(f.storage.writes.length, count + 3);
@@ -38,34 +38,34 @@ test('video restores global preferences after source load and saves only explici
 
 test('video ignores corrupt and out-of-range persisted settings and tolerates storage failures', function (t) {
     for (const stored of ['{', 'null', 'true', '1', JSON.stringify({volume: 2, muted: 'yes', playbackRate: 4, loop: 'yes'})]) {
-        const f = createFixture(t, {persistSettings: true}, createHost({storage: {[settingsKey]: stored}}));
+        const f = createFixture(t, {persistSettingsEnabled: true}, createHost({storage: {[settingsKey]: stored}}));
         assert.equal(f.video.volume, 1);
         assert.equal(f.video.muted, false);
         assert.equal(f.video.playbackRate, 1);
         assert.equal(f.video.loop, false);
     }
-    const f = createFixture(t, {persistSettings: true});
+    const f = createFixture(t, {persistSettingsEnabled: true});
     f.storage.failSet = true;
-    assert.equal(f.engine.setVolume(0.3), true);
+    f.engine.config.volume = 0.3;
     assert.equal(f.engine.getState().volume, 0.3);
     f.storage.failRemove = true;
     assert.equal(f.engine.clearPersistedSettings(), false);
     const denied = createHost();
     Object.defineProperty(denied.defaultView, 'localStorage', {get() { throw new Error('denied'); }});
-    const inaccessible = createFixture(t, {persistSettings: true, watchProgress: true, videoId: 'episode'}, denied);
-    assert.equal(inaccessible.engine.setMuted(true), true);
+    const inaccessible = createFixture(t, {persistSettingsEnabled: true, watchProgressEnabled: true, videoId: 'episode'}, denied);
+    inaccessible.engine.config.muted = true;
     assert.equal(inaccessible.engine.clearPersistedSettings(), false);
     assert.equal(inaccessible.engine.resumeWatchProgress(), false);
     const noStorage = createHost();
     noStorage.storage.failGet = true;
-    createFixture(t, {persistSettings: true}, noStorage);
+    createFixture(t, {persistSettingsEnabled: true}, noStorage);
     assert.equal(createFixture(t).engine.clearPersistedSettings(), false);
 });
 
 test('video watch progress throttles time updates and force-saves seek, pause, end and teardown', function (t) {
     let now = 10000;
     t.mock.method(Date, 'now', () => now);
-    const f = createFixture(t, {watchProgress: true, videoId: 'episode', watchProgressSaveInterval: 1000});
+    const f = createFixture(t, {watchProgressEnabled: true, videoId: 'episode', watchProgressSaveInterval: 1000});
     f.video.currentTime = 12;
     f.video.dispatch('timeupdate');
     assert.deepEqual(JSON.parse(f.storage.values.get(progressKey)), {currentTime: 12, duration: 120, watchedPercent: 10, source: f.video.src, ended: false, updatedAt: 10000});
@@ -92,7 +92,7 @@ test('video watch progress throttles time updates and force-saves seek, pause, e
 });
 
 test('video watch progress refuses empty media and survives read and write failures', function (t) {
-    const f = createFixture(t, {watchProgress: true, videoId: 'episode', watchProgressSaveInterval: 0});
+    const f = createFixture(t, {watchProgressEnabled: true, videoId: 'episode', watchProgressSaveInterval: 0});
     for (const patch of [{src: '', currentSrc: ''}, {src: 'song', duration: 0}, {duration: Infinity}]) {
         Object.assign(f.video, patch);
         f.video.dispatch('pause');
@@ -112,7 +112,7 @@ test('video watch progress refuses empty media and survives read and write failu
 });
 
 test('video resumes saved progress once, without automatic restoration or persistence on reads', function (t) {
-    const f = createFixture(t, {watchProgress: true, videoId: 'episode'}, createHost({storage: {[progressKey]: JSON.stringify({currentTime: '35', source: 'https://video.test/movie.mp4'})}}));
+    const f = createFixture(t, {watchProgressEnabled: true, videoId: 'episode'}, createHost({storage: {[progressKey]: JSON.stringify({currentTime: '35', source: 'https://video.test/movie.mp4'})}}));
     assert.equal(f.video.currentTime, 0);
     assert.equal(f.engine.getState().watchProgress.savedTime, 35);
     assert.equal(f.engine.resumeWatchProgress(), true);
@@ -130,7 +130,7 @@ test('video rejected and already-positioned restores still notify the published 
         JSON.stringify({source: 'another.mp3', currentTime: 20}), ...[0, -1, 'bad', 118, 130].map(currentTime => JSON.stringify({currentTime}))];
     for (const record of records) {
         const storage = record === undefined ? {} : {[progressKey]: record};
-        const f = createFixture(t, {watchProgress: true, videoId: 'episode'}, createHost({storage}));
+        const f = createFixture(t, {watchProgressEnabled: true, videoId: 'episode'}, createHost({storage}));
         assert.equal(f.engine.resumeWatchProgress(), false);
         assert.equal(f.engine.getState().watchProgress.restored, true);
         assert.equal(f.events.length, 1);
@@ -138,7 +138,7 @@ test('video rejected and already-positioned restores still notify the published 
         f.engine.resumeWatchProgress();
         assert.equal(f.events.length, 1);
     }
-    const same = createFixture(t, {watchProgress: true, videoId: 'episode'}, createHost({video: {currentTime: 30}, storage: {[progressKey]: JSON.stringify({currentTime: 30})}}));
+    const same = createFixture(t, {watchProgressEnabled: true, videoId: 'episode'}, createHost({video: {currentTime: 30}, storage: {[progressKey]: JSON.stringify({currentTime: 30})}}));
     assert.equal(same.engine.resumeWatchProgress(), false);
     assert.equal(same.events.length, 1);
     assert.equal(same.events[0].watchProgress.restored, true);
@@ -148,7 +148,7 @@ test('video rejected and already-positioned restores still notify the published 
 });
 
 test('video progress snapshots observe external saved time changes and normalize malformed times', function (t) {
-    const f = createFixture(t, {watchProgress: true, videoId: 'episode'});
+    const f = createFixture(t, {watchProgressEnabled: true, videoId: 'episode'});
     for (const [value, expected] of [['{', 0], ['null', 0], ['true', 0], [JSON.stringify({currentTime: -1}), 0], [JSON.stringify({currentTime: '20'}), 20]]) {
         f.storage.values.set(progressKey, value);
         assert.equal(f.engine.getState().watchProgress.savedTime, expected);

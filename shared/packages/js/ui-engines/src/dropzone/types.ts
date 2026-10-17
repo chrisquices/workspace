@@ -26,22 +26,33 @@ export interface DropzoneAddResult {
 }
 
 export interface DropzoneConfig {
-    onChange?: (state: DropzoneState) => void
-    onError?: (error: DropzoneError) => void
     accept?: string[]
     exclude?: string[]
     minSize?: number
     maxSize?: number
     maxFiles?: number
     maxTotalSize?: number
-    multiple?: boolean
-    openOnClick?: boolean
+    multipleEnabled?: boolean
+    openOnClickEnabled?: boolean
     disabled?: boolean
-    dedupe?: boolean
-    videoPreview?: boolean
-    generateImageThumbnail?: boolean
-    generateVideoThumbnail?: boolean
-    generateAudioThumbnail?: boolean
+    dedupeEnabled?: boolean
+    videoPreviewEnabled?: boolean
+    imageThumbnailsEnabled?: boolean
+    videoThumbnailsEnabled?: boolean
+    audioThumbnailsEnabled?: boolean
+    onChange?: (state: DropzoneState) => void
+    onError?: (error: DropzoneError) => void
+}
+
+export interface DropzoneReactiveConfig extends Required<Omit<DropzoneConfig, 'accept' | 'exclude' | 'minSize' | 'maxSize' | 'maxFiles' | 'maxTotalSize' | 'onChange' | 'onError'>> {
+    accept: DropzoneConfig['accept']
+    exclude: DropzoneConfig['exclude']
+    minSize: DropzoneConfig['minSize']
+    maxSize: DropzoneConfig['maxSize']
+    maxFiles: DropzoneConfig['maxFiles']
+    maxTotalSize: DropzoneConfig['maxTotalSize']
+    onChange: DropzoneConfig['onChange']
+    onError: DropzoneConfig['onError']
 }
 
 export interface DropzoneOptions {
@@ -50,6 +61,7 @@ export interface DropzoneOptions {
 }
 
 export interface DropzoneEngine {
+    readonly config: DropzoneReactiveConfig
     getState(): DropzoneState
     subscribe(listener: (state: DropzoneState) => void): () => void
     addFiles(files: File | FileList | File[]): DropzoneAddResult
@@ -60,6 +72,5 @@ export interface DropzoneEngine {
     openFilePicker(): void
     createThumbnail(file: File): Promise<string | null>
     createVideoPreview(file: File): string | null
-    setDisabled(value: boolean): void
     destroy(): void
 }

@@ -77,14 +77,14 @@ test('dropzone dedupes only surviving candidates and supports disabled dedupe', 
     const good = file('SAME', 2);
     assert.deepEqual(f.engine.addFiles([invalid, good]).accepted, [good]);
     assert.deepEqual(f.errors.map(error => error.id), ['file-too-small']);
-    const duplicates = createFixture(t, {dedupe: false});
+    const duplicates = createFixture(t, {dedupeEnabled: false});
     const other = file('SAME', 2);
     assert.deepEqual(duplicates.engine.addFiles([good, good, other]).accepted, [good, good, other]);
     assert.equal(duplicates.engine.getState().count, 3);
 });
 
 for (const [config, id] of [
-    [{multiple: false}, 'single-file'],
+    [{multipleEnabled: false}, 'single-file'],
     [{maxFiles: 2}, 'max-files'],
     [{maxTotalSize: 5}, 'max-total-size'],
 ]) {
@@ -114,7 +114,7 @@ test('dropzone applies whole-batch caps after filtering and dedupe, accepting ex
 });
 
 test('dropzone preserves validation errors before reporting the first whole-batch cap', function (t) {
-    const f = createFixture(t, {multiple: false, maxFiles: 1, maxTotalSize: 1});
+    const f = createFixture(t, {multipleEnabled: false, maxFiles: 1, maxTotalSize: 1});
     const files = [file('one', 2), file('two', 2)];
     const result = f.engine.addFiles([file('empty', 0), ...files]);
     assert.deepEqual(result.errors.map(error => error.id), ['empty-file', 'single-file']);

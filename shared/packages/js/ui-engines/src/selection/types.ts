@@ -29,22 +29,14 @@ export interface SelectionError {
 }
 
 export interface SelectionConfig<TKey = string | number> {
-    onChange?: (state: SelectionState<TKey>) => void
-    onError?: (error: SelectionError) => void
-
-    /** Handles Enter without changing selection; the consumer chooses the action. */
-    onEnter?: (context: {state: SelectionState<TKey>; event: KeyboardEvent}) => void
-
-    /** Requests DOM focus after arrow navigation; the consumer moves focus and scrolls. */
-    onFocusRequest?: (context: {index: number; event: KeyboardEvent}) => void
     count?: number
     getItemKey?: (index: number) => TKey
     mode?: SelectionMode
-    keyboard?: boolean
+    keyboardShortcutsEnabled?: boolean
 
     /** Returns a positive integer column count (1 for a list); unused when itemSelector supplies the layout. */
     calculateColumnCount?: () => number
-    marquee?: boolean
+    marqueeEnabled?: boolean
     collectIndicesInRect?: ((rect: SelectionRect) => number[]) | null
 
     /**
@@ -61,6 +53,40 @@ export interface SelectionConfig<TKey = string | number> {
      * focus and scroll in the consumer.
      */
     itemSelector?: string | null
+
+    /** Handles Enter without changing selection; the consumer chooses the action. */
+    onEnter?: (context: {state: SelectionState<TKey>; event: KeyboardEvent}) => void
+
+    /** Requests DOM focus after arrow navigation; the consumer moves focus and scrolls. */
+    onFocusRequest?: (context: {index: number; event: KeyboardEvent}) => void
+    onChange?: (state: SelectionState<TKey>) => void
+    onError?: (error: SelectionError) => void
+}
+
+export interface SelectionReactiveConfig<TKey = string | number> extends Required<Omit<SelectionConfig<TKey>, 'onEnter' | 'onFocusRequest' | 'onChange' | 'onError'>> {
+    onEnter: SelectionConfig<TKey>['onEnter']
+    onFocusRequest: SelectionConfig<TKey>['onFocusRequest']
+    onChange: SelectionConfig<TKey>['onChange']
+    onError: SelectionConfig<TKey>['onError']
+}
+
+export interface SelectionModifiers {
+    shift?: boolean
+    meta?: boolean
+}
+
+export interface SelectionDraft<TKey> {
+    selected: Set<TKey>
+    anchor: number | null
+    focused: number | null
+    marquee: SelectionRect | null
+}
+
+export interface SelectionMarqueeSnapshot<TKey> {
+    selected: Set<TKey>
+    anchor: number | null
+    version: number
+    pending: boolean
 }
 
 export interface SelectionOptions<TKey = string | number> {
@@ -69,6 +95,7 @@ export interface SelectionOptions<TKey = string | number> {
 }
 
 export interface SelectionEngine<TKey = string | number> {
+    readonly config: SelectionReactiveConfig<TKey>
     getState(): SelectionState<TKey>
     subscribe(listener: (state: SelectionState<TKey>) => void): () => void
 
@@ -84,7 +111,7 @@ export interface SelectionEngine<TKey = string | number> {
      *   shift: event.shiftKey
      * });
      */
-    select(index: number, modifiers?: {shift?: boolean; meta?: boolean}): void
+    select(index: number, modifiers?: SelectionModifiers): void
     toggle(index: number): void
     deselect(index: number): void
     selectRange(fromIndex: number, toIndex: number): void

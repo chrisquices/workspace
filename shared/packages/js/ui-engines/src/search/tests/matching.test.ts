@@ -4,7 +4,7 @@ import {createFixture, createItem, getIds, settle} from './helpers.ts';
 
 test('search ranks exact text ahead of weighted prefix, substring, and typo matches', async function (t) {
     const f = createFixture(t, {
-        initialQuery: 'hello', fields: [{name: 'title', weight: 5}, {name: 'body', weight: 1}],
+        query: 'hello', fields: [{name: 'title', weight: 5}, {name: 'body', weight: 1}],
         sources: [{id: 'local', label: 'Local', type: 'static', items: [
             createItem('typo', 'Hlelo world'), createItem('substring', 'Say hello'), createItem('prefix', 'Hello world'),
             createItem('exact', 'Other', {}, {body: 'HELLO'}), createItem('unrelated', 'Goodbye'),
@@ -18,7 +18,7 @@ test('search ranks exact text ahead of weighted prefix, substring, and typo matc
 
 test('search prefix matches word starts and substring matches inside a word', async function (t) {
     for (const [matchMode, expected] of [['prefix', ['word']], ['substring', ['word', 'inside']]]) {
-        const f = createFixture(t, {matchMode, initialQuery: 'art', sources: [{
+        const f = createFixture(t, {matchMode, query: 'art', sources: [{
             id: 'local', label: 'Local', type: 'static', items: [createItem('word', 'Fine art'), createItem('inside', 'Cartography')],
         }]});
         await f.engine.collectResults();
@@ -28,7 +28,7 @@ test('search prefix matches word starts and substring matches inside a word', as
 
 test('search prefers a later word-start occurrence over an earlier substring', async function (t) {
     for (const matchMode of ['substring', 'fuzzy']) {
-        const f = createFixture(t, {matchMode, initialQuery: 'art', sources: [{
+        const f = createFixture(t, {matchMode, query: 'art', sources: [{
             id: 'local', label: 'Local', type: 'static', items: [
                 createItem('a-inside', '😀 cartography'),
                 createItem('z-word', '😀 cartography art'),
@@ -53,7 +53,7 @@ test('search traverses long field text a bounded number of times', async functio
             id: 'local', label: 'Local', type: 'static', items: [createItem('a', title)],
         }]});
         await settle();
-        f.engine.setQuery(query);
+        (f.engine.config.query = query);
         const descriptor = Object.getOwnPropertyDescriptor(String.prototype, Symbol.iterator);
         const iterate = descriptor.value;
         let visits = 0;
@@ -87,11 +87,11 @@ test('search traverses long field text a bounded number of times', async functio
 test('search fuzzy matches substitution, insertion, deletion, and adjacent transposition', async function (t) {
     const f = createFixture(t, {sources: [{id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Receive updates')]}]});
     for (const query of ['receove', 'receiive', 'recive', 'recieve']) {
-        f.engine.setQuery(query);
+        (f.engine.config.query = query);
         assert.equal(await f.engine.collectResults(), true);
         assert.deepEqual(getIds(f.engine.getState()), ['a'], query);
     }
-    f.engine.setQuery('zzz');
+    (f.engine.config.query = 'zzz');
     await f.engine.collectResults();
     assert.equal(f.engine.getState().isEmpty, true);
 });
@@ -112,7 +112,7 @@ test('search keeps fuzzy edit limits, prefix scores, and earliest equal-score hi
         {query: 'a'.repeat(40) + 'bc', title: 'a'.repeat(40) + 'cb', score: 0.75 * (1 - 1 / 42), range: [0, 41]},
     ];
     for (const sample of samples) {
-        const f = createFixture(t, {initialQuery: sample.query, sources: [{
+        const f = createFixture(t, {query: sample.query, sources: [{
             id: 'local', label: 'Local', type: 'static', items: [createItem('a', sample.title)],
         }]});
 
@@ -127,7 +127,7 @@ test('search keeps fuzzy edit limits, prefix scores, and earliest equal-score hi
 test('search refreshes fuzzy word positions when live fields change', async function (t) {
     let items = [createItem('a', 'abxyef')];
     let invalidate;
-    const f = createFixture(t, {initialQuery: 'abcdef', sources: [{
+    const f = createFixture(t, {query: 'abcdef', sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems() { return items; },
         subscribe(callback) { invalidate = callback; return function () {}; },
     }]});
@@ -149,7 +149,7 @@ test('search refreshes fuzzy word positions when live fields change', async func
 
 test('search requires all query tokens, permits matches across fields, and respects field weights', async function (t) {
     const f = createFixture(t, {
-        initialQuery: 'alpha beta', fields: [{name: 'title', weight: 3}, {name: 'body', weight: 1}],
+        query: 'alpha beta', fields: [{name: 'title', weight: 3}, {name: 'body', weight: 1}],
         sources: [{id: 'local', label: 'Local', type: 'static', items: [
             createItem('one-token', 'Alpha'),
             createItem('body', 'Other', {}, {body: 'Alpha and beta'}),
@@ -162,7 +162,7 @@ test('search requires all query tokens, permits matches across fields, and respe
 });
 
 test('search ranks across source weights and breaks ties by configured source order then stable id', async function (t) {
-    const f = createFixture(t, {initialQuery: 'x', sources: [
+    const f = createFixture(t, {query: 'x', sources: [
         {id: 'first', label: 'First', type: 'static', items: [createItem('b', 'x'), createItem('a', 'x')]},
         {id: 'weighted', label: 'Weighted', type: 'static', weight: 2, items: [createItem('a', 'x more')]},
         {id: 'last', label: 'Last', type: 'static', items: [createItem('a', 'x')]},
@@ -181,7 +181,7 @@ test('search highlights original UTF-16 text after accents, combining marks, ast
         ['𐐀 alpha', '𐐨', [0, 2]],
     ];
     for (const [title, query, range] of samples) {
-        const f = createFixture(t, {initialQuery: query, matchMode: 'substring', sources: [{id: 'local', label: 'Local', type: 'static', items: [createItem('a', title)]}]});
+        const f = createFixture(t, {query: query, matchMode: 'substring', sources: [{id: 'local', label: 'Local', type: 'static', items: [createItem('a', title)]}]});
         await f.engine.collectResults();
         assert.deepEqual(f.engine.getState().results[0].matches, [{field: 'title', ranges: [range]}], title);
     }
@@ -198,14 +198,14 @@ test('search matches sigma variants independently of query casing or word positi
         ['😀 κόσμος', 'ΟΣ', [4, 6]],
     ];
     for (const [title, query, range] of samples) {
-        const f = createFixture(t, {initialQuery: query, matchMode: 'substring', sources: [{
+        const f = createFixture(t, {query: query, matchMode: 'substring', sources: [{
             id: 'local', label: 'Local', type: 'static', items: [createItem('a', title)],
         }]});
         await f.engine.collectResults();
         assert.deepEqual(getIds(f.engine.getState()), ['a'], `${title} / ${query}`);
         assert.deepEqual(f.engine.getState().results[0].matches, [{field: 'title', ranges: [range]}]);
     }
-    const sensitive = createFixture(t, {initialQuery: 'ος', matchMode: 'substring', caseSensitive: true, sources: [{
+    const sensitive = createFixture(t, {query: 'ος', matchMode: 'substring', caseSensitiveEnabled: true, sources: [{
         id: 'local', label: 'Local', type: 'static', items: [createItem('upper', 'ΟΣ'), createItem('normal', 'οσ'), createItem('final', 'ος')],
     }]});
     await sensitive.engine.collectResults();
@@ -222,7 +222,7 @@ test('search normalizes reordered combining sequences while highlighting complet
     ];
     for (const [title, query, range] of samples) {
         for (const matchMode of ['prefix', 'substring']) {
-            const f = createFixture(t, {initialQuery: query, matchMode, caseSensitive: true, diacriticSensitive: true, sources: [{
+            const f = createFixture(t, {query: query, matchMode, caseSensitiveEnabled: true, diacriticSensitiveEnabled: true, sources: [{
                 id: 'local', label: 'Local', type: 'static', items: [createItem('a', title)],
             }]});
             await f.engine.collectResults();
@@ -238,18 +238,18 @@ test('search does not match half of an original surrogate pair', async function 
         id: 'local', label: 'Local', type: 'static', items: [createItem('a', '😀')],
     }]});
     for (const query of ['\ud83d', '\ude00']) {
-        f.engine.setQuery(query);
+        (f.engine.config.query = query);
         await f.engine.collectResults();
         assert.deepEqual(getIds(f.engine.getState()), []);
     }
 });
 
 test('search can require case and accents while matching canonically equivalent composed text', async function (t) {
-    const f = createFixture(t, {matchMode: 'substring', caseSensitive: true, diacriticSensitive: true, sources: [{
+    const f = createFixture(t, {matchMode: 'substring', caseSensitiveEnabled: true, diacriticSensitiveEnabled: true, sources: [{
         id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Café')],
     }]});
     for (const [query, expected] of [['café', []], ['Cafe', []], ['Caf', ['a']], ['Cafe\u0301', ['a']]]) {
-        f.engine.setQuery(query);
+        (f.engine.config.query = query);
         await f.engine.collectResults();
         assert.deepEqual(getIds(f.engine.getState()), expected, query);
     }
@@ -257,12 +257,12 @@ test('search can require case and accents while matching canonically equivalent 
 
 test('search accent-sensitive prefix and substring candidates cannot cut off composed or decomposed accents', async function (t) {
     for (const matchMode of ['prefix', 'substring']) {
-        const f = createFixture(t, {matchMode, diacriticSensitive: true, initialQuery: 'cafe', sources: [{
+        const f = createFixture(t, {matchMode, diacriticSensitiveEnabled: true, query: 'cafe', sources: [{
             id: 'local', label: 'Local', type: 'static', items: [createItem('composed', 'café'), createItem('decomposed', 'cafe\u0301')],
         }]});
         await f.engine.collectResults();
         assert.deepEqual(getIds(f.engine.getState()), []);
-        f.engine.setQuery('café');
+        (f.engine.config.query = 'café');
         await f.engine.collectResults();
         assert.deepEqual(getIds(f.engine.getState()), ['composed', 'decomposed']);
         assert.deepEqual(f.engine.getState().results.map(result => result.matches[0].ranges), [[[0, 4]], [[0, 5]]]);
@@ -270,7 +270,7 @@ test('search accent-sensitive prefix and substring candidates cannot cut off com
 });
 
 test('search applies field weights within the exact-match priority band', async function (t) {
-    const f = createFixture(t, {initialQuery: 'alpha', fields: [{name: 'title', weight: 5}, {name: 'body', weight: 1}], sources: [{
+    const f = createFixture(t, {query: 'alpha', fields: [{name: 'title', weight: 5}, {name: 'body', weight: 1}], sources: [{
         id: 'local', label: 'Local', type: 'static', items: [
             createItem('a-body', 'Other', {}, {body: 'alpha'}), createItem('z-title', 'alpha'), createItem('prefix', 'alpha more'),
         ],
@@ -286,7 +286,7 @@ test('search combines strict equality, tag inclusion, numeric ranges, and ISO da
         createItem('c', 'C', {kind: 'other', tags: ['two'], price: '20', date: 'not-a-date'}),
         createItem('d', 'D'),
     ]}]});
-    f.engine.setFilters([
+    (f.engine.config.filters = [
         {field: 'kind', operator: 'equals', value: 'doc'},
         {field: 'tags', operator: 'includes', values: ['one', 'two'], mode: 'all'},
         {field: 'price', operator: 'range', type: 'number', min: 20, max: 25},
@@ -294,10 +294,10 @@ test('search combines strict equality, tag inclusion, numeric ranges, and ISO da
     ]);
     await f.engine.collectResults();
     assert.deepEqual(getIds(f.engine.getState()), ['a']);
-    f.engine.setFilters([{field: 'tags', operator: 'includes', values: ['two'], mode: 'any'}]);
+    (f.engine.config.filters = [{field: 'tags', operator: 'includes', values: ['two'], mode: 'any'}]);
     await f.engine.collectResults();
     assert.deepEqual(getIds(f.engine.getState()), ['a', 'c']);
-    f.engine.setFilters([{field: 'price', operator: 'equals', value: 20}]);
+    (f.engine.config.filters = [{field: 'price', operator: 'equals', value: 20}]);
     await f.engine.collectResults();
     assert.deepEqual(getIds(f.engine.getState()), ['a']);
     f.engine.clearFilters();
@@ -306,7 +306,7 @@ test('search combines strict equality, tag inclusion, numeric ranges, and ISO da
 });
 
 test('search paginates local matches and resets counts and cursors when filters change', async function (t) {
-    const f = createFixture(t, {initialQuery: 'alpha', batchSize: 2, sources: [{
+    const f = createFixture(t, {query: 'alpha', batchSize: 2, sources: [{
         id: 'local', label: 'Local', type: 'static', items: Array.from({length: 5}, (_, i) => createItem(String(i), 'Alpha', {n: i})),
     }]});
     await f.engine.collectResults();
@@ -319,7 +319,7 @@ test('search paginates local matches and resets counts and cursors when filters 
     assert.equal(f.engine.getState().resultCount, 5);
     assert.equal(f.engine.getState().hasMore, false);
     assert.equal(await f.engine.loadMore(), false);
-    f.engine.setFilters([{field: 'n', operator: 'range', type: 'number', min: 4}]);
+    (f.engine.config.filters = [{field: 'n', operator: 'range', type: 'number', min: 4}]);
     assert.equal(f.engine.getState().totalCount, null);
     assert.equal(f.engine.getState().resultCount, 0);
     await f.engine.collectResults();

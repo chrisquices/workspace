@@ -51,20 +51,23 @@ function createAudioEngine() {
   audioEngine.value = createAudio({
     element: audioElement.value,
     config: {
-      ...props.config,
       audioId: props.config.audioId ?? `music-player-${props.title}`,
       playerContainer: playerContainer.value,
-      autoplay: props.config.autoplay ?? false,
-      loop: props.config.loop ?? false,
       sources: props.config.sources ?? props.sources,
-      keyboardShortcuts: props.config.keyboardShortcuts ?? true,
+      volume: props.config.volume ?? 1,
+      muted: props.config.muted ?? false,
+      playbackRate: props.config.playbackRate ?? 1,
+      autoplayEnabled: props.config.autoplayEnabled ?? false,
+      loopEnabled: props.config.loopEnabled ?? false,
+      keyboardShortcutsEnabled: props.config.keyboardShortcutsEnabled ?? true,
       keyboardSeekStep: props.config.keyboardSeekStep ?? 5,
       keyboardVolumeStep: props.config.keyboardVolumeStep ?? 0.05,
       mediaSession: props.config.mediaSession ?? mediaSession.value,
-      pitchShift: props.config.pitchShift ?? true,
-      watchProgress: props.config.watchProgress ?? true,
+      pitchShiftEnabled: props.config.pitchShiftEnabled ?? true,
+      pitchSemitones: props.config.pitchSemitones ?? 0,
+      watchProgressEnabled: props.config.watchProgressEnabled ?? true,
       watchProgressSaveInterval: props.config.watchProgressSaveInterval ?? 1000,
-      persistSettings: props.config.persistSettings ?? true,
+      persistSettingsEnabled: props.config.persistSettingsEnabled ?? true,
       onChange(state) {
         triggerRef(audioEngine)
         props.config.onChange?.(state)
@@ -88,7 +91,9 @@ watch(
   function (sources) {
     if (props.config.sources) return
 
-    audioEngine.value?.setSources(sources)
+    if (audioEngine.value) {
+      audioEngine.value.config.sources = sources
+    }
   },
   {deep: true},
 )
@@ -98,7 +103,9 @@ watch(
   function (nextMediaSession) {
     if (props.config.mediaSession) return
 
-    audioEngine.value?.setMediaSession(nextMediaSession)
+    if (audioEngine.value) {
+      audioEngine.value.config.mediaSession = nextMediaSession
+    }
   },
   {deep: true},
 )
@@ -116,6 +123,7 @@ watch(
 onBeforeUnmount(function () {
   audioEngine.value?.pause()
   audioEngine.value?.destroy()
+  audioEngine.value = null
 })
 
 const state = computed(() => audioEngine.value?.getState() ?? null)
@@ -141,7 +149,9 @@ const volume = computed({
     return [state.value?.muted ? 0 : Math.round((state.value?.volume ?? 0.8) * 100)]
   },
   set(val) {
-    audioEngine.value?.setVolume(val[0] / 100)
+    if (audioEngine.value) {
+      audioEngine.value.config.volume = val[0] / 100
+    }
   },
 })
 
@@ -150,7 +160,9 @@ const playbackRate = computed({
     return [state.value?.playbackRate ?? 1]
   },
   set(val) {
-    audioEngine.value?.setPlaybackRate(val[0])
+    if (audioEngine.value) {
+      audioEngine.value.config.playbackRate = val[0]
+    }
   },
 })
 
@@ -159,7 +171,9 @@ const pitch = computed({
     return [state.value?.pitchShift?.semitones ?? 0]
   },
   set(val) {
-    audioEngine.value?.setPitch(val[0])
+    if (audioEngine.value) {
+      audioEngine.value.config.pitchSemitones = val[0]
+    }
   },
 })
 

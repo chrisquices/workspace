@@ -9,12 +9,12 @@ test('video sources use the owning document and reload while preserving selected
     assert.equal(f.created.length, 2);
     assert.deepEqual(f.engine.getState().sources, [{src: 'first.mp3', type: 'video/mpeg'}, {src: 'first.ogg', type: ''}]);
     assert.equal(f.events.length, 1);
-    f.engine.setPlaybackRate(1.5);
-    assert.equal(f.engine.setSources([{src: 'next.mp3'}]), true);
+    f.engine.config.playbackRate = 1.5;
+    f.engine.config.sources = [{src: 'next.mp3'}];
     assert.equal(f.video.playbackRate, 1.5);
     assert.equal(f.video.loadCalls, 2);
     assert.deepEqual(f.engine.getState().sources, [{src: 'next.mp3', type: ''}]);
-    assert.equal(f.engine.setSources([]), true);
+    f.engine.config.sources = [];
     assert.deepEqual(f.engine.getState().sources, []);
     assert.equal(f.engine.getState().source, '');
 });
@@ -46,7 +46,7 @@ test('video play, pause, stop, toggle and retry retain boolean contracts', async
 });
 
 test('video load clears transient buffering, AB loop and restoration', function (t) {
-    const f = createFixture(t, {watchProgress: true, videoId: 'episode'});
+    const f = createFixture(t, {watchProgressEnabled: true, videoId: 'episode'});
     f.engine.resumeWatchProgress();
     f.engine.setAbLoopStart(20);
     f.engine.setAbLoopEnd(40);
@@ -91,10 +91,10 @@ test('video seeks and previews clamp against known bounds and validate existing 
     assert.equal(f.video.currentTime, 300);
 });
 
-test('video playback rate, volume, mute and loop respect limits, no-ops and returns', function (t) {
+test('video playback settings respect limits and actions preserve their return values', function (t) {
     const f = createFixture(t);
-    assert.equal(f.engine.setPlaybackRate('1.5'), true);
-    assert.equal(f.engine.setPlaybackRate(1.5), false);
+    assert.throws(() => { f.engine.config.playbackRate = '1.5'; }, /playbackRate/);
+    f.engine.config.playbackRate = 1.5;
     f.engine.increasePlaybackRate(10);
     assert.equal(f.video.playbackRate, 2);
     assert.equal(f.engine.increasePlaybackRate(), false);
@@ -103,17 +103,17 @@ test('video playback rate, volume, mute and loop respect limits, no-ops and retu
     assert.equal(f.engine.decreasePlaybackRate(), false);
     assert.equal(f.engine.resetPlaybackRate(), true);
     assert.equal(f.engine.resetPlaybackRate(), false);
-    for (const value of [0, 2.1, NaN, Infinity]) assert.throws(() => f.engine.setPlaybackRate(value), /playback rate/);
+    for (const value of [0, 2.1, NaN, Infinity]) assert.throws(() => (f.engine.config.playbackRate = value), /playbackRate/);
     for (const method of ['increasePlaybackRate', 'decreasePlaybackRate']) {
         for (const value of [0, -1, NaN]) assert.throws(() => f.engine[method](value), /step/);
     }
-    assert.equal(f.engine.setVolume(0.5), true);
-    assert.equal(f.engine.setVolume(0.5), false);
-    f.engine.setMuted(true);
-    assert.equal(f.engine.setVolume(0.5), true);
+    f.engine.config.volume = 0.5;
+    f.engine.config.volume = 0.5;
+    f.engine.config.muted = true;
+    f.engine.config.volume = 0.5;
     assert.equal(f.video.muted, false);
-    f.engine.setMuted(true);
-    f.engine.setVolume(0);
+    f.engine.config.muted = true;
+    f.engine.config.volume = 0;
     assert.equal(f.video.muted, true);
     f.engine.increaseVolume();
     assert.equal(f.video.volume, 0.05);
@@ -124,15 +124,16 @@ test('video playback rate, volume, mute and loop respect limits, no-ops and retu
     assert.equal(f.video.volume, 0);
     assert.equal(f.engine.decreaseVolume(), false);
     assert.equal(f.engine.increaseVolume(0), false);
-    for (const method of ['setVolume', 'increaseVolume', 'decreaseVolume']) {
+    for (const value of [-1, 1.1, NaN]) assert.throws(() => { f.engine.config.volume = value; }, /volume/);
+    for (const method of ['increaseVolume', 'decreaseVolume']) {
         for (const value of [-1, 1.1, NaN]) assert.throws(() => f.engine[method](value), /volume/);
     }
-    assert.equal(f.engine.setLoop(false), true);
+    f.engine.config.loopEnabled = false;
     assert.equal(f.engine.toggleLoop(), true);
     assert.equal(f.video.loop, true);
     assert.equal(f.engine.toggleMuted(), true);
     assert.equal(f.video.muted, true);
-    for (const method of ['setMuted', 'setLoop', 'setKeyboardShortcuts', 'setTouchGestures']) assert.throws(() => f.engine[method](1), /boolean/);
+    for (const key of ['muted', 'loopEnabled', 'keyboardShortcutsEnabled', 'touchGesturesEnabled']) assert.throws(() => { f.engine.config[key] = 1; }, /boolean/);
 });
 
 test('video AB markers follow existing zero-start phases and rewind time updates', function (t) {
@@ -161,40 +162,45 @@ test('video AB markers follow existing zero-start phases and rewind time updates
 });
 
 test('video autoplay publishes attempts, success and rejection without reporting normal policy errors', async function (t) {
-    const success = createFixture(t, {autoplay: true});
+    const success = createFixture(t, {autoplayEnabled: true});
     assert.equal(success.events[0].autoplayAttempted, true);
     await settle();
     assert.equal(success.engine.getState().playing, true);
     const f = createFixture(t);
     f.video.playHook = () => Promise.reject({name: 'NotAllowedError'});
-    assert.equal(await f.engine.setAutoplay(true), false);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, true);
     assert.deepEqual(f.errors, []);
-    assert.equal(await f.engine.setAutoplay(false), true);
+    f.engine.config.autoplayEnabled = false;
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, false);
     assert.equal(f.engine.getState().autoplayAttempted, true);
     f.video.playHook = () => Promise.reject({name: 'AbortError'});
-    assert.equal(await f.engine.setAutoplay(true), false);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, false);
-    await assert.rejects(f.engine.setAutoplay(1), /boolean/);
+    assert.throws(() => {f.engine.config.autoplayEnabled = 1;}, /boolean/);
 });
 
 test('video stale autoplay rejections cannot block a disabled or newer attempt', async function (t) {
     const f = createFixture(t);
     const first = createDeferred();
     f.video.playHook = () => first.promise;
-    const old = f.engine.setAutoplay(true);
-    await f.engine.setAutoplay(false);
+    f.engine.config.autoplayEnabled = true;
+    f.engine.config.autoplayEnabled = false;
+    await settle();
     first.reject({name: 'NotAllowedError'});
-    assert.equal(await old, false);
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, false);
     const second = createDeferred();
     f.video.playHook = () => second.promise;
-    const stale = f.engine.setAutoplay(true);
+    f.engine.config.autoplayEnabled = true;
     f.video.playHook = null;
-    assert.equal(await f.engine.setAutoplay(true), true);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     second.reject({name: 'NotAllowedError'});
-    assert.equal(await stale, false);
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, false);
     assert.equal(f.engine.getState().playing, true);
 });
@@ -202,31 +208,33 @@ test('video stale autoplay rejections cannot block a disabled or newer attempt',
 test('video explicit reentrant rate choices survive source replacement restoration', function (t) {
     for (const rate of [1, 2]) {
         const f = createFixture(t);
-        f.engine.setPlaybackRate(1.5);
+        f.engine.config.playbackRate = 1.5;
         let selected = false;
         f.engine.subscribe(state => {
             if (state.source === 'new.mp4' && !selected) {
                 selected = true;
-                f.engine.setPlaybackRate(rate);
+                f.engine.config.playbackRate = rate;
             }
         });
-        assert.equal(f.engine.setSources([{src: 'new.mp4'}]), true);
+        f.engine.config.sources = [{src: 'new.mp4'}];
         assert.equal(f.video.playbackRate, rate);
         assert.equal(f.events.at(-1).playbackRate, rate);
     }
 });
 
 test('video autoplay applies configured mute and inline playback while explicit retry can clear a block', async function (t) {
-    const f = createFixture(t, {autoplayMuted: true, poster: 'poster.jpg'});
+    const f = createFixture(t, {autoplayMutedEnabled: true, poster: 'poster.jpg'});
     f.video.playHook = () => Promise.reject({name: 'NotAllowedError'});
-    assert.equal(await f.engine.setAutoplay(true), false);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     assert.equal(f.video.muted, true);
     assert.equal(f.video.playsInline, true);
     assert.equal(f.engine.getState().autoplayBlocked, true);
     assert.equal(f.video.playCalls, 1);
     assert.equal(f.video.poster, 'poster.jpg');
     f.video.playHook = null;
-    assert.equal(await f.engine.setAutoplay(true), true);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     assert.equal(f.video.playCalls, 2);
     assert.equal(f.engine.getState().autoplayBlocked, false);
     assert.equal(f.engine.getState().playing, true);

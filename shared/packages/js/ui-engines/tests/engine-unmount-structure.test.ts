@@ -110,8 +110,8 @@ tester.run('require-engine-unmount-structure', rule, {
             errors: [{messageId: 'cleanup'}],
         },
         ...['Audio', 'Draggable', 'Droppable', 'Dropzone', 'Image', 'Pdf', 'Search', 'Selection', 'Video', 'Virtualize'].map(name => ({
-            code: `import {create${name}} from 'workspace-packages/ui-engines/${name.toLowerCase()}';
-                let engine = null; engine = create${name}({element: host, config: {}});`,
+            code: `import {create${name === 'Virtualize' ? 'Virtualizer' : name}} from 'workspace-packages/ui-engines/${name.toLowerCase()}';
+                let engine = null; engine = create${name === 'Virtualize' ? 'Virtualizer' : name}({element: host, config: {}});`,
             errors: [{messageId: 'cleanup' as const}],
         })),
     ],

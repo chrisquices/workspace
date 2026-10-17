@@ -47,7 +47,7 @@ test('PDF view shortcuts respect zoom limits, fit the viewport and distinguish r
 });
 
 test('PDF shortcuts can start disabled and runtime toggles publish only changed state', async function (t) {
-    const f = createFixture(t, {keyboardShortcuts: false});
+    const f = createFixture(t, {keyboardShortcutsEnabled: false});
     await f.engine.load();
     const before = f.events.length;
     const disabled = createKeyboardEvent('r');
@@ -57,13 +57,16 @@ test('PDF shortcuts can start disabled and runtime toggles publish only changed 
     assert.equal(disabled.defaultPrevented, false);
     assert.equal(f.engine.getState().rotation, 0);
     assert.equal(f.engine.getState().keyboardShortcuts, false);
-    assert.equal(f.engine.setKeyboardShortcuts(false), true);
+    f.engine.config.keyboardShortcutsEnabled = false;
+    assert.equal(f.engine.config.keyboardShortcutsEnabled, false);
     assert.equal(f.events.length, before);
-    assert.throws(() => f.engine.setKeyboardShortcuts(1), /keyboard shortcuts must be a boolean/);
-    assert.equal(f.engine.setKeyboardShortcuts(true), true);
+    assert.throws(() => (f.engine.config.keyboardShortcutsEnabled = 1), /keyboardShortcutsEnabled must be a boolean/);
+    f.engine.config.keyboardShortcutsEnabled = true;
+    assert.equal(f.engine.config.keyboardShortcutsEnabled, true);
     assert.equal(f.events.length, before + 1);
     assert.equal(f.events.at(-1).keyboardShortcuts, true);
-    assert.equal(f.engine.setKeyboardShortcuts(true), true);
+    f.engine.config.keyboardShortcutsEnabled = true;
+    assert.equal(f.engine.config.keyboardShortcutsEnabled, true);
     assert.equal(f.events.length, before + 1);
 
     const enabled = createKeyboardEvent('r');
@@ -72,7 +75,7 @@ test('PDF shortcuts can start disabled and runtime toggles publish only changed 
     assert.equal(enabled.defaultPrevented, true);
     assert.equal(f.engine.getState().rotation, 90);
 
-    f.engine.setKeyboardShortcuts(false);
+    (f.engine.config.keyboardShortcutsEnabled = false);
     const stopped = createKeyboardEvent('r');
     f.viewport.dispatchEvent(stopped);
     assert.equal(stopped.defaultPrevented, false);

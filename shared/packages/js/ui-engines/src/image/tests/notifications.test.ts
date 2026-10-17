@@ -6,7 +6,7 @@ import {createFixture, addTestLayer, createOperation, modifiers, validateFrozen,
 const changes = [
     ["canvas size", function (f) { f.engine.setCanvasSize(600, 400); }],
     ["document resize", function (f) { f.engine.resizeDocument(2000, 1600); }],
-    ["background", function (f) { f.engine.setCanvasBackground("white"); }],
+    ["background", function (f) { (f.engine.config.canvasBackgroundColor = "white"); }],
     ["add layer", function (f) { addTestLayer(f); }],
     ["resolve source", function (f) { f.engine.resolveLayerSource(f.id, f.createCanvas()); }],
     ["remove layer", function (f) { f.engine.removeLayer(f.id); }],
@@ -29,9 +29,9 @@ const changes = [
     ["disable adjustments", function (f) { f.engine.setLayerAdjustmentsEnabled(f.id, false); }, function (f) { f.engine.createLayerAdjustments(f.id); }],
     ["remove adjustments", function (f) { f.engine.removeLayerAdjustments(f.id); }, function (f) { f.engine.createLayerAdjustments(f.id); }],
     ["load", function (f) { const data = f.engine.serialize(); data.layers[0].name = "Loaded"; f.engine.load(data); }],
-    ["undo", function (f) { f.engine.undo(); }, function (f) { f.engine.setCanvasBackground("white"); }],
-    ["redo", function (f) { f.engine.redo(); }, function (f) { f.engine.setCanvasBackground("white"); f.engine.undo(); }],
-    ["cancel transaction", function (f) { f.engine.cancelTransaction(); }, function (f) { f.engine.beginTransaction(); f.engine.setCanvasBackground("white"); }]
+    ["undo", function (f) { f.engine.undo(); }, function (f) { (f.engine.config.canvasBackgroundColor = "white"); }],
+    ["redo", function (f) { f.engine.redo(); }, function (f) { (f.engine.config.canvasBackgroundColor = "white"); f.engine.undo(); }],
+    ["cancel transaction", function (f) { f.engine.cancelTransaction(); }, function (f) { f.engine.beginTransaction(); (f.engine.config.canvasBackgroundColor = "white"); }]
 ];
 
 for (const modifier of modifiers) {
@@ -90,7 +90,7 @@ test("public state remains a fresh mutable copy while notifications share frozen
         assert.equal(Reflect.set(cached.selection.points[0], "y", 999), false);
     }
     assert.deepEqual(f.engine.getState(), b);
-    f.engine.setPan(10, 20);
+    (f.engine.config.pan = {x: 10, y: 20});
     assert.equal(f.events.at(-1).layers, notification.layers);
     assert.equal(f.events.at(-1).selection, notification.selection);
 });
@@ -103,12 +103,18 @@ test("no-op setters do not emit or replace cached document data", function (t) {
     const cached = f.events.at(-1).layers;
     f.events.length = 0;
     for (const [method, args] of [
-        ["setCanvasSize", [1000, 800]], ["resizeDocument", [1000, 800]], ["setCanvasBackground", ["transparent"]],
+        ["setCanvasSize", [1000, 800]], ["resizeDocument", [1000, 800]],
         ["setStraighten", [0]], ["setLayerVisibility", [id, true]], ["setLayerOpacity", [id, 1]], ["setLayerTransform", [id, {}]],
-        ["moveLayer", [id, 0]], ["setPan", [0, 0]], ["setZoom", [f.engine.getState().scale]], ["setRotation", [0]],
-        ["setFlipHorizontal", [false]], ["setFlipVertical", [false]], ["setFitMode", ["contain"]], ["reset", []],
+        ["moveLayer", [id, 0]], ["reset", []],
         ["setLayerAdjustment", [id, "exposure", 0]], ["clearCrop", []], ["clearSelection", []], ["removeLayer", ["missing"]]
     ]) f.engine[method](...args);
+    f.engine.config.canvasBackgroundColor = "transparent";
+    f.engine.config.pan = {x: 0, y: 0};
+    f.engine.config.zoom = f.engine.config.zoom;
+    f.engine.config.rotation = 0;
+    f.engine.config.flipHorizontalEnabled = false;
+    f.engine.config.flipVerticalEnabled = false;
+    f.engine.config.fitMode = "contain";
     for (const modifier of modifiers) {
         f.engine["createLayer" + modifier.name](id);
         f.engine["setLayer" + modifier.name + "Enabled"](id, true);
@@ -116,17 +122,17 @@ test("no-op setters do not emit or replace cached document data", function (t) {
         f.engine["redoLayer" + modifier.name](id);
     }
     assert.equal(f.events.length, 0);
-    f.engine.setPan(1, 2);
+    (f.engine.config.pan = {x: 1, y: 2});
     assert.equal(f.events.at(-1).layers, cached);
 });
 
 test("rounded-away view changes do not notify, including the first change", function (t) {
     const f = createFixture(t);
     const before = f.engine.getState();
-    f.engine.setPan(0.001, 0);
+    (f.engine.config.pan = {x: 0.001, y: 0});
     assert.deepEqual(f.engine.getState(), before);
     assert.equal(f.events.length, 0);
-    f.engine.setPan(0.06, 0);
+    (f.engine.config.pan = {x: 0.06, y: 0});
     assert.equal(f.events.length, 1);
     assert.deepEqual(f.events[0], f.engine.getState());
 });
@@ -137,14 +143,14 @@ for (const immediate of [false, true]) {
         const before = f.engine.getState();
         f.dispatchPointer("pointerdown", 1, 100, 100);
         f.dispatchPointer("pointermove", 1, 125, 110);
-        if (immediate) f.engine.setPan(0, 0);
+        if (immediate) (f.engine.config.pan = {x: 0, y: 0});
         else f.dispatchPointer("pointermove", 1, 100, 100);
         f.dispatchPointer("pointerup", 1, 100, 100);
         assert.deepEqual(f.engine.getState(), before);
         f.flushFrames();
         assert.equal(f.events.length, 0);
         assert.equal(f.pending.size, 0);
-        f.engine.setPan(10, 0);
+        (f.engine.config.pan = {x: 10, y: 0});
         assert.equal(f.events.length, 1);
     });
 }
@@ -155,7 +161,7 @@ test("a rounded-away reentrant change does not duplicate or starve subscriber de
     const deliveries = [];
     f.engine.subscribe(function (state) {
         deliveries.push(["first", state.layers[0].opacity]);
-        f.engine.setPan(0.001, 0);
+        (f.engine.config.pan = {x: 0.001, y: 0});
     });
     f.engine.subscribe(function (state) { deliveries.push(["second", state.layers[0].opacity]); });
     f.events.length = 0;
@@ -169,10 +175,10 @@ test("subscriber mutation cannot change another subscriber's snapshot or dedupli
     const seen = [];
     f.engine.subscribe(function (state) { state.offsetX = 999; });
     f.engine.subscribe(function (state) { seen.push(state.offsetX); });
-    f.engine.setPan(1, 0);
-    f.engine.setPan(1.001, 0);
+    (f.engine.config.pan = {x: 1, y: 0});
+    (f.engine.config.pan = {x: 1.001, y: 0});
     assert.deepEqual(seen, [1]);
-    f.engine.setPan(2, 0);
+    (f.engine.config.pan = {x: 2, y: 0});
     assert.deepEqual(seen, [1, 2]);
 });
 
@@ -182,14 +188,14 @@ test("duplicate subscriptions retain one delivery and unsubscribe together", fun
     const listener = function (state) { seen.push(state.offsetX); };
     const first = f.engine.subscribe(listener);
     const second = f.engine.subscribe(listener);
-    f.engine.setPan(1, 0);
+    (f.engine.config.pan = {x: 1, y: 0});
     assert.deepEqual(seen, [1]);
     first();
-    f.engine.setPan(2, 0);
+    (f.engine.config.pan = {x: 2, y: 0});
     assert.deepEqual(seen, [1]);
     second();
     const third = f.engine.subscribe(listener);
-    f.engine.setPan(3, 0);
+    (f.engine.config.pan = {x: 3, y: 0});
     assert.deepEqual(seen, [1, 3]);
     third();
 });
@@ -238,7 +244,7 @@ test("free dragging uses an explicitly sized document before the host image load
 
     for (const failed of [false, true]) {
         if (failed) f.dispatch(f.image, "error");
-        f.engine.setPan(0, 0);
+        (f.engine.config.pan = {x: 0, y: 0});
         f.events.length = 0;
         assert.equal(f.engine.getState().loaded, false);
         assert.equal(f.engine.getState().canPan, true);
@@ -259,7 +265,7 @@ test("free dragging uses an explicitly sized document before the host image load
 });
 
 test("free panning availability does not override disabled dragging", function (t) {
-    const f = createFixture(t, {panBounds: "free", dragPan: false}, {
+    const f = createFixture(t, {panBounds: "free", dragPanEnabled: false}, {
         image: {complete: false, naturalWidth: 0, naturalHeight: 0}
     });
     assert.equal(f.engine.getState().canPan, true);
@@ -274,11 +280,11 @@ test("free panning availability does not override disabled dragging", function (
 
 test("native image dragging is suppressed only while drag panning is available", function (t) {
     for (const dragPan of [true, false]) {
-        const f = createFixture(t, {dragPan: dragPan, panBounds: "contain"});
+        const f = createFixture(t, {dragPanEnabled: dragPan, panBounds: "contain"});
         f.dispatchPointer("pointerdown", 1, 100, 100);
         assert.equal(f.dispatch(f.image, "dragstart").defaultPrevented, false);
         f.dispatchPointer("pointerup", 1, 100, 100);
-        f.engine.setZoom(2);
+        (f.engine.config.zoom = 2);
         const before = f.engine.getState();
         f.dispatchPointer("pointerdown", 1, 100, 100);
         assert.equal(f.dispatch(f.image, "dragstart").defaultPrevented, dragPan);
@@ -330,7 +336,7 @@ test("pointer gestures leave interactive descendants alone and still pan ordinar
 
 test("disabled gestures and already handled presses do not capture pointers", function (t) {
     for (const disabled of [true, false]) {
-        const f = createFixture(t, {dragPan: !disabled, pinchZoom: !disabled, doubleClickZoom: !disabled});
+        const f = createFixture(t, {dragPanEnabled: !disabled, pinchZoomEnabled: !disabled, doubleClickZoomEnabled: !disabled});
         const captures = [];
         f.viewport.setPointerCapture = function (id) { captures.push(id); };
         const before = f.engine.getState();
@@ -600,7 +606,7 @@ for (const gesture of ["drag", "pinch", "two-finger press", "control press"]) {
 test("pan, wheel and pinch coalesce to one latest-state delivery per frame", function (t) {
     const f = createFixture(t);
     addTestLayer(f);
-    f.engine.setZoom(2);
+    (f.engine.config.zoom = 2);
     const cached = f.events.at(-1).layers;
     f.events.length = 0;
     f.dispatchPointer("pointerdown", 1, 100, 100);
@@ -633,13 +639,17 @@ test("explicit view commands emit immediately and cancel pending gesture deliver
     f.dispatch(f.viewport, "wheel", {deltaY: -100, clientX: 300, clientY: 250});
     assert.equal(f.pending.size, 1);
     assert.equal(f.events.length, 0);
-    f.engine.setPan(15, 20);
+    (f.engine.config.pan = {x: 15, y: 20});
     assert.equal(f.events.length, 1);
     assert.equal(f.pending.size, 0);
     assert.equal(f.cancelled.length, 1);
     f.flushFrames();
     assert.equal(f.events.length, 1);
-    for (const [method, args] of [["setZoom", [2]], ["zoomIn", []], ["zoomOut", []], ["zoomToPoint", [3, 200, 300]]]) {
+    const count = f.events.length;
+    f.engine.config.zoom = 2;
+    assert.equal(f.events.length, count + 1);
+    assert.equal(f.pending.size, 0);
+    for (const [method, args] of [["zoomIn", []], ["zoomOut", []], ["zoomToPoint", [3, 200, 300]]]) {
         const count = f.events.length;
         assert.equal(f.engine[method](...args), true);
         assert.equal(f.events.length, count + 1);
@@ -651,6 +661,7 @@ test("an image document without a window initializes and cleans up safely", func
     const document = new EventTarget();
     document.defaultView = null;
     const viewport = new EventTarget();
+    viewport.ownerDocument = document;
     viewport.getBoundingClientRect = function () { return {left: 0, top: 0, width: 100, height: 80}; };
     const image = new EventTarget();
     Object.assign(image, {
@@ -667,7 +678,7 @@ test("an image document without a window initializes and cleans up safely", func
     t.after(function () { engine.destroy(); });
     events.length = 0;
     assert.equal(engine.getState().loaded, true);
-    assert.equal(engine.setPan(3, -4), true);
+    engine.config.pan = {x: 3, y: -4};
     assert.equal(events.length, 1);
     assert.equal(events[0].offsetX, 3);
     assert.equal(events[0].offsetY, -4);
@@ -689,8 +700,8 @@ for (const panBounds of ["contain", "free"]) {
     test("viewport resize reapplies manual zoom limits with " + panBounds + " panning", function (t) {
         const f = createFixture(t, {minZoom: "fit", maxZoom: 2, panBounds: panBounds});
         addTestLayer(f);
-        f.engine.setZoom(1);
-        f.engine.setPan(50, -25);
+        (f.engine.config.zoom = 1);
+        (f.engine.config.pan = {x: 50, y: -25});
         const document = f.engine.serialize();
         const canUndo = f.engine.canUndo();
         f.events.length = 0;
@@ -724,8 +735,8 @@ for (const panBounds of ["contain", "free"]) {
 
 test("viewport resize preserves valid manual zoom with a fixed minimum", function (t) {
     const f = createFixture(t, {minZoom: 0.5, maxZoom: 2, panBounds: "free"});
-    f.engine.setZoom(1);
-    f.engine.setPan(50, -25);
+    (f.engine.config.zoom = 1);
+    (f.engine.config.pan = {x: 50, y: -25});
     f.events.length = 0;
 
     for (const [width, height] of [[1800, 1400], [450, 350]]) {
@@ -934,7 +945,7 @@ test("destroy cancels frames, detaches events and leaves read snapshots safe", a
     f.notifyResize();
     assert.equal(f.events.length, count);
     assert.equal(f.engine.setCanvasSize(20, 20), false);
-    assert.equal(f.engine.setPan(1, 2), false);
+    f.engine.config.pan = {x: 1, y: 2};
     assert.equal(f.engine.addLayerPaintOperation(id, createOperation("brush")), false);
     assert.equal(f.engine.undo(), false);
     assert.equal(f.engine.redo(), false);
@@ -955,8 +966,8 @@ for (const method of ["setCanvasSize", "resizeDocument", "load"]) {
     test("manual zoom stays within limits after " + method, function (t) {
         for (const panBounds of ["free", "contain"]) {
             const f = createFixture(t, {minZoom: "fit", maxZoom: 2, panBounds: panBounds});
-            f.engine.setZoom(1);
-            f.engine.setPan(25, -30);
+            (f.engine.config.zoom = 1);
+            (f.engine.config.pan = {x: 25, y: -30});
             for (const [width, height, expected] of [[100, 80, 8.75], [1000, 800, 2]]) {
                 if (method === "load") {
                     f.engine.load({...f.engine.serialize(), canvasWidth: width, canvasHeight: height});
@@ -975,9 +986,9 @@ for (const method of ["setCanvasSize", "resizeDocument", "load"]) {
 
 test("rotation and history restoration reapply manual zoom limits", function (t) {
     const f = createFixture(t, {minZoom: "fit", maxZoom: 2});
-    f.engine.setRotation(90);
-    f.engine.setZoom(0.8);
-    f.engine.setRotation(0);
+    (f.engine.config.rotation = 90);
+    (f.engine.config.zoom = 0.8);
+    (f.engine.config.rotation = 0);
     assert.equal(f.engine.getState().scale, 0.875);
     f.engine.setCanvasSize(100, 80);
     assert.equal(f.engine.getState().scale, 8.75);
@@ -996,7 +1007,7 @@ test("rotation and history restoration reapply manual zoom limits", function (t)
 test("pinch keeps both fingers on their content while the midpoint moves", function (t) {
     for (const panBounds of ["free", "contain"]) {
         const f = createFixture(t, {panBounds: panBounds});
-        f.engine.setZoom(2);
+        (f.engine.config.zoom = 2);
         const first = f.engine.viewportToCanvas(400, 350);
         const second = f.engine.viewportToCanvas(500, 350);
         f.events.length = 0;
@@ -1019,16 +1030,16 @@ test("pinch keeps both fingers on their content while the midpoint moves", funct
 
 test("a pinch at the zoom limit still follows its midpoint and respects pan bounds", function (t) {
     const f = createFixture(t, {maxZoom: 2, panBounds: "contain"});
-    f.engine.setZoom(2);
+    (f.engine.config.zoom = 2);
     f.dispatchPointer("pointerdown", 1, 410, 370);
     f.dispatchPointer("pointerdown", 2, 510, 370);
     f.dispatchPointer("pointermove", 2, 610, 370);
     assert.equal(f.engine.getState().scale, 2);
     assert.equal(f.engine.getState().offsetX, 50);
-    f.engine.setPan(550, 0);
+    (f.engine.config.pan = {x: 550, y: 0});
     f.dispatchPointer("pointermove", 2, 710, 370);
     assert.equal(f.engine.getState().offsetX, 550);
-    const disabled = createFixture(t, {pinchZoom: false});
+    const disabled = createFixture(t, {pinchZoomEnabled: false});
     const before = disabled.engine.getState();
     disabled.dispatchPointer("pointerdown", 1, 410, 370);
     disabled.dispatchPointer("pointerdown", 2, 510, 370);
@@ -1055,14 +1066,14 @@ for (const ending of ["pointerup", "pointercancel", "lostpointercapture"]) {
 test("late image loads and retries preserve an explicitly sized manual view", function (t) {
     for (const navigation of ["zoom", "pan", "drag"]) {
         const f = createFixture(t, {}, {image: {complete: false, naturalWidth: 0, naturalHeight: 0}});
-        if (navigation === "zoom") f.engine.setZoom(2);
+        if (navigation === "zoom") (f.engine.config.zoom = 2);
         if (navigation === "drag") {
             f.dispatchPointer("pointerdown", 1, 100, 100);
             f.dispatchPointer("pointermove", 1, 125, 70);
             f.dispatchPointer("pointerup", 1, 125, 70);
             f.flushFrames();
         } else {
-            f.engine.setPan(25, -30);
+            (f.engine.config.pan = {x: 25, y: -30});
         }
         const before = f.engine.getState();
         const document = f.engine.serialize();
@@ -1083,8 +1094,8 @@ test("late image loads and retries preserve an explicitly sized manual view", fu
 
 test("first implicit image dimensions still initialize the fitted view", function (t) {
     const f = createFixture(t, {canvasWidth: undefined, canvasHeight: undefined}, {image: {complete: false, naturalWidth: 0, naturalHeight: 0}});
-    f.engine.setZoom(2);
-    f.engine.setPan(25, -30);
+    (f.engine.config.zoom = 2);
+    (f.engine.config.pan = {x: 25, y: -30});
     Object.assign(f.image, {complete: true, naturalWidth: 1000, naturalHeight: 800});
     f.dispatch(f.image, "load");
     const state = f.engine.getState();
@@ -1093,7 +1104,7 @@ test("first implicit image dimensions still initialize the fitted view", functio
 
 test("clamped no-op panning keeps automatic fitting active", function (t) {
     const f = createFixture(t, {panBounds: "contain"});
-    f.engine.setPan(25, -30);
+    (f.engine.config.pan = {x: 25, y: -30});
     f.dispatchPointer("pointerdown", 1, 100, 100);
     f.dispatchPointer("pointermove", 1, 125, 70);
     f.dispatchPointer("pointerup", 1, 125, 70);

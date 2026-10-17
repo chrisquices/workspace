@@ -23,7 +23,7 @@ test('collecting current-page text publishes busy state, the text and its page n
 });
 
 test('pages without embedded text produce an empty result that can be cleared', async function (t) {
-    const f = createFixture(t, {initialPage: 3});
+    const f = createFixture(t, {page: 3});
     await f.engine.load();
 
     assert.equal(await f.engine.collectText(), true);
@@ -62,13 +62,13 @@ test('changing pages clears extracted text while no-op navigation and view chang
     await f.engine.load();
     await f.engine.collectText();
 
-    f.engine.setPage(1);
-    f.engine.setZoom(2);
+    (f.engine.config.page = 1);
+    (f.engine.config.zoom = 2);
     f.engine.rotateClockwise();
     await collectState(f.engine, state => !state.rendering);
 
     assert.equal(f.engine.getState().extractedText, 'First page');
-    f.engine.setPage(2);
+    (f.engine.config.page = 2);
     assert.equal(f.engine.getState().extractedText, null);
     assert.equal(f.engine.getState().textPageNumber, 0);
     assert.equal(f.engine.getState().extracting, false);
@@ -83,7 +83,7 @@ for (const completion of ['old-first', 'new-first']) {
         const oldRequest = f.engine.collectText();
         await oldGate.requested.promise;
 
-        f.engine.setPage(2);
+        (f.engine.config.page = 2);
         assert.equal(f.engine.getState().extracting, false);
         await collectState(f.engine, state => !state.rendering);
         const newGate = f.setGate('GetTextContent');
@@ -119,8 +119,8 @@ test('leaving and returning to the same page still invalidates its pending extra
     const pending = f.engine.collectText();
     await gate.requested.promise;
 
-    f.engine.setPage(2);
-    f.engine.setPage(1);
+    (f.engine.config.page = 2);
+    (f.engine.config.page = 1);
     await collectState(f.engine, state => !state.rendering);
     gate.resolve();
 

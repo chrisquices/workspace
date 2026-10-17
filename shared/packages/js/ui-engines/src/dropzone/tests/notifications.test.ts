@@ -20,7 +20,7 @@ test('dropzone construction, subscriptions and state reads remain silent until a
 test('dropzone first and subsequent no-op setters, empty inputs and idle events are silent', function (t) {
     const f = createFixture(t);
     function noops() {
-        f.engine.setDisabled(false);
+        (f.engine.config.disabled = false);
         f.engine.clearFiles();
         f.engine.addFiles([]);
         f.engine.removeFile(file('absent'));
@@ -31,9 +31,9 @@ test('dropzone first and subsequent no-op setters, empty inputs and idle events 
     }
     noops();
     assert.equal(f.events.length, 0);
-    f.engine.setDisabled(true);
-    f.engine.setDisabled(true);
-    f.engine.setDisabled(false);
+    (f.engine.config.disabled = true);
+    (f.engine.config.disabled = true);
+    (f.engine.config.disabled = false);
     noops();
     assert.equal(f.events.length, 2);
 });
@@ -60,9 +60,9 @@ test('dropzone successful mutations and notifications never serialize state or F
     f.engine.addFiles(first);
     f.engine.replaceFile(first, next);
     f.element.emit('dragenter', {dataTransfer: transfer()});
-    f.engine.setDisabled(true);
-    f.engine.setDisabled(true);
-    f.engine.setDisabled(false);
+    (f.engine.config.disabled = true);
+    (f.engine.config.disabled = true);
+    (f.engine.config.disabled = false);
     f.engine.removeFile(next);
     f.engine.addFiles(first);
     f.engine.clearFiles();
@@ -99,17 +99,17 @@ test('dropzone duplicate subscriptions share identity and either handle unsubscr
     t.after(() => engine.destroy());
     const first = engine.subscribe(listener);
     const second = engine.subscribe(listener);
-    engine.setDisabled(true);
+    (engine.config.disabled = true);
     assert.equal(received.length, 1);
     second();
     first();
-    engine.setDisabled(false);
+    (engine.config.disabled = false);
     assert.equal(received.length, 1);
     engine.subscribe(listener);
-    engine.setDisabled(true);
+    (engine.config.disabled = true);
     assert.equal(received.length, 2);
     first();
-    engine.setDisabled(false);
+    (engine.config.disabled = false);
     assert.equal(received.length, 2);
 });
 
@@ -155,7 +155,7 @@ test('dropzone reentrant changes deliver only the latest snapshot to remaining l
 
 test('dropzone a reentrant no-op keeps the current notification available to remaining listeners', function (t) {
     const f = createFixture(t);
-    f.engine.subscribe(() => f.engine.setDisabled(false));
+    f.engine.subscribe(() => (f.engine.config.disabled = false));
     const received = [];
     f.engine.subscribe(state => received.push(state));
     f.engine.addFiles(file());

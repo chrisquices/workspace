@@ -30,6 +30,7 @@ export function createFixture(test, config = {}, options = {}) {
         HTMLCanvasElement: canvasType,
         ResizeObserver: function (callback) {
             resizeCallback = callback;
+            disconnected = false;
 
             return {
                 observe() {},
@@ -65,6 +66,7 @@ export function createFixture(test, config = {}, options = {}) {
         assert.equal(name, "canvas");
         return createTestCanvas();
     };
+    viewport.ownerDocument = document;
     viewport.getBoundingClientRect = function () {
         return {...rect};
     };
@@ -89,6 +91,9 @@ export function createFixture(test, config = {}, options = {}) {
         getBoundingClientRect: viewport.getBoundingClientRect,
         getAttribute(name) {
             return this[name] || null;
+        },
+        removeAttribute(name) {
+            this[name] = "";
         }
     }, options.image);
 

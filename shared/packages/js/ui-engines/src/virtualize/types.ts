@@ -24,17 +24,29 @@ export type VirtualizerState = {
 };
 
 export type VirtualizerConfig = {
-    onChange?: (state: VirtualizerState) => void;
-    onError?: (error: {id: string; message: string}) => void;
     count?: number;
     getItemKey?: (index: number) => string | number;
     strategy?: VirtualizerStrategy;
     threshold?: number;
     scrollElement?: HTMLElement;
     overscan?: number;
+    onChange?: (state: VirtualizerState) => void;
+    onError?: (error: VirtualizerError) => void;
+};
+
+export type VirtualizerError = {
+    id: string;
+    message: string;
+    metadata: unknown;
+};
+
+export type VirtualizerReactiveConfig = Required<Omit<VirtualizerConfig, 'onChange' | 'onError'>> & {
+    onChange: VirtualizerConfig['onChange'];
+    onError: VirtualizerConfig['onError'];
 };
 
 export type VirtualizerEngine = {
+    readonly config: VirtualizerReactiveConfig;
     getState: () => VirtualizerState;
     subscribe: (listener: (state: VirtualizerState) => void) => () => void;
     scrollToIndex: (index: number) => void;

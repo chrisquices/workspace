@@ -68,7 +68,7 @@ test("render composites ordered visible layers, opacity and background into a re
     f.engine.setLayerVisibility(bottom, false);
     f.engine.setLayerVisibility(top, false);
     assert.ok(getPixels(getRendered(f, target)).every(function (value) { return value === 0; }));
-    f.engine.setCanvasBackground("white");
+    (f.engine.config.canvasBackgroundColor = "white");
     assert.deepEqual(Array.from(getPixels(getRendered(f, target)).slice(0, 4)), [255, 255, 255, 255]);
 });
 
@@ -172,7 +172,7 @@ test("failed rasterization encoding preserves the document, modifiers and redo h
         const source = createPattern(f);
         const id = addTestLayer(f, {source: source});
         f.engine.addLayerPaintOperation(id, createOperation("brush"));
-        f.engine.setCanvasBackground("white");
+        (f.engine.config.canvasBackgroundColor = "white");
         f.engine.undo();
         const before = f.engine.getState();
         const saved = f.engine.serialize();
@@ -289,7 +289,7 @@ for (const [name, width, height] of [["wide", 10000, 100], ["tall", 100, 10000]]
 
     test(name + " cropped and straightened previews keep their composition canvas non-empty", function (t) {
         const f = createRenderFixture(t, width, height);
-        f.engine.setCanvasBackground("red");
+        (f.engine.config.canvasBackgroundColor = "red");
         f.engine.setCrop({x: 10, y: 10, width: width - 20, height: height - 20});
         f.engine.setStraighten(180);
         const state = f.engine.getState();
@@ -312,7 +312,7 @@ for (const [name, width, height] of [["wide", 10000, 100], ["tall", 100, 10000]]
 test("preview rounding uses the limiting pixel and the closest representable aspect ratio", function (t) {
     for (const [width, height, expectedWidth, expectedHeight] of [[22, 17, 15, 12], [17, 22, 12, 15]]) {
         const f = createRenderFixture(t, width, height);
-        f.engine.setCanvasBackground("blue");
+        (f.engine.config.canvasBackgroundColor = "blue");
         const target = f.createCanvas();
         assert.equal(f.engine.renderPreview(target, 15, 15), true);
         assert.deepEqual([target.width, target.height], [expectedWidth, expectedHeight]);
@@ -322,7 +322,7 @@ test("preview rounding uses the limiting pixel and the closest representable asp
 
 test("preview bounds use whole available pixels and reject subpixel bounds without changing the target", function (t) {
     const f = createRenderFixture(t, 500, 400);
-    f.engine.setCanvasBackground("blue");
+    (f.engine.config.canvasBackgroundColor = "blue");
     const target = f.createCanvas();
     assert.equal(f.engine.renderPreview(target, 63.9, 63.9), true);
     assert.deepEqual([target.width, target.height], [63, 50]);
@@ -530,7 +530,7 @@ test("render rejects source targets and unresolved assets without altering sourc
 });
 
 test("windowless image documents render, preview, sample and export their own canvases", async function (t) {
-    const f = createFixture(t, {canvasWidth: 10, canvasHeight: 8, canvasBackground: "red"});
+    const f = createFixture(t, {canvasWidth: 10, canvasHeight: 8, canvasBackgroundColor: "red"});
     f.document.defaultView = null;
     const target = f.createCanvas();
     const preview = f.createCanvas();
@@ -642,7 +642,7 @@ for (const method of ["config", "setCanvasSize", "resizeDocument", "load", "crop
     test("positive subpixel dimensions stay drawable through " + method, async function (t) {
         for (const [width, height] of [[0.5, 5], [5, 0.5], [0.5, 0.5]]) {
             const f = createRenderFixture(t, method === "config" ? width : 20, method === "config" ? height : 20);
-            f.engine.setCanvasBackground("red");
+            (f.engine.config.canvasBackgroundColor = "red");
             if (method === "crop") {
                 f.engine.setCrop({x: 1, y: 1, width: width, height: height});
             } else if (method === "load") {
@@ -682,7 +682,7 @@ for (const method of ["config", "setCanvasSize", "resizeDocument", "load", "crop
 
 test("raster dimensions retain existing flooring above one pixel", function (t) {
     const f = createRenderFixture(t, 1.9, 5.9);
-    f.engine.setCanvasBackground("red");
+    (f.engine.config.canvasBackgroundColor = "red");
     const target = getRendered(f);
     assert.deepEqual([target.width, target.height], [1, 5]);
     assert.equal(f.engine.renderPreview(target, 10, 10), true);
@@ -695,7 +695,7 @@ for (const cropped of [false, true]) {
         const f = createRenderFixture(t, cropped ? 20 : 1.9, cropped ? 20 : 5.9);
         const x = cropped ? 1.25 : 0;
         const y = cropped ? 2.5 : 0;
-        f.engine.setCanvasBackground("red");
+        (f.engine.config.canvasBackgroundColor = "red");
         if (cropped) f.engine.setCrop({x: x, y: y, width: 1.9, height: 5.9});
 
         const target = getRendered(f);

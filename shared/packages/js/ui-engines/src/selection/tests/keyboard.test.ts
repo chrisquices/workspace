@@ -171,7 +171,7 @@ test('selection initial native focus reentrancy delivers the newest focus only o
 });
 
 test('selection native focus tracking remains active with keyboard disabled and filters indices beyond count', function (t) {
-    const f = createFixture(t, {itemSelector: '.item', keyboard: false, count: 2});
+    const f = createFixture(t, {itemSelector: '.item', keyboardShortcutsEnabled: false, count: 2});
     f.dispatch('focusin', {target: f.items[1]});
     f.dispatch('focusin', {target: f.items[3]});
     assert.equal(f.engine.getState().focused, 1);

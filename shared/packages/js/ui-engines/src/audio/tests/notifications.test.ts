@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createAudioContext, createDeferred, createFixture, createHost, settle} from './helpers.ts';
 
-test('audio no-op setters and unchanged native events stay silent from construction onward', async function (t) {
+test('audio no-op config writes and unchanged native events stay silent from construction onward', async function (t) {
     const f = createFixture(t);
     const received = [];
     f.engine.subscribe(state => received.push(state));
     f.engine.getState();
     for (const event of ['play', 'timeupdate', 'progress', 'durationchange', 'seeking', 'seeked', 'pause', 'ended', 'loadedmetadata', 'playing', 'canplay', 'volumechange', 'ratechange']) f.audio.dispatch(event);
-    f.engine.pause(); f.engine.stop(); f.engine.seek(0); f.engine.setVolume(1); f.engine.setMuted(false);
-    f.engine.setPlaybackRate(1); f.engine.setLoop(false); f.engine.setKeyboardShortcuts(true);
-    f.engine.clearAbLoop(); f.engine.setAbLoopStart(0); await f.engine.setAutoplay(false);
+    f.engine.pause(); f.engine.stop(); f.engine.seek(0); (f.engine.config.volume = 1); (f.engine.config.muted = false);
+    f.engine.config.playbackRate = 1); (f.engine.config.loopEnabled = false); (f.engine.config.keyboardShortcutsEnabled = true;
+    f.engine.clearAbLoop(); f.engine.setAbLoopStart(0); (f.engine.config.autoplayEnabled = false, await settle());
     assert.deepEqual(f.events, []);
     assert.deepEqual(received, []);
     f.engine.seek(10);
@@ -18,7 +18,7 @@ test('audio no-op setters and unchanged native events stay silent from construct
     assert.equal(received[0].currentTime, 10);
     for (const event of ['timeupdate', 'seeked', 'progress', 'loadedmetadata']) f.audio.dispatch(event);
     assert.equal(received.length, 1);
-    f.engine.setVolume(0.5);
+    f.engine.config.volume = 0.5;
     f.audio.dispatch('volumechange');
     assert.equal(received.length, 2);
 });
@@ -84,11 +84,11 @@ test('audio observes native source nodes and capability changes without stale pu
 });
 
 test('audio notification delivery avoids JSON serialization when persistence is disabled', function (t) {
-    const stringify = t.mock.method(JSON, 'stringify', () => { throw new Error('unexpected serialization'); });
     const f = createFixture(t);
+    const stringify = t.mock.method(JSON, 'stringify', () => { throw new Error('unexpected serialization'); });
     f.engine.seek(20);
-    f.engine.setVolume(0.4);
-    f.engine.setKeyboardShortcuts(false);
+    f.engine.config.volume = 0.4;
+    f.engine.config.keyboardShortcutsEnabled = false;
     f.engine.setAbLoopStart(10);
     f.engine.setAbLoopEnd(30);
     f.audio.dispatch('waiting');
@@ -166,23 +166,23 @@ test('audio subscriptions can change membership during synchronous delivery', fu
 
 test('audio silent configured and restored setup becomes the notification baseline', async function (t) {
     const cases = [
-        {name: 'configured loop', config: {loop: true}, field: 'loop', initial: true, restored: false, setter: 'setLoop'},
-        {name: 'restored loop', settings: {loop: true}, field: 'loop', initial: true, restored: false, setter: 'setLoop'},
-        {name: 'restored volume', settings: {volume: 0.4}, field: 'volume', initial: 0.4, restored: 1, setter: 'setVolume'},
-        {name: 'restored rate', settings: {playbackRate: 1.5}, field: 'playbackRate', initial: 1.5, restored: 1, setter: 'setPlaybackRate'},
+        {name: 'configured loop', config: {loopEnabled: true}, field: 'loop', initial: true, restored: false, key: 'loopEnabled'},
+        {name: 'restored loop', settings: {loop: true}, field: 'loop', initial: true, restored: false, key: 'loopEnabled'},
+        {name: 'restored volume', settings: {volume: 0.4}, field: 'volume', initial: 0.4, restored: 1, key: 'volume'},
+        {name: 'restored rate', settings: {playbackRate: 1.5}, field: 'playbackRate', initial: 1.5, restored: 1, key: 'playbackRate'},
     ];
     for (const item of cases) {
         for (const initialEcho of [false, true]) {
             await t.test(`${item.name}, initial echo ${initialEcho}`, function (t) {
                 const host = createHost({storage: {'audio-settings': JSON.stringify(item.settings || {})}});
-                const f = createFixture(t, item.config || {persistSettings: true}, host);
+                const f = createFixture(t, item.config || {persistSettingsEnabled: true}, host);
                 assert.deepEqual(f.events, []);
                 assert.equal(f.engine.getState()[item.field], item.initial);
                 if (initialEcho) {
                     for (const event of ['progress', 'volumechange', 'ratechange']) f.audio.dispatch(event);
                     assert.deepEqual(f.events, []);
                 }
-                f.engine[item.setter](item.restored);
+                f.engine.config[item.key] = item.restored;
                 assert.equal(f.events.length, 1);
                 assert.equal(f.events[0][item.field], item.restored);
                 assert.deepEqual(f.events[0], f.engine.getState());
@@ -194,7 +194,7 @@ test('audio silent configured and restored setup becomes the notification baseli
 });
 
 test('audio initial autoplay completion retains the published attempt baseline', async function (t) {
-    const f = createFixture(t, {autoplay: true});
+    const f = createFixture(t, {autoplayEnabled: true});
     assert.equal(f.events.length, 1);
     assert.equal(f.events[0].autoplayAttempted, true);
     assert.equal(f.events[0].playing, false);
@@ -211,7 +211,7 @@ test('audio silent restored pitch still notifies when its pending initialization
     const ready = createDeferred();
     const host = createHost({storage: {'audio-settings': JSON.stringify({pitchSemitones: 4})}});
     const webAudio = createAudioContext(t, host, {failWorklet: true, modulePromise: ready.promise});
-    const f = createFixture(t, {pitchShift: true, persistSettings: true}, host);
+    const f = createFixture(t, {pitchShiftEnabled: true, persistSettingsEnabled: true}, host);
     assert.deepEqual(f.events, []);
     assert.equal(f.engine.getState().pitchShift.semitones, 4);
     assert.equal(f.engine.getState().pitchShift.active, false);

@@ -44,7 +44,7 @@ for (const axis of ['x', 'y']) {
         assert.equal(f.engine.getState().x, axis === 'x' ? 5 : 0);
         assert.equal(f.engine.getState().y, axis === 'y' ? 5 : 0);
         f.handlePointer('pointerup');
-        f.engine.setPosition(20, 30);
+        (f.engine.config.position = {x: 20, y: 30});
         assert.equal(f.engine.getState().x, axis === 'x' ? 20 : 0);
         assert.equal(f.engine.getState().y, axis === 'y' ? 30 : 0);
         f.engine.reset();
@@ -135,7 +135,7 @@ for (const phase of ['idle', 'pressed', 'dragging']) {
         if (phase !== 'idle') f.handlePointer('pointerdown');
         if (phase === 'dragging') f.handlePointer('pointermove', 80, 90);
         const {x, y} = f.engine.getState();
-        f.engine.setDisabled(true);
+        (f.engine.config.disabled = true);
         assert.equal(f.engine.getState().disabled, true);
         assert.equal(f.engine.getState().canDrag, false);
         assert.equal(f.engine.getState().dragging, false);
@@ -144,9 +144,9 @@ for (const phase of ['idle', 'pressed', 'dragging']) {
         f.handlePointer('pointerdown');
         f.handlePointer('pointermove', 100, 100);
         f.handlePointer('pointerup');
-        f.engine.setDisabled(true);
+        (f.engine.config.disabled = true);
         assert.equal(f.events.length, count);
-        f.engine.setDisabled(false);
+        (f.engine.config.disabled = false);
         f.handlePointer('pointerdown');
         f.handlePointer('pointermove', 75, 76);
         assert.equal(f.engine.getState().x, x + 5);
@@ -156,7 +156,7 @@ for (const phase of ['idle', 'pressed', 'dragging']) {
 
 test('draggable setPosition and reset render rounded offsets and remain usable while disabled', function (t) {
     const f = createFixture(t, {disabled: true});
-    f.engine.setPosition(12.346, -5.674);
+    (f.engine.config.position = {x: 12.346, y: -5.674});
     assert.equal(f.engine.getState().transform, 'translate(12.35px, -5.67px)');
     assert.equal(f.element.getBoundingClientRect().left, 32.35);
     f.engine.reset();
@@ -173,10 +173,10 @@ for (const mode of ['none', 'parent', 'viewport', 'element', 'rect']) {
         const min = mode === 'none' ? [-1000, -1000] : mode === 'parent' || mode === 'viewport' ? [-20, -30] : [-10, -15];
         const max = mode === 'none' ? [1000, 1000] : mode === 'parent' ? [180, 110] : mode === 'viewport' ? [200, 130] : [120, 70];
         assert.equal(f.engine.getState().boundsMode, ['element', 'rect'].includes(mode) ? 'custom' : mode);
-        f.engine.setPosition(-1000, -1000);
+        (f.engine.config.position = {x: -1000, y: -1000});
         assert.equal(f.engine.getState().x, min[0]);
         assert.equal(f.engine.getState().y, min[1]);
-        f.engine.setPosition(1000, 1000);
+        (f.engine.config.position = {x: 1000, y: 1000});
         assert.equal(f.engine.getState().x, max[0]);
         assert.equal(f.engine.getState().y, max[1]);
         f.engine.reset();
@@ -215,14 +215,14 @@ test('draggable falls back to unbounded movement when parent bounds have no pare
     const host = createHost();
     host.element.parentElement = null;
     const f = createFixture(t, {bounds: 'parent'}, host);
-    f.engine.setPosition(-1000, 1000);
+    (f.engine.config.position = {x: -1000, y: 1000});
     assert.equal(f.engine.getState().x, -1000);
     assert.equal(f.engine.getState().y, 1000);
 });
 
 test('draggable aligns an oversized element with the bounds top-left', function (t) {
     const f = createFixture(t, {bounds: 'parent'}, createHost({width: 400, height: 300}));
-    f.engine.setPosition(1000, 1000);
+    (f.engine.config.position = {x: 1000, y: 1000});
     assert.equal(f.engine.getState().x, -20);
     assert.equal(f.engine.getState().y, -30);
     assert.equal(f.element.getBoundingClientRect().left, 0);

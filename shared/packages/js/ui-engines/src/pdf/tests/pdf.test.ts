@@ -31,14 +31,15 @@ test('automatic loading renders real PDF pixels and exposes embedded text and or
 });
 
 test('page controls clamp the initial page and reject out-of-range navigation without emitting changes', async function (t) {
-    const f = createFixture(t, {initialPage: 99});
+    const f = createFixture(t, {page: 99});
     await f.engine.load();
     const before = f.events.length;
 
     assert.equal(f.engine.getState().pageNumber, 3);
     assert.equal(f.engine.setNextPage(), false);
-    assert.equal(f.engine.setPage(4), false);
-    assert.equal(f.engine.setPage(3), false);
+    assert.throws(() => { f.engine.config.page = 4; }, /page count/);
+    f.engine.config.page = 3;
+    assert.equal(f.engine.config.page, 3);
     assert.equal(f.events.length, before);
     assert.equal(f.engine.setPreviousPage(), true);
     await collectState(f.engine, state => !state.rendering);
@@ -49,7 +50,7 @@ test('page controls clamp the initial page and reject out-of-range navigation wi
 });
 
 test('fit, rotation and pixel density change display geometry while respecting the backing pixel limit', async function (t) {
-    const f = createFixture(t, {initialFit: 'page', pixelRatio: 2, maxCanvasPixels: 540_000});
+    const f = createFixture(t, {fit: 'page', pixelRatio: 2, maxCanvasPixels: 540_000});
     await f.engine.load();
     assert.equal(f.engine.getState().zoom, 1.5);
     assert.equal(f.engine.getState().width, 300);
@@ -64,7 +65,7 @@ test('fit, rotation and pixel density change display geometry while respecting t
     assert.equal(f.engine.getState().width, 600);
     assert.equal(f.engine.getState().height, 400);
     assert.ok(f.canvas.width * f.canvas.height <= 540_000);
-    f.engine.setZoom(3);
+    (f.engine.config.zoom = 3);
     await collectState(f.engine, state => !state.rendering);
     assert.equal(f.engine.getState().fit, 'none');
     assert.equal(f.engine.getState().width, 900);
@@ -72,7 +73,7 @@ test('fit, rotation and pixel density change display geometry while respecting t
 });
 
 test('collapsed fitted viewers defer rendering until their viewport becomes measurable', async function (t) {
-    const f = createFixture(t, {initialFit: 'width'});
+    const f = createFixture(t, {fit: 'width'});
     f.resize(0, 0);
     await f.engine.load();
     assert.equal(f.engine.getState().renderedPageNumber, 0);
@@ -93,9 +94,9 @@ test('rapid page and zoom changes only commit the latest requested view', async 
     await f.engine.load();
     const gate = f.setGate('GetPage');
 
-    f.engine.setPage(2);
-    f.engine.setZoom(2);
-    f.engine.setPage(3);
+    (f.engine.config.page = 2);
+    (f.engine.config.zoom = 2);
+    (f.engine.config.page = 3);
     assert.deepEqual(f.getPixel(), [255, 0, 0, 255]);
     gate.resolve();
     await collectState(f.engine, state => !state.rendering && state.renderedPageNumber === 3);
@@ -117,14 +118,14 @@ test('no-op setters and subscriptions are silent and subscribers receive indepen
     f.engine.subscribe(state => seen.push(state));
     const before = f.events.length;
 
-    f.engine.setPage(1);
-    f.engine.setZoom(1);
-    f.engine.setFit('none');
-    f.engine.setRotation(360);
+    (f.engine.config.page = 1);
+    (f.engine.config.zoom = 1);
+    (f.engine.config.fit = 'none');
+    (f.engine.config.rotation = 360);
 
     assert.equal(f.events.length, before);
     assert.deepEqual(seen, []);
-    f.engine.setPage(2);
+    (f.engine.config.page = 2);
     await collectState(f.engine, state => !state.rendering);
     assert.ok(seen.every(state => state.pageNumber === 2));
     assert.equal(f.engine.getState().pageNumber, 2);
@@ -135,12 +136,12 @@ test('reentrant navigation supersedes stale callbacks and throwing subscribers c
     const f = createFixture(t);
     await f.engine.load();
     t.mock.method(console, 'error', () => {});
-    f.engine.subscribe(state => { if (state.pageNumber === 2) f.engine.setPage(3); });
+    f.engine.subscribe(state => { if (state.pageNumber === 2) (f.engine.config.page = 3); });
     f.engine.subscribe(() => { throw new Error('consumer'); });
     const seen = [];
     f.engine.subscribe(state => seen.push(state.pageNumber));
 
-    f.engine.setPage(2);
+    (f.engine.config.page = 2);
     await collectState(f.engine, state => !state.rendering);
 
     assert.ok(seen.length > 0);
@@ -195,12 +196,24 @@ test('destroy releases the document, worker, listeners and observer and restores
     assert.equal(f.canvas.style.width, '100%');
     assert.equal(f.canvas.style.height, 'auto');
     resize();
-    assert.equal(f.engine.setPage(null), false);
-    assert.equal(f.engine.setZoom(null), false);
-    assert.equal(f.engine.setRotation(null), false);
-    assert.equal(f.engine.setPassword(null), false);
-    assert.equal(f.engine.setFit(null), false);
-    assert.equal(f.engine.setKeyboardShortcuts(null), false);
+    const previousPage = f.engine.config.page;
+    f.engine.config.page = null;
+    assert.equal(f.engine.config.page, previousPage);
+    const previousZoom = f.engine.config.zoom;
+    f.engine.config.zoom = null;
+    assert.equal(f.engine.config.zoom, previousZoom);
+    const previousRotation = f.engine.config.rotation;
+    f.engine.config.rotation = null;
+    assert.equal(f.engine.config.rotation, previousRotation);
+    const previousPassword = f.engine.config.password;
+    f.engine.config.password = null;
+    assert.equal(f.engine.config.password, previousPassword);
+    const previousFit = f.engine.config.fit;
+    f.engine.config.fit = null;
+    assert.equal(f.engine.config.fit, previousFit);
+    const previousKeyboardShortcutsEnabled = f.engine.config.keyboardShortcutsEnabled;
+    f.engine.config.keyboardShortcutsEnabled = null;
+    assert.equal(f.engine.config.keyboardShortcutsEnabled, previousKeyboardShortcutsEnabled);
     assert.equal(await f.engine.load(), false);
     assert.equal(await f.engine.applyRender(), false);
     assert.equal(await f.engine.collectPageText(), null);
@@ -228,7 +241,7 @@ test('destroy during source loading prevents late work and does not surface a ca
 test('invalid factory arguments fail before workers, subscriptions or DOM resources are acquired', async function (t) {
     const f = createFixture(t);
     await f.engine.destroy();
-    const invalid = [null, {}, {source: ''}, {source: new Uint8Array()}, {initialPage: 0}, {initialZoom: 0}, {minZoom: 2, maxZoom: 1}, {zoomStep: 1}, {initialRotation: 45}, {initialFit: 'other'}, {initialFit: 'page', viewport: null}, {keyboardShortcuts: 1}, {pixelRatio: 0}, {maxCanvasPixels: 1.5}, {password: 5}, {withCredentials: 1}, {httpHeaders: {Authorization: 1}}, {onChange: 1}, {onError: null}];
+    const invalid = [null, {}, {source: ''}, {source: new Uint8Array()}, {page: 0}, {zoom: 0}, {minZoom: 2, maxZoom: 1}, {zoomStep: 1}, {rotation: 45}, {fit: 'other'}, {fit: 'page', viewport: null}, {keyboardShortcutsEnabled: 1}, {pixelRatio: 0}, {maxCanvasPixels: 1.5}, {password: 5}, {withCredentials: 1}, {httpHeaders: {Authorization: 1}}, {onChange: 1}, {onError: null}];
     const workers = f.workers.length;
     const registrations = f.registrations.length;
     for (const options of [undefined, null, false, 1, 'pdf', []]) {
@@ -300,9 +313,11 @@ test('password prompts persist in state, reject a wrong password and resume with
     await collectState(f.engine, state => state.passwordRequired);
     assert.equal(f.engine.getState().passwordIncorrect, false);
 
-    assert.equal(f.engine.setPassword('wrong'), true);
+    f.engine.config.password = 'wrong';
+    assert.equal(f.engine.config.password, 'wrong');
     await collectState(f.engine, state => state.passwordRequired && state.passwordIncorrect);
-    assert.equal(f.engine.setPassword('test-password'), true);
+    f.engine.config.password = 'test-password';
+    assert.equal(f.engine.config.password, 'test-password');
 
     assert.equal(await pending, true);
     assert.equal(f.engine.getState().passwordRequired, false);
@@ -324,7 +339,9 @@ test('configured passwords load without prompting and a destroyed password promp
     await locked.engine.destroy();
 
     assert.equal(await pending, false);
-    assert.equal(locked.engine.setPassword('test-password'), false);
+    const previousPassword = locked.engine.config.password;
+    locked.engine.config.password = 'test-password';
+    assert.equal(locked.engine.config.password, previousPassword);
     assert.equal(locked.workers[0].terminated, true);
     assert.deepEqual(locked.errors, []);
 });
@@ -363,7 +380,7 @@ test('a rendering context failure preserves the previous frame and can be retrie
     const context = f.canvas.getContext;
     f.canvas.getContext = () => null;
 
-    f.engine.setPage(2);
+    (f.engine.config.page = 2);
     await collectState(f.engine, state => state.renderFailed);
 
     assert.equal(f.engine.getState().ready, true);
@@ -383,7 +400,7 @@ test('destroy settles pending text, download and render operations without waiti
     const data = f.setGate('GetData');
     const text = f.engine.collectPageText(2);
     const download = f.engine.createDownload();
-    f.engine.setPage(2);
+    (f.engine.config.page = 2);
     const render = f.engine.applyRender();
     await Promise.all([page.requested.promise, data.requested.promise]);
 
@@ -412,11 +429,11 @@ test('destroying from a ready subscriber suppresses later callbacks and prevents
 
 test('separate viewers retain independent page state and workers after either one is destroyed', async function (t) {
     const first = createFixture(t);
-    const second = createFixture(t, {initialPage: 2});
+    const second = createFixture(t, {page: 2});
     await Promise.all([first.engine.load(), second.engine.load()]);
 
     await first.engine.destroy();
-    second.engine.setPage(3);
+    (second.engine.config.page = 3);
     await collectState(second.engine, state => !state.rendering);
 
     assert.equal(first.workers[0].terminated, true);
@@ -481,25 +498,25 @@ test('zoom bounds and normalized rotation provide accurate control availability 
     const f = createFixture(t, {minZoom: 0.5, maxZoom: 2});
     await f.engine.load();
 
-    f.engine.setZoom(50);
+    (f.engine.config.zoom = 50);
     await collectState(f.engine, state => !state.rendering);
     assert.equal(f.engine.getState().zoom, 2);
     assert.equal(f.engine.getState().canZoomIn, false);
     const before = f.events.length;
     assert.equal(f.engine.zoomIn(), false);
     assert.equal(f.events.length, before);
-    f.engine.setZoom(0.01);
+    (f.engine.config.zoom = 0.01);
     await collectState(f.engine, state => !state.rendering);
     assert.equal(f.engine.getState().zoom, 0.5);
     assert.equal(f.engine.getState().canZoomOut, false);
     f.engine.rotateCounterClockwise();
     await collectState(f.engine, state => !state.rendering);
     assert.equal(f.engine.getState().rotation, 270);
-    assert.throws(() => f.engine.setPage(0), /positive integer/);
-    assert.throws(() => f.engine.setZoom(NaN), /positive finite/);
-    assert.throws(() => f.engine.setRotation(1), /multiple of 90/);
-    assert.throws(() => f.engine.setFit('invalid'), /'fit'/);
-    assert.throws(() => f.engine.setPassword(null), /string/);
+    assert.throws(() => (f.engine.config.page = 0), /positive integer/);
+    assert.throws(() => (f.engine.config.zoom = NaN), /positive finite/);
+    assert.throws(() => (f.engine.config.rotation = 1), /multiple of 90/);
+    assert.throws(() => (f.engine.config.fit = 'invalid'), /fit/);
+    assert.throws(() => (f.engine.config.password = null), /string/);
     assert.throws(() => f.engine.subscribe(null), /listener/);
 });
 

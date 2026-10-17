@@ -8,6 +8,27 @@ function createVtt(sprite = 'sprites.jpg') {
 
 function createResponse(text) { return {ok: true, text: async () => text}; }
 
+test('video reactive thumbnail URLs cancel obsolete loads and use the current URL for relative sprites', async function (t) {
+    const f = createFixture(t, {thumbnails: 'old/index.vtt'});
+    f.engine.config.thumbnails = 'new/index.vtt';
+    assert.equal(f.fetches[0].options.signal.aborted, true);
+    assert.equal(f.fetches[1].url, 'new/index.vtt');
+    f.fetches[1].resolve(createResponse(createVtt()));
+    await settle();
+    f.fetches[0].resolve(createResponse(createVtt('old.jpg')));
+    await settle();
+    assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail.src, 'https://video.test/player/new/sprites.jpg');
+    f.engine.config.thumbnailScale = 0.5;
+    assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail.style.width, '50px');
+    f.engine.config.thumbnails = 'pending/index.vtt';
+    f.engine.config.thumbnails = undefined;
+    assert.equal(f.fetches[2].options.signal.aborted, true);
+    f.fetches[2].reject(new Error('obsolete failure'));
+    await settle();
+    assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail, null);
+    assert.deepEqual(f.errors, []);
+});
+
 test('video VTT previews resolve relative sprite URLs and retain the existing scale and last-cue fallback', async function (t) {
     const f = createFixture(t, {thumbnails: 'previews/index.vtt', thumbnailScale: 0.5});
     assert.equal(f.fetches[0].url, 'previews/index.vtt');

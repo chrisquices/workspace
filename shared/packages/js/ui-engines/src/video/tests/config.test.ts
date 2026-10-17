@@ -1,7 +1,85 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createVideo, formatTime} from 'workspace-packages/ui-engines/video';
-import {createFixture, createHost} from './helpers.ts';
+import {createFixture, createHost, createTarget} from './helpers.ts';
+
+test('video config initializes native settings and stays synchronized with actions and native changes', function (t) {
+    const f = createFixture(t, {volume: 0.4, muted: true, playbackRate: 1.5, loopEnabled: true});
+    assert.equal(f.engine.config.volume, 0.4);
+    assert.equal(f.engine.config.muted, true);
+    assert.equal(f.engine.config.playbackRate, 1.5);
+    assert.equal(f.engine.config.loopEnabled, true);
+    f.engine.config.volume = 0.7;
+    assert.equal(f.video.volume, 0.7);
+    assert.equal(f.engine.config.muted, false);
+    f.engine.toggleLoop();
+    assert.equal(f.engine.config.loopEnabled, false);
+    f.engine.resetPlaybackRate();
+    assert.equal(f.engine.config.playbackRate, 1);
+    f.video.volume = 0.2;
+    f.video.dispatch('volumechange');
+    assert.equal(f.engine.config.volume, 0.2);
+    assert.equal('setVolume' in f.engine, false);
+    assert.equal('setCaption' in f.engine, false);
+});
+
+test('video invalid config writes preserve applied state and enforce watch progress dependencies', function (t) {
+    const f = createFixture(t);
+    const initial = f.engine.getState();
+    for (const [key, value] of [['volume', 2], ['muted', 1], ['playbackRate', 0], ['keyboardSeekStep', 0], ['keyboardVolumeStep', 2], ['watchProgressSaveInterval', -1], ['thumbnailScale', 0], ['onChange', {}], ['onError', 1]]) {
+        assert.throws(() => { f.engine.config[key] = value; }, TypeError);
+        assert.deepEqual(f.engine.getState(), initial);
+    }
+    assert.throws(() => { f.engine.config.watchProgressEnabled = true; }, /videoId/);
+    f.engine.config.videoId = 'episode';
+    f.engine.config.watchProgressEnabled = true;
+    assert.equal(f.engine.getState().watchProgress.enabled, true);
+    assert.throws(() => { f.engine.config.videoId = ''; }, /non-empty string/);
+    assert.equal(f.engine.config.videoId, 'episode');
+    f.engine.config.watchProgressEnabled = false;
+    f.engine.config.videoId = undefined;
+    assert.equal(f.engine.config.videoId, undefined);
+});
+
+test('video keyboard and pointer targets can be replaced and failed registration rolls back', function (t) {
+    const host = createHost();
+    const f = createFixture(t, {}, host);
+    const retained = f.video.registrations.find(entry => entry.type === 'keydown').handler;
+    f.engine.config.playerContainer = host.container;
+    assert.equal(f.video.dispatch('keydown', {key: 'ArrowRight'}).defaultPrevented, false);
+    assert.equal(host.container.dispatch('keydown', {key: 'ArrowRight'}).defaultPrevented, true);
+    assert.equal(f.video.currentTime, 5);
+    retained({key: 'ArrowRight', target: f.video, preventDefault() {}});
+    assert.equal(f.video.currentTime, 5);
+    const broken = Object.assign(createTarget(), {addEventListener() {throw new Error('registration');}});
+    assert.throws(() => { f.engine.config.playerContainer = broken; }, /registration/);
+    assert.equal(f.engine.config.playerContainer, host.container);
+    f.engine.config.keyboardSeekStep = 9;
+    host.container.dispatch('keydown', {key: 'ArrowRight'});
+    assert.equal(f.video.currentTime, 14);
+    assert.equal(host.container.handlers.get('pointerup').size, 1);
+    f.engine.destroy();
+    assert.equal(host.container.handlers.get('keydown').size, 0);
+    assert.equal(host.container.handlers.get('pointerup').size, 0);
+});
+
+test('video live callbacks replace previous callbacks and isolate consumer failures', function (t) {
+    const logged = t.mock.method(console, 'error', () => {});
+    const f = createFixture(t);
+    const changes = [];
+    const failures = [];
+    f.engine.config.onChange = function (state) {changes.push(state.currentTime); throw new Error('consumer');};
+    f.engine.config.onError = function (error) {failures.push(error.id); throw new Error('consumer');};
+    f.engine.seek(12);
+    f.video.dispatch('error');
+    assert.deepEqual(changes, [12]);
+    assert.deepEqual(failures, ['media-error']);
+    assert.equal(logged.mock.callCount(), 2);
+    f.engine.config.onChange = undefined;
+    f.engine.seek(18);
+    assert.deepEqual(changes, [12]);
+    assert.deepEqual(f.events, []);
+});
 
 test('video defaults describe live media properties without an initial delivery', function (t) {
     const f = createFixture(t);
@@ -21,7 +99,7 @@ test('video defaults describe live media properties without an initial delivery'
     });
     const inherited = createFixture(t, {}, createHost({video: {loop: true}}));
     assert.equal(inherited.engine.getState().loop, true);
-    const configured = createFixture(t, {loop: true, keyboardShortcuts: false});
+    const configured = createFixture(t, {loopEnabled: true, keyboardShortcutsEnabled: false});
     assert.equal(configured.video.loop, true);
     assert.equal(configured.engine.getState().keyboardShortcuts, false);
 });
@@ -32,7 +110,9 @@ test('video validates media capabilities, config types, and numeric boundaries b
     }
     const invalid = [
         ['onChange', 1], ['onError', {}], ...['onSingleClick', 'onDoubleClick', 'onSingleTap', 'onDoubleTap'].map(key => [key, 1]), ['videoId', 12], ['playerContainer', {}],
-        ...['autoplay', 'loop', 'keyboardShortcuts', 'autoplayMuted', 'touchGestures', 'watchProgress', 'persistSettings'].map(key => [key, 'true']),
+        ...['autoplayEnabled', 'loopEnabled', 'keyboardShortcutsEnabled', 'autoplayMutedEnabled', 'touchGesturesEnabled', 'watchProgressEnabled', 'persistSettingsEnabled', 'muted'].map(key => [key, 'true']),
+        ...[-1, 1.1, NaN, Infinity, '0.5'].map(value => ['volume', value]),
+        ...[0, 2.1, NaN, Infinity, '1.5'].map(value => ['playbackRate', value]),
         ...[0, -1, NaN, Infinity, '5'].map(value => ['keyboardSeekStep', value]),
         ...[0, -1, 1.1, NaN, Infinity, '0.1'].map(value => ['keyboardVolumeStep', value]),
         ...['poster', 'thumbnails'].flatMap(key => ['', 1, null].map(value => [key, value])),
@@ -45,16 +125,16 @@ test('video validates media capabilities, config types, and numeric boundaries b
         assert.equal(host.video.registrations.length, 0);
     }
     for (const videoId of [undefined, '', ' ']) {
-        assert.throws(() => createVideo({element: createHost().video, config: {watchProgress: true, videoId}}), /non-empty string/);
+        assert.throws(() => createVideo({element: createHost().video, config: {watchProgressEnabled: true, videoId}}), /non-empty string/);
     }
 });
 
-test('video validates source and metadata structures through constructor and setters', function (t) {
+test('video validates source and metadata structures through constructor and live config', function (t) {
     const f = createFixture(t);
     for (const value of [null, {}, [null], ['song'], [{}], [{src: ''}], [{src: 1}], [{src: 'song', type: 1}]]) {
         const message = Array.isArray(value) ? /^createVideo: each source/ : /^sources must be an array\./;
         assert.throws(() => createVideo({element: createHost().video, config: {sources: value}}), {name: 'TypeError', message});
-        assert.throws(() => f.engine.setSources(value), /createVideo:/);
+        assert.throws(() => (f.engine.config.sources = value), /createVideo:/);
     }
     const metadata = [false, [], 'title', ...['title', 'artist', 'album'].map(key => ({[key]: 1})),
         {artwork: {}}, {artwork: [null]}, {artwork: [[]]}, {artwork: [{}]}, {artwork: [{src: ''}]},
@@ -62,10 +142,10 @@ test('video validates source and metadata structures through constructor and set
     for (const value of metadata) {
         const message = typeof value !== 'object' || Array.isArray(value) ? /^mediaSession must be a metadata object\./ : /^createVideo: mediaSession/;
         assert.throws(() => createVideo({element: createHost().video, config: {mediaSession: value}}), {name: 'TypeError', message});
-        assert.throws(() => f.engine.setMediaSession(value), /createVideo:/);
+        assert.throws(() => (f.engine.config.mediaSession = value), /createVideo:/);
     }
-    assert.equal(f.engine.setMediaSession(null), true);
-    assert.equal(f.engine.setMediaSession({title: '', artwork: [{src: 'cover', type: '', sizes: ''}]}), true);
+    f.engine.config.mediaSession = null;
+    f.engine.config.mediaSession = {title: '', artwork: [{src: 'cover', type: '', sizes: ''}]};
 });
 
 test('video maps media errors to stable ids and isolates error consumers', async function (t) {

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {applyPresentation, createFixture, createHost} from './helpers.ts';
+import {applyPresentation, createFixture, createHost, settle} from './helpers.ts';
 
-test('video no-op setters and unchanged native events stay silent from construction onward', async function (t) {
+test('video no-op config writes and unchanged native events stay silent from construction onward', async function (t) {
     const f = createFixture(t);
     const received = [];
     f.engine.subscribe(state => received.push(state));
     f.engine.getState();
     for (const event of ['play', 'timeupdate', 'progress', 'durationchange', 'seeking', 'seeked', 'pause', 'ended', 'loadedmetadata', 'playing', 'canplay', 'volumechange', 'ratechange']) f.video.dispatch(event);
-    f.engine.pause(); f.engine.stop(); f.engine.seek(0); f.engine.setVolume(1); f.engine.setMuted(false);
-    f.engine.setPlaybackRate(1); f.engine.setLoop(false); f.engine.setKeyboardShortcuts(true);
-    f.engine.clearAbLoop(); f.engine.setAbLoopStart(0); f.engine.setTouchGestures(true); await f.engine.setAutoplay(false);
+    f.engine.pause(); f.engine.stop(); f.engine.seek(0); (f.engine.config.volume = 1); (f.engine.config.muted = false);
+    f.engine.config.playbackRate = 1); (f.engine.config.loopEnabled = false); (f.engine.config.keyboardShortcutsEnabled = true;
+    f.engine.clearAbLoop(); f.engine.setAbLoopStart(0); (f.engine.config.touchGesturesEnabled = true); (f.engine.config.autoplayEnabled = false, await settle());
     assert.deepEqual(f.events, []);
     assert.deepEqual(received, []);
     f.engine.seek(10);
@@ -18,7 +18,7 @@ test('video no-op setters and unchanged native events stay silent from construct
     assert.equal(received[0].currentTime, 10);
     for (const event of ['timeupdate', 'seeked', 'progress', 'loadedmetadata']) f.video.dispatch(event);
     assert.equal(received.length, 1);
-    f.engine.setVolume(0.5);
+    f.engine.config.volume = 0.5;
     f.video.dispatch('volumechange');
     assert.equal(received.length, 2);
 });
@@ -86,11 +86,11 @@ test('video observes native source nodes and capability changes without stale pu
 });
 
 test('video notification delivery avoids JSON serialization when persistence is disabled', function (t) {
-    const stringify = t.mock.method(JSON, 'stringify', () => { throw new Error('unexpected serialization'); });
     const f = createFixture(t);
+    const stringify = t.mock.method(JSON, 'stringify', () => { throw new Error('unexpected serialization'); });
     f.engine.seek(20);
-    f.engine.setVolume(0.4);
-    f.engine.setKeyboardShortcuts(false);
+    f.engine.config.volume = 0.4;
+    f.engine.config.keyboardShortcutsEnabled = false;
     f.engine.setAbLoopStart(10);
     f.engine.setAbLoopEnd(30);
     f.video.dispatch('waiting');
@@ -169,18 +169,18 @@ test('video subscriptions can change membership during synchronous delivery', fu
 test('video silent configured and restored setup becomes the notification baseline', function (t) {
     for (const mode of ['configured', 'restored']) {
         const host = createHost({storage: {'settings': JSON.stringify({loop: true, volume: 0.4, playbackRate: 1.5})}});
-        const f = createFixture(t, mode === 'configured' ? {loop: true, poster: 'cover.jpg'} : {persistSettings: true}, host);
+        const f = createFixture(t, mode === 'configured' ? {loopEnabled: true, poster: 'cover.jpg'} : {persistSettingsEnabled: true}, host);
         assert.deepEqual(f.events, []);
         f.video.dispatch('progress');
         assert.deepEqual(f.events, []);
-        f.engine.setLoop(false);
+        f.engine.config.loopEnabled = false;
         assert.equal(f.events.length, 1);
         assert.equal(f.events[0].loop, false);
         f.video.dispatch('progress');
         assert.equal(f.events.length, 1);
         if (mode === 'restored') {
-            f.engine.setVolume(1);
-            f.engine.setPlaybackRate(1);
+            f.engine.config.volume = 1;
+            f.engine.config.playbackRate = 1;
             assert.equal(f.events.length, 3);
         }
     }

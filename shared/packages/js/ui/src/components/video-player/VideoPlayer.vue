@@ -103,15 +103,32 @@ function createVideoEngine() {
   videoEngine.value = createVideo({
     element: videoElement.value,
     config: {
-      ...props.config,
       videoId: props.playerId,
       playerContainer: playerContainer.value,
-      autoplayMuted: props.muted ?? props.config.autoplayMuted,
+      sources: props.config.sources ?? props.sources,
+      volume: props.config.volume ?? 1,
+      muted: props.muted ?? props.config.muted ?? false,
+      playbackRate: props.config.playbackRate ?? 1,
+      autoplayEnabled: props.config.autoplayEnabled ?? false,
+      autoplayMutedEnabled: props.muted ?? props.config.autoplayMutedEnabled ?? false,
+      loopEnabled: props.config.loopEnabled ?? false,
       poster: props.config.poster ?? props.poster,
       thumbnails: props.config.thumbnails ?? props.thumbnails,
+      thumbnailScale: props.config.thumbnailScale ?? 1,
       captions: props.config.captions ?? props.captions,
-      sources: props.config.sources ?? props.sources,
+      caption: props.config.caption,
+      keyboardShortcutsEnabled: props.config.keyboardShortcutsEnabled ?? true,
+      keyboardSeekStep: props.config.keyboardSeekStep ?? 5,
+      keyboardVolumeStep: props.config.keyboardVolumeStep ?? 0.05,
+      touchGesturesEnabled: props.config.touchGesturesEnabled ?? true,
       mediaSession: props.config.mediaSession ?? mediaSession.value,
+      watchProgressEnabled: props.config.watchProgressEnabled ?? false,
+      watchProgressSaveInterval: props.config.watchProgressSaveInterval ?? 1000,
+      persistSettingsEnabled: props.config.persistSettingsEnabled ?? false,
+      onSingleClick: props.config.onSingleClick,
+      onDoubleClick: props.config.onDoubleClick,
+      onSingleTap: props.config.onSingleTap,
+      onDoubleTap: props.config.onDoubleTap,
       onChange(state) {
         triggerRef(videoEngine)
         props.config.onChange?.(state)
@@ -124,7 +141,7 @@ function createVideoEngine() {
   })
 
   if (props.muted !== undefined) {
-    videoEngine.value.setMuted(props.muted)
+    videoEngine.value.config.muted = props.muted
   }
 }
 
@@ -139,7 +156,9 @@ watch(
   function (sources) {
     if (props.config.sources) return
 
-    videoEngine.value?.setSources(sources)
+    if (videoEngine.value) {
+      videoEngine.value.config.sources = sources
+    }
   },
   {deep: true},
 )
@@ -149,7 +168,9 @@ watch(
   function (nextMediaSession) {
     if (props.config.mediaSession) return
 
-    videoEngine.value?.setMediaSession(nextMediaSession)
+    if (videoEngine.value) {
+      videoEngine.value.config.mediaSession = nextMediaSession
+    }
   },
   {deep: true},
 )
@@ -171,7 +192,9 @@ watch(
   function (muted) {
     if (muted === undefined) return
 
-    videoEngine.value?.setMuted(muted)
+    if (videoEngine.value) {
+      videoEngine.value.config.muted = muted
+    }
   },
 )
 
@@ -181,6 +204,7 @@ onBeforeUnmount(function () {
   }
 
   videoEngine.value?.destroy()
+  videoEngine.value = null
 })
 
 const state = computed(() => videoEngine.value?.getState() ?? null)
@@ -247,7 +271,9 @@ watch(
     return [videoEngine.value, showResumePrompt.value] as const
   },
   function ([engine, shouldBlockPlayback]) {
-    engine?.setKeyboardShortcuts((props.config.keyboardShortcuts ?? true) && !shouldBlockPlayback)
+    if (engine) {
+      engine.config.keyboardShortcutsEnabled = (props.config.keyboardShortcutsEnabled ?? true) && !shouldBlockPlayback
+    }
   },
   {immediate: true},
 )
@@ -266,7 +292,9 @@ const volume = computed({
     return [state.value?.muted ? 0 : Math.round((state.value?.volume ?? 0.8) * 100)]
   },
   set(val) {
-    videoEngine.value?.setVolume(val[0] / 100)
+    if (videoEngine.value) {
+      videoEngine.value.config.volume = val[0] / 100
+    }
   },
 })
 
@@ -275,7 +303,9 @@ const playbackRate = computed({
     return [state.value?.playbackRate ?? 1]
   },
   set(val) {
-    videoEngine.value?.setPlaybackRate(val[0])
+    if (videoEngine.value) {
+      videoEngine.value.config.playbackRate = val[0]
+    }
   },
 })
 
@@ -284,7 +314,9 @@ const autoplayEnabled = computed({
     return !!state.value?.autoplay
   },
   set(val) {
-    void videoEngine.value?.setAutoplay(val)
+    if (videoEngine.value) {
+      videoEngine.value.config.autoplayEnabled = val
+    }
   },
 })
 
@@ -293,7 +325,9 @@ const loopEnabled = computed({
     return !!state.value?.loop
   },
   set(val) {
-    videoEngine.value?.setLoop(val)
+    if (videoEngine.value) {
+      videoEngine.value.config.loopEnabled = val
+    }
   },
 })
 
@@ -303,7 +337,10 @@ const captionsTrack = computed({
   },
   set(val) {
     if (val === "off") {
-      videoEngine.value?.setCaption(null)
+      if (videoEngine.value) {
+        videoEngine.value.config.caption = null
+      }
+
       return
     }
 
@@ -312,7 +349,9 @@ const captionsTrack = computed({
     })
 
     if (nextTrack) {
-      videoEngine.value?.setCaption(nextTrack)
+      if (videoEngine.value) {
+        videoEngine.value.config.caption = nextTrack
+      }
     }
   },
 })

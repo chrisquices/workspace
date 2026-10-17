@@ -1,12 +1,14 @@
 import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
 
+class HostElement {}
+
 function createElement(ownerDocument, rect, options = {}) {
     const handlers = new Map();
     const registrations = [];
     const removals = [];
     const scrollWrites = [];
     let scrollTop = options.scrollTop ?? 0;
-    return {
+    const element = {
         ownerDocument, handlers, registrations, removals, scrollWrites,
         clientHeight: options.clientHeight ?? 200,
         scrollLimit: options.scrollLimit ?? Infinity,
@@ -30,6 +32,7 @@ function createElement(ownerDocument, rect, options = {}) {
             for (const handler of handlers.get(type) || []) handler({type});
         },
     };
+    return Object.setPrototypeOf(element, HostElement.prototype);
 }
 
 export function createHost(options = {}) {

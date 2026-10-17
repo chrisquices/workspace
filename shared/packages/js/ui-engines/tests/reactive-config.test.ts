@@ -2,6 +2,37 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 
+test('config snapshots preserve provider receivers and opaque data through nested writes and array additions', function () {
+    const data = {value: 1};
+    data.self = data;
+    const original = {id: 'first', data, read() {return this.id;}};
+    const values = {sources: []};
+    const controller = createReactiveConfig({
+        values,
+        validate() {},
+        snapshot(value, path) {
+            return path.length === 2 && path[0] === 'sources' && value && typeof value === 'object'
+                ? {...value, read: value.read.bind(value)} : value;
+        },
+        isOpaque(_value, path) {return path.length === 3 && path[0] === 'sources' && path[2] === 'data';},
+        notify() {},
+        cleanups: [],
+    });
+    controller.config.sources = [original];
+    original.id = 'external';
+    assert.equal(controller.config.sources[0].id, 'first');
+    assert.equal(controller.config.sources[0].read(), 'external');
+    assert.equal(controller.config.sources[0].data, data);
+    controller.config.sources[0].id = 'owned';
+    assert.equal(original.id, 'external');
+    assert.equal(controller.config.sources[0].data, data);
+    const second = {id: 'second', data, read() {return this.id;}};
+    controller.config.sources.push(second);
+    second.id = 'changed';
+    assert.equal(controller.config.sources[1].read(), 'changed');
+    assert.equal(controller.config.sources[1].data, data);
+});
+
 test('ordinary settings update their store immediately and notify only when changed', function () {
     const values = {enabled: false, limits: {min: 0, max: 10}};
     let notifications = 0;

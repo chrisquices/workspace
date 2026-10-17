@@ -121,11 +121,11 @@ export type SearchState<T> = {
 export type SearchConfig<T> = {
     sources: SearchSource<T>[];
     fields: Array<{name: string; weight?: number}>;
-    initialQuery?: string;
-    initialFilters?: SearchFilter[];
+    query?: string;
+    filters?: SearchFilter[];
     matchMode?: SearchMatchMode;
-    caseSensitive?: boolean;
-    diacriticSensitive?: boolean;
+    caseSensitiveEnabled?: boolean;
+    diacriticSensitiveEnabled?: boolean;
     minQueryLength?: number;
     debounceMs?: number;
     batchSize?: number;
@@ -138,12 +138,16 @@ export type SearchOptions<T> = {
     config: SearchConfig<T>;
 };
 
+export type SearchReactiveConfig<T> = Required<Omit<SearchConfig<T>, 'onChange' | 'onError'>> & {
+    onChange: SearchConfig<T>['onChange'];
+    onError: SearchConfig<T>['onError'];
+};
+
 export type SearchEngine<T> = {
+    readonly config: SearchReactiveConfig<T>;
     getState: () => SearchState<T>;
     subscribe: (listener: (state: SearchState<T>) => void) => () => void;
-    setQuery: (query: string) => boolean;
     clearQuery: () => boolean;
-    setFilters: (filters: SearchFilter[]) => boolean;
     clearFilters: () => boolean;
 
     /** Refresh immediately. False means ineligible, superseded, destroyed, or no source succeeded. */

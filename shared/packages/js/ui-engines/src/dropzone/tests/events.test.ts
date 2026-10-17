@@ -23,8 +23,8 @@ test('dropzone dragover accepts copy and recovers a missed dragenter without dup
     assert.equal(dataTransfer.dropEffect, 'copy');
     f.element.emit('dragover', {dataTransfer});
     assert.equal(f.events.length, 1);
-    f.engine.setDisabled(true);
-    f.engine.setDisabled(false);
+    (f.engine.config.disabled = true);
+    (f.engine.config.disabled = false);
     f.element.emit('dragover', {dataTransfer});
     assert.equal(f.engine.getState().draggingOver, true);
 });
@@ -46,7 +46,7 @@ test('dropzone disable clears nested drag depth and blocks local acquisition UI'
     const f = createFixture(t);
     f.element.emit('dragenter', {dataTransfer: transfer()});
     f.element.emit('dragenter', {dataTransfer: transfer()});
-    f.engine.setDisabled(true);
+    (f.engine.config.disabled = true);
     assert.deepEqual(f.events.map(state => [state.disabled, state.draggingOver]), [[false, true], [true, false]]);
     for (const type of ['dragenter', 'dragover', 'drop']) {
         assert.equal(f.element.emit(type, {dataTransfer: transfer([file()])}).defaultPrevented, false);
@@ -55,7 +55,7 @@ test('dropzone disable clears nested drag depth and blocks local acquisition UI'
     f.engine.openFilePicker();
     assert.equal(f.picker.clicks, 0);
     assert.equal(f.engine.getState().count, 0);
-    f.engine.setDisabled(false);
+    (f.engine.config.disabled = false);
     f.element.emit('dragenter', {dataTransfer: transfer()});
     f.element.emit('dragleave');
     assert.equal(f.engine.getState().draggingOver, false);
@@ -102,7 +102,7 @@ test('dropzone flat drops clear highlight then synchronously publish accepted fi
 });
 
 test('dropzone click config affects automatic opening, with direct picker opening still available', function (t) {
-    const f = createFixture(t, {openOnClick: false});
+    const f = createFixture(t, {openOnClickEnabled: false});
     f.element.emit('click');
     assert.equal(f.picker.clicks, 0);
     f.engine.openFilePicker();

@@ -26,7 +26,7 @@ test('search debounces input, honors minimum length, and reflects programmatic q
     f.advance(1);
     await settle();
     assert.deepEqual(queries, ['abc']);
-    f.engine.setQuery('programmatic');
+    (f.engine.config.query = 'programmatic');
     assert.equal(f.input.value, 'programmatic');
     await f.engine.collectResults();
     assert.deepEqual(queries, ['abc', 'programmatic']);
@@ -41,7 +41,7 @@ test('search debounces input, honors minimum length, and reflects programmatic q
 
 test('search waits for IME composition and does not repeat the trailing input event', async function (t) {
     const queries = [];
-    const f = createFixture(t, {debounceMs: 10, initialQuery: 'before', sources: [{
+    const f = createFixture(t, {debounceMs: 10, query: 'before', sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults({query}) { queries.push(query); return createBatch([]); },
     }]});
     f.dispatch('compositionstart');
@@ -67,7 +67,7 @@ test('search waits for IME composition and does not repeat the trailing input ev
 });
 
 test('search leaves Enter, Escape, arrows, and modifiers entirely to the consuming UI', async function (t) {
-    const f = createFixture(t, {initialQuery: 'alpha'});
+    const f = createFixture(t, {query: 'alpha'});
     await f.engine.collectResults();
     const state = f.engine.getState();
     const count = f.events.length;
@@ -84,7 +84,7 @@ test('search suppresses no-op notifications and isolates owned snapshots between
     const data = {value: 1};
     data.circular = data;
     const item = {...createItem('a', 'Alpha', {tags: ['one']}), data};
-    const f = createFixture(t, {initialQuery: 'alpha', initialFilters: [{field: 'tags', operator: 'includes', values: ['one'], mode: 'all'}], sources: [{
+    const f = createFixture(t, {query: 'alpha', filters: [{field: 'tags', operator: 'includes', values: ['one'], mode: 'all'}], sources: [{
         id: 'local', label: 'Local', type: 'static', items: [item],
     }]});
     await f.engine.collectResults();
@@ -114,8 +114,8 @@ test('search suppresses no-op notifications and isolates owned snapshots between
     });
     await f.engine.collectResults();
     const count = f.events.length;
-    assert.equal(f.engine.setQuery('alpha'), false);
-    assert.equal(f.engine.setFilters([{field: 'tags', operator: 'includes', values: ['one'], mode: 'all'}]), false);
+    {const before = f.engine.getState(); f.engine.config.query = 'alpha'; assert.deepEqual(f.engine.getState(), before);}
+    {const before = f.engine.getState(); f.engine.config.filters = [{field: 'tags', operator: 'includes', values: ['one'], mode: 'all'}]; assert.deepEqual(f.engine.getState(), before);}
     f.dispatch('input');
     assert.equal(await f.engine.loadMore(), false);
     assert.equal(f.events.length, count);
@@ -138,25 +138,25 @@ test('search preserves subscription identity, catches subscriber failures, and s
     const unsubscribe = f.engine.subscribe(listener);
     const duplicate = f.engine.subscribe(listener);
     const broken = f.engine.subscribe(() => { throw new Error('consumer'); });
-    f.engine.setQuery('first');
+    (f.engine.config.query = 'first');
     assert.deepEqual(received, ['first']);
     assert.equal(logged.mock.callCount(), 1);
     duplicate();
-    f.engine.setQuery('second');
+    (f.engine.config.query = 'second');
     assert.deepEqual(received, ['first']);
     broken();
-    f.engine.subscribe(state => { if (state.query === 'third') f.engine.setQuery('final'); });
+    f.engine.subscribe(state => { if (state.query === 'third') (f.engine.config.query = 'final'); });
     f.engine.subscribe(listener);
-    f.engine.setQuery('third');
+    (f.engine.config.query = 'third');
     assert.deepEqual(received, ['first', 'final']);
     unsubscribe();
-    f.engine.setQuery('last');
+    (f.engine.config.query = 'last');
     assert.deepEqual(received, ['first', 'final']);
 });
 
 test('search isolates onError failures from other sources and completes the search', async function (t) {
     const logged = t.mock.method(console, 'error', () => {});
-    const f = createFixture(t, {initialQuery: 'a', onError() { throw new Error('error consumer'); }, sources: [
+    const f = createFixture(t, {query: 'a', onError() { throw new Error('error consumer'); }, sources: [
         {id: 'failed', label: 'Failed', type: 'remote', collectResults() { throw new Error('provider'); }},
         {id: 'local', label: 'Local', type: 'static', items: [createItem('a')]},
     ]});
@@ -168,7 +168,7 @@ test('search isolates onError failures from other sources and completes the sear
 test('search cancels a remote provider that ignores abort and teardown is immediate and idempotent', async function (t) {
     const deferred = createDeferred();
     let request;
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults(value) { request = value; return deferred.promise; },
     }]});
     const pending = f.engine.collectResults();
@@ -186,8 +186,8 @@ test('search cancels a remote provider that ignores abort and teardown is immedi
     assert.equal(f.errors.length, 0);
     assert.deepEqual(f.removals, f.registrations);
     assert.equal(f.timers.size, 0);
-    assert.equal(f.engine.setQuery(null), false);
-    assert.equal(f.engine.setFilters(null), false);
+    {const before = f.engine.getState(); f.engine.config.query = null; assert.deepEqual(f.engine.getState(), before);}
+    {const before = f.engine.getState(); f.engine.config.filters = null; assert.deepEqual(f.engine.getState(), before);}
     assert.doesNotThrow(() => f.engine.subscribe(null)());
     assert.equal(await f.engine.collectResults(), false);
     assert.equal(await f.engine.loadMore(), false);
@@ -200,7 +200,7 @@ test('search cancels an ignored-abort live collection and releases each subscrip
     let signal;
     let unsubscriptions = 0;
     const logged = t.mock.method(console, 'error', () => {});
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems(request) { signal = request.signal; return deferred.promise; },
         subscribe(callback) { invalidate = callback; return () => { unsubscriptions++; throw new Error('cleanup'); }; },
     }]});
@@ -224,11 +224,11 @@ test('search keeps requests created reentrantly by abort callbacks tracked and c
     let engine;
     let nested;
     const requests = [];
-    const f = createFixture(t, {initialQuery: 'first', sources: [{
+    const f = createFixture(t, {query: 'first', sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
             requests.push(request);
             if (request.query === 'first') request.signal.addEventListener('abort', () => {
-                engine.setQuery('third');
+                (engine.config.query = 'third');
                 nested = engine.collectResults();
             }, {once: true});
             return new Promise(() => {});
@@ -237,7 +237,7 @@ test('search keeps requests created reentrantly by abort callbacks tracked and c
     engine = f.engine;
     const first = engine.collectResults();
     await settle();
-    engine.setQuery('second');
+    (engine.config.query = 'second');
     await settle();
     assert.equal(engine.getState().query, 'third');
     assert.equal(engine.getState().searching, true);
@@ -256,7 +256,7 @@ test('search cannot start obsolete work after reentrant onChange clears or destr
             id: 'remote', label: 'Remote', type: 'remote', collectResults() { calls++; return createBatch([]); },
         }]});
         engine = f.engine;
-        engine.setQuery('alpha');
+        (engine.config.query = 'alpha');
         engine.subscribe(state => { if (state.searching) engine[action](); });
         assert.equal(await settlePromptly(engine.collectResults()), false);
         assert.equal(calls, 0);
@@ -267,7 +267,7 @@ test('search source invalidation remains safe when a live abort callback invalid
     let invalidate;
     const calls = [];
     let armed = true;
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems({signal}) {
             const deferred = createDeferred();
             calls.push({signal, ...deferred});

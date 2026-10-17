@@ -21,7 +21,7 @@ test('dropzone destruction removes each exact acquisition listener once and sile
 
 test('dropzone public APIs and saved event handlers stay inert after destruction while reads remain available', async function (t) {
     const urls = mockUrls(t);
-    const f = createFixture(t, {videoPreview: true});
+    const f = createFixture(t, {videoPreviewEnabled: true});
     const value = file();
     f.engine.addFiles(value);
     const before = f.engine.getState();
@@ -34,7 +34,7 @@ test('dropzone public APIs and saved event handlers stay inert after destruction
     assert.equal(f.engine.replaceFile(value, file('replacement')), false);
     assert.equal(f.engine.replaceFile(value, null), false);
     f.engine.clearFiles();
-    f.engine.setDisabled(true);
+    (f.engine.config.disabled = true);
     f.engine.openFilePicker();
     assert.equal(await f.engine.createThumbnail(value), null);
     assert.equal(f.engine.createVideoPreview(file('movie.mp4', 8, 'video/mp4')), null);
@@ -141,7 +141,7 @@ test('dropzone late collection rejection is ignored after destruction', async fu
 test('dropzone destruction cancels every pending video decoder and ignores saved media and canvas callbacks', async function (t) {
     t.mock.timers.enable({apis: ['setTimeout']});
     const urls = mockUrls(t);
-    const f = createFixture(t, {videoPreview: true});
+    const f = createFixture(t, {videoPreviewEnabled: true});
     f.canvasOptions.deferBlob = true;
     const first = file('first.mp4', 8, 'video/mp4');
     const second = file('second.mp4', 8, 'video/mp4');
@@ -218,8 +218,8 @@ test('dropzone instances sharing a document keep listeners, state, and resources
     secondHost.element = {...createTarget(), ownerDocument: firstHost.document};
     secondHost.document = firstHost.document;
     secondHost.window = firstHost.window;
-    const first = createFixture(t, {videoPreview: true}, firstHost);
-    const second = createFixture(t, {videoPreview: true}, secondHost);
+    const first = createFixture(t, {videoPreviewEnabled: true}, firstHost);
+    const second = createFixture(t, {videoPreviewEnabled: true}, secondHost);
     const value = file('photo.png', 8, 'image/png');
     const video = file('movie.mp4', 8, 'video/mp4');
     first.engine.addFiles([value, video]);

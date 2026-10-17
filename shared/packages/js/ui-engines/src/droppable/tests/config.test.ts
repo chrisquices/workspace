@@ -83,3 +83,43 @@ test('droppable rejects invalid subscribers without breaking subsequent delivery
     f.handlePointer('pointermove', 10, 10);
     assert.equal(f.events.length, 2);
 });
+
+test('droppable live acceptance and drop callbacks use the current config', function (t) {
+    const f = createFixture(t);
+    f.createTarget('target');
+    f.handlePointer('pointerdown');
+    f.handlePointer('pointermove', 10, 10);
+    assert.equal(f.engine.getState().canDropHere, true);
+    f.engine.config.canDrop = () => false;
+    assert.equal(f.engine.getState().canDropHere, false);
+    const previous = f.engine.config.canDrop;
+    const before = f.engine.getState();
+    assert.throws(() => {f.engine.config.canDrop = () => {throw new Error('rejected');};}, /rejected/);
+    assert.equal(f.engine.config.canDrop, previous);
+    assert.deepEqual(f.engine.getState(), before);
+    f.engine.config.canDrop = () => true;
+    const drops = [];
+    f.engine.config.onDrop = (payload, target) => drops.push([payload, target]);
+    f.handlePointer('pointerup', 10, 10);
+    assert.deepEqual(drops, [[f.payload, 'target']]);
+    assert.equal(f.drops.length, 0);
+});
+
+test('droppable completes protected threshold writes after an armed press ends', function (t) {
+    const f = createFixture(t);
+    f.handlePointer('pointerdown');
+    f.engine.config.dragThreshold = 20;
+    f.engine.config.dragThreshold = 30;
+    f.handlePointer('pointerup');
+    assert.equal(f.engine.config.dragThreshold, 30);
+    const payload = {id: 'new'};
+    f.engine.config.getPayload = () => payload;
+    f.handlePointer('pointerdown');
+    f.handlePointer('pointermove', 10, 0);
+    assert.equal(f.engine.getState().dragging, false);
+    f.handlePointer('pointermove', 31, 0);
+    assert.equal(f.engine.getState().payload, payload);
+    f.engine.destroy();
+    f.engine.config.dragThreshold = -1;
+    assert.equal(f.engine.config.dragThreshold, 30);
+});

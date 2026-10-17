@@ -8,6 +8,34 @@ const captions = [
     {src: 'es.vtt', language: 'es', label: 'Español', kind: 'captions'},
 ];
 
+test('video live caption replacements update selection and release obsolete tracks and listeners', function (t) {
+    const input = captions.map(caption => ({...caption}));
+    const f = createFixture(t, {captions: input});
+    const oldTracks = [...f.children];
+    input[0].label = 'Outside';
+    assert.equal(f.engine.config.captions[0].label, 'English');
+    f.engine.config.captions[0].label = 'Updated';
+    assert.equal(f.engine.getState().captions.label, 'Updated');
+    assert.equal(f.children[0].label, 'Updated');
+    for (const track of oldTracks) {
+        assert.equal(track.parentNode, null);
+        assert.deepEqual(track.removals, track.registrations);
+        for (const {handler, type} of track.registrations) handler({type});
+    }
+    assert.deepEqual(f.errors, []);
+    const count = f.created.length;
+    assert.throws(() => { f.engine.config.captions.push({...captions[0]}); }, /duplicate caption src/);
+    assert.equal(f.created.length, count);
+    assert.equal(f.engine.config.captions.length, 2);
+    assert.throws(() => { f.engine.config.caption = {src: 'missing.vtt', language: 'en', label: 'Missing'}; }, /configured caption tracks/);
+    assert.equal(f.engine.getState().captions.src, 'en.vtt');
+    f.engine.config.caption = f.engine.getState().captions.tracks[1];
+    assert.equal(f.engine.getState().captions.src, 'es.vtt');
+    f.engine.config.captions = [];
+    assert.equal(f.children.length, 0);
+    assert.equal(f.engine.getState().captions.enabled, false);
+});
+
 test('video validates caption shapes, required fields, kinds and duplicate sources before setup', function () {
     const valid = {src: 'a.vtt', language: 'en', label: 'English'};
     const invalid = [null, {}, [null], ['caption'], [{}], ...['src', 'language', 'label'].flatMap(key => [
@@ -33,21 +61,21 @@ test('video mounts configured caption tracks in its owning document and synchron
     assert.equal(f.engine.getState().captions.src, 'en.vtt');
     assert.deepEqual(f.events, []);
     const selected = f.engine.getState().captions.tracks[1];
-    assert.equal(f.engine.setCaption(selected), true);
+    f.engine.config.caption = selected;
     selected.label = 'caller mutation';
     assert.equal(f.engine.getState().captions.label, 'Español');
     assert.deepEqual(f.children.map(track => track.track.mode), ['disabled', 'showing']);
     assert.equal(f.events.length, 1);
-    f.engine.setCaption(f.engine.getState().captions.tracks[1]);
+    f.engine.config.caption = f.engine.getState().captions.tracks[1];
     assert.equal(f.events.length, 1);
-    assert.equal(f.engine.setCaption(null), true);
-    assert.equal(f.engine.setCaption(null), true);
+    f.engine.config.caption = null;
+    f.engine.config.caption = null;
     assert.deepEqual(f.children.map(track => track.track.mode), ['disabled', 'disabled']);
     assert.equal(f.engine.getState().captions.enabled, false);
     assert.equal(f.events.length, 2);
     // DOM src is resolved to an absolute URL; selection follows the configured src.
     english.src = 'https://video.test/player/en.vtt';
-    f.engine.setCaption(f.engine.getState().captions.tracks[0]);
+    f.engine.config.caption = f.engine.getState().captions.tracks[0];
     assert.equal(english.track.mode, 'showing');
     spanish.track = null;
     english.dispatch('load');
@@ -82,7 +110,7 @@ test('video persisted caption choices use current configured metadata and reject
         [[], 'en.vtt'], [1, 'en.vtt'], [{}, 'en.vtt'], [{src: 3}, 'en.vtt'],
     ];
     for (const [selectedCaption, expected] of cases) {
-        const f = createFixture(t, {captions, persistSettings: true}, createHost({storage: {'settings': JSON.stringify({selectedCaption})}}));
+        const f = createFixture(t, {captions, persistSettingsEnabled: true}, createHost({storage: {'settings': JSON.stringify({selectedCaption})}}));
         const state = f.engine.getState().captions;
         assert.equal(state.src, expected);
         assert.equal(state.enabled, Boolean(expected));
@@ -90,11 +118,11 @@ test('video persisted caption choices use current configured metadata and reject
         assert.equal(f.children.filter(track => track.track.mode === 'showing').length, expected ? 1 : 0);
         assert.deepEqual(f.storage.writes, []);
     }
-    const f = createFixture(t, {captions, persistSettings: true});
+    const f = createFixture(t, {captions, persistSettingsEnabled: true});
     const selected = f.engine.getState().captions.tracks[1];
-    f.engine.setCaption(selected);
+    f.engine.config.caption = selected;
     assert.deepEqual(JSON.parse(f.storage.values.get('settings')).selectedCaption, selected);
-    f.engine.setCaption(null);
+    f.engine.config.caption = null;
     assert.equal(JSON.parse(f.storage.values.get('settings')).selectedCaption, null);
 });
 
@@ -105,7 +133,7 @@ test('video source changes preserve tracks and teardown removes only owned capti
     const f = createFixture(t, {captions, sources: [{src: 'one.mp4'}]}, host);
     const owned = f.children.filter(child => child.tagName === 'TRACK' && child !== external);
     const removedSource = f.children[0];
-    f.engine.setSources([{src: 'two.mp4'}, {src: 'two.webm', type: 'video/webm'}]);
+    f.engine.config.sources = [{src: 'two.mp4'}, {src: 'two.webm', type: 'video/webm'}];
     assert.equal(removedSource.parentNode, null);
     assert.deepEqual(f.children.map(child => child.tagName), ['SOURCE', 'SOURCE', 'TRACK', 'TRACK', 'TRACK']);
     assert.equal(owned[0].track.mode, 'showing');
@@ -125,7 +153,7 @@ test('video every caption reader and subscriber owns its nested tracks', functio
     const delivered = [];
     f.engine.subscribe(state => { state.captions.tracks[0].label = 'poison'; state.captions.tracks.pop(); });
     f.engine.subscribe(state => delivered.push(state));
-    f.engine.setCaption(f.engine.getState().captions.tracks[1]);
+    f.engine.config.caption = f.engine.getState().captions.tracks[1];
     assert.deepEqual(delivered[0].captions, f.engine.getState().captions);
     assert.notEqual(delivered[0].captions.tracks[0], f.events[0].captions.tracks[0]);
     const read = f.engine.getState();

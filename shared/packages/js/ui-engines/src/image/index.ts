@@ -1,28 +1,41 @@
-import {createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
-import type {ImageFitMode, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerPaintFillOperation, ImageLayerRetouchOperation, ImageLayerConfig, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedDocument, ImageState, ImageExportOptions, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
+import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
+import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {ConfigUpdate, ReactiveConfigController} from 'workspace-packages/ui-engines/shared/types';
+import type {ImageReactiveConfig, ImageConfigValues, ImageFitMode, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerPaintFillOperation, ImageLayerRetouchOperation, ImageLayerConfig, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedDocument, ImageState, ImageExportOptions, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
 import type * as ImageTypes from 'workspace-packages/ui-engines/image/types';
 
-export type {ImageFitMode, ImageMinZoom, ImagePanBounds, ImageLayerSource, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerMask, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerLiquify, ImageLayerPaintBrushOperation, ImageLayerPaintPencilOperation, ImageLayerPaintFillOperation, ImageLayerPaintGradientOperation, ImageLayerPaint, ImageLayerRetouchOperation, ImageLayerRetouch, ImageLayer, ImageLayerConfig, ImageRectangleSelection, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedLayer, ImageSerializedDocument, ImageState, ImageError, ImageShortcut, ImageExportOptions, ImageConfig, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
+export type {ImageReactiveConfig, ImageFitMode, ImageMinZoom, ImagePanBounds, ImageLayerSource, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerMask, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerLiquify, ImageLayerPaintBrushOperation, ImageLayerPaintPencilOperation, ImageLayerPaintFillOperation, ImageLayerPaintGradientOperation, ImageLayerPaint, ImageLayerRetouchOperation, ImageLayerRetouch, ImageLayer, ImageLayerConfig, ImageRectangleSelection, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedLayer, ImageSerializedDocument, ImageState, ImageError, ImageShortcut, ImageExportOptions, ImageConfig, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
 
 export function createImage(options: ImageOptions): ImageEngine {
 
     // region ----- Configuration ------------------------------------------------------------------------------------------
-    validateOptions();
+validateOptions();
 
     const {element: image, config: config} = options;
     const {
-        onChange: onChange, onError: onError,
         viewport: viewport = image.parentElement as ImageTypes.FullscreenViewport,
-        src: src,
-        canvasWidth: canvasWidth,
-        canvasHeight: canvasHeight,
-        canvasBackground: canvasBackground = "transparent",
+        src: initialSrc,
+        canvasWidth: initialCanvasWidth,
+        canvasHeight: initialCanvasHeight,
+        canvasBackgroundColor: canvasBackgroundColor = "transparent",
         fitMode: fitMode = "contain",
-        minZoom: minZoom = "fit", maxZoom: maxZoom = 8, zoomStep: zoomStep = 1.25,
+        zoom: initialZoom,
+        pan: initialPan = {x: 0, y: 0},
+        rotation: initialRotation = 0,
+        flipHorizontalEnabled: flipHorizontalEnabled = false,
+        flipVerticalEnabled: flipVerticalEnabled = false,
+        minZoom: minZoom = "fit",
+        maxZoom: maxZoom = 8,
+        zoomStep: zoomStep = 1.25,
         panBounds: panBounds = "contain",
         rotationStep: rotationStep = 90,
-        wheelZoom: wheelZoom = true, dragPan: dragPan = true, pinchZoom: pinchZoom = true, doubleClickZoom: doubleClickZoom = true,
-        keyboardShortcuts: keyboardShortcuts = true
+        wheelZoomEnabled: wheelZoomEnabled = true,
+        dragPanEnabled: dragPanEnabled = true,
+        pinchZoomEnabled: pinchZoomEnabled = true,
+        doubleClickZoomEnabled: doubleClickZoomEnabled = true,
+        keyboardShortcutsEnabled: keyboardShortcutsEnabled = true,
+        onChange: onChange,
+        onError: onError,
     } = config;
 
     validateConfig();
@@ -32,7 +45,7 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: 'options' must be an object.`);
         }
 
-        if (!options.element || typeof options.element.addEventListener !== "function" || typeof options.element.getBoundingClientRect !== "function" || !("naturalWidth" in options.element)) {
+        if (!options.element || typeof options.element.addEventListener !== "function" || typeof options.element.removeEventListener !== "function" || !options.element.ownerDocument || typeof options.element.getBoundingClientRect !== "function" || !("naturalWidth" in options.element)) {
             throw new TypeError(`createImage: 'element' must be an <img> element.`);
         }
 
@@ -41,100 +54,199 @@ export function createImage(options: ImageOptions): ImageEngine {
         }
     }
 
-    function validateConfig() {
+    function validateConfig(update?: ConfigUpdate<keyof ImageReactiveConfig>) {
+        if (update) {
+            if (destroyed) return false;
+            const values = {...configValues, src: getSource(), [update.key]: update.value};
 
-        // On Change
-        if (onChange !== undefined && typeof onChange !== "function") {
-            throw new TypeError(`onChange must be a function when provided.`);
+            if (!values.viewport || typeof values.viewport.addEventListener !== 'function' || typeof values.viewport.removeEventListener !== 'function' || typeof values.viewport.getBoundingClientRect !== 'function' || values.viewport.ownerDocument !== image.ownerDocument) {
+                throw new TypeError(`viewport must be a DOM element in the image's document.`);
+            }
+    
+            if (typeof values.src !== 'string') {
+                throw new TypeError(`src must be a string when provided.`);
+            }
+    
+            if ((update.key === 'canvasWidth' || values.canvasWidth !== 0) && (typeof values.canvasWidth !== 'number' || !Number.isFinite(values.canvasWidth) || values.canvasWidth <= 0)) {
+                throw new TypeError(`canvasWidth must be a positive number when provided.`);
+            }
+    
+            if ((update.key === 'canvasHeight' || values.canvasHeight !== 0) && (typeof values.canvasHeight !== 'number' || !Number.isFinite(values.canvasHeight) || values.canvasHeight <= 0)) {
+                throw new TypeError(`canvasHeight must be a positive number when provided.`);
+            }
+    
+            if (typeof values.canvasBackgroundColor !== 'string') {
+                throw new TypeError(`canvasBackgroundColor must be a string.`);
+            }
+    
+            if (!['contain', 'cover', 'actual'].includes(values.fitMode)) {
+                throw new TypeError(`fitMode must be 'contain', 'cover', or 'actual'.`);
+            }
+    
+            if ((typeof values.zoom !== 'number' || !Number.isFinite(values.zoom) || values.zoom <= 0)) {
+                throw new TypeError(`zoom must be a positive number when provided.`);
+            }
+    
+            if (!values.pan || typeof values.pan !== 'object' || Array.isArray(values.pan) || typeof values.pan.x !== 'number' || !Number.isFinite(values.pan.x) || typeof values.pan.y !== 'number' || !Number.isFinite(values.pan.y)) {
+                throw new TypeError(`pan must contain finite x and y offsets.`);
+            }
+    
+            if (typeof values.rotation !== 'number' || !Number.isFinite(values.rotation)) {
+                throw new TypeError(`rotation must be a finite number of degrees.`);
+            }
+    
+            if (typeof values.flipHorizontalEnabled !== 'boolean') {
+                throw new TypeError(`flipHorizontalEnabled must be a boolean.`);
+            }
+    
+            if (typeof values.flipVerticalEnabled !== 'boolean') {
+                throw new TypeError(`flipVerticalEnabled must be a boolean.`);
+            }
+    
+            if (values.minZoom !== 'fit' && (typeof values.minZoom !== 'number' || !Number.isFinite(values.minZoom) || values.minZoom <= 0)) {
+                throw new TypeError(`minZoom must be 'fit' or a positive number.`);
+            }
+    
+            if (typeof values.maxZoom !== 'number' || !Number.isFinite(values.maxZoom) || values.maxZoom <= 0) {
+                throw new TypeError(`maxZoom must be a positive number.`);
+            }
+    
+            if (typeof values.zoomStep !== 'number' || !Number.isFinite(values.zoomStep) || values.zoomStep <= 1) {
+                throw new TypeError(`zoomStep must be a number greater than 1.`);
+            }
+    
+            if (!['contain', 'free'].includes(values.panBounds)) {
+                throw new TypeError(`panBounds must be 'contain' or 'free'.`);
+            }
+    
+            if (typeof values.rotationStep !== 'number' || !Number.isFinite(values.rotationStep) || values.rotationStep <= 0) {
+                throw new TypeError(`rotationStep must be a positive number of degrees.`);
+            }
+    
+            if (typeof values.wheelZoomEnabled !== 'boolean') {
+                throw new TypeError(`wheelZoomEnabled must be a boolean.`);
+            }
+    
+            if (typeof values.dragPanEnabled !== 'boolean') {
+                throw new TypeError(`dragPanEnabled must be a boolean.`);
+            }
+    
+            if (typeof values.pinchZoomEnabled !== 'boolean') {
+                throw new TypeError(`pinchZoomEnabled must be a boolean.`);
+            }
+    
+            if (typeof values.doubleClickZoomEnabled !== 'boolean') {
+                throw new TypeError(`doubleClickZoomEnabled must be a boolean.`);
+            }
+    
+            if (typeof values.keyboardShortcutsEnabled !== 'boolean') {
+                throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+            }
+    
+            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+                throw new TypeError(`onChange must be a function when provided.`);
+            }
+    
+            if (values.onError !== undefined && typeof values.onError !== 'function') {
+                throw new TypeError(`onError must be a function when provided.`);
+            }
+
+            return !destroyed;
         }
 
-        // On Error
-        if (onError !== undefined && typeof onError !== "function") {
-            throw new TypeError(`onError must be a function when provided.`);
+        if (!viewport || typeof viewport.addEventListener !== 'function' || typeof viewport.removeEventListener !== 'function' || typeof viewport.getBoundingClientRect !== 'function' || viewport.ownerDocument !== image.ownerDocument) {
+            throw new TypeError(`viewport must be a DOM element in the image's document.`);
         }
 
-        // Viewport — the box the view is measured against and where pointer/wheel/resize listeners live.
-        if (!viewport || typeof viewport.addEventListener !== "function" || typeof viewport.getBoundingClientRect !== "function") {
-            throw new TypeError(`viewport must be a DOM element (defaults to the image's parent).`);
-        }
-
-        // Src
-        if (src !== undefined && typeof src !== "string") {
+        if (initialSrc !== undefined && typeof initialSrc !== 'string') {
             throw new TypeError(`src must be a string when provided.`);
         }
 
-        // Canvas Width
-        if (canvasWidth !== undefined && (typeof canvasWidth !== "number" || !Number.isFinite(canvasWidth) || canvasWidth <= 0)) {
+        if (initialCanvasWidth !== undefined && (typeof initialCanvasWidth !== 'number' || !Number.isFinite(initialCanvasWidth) || initialCanvasWidth <= 0)) {
             throw new TypeError(`canvasWidth must be a positive number when provided.`);
         }
 
-        // Canvas Height
-        if (canvasHeight !== undefined && (typeof canvasHeight !== "number" || !Number.isFinite(canvasHeight) || canvasHeight <= 0)) {
+        if (initialCanvasHeight !== undefined && (typeof initialCanvasHeight !== 'number' || !Number.isFinite(initialCanvasHeight) || initialCanvasHeight <= 0)) {
             throw new TypeError(`canvasHeight must be a positive number when provided.`);
         }
 
-        // Canvas Background
-        if (typeof canvasBackground !== "string") {
-            throw new TypeError(`canvasBackground must be a string.`);
+        if (typeof canvasBackgroundColor !== 'string') {
+            throw new TypeError(`canvasBackgroundColor must be a string.`);
         }
 
-        // Fit Mode
-        if (!["contain", "cover", "actual"].includes(fitMode)) {
+        if (!['contain', 'cover', 'actual'].includes(fitMode)) {
             throw new TypeError(`fitMode must be 'contain', 'cover', or 'actual'.`);
         }
 
-        // Min Zoom
-        if (minZoom !== "fit" && (typeof minZoom !== "number" || !Number.isFinite(minZoom) || minZoom <= 0)) {
+        if (initialZoom !== undefined && (typeof initialZoom !== 'number' || !Number.isFinite(initialZoom) || initialZoom <= 0)) {
+            throw new TypeError(`zoom must be a positive number when provided.`);
+        }
+
+        if (!initialPan || typeof initialPan !== 'object' || Array.isArray(initialPan) || typeof initialPan.x !== 'number' || !Number.isFinite(initialPan.x) || typeof initialPan.y !== 'number' || !Number.isFinite(initialPan.y)) {
+            throw new TypeError(`pan must contain finite x and y offsets.`);
+        }
+
+        if (typeof initialRotation !== 'number' || !Number.isFinite(initialRotation)) {
+            throw new TypeError(`rotation must be a finite number of degrees.`);
+        }
+
+        if (typeof flipHorizontalEnabled !== 'boolean') {
+            throw new TypeError(`flipHorizontalEnabled must be a boolean.`);
+        }
+
+        if (typeof flipVerticalEnabled !== 'boolean') {
+            throw new TypeError(`flipVerticalEnabled must be a boolean.`);
+        }
+
+        if (minZoom !== 'fit' && (typeof minZoom !== 'number' || !Number.isFinite(minZoom) || minZoom <= 0)) {
             throw new TypeError(`minZoom must be 'fit' or a positive number.`);
         }
 
-        // Max Zoom
-        if (typeof maxZoom !== "number" || !Number.isFinite(maxZoom) || maxZoom <= 0) {
+        if (typeof maxZoom !== 'number' || !Number.isFinite(maxZoom) || maxZoom <= 0) {
             throw new TypeError(`maxZoom must be a positive number.`);
         }
 
-        // Zoom Step
-        if (typeof zoomStep !== "number" || !Number.isFinite(zoomStep) || zoomStep <= 1) {
+        if (typeof zoomStep !== 'number' || !Number.isFinite(zoomStep) || zoomStep <= 1) {
             throw new TypeError(`zoomStep must be a number greater than 1.`);
         }
 
-        // Pan Bounds
-        if (!["contain", "free"].includes(panBounds)) {
+        if (!['contain', 'free'].includes(panBounds)) {
             throw new TypeError(`panBounds must be 'contain' or 'free'.`);
         }
 
-        // Rotation Step
-        if (typeof rotationStep !== "number" || !Number.isFinite(rotationStep) || rotationStep <= 0) {
+        if (typeof rotationStep !== 'number' || !Number.isFinite(rotationStep) || rotationStep <= 0) {
             throw new TypeError(`rotationStep must be a positive number of degrees.`);
         }
 
-        // Wheel Zoom
-        if (typeof wheelZoom !== "boolean") {
-            throw new TypeError(`wheelZoom must be a boolean.`);
+        if (typeof wheelZoomEnabled !== 'boolean') {
+            throw new TypeError(`wheelZoomEnabled must be a boolean.`);
         }
 
-        // Drag Pan
-        if (typeof dragPan !== "boolean") {
-            throw new TypeError(`dragPan must be a boolean.`);
+        if (typeof dragPanEnabled !== 'boolean') {
+            throw new TypeError(`dragPanEnabled must be a boolean.`);
         }
 
-        // Pinch Zoom
-        if (typeof pinchZoom !== "boolean") {
-            throw new TypeError(`pinchZoom must be a boolean.`);
+        if (typeof pinchZoomEnabled !== 'boolean') {
+            throw new TypeError(`pinchZoomEnabled must be a boolean.`);
         }
 
-        // Double Click Zoom
-        if (typeof doubleClickZoom !== "boolean") {
-            throw new TypeError(`doubleClickZoom must be a boolean.`);
+        if (typeof doubleClickZoomEnabled !== 'boolean') {
+            throw new TypeError(`doubleClickZoomEnabled must be a boolean.`);
         }
 
-        // Keyboard Shortcuts
-        if (typeof keyboardShortcuts !== "boolean") {
-            throw new TypeError(`keyboardShortcuts must be a boolean.`);
+        if (typeof keyboardShortcutsEnabled !== 'boolean') {
+            throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
         }
 
-        // Canvas Size
-        if ((canvasWidth === undefined) !== (canvasHeight === undefined)) {
+        if (onChange !== undefined && typeof onChange !== 'function') {
+            throw new TypeError(`onChange must be a function when provided.`);
+        }
+
+        if (onError !== undefined && typeof onError !== 'function') {
+            throw new TypeError(`onError must be a function when provided.`);
+        }
+
+        if ((initialCanvasWidth === undefined) !== (initialCanvasHeight === undefined)) {
             throw new TypeError(`createImage: the 'canvasWidth' and 'canvasHeight' options must be provided together.`);
         }
     }
@@ -143,6 +255,30 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
     const ownerDocument: ImageTypes.ImageDocument = image.ownerDocument; // the image's own document, so reads work across realms/iframes
+    const configValues: ImageConfigValues = {
+        viewport: viewport,
+        canvasWidth: initialCanvasWidth || 0,
+        canvasHeight: initialCanvasHeight || 0,
+        canvasBackgroundColor: canvasBackgroundColor,
+        fitMode: fitMode,
+        zoom: 1,
+        pan: {x: 0, y: 0},
+        rotation: ((initialRotation % 360) + 360) % 360,
+        flipHorizontalEnabled: flipHorizontalEnabled,
+        flipVerticalEnabled: flipVerticalEnabled,
+        minZoom: minZoom,
+        maxZoom: maxZoom,
+        zoomStep: zoomStep,
+        panBounds: panBounds,
+        rotationStep: rotationStep,
+        wheelZoomEnabled: wheelZoomEnabled,
+        dragPanEnabled: dragPanEnabled,
+        pinchZoomEnabled: pinchZoomEnabled,
+        doubleClickZoomEnabled: doubleClickZoomEnabled,
+        keyboardShortcutsEnabled: keyboardShortcutsEnabled,
+        onChange: onChange,
+        onError: onError,
+    };
     let destroyed = false; // late load/resize events must not still fire callbacks after teardown
 
     function init() {
@@ -153,7 +289,7 @@ export function createImage(options: ImageOptions): ImageEngine {
         registerAllEventListeners();
 
         // Apply the configured source (if any); the load event then sets the initial fitted view
-        if (src) applySource(src);
+        if (initialSrc !== undefined) applySource(initialSrc);
 
         // An already-cached image won't fire load, so fit it now
         if (image.complete && image.naturalWidth) {
@@ -162,37 +298,58 @@ export function createImage(options: ImageOptions): ImageEngine {
             loadedWidth = getNaturalWidth();
             loadedHeight = getNaturalHeight();
 
-            if (!canvasWidthState && !canvasHeightState) {
-                canvasWidthState = getNaturalWidth();
-                canvasHeightState = getNaturalHeight();
+            if (!configValues.canvasWidth && !configValues.canvasHeight) {
+                configValues.canvasWidth = getNaturalWidth();
+                configValues.canvasHeight = getNaturalHeight();
                 setDocumentChanged();
             }
 
             applyFit();
-        } else if (!src && image.complete && getSource()) {
+        } else if (!initialSrc && image.complete && getSource()) {
 
             // A failure before initialization has no new error event to update the loading state.
             hasError = true;
             errorMessage = "The image could not be loaded.";
         }
 
+        if (initialZoom !== undefined) {
+            setZoom(initialZoom);
+            fitted = false;
+        }
+
+        setPan(initialPan.x, initialPan.y);
+
         // Subscriptions start from the initialized snapshot; the consumer reads it for the first paint.
         lastNotificationState = getStateSnapshot(getCachedDocumentSnapshot());
-        if (onChange) subscribe(onChange);
+        subscribe(function (state) {
+            if (configValues.onChange) {
+                callConsumer(configValues.onChange, state);
+            }
+        });
     }
 
     // endregion
 
     // region ----- Event Listeners ----------------------------------------------------------------------------------------
     const cleanups: Array<() => void> = []; // teardown functions, collected so everything can be undone at once
-    let resizeObserver: ResizeObserver | null = null; // watches the viewport so the fit recomputes when its box changes
+    const viewportCleanups: Array<() => void> = [];
+    let viewportRevision = 0;
 
     function registerEventListener<K extends keyof HTMLElementEventMap | "webkitfullscreenchange">(target: EventTarget, type: K, handler: (event: K extends keyof HTMLElementEventMap ? HTMLElementEventMap[K] : Event) => void, options?: AddEventListenerOptions) {
-        target.addEventListener(type, (handler as EventListener), options);
+        function handleEvent(event: Event) {
+            if (!destroyed) {
+                handler(event as K extends keyof HTMLElementEventMap ? HTMLElementEventMap[K] : Event);
+            }
+        }
 
-        cleanups.push(function () {
-            target.removeEventListener(type, (handler as EventListener), options); // detach the exact listener that was registered
-        });
+        target.addEventListener(type, handleEvent, options);
+        cleanups.push(removeEventListener);
+
+        function removeEventListener() {
+            target.removeEventListener(type, handleEvent, options);
+        }
+
+        return removeEventListener;
     }
 
     function registerAllEventListeners() {
@@ -202,11 +359,11 @@ export function createImage(options: ImageOptions): ImageEngine {
             const nextSource = getSource();
             const nextWidth = getNaturalWidth();
             const nextHeight = getNaturalHeight();
-            const canvasSizeChanged = !canvasWidthState && !canvasHeightState && (canvasWidthState !== nextWidth || canvasHeightState !== nextHeight);
+            const canvasSizeChanged = !configValues.canvasWidth && !configValues.canvasHeight && (configValues.canvasWidth !== nextWidth || configValues.canvasHeight !== nextHeight);
             const changed = !loaded || hasError || loadedSource !== nextSource || loadedWidth !== nextWidth || loadedHeight !== nextHeight || canvasSizeChanged;
-            const previousScale = scale;
-            const previousX = offsetX;
-            const previousY = offsetY;
+            const previousScale = configValues.zoom;
+            const previousX = configValues.pan.x;
+            const previousY = configValues.pan.y;
 
             loaded = true;
             hasError = false;
@@ -215,19 +372,19 @@ export function createImage(options: ImageOptions): ImageEngine {
             loadedWidth = nextWidth;
             loadedHeight = nextHeight;
 
-            if (!canvasWidthState && !canvasHeightState) {
-                canvasWidthState = getNaturalWidth();
-                canvasHeightState = getNaturalHeight();
+            if (!configValues.canvasWidth && !configValues.canvasHeight) {
+                configValues.canvasWidth = getNaturalWidth();
+                configValues.canvasHeight = getNaturalHeight();
                 if (canvasSizeChanged) setDocumentChanged();
             }
 
-            if (canvasSizeChanged) {
+            if (canvasSizeChanged && fitted) {
                 applyFit(); // first intrinsic dimensions establish the initial view
             } else {
                 applyFitIfFitted();
             }
 
-            if (changed || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) {
+            if (changed || configValues.zoom !== previousScale || configValues.pan.x !== previousX || configValues.pan.y !== previousY) {
                 notify();
             }
         });
@@ -243,48 +400,70 @@ export function createImage(options: ImageOptions): ImageEngine {
             handleFullscreenChange();
         });
 
-        // Viewport Resize — a changed viewport box changes the fit, so keep a fitted image fitted
-        if (typeof ownerDocument.defaultView?.ResizeObserver === "function") {
-            resizeObserver = new ownerDocument.defaultView.ResizeObserver(function () {
-                handleViewportResize();
-            });
+        // Native Image Dragging
+        registerEventListener(image, "dragstart", handleImageDragStart);
+        registerViewportEventListeners();
+    }
 
-            resizeObserver.observe(viewport);
-
-            cleanups.push(function () {
-                resizeObserver?.disconnect();
-            });
+    function clearViewportEventListeners() {
+        viewportRevision++;
+        for (const cleanup of viewportCleanups) {
+            cleanup();
+            const index = cleanups.indexOf(cleanup);
+            if (index !== -1) cleanups.splice(index, 1);
         }
 
-        // Pointer Gestures — drag-pan, pinch-zoom, and double-tap; each idiom is gated inside its handler
-        registerEventListener(viewport, "pointerdown", function (event) {
-            handlePointerDown(event);
-        });
-        registerEventListener(viewport, "pointermove", function (event) {
-            handlePointerMove(event);
-        });
-        registerEventListener(viewport, "pointerup", function (event) {
-            handlePointerUp(event);
-        });
-        registerEventListener(viewport, "pointercancel", function (event) {
-            handlePointerUp(event);
-        });
-        registerEventListener(viewport, "lostpointercapture", function (event) {
-            handlePointerUp(event);
-        });
-        registerEventListener(image, "dragstart", function (event) {
-            handleImageDragStart(event);
-        });
+        viewportCleanups.length = 0;
+    }
 
-        // Wheel Zoom — non-passive so it can prevent the page from scrolling while zooming
-        registerEventListener(viewport, "wheel", function (event) {
-            handleWheel(event);
-        }, {passive: false});
+    function registerViewportEventListeners() {
+        clearViewportEventListeners();
+        const revision = viewportRevision;
+        const target = configValues.viewport;
+
+        if (typeof ownerDocument.defaultView?.ResizeObserver === "function") {
+            const observer = new ownerDocument.defaultView.ResizeObserver(function () {
+                if (!destroyed && revision === viewportRevision) {
+                    handleViewportResize();
+                }
+            });
+
+            function removeResizeObserver() {
+                observer.disconnect();
+            }
+
+            cleanups.push(removeResizeObserver);
+            viewportCleanups.push(removeResizeObserver);
+            observer.observe(target);
+        }
+
+        // Pointer Start
+        const removeDown = registerEventListener(target, 'pointerdown', handlePointerDown);
+        viewportCleanups.push(removeDown);
+
+        // Pointer Movement
+        const removeMove = registerEventListener(target, 'pointermove', handlePointerMove);
+        viewportCleanups.push(removeMove);
+
+        // Pointer End
+        const removeUp = registerEventListener(target, 'pointerup', handlePointerUp);
+        viewportCleanups.push(removeUp);
+
+        // Pointer Cancellation
+        const removeCancel = registerEventListener(target, 'pointercancel', handlePointerUp);
+        viewportCleanups.push(removeCancel);
+
+        // Pointer Capture
+        const removeLostCapture = registerEventListener(target, 'lostpointercapture', handlePointerUp);
+        viewportCleanups.push(removeLostCapture);
+
+        // Wheel Zoom
+        const removeWheel = registerEventListener(target, 'wheel', handleWheel, {passive: false});
+        viewportCleanups.push(removeWheel);
 
         // Keyboard Shortcuts
-        registerEventListener(viewport, "keydown", function (event) {
-            handleKeyboardShortcut(event);
-        });
+        const removeKeyboard = registerEventListener(target, 'keydown', handleKeyboardShortcut);
+        viewportCleanups.push(removeKeyboard);
     }
 
     function handleViewportResize() {
@@ -297,26 +476,6 @@ export function createImage(options: ImageOptions): ImageEngine {
         if (!previous || ((Object.keys(state)) as Array<keyof ImageState>).some(function (key) {
             return !Object.is(state[key], previous[key]);
         })) notify();
-    }
-
-    // endregion
-
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
-    const reportError = createErrorReporter(onError);
-
-    function reportImageError() {
-        if (destroyed) return;
-
-        const changed = !hasError || loaded;
-        const message = "The image could not be loaded.";
-
-        hasError = true;
-        loaded = false;
-        errorMessage = message;
-        if (changed) notify();
-        if (destroyed) return;
-
-        reportError("image-load-failed", message);
     }
 
     // endregion
@@ -334,8 +493,6 @@ export function createImage(options: ImageOptions): ImageEngine {
     });
 
     const subscriptions: Map<(state: ImageState) => void, () => void> = new Map();
-    const notify = notifier.notify;
-    const notifyFrame = notifier.notifyFrame;
 
     // Compare per listener so a reentrant change cannot starve subscribers still awaiting this snapshot.
     function subscribe(listener: (state: ImageState) => void) {
@@ -370,8 +527,103 @@ export function createImage(options: ImageOptions): ImageEngine {
         return unsubscribe;
     }
 
+    function notify() {
+        if (destroyed) return;
+        configuration.sync();
+        if (!destroyed) notifier.notify();
+    }
+
+    function getState() {
+        return getStateSnapshot(getDocumentSnapshot());
+    }
+
+    // endregion
+
+    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    const configuration: ReactiveConfigController<ImageReactiveConfig> = createReactiveConfig<ImageReactiveConfig>({
+        values: configValues,
+        validate: validateConfig,
+        canApply: function () {return !destroyed;},
+        read: {src: function () {return image.getAttribute('src') ?? ''; }},
+        apply: {
+            viewport: setViewport,
+            src: setSource,
+            canvasWidth: function (value) {setCanvasSize(value, reactiveConfig.canvasHeight);},
+            canvasHeight: function (value) {setCanvasSize(reactiveConfig.canvasWidth, value);},
+            canvasBackgroundColor: setCanvasBackground,
+            fitMode: setFitMode,
+            zoom: setZoom,
+            pan: function (value) {setPan(value.x, value.y);},
+            rotation: setRotation,
+            flipHorizontalEnabled: setFlipHorizontal,
+            flipVerticalEnabled: setFlipVertical,
+            minZoom: function (value) {configValues.minZoom = value; applyFitIfFitted(); notify();},
+            maxZoom: function (value) {configValues.maxZoom = value; applyFitIfFitted(); notify();},
+            panBounds: function (value) {configValues.panBounds = value; clampPan(); notify();},
+            dragPanEnabled: function (value) {
+                if (configValues.dragPanEnabled === value) return;
+                configValues.dragPanEnabled = value;
+                if (!value) clearPointerGesture();
+                configuration.sync();
+            },
+            pinchZoomEnabled: function (value) {
+                if (configValues.pinchZoomEnabled === value) return;
+                configValues.pinchZoomEnabled = value;
+                if (!value) clearPointerGesture();
+                configuration.sync();
+            },
+            doubleClickZoomEnabled: function (value) {configValues.doubleClickZoomEnabled = value; if (!value) lastTap = null;},
+            keyboardShortcutsEnabled: setKeyboardShortcuts,
+            onChange: function (value) {configValues.onChange = value;},
+            onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
+        },
+        blocked: {
+            viewport: function () {return activePointers.size > 0 || fullscreenPending > 0 || isFullscreenActive();},
+            src: function () {return activePointers.size > 0 || transactionState !== null;},
+            canvasWidth: function () {return !configValues.canvasHeight && !configuration.config.canvasHeight;},
+            canvasHeight: function () {return !configValues.canvasWidth && !configuration.config.canvasWidth;},
+        },
+        notify: notify,
+        reportFailure: function (update, error) {
+            if (!destroyed) {
+                reportError('config-update-failed', 'An image setting could not be updated.', {key: update.key, error: error});
+            }
+        },
+        cleanups: cleanups,
+    });
+    const reactiveConfig = configuration.config;
+
+    // endregion
+
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    let reportError = createErrorReporter(onError);
+
+    function reportImageError() {
+        if (destroyed) return;
+
+        const changed = !hasError || loaded;
+        const message = "The image could not be loaded.";
+
+        hasError = true;
+        loaded = false;
+        errorMessage = message;
+        if (changed) notify();
+        if (destroyed) return;
+
+        reportError("image-load-failed", message);
+    }
+
+    // endregion
+
+    // region ----- State Snapshots ----------------------------------------------------------------------------------------
+    function notifyFrame() {
+        if (destroyed) return;
+        configuration.sync();
+        if (!destroyed) notifier.notifyFrame();
+    }
+
     function isPanAvailable(canvasWidth: number, canvasHeight: number, viewportSize: ImageTypes.ViewportSize) {
-        if (panBounds === "free") {
+        if (configValues.panBounds === "free") {
             return canvasWidth > 0 && canvasHeight > 0;
         }
 
@@ -489,10 +741,6 @@ export function createImage(options: ImageOptions): ImageEngine {
         return state;
     }
 
-    function getState() {
-        return getStateSnapshot(getDocumentSnapshot());
-    }
-
     function getStateSnapshot(document: ImageTypes.DocumentSnapshot): ImageState {
         const naturalWidth = getNaturalWidth();
         const naturalHeight = getNaturalHeight();
@@ -518,17 +766,17 @@ export function createImage(options: ImageOptions): ImageEngine {
             straighten: document.straighten,
             viewportWidth: getRoundedValue(viewportSize.width, 1),
             viewportHeight: getRoundedValue(viewportSize.height, 1),
-            scale: getRoundedValue(scale, 4),
+            scale: getRoundedValue(configValues.zoom, 4),
             fitScale: getRoundedValue(fitScale, 4),
             fillScale: getRoundedValue(fillScale, 4),
             minScale: getRoundedValue(minScale, 4),
             maxScale: getRoundedValue(maxScale, 4),
-            zoomPercent: Math.round(scale * 100),
-            offsetX: getRoundedValue(offsetX, 1),
-            offsetY: getRoundedValue(offsetY, 1),
-            rotation: getRoundedValue(rotation, 2),
-            flipX: flipX,
-            flipY: flipY,
+            zoomPercent: Math.round(configValues.zoom * 100),
+            offsetX: getRoundedValue(configValues.pan.x, 1),
+            offsetY: getRoundedValue(configValues.pan.y, 1),
+            rotation: getRoundedValue(configValues.rotation, 2),
+            flipX: configValues.flipHorizontalEnabled,
+            flipY: configValues.flipVerticalEnabled,
             fitMode: getFitMode(),
             transform: getTransform(),
             isFitted: isFitted(),
@@ -536,8 +784,8 @@ export function createImage(options: ImageOptions): ImageEngine {
             isZoomed: isZoomed(),
             canUndo: hasPreviousDocumentState(),
             canRedo: hasNextDocumentState(),
-            canZoomIn: scale < maxScale - 0.0001,
-            canZoomOut: scale > minScale + 0.0001,
+            canZoomIn: configValues.zoom < maxScale - 0.0001,
+            canZoomOut: configValues.zoom > minScale + 0.0001,
             canPan: isPanAvailable(getCanvasWidth(), getCanvasHeight(), viewportSize),
             isFullscreen: isFullscreenActive(),
             fullscreenSupported: isFullscreenSupported()
@@ -546,21 +794,39 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Canvas Controls ----------------------------------------------------------------------------------------
-    let canvasWidthState = canvasWidth || 0;
-    let canvasHeightState = canvasHeight || 0;
-    let canvasBackgroundState = canvasBackground;
+    // region ----- Settings -----------------------------------------------------------------------------------------------
+    function setViewport(value: ImageTypes.FullscreenViewport) {
+        if (configValues.viewport === value) return;
+        clearPointerGesture();
+        const previous = configValues.viewport;
+        configValues.viewport = value;
 
+        try {
+            registerViewportEventListeners();
+        } catch (error) {
+            configValues.viewport = previous;
+            registerViewportEventListeners();
+            throw error;
+        }
+
+        fullscreenActive = isFullscreenActive();
+        applyFitIfFitted();
+        notify();
+    }
+
+    // endregion
+
+    // region ----- Canvas Controls ----------------------------------------------------------------------------------------
     function getCanvasWidth() {
-        return canvasWidthState;
+        return configValues.canvasWidth;
     }
 
     function getCanvasHeight() {
-        return canvasHeightState;
+        return configValues.canvasHeight;
     }
 
     function getCanvasBackground() {
-        return canvasBackgroundState;
+        return configValues.canvasBackgroundColor;
     }
 
     function setCanvasSize(width: number, height: number) {
@@ -573,13 +839,13 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: canvas dimensions must be positive numbers.`);
         }
 
-        const canvasSizeChanged = canvasWidthState !== nextWidth || canvasHeightState !== nextHeight;
+        const canvasSizeChanged = configValues.canvasWidth !== nextWidth || configValues.canvasHeight !== nextHeight;
         if (!canvasSizeChanged) return true;
 
         saveHistory();
 
-        canvasWidthState = nextWidth;
-        canvasHeightState = nextHeight;
+        configValues.canvasWidth = nextWidth;
+        configValues.canvasHeight = nextHeight;
         applyFitIfFitted();
         setDocumentChanged();
         notify();
@@ -709,11 +975,13 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: canvas background must be a string.`);
         }
 
-        if (canvasBackgroundState === background) return true;
+        if (configValues.canvasBackgroundColor === background) {
+            return true;
+        }
 
         saveHistory();
 
-        canvasBackgroundState = background;
+        configValues.canvasBackgroundColor = background;
         setDocumentChanged();
         notify();
         return true;
@@ -2779,11 +3047,11 @@ export function createImage(options: ImageOptions): ImageEngine {
     function applyDocumentState(state: ImageTypes.DocumentState) {
         const changed = !isDocumentStateEqual(state, true);
 
-        const canvasSizeChanged = canvasWidthState !== state.canvasWidth || canvasHeightState !== state.canvasHeight;
+        const canvasSizeChanged = configValues.canvasWidth !== state.canvasWidth || configValues.canvasHeight !== state.canvasHeight;
 
-        canvasWidthState = state.canvasWidth;
-        canvasHeightState = state.canvasHeight;
-        canvasBackgroundState = state.canvasBackground;
+        configValues.canvasWidth = state.canvasWidth;
+        configValues.canvasHeight = state.canvasHeight;
+        configValues.canvasBackgroundColor = state.canvasBackground;
         selection = getSelectionState(state.selection);
         crop = getCropState(state.crop);
         straighten = state.straighten;
@@ -2844,7 +3112,7 @@ export function createImage(options: ImageOptions): ImageEngine {
     }
 
     function isDocumentStateEqual(state: ImageTypes.DocumentState, activeOnly: boolean = false) {
-        if (canvasWidthState !== state.canvasWidth || canvasHeightState !== state.canvasHeight || canvasBackgroundState !== state.canvasBackground || layers.length !== state.layers.length || !isSelectionEqual(selection, state.selection) || !isCropEqual(crop, state.crop) || straighten !== state.straighten) {
+        if (configValues.canvasWidth !== state.canvasWidth || configValues.canvasHeight !== state.canvasHeight || configValues.canvasBackgroundColor !== state.canvasBackground || layers.length !== state.layers.length || !isSelectionEqual(selection, state.selection) || !isCropEqual(crop, state.crop) || straighten !== state.straighten) {
             return false;
         }
 
@@ -2931,6 +3199,7 @@ export function createImage(options: ImageOptions): ImageEngine {
             notify();
         }
 
+        configuration.sync();
         return true;
     }
 
@@ -2946,6 +3215,7 @@ export function createImage(options: ImageOptions): ImageEngine {
             notify();
         }
 
+        configuration.sync();
         return true;
     }
 
@@ -5268,12 +5538,6 @@ export function createImage(options: ImageOptions): ImageEngine {
     // endregion
 
     // region ----- View State ---------------------------------------------------------------------------------------------
-    let scale = 1;
-    let offsetX = 0;
-    let offsetY = 0;
-    let rotation = 0;
-    let flipX = false;
-    let flipY = false;
     let fitted = true; // true = the view is the auto-fit, not manual navigation (so rotation & resize keep it fitted)
 
     function getNaturalWidth() {
@@ -5285,14 +5549,14 @@ export function createImage(options: ImageOptions): ImageEngine {
     }
 
     function getViewportSize(): ImageTypes.ViewportSize {
-        const rect = viewport.getBoundingClientRect();
+        const rect = configValues.viewport.getBoundingClientRect();
 
         return {width: rect.width, height: rect.height, centerX: rect.left + rect.width / 2, centerY: rect.top + rect.height / 2};
     }
 
     // The axis-aligned bounding box of the image after rotation, at scale 1, used to fit the whole image.
     function getRotatedBounds(canvasWidth: number, canvasHeight: number) {
-        const radians = rotation * Math.PI / 180;
+        const radians = configValues.rotation * Math.PI / 180;
         const absCos = Math.abs(Math.cos(radians));
         const absSin = Math.abs(Math.sin(radians));
 
@@ -5317,7 +5581,7 @@ export function createImage(options: ImageOptions): ImageEngine {
             return 1;
         }
 
-        const radians = rotation * Math.PI / 180;
+        const radians = configValues.rotation * Math.PI / 180;
         const cos = Math.abs(Math.cos(radians));
         const sin = Math.abs(Math.sin(radians));
 
@@ -5326,13 +5590,13 @@ export function createImage(options: ImageOptions): ImageEngine {
     }
 
     function getMinScale(fitScale: number) {
-        if (minZoom === "fit") return fitScale;
+        if (configValues.minZoom === "fit") return fitScale;
 
-        return minZoom;
+        return configValues.minZoom;
     }
 
     function getMaxScale(fitScale: number) {
-        return Math.max(maxZoom, getMinScale(fitScale)); // never let the ceiling fall below the floor on a tiny viewport
+        return Math.max(configValues.maxZoom, getMinScale(fitScale)); // never let the ceiling fall below the floor on a tiny viewport
     }
 
     function clampScale(value: number) {
@@ -5343,7 +5607,7 @@ export function createImage(options: ImageOptions): ImageEngine {
     }
 
     function getContainPanBounds(canvasWidth: number, canvasHeight: number, viewportSize: ImageTypes.ViewportSize) {
-        const radians = rotation * Math.PI / 180;
+        const radians = configValues.rotation * Math.PI / 180;
         const cos = Math.cos(radians);
         const sin = Math.sin(radians);
         const viewportWidth = viewportSize.width * Math.abs(cos) + viewportSize.height * Math.abs(sin);
@@ -5352,24 +5616,24 @@ export function createImage(options: ImageOptions): ImageEngine {
         return {
             cos: cos,
             sin: sin,
-            maxX: Math.max(0, (canvasWidth * scale - viewportWidth) / 2),
-            maxY: Math.max(0, (canvasHeight * scale - viewportHeight) / 2)
+            maxX: Math.max(0, (canvasWidth * configValues.zoom - viewportWidth) / 2),
+            maxY: Math.max(0, (canvasHeight * configValues.zoom - viewportHeight) / 2)
         };
     }
 
     // Clamp against the image edges in its rotated axes; center axes too small to cover the viewport.
     function clampPan() {
-        if (panBounds === "free") return;
+        if (configValues.panBounds === "free") return;
 
         const bounds = getContainPanBounds(getCanvasWidth(), getCanvasHeight(), getViewportSize());
-        const localX = offsetX * bounds.cos + offsetY * bounds.sin;
-        const localY = offsetY * bounds.cos - offsetX * bounds.sin;
+        const localX = configValues.pan.x * bounds.cos + configValues.pan.y * bounds.sin;
+        const localY = configValues.pan.y * bounds.cos - configValues.pan.x * bounds.sin;
         const clampedX = Math.max(-bounds.maxX, Math.min(localX, bounds.maxX));
         const clampedY = Math.max(-bounds.maxY, Math.min(localY, bounds.maxY));
         if (clampedX === localX && clampedY === localY) return;
 
-        offsetX = clampedX * bounds.cos - clampedY * bounds.sin;
-        offsetY = clampedX * bounds.sin + clampedY * bounds.cos;
+        configValues.pan.x = clampedX * bounds.cos - clampedY * bounds.sin;
+        configValues.pan.y = clampedX * bounds.sin + clampedY * bounds.cos;
     }
 
     // Re-apply the fit for automatic views; preserve manual navigation within the current limits.
@@ -5377,16 +5641,16 @@ export function createImage(options: ImageOptions): ImageEngine {
         if (fitted) {
             applyFit();
         } else {
-            scale = clampScale(scale);
+            configValues.zoom = clampScale(configValues.zoom);
             clampPan();
         }
     }
 
     function getTransform() {
-        const scaleX = flipX ? -scale : scale;
-        const scaleY = flipY ? -scale : scale;
+        const scaleX = configValues.flipHorizontalEnabled ? -configValues.zoom : configValues.zoom;
+        const scaleY = configValues.flipVerticalEnabled ? -configValues.zoom : configValues.zoom;
 
-        return `translate(${getRoundedValue(offsetX, 2)}px, ${getRoundedValue(offsetY, 2)}px) rotate(${getRoundedValue(rotation, 2)}deg) scale(${getRoundedValue(scaleX, 4)}, ${getRoundedValue(scaleY, 4)})`;
+        return `translate(${getRoundedValue(configValues.pan.x, 2)}px, ${getRoundedValue(configValues.pan.y, 2)}px) rotate(${getRoundedValue(configValues.rotation, 2)}deg) scale(${getRoundedValue(scaleX, 4)}, ${getRoundedValue(scaleY, 4)})`;
     }
 
     // endregion
@@ -5401,13 +5665,13 @@ export function createImage(options: ImageOptions): ImageEngine {
         }
 
         const viewportSize = getViewportSize();
-        const scaleX = flipX ? -scale : scale;
-        const scaleY = flipY ? -scale : scale;
-        const radians = rotation * Math.PI / 180;
+        const scaleX = configValues.flipHorizontalEnabled ? -configValues.zoom : configValues.zoom;
+        const scaleY = configValues.flipVerticalEnabled ? -configValues.zoom : configValues.zoom;
+        const radians = configValues.rotation * Math.PI / 180;
         const cos = Math.cos(radians);
         const sin = Math.sin(radians);
-        const px = nextX - viewportSize.width / 2 - offsetX;
-        const py = nextY - viewportSize.height / 2 - offsetY;
+        const px = nextX - viewportSize.width / 2 - configValues.pan.x;
+        const py = nextY - viewportSize.height / 2 - configValues.pan.y;
 
         return {
             x: getCanvasWidth() / 2 + (px * cos + py * sin) / scaleX,
@@ -5424,17 +5688,17 @@ export function createImage(options: ImageOptions): ImageEngine {
         }
 
         const viewportSize = getViewportSize();
-        const scaleX = flipX ? -scale : scale;
-        const scaleY = flipY ? -scale : scale;
-        const radians = rotation * Math.PI / 180;
+        const scaleX = configValues.flipHorizontalEnabled ? -configValues.zoom : configValues.zoom;
+        const scaleY = configValues.flipVerticalEnabled ? -configValues.zoom : configValues.zoom;
+        const radians = configValues.rotation * Math.PI / 180;
         const cos = Math.cos(radians);
         const sin = Math.sin(radians);
         const px = (nextX - getCanvasWidth() / 2) * scaleX;
         const py = (nextY - getCanvasHeight() / 2) * scaleY;
 
         return {
-            x: viewportSize.width / 2 + offsetX + px * cos - py * sin,
-            y: viewportSize.height / 2 + offsetY + px * sin + py * cos
+            x: viewportSize.width / 2 + configValues.pan.x + px * cos - py * sin,
+            y: viewportSize.height / 2 + configValues.pan.y + px * sin + py * cos
         };
     }
 
@@ -5602,16 +5866,16 @@ export function createImage(options: ImageOptions): ImageEngine {
         return applyZoomAt(parseScale(value), 0, 0); // absolute scale, around the viewport centre
     }
 
-    function zoomIn(factor: number | undefined = zoomStep) {
+    function zoomIn(factor: number | undefined = configValues.zoomStep) {
         if (destroyed) return false;
 
-        return applyZoomAt(scale * parseZoomFactor(factor), 0, 0);
+        return applyZoomAt(configValues.zoom * parseZoomFactor(factor), 0, 0);
     }
 
-    function zoomOut(factor: number | undefined = zoomStep) {
+    function zoomOut(factor: number | undefined = configValues.zoomStep) {
         if (destroyed) return false;
 
-        return applyZoomAt(scale / parseZoomFactor(factor), 0, 0);
+        return applyZoomAt(configValues.zoom / parseZoomFactor(factor), 0, 0);
     }
 
     // Zoom to a scale while keeping the content under (clientX, clientY) fixed — the wheel/pinch behaviour.
@@ -5636,18 +5900,18 @@ export function createImage(options: ImageOptions): ImageEngine {
     // Scale around a viewport-relative point, then follow any pinch midpoint movement before clamping.
     function applyZoomAt(nextScale: number, px: number, py: number, deferred: boolean = false, deltaX: number = 0, deltaY: number = 0) {
         const clamped = clampScale(nextScale);
-        const scaleChanged = Math.abs(clamped - scale) >= 0.00001;
+        const scaleChanged = Math.abs(clamped - configValues.zoom) >= 0.00001;
         if (!scaleChanged && !deltaX && !deltaY) return false;
 
-        const previousX = offsetX;
-        const previousY = offsetY;
-        const ratio = scaleChanged ? clamped / scale : 1;
-        offsetX = px - (px - offsetX) * ratio + deltaX;
-        offsetY = py - (py - offsetY) * ratio + deltaY;
-        if (scaleChanged) scale = clamped;
+        const previousX = configValues.pan.x;
+        const previousY = configValues.pan.y;
+        const ratio = scaleChanged ? clamped / configValues.zoom : 1;
+        configValues.pan.x = px - (px - configValues.pan.x) * ratio + deltaX;
+        configValues.pan.y = py - (py - configValues.pan.y) * ratio + deltaY;
+        if (scaleChanged) configValues.zoom = clamped;
         clampPan();
 
-        if (!scaleChanged && offsetX === previousX && offsetY === previousY) {
+        if (!scaleChanged && configValues.pan.x === previousX && configValues.pan.y === previousY) {
             return false;
         }
 
@@ -5685,24 +5949,22 @@ export function createImage(options: ImageOptions): ImageEngine {
     // endregion
 
     // region ----- Fit Controls -------------------------------------------------------------------------------------------
-    let fitModeState = fitMode; // the live fit mode; the `fitMode` config is only the initial value
-
-    // Set the view to the current fit mode: contain fits the whole image, cover fills, actual is 1:1. Recenters.
+// Set the view to the current fit mode: contain fits the whole image, cover fills, actual is 1:1. Recenters.
     function applyFit() {
         const canvasWidth = getCanvasWidth();
         const canvasHeight = getCanvasHeight();
         const viewportSize = getViewportSize();
 
-        if (fitModeState === "actual") {
-            scale = clampScale(1);
-        } else if (fitModeState === "cover") {
-            scale = clampScale(getFillScale(canvasWidth, canvasHeight, viewportSize));
+        if (configValues.fitMode === "actual") {
+            configValues.zoom = clampScale(1);
+        } else if (configValues.fitMode === "cover") {
+            configValues.zoom = clampScale(getFillScale(canvasWidth, canvasHeight, viewportSize));
         } else {
-            scale = clampScale(getFitScale(canvasWidth, canvasHeight, viewportSize));
+            configValues.zoom = clampScale(getFitScale(canvasWidth, canvasHeight, viewportSize));
         }
 
-        offsetX = 0;
-        offsetY = 0;
+        configValues.pan.x = 0;
+        configValues.pan.y = 0;
         fitted = true;
     }
 
@@ -5713,15 +5975,15 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: fit mode must be 'contain', 'cover', or 'actual'.`);
         }
 
-        const previousMode = fitModeState;
-        const previousScale = scale;
-        const previousX = offsetX;
-        const previousY = offsetY;
+        const previousMode = configValues.fitMode;
+        const previousScale = configValues.zoom;
+        const previousX = configValues.pan.x;
+        const previousY = configValues.pan.y;
 
-        fitModeState = mode;
+        configValues.fitMode = mode;
         applyFit();
 
-        if (fitModeState !== previousMode || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) {
+        if (configValues.fitMode !== previousMode || configValues.zoom !== previousScale || configValues.pan.x !== previousX || configValues.pan.y !== previousY) {
             notify();
         }
 
@@ -5738,19 +6000,19 @@ export function createImage(options: ImageOptions): ImageEngine {
     function reset() {
         if (destroyed) return false;
 
-        const previousRotation = rotation;
-        const previousFlipX = flipX;
-        const previousFlipY = flipY;
-        const previousScale = scale;
-        const previousX = offsetX;
-        const previousY = offsetY;
+        const previousRotation = configValues.rotation;
+        const previousFlipX = configValues.flipHorizontalEnabled;
+        const previousFlipY = configValues.flipVerticalEnabled;
+        const previousScale = configValues.zoom;
+        const previousX = configValues.pan.x;
+        const previousY = configValues.pan.y;
 
-        rotation = 0;
-        flipX = false;
-        flipY = false;
+        configValues.rotation = 0;
+        configValues.flipHorizontalEnabled = false;
+        configValues.flipVerticalEnabled = false;
         applyFit();
 
-        if (rotation !== previousRotation || flipX !== previousFlipX || flipY !== previousFlipY || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) {
+        if (configValues.rotation !== previousRotation || configValues.flipHorizontalEnabled !== previousFlipX || configValues.flipVerticalEnabled !== previousFlipY || configValues.zoom !== previousScale || configValues.pan.x !== previousX || configValues.pan.y !== previousY) {
             notify();
         }
 
@@ -5758,17 +6020,17 @@ export function createImage(options: ImageOptions): ImageEngine {
     }
 
     function getFitMode() {
-        return fitModeState;
+        return configValues.fitMode;
     }
 
     function isFitted() {
         const fitScale = getFitScale(getCanvasWidth(), getCanvasHeight(), getViewportSize());
 
-        return Math.abs(scale - fitScale) < 0.0001;
+        return Math.abs(configValues.zoom - fitScale) < 0.0001;
     }
 
     function isActualSize() {
-        return Math.abs(scale - 1) < 0.0001;
+        return Math.abs(configValues.zoom - 1) < 0.0001;
     }
 
     function isZoomed() {
@@ -5788,14 +6050,14 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: pan offsets must be finite numbers.`);
         }
 
-        const previousX = offsetX;
-        const previousY = offsetY;
+        const previousX = configValues.pan.x;
+        const previousY = configValues.pan.y;
 
-        offsetX = nextX;
-        offsetY = nextY;
+        configValues.pan.x = nextX;
+        configValues.pan.y = nextY;
         clampPan();
 
-        if (offsetX !== previousX || offsetY !== previousY) {
+        if (configValues.pan.x !== previousX || configValues.pan.y !== previousY) {
             fitted = false;
             notify();
         }
@@ -5805,14 +6067,14 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // Shift the pan by a screen-space delta (used by drag and the arrow keys). Returns whether anything moved.
     function applyScreenPan(deltaX: number, deltaY: number) {
-        const beforeX = offsetX;
-        const beforeY = offsetY;
+        const beforeX = configValues.pan.x;
+        const beforeY = configValues.pan.y;
 
-        offsetX += deltaX;
-        offsetY += deltaY;
+        configValues.pan.x += deltaX;
+        configValues.pan.y += deltaY;
         clampPan();
 
-        if (offsetX === beforeX && offsetY === beforeY) {
+        if (configValues.pan.x === beforeX && configValues.pan.y === beforeY) {
             return false;
         }
 
@@ -5833,15 +6095,15 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: rotation must be a finite number of degrees.`);
         }
 
-        const previousRotation = rotation;
-        const previousScale = scale;
-        const previousX = offsetX;
-        const previousY = offsetY;
+        const previousRotation = configValues.rotation;
+        const previousScale = configValues.zoom;
+        const previousX = configValues.pan.x;
+        const previousY = configValues.pan.y;
 
-        rotation = ((next % 360) + 360) % 360; // normalise into [0, 360)
+        configValues.rotation = ((next % 360) + 360) % 360; // normalise into [0, 360)
         applyFitIfFitted(); // preserve the current view within the limits of the rotated bounds
 
-        if (rotation !== previousRotation || scale !== previousScale || offsetX !== previousX || offsetY !== previousY) {
+        if (configValues.rotation !== previousRotation || configValues.zoom !== previousScale || configValues.pan.x !== previousX || configValues.pan.y !== previousY) {
             notify();
         }
 
@@ -5851,13 +6113,13 @@ export function createImage(options: ImageOptions): ImageEngine {
     function rotateClockwise() {
         if (destroyed) return false;
 
-        return setRotation(rotation + rotationStep);
+        return setRotation(configValues.rotation + configValues.rotationStep);
     }
 
     function rotateCounterClockwise() {
         if (destroyed) return false;
 
-        return setRotation(rotation - rotationStep);
+        return setRotation(configValues.rotation - configValues.rotationStep);
     }
 
     // endregion
@@ -5870,9 +6132,11 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: flip must be a boolean.`);
         }
 
-        if (flipX === enabled) return true;
+        if (configValues.flipHorizontalEnabled === enabled) {
+            return true;
+        }
 
-        flipX = enabled;
+        configValues.flipHorizontalEnabled = enabled;
         notify();
         return true;
     }
@@ -5884,51 +6148,58 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: flip must be a boolean.`);
         }
 
-        if (flipY === enabled) return true;
+        if (configValues.flipVerticalEnabled === enabled) {
+            return true;
+        }
 
-        flipY = enabled;
+        configValues.flipVerticalEnabled = enabled;
         notify();
         return true;
     }
 
     function toggleFlipHorizontal() {
-        return setFlipHorizontal(!flipX);
+        return setFlipHorizontal(!configValues.flipHorizontalEnabled);
     }
 
     function toggleFlipVertical() {
-        return setFlipVertical(!flipY);
+        return setFlipVertical(!configValues.flipVerticalEnabled);
     }
 
     // endregion
 
     // region ----- Fullscreen Controls ------------------------------------------------------------------------------------
+    let fullscreenPending = 0;
     let fullscreenActive = isFullscreenActive();
 
     function handleFullscreenChange() {
         if (destroyed) return;
 
         const active = isFullscreenActive();
-        if (fullscreenActive === active) return;
+
+        if (fullscreenActive === active) {
+            configuration.sync();
+            return;
+        }
 
         fullscreenActive = active;
         notify();
     }
 
     function isFullscreenSupported() {
-        return Boolean(viewport.requestFullscreen || viewport.webkitRequestFullscreen);
+        return Boolean(configValues.viewport.requestFullscreen || configValues.viewport.webkitRequestFullscreen);
     }
 
     function getFullscreenElement() {
 
         // The document retargets fullscreen elements inside Shadow DOM to their host.
-        const root = viewport.getRootNode?.();
+        const root = configValues.viewport.getRootNode?.();
         const fullscreenElement = root && "fullscreenElement" in root ? root.fullscreenElement : null;
 
         return fullscreenElement || ownerDocument.fullscreenElement || ownerDocument.webkitFullscreenElement || null;
     }
 
     function isFullscreenActive() {
-        return getFullscreenElement() === viewport;
+        return getFullscreenElement() === configValues.viewport;
     }
 
     async function enterFullscreen() {
@@ -5936,16 +6207,21 @@ export function createImage(options: ImageOptions): ImageEngine {
         if (!isFullscreenSupported()) return false;
         if (isFullscreenActive()) return true;
 
+        fullscreenPending++;
+
         try {
-            if (viewport.requestFullscreen) {
-                await viewport.requestFullscreen();
-            } else if (viewport.webkitRequestFullscreen) {
-                await viewport.webkitRequestFullscreen();
+            if (configValues.viewport.requestFullscreen) {
+                await configValues.viewport.requestFullscreen();
+            } else if (configValues.viewport.webkitRequestFullscreen) {
+                await configValues.viewport.webkitRequestFullscreen();
             } else {
                 return false;
             }
         } catch {
             return false;
+        } finally {
+            fullscreenPending--;
+            configuration.sync();
         }
 
         if (destroyed) return false;
@@ -5958,6 +6234,8 @@ export function createImage(options: ImageOptions): ImageEngine {
         if (destroyed) return false;
         if (!isFullscreenActive()) return true;
 
+        fullscreenPending++;
+
         try {
             if (ownerDocument.exitFullscreen) {
                 await ownerDocument.exitFullscreen();
@@ -5968,6 +6246,9 @@ export function createImage(options: ImageOptions): ImageEngine {
             }
         } catch {
             return false;
+        } finally {
+            fullscreenPending--;
+            configuration.sync();
         }
 
         if (destroyed) return false;
@@ -6006,11 +6287,19 @@ export function createImage(options: ImageOptions): ImageEngine {
         return loaded;
     }
 
+    function setSource(value: string) {
+        if (image.getAttribute("src") === value) return;
+        applySource(value);
+        notify();
+    }
+
     function applySource(nextSource: string) {
         loaded = false;
         hasError = false;
         errorMessage = "";
-        image.src = nextSource;
+
+        if (nextSource) image.src = nextSource;
+        else image.removeAttribute('src');
     }
 
     function retry() {
@@ -6060,7 +6349,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
         // Preserve clicks and editing on controls, including their nested text and icons.
         for (const target of event.composedPath()) {
-            if (target === viewport) break;
+            if (target === configValues.viewport) break;
 
             const element = (target as HTMLElement);
 
@@ -6083,9 +6372,9 @@ export function createImage(options: ImageOptions): ImageEngine {
             pinchDistance = getPinchDistance();
         }
 
-        if (typeof viewport.setPointerCapture === "function") {
+        if (typeof configValues.viewport.setPointerCapture === "function") {
             try {
-                viewport.setPointerCapture(event.pointerId);
+                configValues.viewport.setPointerCapture(event.pointerId);
             } catch {
             }
         }
@@ -6118,7 +6407,7 @@ export function createImage(options: ImageOptions): ImageEngine {
                 const midpoint = getPinchMidpoint();
                 const viewportSize = getViewportSize();
                 applyZoomAt(
-                    scale * (nextDistance / pinchDistance),
+                    configValues.zoom * (nextDistance / pinchDistance),
                     previousMidpoint.x - viewportSize.centerX,
                     previousMidpoint.y - viewportSize.centerY,
                     true,
@@ -6144,7 +6433,7 @@ export function createImage(options: ImageOptions): ImageEngine {
             return;
         }
 
-        if (event.type === "lostpointercapture" && event.target !== viewport) {
+        if (event.type === "lostpointercapture" && event.target !== configValues.viewport) {
             return;
         }
 
@@ -6153,9 +6442,9 @@ export function createImage(options: ImageOptions): ImageEngine {
 
         pinchDistance = activePointers.size === 2 ? getPinchDistance() : 0;
 
-        if (event.type !== "lostpointercapture" && typeof viewport.releasePointerCapture === "function") {
+        if (event.type !== "lostpointercapture" && typeof configValues.viewport.releasePointerCapture === "function") {
             try {
-                viewport.releasePointerCapture(event.pointerId);
+                configValues.viewport.releasePointerCapture(event.pointerId);
             } catch {
             }
         }
@@ -6168,6 +6457,7 @@ export function createImage(options: ImageOptions): ImageEngine {
         }
 
         pointerDownPosition = null;
+        configuration.sync();
     }
 
     function handleTap(clientX: number, clientY: number) {
@@ -6204,7 +6494,7 @@ export function createImage(options: ImageOptions): ImageEngine {
         event.preventDefault();
 
         const direction = event.deltaY < 0 ? 1 : -1;
-        applyZoomToPoint(scale * Math.pow(zoomStep, direction), event.clientX, event.clientY, true);
+        applyZoomToPoint(configValues.zoom * Math.pow(configValues.zoomStep, direction), event.clientX, event.clientY, true);
     }
 
     function getPinchDistance() {
@@ -6221,26 +6511,40 @@ export function createImage(options: ImageOptions): ImageEngine {
     }
 
     function isWheelZoomEnabled() {
-        return wheelZoom;
+        return configValues.wheelZoomEnabled;
     }
 
     function isDragPanEnabled() {
-        return dragPan;
+        return configValues.dragPanEnabled;
     }
 
     function isPinchZoomEnabled() {
-        return pinchZoom;
+        return configValues.pinchZoomEnabled;
     }
 
     function isDoubleClickZoomEnabled() {
-        return doubleClickZoom;
+        return configValues.doubleClickZoomEnabled;
+    }
+
+    function clearPointerGesture() {
+        const ids = Array.from(activePointers.keys());
+        activePointers.clear();
+        pinchDistance = 0;
+        pointerMoved = false;
+        pointerDownPosition = null;
+        lastTap = null;
+
+        for (const id of ids) {
+            try {
+                configValues.viewport.releasePointerCapture?.(id);
+            } catch {
+            }
+        }
     }
 
     // endregion
 
     // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
-    let keyboardShortcutsEnabled = keyboardShortcuts;
-
     function setKeyboardShortcuts(enabled: boolean) {
         if (destroyed) return false;
 
@@ -6250,12 +6554,12 @@ export function createImage(options: ImageOptions): ImageEngine {
 
         if (isKeyboardShortcutsEnabled() === enabled) return true;
 
-        keyboardShortcutsEnabled = enabled;
+        configValues.keyboardShortcutsEnabled = enabled;
         return true;
     }
 
     function isKeyboardShortcutsEnabled() {
-        return keyboardShortcutsEnabled;
+        return configValues.keyboardShortcutsEnabled;
     }
 
     function listKeyboardShortcuts() {
@@ -6322,7 +6626,7 @@ export function createImage(options: ImageOptions): ImageEngine {
                 return true;
             }
 
-            if (target === viewport) break;
+            if (target === configValues.viewport) break;
         }
 
         return false;
@@ -6330,10 +6634,11 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Tear Down ----------------------------------------------------------------------------------------------
+    // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy() {
         if (destroyed) return;
 
+        clearPointerGesture();
         destroyed = true; // make future work and future destroy calls harmless
 
         cleanups.forEach(function (cleanup) {
@@ -6354,12 +6659,12 @@ export function createImage(options: ImageOptions): ImageEngine {
     init();
 
     return {
+        config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
         retry: retry,
         setCanvasSize: setCanvasSize,
         resizeDocument: setDocumentSize,
-        setCanvasBackground: setCanvasBackground,
         addLayer: addLayer,
         resolveLayerSource: resolveLayerSource,
         removeLayer: removeLayer,
@@ -6430,25 +6735,18 @@ export function createImage(options: ImageOptions): ImageEngine {
         canvasToViewport: getViewportPoint,
         canvasToLayer: getLayerPoint,
         layerToCanvas: getLayerCanvasPoint,
-        setZoom: setZoom,
         zoomIn: zoomIn,
         zoomOut: zoomOut,
         zoomToPoint: zoomToPoint,
-        setFitMode: setFitMode,
         actualSize: setActualSize,
         reset: reset,
-        setPan: setPan,
-        setRotation: setRotation,
         rotateClockwise: rotateClockwise,
         rotateCounterClockwise: rotateCounterClockwise,
-        setFlipHorizontal: setFlipHorizontal,
-        setFlipVertical: setFlipVertical,
         toggleFlipHorizontal: toggleFlipHorizontal,
         toggleFlipVertical: toggleFlipVertical,
         enterFullscreen: enterFullscreen,
         exitFullscreen: exitFullscreen,
         toggleFullscreen: toggleFullscreen,
-        setKeyboardShortcuts: setKeyboardShortcuts,
         listKeyboardShortcuts: listKeyboardShortcuts,
         destroy: destroy
     };

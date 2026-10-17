@@ -114,7 +114,7 @@ tester.run('require-engine-mount-structure', rule, {
             errors: [{messageId: 'element'}],
         },
         ...['Audio', 'Draggable', 'Droppable', 'Dropzone', 'Image', 'Pdf', 'Search', 'Selection', 'Video', 'Virtualize'].map(name => ({
-            code: `import {create${name}} from 'workspace-packages/ui-engines/${name.toLowerCase()}'; create${name}({element: host, config: {}});`,
+            code: `import {create${name === 'Virtualize' ? 'Virtualizer' : name}} from 'workspace-packages/ui-engines/${name.toLowerCase()}'; create${name === 'Virtualize' ? 'Virtualizer' : name}({element: host, config: {}});`,
             errors: [{messageId: 'mounted' as const}],
         })),
     ],

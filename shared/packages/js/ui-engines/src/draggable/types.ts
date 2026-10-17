@@ -34,14 +34,14 @@ export interface DraggableError {
 }
 
 export interface DraggableConfig {
-    onChange?: (state: DraggableState) => void
-    onError?: (error: DraggableError) => void
+    position?: DraggablePosition
+    size?: DraggableSize
     handle?: string | HTMLElement | null
     axis?: DraggableAxis
     bounds?: DraggableBounds
     threshold?: number
     disabled?: boolean
-    resizable?: boolean
+    resizeEnabled?: boolean
     resizeHandles?: DraggableResizeSide[]
     minWidth?: number
     minHeight?: number
@@ -49,6 +49,23 @@ export interface DraggableConfig {
     maxHeight?: number
     aspectRatio?: "auto" | number | null
     resizeEdgeSize?: number
+    onChange?: (state: DraggableState) => void
+    onError?: (error: DraggableError) => void
+}
+
+export interface DraggablePosition {
+    x: number
+    y: number
+}
+
+export interface DraggableSize {
+    width: number
+    height: number
+}
+
+export interface DraggableReactiveConfig extends Required<Omit<DraggableConfig, 'onChange' | 'onError'>> {
+    onChange: DraggableConfig['onChange']
+    onError: DraggableConfig['onError']
 }
 
 export interface DraggableOptions {
@@ -57,11 +74,9 @@ export interface DraggableOptions {
 }
 
 export interface DraggableEngine {
+    readonly config: DraggableReactiveConfig
     getState(): DraggableState
     subscribe(listener: (state: DraggableState) => void): () => void
-    setPosition(x: number, y: number): void
     reset(): void
-    setDisabled(value: boolean): void
-    setSize(width: number, height: number): void
     destroy(): void
 }

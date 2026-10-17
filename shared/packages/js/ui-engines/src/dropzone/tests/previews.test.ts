@@ -2,9 +2,44 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {artworkFrame, audioFile, createFixture, deferred, file, mockUrls, settle} from './helpers.ts';
 
+test('dropzone reactive preview switches create and release resources for held files', async function (t) {
+    const urls = mockUrls(t);
+    const f = createFixture(t);
+    const image = file('image.png', 8, 'image/png');
+    const video = file('video.mp4', 8, 'video/mp4');
+    f.engine.addFiles([image, video]);
+    f.engine.config.videoPreviewEnabled = true;
+    f.engine.config.imageThumbnailsEnabled = true;
+    await settle();
+    const state = f.engine.getState();
+    assert.ok(state.files[0].thumbnail);
+    assert.ok(state.files[1].videoPreview);
+    f.engine.config.videoPreviewEnabled = false;
+    f.engine.config.imageThumbnailsEnabled = false;
+    await settle();
+    assert.equal(f.engine.getState().files[0].thumbnail, null);
+    assert.equal(f.engine.getState().files[1].videoPreview, null);
+    assert.ok(urls.revoked.includes(state.files[0].thumbnail));
+    assert.ok(urls.revoked.includes(state.files[1].videoPreview));
+});
+
+test('dropzone disabling video thumbnails cancels an active decode', async function (t) {
+    const urls = mockUrls(t);
+    const f = createFixture(t);
+    const video = file('video.mp4', 8, 'video/mp4');
+    f.engine.addFiles(video);
+    f.engine.config.videoThumbnailsEnabled = true;
+    const pending = f.engine.createThumbnail(video);
+    f.engine.config.videoThumbnailsEnabled = false;
+    assert.equal(await pending, null);
+    assert.equal(f.videos[0].pauses, 1);
+    assert.equal(f.videos[0].loads, 1);
+    assert.equal(urls.revoked.length, 1);
+});
+
 test('dropzone publishes automatic image, video and audio thumbnails and playable videos without consumer calls', async function (t) {
     const urls = mockUrls(t);
-    const f = createFixture(t, {generateImageThumbnail: true, generateVideoThumbnail: true, generateAudioThumbnail: true, videoPreview: true});
+    const f = createFixture(t, {imageThumbnailsEnabled: true, videoThumbnailsEnabled: true, audioThumbnailsEnabled: true, videoPreviewEnabled: true});
     const image = file('photo.png', 8, 'image/png');
     const video = file('movie.mp4', 8, 'video/mp4');
     const audio = audioFile();
@@ -32,8 +67,8 @@ test('dropzone publishes automatic image, video and audio thumbnails and playabl
 test('dropzone preview snapshots cannot be mutated across consumers or state reads', async function (t) {
     mockUrls(t);
     const f = createFixture(t, {
-        generateVideoThumbnail: true,
-        videoPreview: true,
+        videoThumbnailsEnabled: true,
+        videoPreviewEnabled: true,
         onChange(state) {
             for (const entry of state.files) { entry.thumbnail = null; entry.videoPreview = null; }
         },
@@ -58,7 +93,7 @@ test('dropzone preview snapshots cannot be mutated across consumers or state rea
 for (const action of ['remove', 'replace', 'clear', 'destroy']) {
     test(`dropzone automatic previews cannot return to state after ${action}`, async function (t) {
         const urls = mockUrls(t);
-        const f = createFixture(t, {generateVideoThumbnail: true, videoPreview: true});
+        const f = createFixture(t, {videoThumbnailsEnabled: true, videoPreviewEnabled: true});
         const video = file('movie.mp4', 8, 'video/mp4');
         f.engine.addFiles(video);
         if (action === 'remove') f.engine.removeFile(video);
@@ -76,7 +111,7 @@ for (const action of ['remove', 'replace', 'clear', 'destroy']) {
 
 test('dropzone automatic thumbnail failure reports an error without rejecting or publishing a broken URL', async function (t) {
     t.mock.method(URL, 'createObjectURL', () => { throw new Error('unavailable'); });
-    const f = createFixture(t, {generateImageThumbnail: true});
+    const f = createFixture(t, {imageThumbnailsEnabled: true});
     const image = file('photo.png', 8, 'image/png');
     f.engine.addFiles(image);
     await settle();
@@ -113,7 +148,7 @@ test('dropzone image thumbnails publish their URL once and reuse the File and pr
 
 test('dropzone automatic thumbnails follow their image and video flags only', async function (t) {
     const urls = mockUrls(t);
-    const f = createFixture(t, {generateImageThumbnail: true, generateVideoThumbnail: true});
+    const f = createFixture(t, {imageThumbnailsEnabled: true, videoThumbnailsEnabled: true});
     const image = file('photo.png', 8, 'image/png');
     const video = file('movie.mp4', 8, 'video/mp4');
     f.engine.addFiles([image, video, audioFile(), file()]);
@@ -149,7 +184,7 @@ test('dropzone direct video previews require the option and a video MIME type', 
     const disabled = createFixture(t);
     disabled.engine.addFiles(video);
     assert.equal(disabled.engine.createVideoPreview(video), null);
-    const f = createFixture(t, {videoPreview: true});
+    const f = createFixture(t, {videoPreviewEnabled: true});
     const image = file('photo.png', 8, 'image/png');
     f.engine.addFiles([video, image]);
     assert.equal(f.engine.createVideoPreview(image), null);
@@ -164,7 +199,7 @@ test('dropzone direct video previews require the option and a video MIME type', 
 for (const operation of ['remove', 'replace']) {
     test(`dropzone ${operation} keeps both cached previews until the last File reference leaves`, async function (t) {
         const urls = mockUrls(t);
-        const f = createFixture(t, {dedupe: false, videoPreview: true});
+        const f = createFixture(t, {dedupeEnabled: false, videoPreviewEnabled: true});
         const value = file('movie.mp4', 8, 'video/mp4');
         f.engine.addFiles([value, value]);
         const preview = f.engine.createVideoPreview(value);
@@ -188,7 +223,7 @@ for (const operation of ['remove', 'replace']) {
 
 test('dropzone clear releases all thumbnails and playable previews exactly once', async function (t) {
     const urls = mockUrls(t);
-    const f = createFixture(t, {videoPreview: true});
+    const f = createFixture(t, {videoPreviewEnabled: true});
     const image = file('photo.png', 8, 'image/png');
     const video = file('movie.mp4', 8, 'video/mp4');
     f.engine.addFiles([image, video]);

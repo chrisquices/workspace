@@ -22,7 +22,7 @@ for (const handle of [null, '.handle']) {
 
 for (const phase of ['idle', 'hovering', 'pressed', 'dragging', 'resizing']) {
     test(`draggable destruction during ${phase} settles capture and ignores all saved handlers`, function (t) {
-        const f = createFixture(t, {resizable: true});
+        const f = createFixture(t, {resizeEnabled: true});
         const handlers = new Map(f.target.handlers);
         if (phase === 'hovering') f.handlePointer('pointermove', 120, 110);
         if (phase === 'pressed' || phase === 'dragging') f.handlePointer('pointerdown');
@@ -57,16 +57,16 @@ for (const phase of ['idle', 'hovering', 'pressed', 'dragging', 'resizing']) {
 }
 
 test('draggable public mutators and subscription handles are harmless after destruction', function (t) {
-    const f = createFixture(t, {resizable: true});
+    const f = createFixture(t, {resizeEnabled: true});
     const detach = f.engine.subscribe(() => assert.fail('destroyed subscribers must not run'));
     f.engine.destroy();
     const state = f.engine.getState();
-    f.engine.setPosition(100, 100);
-    f.engine.setPosition(NaN, undefined);
-    f.engine.setSize(200, 200);
-    f.engine.setSize(NaN, undefined);
-    f.engine.setDisabled(true);
-    f.engine.setDisabled(null);
+    (f.engine.config.position = {x: 100, y: 100});
+    (f.engine.config.position = {x: NaN, y: undefined});
+    (f.engine.config.size = {width: 200, height: 200});
+    (f.engine.config.size = {width: NaN, height: undefined});
+    (f.engine.config.disabled = true);
+    (f.engine.config.disabled = null);
     f.engine.reset();
     detach();
     detach();
@@ -91,7 +91,7 @@ test('draggable destruction from a subscriber interrupts the active notification
 
 test('draggable destruction from onChange during resize prevents later delivery and releases capture', function (t) {
     let engine;
-    const f = createFixture(t, {resizable: true, onChange(state) { if (state.resizing) engine.destroy(); }});
+    const f = createFixture(t, {resizeEnabled: true, onChange(state) { if (state.resizing) engine.destroy(); }});
     engine = f.engine;
     const later = [];
     engine.subscribe(state => later.push(state));
@@ -129,12 +129,12 @@ test('draggable a new gesture started by a settled subscriber survives completio
 });
 
 test('draggable instances keep geometry, documents, captures and teardown independent', function (t) {
-    const first = createFixture(t, {resizable: true, bounds: 'viewport'});
-    const second = createFixture(t, {resizable: true, bounds: 'viewport'}, createHost({left: 40, top: 50}));
+    const first = createFixture(t, {resizeEnabled: true, bounds: 'viewport'});
+    const second = createFixture(t, {resizeEnabled: true, bounds: 'viewport'}, createHost({left: 40, top: 50}));
     first.viewport.innerWidth = 200;
     second.viewport.innerWidth = 500;
-    first.engine.setPosition(1000, 0);
-    second.engine.setPosition(1000, 0);
+    (first.engine.config.position = {x: 1000, y: 0});
+    (second.engine.config.position = {x: 1000, y: 0});
     assert.equal(first.engine.getState().x, 80);
     assert.equal(second.engine.getState().x, 360);
     first.handlePointer('pointerdown', 150, 70);

@@ -43,15 +43,15 @@ export type PdfState = {
 
 export type PdfConfig = {
     source: PdfSource;
-    initialPage?: number;
-    initialZoom?: number;
+    page?: number;
+    zoom?: number;
     minZoom?: number;
     maxZoom?: number;
     zoomStep?: number;
-    initialRotation?: number;
-    initialFit?: PdfFit;
+    rotation?: number;
+    fit?: PdfFit;
     viewport?: HTMLElement | null;
-    keyboardShortcuts?: boolean;
+    keyboardShortcutsEnabled?: boolean;
     password?: string;
     httpHeaders?: Record<string, string>;
     withCredentials?: boolean;
@@ -65,30 +65,33 @@ export type PdfConfig = {
     onError?: (error: PdfError) => void;
 };
 
+export interface PdfReactiveConfig extends Required<Omit<PdfConfig, 'password' | 'httpHeaders' | 'pixelRatio' | 'onChange' | 'onError'>> {
+    password: PdfConfig['password'];
+    httpHeaders: PdfConfig['httpHeaders'];
+    pixelRatio: PdfConfig['pixelRatio'];
+    onChange: PdfConfig['onChange'];
+    onError: PdfConfig['onError'];
+}
+
 export type PdfOptions = {
     element: HTMLCanvasElement;
     config: PdfConfig;
 };
 
 export type PdfEngine = {
+    readonly config: PdfReactiveConfig;
     getState: () => PdfState;
     subscribe: (listener: (state: PdfState) => void) => () => void;
 
     /** Waits for automatic loading, or retries the same source after a load failure. */
     load: () => Promise<boolean>;
-    setPage: (pageNumber: number) => boolean;
     setNextPage: () => boolean;
     setPreviousPage: () => boolean;
-    setZoom: (zoom: number) => boolean;
     zoomIn: () => boolean;
     zoomOut: () => boolean;
-    setFit: (fit: PdfFit) => boolean;
-    setRotation: (rotation: number) => boolean;
     rotateClockwise: () => boolean;
     rotateCounterClockwise: () => boolean;
-    setKeyboardShortcuts: (enabled: boolean) => boolean;
     listKeyboardShortcuts: () => Array<{id: string; keys: string[]; message: string}>;
-    setPassword: (password: string) => boolean;
     applyRender: () => Promise<boolean>;
 
     /** Extracts the current page into state, ignoring results superseded by navigation or clearing. */

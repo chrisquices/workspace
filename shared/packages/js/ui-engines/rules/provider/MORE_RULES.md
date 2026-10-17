@@ -278,7 +278,7 @@ After the config field name, clearly describe the input that satisfies the valid
 
 ```ts
 if (!Number.isInteger(initialPage) || initialPage < 1) {
-    throw new TypeError(`initialPage is invalid.`);
+    throw new TypeError(`page is invalid.`);
 }
 ```
 
@@ -286,7 +286,7 @@ if (!Number.isInteger(initialPage) || initialPage < 1) {
 
 ```ts
 if (!Number.isInteger(initialPage) || initialPage < 1) {
-    throw new TypeError(`initialPage must be a positive integer.`);
+    throw new TypeError(`page must be a positive integer.`);
 }
 ```
 

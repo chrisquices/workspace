@@ -2,6 +2,21 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {applyPresentation, createClock, createFixture, createHost, settle} from './helpers.ts';
 
+test('video pending taps use the current callback and disabling touch cancels the pending action', function (t) {
+    const clock = createClock(t);
+    const taps = [];
+    const f = createFixture(t, {onSingleTap() {taps.push('old');}});
+    f.video.dispatch('pointerup', {pointerType: 'touch', clientX: 160});
+    f.engine.config.onSingleTap = function () {taps.push('new');};
+    clock.setTime(1300);
+    assert.deepEqual(taps, ['new']);
+    f.video.dispatch('pointerup', {pointerType: 'touch', clientX: 160});
+    f.engine.config.touchGesturesEnabled = false;
+    clock.setTime(1700);
+    assert.deepEqual(taps, ['new']);
+    assert.equal(clock.timers.size, 0);
+});
+
 test('video mouse clicks toggle immediately and a double-click restores playback before fullscreen', async function (t) {
     const clock = createClock(t);
     const host = createHost();
@@ -114,7 +129,7 @@ test('video disabling touch releases a pending timer but keeps mouse behavior av
     const f = createFixture(t, {onSingleTap: tap => taps.push(tap)});
     f.video.dispatch('pointerup', {pointerType: 'touch', clientX: 160});
     const retained = [...clock.timers.values()][0].callback;
-    f.engine.setTouchGestures(false);
+    f.engine.config.touchGesturesEnabled = false;
     assert.equal(clock.timers.size, 0);
     assert.equal(clock.cleared.length, 1);
     retained();
@@ -123,7 +138,7 @@ test('video disabling touch releases a pending timer but keeps mouse behavior av
     f.video.dispatch('pointerup', {pointerType: 'mouse', clientX: 160});
     assert.equal(f.video.paused, false);
     await settle();
-    f.engine.setTouchGestures(true);
+    f.engine.config.touchGesturesEnabled = true;
     clock.setTime(1500);
     f.video.dispatch('pointerup', {pointerType: 'pen', clientX: 160});
     clock.setTime(1800);
@@ -150,8 +165,8 @@ test('video a retained cancelled tap callback cannot release a newer timer handl
     const f = createFixture(t);
     f.video.dispatch('pointerup', {pointerType: 'touch', clientX: 160});
     const stale = [...clock.timers.values()][0].callback;
-    f.engine.setTouchGestures(false);
-    f.engine.setTouchGestures(true);
+    f.engine.config.touchGesturesEnabled = false;
+    f.engine.config.touchGesturesEnabled = true;
     clock.setTime(1500);
     f.video.dispatch('pointerup', {pointerType: 'touch', clientX: 160});
     stale();

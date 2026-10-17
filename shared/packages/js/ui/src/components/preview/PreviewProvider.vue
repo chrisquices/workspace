@@ -69,11 +69,11 @@ const preview = reactive({
   },
 });
 
-const videoConfig: Partial<VideoConfig> = { persistSettings: true };
+const videoConfig: Partial<VideoConfig> = { persistSettingsEnabled: true };
 const audioConfig = computed<Partial<AudioConfig>>(() => ({
   audioId: `preview-${preview.currentUid}`,
-  autoplay: true,
-  persistSettings: true,
+  autoplayEnabled: true,
+  persistSettingsEnabled: true,
 }));
 
 const currentFile = computed(() => preview.files[preview.index]);
@@ -250,19 +250,19 @@ providePreviewContext(preview);
       <ButtonGroup aria-label="Image fit">
 
         <!-- Fit -->
-        <Button :variant="imageState?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'contain'" :disabled="!imageState?.loaded" @click="imageEngine.setFitMode('contain')">
+        <Button :variant="imageState?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'contain'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'contain'">
           <Minimize aria-hidden="true" />
           Fit
         </Button>
 
         <!-- Fill -->
-        <Button :variant="imageState?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'cover'" :disabled="!imageState?.loaded" @click="imageEngine.setFitMode('cover')">
+        <Button :variant="imageState?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'cover'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'cover'">
           <Expand aria-hidden="true" />
           Fill
         </Button>
 
         <!-- 1:1 -->
-        <Button :variant="imageState?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'actual'" :disabled="!imageState?.loaded" @click="imageEngine.setFitMode('actual')">
+        <Button :variant="imageState?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'actual'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'actual'">
           <Scaling aria-hidden="true" />
           1:1
         </Button>

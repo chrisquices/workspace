@@ -1,7 +1,9 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import type {SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession} from 'workspace-packages/ui-engines/search/types';
+import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
+import type {SearchReactiveConfig, SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession} from 'workspace-packages/ui-engines/search/types';
 
-export type {SearchScalar, SearchAttribute, SearchMatchMode, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
+export type {SearchReactiveConfig, SearchScalar, SearchAttribute, SearchMatchMode, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
 
 export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
@@ -12,16 +14,16 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     const {
         sources: sources,
         fields: fields,
-        initialQuery: initialQuery = '',
-        initialFilters: initialFilters = [],
+        query: initialQuery = '',
+        filters: initialFilters = [],
         matchMode: matchMode = 'fuzzy',
-        caseSensitive: caseSensitive = false,
-        diacriticSensitive: diacriticSensitive = false,
+        caseSensitiveEnabled: caseSensitiveEnabled = false,
+        diacriticSensitiveEnabled: diacriticSensitiveEnabled = false,
         minQueryLength: minQueryLength = 1,
         debounceMs: debounceMs = 150,
         batchSize: batchSize = 20,
         onChange: onChange,
-        onError: onError
+        onError: onError,
     } = config;
 
     validateConfig();
@@ -40,7 +42,65 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         }
     }
 
-    function validateConfig() {
+    function validateConfig(update?: ConfigUpdate<keyof SearchReactiveConfig<T>>) {
+        if (update) {
+            if (destroyed) return false;
+            const values = {...configValues, [update.key]: update.value};
+
+            if (!Array.isArray(values.sources) || values.sources.length === 0) {
+                throw new TypeError(`sources must be a non-empty array.`);
+            }
+    
+            if (!Array.isArray(values.fields) || values.fields.length === 0) {
+                throw new TypeError(`fields must be a non-empty array.`);
+            }
+    
+            if (typeof values.query !== 'string') {
+                throw new TypeError(`query must be a string.`);
+            }
+    
+            if (!Array.isArray(values.filters)) {
+                throw new TypeError(`filters must be an array.`);
+            }
+    
+            if (!['fuzzy', 'prefix', 'substring'].includes(values.matchMode)) {
+                throw new TypeError(`matchMode must be 'fuzzy', 'prefix', or 'substring'.`);
+            }
+    
+            if (typeof values.caseSensitiveEnabled !== 'boolean') {
+                throw new TypeError(`caseSensitiveEnabled must be a boolean.`);
+            }
+    
+            if (typeof values.diacriticSensitiveEnabled !== 'boolean') {
+                throw new TypeError(`diacriticSensitiveEnabled must be a boolean.`);
+            }
+    
+            if (!Number.isSafeInteger(values.minQueryLength) || values.minQueryLength < 0) {
+                throw new TypeError(`minQueryLength must be a non-negative safe integer.`);
+            }
+    
+            if (!Number.isFinite(values.debounceMs) || values.debounceMs < 0 || values.debounceMs > 2_147_483_647) {
+                throw new TypeError(`debounceMs must be a finite number from 0 through 2147483647.`);
+            }
+    
+            if (!Number.isSafeInteger(values.batchSize) || values.batchSize < 1) {
+                throw new TypeError(`batchSize must be a positive safe integer.`);
+            }
+    
+            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+                throw new TypeError(`onChange must be a function when provided.`);
+            }
+    
+            if (values.onError !== undefined && typeof values.onError !== 'function') {
+                throw new TypeError(`onError must be a function when provided.`);
+            }
+
+            validateSearchFields(values.fields);
+            validateSearchSources<T>(values.sources);
+            validateFilters(values.filters);
+            return !destroyed;
+        }
+
         if (!Array.isArray(sources) || sources.length === 0) {
             throw new TypeError(`sources must be a non-empty array.`);
         }
@@ -49,53 +109,24 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             throw new TypeError(`fields must be a non-empty array.`);
         }
 
-        for (const field of fields) {
-            if (!isRecord(field) || typeof field.name !== 'string' || !field.name.trim() || (field.weight !== undefined && (typeof field.weight !== 'number' || !Number.isFinite(field.weight) || field.weight <= 0))) {
-                throw new TypeError(`createSearch: each field requires a non-empty name and an optional positive finite weight.`);
-            }
-        }
-        for (const source of sources) {
-            if (!isRecord(source) || typeof source.id !== 'string' || !source.id.trim() || typeof source.label !== 'string' || !source.label.trim() || !['static', 'live', 'remote'].includes(source.type) || (source.weight !== undefined && (!Number.isFinite(source.weight) || source.weight <= 0))) {
-                throw new TypeError(`createSearch: each source requires a non-empty id, label, valid type, and optional positive finite weight.`);
-            }
-
-            if (source.type === 'static') {
-                validateSourceItems(source.items);
-            }
-
-            if (source.type === 'live' && (typeof source.collectItems !== 'function' || (source.subscribe !== undefined && typeof source.subscribe !== 'function'))) {
-                throw new TypeError(`createSearch: a live source requires collectItems and an optional subscribe function.`);
-            }
-
-            if (source.type === 'remote' && typeof source.collectResults !== 'function') {
-                throw new TypeError(`createSearch: a remote source requires a collectResults function.`);
-            }
-
-            if ((source.type !== 'static' && 'items' in source) || (source.type !== 'live' && ('collectItems' in source || 'subscribe' in source)) || (source.type !== 'remote' && 'collectResults' in source)) {
-                throw new TypeError(`createSearch: a source must define only the collection callbacks or items belonging to its type.`);
-            }
-        }
-
         if (typeof initialQuery !== 'string') {
-            throw new TypeError(`initialQuery must be a string.`);
+            throw new TypeError(`query must be a string.`);
         }
 
         if (!Array.isArray(initialFilters)) {
-            throw new TypeError(`initialFilters must be an array.`);
+            throw new TypeError(`filters must be an array.`);
         }
-
-        validateFilters(initialFilters);
 
         if (!['fuzzy', 'prefix', 'substring'].includes(matchMode)) {
             throw new TypeError(`matchMode must be 'fuzzy', 'prefix', or 'substring'.`);
         }
 
-        if (typeof caseSensitive !== 'boolean') {
-            throw new TypeError(`caseSensitive must be a boolean.`);
+        if (typeof caseSensitiveEnabled !== 'boolean') {
+            throw new TypeError(`caseSensitiveEnabled must be a boolean.`);
         }
 
-        if (typeof diacriticSensitive !== 'boolean') {
-            throw new TypeError(`diacriticSensitive must be a boolean.`);
+        if (typeof diacriticSensitiveEnabled !== 'boolean') {
+            throw new TypeError(`diacriticSensitiveEnabled must be a boolean.`);
         }
 
         if (!Number.isSafeInteger(minQueryLength) || minQueryLength < 0) {
@@ -118,46 +149,42 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             throw new TypeError(`onError must be a function when provided.`);
         }
 
-        if (new Set(fields.map(function (field) { return field.name; })).size !== fields.length) {
-            throw new TypeError(`fields must have unique names.`);
-        }
-
-        if (new Set(sources.map(function (source) { return source.id; })).size !== sources.length) {
-            throw new TypeError(`sources must have unique ids.`);
-        }
+        validateSearchFields(fields);
+        validateSearchSources<T>(sources);
+        validateFilters(initialFilters);
     }
 
     // endregion
 
-    // region ----- Instance State -----------------------------------------------------------------------------------------
+    // region ----- Init ---------------------------------------------------------------------------------------------------
+    const configValues: SearchReactiveConfig<T> = {
+        sources: sources.map(createSourceSnapshot),
+        fields: fields.map(function (field) {return {...field};}),
+        query: initialQuery,
+        filters: initialFilters.map(createFilterSnapshot),
+        matchMode: matchMode,
+        caseSensitiveEnabled: caseSensitiveEnabled,
+        diacriticSensitiveEnabled: diacriticSensitiveEnabled,
+        minQueryLength: minQueryLength,
+        debounceMs: debounceMs,
+        batchSize: batchSize,
+        onChange: onChange,
+        onError: onError,
+    };
+    let configurationRevision = 0;
+    let indexConfigurationChanged = false;
     const ownerDocument = input.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
-    const reportError = createErrorReporter(onError);
-    const notifier = createNotifier(getState);
-    const subscribers = new WeakMap<(state: SearchState<T>) => void, (state: SearchState<T>) => void>();
-    const cleanups: Array<() => void> = [];
-    const fieldDefinitions = fields.map(function (field) { return ({name: field.name, weight: field.weight ?? 1}); });
-    const maxFieldWeight = Math.max(...fieldDefinitions.map(function (field) { return field.weight; }));
-    const sessions = sources.map(function (source, order): SourceSession<T> {
-        const definition = createSourceSnapshot(source);
-        return {
-            source: definition, order: order, weight: definition.weight ?? 1, index: new Map(), indexUsed: false,
-            loaded: definition.type === 'remote', loading: false, indexing: false,
-            loadFailed: false, searchFailed: false, subscriptionFailed: false,
-            loadRevision: 0, loadOperation: null, loadPromise: null, operation: null,
-            searching: false, loadingMore: false, succeeded: false, results: [], localResults: null,
-            nextCursor: null, totalCount: null, consumedCursors: new Set()
-        };
-    });
+    let fieldDefinitions = configValues.fields.map(function (field) { return ({name: field.name, weight: field.weight ?? 1}); });
+    let maxFieldWeight = Math.max(...fieldDefinitions.map(function (field) { return field.weight; }));
+    let sessions = configValues.sources.map(createSessionSnapshot);
     const sourceSessions = new Map(sessions.map(function (session) { return [session.source.id, session]; }));
-    const maxSourceWeight = Math.max(...sessions.map(function (session) { return session.weight; }));
+    let maxSourceWeight = Math.max(...sessions.map(function (session) { return session.weight; }));
     const pendingOperations = new Set<SearchOperation>();
     let destroyed = false;
     let destroyPromise: Promise<void> | null = null;
     let settleDestruction!: (value: null) => void;
     const destruction = new Promise<null>(function (resolve) { settleDestruction = resolve; });
-    let query = initialQuery;
-    let filters = initialFilters.map(createFilterSnapshot);
     let composing = false;
     let searchTimer: number | null = null;
     let waiting = false;
@@ -166,90 +193,267 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     let paginationPromise: Promise<boolean> | null = null;
     let results: SearchResult<T>[] = [];
     let groups: SearchGroup<T>[] = createGroups(results);
-    let lastState = getState();
+
+    function init() {
+        subscribe(function (state) {
+            if (configValues.onChange) {
+                callConsumer(configValues.onChange, state);
+            }
+        });
+        try {
+            applyQuery();
+            registerAllEventListeners();
+            loadSources();
+            startSearchDelay();
+            notify();
+        } catch (error) {
+            void destroy();
+            throw error;
+        }
+    }
 
     // endregion
 
-    // region ----- Boundary Validation ------------------------------------------------------------------------------------
-    function validateQuery(value: unknown): asserts value is string {
-        if (typeof value !== 'string') {
-            throw new TypeError(`createSearch: 'query' must be a string.`);
+    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    const cleanups: Array<() => void> = [];
+    const sourceCleanups: Array<() => void> = [];
+    const boundSessions = new Set<SourceSession<T>>();
+
+    function registerEventListener(target: EventTarget, type: string, handler: EventListener) {
+        target.addEventListener(type, handler);
+        cleanups.push(function () { target.removeEventListener(type, handler); });
+    }
+
+    function registerAllEventListeners() {
+
+        // Query input and IME composition.
+        registerEventListener(input, 'input', handleInput);
+        registerEventListener(input, 'compositionstart', handleCompositionStart);
+        registerEventListener(input, 'compositionend', handleCompositionEnd);
+
+        // Configured local collection invalidations.
+        for (const session of sessions) {
+            if (destroyed || sourceSessions.get(session.source.id) !== session) {
+                return;
+            }
+
+            registerSourceSubscription(session.source.id);
         }
     }
 
-    function validateFilters(value: unknown): asserts value is SearchFilter[] {
-        if (!Array.isArray(value)) {
-            throw new TypeError(`createSearch: 'filters' must be an array.`);
-        }
-
-        for (const filter of value) {
-            if (!isRecord(filter) || typeof filter.field !== 'string' || !filter.field.trim()) {
-                throw new TypeError(`createSearch: each filter requires a non-empty field.`);
-            }
-
-            if (filter.operator === 'equals') {
-                if (!isScalar(filter.value)) {
-                    throw new TypeError(`createSearch: an equals filter requires a string, finite number, boolean, or null value.`);
+    function registerSourceSubscription(sourceId: string) {
+        if (destroyed) return;
+        const session = sourceSessions.get(sourceId)!;
+        if (boundSessions.has(session)) return;
+        boundSessions.add(session);
+        const source = session.source;
+        if (source.type !== 'live' || !source.subscribe) return;
+        try {
+            const unsubscribe = source.subscribe(function () {
+                if (destroyed || sourceSessions.get(sourceId) !== session) {
+                    return;
                 }
 
-                continue;
+                syncSource(sourceId);
+            });
+
+            if (typeof unsubscribe !== 'function') {
+                throw new TypeError(`createSearch: a source subscribe callback must return an unsubscribe function.`);
             }
 
-            if (filter.operator === 'includes') {
-                if (!Array.isArray(filter.values) || filter.values.length === 0 || !filter.values.every(function (value) { return typeof value === 'string'; }) || !['any', 'all'].includes(filter.mode)) {
-                    throw new TypeError(`createSearch: an includes filter requires non-empty string values and mode 'any' or 'all'.`);
-                }
-
-                continue;
+            if (destroyed || sourceSessions.get(sourceId) !== session) {
+                callConsumer(unsubscribe, undefined);
+                return;
             }
 
-            if (filter.operator !== 'range' || !['number', 'date'].includes(filter.type)) {
-                throw new TypeError(`createSearch: a filter operator must be 'equals', 'includes', or a typed 'range'.`);
+            function removeSourceSubscription() {callConsumer(unsubscribe, undefined);}
+            cleanups.push(removeSourceSubscription);
+            sourceCleanups.push(removeSourceSubscription);
+        } catch (error) {
+            if (destroyed || sourceSessions.get(sourceId) !== session) {
+                return;
             }
 
-            if (filter.min === undefined && filter.max === undefined) {
-                throw new TypeError(`createSearch: a range filter requires at least one bound.`);
-            }
-
-            for (const bound of [filter.min, filter.max]) {
-                if (bound === undefined) continue;
-
-                if (filter.type === 'number' ? typeof bound !== 'number' || !Number.isFinite(bound) : !isDateValue(bound)) {
-                    throw new TypeError(`createSearch: range bounds must be finite numbers or valid ISO dates matching the range type.`);
-                }
-            }
-            const minimum = filter.type === 'date' ? Date.parse(filter.min as string) : filter.min;
-            const maximum = filter.type === 'date' ? Date.parse(filter.max as string) : filter.max;
-
-            if (filter.min !== undefined && filter.max !== undefined && minimum! > maximum!) {
-                throw new TypeError(`createSearch: a range minimum cannot exceed its maximum.`);
-            }
+            session.subscriptionFailed = true;
+            reportError('source-subscription-failed', 'Changes to a search collection could not be observed.', {sourceId: sourceId, cause: error});
         }
     }
 
-    function validateSourceItems(value: unknown): asserts value is SearchItem<T>[] {
-        if (!Array.isArray(value)) {
-            throw new TypeError(`createSearch: source items must be an array.`);
+    // endregion
+
+    // region ----- State --------------------------------------------------------------------------------------------------
+    const notifier = createNotifier(getState);
+    const subscribers = new WeakMap<(state: SearchState<T>) => void, (state: SearchState<T>) => void>();
+    let lastState = getState();
+
+    function subscribe(listener: (state: SearchState<T>) => void) {
+        if (destroyed) return function unsubscribe() {};
+
+        if (typeof listener !== 'function') {
+            throw new TypeError(`createSearch: 'listener' must be a function.`);
         }
 
-        const ids = new Set<string>();
-        for (const item of value) {
-            if (!isRecord(item) || typeof item.id !== 'string' || !item.id.trim() || !isRecord(item.fields) || !Object.values(item.fields).every(function (value) { return typeof value === 'string'; }) || !Object.hasOwn(item, 'data')) {
-                throw new TypeError(`createSearch: each item requires a non-empty id, string fields, and data.`);
-            }
+        let wrapped = subscribers.get(listener);
 
-            if (item.attributes !== undefined && (!isRecord(item.attributes) || !Object.values(item.attributes).every(function (value) { return isScalar(value) || (Array.isArray(value) && value.every(function (entry) { return typeof entry === 'string'; })); }))) {
-                throw new TypeError(`createSearch: item attributes must contain scalars or string arrays.`);
-            }
+        if (!wrapped) {
+            wrapped = callListener;
+            subscribers.set(listener, wrapped);
+        }
 
-            if (ids.has(item.id)) {
-                throw new TypeError(`createSearch: item ids must be unique within a source.`);
-            }
+        return notifier.subscribe(wrapped);
 
-            ids.add(item.id);
+        function callListener() {
+            callConsumer(listener, getState());
         }
     }
 
+    function notify() {
+        if (destroyed) return;
+        configuration.sync();
+        if (destroyed) return;
+        const state = getState();
+        if (isSameState(state, lastState)) return;
+        lastState = state;
+        notifier.notify();
+    }
+
+    function getState(): SearchState<T> {
+        const states = sessions.map(function (session): SearchSourceState {
+            const failed = session.loadFailed || session.searchFailed || session.subscriptionFailed;
+            return {
+                sourceId: session.source.id,
+                sourceLabel: session.source.label,
+                status: session.indexing ? 'indexing' : session.loading ? 'loading' : session.searching || session.loadingMore ? 'searching' : failed ? 'error' : session.succeeded ? 'ready' : 'idle',
+                loading: session.loading,
+                indexing: session.indexing,
+                searching: session.searching,
+                loadingMore: session.loadingMore,
+                failed: failed,
+                resultCount: session.results.length,
+                totalCount: session.totalCount,
+                hasMore: session.nextCursor !== null
+            };
+        });
+        const searching = states.some(function (source) { return source.searching; });
+        const loadingMore = states.some(function (source) { return source.loadingMore; });
+        const hasSourceErrors = states.some(function (source) { return source.failed; });
+        const hasMore = states.some(function (source) { return source.hasMore; });
+        const status = waiting ? 'waiting' : searching || loadingMore ? 'searching' : !searchStarted ? 'idle' : sessions.some(function (session) { return session.succeeded; }) ? 'ready' : 'error';
+        const total = searchStarted && !hasSourceErrors && states.every(function (source) { return source.totalCount !== null; }) ? states.reduce(function (sum, source) { return sum + source.totalCount!; }, 0) : null;
+        return {
+            status: status,
+            query: configValues.query,
+            filters: configValues.filters.map(createFilterSnapshot),
+            waiting: waiting,
+            indexing: states.some(function (source) { return source.indexing; }),
+            searching: searching,
+            loadingMore: loadingMore,
+            results: results.map(createResultSnapshot),
+            groups: groups.map(function (group) { return ({sourceId: group.sourceId, sourceLabel: group.sourceLabel, results: group.results.map(createResultSnapshot)}); }),
+            sources: states,
+            resultCount: results.length,
+            totalCount: total !== null && Number.isSafeInteger(total) ? total : null,
+            hasResults: results.length > 0,
+            isEmpty: status === 'ready' && !hasSourceErrors && !hasMore && results.length === 0,
+            hasMore: hasMore,
+            hasSourceErrors: hasSourceErrors
+        };
+    }
+
+    // endregion
+
+    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    const configuration = createReactiveConfig<SearchReactiveConfig<T>>({
+        values: configValues,
+        validate: validateConfig,
+        canApply: function () {return !destroyed;},
+        snapshot: function (value, path) {
+            if (path.length === 2 && path[0] === 'sources' && isRecord(value)) {
+                validateSearchSources<T>([value as SearchSource<T>]);
+                return createSourceSnapshot(value as SearchSource<T>);
+            }
+
+            return value;
+        },
+        isOpaque: function (_value, path) {return path.length === 5 && path[0] === 'sources' && path[2] === 'items' && path[4] === 'data';},
+        apply: {
+            sources: function (value) {configValues.sources = value.map(createSourceSnapshot); syncSearchConfig(true);},
+            fields: function (value) {configValues.fields = value.map(function (field) {return {...field};}); syncSearchConfig(true);},
+            query: setQuery,
+            filters: setFilters,
+            matchMode: function (value) {if (configValues.matchMode !== value) {configValues.matchMode = value; syncSearchConfig(false);}},
+            caseSensitiveEnabled: function (value) {if (configValues.caseSensitiveEnabled !== value) {configValues.caseSensitiveEnabled = value; syncSearchConfig(true);}},
+            diacriticSensitiveEnabled: function (value) {if (configValues.diacriticSensitiveEnabled !== value) {configValues.diacriticSensitiveEnabled = value; syncSearchConfig(true);}},
+            minQueryLength: function (value) {if (configValues.minQueryLength !== value) {configValues.minQueryLength = value; syncSearchConfig(false);}},
+            debounceMs: function (value) {if (configValues.debounceMs !== value) {configValues.debounceMs = value; if (waiting) startSearchDelay(); notify();}},
+            batchSize: function (value) {if (configValues.batchSize !== value) {configValues.batchSize = value; syncSearchConfig(false);}},
+            onChange: function (value) {configValues.onChange = value;},
+            onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
+        },
+        notify: notify,
+        reportFailure: function (update, error) {if (!destroyed) {
+            reportError('config-update-failed', 'A search setting could not be updated.', {key: update.key, error: error});
+        }},
+        cleanups: cleanups,
+    });
+    const reactiveConfig = configuration.config;
+
+    // endregion
+
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    let reportError = createErrorReporter(onError);
+
+    // endregion
+
+    // region ----- Settings -----------------------------------------------------------------------------------------------
+    function syncSearchConfig(reindex: boolean) {
+        indexConfigurationChanged = indexConfigurationChanged || reindex;
+        const revision = ++configurationRevision;
+        clearSearch();
+        if (destroyed || revision !== configurationRevision) return;
+
+        if (indexConfigurationChanged) {
+            indexConfigurationChanged = false;
+            const previous = sessions;
+            const operations = previous.map(function (session) {
+                const operation = session.loadOperation;
+                session.loadRevision++;
+                session.loadOperation = null;
+                session.loadPromise = null;
+                return operation;
+            });
+            sessions = configValues.sources.map(createSessionSnapshot);
+            sourceSessions.clear();
+            boundSessions.clear();
+            for (const session of sessions) sourceSessions.set(session.source.id, session);
+            fieldDefinitions = configValues.fields.map(function (field) {return {name: field.name, weight: field.weight ?? 1};});
+            maxFieldWeight = Math.max(...fieldDefinitions.map(function (field) {return field.weight;}));
+            maxSourceWeight = Math.max(...sessions.map(function (session) {return session.weight;}));
+            clearResults();
+            const detached = sourceCleanups.splice(0);
+            for (const cleanup of detached) {
+                const index = cleanups.indexOf(cleanup);
+                if (index !== -1) cleanups.splice(index, 1);
+            }
+            for (const operation of operations) clearOperation(operation);
+            for (const cleanup of detached) cleanup();
+        } else {
+            clearResults();
+        }
+
+        for (const session of sessions) {
+            if (destroyed || revision !== configurationRevision) return;
+            registerSourceSubscription(session.source.id);
+        }
+        loadSources();
+        if (destroyed || revision !== configurationRevision) return;
+        startSearchDelay();
+        notify();
+    }
+
+    // endregion
+
+    // region ----- Source Validation --------------------------------------------------------------------------------------
     function validateSourceBatch(value: unknown, session: SourceSession<T>, request: SearchRequest): asserts value is SearchBatch<T> {
         if (!isRecord(value) || !Array.isArray(value.results) || value.results.length > request.limit || (value.nextCursor !== null && (typeof value.nextCursor !== 'string' || !value.nextCursor.trim()))) {
             throw new TypeError(`createSearch: a source batch requires results within the requested limit and a non-empty nextCursor or null.`);
@@ -306,92 +510,17 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- State and Notifications --------------------------------------------------------------------------------
-    function getState(): SearchState<T> {
-        const states = sessions.map(function (session): SearchSourceState {
-            const failed = session.loadFailed || session.searchFailed || session.subscriptionFailed;
-            return {
-                sourceId: session.source.id,
-                sourceLabel: session.source.label,
-                status: session.indexing ? 'indexing' : session.loading ? 'loading' : session.searching || session.loadingMore ? 'searching' : failed ? 'error' : session.succeeded ? 'ready' : 'idle',
-                loading: session.loading,
-                indexing: session.indexing,
-                searching: session.searching,
-                loadingMore: session.loadingMore,
-                failed: failed,
-                resultCount: session.results.length,
-                totalCount: session.totalCount,
-                hasMore: session.nextCursor !== null
-            };
-        });
-        const searching = states.some(function (source) { return source.searching; });
-        const loadingMore = states.some(function (source) { return source.loadingMore; });
-        const hasSourceErrors = states.some(function (source) { return source.failed; });
-        const hasMore = states.some(function (source) { return source.hasMore; });
-        const status = waiting ? 'waiting' : searching || loadingMore ? 'searching' : !searchStarted ? 'idle' : sessions.some(function (session) { return session.succeeded; }) ? 'ready' : 'error';
-        const total = searchStarted && !hasSourceErrors && states.every(function (source) { return source.totalCount !== null; }) ? states.reduce(function (sum, source) { return sum + source.totalCount!; }, 0) : null;
-        return {
-            status: status,
-            query: query,
-            filters: filters.map(createFilterSnapshot),
-            waiting: waiting,
-            indexing: states.some(function (source) { return source.indexing; }),
-            searching: searching,
-            loadingMore: loadingMore,
-            results: results.map(createResultSnapshot),
-            groups: groups.map(function (group) { return ({sourceId: group.sourceId, sourceLabel: group.sourceLabel, results: group.results.map(createResultSnapshot)}); }),
-            sources: states,
-            resultCount: results.length,
-            totalCount: total !== null && Number.isSafeInteger(total) ? total : null,
-            hasResults: results.length > 0,
-            isEmpty: status === 'ready' && !hasSourceErrors && !hasMore && results.length === 0,
-            hasMore: hasMore,
-            hasSourceErrors: hasSourceErrors
-        };
-    }
-
-    function subscribe(listener: (state: SearchState<T>) => void) {
-        if (destroyed) return function unsubscribe() {};
-
-        if (typeof listener !== 'function') {
-            throw new TypeError(`createSearch: 'listener' must be a function.`);
-        }
-
-        let wrapped = subscribers.get(listener);
-
-        if (!wrapped) {
-            wrapped = callListener;
-            subscribers.set(listener, wrapped);
-        }
-
-        return notifier.subscribe(wrapped);
-
-        function callListener() {
-            callConsumer(listener, getState());
-        }
-    }
-
-    function notify() {
-        if (destroyed) return;
-        const state = getState();
-        if (isSameState(state, lastState)) return;
-        lastState = state;
-        notifier.notify();
-    }
-
-    // endregion
-
     // region ----- Query and Filters --------------------------------------------------------------------------------------
     function setQuery(value: string): boolean {
         if (destroyed) return false;
         validateQuery(value);
 
-        if (query === value) {
+        if (configValues.query === value) {
             applyQuery();
             return false;
         }
 
-        query = value;
+        configValues.query = value;
         applyQuery();
         const revision = clearSearch();
         if (destroyed || revision !== queryRevision) return true;
@@ -410,11 +539,11 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         validateFilters(value);
         const next = value.map(createFilterSnapshot);
 
-        if (JSON.stringify(filters) === JSON.stringify(next)) {
+        if (JSON.stringify(configValues.filters) === JSON.stringify(next)) {
             return false;
         }
 
-        filters = next;
+        configValues.filters = next;
         const revision = clearSearch();
         if (destroyed || revision !== queryRevision) return true;
         clearResults();
@@ -428,7 +557,9 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     }
 
     function applyQuery() {
-        if (input.value !== query) input.value = query;
+        if (input.value !== configValues.query) {
+            input.value = configValues.query;
+        }
     }
 
     function startSearchDelay() {
@@ -440,7 +571,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             searchTimer = null;
             waiting = false;
             if (!destroyed) void collectResults();
-        }, debounceMs);
+        }, configValues.debounceMs);
     }
 
     function clearSearchDelay() {
@@ -453,7 +584,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     }
 
     function isQueryEligible() {
-        return createNormalizedText(query.trim(), caseSensitive, diacriticSensitive).symbols.length >= minQueryLength;
+        return createNormalizedText(configValues.query.trim(), configValues.caseSensitiveEnabled, configValues.diacriticSensitiveEnabled).symbols.length >= configValues.minQueryLength;
     }
 
     // endregion
@@ -461,7 +592,13 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     // region ----- Sources and Indexing -----------------------------------------------------------------------------------
     function loadSources() {
         if (destroyed) return;
-        for (const session of sessions) void loadSource(session.source.id);
+        for (const session of sessions) {
+            if (destroyed || sourceSessions.get(session.source.id) !== session) {
+                return;
+            }
+
+            void loadSource(session.source.id);
+        }
     }
 
     function loadSource(sourceId: string): Promise<boolean> {
@@ -537,7 +674,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         const snapshot = createItemSnapshot(item);
         return {
             item: snapshot,
-            fields: new Map(fieldDefinitions.filter(function (field) { return Object.hasOwn(snapshot.fields, field.name); }).map(function (field) { return [field.name, createIndexedText(snapshot.fields[field.name], caseSensitive, diacriticSensitive)]; }))
+            fields: new Map(fieldDefinitions.filter(function (field) { return Object.hasOwn(snapshot.fields, field.name); }).map(function (field) { return [field.name, createIndexedText(snapshot.fields[field.name], configValues.caseSensitiveEnabled, configValues.diacriticSensitiveEnabled)]; }))
         };
     }
 
@@ -645,7 +782,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     const editDistanceRows: EditDistanceRows = [[], [], []];
 
     function parseQuery(value: string): ParsedQuery {
-        const normalized = createNormalizedText(value.trim(), caseSensitive, diacriticSensitive);
+        const normalized = createNormalizedText(value.trim(), configValues.caseSensitiveEnabled, configValues.diacriticSensitiveEnabled);
         return {
             text: normalized.text,
             tokens: normalized.text.split(/\s+/u).filter(Boolean).map(function (token) { return createNormalizedText(token, true, true); })
@@ -705,7 +842,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             if (start !== undefined && end !== undefined && isNormalizedBoundary(field, start) && isNormalizedBoundary(field, end)) {
                 const boundary = start === 0 || !/[\p{L}\p{N}\p{M}_]/u.test(field.symbols[start - 1]);
 
-                if (matchMode !== 'prefix' || boundary) {
+                if (configValues.matchMode !== 'prefix' || boundary) {
                     const quality = start === 0 ? 0.95 : boundary ? 0.9 : 0.8;
 
                     if (!best || quality > best.quality) {
@@ -719,7 +856,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             offset = field.text.indexOf(token.text, offset + 1);
         }
 
-        if (best || matchMode !== 'fuzzy' || token.symbols.length < 3) {
+        if (best || configValues.matchMode !== 'fuzzy' || token.symbols.length < 3) {
             return best;
         }
 
@@ -892,9 +1029,9 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
         const operation = createOperation();
         const request: SearchRequest = {
-            query: query, filters: filters.map(createFilterSnapshot), fields: fieldDefinitions.map(function (field) { return ({...field}); }),
-            matchMode: matchMode, caseSensitive: caseSensitive, diacriticSensitive: diacriticSensitive,
-            limit: batchSize, cursor: cursor, signal: operation.controller.signal
+            query: configValues.query, filters: configValues.filters.map(createFilterSnapshot), fields: fieldDefinitions.map(function (field) { return ({...field}); }),
+            matchMode: configValues.matchMode, caseSensitive: configValues.caseSensitiveEnabled, diacriticSensitive: configValues.diacriticSensitiveEnabled,
+            limit: configValues.batchSize, cursor: cursor, signal: operation.controller.signal
         };
         session.operation = operation;
         session.searching = cursor === null;
@@ -1039,7 +1176,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Lifecycle and Event Listeners --------------------------------------------------------------------------
+    // region ----- Operations ---------------------------------------------------------------------------------------------
     function createOperation(): SearchOperation {
         const controller = new (defaultView as Window & typeof globalThis).AbortController();
         let resolveCancellation!: (value: null) => void;
@@ -1066,47 +1203,9 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         return Promise.race([pending, operation.cancelled, destruction]);
     }
 
-    function registerEventListener(target: EventTarget, type: string, handler: EventListener) {
-        target.addEventListener(type, handler);
-        cleanups.push(function () { target.removeEventListener(type, handler); });
-    }
+    // endregion
 
-    function registerSourceSubscription(sourceId: string) {
-        if (destroyed) return;
-        const session = sourceSessions.get(sourceId)!;
-        const source = session.source;
-        if (source.type !== 'live' || !source.subscribe) return;
-        try {
-            const unsubscribe = source.subscribe(function () { syncSource(sourceId); });
-
-            if (typeof unsubscribe !== 'function') {
-                throw new TypeError(`createSearch: a source subscribe callback must return an unsubscribe function.`);
-            }
-
-            if (destroyed) {
-                callConsumer(unsubscribe, undefined);
-                return;
-            }
-
-            cleanups.push(function () { callConsumer(unsubscribe, undefined); });
-        } catch (error) {
-            if (destroyed) return;
-            session.subscriptionFailed = true;
-            reportError('source-subscription-failed', 'Changes to a search collection could not be observed.', {sourceId: sourceId, cause: error});
-        }
-    }
-
-    function registerAllEventListeners() {
-
-        // Query input and IME composition.
-        registerEventListener(input, 'input', handleInput);
-        registerEventListener(input, 'compositionstart', handleCompositionStart);
-        registerEventListener(input, 'compositionend', handleCompositionEnd);
-
-        // Configured local collection invalidations.
-        for (const session of sessions) registerSourceSubscription(session.source.id);
-    }
-
+    // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): Promise<void> {
         if (destroyPromise) return destroyPromise;
         destroyed = true;
@@ -1116,6 +1215,8 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         for (const operation of pendingOperations) clearOperation(operation);
         notifier.destroy();
         for (const cleanup of cleanups.splice(0)) callConsumer(cleanup, undefined);
+        sourceCleanups.length = 0;
+        boundSessions.clear();
         for (const session of sessions) {
             session.loadRevision++;
             session.loadOperation = null;
@@ -1137,30 +1238,15 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         return destroyPromise;
     }
 
-    function init() {
-        if (onChange) subscribe(onChange);
-        try {
-            applyQuery();
-            registerAllEventListeners();
-            loadSources();
-            startSearchDelay();
-            notify();
-        } catch (error) {
-            void destroy();
-            throw error;
-        }
-    }
-
     // endregion
 
     init();
 
     return {
+        config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
-        setQuery: setQuery,
         clearQuery: clearQuery,
-        setFilters: setFilters,
         clearFilters: clearFilters,
         collectResults: collectResults,
         loadMore: loadMore,
@@ -1362,4 +1448,135 @@ function createMatches(evidence: FieldMatch[]): SearchMatch[] {
         }
         return {field: field, ranges: ranges};
     });
+}
+
+function validateQuery(value: unknown): asserts value is string {
+    if (typeof value !== 'string') {
+        throw new TypeError(`createSearch: 'query' must be a string.`);
+    }
+}
+
+function validateFilters(value: unknown): asserts value is SearchFilter[] {
+    if (!Array.isArray(value)) {
+        throw new TypeError(`createSearch: 'filters' must be an array.`);
+    }
+
+    for (const filter of value) {
+        if (!isRecord(filter) || typeof filter.field !== 'string' || !filter.field.trim()) {
+            throw new TypeError(`createSearch: each filter requires a non-empty field.`);
+        }
+
+        if (filter.operator === 'equals') {
+            if (!isScalar(filter.value)) {
+                throw new TypeError(`createSearch: an equals filter requires a string, finite number, boolean, or null value.`);
+            }
+
+            continue;
+        }
+
+        if (filter.operator === 'includes') {
+            if (!Array.isArray(filter.values) || filter.values.length === 0 || !filter.values.every(function (value) { return typeof value === 'string'; }) || !['any', 'all'].includes(filter.mode)) {
+                throw new TypeError(`createSearch: an includes filter requires non-empty string values and mode 'any' or 'all'.`);
+            }
+
+            continue;
+        }
+
+        if (filter.operator !== 'range' || !['number', 'date'].includes(filter.type)) {
+            throw new TypeError(`createSearch: a filter operator must be 'equals', 'includes', or a typed 'range'.`);
+        }
+
+        if (filter.min === undefined && filter.max === undefined) {
+            throw new TypeError(`createSearch: a range filter requires at least one bound.`);
+        }
+
+        for (const bound of [filter.min, filter.max]) {
+            if (bound === undefined) continue;
+
+            if (filter.type === 'number' ? typeof bound !== 'number' || !Number.isFinite(bound) : !isDateValue(bound)) {
+                throw new TypeError(`createSearch: range bounds must be finite numbers or valid ISO dates matching the range type.`);
+            }
+        }
+        const minimum = filter.type === 'date' ? Date.parse(filter.min as string) : filter.min;
+        const maximum = filter.type === 'date' ? Date.parse(filter.max as string) : filter.max;
+
+        if (filter.min !== undefined && filter.max !== undefined && minimum! > maximum!) {
+            throw new TypeError(`createSearch: a range minimum cannot exceed its maximum.`);
+        }
+    }
+}
+
+function validateSourceItems<T>(value: unknown): asserts value is SearchItem<T>[] {
+    if (!Array.isArray(value)) {
+        throw new TypeError(`createSearch: source items must be an array.`);
+    }
+
+    const ids = new Set<string>();
+    for (const item of value) {
+        if (!isRecord(item) || typeof item.id !== 'string' || !item.id.trim() || !isRecord(item.fields) || !Object.values(item.fields).every(function (value) { return typeof value === 'string'; }) || !Object.hasOwn(item, 'data')) {
+            throw new TypeError(`createSearch: each item requires a non-empty id, string fields, and data.`);
+        }
+
+        if (item.attributes !== undefined && (!isRecord(item.attributes) || !Object.values(item.attributes).every(function (value) { return isScalar(value) || (Array.isArray(value) && value.every(function (entry) { return typeof entry === 'string'; })); }))) {
+            throw new TypeError(`createSearch: item attributes must contain scalars or string arrays.`);
+        }
+
+        if (ids.has(item.id)) {
+            throw new TypeError(`createSearch: item ids must be unique within a source.`);
+        }
+
+        ids.add(item.id);
+    }
+}
+
+function validateSearchFields(fields: SearchReactiveConfig<unknown>['fields']) {
+    for (const field of fields) {
+        if (!isRecord(field) || typeof field.name !== 'string' || !field.name.trim() || (field.weight !== undefined && (typeof field.weight !== 'number' || !Number.isFinite(field.weight) || field.weight <= 0))) {
+            throw new TypeError(`createSearch: each field requires a non-empty name and an optional positive finite weight.`);
+        }
+    }
+
+    if (new Set(fields.map(function (field) {return field.name;})).size !== fields.length) {
+        throw new TypeError(`fields must have unique names.`);
+    }
+}
+
+function validateSearchSources<T>(sources: SearchSource<T>[]) {
+    for (const source of sources) {
+        if (!isRecord(source) || typeof source.id !== 'string' || !source.id.trim() || typeof source.label !== 'string' || !source.label.trim() || !['static', 'live', 'remote'].includes(source.type) || (source.weight !== undefined && (!Number.isFinite(source.weight) || source.weight <= 0))) {
+            throw new TypeError(`createSearch: each source requires a non-empty id, label, valid type, and optional positive finite weight.`);
+        }
+
+        if (source.type === 'static') {
+            validateSourceItems(source.items);
+        }
+
+        if (source.type === 'live' && (typeof source.collectItems !== 'function' || (source.subscribe !== undefined && typeof source.subscribe !== 'function'))) {
+            throw new TypeError(`createSearch: a live source requires collectItems and an optional subscribe function.`);
+        }
+
+        if (source.type === 'remote' && typeof source.collectResults !== 'function') {
+            throw new TypeError(`createSearch: a remote source requires a collectResults function.`);
+        }
+
+        if ((source.type !== 'static' && 'items' in source) || (source.type !== 'live' && ('collectItems' in source || 'subscribe' in source)) || (source.type !== 'remote' && 'collectResults' in source)) {
+            throw new TypeError(`createSearch: a source must define only the collection callbacks or items belonging to its type.`);
+        }
+    }
+
+    if (new Set(sources.map(function (source) {return source.id;})).size !== sources.length) {
+        throw new TypeError(`sources must have unique ids.`);
+    }
+}
+
+function createSessionSnapshot<T>(source: SearchSource<T>, order: number): SourceSession<T> {
+    const definition = createSourceSnapshot(source);
+    return {
+        source: definition, order: order, weight: definition.weight ?? 1, index: new Map(), indexUsed: false,
+        loaded: definition.type === 'remote', loading: false, indexing: false,
+        loadFailed: false, searchFailed: false, subscriptionFailed: false,
+        loadRevision: 0, loadOperation: null, loadPromise: null, operation: null,
+        searching: false, loadingMore: false, succeeded: false, results: [], localResults: null,
+        nextCursor: null, totalCount: null, consumedCursors: new Set()
+    };
 }

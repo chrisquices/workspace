@@ -95,18 +95,20 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
         return value;
     }
 
-    function getCopy(value: unknown, seen = new WeakMap<object, object>()): unknown {
+    function getCopy(value: unknown, seen = new WeakMap<object, object>(), path: readonly string[] = []): unknown {
         if (value && typeof value === 'object' && sources.has(value)) {
             value = getValue(sources.get(value)!);
         }
 
+        if (options.isOpaque?.(value, path)) return value;
+        value = options.snapshot ? options.snapshot(value, path) : value;
         if (!isContainer(value)) return value;
         const existing = seen.get(value);
         if (existing) return existing;
         const copy: Record<string, unknown> = Array.isArray(value) ? [] as unknown as Record<string, unknown> : Object.create(Object.getPrototypeOf(value));
         seen.set(value, copy);
         for (const key of Object.keys(value)) {
-            Object.defineProperty(copy, key, {value: getCopy(value[key], seen), enumerable: true, configurable: true, writable: true});
+            Object.defineProperty(copy, key, {value: getCopy(value[key], seen, [...path, key]), enumerable: true, configurable: true, writable: true});
         }
         if (Array.isArray(value)) copy.length = value.length;
         return copy;
@@ -125,13 +127,13 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
                 throw new TypeError(`Reactive configuration properties cannot be deleted.`);
             }
 
-            const next = getCopy(value);
+            const next = getCopy(value, new WeakMap(), path);
             validateRevision(revision);
             applyValueUpdate(key, next, path);
             return;
         }
 
-        const next = getCopy(getValue([key]));
+        const next = getCopy(getValue([key]), new WeakMap(), [key]);
         let parent = next;
         for (const name of path.slice(1, -1)) {
             if (!isContainer(parent)) {
@@ -147,7 +149,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
 
         if (remove) Reflect.deleteProperty(parent, path.at(-1)!);
         else if (Array.isArray(parent) && path.at(-1) === 'length') Reflect.set(parent, 'length', value);
-        else Object.defineProperty(parent, path.at(-1)!, {value: getCopy(value), enumerable: true, configurable: true, writable: true});
+        else Object.defineProperty(parent, path.at(-1)!, {value: getCopy(value, new WeakMap(), path), enumerable: true, configurable: true, writable: true});
 
         validateRevision(revision);
         applyValueUpdate(key, next, path);
@@ -172,14 +174,14 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
                 if (Array.isArray(current) && typeof key === 'string' && mutators.has(key)) {
                     return function (...args: unknown[]) {
                         const revision = getRevision();
-                        const copy = getCopy(getValue(path));
+                        const copy = getCopy(getValue(path), new WeakMap(), path);
 
                         if (!Array.isArray(copy)) {
                             throw new TypeError(`The reactive configuration array is no longer available.`);
                         }
 
                         const method = Reflect.get(Array.prototype, key);
-                        const result = Reflect.apply(method, copy, args.map(function (argument) {return getCopy(argument);}));
+                        const result = Reflect.apply(method, copy, args.map(function (argument, index) {return getCopy(argument, new WeakMap(), [...path, String(index)]);}));
                         validateRevision(revision);
                         applyValue(path, copy);
                         return result === copy ? view : result;
@@ -187,7 +189,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
                 }
 
                 const value = path.length === 0 && typeof key === 'string' ? readValue(key) : Reflect.get(current, key);
-                return typeof key === 'string' && isContainer(value)
+                return typeof key === 'string' && isContainer(value) && !options.isOpaque?.(value, [...path, key])
                     ? createView([...path, key], Array.isArray(value))
                     : value;
             },

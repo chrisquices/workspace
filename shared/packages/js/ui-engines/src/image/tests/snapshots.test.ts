@@ -35,7 +35,7 @@ test("120 pan/zoom frames reuse 160,000 operation points and frozen selections",
         f.engine["addLayer" + modifier.name + "Operation"](id, createLargeOperation(modifier.type, 20000));
         f.engine["addLayer" + modifier.name + "Operation"](id, createLargeOperation(modifier.type, 20000, 1));
     }
-    f.engine.setZoom(2);
+    (f.engine.config.zoom = 2);
     const before = f.events.at(-1);
     f.events.length = 0;
     f.dispatchPointer("pointerdown", 1, 100, 100);

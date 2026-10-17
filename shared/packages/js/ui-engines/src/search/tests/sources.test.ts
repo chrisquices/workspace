@@ -6,7 +6,7 @@ import {createBatch, createDeferred, createFixture, createHost, createItem, getI
 test('search accepts sources incrementally, retains partial success, and reports source errors without storing payloads', async function (t) {
     const deferred = createDeferred();
     const cause = new Error('offline');
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [
+    const f = createFixture(t, {query: 'alpha', sources: [
         {id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Alpha')]},
         {id: 'remote', label: 'Remote', type: 'remote', collectResults() { return deferred.promise; }},
         {id: 'failed', label: 'Failed', type: 'remote', collectResults() { throw cause; }},
@@ -36,14 +36,14 @@ test('search distinguishes idle, pending, successful empty, and all-source failu
     const f = createFixture(t);
     assert.equal(f.engine.getState().isEmpty, false);
     assert.equal(f.engine.getState().status, 'idle');
-    f.engine.setQuery('alpha');
+    (f.engine.config.query = 'alpha');
     assert.equal(f.engine.getState().status, 'waiting');
     assert.equal(f.engine.getState().isEmpty, false);
     await f.engine.collectResults();
     assert.equal(f.engine.getState().status, 'ready');
     assert.equal(f.engine.getState().isEmpty, true);
     assert.equal(f.engine.getState().totalCount, 0);
-    const failed = createFixture(t, {initialQuery: 'x', sources: [{
+    const failed = createFixture(t, {query: 'x', sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults() { throw new Error('offline'); },
     }]});
     assert.equal(await failed.engine.collectResults(), false);
@@ -56,7 +56,7 @@ test('search passes complete isolated provider requests and paginates without co
     const requests = [];
     const deferred = createDeferred();
     const filters = [{field: 'tags', operator: 'includes', values: ['docs'], mode: 'all'}];
-    const f = createFixture(t, {initialQuery: 'alpha', initialFilters: filters, batchSize: 1, matchMode: 'prefix', caseSensitive: true, diacriticSensitive: true, fields: [{name: 'title', weight: 3}], sources: [{
+    const f = createFixture(t, {query: 'alpha', filters: filters, batchSize: 1, matchMode: 'prefix', caseSensitiveEnabled: true, diacriticSensitiveEnabled: true, fields: [{name: 'title', weight: 3}], sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
             requests.push(request);
             if (request.cursor === null) return createBatch([createItem('a')], 'second', 2, 0.2);
@@ -91,7 +91,7 @@ test('search passes complete isolated provider requests and paginates without co
 });
 
 test('search infers a trustworthy count on a terminal page after unknown remote totals', async function (t) {
-    const f = createFixture(t, {initialQuery: 'a', batchSize: 1, sources: [{
+    const f = createFixture(t, {query: 'a', batchSize: 1, sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {
             return cursor === null ? createBatch([createItem('a')], 'next') : createBatch([createItem('b')]);
         },
@@ -118,14 +118,14 @@ test('search validates remote batch scores, ids, counts, cursors, and original-t
         {...valid, results: [{...valid.results[0], matches: [{field: 'title', ranges: []}]}]},
     ];
     for (const batch of invalid) {
-        const f = createFixture(t, {initialQuery: 'a', sources: [{id: 'remote', label: 'Remote', type: 'remote', collectResults() { return batch; }}]});
+        const f = createFixture(t, {query: 'a', sources: [{id: 'remote', label: 'Remote', type: 'remote', collectResults() { return batch; }}]});
         assert.equal(await f.engine.collectResults(), false, JSON.stringify(batch));
         assert.equal(f.engine.getState().hasSourceErrors, true);
         assert.equal(f.engine.getState().resultCount, 0);
         assert.equal(f.errors.length, 1);
         assert.equal(f.errors[0].id, 'source-search-failed');
     }
-    const overLimit = createFixture(t, {initialQuery: 'a', batchSize: 1, sources: [{
+    const overLimit = createFixture(t, {query: 'a', batchSize: 1, sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults() { return createBatch([createItem('a'), createItem('b')]); },
     }]});
     assert.equal(await overLimit.engine.collectResults(), false);
@@ -134,7 +134,7 @@ test('search validates remote batch scores, ids, counts, cursors, and original-t
 test('search rejects duplicate accumulated ids, inconsistent totals, and cursor loops while preserving prior pages', async function (t) {
     for (const invalid of [createBatch([createItem('a')]), createBatch([createItem('b')], 'second'), createBatch([createItem('b')], null, 3)]) {
         let page = 0;
-        const f = createFixture(t, {initialQuery: 'a', batchSize: 1, sources: [{
+        const f = createFixture(t, {query: 'a', batchSize: 1, sources: [{
             id: 'remote', label: 'Remote', type: 'remote', collectResults() {
                 return page++ === 0 ? createBatch([createItem('a')], 'second', 2) : invalid;
             },
@@ -151,7 +151,7 @@ test('search rejects duplicate accumulated ids, inconsistent totals, and cursor 
 test('search retries failed pages and initial source failures through the public actions', async function (t) {
     let failInitial = true;
     let failMore = true;
-    const f = createFixture(t, {initialQuery: 'a', batchSize: 1, sources: [{
+    const f = createFixture(t, {query: 'a', batchSize: 1, sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {
             if (failInitial) throw new Error('initial');
             if (cursor === null) return createBatch([createItem('a')], 'more', 2);
@@ -171,7 +171,7 @@ test('search retries failed pages and initial source failures through the public
 
 test('search discards stale query and filter responses and settles ignored-abort searches', async function (t) {
     const calls = [];
-    const f = createFixture(t, {initialQuery: 'first', sources: [{
+    const f = createFixture(t, {query: 'first', sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
             const deferred = createDeferred();
             calls.push({request, ...deferred});
@@ -180,12 +180,12 @@ test('search discards stale query and filter responses and settles ignored-abort
     }]});
     const first = f.engine.collectResults();
     await settle();
-    f.engine.setQuery('second');
+    (f.engine.config.query = 'second');
     assert.equal(calls[0].request.signal.aborted, true);
     assert.equal(await settlePromptly(first), false);
     const second = f.engine.collectResults();
     await settle();
-    f.engine.setFilters([{field: 'kind', operator: 'equals', value: 'doc'}]);
+    (f.engine.config.filters = [{field: 'kind', operator: 'equals', value: 'doc'}]);
     assert.equal(await settlePromptly(second), false);
     const third = f.engine.collectResults();
     await settle();
@@ -200,7 +200,7 @@ test('search discards stale query and filter responses and settles ignored-abort
 
 test('search cancels obsolete pagination without replacing results from the new query', async function (t) {
     const delayed = createDeferred();
-    const f = createFixture(t, {initialQuery: 'old', batchSize: 1, sources: [{
+    const f = createFixture(t, {query: 'old', batchSize: 1, sources: [{
         id: 'remote', label: 'Remote', type: 'remote', collectResults({query, cursor}) {
             if (query === 'new') return createBatch([createItem('new')]);
             return cursor === null ? createBatch([createItem('old')], 'more') : delayed.promise;
@@ -209,7 +209,7 @@ test('search cancels obsolete pagination without replacing results from the new 
     await f.engine.collectResults();
     const more = f.engine.loadMore();
     await settle();
-    f.engine.setQuery('new');
+    (f.engine.config.query = 'new');
     assert.equal(await settlePromptly(more), false);
     await f.engine.collectResults();
     delayed.resolve(createBatch([createItem('stale')]));
@@ -222,7 +222,7 @@ test('search live invalidation reconciles additions, removals, and changed field
     let invalidate;
     let collections = 0;
     let remoteCalls = 0;
-    const f = createFixture(t, {initialQuery: 'alpha', batchSize: 1, sources: [
+    const f = createFixture(t, {query: 'alpha', batchSize: 1, sources: [
         {id: 'live', label: 'Live', type: 'live', collectItems() { collections++; return items; }, subscribe(callback) { invalidate = callback; return () => {}; }},
         {id: 'remote', label: 'Remote', type: 'remote', collectResults() { remoteCalls++; return createBatch([createItem('remote')]); }},
     ]});
@@ -241,7 +241,7 @@ test('search live invalidation reconciles additions, removals, and changed field
 test('search live updates supersede initial loads and ignored-abort providers, including repeated invalidation', async function (t) {
     const calls = [];
     let invalidate;
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems(request) {
             const deferred = createDeferred();
             calls.push({...deferred, request});
@@ -269,7 +269,7 @@ test('search live updates supersede initial loads and ignored-abort providers, i
 test('search refreshes live snapshots without a subscription on new searches and keeps pagination stable', async function (t) {
     let items = [createItem('a', 'Alpha'), createItem('b', 'Alpha')];
     let count = 0;
-    const f = createFixture(t, {initialQuery: 'alpha', batchSize: 1, sources: [{
+    const f = createFixture(t, {query: 'alpha', batchSize: 1, sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems() { count++; return items; },
     }]});
     await f.engine.collectResults();
@@ -282,7 +282,7 @@ test('search refreshes live snapshots without a subscription on new searches and
     assert.equal(count, 2);
     assert.deepEqual(getIds(f.engine.getState()), ['c']);
     items = [createItem('d', 'Beta')];
-    f.engine.setQuery('beta');
+    (f.engine.config.query = 'beta');
     await f.engine.collectResults();
     assert.equal(count, 3);
     assert.deepEqual(getIds(f.engine.getState()), ['d']);
@@ -290,7 +290,7 @@ test('search refreshes live snapshots without a subscription on new searches and
 
 test('search validates live snapshots including null and persists source subscription failures', async function (t) {
     for (const invalid of [null, {}, [createItem('a'), createItem('a')]]) {
-        const f = createFixture(t, {initialQuery: 'a', sources: [{
+        const f = createFixture(t, {query: 'a', sources: [{
             id: 'live', label: 'Live', type: 'live', collectItems() { return invalid; },
         }]});
         assert.equal(await f.engine.collectResults(), false);
@@ -298,7 +298,7 @@ test('search validates live snapshots including null and persists source subscri
         assert.equal(f.errors.length, 1);
         assert.equal(f.errors[0].id, 'source-load-failed');
     }
-    const f = createFixture(t, {initialQuery: 'a', sources: [{
+    const f = createFixture(t, {query: 'a', sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems() { return [createItem('a')]; }, subscribe() { throw new Error('subscribe'); },
     }]});
     assert.equal(await f.engine.collectResults(), true);
@@ -309,7 +309,7 @@ test('search validates live snapshots including null and persists source subscri
 test('search handles a subscription that invalidates synchronously during registration', async function (t) {
     let count = 0;
     let unsubscriptions = 0;
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems() { count++; return [createItem('a', 'Alpha')]; },
         subscribe(invalidate) { invalidate(); return () => unsubscriptions++; },
     }]});
@@ -325,7 +325,7 @@ test('search accepts large valid batches during explicit, automatic, and paginat
         const host = createHost();
         const errors = [];
         const engine = createSearch({element: host.input, config: {
-            initialQuery: 'alpha', batchSize: size, fields: [{name: 'title'}],
+            query: 'alpha', batchSize: size, fields: [{name: 'title'}],
             onError(error) { errors.push(error); },
             sources: [{
                 id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {

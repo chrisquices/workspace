@@ -9,7 +9,7 @@ test('search yields during indexing and publishes complete snapshots with stable
             const source = type === 'static'
                 ? {id: 'local', label: 'Local', type, items}
                 : {id: 'local', label: 'Local', type, collectItems() { return items; }};
-            const f = createFixture(t, {initialQuery: 'alpha', batchSize: 1, sources: [source]}, createIndexingHost());
+            const f = createFixture(t, {query: 'alpha', batchSize: 1, sources: [source]}, createIndexingHost());
             const pending = f.engine.collectResults();
             await settle();
 
@@ -44,7 +44,7 @@ test('search yields during indexing and publishes complete snapshots with stable
 
 test('search reuses pending indexing across query, filter, and composition cancellation', async function (t) {
     const signals = [];
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems({signal}) {
             signals.push(signal);
             return [createItem('old', 'Alpha'), createItem('drop', 'Beta', {kind: 'other'}), createItem('keep', 'Beta', {kind: 'document'})];
@@ -53,11 +53,11 @@ test('search reuses pending indexing across query, filter, and composition cance
     const initial = f.engine.collectResults();
     await settle();
 
-    f.engine.setQuery('beta');
+    (f.engine.config.query = 'beta');
     assert.equal(await settlePromptly(initial), false);
     const query = f.engine.collectResults();
     await settle();
-    f.engine.setFilters([{field: 'kind', operator: 'equals', value: 'document'}]);
+    (f.engine.config.filters = [{field: 'kind', operator: 'equals', value: 'document'}]);
     assert.equal(await settlePromptly(query), false);
     const filtered = f.engine.collectResults();
     await settle();
@@ -81,7 +81,7 @@ test('search cancels suspended indexing on live invalidation and discards its ob
     let items = [createItem('removed', 'Alpha'), createItem('kept', 'Old'), createItem('stale', 'Alpha')];
     const signals = [];
     let invalidate;
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'live', label: 'Live', type: 'live', collectItems({signal}) { signals.push(signal); return items; },
         subscribe(callback) { invalidate = callback; return () => {}; },
     }]}, createIndexingHost());
@@ -110,7 +110,7 @@ test('search cancels suspended indexing on live invalidation and discards its ob
 });
 
 test('search indexes sources independently while accepting remote results and preserving source pages', async function (t) {
-    const f = createFixture(t, {initialQuery: 'alpha', batchSize: 1, sources: [
+    const f = createFixture(t, {query: 'alpha', batchSize: 1, sources: [
         {id: 'first', label: 'First', type: 'static', items: [createItem('a', 'Alpha'), createItem('c', 'Alpha')]},
         {id: 'second', label: 'Second', type: 'static', items: [createItem('b', 'Alpha'), createItem('d', 'Alpha'), createItem('e', 'Alpha')]},
         {id: 'remote', label: 'Remote', type: 'remote', collectResults() { return createBatch([createItem('remote')]); }},
@@ -138,7 +138,7 @@ test('search indexes sources independently while accepting remote results and pr
 });
 
 test('search destruction immediately clears indexing timers and settles pending searches without resuming timers', async function (t) {
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Alpha'), createItem('b', 'Alpha')],
     }]}, createIndexingHost());
     const pending = f.engine.collectResults();
@@ -165,7 +165,7 @@ test('search yields with the fallback clock when the host has no performance clo
     delete host.defaultView.performance;
     let time = 0;
     t.mock.method(Date, 'now', () => time += 5);
-    const f = createFixture(t, {initialQuery: 'alpha', sources: [{
+    const f = createFixture(t, {query: 'alpha', sources: [{
         id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Alpha'), createItem('b', 'Alpha')],
     }]}, host);
     const pending = f.engine.collectResults();

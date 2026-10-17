@@ -18,10 +18,10 @@ test('audio media session installs metadata and syncs playback and position befo
         assert.deepEqual(observed.at(-1), {time: 30, playing: false, playbackState: 'paused', position: {duration: 120, playbackRate: 1, position: 30}});
         await f.engine.play();
         assert.equal(observed.at(-1).playbackState, 'playing');
-        assert.equal(f.engine.setMediaSession({title: 'Updated'}), true);
+        f.engine.config.mediaSession = {title: 'Updated'};
         assert.equal(f.mediaSession.metadata.title, 'Updated');
         assert.deepEqual(f.mediaSession.metadata.artwork, []);
-        assert.equal(f.engine.setMediaSession(null), true);
+        f.engine.config.mediaSession = null;
         assert.equal(f.mediaSession.metadata, null);
         assert.equal(f.mediaSession.playbackState, 'none');
         assert.ok([...f.mediaSession.handlers.values()].every(handler => handler === null));
@@ -66,7 +66,7 @@ test('audio media session skips unsupported or disabled integration and invalid 
     assert.equal(disabled.mediaSession.actions.length, 0);
     assert.equal(disabled.mediaSession.positions.length, 0);
     const unsupported = createFixture(t, {mediaSession: {title: 'Title'}});
-    assert.equal(unsupported.engine.setMediaSession({}), true);
+    unsupported.engine.config.mediaSession = {};
     const f = createFixture(t, {mediaSession: {}}, createHost({mediaSession: true}));
     const count = f.mediaSession.positions.length;
     for (const duration of [Infinity, NaN, 0]) {

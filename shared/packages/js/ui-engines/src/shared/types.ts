@@ -5,6 +5,8 @@ export interface ReactiveConfigOptions<T extends object> {
     read?: {[K in keyof T]?: () => T[K]};
     apply?: {[K in keyof T]?: (value: T[K]) => unknown};
     blocked?: {[K in keyof T]?: () => boolean};
+    snapshot?: (value: unknown, path: readonly string[]) => unknown;
+    isOpaque?: (value: unknown, path: readonly string[]) => boolean;
     notify: () => void;
     reportFailure?: (update: ConfigUpdate<Extract<keyof T, string>>, error: unknown) => void;
     cleanups: Array<() => void>;

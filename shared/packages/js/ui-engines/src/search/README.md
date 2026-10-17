@@ -2,10 +2,16 @@
 
 Import `createSearch` and its public types from `workspace-packages/ui-engines/search`. The factory follows the shared package's `{element, config}` convention. It owns the input query, matching, source lifecycle, and pagination; the component renders `SearchState` and chooses how to activate a result.
 
+Inside a Vue component's setup, bind the input with `ref="searchElement"`:
+
 ```ts
-import {createSearch, type SearchItem} from 'workspace-packages/ui-engines/search';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {createSearch} from 'workspace-packages/ui-engines/search';
+import type {SearchEngine, SearchItem} from 'workspace-packages/ui-engines/search';
 
 type DocumentRecord = {id: string; title: string; url: string};
+const searchElement = ref<HTMLInputElement | null>(null);
+let search: SearchEngine<DocumentRecord> | null = null;
 const documents: DocumentRecord[] = [
     {id: 'guide', title: 'Getting started', url: '/guide'},
     {id: 'api', title: 'API reference', url: '/api'},
@@ -19,23 +25,28 @@ const items: SearchItem<DocumentRecord>[] = documents.map(function (document) {
     };
 });
 
-const search = createSearch({
-    element: document.querySelector<HTMLInputElement>('#search')!,
-    config: {
-        sources: [{id: 'documents', label: 'Documents', type: 'static', items}],
-        fields: [{name: 'title', weight: 3}, {name: 'description'}],
-        onChange: render,
-        onError(error) { console.error(error.id, error.message, error.metadata); },
-    },
+onMounted(function () {
+    if (!searchElement.value) return;
+
+    search = createSearch({
+        element: searchElement.value,
+        config: {
+            sources: [{id: 'documents', label: 'Documents', type: 'static', items: items}],
+            fields: [{name: 'title', weight: 3}, {name: 'description'}],
+            onChange: render,
+            onError(error) {
+                console.error(error.id, error.message, error.metadata);
+            },
+        },
+    });
+
+    render(search.getState());
 });
 
-render(search.getState());
-// In the consuming component's form-submit handler:
-await search.collectResults();
-// In its "Load more" handler:
-await search.loadMore();
-// On component teardown:
-await search.destroy();
+onBeforeUnmount(function () {
+    search?.destroy();
+    search = null;
+});
 ```
 
 `render` is the component's state renderer. It can use `state.results` for a single ranked list or `state.groups` for lists grouped by configured source. All groups remain present, including groups with no loaded results. Each group has `sourceId`, `sourceLabel`, and `results`. Result identity is the pair `(sourceId, item.id)`; different sources may reuse an item ID.
@@ -46,17 +57,28 @@ await search.destroy();
 | --- | --- | --- |
 | `sources` | Required | Non-empty array with unique source IDs and non-empty labels. |
 | `fields` | Required | Non-empty array with unique names; optional positive finite `weight`, default `1`. Missing item fields do not match. |
-| `initialQuery` | `""` | String reflected into the input on creation. |
-| `initialFilters` | `[]` | Typed filter descriptors below. |
+| `query` | `""` | String synchronized with the input. |
+| `filters` | `[]` | Typed filter descriptors below. |
 | `matchMode` | `"fuzzy"` | `"fuzzy"`, `"prefix"`, or `"substring"`. |
-| `caseSensitive` | `false` | Controls Unicode lowercase normalization; insensitive matching also treats Greek sigma variants as equivalent. |
-| `diacriticSensitive` | `false` | Controls removal of Unicode combining marks. |
+| `caseSensitiveEnabled` | `false` | Controls Unicode lowercase normalization; insensitive matching also treats Greek sigma variants as equivalent. |
+| `diacriticSensitiveEnabled` | `false` | Controls removal of Unicode combining marks. |
 | `minQueryLength` | `1` | Minimum normalized, trimmed Unicode code-point length; `0` permits empty-query/filter-only browsing. |
 | `debounceMs` | `150` | Finite milliseconds from `0` through `2147483647`. |
 | `batchSize` | `20` | Positive safe integer; the page limit **per source**. |
 | `onChange`, `onError` | Omitted | Isolated notification callbacks. |
 
-`setQuery`, `clearQuery`, `setFilters`, and `clearFilters` return whether they changed the query or filters. Query/filter changes discard previous pages and schedule a fresh eligible search. Equivalent setter calls produce no notifications. `subscribe(listener)` returns an unsubscribe function and uses the same complete, defensive state snapshots as `onChange`; it does not immediately emit an initial snapshot.
+Update settings through `search.config`, including nested object and array changes. Updates are validated before application; the engine handles cancellation, indexing, and scheduling internally.
+
+```ts
+function handleSearchChange() {
+    if (!search) return;
+
+    search.config.query = 'getting started';
+    search.config.matchMode = 'prefix';
+}
+```
+
+Query/filter changes discard previous pages and schedule a fresh eligible search. Equivalent query/filter assignments produce no notifications. `clearQuery()` and `clearFilters()` return whether they changed the query or filters. `subscribe(listener)` returns an unsubscribe function and uses the same complete, defensive state snapshots as `onChange`; it does not immediately emit an initial snapshot.
 
 `collectResults()` starts an immediate refresh or retry, superseding earlier query work and resetting every source's pagination. It bypasses the debounce but respects minimum length and IME composition. `loadMore()` fetches one next page from each available source and preserves existing results. Concurrent `loadMore()` calls share the pending promise. Both resolve `true` when at least one requested source succeeds; they resolve `false` for no available/eligible work, complete failure, destruction, or a superseding query. A source-only invalidation can cancel that source's contribution while another requested source succeeds.
 
@@ -64,9 +86,9 @@ Input events update the query; composition events suspend searching until compos
 
 ## Local sources and ranking
 
-Static sources use `{id, label, type: 'static', items, weight?}`. Their item descriptors are copied at creation. Replacing configured sources, identities, or static collections requires destroying and recreating the engine.
+Static sources use `{id, label, type: 'static', items, weight?}`. Their item descriptors are copied when assigned. Update sources, identities, or static collections through `search.config.sources`; the engine cancels obsolete work and rebuilds its source sessions and indexes. Changes to `fields`, `caseSensitiveEnabled`, and `diacriticSensitiveEnabled` also rebuild them.
 
-Source properties and callbacks may be inherited or non-enumerable, including class methods. The engine captures each declared property and callback at creation. Provider callbacks retain their original source object as `this`, so instance state and private fields remain available; later replacement of a callback or identity property does not replace the engine's captured configuration.
+Source properties and callbacks may be inherited or non-enumerable, including class methods. The engine captures each declared property and callback when assigned. Provider callbacks retain their original source object as `this`, so instance state and private fields remain available. Mutating the original source object does not update the captured configuration; use `search.config.sources`.
 
 Live sources return complete snapshots through `collectItems({signal})` and may register an invalidation subscription:
 
@@ -99,12 +121,16 @@ Every match has `{field, ranges: [[start, end], ...]}`. Offsets are start-inclus
 All filters are ANDed. They address `item.attributes`, independently of the searchable fields. Attributes may contain strings, finite numbers, booleans, `null`, or arrays of strings. Missing attributes fail the filter. Values are not coerced or case/accent normalized.
 
 ```ts
-search.setFilters([
-    {field: 'kind', operator: 'equals', value: 'document'},
-    {field: 'tags', operator: 'includes', values: ['docs', 'public'], mode: 'all'},
-    {field: 'price', operator: 'range', type: 'number', min: 10, max: 50},
-    {field: 'updated', operator: 'range', type: 'date', min: '2026-01-01'},
-]);
+function handleFiltersChange() {
+    if (!search) return;
+
+    search.config.filters = [
+        {field: 'kind', operator: 'equals', value: 'document'},
+        {field: 'tags', operator: 'includes', values: ['docs', 'public'], mode: 'all'},
+        {field: 'price', operator: 'range', type: 'number', min: 10, max: 50},
+        {field: 'updated', operator: 'range', type: 'date', min: '2026-01-01'},
+    ];
+}
 ```
 
 `equals` compares a scalar strictly. `includes` requires a string-array attribute and a non-empty `values` array; `mode: 'any'` requires one listed tag, while `'all'` requires every listed tag. Ranges include their bounds and require at least one bound. Numeric ranges require numeric attributes. Date ranges accept valid `YYYY-MM-DD` dates or canonical UTC `YYYY-MM-DDTHH:mm:ss.sssZ` timestamps in both attributes and bounds. A date-only bound is midnight UTC on that date. Invalid dates, inverted ranges, malformed item descriptors, and malformed configuration are rejected.
@@ -127,7 +153,7 @@ const remote: SearchSource<DocumentRecord> = {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(body),
-            signal,
+            signal: signal,
         });
         if (!response.ok) throw new Error('Search request failed.');
         return await response.json() as SearchBatch<DocumentRecord>;
@@ -149,4 +175,4 @@ Runtime source errors arrive through `{id, message, metadata}` in `onError`; err
 
 Item descriptors, field/attribute collections, filters, result arrays, groups, and match ranges cross the boundary as defensive copies. **`item.data` remains the application's original `T` by reference.** The engine does not clone, freeze, serialize, or observe mutations inside arbitrary application data; live invalidations should provide new data references when that data needs to cause a rendered update.
 
-Query/filter changes, live invalidation, and teardown abort affected work and discard obsolete responses. Public search promises settle on cancellation even if a provider ignores its signal. `destroy()` is idempotent, removes listeners/subscriptions, clears timers/indexes/results, and never waits for an uncooperative provider. Later mutators return their neutral values.
+Query/filter changes, live invalidation, and teardown abort affected work and discard obsolete responses. Public search promises settle on cancellation even if a provider ignores its signal. `destroy()` is idempotent, removes listeners/subscriptions, clears timers/indexes/results, and never waits for an uncooperative provider. After destruction, config writes have no effect and actions return their neutral values.

@@ -50,8 +50,8 @@ for (const name of ['onChange', 'onError', 'onEnter', 'onFocusRequest', 'getItem
 for (const [name, values] of [
     ['count', [-1, 1.5, NaN, Infinity, '3', null, false]],
     ['mode', ['multiple', '', null, 0, {}]],
-    ['keyboard', [null, 0, 'true', {}]],
-    ['marquee', [null, 0, 'true', {}]],
+    ['keyboardShortcutsEnabled', [null, 0, 'true', {}]],
+    ['marqueeEnabled', [null, 0, 'true', {}]],
     ['collectIndicesInRect', [false, 1, 'callback', [], {}]],
     ['itemSelector', [false, 1, [], {}]],
     ['element', [undefined, false, 1, '', {}, {addEventListener: true}]],
@@ -68,7 +68,7 @@ for (const [name, values] of [
 }
 
 test('selection accepts undefined options and nullable DOM strategies', function (t) {
-    const f = createFixture(t, {count: undefined, mode: undefined, keyboard: undefined, marquee: undefined, getItemKey: undefined, calculateColumnCount: undefined, itemSelector: null, collectIndicesInRect: null});
+    const f = createFixture(t, {count: undefined, mode: undefined, keyboardShortcutsEnabled: undefined, marqueeEnabled: undefined, getItemKey: undefined, calculateColumnCount: undefined, itemSelector: null, collectIndicesInRect: null});
     assert.equal(f.engine.getState().count, 0);
     assert.equal(f.engine.getState().mode, 'multi');
     assert.equal(f.events.length, 1);
@@ -76,7 +76,7 @@ test('selection accepts undefined options and nullable DOM strategies', function
 
 test('selection registers only on the supplied container and accepts its observed capabilities', function (t) {
     const host = createContainer();
-    const f = createFixture(t, {keyboard: false, marquee: false}, host);
+    const f = createFixture(t, {keyboardShortcutsEnabled: false, marqueeEnabled: false}, host);
     assert.deepEqual(host.registrations.map(entry => entry.type), ['focusin', 'keydown', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']);
     assert.ok(host.registrations.every(entry => entry.options === undefined));
     f.key('ArrowRight');
@@ -90,4 +90,267 @@ test('selection validates subscribers before and after destruction', function (t
         if (destroyed) f.engine.destroy();
         for (const listener of [undefined, null, false, 1, {}, []]) assert.throws(() => f.engine.subscribe(listener), /listener.*function/);
     }
+});
+
+test('selection reactive flags gate input while native focus remains available', function (t) {
+    const f = createFixture(t, {itemSelector: '.item'});
+    f.engine.config.keyboardShortcutsEnabled = false;
+    f.engine.config.marqueeEnabled = false;
+    assert.equal(f.key('ArrowRight').defaultPrevented, false);
+    f.pointer('pointerdown');
+    assert.equal(f.engine.getState().marqueeing, false);
+    f.dispatch('focusin', {target: f.items[2]});
+    assert.equal(f.engine.getState().focused, 2);
+    assert.deepEqual(f.engine.getState().selected, []);
+    f.engine.config.keyboardShortcutsEnabled = true;
+    f.key('ArrowRight');
+    assert.deepEqual(f.engine.getState().selected, [3]);
+    f.engine.config.marqueeEnabled = true;
+    f.pointer('pointerdown');
+    assert.equal(f.engine.getState().marqueeing, true);
+});
+
+test('selection live counts reconcile removed keys and invalid logical focus', function (t) {
+    const keys = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const f = createFixture(t, {getItemKey: index => keys[index]});
+    f.engine.select(2);
+    f.engine.select(4, {meta: true});
+    keys.splice(0, keys.length, 'e', 'c', 'g');
+    f.engine.config.count = keys.length;
+    assert.deepEqual(f.engine.getState().selected, ['c', 'e']);
+    assert.equal(f.engine.getState().anchor, null);
+    assert.equal(f.engine.getState().focused, null);
+    assert.equal(f.engine.getState().count, 3);
+    f.engine.config.getItemKey = index => ['e', 'g', 'h'][index];
+    assert.deepEqual(f.engine.getState().selected, ['e']);
+    f.engine.config.count = 0;
+    assert.deepEqual(f.engine.getState().selected, []);
+    assert.equal(f.engine.config.count, 0);
+    f.engine.config.count = 3;
+    f.engine.selectAll();
+    assert.deepEqual(f.engine.getState().selected, ['e', 'g', 'h']);
+});
+
+test('selection switching to single mode keeps the focused selected key', function (t) {
+    const f = createFixture(t);
+    f.engine.select(1);
+    f.engine.select(4, {meta: true});
+    f.engine.config.mode = 'single';
+    assert.deepEqual(f.engine.getState().selected, [4]);
+    assert.equal(f.engine.getState().mode, 'single');
+    f.engine.selectAll();
+    assert.deepEqual(f.engine.getState().selected, [4]);
+    f.engine.config.mode = 'multi';
+    f.engine.selectRange(0, 2);
+    assert.deepEqual(f.engine.getState().selected, [0, 1, 2, 4]);
+});
+
+test('selection invalid config writes preserve config and do not emit', function (t) {
+    const f = createFixture(t);
+    f.engine.select(3);
+    const before = f.engine.getState();
+    const count = f.events.length;
+    for (const [key, value] of [
+        ['count', -1], ['count', 1.5], ['count', '3'], ['mode', 'multiple'],
+        ['getItemKey', null], ['keyboardShortcutsEnabled', 1], ['marqueeEnabled', 'true'],
+        ['calculateColumnCount', undefined], ['collectIndicesInRect', undefined],
+        ['itemSelector', undefined], ['onEnter', true], ['onFocusRequest', null],
+        ['onChange', 1], ['onError', 'callback'],
+    ]) {
+        const previous = f.engine.config[key];
+        assert.throws(() => {f.engine.config[key] = value;}, TypeError);
+        assert.equal(f.engine.config[key], previous);
+    }
+    assert.deepEqual(f.engine.getState(), before);
+    assert.equal(f.events.length, count);
+});
+
+test('selection collection and mode changes remain atomic when key resolution fails', function (t) {
+    const cause = new Error('key unavailable');
+    let fail = false;
+    const provider = index => {if (fail && index === 1) throw cause; return index;};
+    const f = createFixture(t, {getItemKey: provider});
+    f.engine.select(5);
+    const before = f.engine.getState();
+    const count = f.events.length;
+    fail = true;
+    assert.throws(() => {f.engine.config.count = 3;}, error => error === cause);
+    assert.equal(f.engine.config.count, 6);
+    const invalid = () => {throw cause;};
+    assert.throws(() => {f.engine.config.getItemKey = invalid;}, error => error === cause);
+    assert.equal(f.engine.config.getItemKey, provider);
+    assert.deepEqual(f.engine.getState(), before);
+    assert.equal(f.events.length, count);
+    fail = false;
+    f.engine.select(1, {meta: true});
+    const multiple = f.engine.getState();
+    fail = true;
+    assert.throws(() => {f.engine.config.mode = 'single';}, error => error === cause);
+    assert.equal(f.engine.config.mode, 'multi');
+    assert.deepEqual(f.engine.getState(), multiple);
+});
+
+test('selection a provider cannot overwrite newer state during config reconciliation', function (t) {
+    const f = createFixture(t);
+    f.engine.select(5);
+    const original = f.engine.config.getItemKey;
+    let reenter = true;
+    f.engine.config.getItemKey = index => {
+        if (reenter) {reenter = false; f.engine.select(2);}
+        return index;
+    };
+    assert.equal(f.engine.config.getItemKey, original);
+    assert.deepEqual(f.engine.getState().selected, [2]);
+    assert.equal(f.engine.getState().focused, 2);
+});
+
+test('selection config providers affect subsequent keyboard and marquee actions', function (t) {
+    const f = createFixture(t);
+    f.engine.config.calculateColumnCount = () => 3;
+    f.engine.select(1);
+    f.key('ArrowDown');
+    assert.deepEqual(f.engine.getState().selected, [4]);
+    f.engine.config.collectIndicesInRect = () => [1, 3];
+    f.pointer('pointerdown');
+    f.pointer('pointermove', 120, 130);
+    assert.deepEqual(f.engine.getState().selected, [1, 3]);
+    f.pointer('pointerup');
+    f.engine.config.itemSelector = '.item';
+    f.engine.config.collectIndicesInRect = null;
+    f.dispatch('focusin', {target: f.items[5]});
+    assert.equal(f.engine.getState().focused, 5);
+});
+
+test('selection structural config keeps the latest writes until the marquee ends', function (t) {
+    const f = createFixture(t, {collectIndicesInRect: () => [1, 5]});
+    f.engine.select(3);
+    f.pointer('pointerdown');
+    f.engine.config.count = 4;
+    f.engine.config.count = 2;
+    f.engine.config.mode = 'single';
+    assert.equal(f.engine.config.count, 2);
+    assert.equal(f.engine.getState().count, 6);
+    assert.equal(f.engine.getState().mode, 'multi');
+    f.pointer('pointermove', 120, 130);
+    assert.deepEqual(f.engine.getState().selected, [1, 5]);
+    f.pointer('pointerup');
+    assert.equal(f.engine.getState().count, 2);
+    assert.equal(f.engine.getState().mode, 'single');
+    assert.deepEqual(f.engine.getState().selected, [1]);
+    assert.equal(f.engine.getState().marqueeing, false);
+    assert.equal(f.captures.size, 0);
+});
+
+test('selection pending key and count updates reconcile as one collection', function (t) {
+    const f = createFixture(t, {collectIndicesInRect: () => [1]});
+    f.pointer('pointerdown');
+    f.pointer('pointermove', 120, 130);
+    f.engine.config.count = 10;
+    const provider = index => index === 9 ? 1 : `new-${index}`;
+    f.engine.config.getItemKey = provider;
+    f.pointer('pointerup');
+    assert.equal(f.engine.config.count, 10);
+    assert.equal(f.engine.config.getItemKey, provider);
+    assert.deepEqual(f.engine.getState().selected, [1]);
+});
+
+test('selection disabling marquee cancels safely and releases pending settings', function (t) {
+    const f = createFixture(t, {collectIndicesInRect: () => [1, 2]});
+    f.engine.select(5);
+    f.pointer('pointerdown');
+    f.pointer('pointermove', 120, 130);
+    f.engine.config.mode = 'single';
+    f.engine.config.keyboardShortcutsEnabled = false;
+    assert.equal(f.engine.getState().marqueeing, true);
+    f.engine.config.marqueeEnabled = false;
+    assert.deepEqual(f.engine.getState().selected, [5]);
+    assert.equal(f.engine.getState().mode, 'single');
+    assert.equal(f.engine.getState().marqueeing, false);
+    assert.deepEqual(f.releaseCalls, [1]);
+    assert.equal(f.captures.size, 0);
+});
+
+test('selection a failed deferred config change reports an error and preserves the applied collection', function (t) {
+    let fail = false;
+    const f = createFixture(t, {
+        getItemKey(index) {if (fail && index === 1) throw new Error('key failed'); return index;},
+        collectIndicesInRect: () => [4],
+    });
+    f.pointer('pointerdown');
+    f.pointer('pointermove', 120, 130);
+    f.engine.config.count = 3;
+    fail = true;
+    f.pointer('pointerup');
+    assert.equal(f.engine.config.count, 6);
+    assert.deepEqual(f.engine.getState().selected, [4]);
+    assert.equal(f.engine.getState().marqueeing, false);
+    assert.equal(f.errors.length, 1);
+    assert.equal(f.errors[0].id, 'config-update-failed');
+    assert.equal(f.errors[0].metadata.key, 'count');
+    fail = false;
+    f.engine.config.count = 3;
+    assert.deepEqual(f.engine.getState().selected, []);
+});
+
+test('selection live callbacks replace or remove the original handlers', function (t) {
+    const f = createFixture(t);
+    const states = [];
+    const enters = [];
+    const requests = [];
+    const failures = [];
+    f.engine.config.onChange = state => states.push(state.selected);
+    f.engine.config.onEnter = context => enters.push(context.state.selected);
+    f.engine.config.onFocusRequest = context => requests.push(context.index);
+    f.engine.config.onError = error => failures.push(error.id);
+    f.engine.select(3);
+    f.key('Enter');
+    f.key('ArrowRight');
+    assert.deepEqual(states, [[3], [4]]);
+    assert.deepEqual(enters, [[3]]);
+    assert.deepEqual(requests, [4]);
+    f.engine.config.calculateColumnCount = () => {throw new Error('columns unavailable');};
+    f.key('ArrowRight');
+    assert.deepEqual(failures, ['selection-update-failed']);
+    assert.equal(f.errors.length, 0);
+    f.engine.config.onChange = undefined;
+    f.engine.config.onEnter = undefined;
+    f.engine.config.onFocusRequest = undefined;
+    f.engine.config.onError = undefined;
+    f.engine.select(1);
+    assert.equal(f.key('Enter').defaultPrevented, false);
+    assert.deepEqual(states, [[3], [4]]);
+    assert.equal(f.events.length, 1);
+});
+
+test('selection no-op config assignments during delivery do not recurse or starve subscribers', function (t) {
+    const f = createFixture(t);
+    const later = [];
+    f.engine.subscribe(() => {
+        f.engine.config.count = f.engine.config.count;
+        f.engine.config.mode = f.engine.config.mode;
+        f.engine.config.keyboardShortcutsEnabled = f.engine.config.keyboardShortcutsEnabled;
+        f.engine.config.marqueeEnabled = f.engine.config.marqueeEnabled;
+    });
+    f.engine.subscribe(state => later.push(state));
+    f.engine.select(3);
+    assert.equal(later.length, 1);
+    assert.deepEqual(later[0], f.engine.getState());
+    assert.equal(f.events.length, 2);
+});
+
+test('selection destruction discards protected config writes and ignores future assignments', function (t) {
+    const f = createFixture(t);
+    f.engine.select(4);
+    const before = f.engine.getState();
+    f.pointer('pointerdown');
+    f.engine.config.count = 2;
+    f.engine.config.mode = 'single';
+    f.engine.destroy();
+    assert.equal(f.engine.config.count, 6);
+    assert.equal(f.engine.config.mode, 'multi');
+    f.engine.config.count = -1;
+    f.engine.config.marqueeEnabled = false;
+    f.engine.config.onChange = () => assert.fail('destroyed callback');
+    assert.deepEqual(f.engine.getState(), before);
+    assert.equal(f.captures.size, 0);
 });

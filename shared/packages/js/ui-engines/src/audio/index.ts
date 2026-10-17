@@ -1,8 +1,10 @@
 import SignalsmithStretchModule from 'workspace-packages/ui-engines/shared/vendor/signalsmith-stretch/signalsmith-stretch';
-import {createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import type {AudioSource, AudioMediaSession, AudioState, AudioOptions, AudioEngine, StretchNode, SignalsmithStretchFactory, AudioWindow} from 'workspace-packages/ui-engines/audio/types';
+import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
+import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
+import type {AudioReactiveConfig, AudioConfigValues, AudioSource, AudioMediaSession, AudioState, AudioOptions, AudioEngine, StretchNode, SignalsmithStretchFactory, AudioWindow} from 'workspace-packages/ui-engines/audio/types';
 
-export type {AudioSource, AudioArtwork, AudioMediaSession, AudioError, AudioState, AudioConfig, AudioOptions, AudioEngine} from 'workspace-packages/ui-engines/audio/types';
+export type {AudioReactiveConfig, AudioSource, AudioArtwork, AudioMediaSession, AudioError, AudioState, AudioConfig, AudioOptions, AudioEngine} from 'workspace-packages/ui-engines/audio/types';
 
 const SignalsmithStretch = SignalsmithStretchModule as SignalsmithStretchFactory;
 
@@ -13,211 +15,254 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     const {element: audio, config: config} = options;
     const {
-        onChange: onChange, onError: onError,
-        audioId: audioId, playerContainer: playerContainer = audio,
-        autoplay: autoplay = false, loop: loop = audio.loop,
-        sources: sources = [],
-        keyboardShortcuts: keyboardShortcuts = true, keyboardSeekStep: keyboardSeekStep = 5, keyboardVolumeStep: keyboardVolumeStep = 0.05,
-        mediaSession: mediaSession,
-        pitchShift: pitchShift = false,
-        watchProgress: watchProgress = false, watchProgressSaveInterval: watchProgressSaveInterval = 1000, persistSettings: persistSettings = false
+        audioId: audioId,
+        playerContainer: playerContainer = audio,
+        sources: initialSources = [],
+        volume: initialVolume = audio.volume,
+        muted: initialMuted = audio.muted,
+        playbackRate: initialPlaybackRate = audio.playbackRate,
+        autoplayEnabled: autoplayEnabled = false,
+        loopEnabled: initialLoop = audio.loop,
+        keyboardShortcutsEnabled: keyboardShortcutsEnabled = true,
+        keyboardSeekStep: keyboardSeekStep = 5,
+        keyboardVolumeStep: keyboardVolumeStep = 0.05,
+        mediaSession: mediaSession = null,
+        pitchShiftEnabled: pitchShiftEnabled = false,
+        pitchSemitones: initialPitchSemitones = 0,
+        watchProgressEnabled: watchProgressEnabled = false,
+        watchProgressSaveInterval: watchProgressSaveInterval = 1000,
+        persistSettingsEnabled: persistSettingsEnabled = false,
+        onChange: onChange,
+        onError: onError,
     } = config;
 
     validateConfig();
 
     function validateOptions() {
-        if (!options || typeof options !== "object" || Array.isArray(options)) {
+        if (!options || typeof options !== 'object' || Array.isArray(options)) {
             throw new TypeError(`createAudio: 'options' must be an object.`);
         }
 
-        if (!options.element || typeof options.element.addEventListener !== "function" || typeof options.element.play !== "function" || typeof options.element.pause !== "function") {
-            throw new TypeError(`createAudio: 'element' must be a media element.`);
+        if (!options.element || typeof options.element.addEventListener !== 'function' || typeof options.element.removeEventListener !== 'function' || typeof options.element.play !== 'function' || typeof options.element.pause !== 'function' || typeof options.element.ownerDocument?.createElement !== 'function') {
+            throw new TypeError(`createAudio: 'element' must be a media element with an owner document.`);
         }
 
-        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
+        if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
             throw new TypeError(`createAudio: 'config' must be an options object.`);
         }
     }
 
-    function validateConfig() {
+    function validateConfig(update?: ConfigUpdate<keyof AudioReactiveConfig>) {
+        if (update) {
+            if (destroyed) return false;
+            const values = {
+                ...configValues,
+                sources: getSources(),
+                volume: getVolume(),
+                muted: isMuted(),
+                playbackRate: getPlaybackRate(),
+                loopEnabled: isLoopEnabled(),
+                pitchSemitones: getPitchSemitones(),
+                [update.key]: update.value,
+            };
 
-        // On Change
-        if (onChange !== undefined && typeof onChange !== "function") {
+            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+                throw new TypeError(`onChange must be a function when provided.`);
+            }
+
+            if (values.onError !== undefined && typeof values.onError !== 'function') {
+                throw new TypeError(`onError must be a function when provided.`);
+            }
+
+            if (values.audioId !== undefined && typeof values.audioId !== 'string') {
+                throw new TypeError(`audioId must be a string when provided.`);
+            }
+
+            if (!values.playerContainer || typeof values.playerContainer.addEventListener !== 'function' || typeof values.playerContainer.removeEventListener !== 'function') {
+                throw new TypeError(`playerContainer must be a DOM element.`);
+            }
+
+            for (const key of ['autoplayEnabled', 'loopEnabled', 'keyboardShortcutsEnabled', 'pitchShiftEnabled', 'watchProgressEnabled', 'persistSettingsEnabled', 'muted'] as const) {
+                if (typeof values[key] !== 'boolean') {
+                    throw new TypeError(`${key} must be a boolean.`);
+                }
+            }
+
+            if (typeof values.volume !== 'number' || !Number.isFinite(values.volume) || values.volume < 0 || values.volume > 1) {
+                throw new TypeError(`volume must be a number from 0 to 1.`);
+            }
+
+            if (typeof values.playbackRate !== 'number' || !Number.isFinite(values.playbackRate) || values.playbackRate < 0.5 || values.playbackRate > 2) {
+                throw new TypeError(`playbackRate must be a number from 0.5 to 2.`);
+            }
+
+            if (typeof values.pitchSemitones !== 'number' || !Number.isFinite(values.pitchSemitones)) {
+                throw new TypeError(`pitchSemitones must be a finite number.`);
+            }
+
+            if (typeof values.keyboardSeekStep !== 'number' || !Number.isFinite(values.keyboardSeekStep) || values.keyboardSeekStep <= 0) {
+                throw new TypeError(`keyboardSeekStep must be a positive number.`);
+            }
+
+            if (typeof values.keyboardVolumeStep !== 'number' || !Number.isFinite(values.keyboardVolumeStep) || values.keyboardVolumeStep <= 0 || values.keyboardVolumeStep > 1) {
+                throw new TypeError(`keyboardVolumeStep must be greater than 0 and at most 1.`);
+            }
+
+            if (typeof values.watchProgressSaveInterval !== 'number' || !Number.isFinite(values.watchProgressSaveInterval) || values.watchProgressSaveInterval < 0) {
+                throw new TypeError(`watchProgressSaveInterval must be a non-negative number.`);
+            }
+
+            if (values.watchProgressEnabled && (typeof values.audioId !== 'string' || !values.audioId.trim())) {
+                throw new TypeError(`createAudio: 'audioId' must be a non-empty string when 'watchProgressEnabled' is true.`);
+            }
+
+            validateSources(values.sources);
+
+            if (values.mediaSession !== null && (!values.mediaSession || typeof values.mediaSession !== 'object' || Array.isArray(values.mediaSession))) {
+                throw new TypeError(`createAudio: mediaSession must be a metadata object or null.`);
+            }
+
+            validateMediaSession(values.mediaSession);
+
+            return !destroyed;
+        }
+
+        if (onChange !== undefined && typeof onChange !== 'function') {
             throw new TypeError(`onChange must be a function when provided.`);
         }
 
-        // On Error
-        if (onError !== undefined && typeof onError !== "function") {
+        if (onError !== undefined && typeof onError !== 'function') {
             throw new TypeError(`onError must be a function when provided.`);
         }
 
-        // Audio Id
-        if (audioId !== undefined && typeof audioId !== "string") {
+        if (audioId !== undefined && typeof audioId !== 'string') {
             throw new TypeError(`audioId must be a string when provided.`);
         }
 
-        // Player Container — used as the target for keyboard shortcuts.
-        if (!playerContainer || typeof playerContainer.addEventListener !== "function") {
+        if (!playerContainer || typeof playerContainer.addEventListener !== 'function' || typeof playerContainer.removeEventListener !== 'function') {
             throw new TypeError(`playerContainer must be a DOM element.`);
         }
 
-        // Autoplay
-        if (typeof autoplay !== "boolean") {
-            throw new TypeError(`autoplay must be a boolean.`);
-        }
-
-        // Loop
-        if (typeof loop !== "boolean") {
-            throw new TypeError(`loop must be a boolean.`);
-        }
-
-        // Sources
-        if (!Array.isArray(sources)) {
+        if (!Array.isArray(initialSources)) {
             throw new TypeError(`sources must be an array.`);
         }
 
-        // Keyboard Shortcuts
-        if (typeof keyboardShortcuts !== "boolean") {
-            throw new TypeError(`keyboardShortcuts must be a boolean.`);
+        if (typeof initialVolume !== 'number' || !Number.isFinite(initialVolume) || initialVolume < 0 || initialVolume > 1) {
+            throw new TypeError(`volume must be a number from 0 to 1.`);
         }
 
-        // Keyboard Seek Step
-        if (typeof keyboardSeekStep !== "number" || !Number.isFinite(keyboardSeekStep) || keyboardSeekStep <= 0) {
+        if (typeof initialMuted !== 'boolean') {
+            throw new TypeError(`muted must be a boolean.`);
+        }
+
+        if (typeof initialPlaybackRate !== 'number' || !Number.isFinite(initialPlaybackRate) || initialPlaybackRate < 0.5 || initialPlaybackRate > 2) {
+            throw new TypeError(`playbackRate must be a number from 0.5 to 2.`);
+        }
+
+        if (typeof autoplayEnabled !== 'boolean') {
+            throw new TypeError(`autoplayEnabled must be a boolean.`);
+        }
+
+        if (typeof initialLoop !== 'boolean') {
+            throw new TypeError(`loopEnabled must be a boolean.`);
+        }
+
+        if (typeof keyboardShortcutsEnabled !== 'boolean') {
+            throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+        }
+
+        if (typeof pitchShiftEnabled !== 'boolean') {
+            throw new TypeError(`pitchShiftEnabled must be a boolean.`);
+        }
+
+        if (typeof watchProgressEnabled !== 'boolean') {
+            throw new TypeError(`watchProgressEnabled must be a boolean.`);
+        }
+
+        if (typeof persistSettingsEnabled !== 'boolean') {
+            throw new TypeError(`persistSettingsEnabled must be a boolean.`);
+        }
+
+        if (typeof keyboardSeekStep !== 'number' || !Number.isFinite(keyboardSeekStep) || keyboardSeekStep <= 0) {
             throw new TypeError(`keyboardSeekStep must be a positive number.`);
         }
 
-        // Keyboard Volume Step
-        if (typeof keyboardVolumeStep !== "number" || !Number.isFinite(keyboardVolumeStep) || keyboardVolumeStep <= 0 || keyboardVolumeStep > 1) {
+        if (typeof keyboardVolumeStep !== 'number' || !Number.isFinite(keyboardVolumeStep) || keyboardVolumeStep <= 0 || keyboardVolumeStep > 1) {
             throw new TypeError(`keyboardVolumeStep must be greater than 0 and at most 1.`);
         }
 
-        // Media Session
-        if (mediaSession !== undefined && mediaSession !== null && (typeof mediaSession !== "object" || Array.isArray(mediaSession))) {
+        if (mediaSession !== null && (typeof mediaSession !== 'object' || Array.isArray(mediaSession))) {
             throw new TypeError(`mediaSession must be a metadata object.`);
         }
 
-        // Pitch Shift
-        if (typeof pitchShift !== "boolean") {
-            throw new TypeError(`pitchShift must be a boolean.`);
+        if (typeof initialPitchSemitones !== 'number' || !Number.isFinite(initialPitchSemitones)) {
+            throw new TypeError(`pitchSemitones must be a finite number.`);
         }
 
-        // Watch Progress
-        if (typeof watchProgress !== "boolean") {
-            throw new TypeError(`watchProgress must be a boolean.`);
-        }
-
-        // Watch Progress Save Interval
-        if (typeof watchProgressSaveInterval !== "number" || !Number.isFinite(watchProgressSaveInterval) || watchProgressSaveInterval < 0) {
+        if (typeof watchProgressSaveInterval !== 'number' || !Number.isFinite(watchProgressSaveInterval) || watchProgressSaveInterval < 0) {
             throw new TypeError(`watchProgressSaveInterval must be a non-negative number.`);
         }
 
-        // Persist Settings
-        if (typeof persistSettings !== "boolean") {
-            throw new TypeError(`persistSettings must be a boolean.`);
+        if (watchProgressEnabled && (typeof audioId !== 'string' || !audioId.trim())) {
+            throw new TypeError(`createAudio: 'audioId' must be a non-empty string when 'watchProgressEnabled' is true.`);
         }
 
-        // Watch Progress requires an audioId, since it scopes the saved position to this specific audio.
-        if (watchProgress && (typeof audioId !== "string" || !audioId.trim())) {
-            throw new TypeError(`createAudio: the 'audioId' option must be a non-empty string when 'watchProgress' is true.`);
-        }
-
-        validateSources(sources);
+        validateSources(initialSources);
         validateMediaSession(mediaSession);
     }
 
     // endregion
 
-    // region ----- Input Validation ---------------------------------------------------------------------------------------
-    function validateSources(value: AudioSource[]) {
-        if (!Array.isArray(value)) {
-            throw new TypeError(`createAudio: sources must be an array.`);
-        }
-
-        value.forEach(function (source) {
-            if (!source || typeof source !== "object") {
-                throw new TypeError(`createAudio: each source must be an object.`);
-            }
-
-            if (typeof source.src !== "string" || !source.src) {
-                throw new TypeError(`createAudio: each source must include a non-empty src.`);
-            }
-
-            if (source.type !== undefined && typeof source.type !== "string") {
-                throw new TypeError(`createAudio: each source's type must be a string when provided.`);
-            }
-        });
-    }
-
-    function validateMediaSession(value: AudioMediaSession | undefined) {
-        if (value === undefined || value === null) return;
-
-        if (typeof value !== "object" || Array.isArray(value)) {
-            throw new TypeError(`createAudio: mediaSession must be a metadata object.`);
-        }
-
-        (["title", "artist", "album"] as const).forEach(function (key) {
-            if (value[key] !== undefined && typeof value[key] !== "string") {
-                throw new TypeError(`createAudio: mediaSession.${key} must be a string when provided.`);
-            }
-        });
-
-        if (value.artwork !== undefined && !Array.isArray(value.artwork)) {
-            throw new TypeError(`createAudio: mediaSession.artwork must be an array when provided.`);
-        }
-
-        (value.artwork || []).forEach(function (item) {
-            if (!item || typeof item !== "object" || Array.isArray(item)) {
-                throw new TypeError(`createAudio: mediaSession artwork items must be objects.`);
-            }
-
-            if (typeof item.src !== "string" || !item.src) {
-                throw new TypeError(`createAudio: mediaSession artwork items must include a non-empty src.`);
-            }
-
-            if (item.sizes !== undefined && typeof item.sizes !== "string") {
-                throw new TypeError(`createAudio: mediaSession artwork sizes must be a string when provided.`);
-            }
-
-            if (item.type !== undefined && typeof item.type !== "string") {
-                throw new TypeError(`createAudio: mediaSession artwork type must be a string when provided.`);
-            }
-        });
-    }
-
-    // endregion
-
     // region ----- Init ---------------------------------------------------------------------------------------------------
-    const ownerDocument = audio.ownerDocument; // the audio's own document, so state reads work across realms/iframes
-    const browserNavigator = ownerDocument.defaultView ? ownerDocument.defaultView!.navigator : null;
-    let destroyed = false; // late media events must not still fire callbacks after teardown
+    const ownerDocument = audio.ownerDocument;
+    const browserNavigator = ownerDocument.defaultView?.navigator ?? null;
+    let destroyed = false;
+    const configValues: AudioConfigValues = {
+        audioId: audioId,
+        playerContainer: playerContainer,
+        autoplayEnabled: autoplayEnabled,
+        keyboardShortcutsEnabled: keyboardShortcutsEnabled,
+        keyboardSeekStep: keyboardSeekStep,
+        keyboardVolumeStep: keyboardVolumeStep,
+        mediaSession: mediaSession ? {
+            ...mediaSession,
+            artwork: mediaSession.artwork?.map(function (item) {return {...item};}),
+        } : null,
+        pitchShiftEnabled: pitchShiftEnabled,
+        watchProgressEnabled: watchProgressEnabled,
+        watchProgressSaveInterval: watchProgressSaveInterval,
+        persistSettingsEnabled: persistSettingsEnabled,
+        onChange: onChange,
+        onError: onError,
+    };
 
     function init() {
         observedMedia = getMediaObservation();
-
-        // Wire up — subscribers and event listeners first, so nothing that follows goes unheard
-        if (onChange) subscribe(onChange); // register the onChange option as a subscriber
-
+        subscribe(function (state) {
+            if (configValues.onChange) {
+                callConsumer(configValues.onChange, state);
+            }
+        });
         registerAllEventListeners();
 
-        // Load the media first — the native load() resets playbackRate, so it must run before preferences are restored
-        if (sources.length) {
-            applySources(sources);
+        if (initialSources.length) applySources(initialSources);
+        if (destroyed) return;
+
+        audio.volume = initialVolume;
+        audio.muted = initialMuted;
+        audio.playbackRate = initialPlaybackRate;
+        audio.loop = initialLoop;
+
+        if (configValues.pitchShiftEnabled) applyPreservesPitch();
+
+        if (initialPitchSemitones) {
+            void setPitch(initialPitchSemitones);
         }
 
-        // Apply config to the media element
-        applyLoop();
-
-        if (pitchShift) applyPreservesPitch(); // keep native speed pitch-neutral so speed and the pitch shifter stay orthogonal
-
-        applyPersistedSettings(); // restore persisted preferences after config defaults
+        applyPersistedSettings();
         applyMediaSession();
 
-        // Go
-        if (autoplayEnabled) {
-            startAutoplay();
-        }
-
-        // Silent setup becomes the baseline; keep any published setup snapshot until its async work settles.
+        if (configValues.autoplayEnabled) void startAutoplay();
         if (!hasNotified) observedMedia = getMediaObservation();
     }
 
@@ -226,16 +271,21 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // region ----- Event Listeners ----------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
+    let playerCleanup: (() => void) | null = null;
+
     function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void) {
         function handleEvent(event: Event) {
             if (!destroyed) handler(event as HTMLElementEventMap[K]);
         }
 
         target.addEventListener(type, handleEvent);
+        cleanups.push(removeEventListener);
 
-        cleanups.push(function () {
-            target.removeEventListener(type, handleEvent); // detach the exact listener that was registered
-        });
+        function removeEventListener() {
+            target.removeEventListener(type, handleEvent);
+        }
+
+        return removeEventListener;
     }
 
     function registerAllEventListeners() {
@@ -312,9 +362,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         });
 
         // Keyboard Shortcuts
-        registerEventListener(playerContainer, "keydown", function (event) {
-            handleKeyboardShortcut(event);
-        });
+        registerPlayerEventListeners();
 
         // Error Handling
         registerEventListener(audio, "error", function () {
@@ -327,43 +375,17 @@ export function createAudio(options: AudioOptions): AudioEngine {
         });
     }
 
-    // endregion
-
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
-    const reportError = createErrorReporter(onError);
-
-    function reportMediaError(playbackError: unknown = null) {
-        const mediaError = audio.error;
-
-        if (mediaError) {
-            if (mediaError.code === 1) {
-                return reportError("loading-aborted", "Audio loading was interrupted.");
-            }
-
-            if (mediaError.code === 2) {
-                return reportError("network-error", "The audio could not be loaded because of a network error.");
-            }
-
-            if (mediaError.code === 3) {
-                return reportError("decode-error", "The audio could not be decoded.");
-            }
-
-            if (mediaError.code === 4) {
-                return reportError("unsupported-source", "This audio source is not supported.");
-            }
-
-            return reportError("media-error", "The audio could not be loaded.");
+    function registerPlayerEventListeners() {
+        if (playerCleanup) {
+            playerCleanup();
+            const index = cleanups.indexOf(playerCleanup);
+            if (index !== -1) cleanups.splice(index, 1);
+            playerCleanup = null;
         }
 
-        if (playbackError && (playbackError as {name?: unknown}).name === "NotAllowedError") {
-            return reportError("playback-blocked", "Playback was blocked by the browser.");
-        }
-
-        if (playbackError) {
-            return reportError("playback-failed", "Playback could not start.");
-        }
-
-        return reportError("media-error", "The audio could not be loaded.");
+        // Keyboard Shortcuts
+        const detach = registerEventListener(configValues.playerContainer, 'keydown', handleKeyboardShortcut);
+        playerCleanup = detach;
     }
 
     // endregion
@@ -409,20 +431,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
         return notifier.subscribe(wrapped);
     }
 
-    // Native media properties and storage can change outside this engine. Observe their published
-
-    // primitives without formatting or serializing the full state; public reads always remain live.
-    function getMediaObservation() {
-        return {
-            source: getSource(), sources: getSources(), paused: isPaused(), ended: hasEnded(),
-            seeking: isSeeking(), live: isLive(), currentTime: getCurrentTime(), duration: getDuration(),
-            bufferedRanges: getBufferedRanges(getDuration()), volume: getVolume(), muted: isMuted(),
-            playbackRate: getPlaybackRate(), loop: isLoopEnabled(),
-            pitchSupported: isPitchShiftSupported(), savedTime: getSavedWatchTime()
-        };
-    }
-
     function notify() {
+        if (destroyed) return;
+        configuration.sync();
         if (destroyed) return;
         const next = getMediaObservation();
         const previous = observedMedia;
@@ -524,6 +535,106 @@ export function createAudio(options: AudioOptions): AudioEngine {
             persistSettings: persistSettings,
             pitchShift: pitchShift,
             watchProgress: watchProgress
+        };
+    }
+
+    // endregion
+
+    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    const configuration = createReactiveConfig<AudioReactiveConfig>({
+        values: configValues,
+        validate: validateConfig,
+        canApply: function () {return !destroyed;},
+        read: {
+            sources: getSources,
+            volume: getVolume,
+            muted: isMuted,
+            playbackRate: getPlaybackRate,
+            loopEnabled: isLoopEnabled,
+            pitchSemitones: getPitchSemitones,
+        },
+        apply: {
+            audioId: setAudioId,
+            playerContainer: setPlayerContainer,
+            sources: setSources,
+            volume: setVolume,
+            muted: setMuted,
+            playbackRate: setPlaybackRate,
+            autoplayEnabled: function (value) {void setAutoplay(value);},
+            loopEnabled: setLoop,
+            keyboardShortcutsEnabled: setKeyboardShortcuts,
+            mediaSession: setMediaSession,
+            pitchShiftEnabled: setPitchShiftEnabled,
+            pitchSemitones: function (value) {void setPitch(value);},
+            watchProgressEnabled: setWatchProgressEnabled,
+            persistSettingsEnabled: setPersistSettingsEnabled,
+            onChange: function (value) {configValues.onChange = value;},
+            onError: function (value) {
+                configValues.onError = value;
+                reportError = createErrorReporter(value);
+            },
+        },
+        notify: notify,
+        reportFailure: function (update, error) {
+            if (destroyed) return;
+            reportError('config-update-failed', 'An audio setting could not be updated.', {key: update.key, error: error});
+        },
+        cleanups: cleanups,
+    });
+    const reactiveConfig = configuration.config;
+
+    // endregion
+
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    let reportError = createErrorReporter(onError);
+
+    function reportMediaError(playbackError: unknown = null) {
+        const mediaError = audio.error;
+
+        if (mediaError) {
+            if (mediaError.code === 1) {
+                return reportError("loading-aborted", "Audio loading was interrupted.");
+            }
+
+            if (mediaError.code === 2) {
+                return reportError("network-error", "The audio could not be loaded because of a network error.");
+            }
+
+            if (mediaError.code === 3) {
+                return reportError("decode-error", "The audio could not be decoded.");
+            }
+
+            if (mediaError.code === 4) {
+                return reportError("unsupported-source", "This audio source is not supported.");
+            }
+
+            return reportError("media-error", "The audio could not be loaded.");
+        }
+
+        if (playbackError && (playbackError as {name?: unknown}).name === "NotAllowedError") {
+            return reportError("playback-blocked", "Playback was blocked by the browser.");
+        }
+
+        if (playbackError) {
+            return reportError("playback-failed", "Playback could not start.");
+        }
+
+        return reportError("media-error", "The audio could not be loaded.");
+    }
+
+    // endregion
+
+    // region ----- State Readings -----------------------------------------------------------------------------------------
+    // Native media properties and storage can change outside this engine. Observe their published
+
+    // primitives without formatting or serializing the full state; public reads always remain live.
+    function getMediaObservation() {
+        return {
+            source: getSource(), sources: getSources(), paused: isPaused(), ended: hasEnded(),
+            seeking: isSeeking(), live: isLive(), currentTime: getCurrentTime(), duration: getDuration(),
+            bufferedRanges: getBufferedRanges(getDuration()), volume: getVolume(), muted: isMuted(),
+            playbackRate: getPlaybackRate(), loop: isLoopEnabled(),
+            pitchSupported: isPitchShiftSupported(), savedTime: getSavedWatchTime()
         };
     }
 
@@ -667,7 +778,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function isAutoplayEnabled() {
-        return autoplayEnabled;
+        return configValues.autoplayEnabled;
     }
 
     function isAutoplayAttempted() {
@@ -679,18 +790,18 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function isKeyboardShortcutsEnabled() {
-        return keyboardShortcutsEnabled;
+        return configValues.keyboardShortcutsEnabled;
     }
 
     function isPersistSettingsEnabled() {
-        return persistSettings;
+        return configValues.persistSettingsEnabled;
     }
 
     function getWatchProgressState(currentTime: number, duration: number) {
         const safeSavedTime = getSavedWatchTime();
 
         return {
-            enabled: watchProgress,
+            enabled: configValues.watchProgressEnabled,
             restored: watchProgressRestored,
             savedTime: safeSavedTime,
             savedTimeFormatted: formatTime(safeSavedTime),
@@ -700,9 +811,71 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
+    // region ----- Settings -----------------------------------------------------------------------------------------------
+    function setAudioId(value: string | undefined) {
+        if (configValues.audioId === value) return;
+        saveWatchProgress(true);
+        configValues.audioId = value;
+        watchProgressRestored = false;
+        lastWatchProgressSaveTime = 0;
+        stateChanged = true;
+        notify();
+    }
+
+    function setPlayerContainer(value: HTMLElement) {
+        if (configValues.playerContainer === value) return;
+        const previous = configValues.playerContainer;
+        configValues.playerContainer = value;
+
+        try {
+            registerPlayerEventListeners();
+        } catch (error) {
+            configValues.playerContainer = previous;
+            registerPlayerEventListeners();
+            throw error;
+        }
+    }
+
+    function setPitchShiftEnabled(value: boolean) {
+        if (configValues.pitchShiftEnabled === value) return;
+        configValues.pitchShiftEnabled = value;
+        stateChanged = true;
+
+        if (value) applyPreservesPitch();
+        else {
+            pitchSemitones = 0;
+            applyPitchSemitones();
+        }
+
+        notify();
+    }
+
+    function setWatchProgressEnabled(value: boolean) {
+        if (configValues.watchProgressEnabled === value) return;
+        if (!value) saveWatchProgress(true);
+        configValues.watchProgressEnabled = value;
+        watchProgressRestored = false;
+        lastWatchProgressSaveTime = 0;
+        stateChanged = true;
+        notify();
+    }
+
+    function setPersistSettingsEnabled(value: boolean) {
+        if (configValues.persistSettingsEnabled === value) return;
+        configValues.persistSettingsEnabled = value;
+        stateChanged = true;
+        if (value) applyPersistedSettings();
+        notify();
+    }
+
+    // endregion
+
     // region ----- Sources ------------------------------------------------------------------------------------------------
-    function load(): boolean {
+    let sourceRevision = 0;
+
+    function load(revision = ++sourceRevision): boolean {
         if (destroyed) return false;
+        autoplayAttempt++;
 
         // Clear transient media state
         stateChanged ||= buffering || abLoopStart !== 0 || abLoopEnd !== 0 || watchProgressRestored;
@@ -713,14 +886,15 @@ export function createAudio(options: AudioOptions): AudioEngine {
         lastWatchProgressSaveTime = 0;
 
         audio.load();
+        if (destroyed || revision !== sourceRevision) return false;
 
         notify();
         return true;
     }
 
-    function applySources(sources: AudioSource[]) {
+    function applySources(sources: AudioSource[], revision = ++sourceRevision) {
         audio.pause();
-        if (destroyed) return false;
+        if (destroyed || revision !== sourceRevision) return false;
         audio.removeAttribute("src");
 
         audio.querySelectorAll("source").forEach(function (source) {
@@ -738,23 +912,23 @@ export function createAudio(options: AudioOptions): AudioEngine {
             audio.appendChild(sourceElement);
         });
 
-        return load();
+        return load(revision);
     }
 
     function setSources(nextSources: AudioSource[]): boolean {
         if (destroyed) return false;
 
-        validateSources(nextSources);
+        const revision = ++sourceRevision;
         const playbackRate = getPlaybackRate();
         const rateRevision = playbackRateRevision;
-        const loaded = applySources(nextSources);
-        if (destroyed) return false;
+        const loaded = applySources(nextSources, revision);
+        if (destroyed || revision !== sourceRevision) return false;
 
         if (rateRevision === playbackRateRevision && getPlaybackRate() !== playbackRate) {
             audio.playbackRate = playbackRate;
         }
 
-        if (pitchShift) applyPreservesPitch();
+        if (configValues.pitchShiftEnabled) applyPreservesPitch();
 
         applyMediaSession();
         notify();
@@ -784,11 +958,12 @@ export function createAudio(options: AudioOptions): AudioEngine {
     async function play(): Promise<boolean> {
         if (destroyed) return false;
         if (isPlaying()) return true;
+        const revision = sourceRevision;
 
         try {
             await audio.play();
         } catch (error) {
-            if (destroyed) return false;
+            if (destroyed || revision !== sourceRevision) return false;
 
             if (error && (error as {name?: unknown}).name === "AbortError") {
                 return false;
@@ -798,7 +973,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             return false;
         }
 
-        if (destroyed) return false;
+        if (destroyed || revision !== sourceRevision) return false;
 
         notify();
         return true;
@@ -1047,10 +1222,6 @@ export function createAudio(options: AudioOptions): AudioEngine {
         return setLoop(!isLoopEnabled());
     }
 
-    function applyLoop() {
-        audio.loop = loop;
-    }
-
     // endregion
 
     // region ----- AB Loop Controls ---------------------------------------------------------------------------------------
@@ -1198,7 +1369,6 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // endregion
 
     // region ----- Autoplay Controls --------------------------------------------------------------------------------------
-    let autoplayEnabled = autoplay;
     let autoplayAttempted = false;
     let autoplayBlocked = false;
     let autoplayAttempt = 0;
@@ -1217,15 +1387,15 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 return true;
             }
 
-            autoplayEnabled = false;
+            configValues.autoplayEnabled = false;
             autoplayBlocked = false;
             stateChanged = true;
             notify();
             return true;
         }
 
-        if (!autoplayEnabled) stateChanged = true;
-        autoplayEnabled = true;
+        if (!configValues.autoplayEnabled) stateChanged = true;
+        configValues.autoplayEnabled = true;
         return startAutoplay();
     }
 
@@ -1263,8 +1433,6 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // endregion
 
     // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
-    let keyboardShortcutsEnabled = keyboardShortcuts;
-
     function setKeyboardShortcuts(enabled: boolean): boolean {
         if (destroyed) return false;
 
@@ -1274,7 +1442,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         if (isKeyboardShortcutsEnabled() === enabled) return true;
 
-        keyboardShortcutsEnabled = enabled;
+        configValues.keyboardShortcutsEnabled = enabled;
         stateChanged = true;
         notify();
         return true;
@@ -1283,8 +1451,8 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function listKeyboardShortcuts(): Array<{id: string; keys: string[]; message: string}> {
         return [
             {id: "toggle-play", keys: ["Space"], message: "Play or pause"},
-            {id: "seek-backward", keys: ["ArrowLeft"], message: `Seek backward ${keyboardSeekStep} seconds`},
-            {id: "seek-forward", keys: ["ArrowRight"], message: `Seek forward ${keyboardSeekStep} seconds`},
+            {id: "seek-backward", keys: ["ArrowLeft"], message: `Seek backward ${configValues.keyboardSeekStep} seconds`},
+            {id: "seek-forward", keys: ["ArrowRight"], message: `Seek forward ${configValues.keyboardSeekStep} seconds`},
             {id: "increase-volume", keys: ["ArrowUp"], message: "Increase volume"},
             {id: "decrease-volume", keys: ["ArrowDown"], message: "Decrease volume"},
             {id: "toggle-mute", keys: ["M"], message: "Mute or unmute"},
@@ -1309,25 +1477,25 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
 
         if (event.key === "ArrowLeft") {
-            seekBackward(keyboardSeekStep);
+            seekBackward(configValues.keyboardSeekStep);
             event.preventDefault();
             return;
         }
 
         if (event.key === "ArrowRight") {
-            seekForward(keyboardSeekStep);
+            seekForward(configValues.keyboardSeekStep);
             event.preventDefault();
             return;
         }
 
         if (event.key === "ArrowUp") {
-            increaseVolume(keyboardVolumeStep);
+            increaseVolume(configValues.keyboardVolumeStep);
             event.preventDefault();
             return;
         }
 
         if (event.key === "ArrowDown") {
-            decreaseVolume(keyboardVolumeStep);
+            decreaseVolume(configValues.keyboardVolumeStep);
             event.preventDefault();
             return;
         }
@@ -1363,7 +1531,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         const target = event.target as HTMLElement | null;
 
-        if (!target || target === playerContainer || target === audio) {
+        if (!target || target === configValues.playerContainer || target === audio) {
             return false;
         }
 
@@ -1375,18 +1543,16 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // endregion
 
     // region ----- Media Session ------------------------------------------------------------------------------------------
-    let mediaSessionMetadata = mediaSession;
-
     function getMediaSessionState() {
-        const enabled = mediaSessionMetadata !== undefined && mediaSessionMetadata !== null;
+        const enabled = configValues.mediaSession !== undefined && configValues.mediaSession !== null;
 
         return {
             enabled: enabled,
             active: enabled && isMediaSessionSupported(),
-            title: mediaSessionMetadata && mediaSessionMetadata.title ? mediaSessionMetadata.title : "",
-            artist: mediaSessionMetadata && mediaSessionMetadata.artist ? mediaSessionMetadata.artist : "",
-            album: mediaSessionMetadata && mediaSessionMetadata.album ? mediaSessionMetadata.album : "",
-            artwork: mediaSessionMetadata && mediaSessionMetadata.artwork ? mediaSessionMetadata.artwork : []
+            title: configValues.mediaSession && configValues.mediaSession.title ? configValues.mediaSession.title : "",
+            artist: configValues.mediaSession && configValues.mediaSession.artist ? configValues.mediaSession.artist : "",
+            album: configValues.mediaSession && configValues.mediaSession.album ? configValues.mediaSession.album : "",
+            artwork: configValues.mediaSession && configValues.mediaSession.artwork ? configValues.mediaSession.artwork : []
         };
     }
 
@@ -1410,8 +1576,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function setMediaSession(nextMediaSession: AudioMediaSession): boolean {
         if (destroyed) return false;
 
-        validateMediaSession(nextMediaSession);
-        mediaSessionMetadata = nextMediaSession;
+        configValues.mediaSession = nextMediaSession;
 
         if (!getMediaSessionState().enabled) {
             clearMediaSessionState();
@@ -1660,11 +1825,11 @@ export function createAudio(options: AudioOptions): AudioEngine {
     let lastWatchProgressSaveTime = 0;
 
     function getWatchProgressKey() {
-        return `audio-watch-progress:${audioId}`;
+        return `audio-watch-progress:${configValues.audioId}`;
     }
 
     function getSavedWatchProgress() {
-        if (!watchProgress) return null;
+        if (!configValues.watchProgressEnabled) return null;
 
         const storage = getLocalStorage(audio);
         if (!storage) return null;
@@ -1689,7 +1854,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function saveWatchProgress(force = true) {
-        if (!watchProgress) return false;
+        if (!configValues.watchProgressEnabled) return false;
 
         // A snapshot without a source or duration is meaningless — refusing it also stops the browser's
 
@@ -1698,7 +1863,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         const now = Date.now();
 
-        if (!force && now - lastWatchProgressSaveTime < watchProgressSaveInterval) {
+        if (!force && now - lastWatchProgressSaveTime < configValues.watchProgressSaveInterval) {
             return false;
         }
 
@@ -1726,7 +1891,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function resumeWatchProgress(): boolean {
-        if (destroyed || !watchProgress || watchProgressRestored) {
+        if (destroyed || !configValues.watchProgressEnabled || watchProgressRestored) {
             return false;
         }
 
@@ -1806,7 +1971,13 @@ export function createAudio(options: AudioOptions): AudioEngine {
             let graphBuild = pitchShiftGraphPromise;
 
             if (!graphBuild) {
-                graphBuild = createPitchShiftGraph();
+                graphBuild = createPitchShiftGraph().catch(function () {
+                    if (!destroyed && configValues.pitchShiftEnabled) {
+                        reportError('pitch-shift-worklet-failed', 'The pitch shifter could not be started.');
+                    }
+
+                    return false;
+                });
 
                 // An error consumer may synchronously start a newer build before this call returns.
                 if (!destroyed && !pitchShiftGraphPromise) {
@@ -1816,6 +1987,14 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
             const graphReady = await graphBuild;
             if (destroyed) return false;
+
+            if (!configValues.pitchShiftEnabled) {
+                if (pitchShiftGraphPromise === graphBuild) {
+                    pitchShiftGraphPromise = null;
+                }
+
+                return false;
+            }
 
             if (!graphReady) {
 
@@ -1873,7 +2052,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function isPitchShiftEnabled() {
-        return pitchShift;
+        return configValues.pitchShiftEnabled;
     }
 
     function isPitchShiftActive() {
@@ -1912,8 +2091,24 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // semitones of the ongoing pass-through; scheduling with no output time applies it immediately.
     function applyPitchSemitones() {
         if (!pitchShiftNode) return false;
+        const node = pitchShiftNode;
+        const semitones = getPitchSemitones();
 
-        pitchShiftNode.schedule({semitones: getPitchSemitones()});
+        function reportScheduleFailure() {
+            if (destroyed || node !== pitchShiftNode || getPitchSemitones() !== semitones) {
+                return;
+            }
+
+            reportError('pitch-shift-update-failed', 'The pitch shift could not be applied.');
+        }
+
+        try {
+            node.schedule({semitones: semitones}).catch(reportScheduleFailure);
+        } catch {
+            reportScheduleFailure();
+            return false;
+        }
+
         return true;
     }
 
@@ -1984,9 +2179,12 @@ export function createAudio(options: AudioOptions): AudioEngine {
             }
 
             pitchShiftNode = node;
-            node.schedule({active: true, semitones: getPitchSemitones()}); // active = pass live input through; a segment left inactive outputs silence
+            await node.schedule({active: true, semitones: getPitchSemitones()});
+            if (destroyed) return null;
         } catch {
-            if (destroyed) return null; // teardown races the build — not a real failure
+            if (destroyed || !configValues.pitchShiftEnabled) {
+                return null;
+            }
 
             pitchShiftNode = null;
             reportError("pitch-shift-worklet-failed", "The pitch shifter could not be started.");
@@ -2045,7 +2243,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Tear Down ----------------------------------------------------------------------------------------------
+    // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
         destroyed = true; // external cleanup cannot re-enter a live engine
@@ -2069,10 +2267,10 @@ export function createAudio(options: AudioOptions): AudioEngine {
     init();
 
     return {
+        config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
         load: load,
-        setSources: setSources,
         play: play,
         togglePlayback: togglePlayback,
         pause: pause,
@@ -2084,26 +2282,18 @@ export function createAudio(options: AudioOptions): AudioEngine {
         getSeekTimeAtPercent: getSeekTimeAtPercent,
         getSeekPreviewAtPercent: getSeekPreviewAtPercent,
         getSeekPreviewAtPosition: getSeekPreviewAtPosition,
-        setVolume: setVolume,
         increaseVolume: increaseVolume,
         decreaseVolume: decreaseVolume,
-        setMuted: setMuted,
         toggleMuted: toggleMuted,
-        setAutoplay: setAutoplay,
-        setLoop: setLoop,
         toggleLoop: toggleLoop,
-        setMediaSession: setMediaSession,
         setAbLoopStart: setAbLoopStart,
         setAbLoopEnd: setAbLoopEnd,
         clearAbLoop: clearAbLoop,
         retry: retry,
         clearPersistedSettings: clearPersistedSettings,
-        setPlaybackRate: setPlaybackRate,
         increasePlaybackRate: increasePlaybackRate,
         decreasePlaybackRate: decreasePlaybackRate,
         resetPlaybackRate: resetPlaybackRate,
-        setPitch: setPitch,
-        setKeyboardShortcuts: setKeyboardShortcuts,
         listKeyboardShortcuts: listKeyboardShortcuts,
         resumeWatchProgress: resumeWatchProgress,
         destroy: destroy
@@ -2123,5 +2313,61 @@ function getLocalStorage(element: HTMLAudioElement) {
         return element.ownerDocument.defaultView!.localStorage;
     } catch {
         return null;
+    }
+}
+
+function validateSources(value: AudioSource[]) {
+    if (!Array.isArray(value)) {
+        throw new TypeError(`createAudio: sources must be an array.`);
+    }
+
+    for (const source of value) {
+        if (!source || typeof source !== "object" || Array.isArray(source)) {
+            throw new TypeError(`createAudio: each source must be an object.`);
+        }
+
+        if (typeof source.src !== "string" || !source.src) {
+            throw new TypeError(`createAudio: each source must include a non-empty src.`);
+        }
+
+        if (source.type !== undefined && typeof source.type !== "string") {
+            throw new TypeError(`createAudio: each source's type must be a string when provided.`);
+        }
+    }
+}
+
+function validateMediaSession(value: AudioMediaSession | undefined) {
+    if (value === undefined || value === null) return;
+
+    if (typeof value !== "object" || Array.isArray(value)) {
+        throw new TypeError(`createAudio: mediaSession must be a metadata object.`);
+    }
+
+    (["title", "artist", "album"] as const).forEach(function (key) {
+        if (value[key] !== undefined && typeof value[key] !== "string") {
+            throw new TypeError(`createAudio: mediaSession.${key} must be a string when provided.`);
+        }
+    });
+
+    if (value.artwork !== undefined && !Array.isArray(value.artwork)) {
+        throw new TypeError(`createAudio: mediaSession.artwork must be an array when provided.`);
+    }
+
+    for (const item of value.artwork || []) {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+            throw new TypeError(`createAudio: mediaSession artwork items must be objects.`);
+        }
+
+        if (typeof item.src !== "string" || !item.src) {
+            throw new TypeError(`createAudio: mediaSession artwork items must include a non-empty src.`);
+        }
+
+        if (item.sizes !== undefined && typeof item.sizes !== "string") {
+            throw new TypeError(`createAudio: mediaSession artwork sizes must be a string when provided.`);
+        }
+
+        if (item.type !== undefined && typeof item.type !== "string") {
+            throw new TypeError(`createAudio: mediaSession artwork type must be a string when provided.`);
+        }
     }
 }

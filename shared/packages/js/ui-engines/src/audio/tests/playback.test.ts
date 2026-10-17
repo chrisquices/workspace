@@ -9,12 +9,12 @@ test('audio sources use the owning document and reload while preserving selected
     assert.equal(f.created.length, 2);
     assert.deepEqual(f.engine.getState().sources, [{src: 'first.mp3', type: 'audio/mpeg'}, {src: 'first.ogg', type: ''}]);
     assert.equal(f.events.length, 1);
-    f.engine.setPlaybackRate(1.5);
-    assert.equal(f.engine.setSources([{src: 'next.mp3'}]), true);
+    f.engine.config.playbackRate = 1.5;
+    f.engine.config.sources = [{src: 'next.mp3'}];
     assert.equal(f.audio.playbackRate, 1.5);
     assert.equal(f.audio.loadCalls, 2);
     assert.deepEqual(f.engine.getState().sources, [{src: 'next.mp3', type: ''}]);
-    assert.equal(f.engine.setSources([]), true);
+    f.engine.config.sources = [];
     assert.deepEqual(f.engine.getState().sources, []);
     assert.equal(f.engine.getState().source, '');
 });
@@ -23,18 +23,18 @@ test('audio explicit reentrant rate choices survive source replacement restorati
     for (const rate of [1, 2]) {
         await t.test(`rate ${rate}`, function (t) {
             const f = createFixture(t);
-            f.engine.setPlaybackRate(1.5);
+            f.engine.config.playbackRate = 1.5;
             let selected = false;
             let selectionResult;
             f.engine.subscribe(state => {
                 if (state.source === 'new.mp3' && !selected) {
                     selected = true;
-                    selectionResult = f.engine.setPlaybackRate(rate);
+                    selectionResult = (f.engine.config.playbackRate = rate);
                 }
             });
-            assert.equal(f.engine.setSources([{src: 'new.mp3'}]), true);
+            f.engine.config.sources = [{src: 'new.mp3'}];
             assert.equal(selected, true);
-            assert.equal(selectionResult, rate !== 1);
+            assert.equal(selectionResult, rate);
             assert.equal(f.audio.playbackRate, rate);
             assert.equal(f.engine.getState().playbackRate, rate);
             assert.equal(f.events.at(-1).playbackRate, rate);
@@ -73,7 +73,7 @@ test('audio play, pause, stop, toggle and retry retain boolean contracts', async
 });
 
 test('audio load clears transient buffering, AB loop and restoration', function (t) {
-    const f = createFixture(t, {watchProgress: true, audioId: 'episode'});
+    const f = createFixture(t, {watchProgressEnabled: true, audioId: 'episode'});
     f.engine.resumeWatchProgress();
     f.engine.setAbLoopStart(20);
     f.engine.setAbLoopEnd(40);
@@ -118,10 +118,11 @@ test('audio seeks and previews clamp against known bounds and validate existing 
     assert.equal(f.audio.currentTime, 300);
 });
 
-test('audio playback rate, volume, mute and loop respect limits, no-ops and returns', function (t) {
+test('audio playback settings respect limits and actions preserve their return values', function (t) {
     const f = createFixture(t);
-    assert.equal(f.engine.setPlaybackRate('1.5'), true);
-    assert.equal(f.engine.setPlaybackRate(1.5), false);
+    assert.throws(() => { f.engine.config.playbackRate = '1.5'; }, /playbackRate/);
+    f.engine.config.playbackRate = 1.5;
+    f.engine.config.playbackRate = 1.5;
     f.engine.increasePlaybackRate(10);
     assert.equal(f.audio.playbackRate, 2);
     assert.equal(f.engine.increasePlaybackRate(), false);
@@ -130,17 +131,17 @@ test('audio playback rate, volume, mute and loop respect limits, no-ops and retu
     assert.equal(f.engine.decreasePlaybackRate(), false);
     assert.equal(f.engine.resetPlaybackRate(), true);
     assert.equal(f.engine.resetPlaybackRate(), false);
-    for (const value of [0, 2.1, NaN, Infinity]) assert.throws(() => f.engine.setPlaybackRate(value), /playback rate/);
+    for (const value of [0, 2.1, NaN, Infinity]) assert.throws(() => (f.engine.config.playbackRate = value), /playbackRate/);
     for (const method of ['increasePlaybackRate', 'decreasePlaybackRate']) {
         for (const value of [0, -1, NaN]) assert.throws(() => f.engine[method](value), /step/);
     }
-    assert.equal(f.engine.setVolume(0.5), true);
-    assert.equal(f.engine.setVolume(0.5), false);
-    f.engine.setMuted(true);
-    assert.equal(f.engine.setVolume(0.5), true);
+    f.engine.config.volume = 0.5;
+    f.engine.config.volume = 0.5;
+    f.engine.config.muted = true;
+    f.engine.config.volume = 0.5;
     assert.equal(f.audio.muted, false);
-    f.engine.setMuted(true);
-    f.engine.setVolume(0);
+    f.engine.config.muted = true;
+    f.engine.config.volume = 0;
     assert.equal(f.audio.muted, true);
     f.engine.increaseVolume();
     assert.equal(f.audio.volume, 0.05);
@@ -151,15 +152,16 @@ test('audio playback rate, volume, mute and loop respect limits, no-ops and retu
     assert.equal(f.audio.volume, 0);
     assert.equal(f.engine.decreaseVolume(), false);
     assert.equal(f.engine.increaseVolume(0), false);
-    for (const method of ['setVolume', 'increaseVolume', 'decreaseVolume']) {
+    for (const value of [-1, 1.1, NaN]) assert.throws(() => { f.engine.config.volume = value; }, /volume/);
+    for (const method of ['increaseVolume', 'decreaseVolume']) {
         for (const value of [-1, 1.1, NaN]) assert.throws(() => f.engine[method](value), /volume/);
     }
-    assert.equal(f.engine.setLoop(false), true);
+    f.engine.config.loopEnabled = false;
     assert.equal(f.engine.toggleLoop(), true);
     assert.equal(f.audio.loop, true);
     assert.equal(f.engine.toggleMuted(), true);
     assert.equal(f.audio.muted, true);
-    for (const method of ['setMuted', 'setLoop', 'setKeyboardShortcuts']) assert.throws(() => f.engine[method](1), /boolean/);
+    for (const key of ['muted', 'loopEnabled', 'keyboardShortcutsEnabled']) assert.throws(() => { f.engine.config[key] = 1; }, /boolean/);
 });
 
 test('audio AB markers follow existing zero-start phases and rewind time updates', function (t) {
@@ -188,40 +190,45 @@ test('audio AB markers follow existing zero-start phases and rewind time updates
 });
 
 test('audio autoplay publishes attempts, success and rejection without reporting normal policy errors', async function (t) {
-    const success = createFixture(t, {autoplay: true});
+    const success = createFixture(t, {autoplayEnabled: true});
     assert.equal(success.events[0].autoplayAttempted, true);
     await settle();
     assert.equal(success.engine.getState().playing, true);
     const f = createFixture(t);
     f.audio.playHook = () => Promise.reject({name: 'NotAllowedError'});
-    assert.equal(await f.engine.setAutoplay(true), false);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, true);
     assert.deepEqual(f.errors, []);
-    assert.equal(await f.engine.setAutoplay(false), true);
+    f.engine.config.autoplayEnabled = false;
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, false);
     assert.equal(f.engine.getState().autoplayAttempted, true);
     f.audio.playHook = () => Promise.reject({name: 'AbortError'});
-    assert.equal(await f.engine.setAutoplay(true), false);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, false);
-    await assert.rejects(f.engine.setAutoplay(1), /boolean/);
+    assert.throws(() => {f.engine.config.autoplayEnabled = 1;}, /boolean/);
 });
 
 test('audio stale autoplay rejections cannot block a disabled or newer attempt', async function (t) {
     const f = createFixture(t);
     const first = createDeferred();
     f.audio.playHook = () => first.promise;
-    const old = f.engine.setAutoplay(true);
-    await f.engine.setAutoplay(false);
+    f.engine.config.autoplayEnabled = true;
+    f.engine.config.autoplayEnabled = false;
+    await settle();
     first.reject({name: 'NotAllowedError'});
-    assert.equal(await old, false);
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, false);
     const second = createDeferred();
     f.audio.playHook = () => second.promise;
-    const stale = f.engine.setAutoplay(true);
+    f.engine.config.autoplayEnabled = true;
     f.audio.playHook = null;
-    assert.equal(await f.engine.setAutoplay(true), true);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     second.reject({name: 'NotAllowedError'});
-    assert.equal(await stale, false);
+    await settle();
     assert.equal(f.engine.getState().autoplayBlocked, false);
     assert.equal(f.engine.getState().playing, true);
 });

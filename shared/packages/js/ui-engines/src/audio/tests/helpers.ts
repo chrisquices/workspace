@@ -18,7 +18,7 @@ export function createTarget() {
     const handlers = new Map();
     const registrations = [];
     const removals = [];
-    return {
+    return Object.assign(new EventTarget(), {
         handlers, registrations, removals,
         addEventListener(type, handler, options) {
             registrations.push({type, handler, options});
@@ -34,7 +34,7 @@ export function createTarget() {
             for (const handler of [...(handlers.get(type) || [])]) handler(event);
             return event;
         },
-    };
+    });
 }
 
 export function createHost(options = {}) {
@@ -65,8 +65,8 @@ export function createHost(options = {}) {
         },
     };
     let ranges = options.ranges || [];
-    const audio = {
-        ...createTarget(), ownerDocument, tagName: 'AUDIO', src: 'https://audio.test/song.mp3', currentSrc: '',
+    const audio = Object.assign(createTarget(), {
+        ownerDocument, tagName: 'AUDIO', src: 'https://audio.test/song.mp3', currentSrc: '',
         paused: true, ended: false, seeking: false, duration: 120, currentTime: 0,
         volume: 1, muted: false, playbackRate: 1, loop: false, crossOrigin: '', preservesPitch: false,
         webkitPreservesPitch: false, mozPreservesPitch: false, error: null,
@@ -94,8 +94,8 @@ export function createHost(options = {}) {
         pause() { this.pauseCalls++; this.paused = true; this.pauseHook?.(); },
         fastSeek(time) { this.fastSeeks.push(time); this.currentTime = time; },
         ...options.audio,
-    };
-    const container = {...createTarget(), ownerDocument, tagName: 'DIV'};
+    });
+    const container = Object.assign(createTarget(), {ownerDocument, tagName: 'DIV'});
     return {audio, container, ownerDocument, defaultView, mediaSession, storage, children, created};
 }
 

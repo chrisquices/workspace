@@ -62,10 +62,12 @@ describe('engine exports and behavior', async function () {
             const {media, sources} = mediaFixture();
             const engine = createMedia({element: media, config: {}});
             media.playbackRate = 1.5;
-            assert.equal(engine.setSources([{src: '/clip', type: `${name}/example`}]), true);
+            engine.config.sources = [{src: '/clip', type: `${name}/example`}];
             assert.equal(sources[0].src, '/clip');
             assert.equal(media.playbackRate, 1.5);
-            assert.throws(() => engine.setSources([{src: ''}]), /non-empty src/);
+            assert.throws(() => {
+                engine.config.sources = [{src: ''}];
+            }, /non-empty src/);
             engine.destroy();
         });
 

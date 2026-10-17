@@ -166,7 +166,7 @@ test("rotated resize waits for unknown source dimensions without changing docume
     addTestLayer(f);
     const id = addTestLayer(f, {source: "asset:unresolved"});
     f.engine.setLayerTransform(id, {rotation: 25});
-    f.engine.setCanvasBackground("white");
+    (f.engine.config.canvasBackgroundColor = "white");
     f.engine.undo();
     const before = f.engine.getState();
     f.events.length = 0;
@@ -221,7 +221,7 @@ test("layer resize changes only scales and can fit a bounding box", function (t)
 
 test("selection, crop and straighten are safe document state without modifying view rotation", function (t) {
     const f = createFixture(t);
-    f.engine.setRotation(90);
+    (f.engine.config.rotation = 90);
     const selection = {type: "lasso", points: [{x: -10, y: -20}, {x: 30, y: 0}, {x: 0, y: 40}]};
     const crop = {x: -5, y: 10, width: 60, height: 70};
     f.engine.setSelection(selection);
@@ -353,7 +353,7 @@ for (const modifier of modifiers) {
                 f.engine["addLayer" + modifier.name + "Operation"](id, createOperation(modifier.type));
                 f.engine["addLayer" + modifier.name + "Operation"](id, createOperation(modifier.type, 20));
                 f.engine["undoLayer" + modifier.name](id);
-                f.engine.setCanvasBackground("white");
+                (f.engine.config.canvasBackgroundColor = "white");
                 f.engine.undo();
             }
             const before = f.engine.getState();
@@ -411,7 +411,7 @@ test("invalid document and layer mutations leave state and notifications unchang
     for (const invoke of [
         function () { f.engine.setCanvasSize(0, 100); },
         function () { f.engine.resizeDocument(Infinity, 100); },
-        function () { f.engine.setCanvasBackground(null); },
+        function () { (f.engine.config.canvasBackgroundColor = null); },
         function () { f.engine.setLayerTransform(id, {scaleX: 0}); },
         function () { f.engine.setLayerTransform(id, {unknown: 1}); },
         function () { f.engine.resizeLayer(id, 10, 10, "yes"); },

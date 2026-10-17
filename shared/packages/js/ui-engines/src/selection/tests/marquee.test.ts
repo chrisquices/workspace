@@ -132,7 +132,7 @@ test('selection marquee keeps pointer ownership and ignores a second press until
     assert.deepEqual(f.captureCalls, [7, 8]);
 });
 
-for (const config of [{marquee: false}, {mode: 'single'}]) {
+for (const config of [{marqueeEnabled: false}, {mode: 'single'}]) {
     test(`selection marquee remains disabled for ${Object.keys(config)[0]} configuration`, function (t) {
         const f = createFixture(t, config);
         f.pointer('pointerdown');

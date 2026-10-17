@@ -311,25 +311,37 @@ export interface ImageExportOptions {
 }
 
 export interface ImageConfig {
-    onChange?: (state: ImageState) => void
-    onError?: (error: ImageError) => void
     viewport?: FullscreenViewport
     src?: string
     canvasWidth?: number
     canvasHeight?: number
-    canvasBackground?: string
+    canvasBackgroundColor?: string
     fitMode?: ImageFitMode
+    zoom?: number
+    pan?: Point
+    rotation?: number
+    flipHorizontalEnabled?: boolean
+    flipVerticalEnabled?: boolean
     minZoom?: ImageMinZoom
     maxZoom?: number
     zoomStep?: number
     panBounds?: ImagePanBounds
     rotationStep?: number
-    wheelZoom?: boolean
-    dragPan?: boolean
-    pinchZoom?: boolean
-    doubleClickZoom?: boolean
-    keyboardShortcuts?: boolean
+    wheelZoomEnabled?: boolean
+    dragPanEnabled?: boolean
+    pinchZoomEnabled?: boolean
+    doubleClickZoomEnabled?: boolean
+    keyboardShortcutsEnabled?: boolean
+    onChange?: (state: ImageState) => void
+    onError?: (error: ImageError) => void
 }
+
+export interface ImageReactiveConfig extends Required<Omit<ImageConfig, 'onChange' | 'onError'>> {
+    onChange: ImageConfig['onChange']
+    onError: ImageConfig['onError']
+}
+
+export type ImageConfigValues = Omit<ImageReactiveConfig, 'src'>
 
 export interface ImageOptions {
     element: HTMLImageElement
@@ -337,12 +349,12 @@ export interface ImageOptions {
 }
 
 export interface ImageEngine {
+    readonly config: ImageReactiveConfig
     getState(): ImageState
     subscribe(listener: (state: ImageState) => void): () => void
     retry(): boolean
     setCanvasSize(width: number, height: number): boolean
     resizeDocument(width: number, height: number): boolean
-    setCanvasBackground(background: string): boolean
     addLayer(layer: ImageLayerConfig): string | false
     resolveLayerSource(id: string, source: Exclude<ImageLayerSource, string>): boolean
     removeLayer(id: string): boolean
@@ -415,25 +427,18 @@ export interface ImageEngine {
     canvasToViewport(x: number, y: number): {x: number; y: number}
     canvasToLayer(id: string, x: number, y: number): {x: number; y: number} | false
     layerToCanvas(id: string, x: number, y: number): {x: number; y: number} | false
-    setZoom(value: number): boolean
     zoomIn(factor?: number): boolean
     zoomOut(factor?: number): boolean
     zoomToPoint(value: number, clientX: number, clientY: number): boolean
-    setFitMode(mode: ImageFitMode): boolean
     actualSize(): boolean
     reset(): boolean
-    setPan(x: number, y: number): boolean
-    setRotation(degrees: number): boolean
     rotateClockwise(): boolean
     rotateCounterClockwise(): boolean
-    setFlipHorizontal(enabled: boolean): boolean
-    setFlipVertical(enabled: boolean): boolean
     toggleFlipHorizontal(): boolean
     toggleFlipVertical(): boolean
     enterFullscreen(): Promise<boolean>
     exitFullscreen(): Promise<boolean>
     toggleFullscreen(): void
-    setKeyboardShortcuts(enabled: boolean): boolean
     listKeyboardShortcuts(): ImageShortcut[]
     destroy(): void
 }

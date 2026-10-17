@@ -45,6 +45,7 @@ export type VideoMediaSession = {
 export type VideoError = {
     id: string;
     message: string;
+    metadata: unknown | null;
 };
 
 export type VideoCaptionTrackState = {
@@ -114,31 +115,49 @@ export type VideoState = {
 };
 
 export type VideoConfig = {
-    onChange?: (state: VideoState) => void;
-    onError?: (error: VideoError) => void;
-    onSingleClick?: (tap: VideoTap) => void;
-    onDoubleClick?: (tap: VideoTap) => void;
-    onSingleTap?: (tap: VideoTap) => void;
-    onDoubleTap?: (tap: VideoTap) => void;
     videoId?: string;
     playerContainer?: VideoContainer;
-    autoplay?: boolean;
-    autoplayMuted?: boolean;
-    loop?: boolean;
+    sources?: VideoSource[];
+    volume?: number;
+    muted?: boolean;
+    playbackRate?: number;
+    autoplayEnabled?: boolean;
+    autoplayMutedEnabled?: boolean;
+    loopEnabled?: boolean;
     poster?: string;
     thumbnails?: string;
     thumbnailScale?: number;
     captions?: VideoCaption[];
-    sources?: VideoSource[];
-    keyboardShortcuts?: boolean;
+    caption?: VideoCaption | VideoCaptionTrackState | null;
+    keyboardShortcutsEnabled?: boolean;
     keyboardSeekStep?: number;
     keyboardVolumeStep?: number;
-    touchGestures?: boolean;
+    touchGesturesEnabled?: boolean;
     mediaSession?: VideoMediaSession;
-    watchProgress?: boolean;
+    watchProgressEnabled?: boolean;
     watchProgressSaveInterval?: number;
-    persistSettings?: boolean;
+    persistSettingsEnabled?: boolean;
+    onSingleClick?: (tap: VideoTap) => void;
+    onDoubleClick?: (tap: VideoTap) => void;
+    onSingleTap?: (tap: VideoTap) => void;
+    onDoubleTap?: (tap: VideoTap) => void;
+    onChange?: (state: VideoState) => void;
+    onError?: (error: VideoError) => void;
 };
+
+export interface VideoReactiveConfig extends Required<Omit<VideoConfig, 'videoId' | 'poster' | 'thumbnails' | 'onSingleClick' | 'onDoubleClick' | 'onSingleTap' | 'onDoubleTap' | 'onChange' | 'onError'>> {
+    videoId: VideoConfig['videoId'];
+    poster: VideoConfig['poster'];
+    thumbnails: VideoConfig['thumbnails'];
+    onSingleClick: VideoConfig['onSingleClick'];
+    onDoubleClick: VideoConfig['onDoubleClick'];
+    onSingleTap: VideoConfig['onSingleTap'];
+    onDoubleTap: VideoConfig['onDoubleTap'];
+    onChange: VideoConfig['onChange'];
+    onError: VideoConfig['onError'];
+}
+
+export type VideoConfigValues = Omit<VideoReactiveConfig, 'sources' | 'volume' | 'muted' | 'playbackRate' | 'loopEnabled' | 'poster'>;
 
 export type VideoOptions = {
     element: VideoElement;
@@ -146,10 +165,10 @@ export type VideoOptions = {
 };
 
 export type VideoEngine = {
+    readonly config: VideoReactiveConfig;
     getState: () => VideoState;
     subscribe: (listener: (state: VideoState) => void) => () => void;
     load: () => boolean;
-    setSources: (sources: VideoSource[]) => boolean;
     play: () => Promise<boolean>;
     togglePlayback: () => void;
     pause: () => boolean;
@@ -161,32 +180,23 @@ export type VideoEngine = {
     getSeekTimeAtPercent: (percent: number) => number;
     getSeekPreviewAtPercent: (percent: number) => VideoSeekPreview;
     getSeekPreviewAtPosition: (position: number, width: number) => VideoSeekPreview;
-    setVolume: (volume: number) => boolean;
     increaseVolume: (step?: number) => boolean;
     decreaseVolume: (step?: number) => boolean;
-    setMuted: (enabled: boolean) => boolean;
     toggleMuted: () => boolean;
-    setAutoplay: (enabled: boolean) => Promise<boolean>;
-    setLoop: (enabled: boolean) => boolean;
     toggleLoop: () => boolean;
-    setMediaSession: (mediaSession: VideoMediaSession) => boolean;
     setAbLoopStart: (time?: number) => boolean;
     setAbLoopEnd: (time?: number) => boolean;
     clearAbLoop: () => boolean;
     retry: () => Promise<boolean>;
     clearPersistedSettings: () => boolean;
-    setPlaybackRate: (rate: number) => boolean;
     increasePlaybackRate: (step?: number) => boolean;
     decreasePlaybackRate: (step?: number) => boolean;
     resetPlaybackRate: () => boolean;
-    setCaption: (caption: VideoCaptionTrackState | null) => boolean;
     enterPictureInPicture: () => Promise<boolean>;
     exitPictureInPicture: () => Promise<boolean>;
     enterFullscreen: () => Promise<boolean>;
     exitFullscreen: () => Promise<boolean>;
-    setKeyboardShortcuts: (enabled: boolean) => boolean;
     listKeyboardShortcuts: () => Array<{id: string; keys: string[]; message: string}>;
-    setTouchGestures: (enabled: boolean) => boolean;
     resumeWatchProgress: () => boolean;
     destroy: () => void;
 };

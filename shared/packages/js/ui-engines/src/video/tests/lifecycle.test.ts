@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createDeferred, createFixture, createHost} from './helpers.ts';
+import {createDeferred, createFixture, createHost, settle} from './helpers.ts';
 
 test('video destruction removes exact listener identities and makes retained handlers inert', function (t) {
     const host = createHost({mediaSession: true});
-    const f = createFixture(t, {playerContainer: host.container, mediaSession: {}, watchProgress: true, videoId: 'episode'}, host);
+    const f = createFixture(t, {playerContainer: host.container, mediaSession: {}, watchProgressEnabled: true, videoId: 'episode'}, host);
     const registered = [...f.video.registrations, ...f.container.registrations, ...f.ownerDocument.registrations];
     assert.equal(registered.length, 24);
     const seekto = f.mediaSession.handlers.get('seekto');
@@ -35,14 +35,19 @@ test('video public mutations return neutral results after teardown while reads r
     f.engine.seek(20);
     f.engine.destroy();
     const calls = [
-        ['load'], ['setSources', null], ['play'], ['pause'], ['stop'], ['seek', -1], ['seekForward', 0], ['seekBackward', 0],
-        ['seekToPercent', -1], ['setVolume', 2], ['increaseVolume', 2], ['decreaseVolume', 2], ['setMuted', null], ['toggleMuted'],
-        ['setAutoplay', null], ['setLoop', null], ['toggleLoop'], ['setMediaSession', false], ['setAbLoopStart', -1], ['setAbLoopEnd', -1],
-        ['clearAbLoop'], ['retry'], ['clearPersistedSettings'], ['setPlaybackRate', 10], ['increasePlaybackRate', 0], ['decreasePlaybackRate', 0],
-        ['resetPlaybackRate'], ['setCaption', null], ['setKeyboardShortcuts', null], ['setTouchGestures', null], ['resumeWatchProgress'],
+        ['load'], ['play'], ['pause'], ['stop'], ['seek', -1], ['seekForward', 0], ['seekBackward', 0],
+        ['seekToPercent', -1], ['increaseVolume', 2], ['decreaseVolume', 2], ['toggleMuted'],
+        ['toggleLoop'], ['setAbLoopStart', -1], ['setAbLoopEnd', -1],
+        ['clearAbLoop'], ['retry'], ['clearPersistedSettings'], ['increasePlaybackRate', 0], ['decreasePlaybackRate', 0],
+        ['resetPlaybackRate'], ['resumeWatchProgress'],
         ['enterFullscreen'], ['exitFullscreen'], ['enterPictureInPicture'], ['exitPictureInPicture'],
     ];
     for (const [method, ...args] of calls) assert.equal(await f.engine[method](...args), false, method);
+    const previous = f.engine.getState();
+    for (const [key, value] of [['sources', null], ['captions', null], ['caption', null], ['volume', 2], ['muted', null], ['autoplayEnabled', null], ['loopEnabled', null], ['mediaSession', false], ['playbackRate', 10], ['keyboardShortcutsEnabled', null], ['touchGesturesEnabled', null]]) {
+        f.engine.config[key] = value;
+    }
+    assert.deepEqual(f.engine.getState(), previous);
     assert.equal(f.engine.togglePlayback(), undefined);
     let callsAfterDestroy = 0;
     const unsubscribe = f.engine.subscribe(() => callsAfterDestroy++);
@@ -61,24 +66,26 @@ test('video destruction during state delivery suppresses later listeners and aut
     const later = [];
     f.engine.subscribe(() => f.engine.destroy());
     f.engine.subscribe(state => later.push(state));
-    assert.equal(await f.engine.setAutoplay(true), false);
+    f.engine.config.autoplayEnabled = true;
+    await settle();
     assert.equal(f.video.playCalls, 0);
     assert.deepEqual(later, []);
     assert.equal(f.events.length, 1);
 });
 
 test('video pending manual play and autoplay completions are inert after destruction', async function (t) {
-    for (const method of ['play', 'setAutoplay']) {
+    for (const method of ['play', 'autoplay']) {
         for (const outcome of ['resolve', 'reject']) {
             const f = createFixture(t);
             const deferred = createDeferred();
             f.video.playHook = () => deferred.promise;
-            const pending = method === 'play' ? f.engine.play() : f.engine.setAutoplay(true);
+            const pending = method === 'play' ? f.engine.play() : (f.engine.config.autoplayEnabled = true);
             f.engine.destroy();
             const events = f.events.length;
             if (outcome === 'resolve') deferred.resolve();
             else deferred.reject({name: 'NotAllowedError'});
-            assert.equal(await pending, false, `${method} ${outcome}`);
+            if (method === 'play') assert.equal(await pending, false, `${method} ${outcome}`);
+            await settle();
             assert.equal(f.events.length, events);
             assert.deepEqual(f.errors, []);
             assert.equal(f.engine.getState().autoplayBlocked, false);
@@ -87,7 +94,7 @@ test('video pending manual play and autoplay completions are inert after destruc
 });
 
 test('video destruction during AB-loop delivery stops the handler before another progress save', function (t) {
-    const f = createFixture(t, {watchProgress: true, videoId: 'episode', watchProgressSaveInterval: 0});
+    const f = createFixture(t, {watchProgressEnabled: true, videoId: 'episode', watchProgressSaveInterval: 0});
     f.engine.setAbLoopStart(10);
     f.engine.setAbLoopEnd(20);
     f.engine.subscribe(() => f.engine.destroy());
@@ -100,9 +107,9 @@ test('video destruction during AB-loop delivery stops the handler before another
 
 test('video source replacement stops when its inner delivery destroys the engine', function (t) {
     const f = createFixture(t, {mediaSession: {}}, createHost({mediaSession: true}));
-    f.engine.setPlaybackRate(1.5);
+    f.engine.config.playbackRate = 1.5;
     f.engine.subscribe(() => f.engine.destroy());
-    assert.equal(f.engine.setSources([{src: 'new.mp3'}]), false);
+    f.engine.config.sources = [{src: 'new.mp3'}];
     assert.equal(f.video.playbackRate, 1);
     assert.ok([...f.mediaSession.handlers.values()].every(handler => handler === null));
     assert.equal(f.mediaSession.playbackState, 'none');
@@ -113,7 +120,7 @@ test('video source replacement stops after a synchronous native pause callback d
     const f = createFixture(t, {}, createHost({video: {paused: false}}));
     f.video.pauseHook = () => f.video.dispatch('pause');
     f.engine.subscribe(() => f.engine.destroy());
-    assert.equal(f.engine.setSources([{src: 'new.mp3'}]), false);
+    f.engine.config.sources = [{src: 'new.mp3'}];
     assert.equal(f.video.src, 'https://video.test/movie.mp4');
     assert.equal(f.video.loadCalls, 0);
     assert.equal(f.children.length, 0);

@@ -4,7 +4,7 @@ import {createFixture, createPdfBytes} from './helpers.ts';
 
 test('saving downloads the original PDF through its host document and releases the URL after dispatch', async function (t) {
     const source = createPdfBytes();
-    const f = createFixture(t, {source, initialZoom: 2, initialRotation: 90});
+    const f = createFixture(t, {source, zoom: 2, rotation: 90});
     await f.engine.load();
     const before = f.events.length;
 

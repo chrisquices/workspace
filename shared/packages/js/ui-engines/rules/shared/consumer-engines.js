@@ -40,7 +40,8 @@ export function createEngineConsumerHelpers(source) {
         const imported = getImport(expression);
         const module = imported?.source.match(/^workspace-packages\/ui-engines\/([a-z][a-z0-9-]*)$/u);
         if (!module || module[1] === 'shared') return undefined;
-        const factory = 'create' + module[1].split('-').map(part => part[0].toUpperCase() + part.slice(1)).join('');
+        const factory = module[1] === 'virtualize' ? 'createVirtualizer'
+            : 'create' + module[1].split('-').map(part => part[0].toUpperCase() + part.slice(1)).join('');
         return imported.name === factory ? factory : undefined;
     }
 

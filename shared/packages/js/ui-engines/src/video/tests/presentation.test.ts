@@ -2,6 +2,39 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {applyPresentation, createDeferred, createFixture, createHost} from './helpers.ts';
 
+test('video defers container replacement during fullscreen while independent settings apply immediately', async function (t) {
+    const host = createHost();
+    applyPresentation(host);
+    const f = createFixture(t, {playerContainer: host.container}, host);
+    await f.engine.enterFullscreen();
+    f.engine.config.playerContainer = host.video;
+    f.engine.config.volume = 0.3;
+    assert.equal(f.video.volume, 0.3);
+    assert.equal(host.container.handlers.get('keydown').size, 1);
+    assert.equal(f.video.handlers.get('keydown')?.size ?? 0, 0);
+    await f.engine.exitFullscreen();
+    assert.equal(host.container.handlers.get('keydown').size, 0);
+    assert.equal(f.video.handlers.get('keydown').size, 1);
+    assert.equal(f.engine.getState().fullscreen, false);
+});
+
+test('video container writes wait for pending fullscreen requests and apply after a failed request', async function (t) {
+    const host = createHost();
+    applyPresentation(host);
+    const ready = createDeferred();
+    host.container.requestFullscreen = () => ready.promise;
+    const f = createFixture(t, {playerContainer: host.container}, host);
+    const entering = f.engine.enterFullscreen();
+    f.engine.config.playerContainer = host.video;
+    assert.equal(host.container.handlers.get('keydown').size, 1);
+    assert.equal(f.video.handlers.get('keydown')?.size ?? 0, 0);
+    ready.reject(new Error('fullscreen denied'));
+    assert.equal(await entering, false);
+    assert.equal(host.container.handlers.get('keydown').size, 0);
+    assert.equal(f.video.handlers.get('keydown').size, 1);
+    assert.deepEqual(f.errors, []);
+});
+
 test('video fullscreen chooses standard, WebKit document or iOS video capabilities', async function (t) {
     for (const variant of ['standard', 'webkit', 'ios']) {
         const host = createHost();
