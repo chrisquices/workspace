@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FileCode, FileText, Folder, Image, Music, Video } from '@lucide/vue'
 import { Tree } from 'workspace-packages/ui/tree'
-
+import { Card } from "workspace-packages/ui/card"
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -9,7 +9,6 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
-import { Card } from "workspace-packages/ui/card"
 
 const files = [
   {
@@ -108,7 +107,8 @@ const withCounts = [
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <Card class="w-64">
-          <Tree :data="files" :default-expanded-ids="['new-tab', 'assets']" />
+          <Tree :data="files" :default-expanded-ids="['new-tab', 'assets']">
+          </Tree>
         </Card>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -118,7 +118,8 @@ const withCounts = [
       <ComponentItemSectionTitle>With counts</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <Card class="w-64">
-          <Tree :data="withCounts" :default-expanded-ids="['inbox', 'projects']" />
+          <Tree :data="withCounts" :default-expanded-ids="['inbox', 'projects']">
+          </Tree>
         </Card>
       </ComponentItemSectionExample>
     </ComponentItemSection>

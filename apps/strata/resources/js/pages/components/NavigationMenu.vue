@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from 'workspace-packages/ui/navigation-menu'
-
+import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger } from 'workspace-packages/ui/navigation-menu'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'

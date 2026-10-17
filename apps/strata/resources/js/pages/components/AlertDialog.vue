@@ -2,18 +2,7 @@
 import { ref } from 'vue'
 import { Plus } from '@lucide/vue'
 import { Button } from 'workspace-packages/ui/button'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogIcon,
-  AlertDialogTitle,
-} from 'workspace-packages/ui/alert-dialog'
-
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogIcon, AlertDialogTitle } from 'workspace-packages/ui/alert-dialog'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -46,16 +35,28 @@ const threeButtonDialogIsOpen = ref(false)
     <ComponentItemSection>
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Button @click="defaultDialogIsOpen = true" variant="secondary">Confirm action</Button>
-        <AlertDialog v-model:open="defaultDialogIsOpen">
+
+        <!-- Confirm action -->
+        <Button @click="defaultDialogIsOpen = true" variant="secondary">
+          Confirm action
+        </Button>
+
+        <!-- Are you sure? -->
+        <AlertDialog
+          v-model:open="defaultDialogIsOpen">
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogIcon />
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
               <AlertDialogDescription>This will apply your changes across all devices.</AlertDialogDescription>
             </AlertDialogHeader>
+
             <AlertDialogFooter>
+
+              <!-- Cancel -->
               <AlertDialogCancel>Cancel</AlertDialogCancel>
+
+              <!-- Continue -->
               <AlertDialogAction @click="defaultDialogIsOpen = false">Continue</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -67,16 +68,28 @@ const threeButtonDialogIsOpen = ref(false)
     <ComponentItemSection>
       <ComponentItemSectionTitle>Destructive</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Button @click="destructiveDialogIsOpen = true" variant="secondary">Delete file…</Button>
-        <AlertDialog v-model:open="destructiveDialogIsOpen">
+
+        <!-- Delete file… -->
+        <Button @click="destructiveDialogIsOpen = true" variant="secondary">
+          Delete file…
+        </Button>
+
+        <!-- Delete this file? -->
+        <AlertDialog
+          v-model:open="destructiveDialogIsOpen">
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogIcon />
               <AlertDialogTitle>Delete this file?</AlertDialogTitle>
               <AlertDialogDescription>This moves the item to Trash. You can restore it for 30 days.</AlertDialogDescription>
             </AlertDialogHeader>
+
             <AlertDialogFooter>
+
+              <!-- Cancel -->
               <AlertDialogCancel>Cancel</AlertDialogCancel>
+
+              <!-- Delete -->
               <AlertDialogAction variant="destructive" @click="destructiveDialogIsOpen = false">Delete</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -88,8 +101,15 @@ const threeButtonDialogIsOpen = ref(false)
     <ComponentItemSection>
       <ComponentItemSectionTitle>Custom icon</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Button @click="customIconDialogIsOpen = true" variant="secondary">Create item…</Button>
-        <AlertDialog v-model:open="customIconDialogIsOpen">
+
+        <!-- Create item… -->
+        <Button @click="customIconDialogIsOpen = true" variant="secondary">
+          Create item…
+        </Button>
+
+        <!-- Create item? -->
+        <AlertDialog
+          v-model:open="customIconDialogIsOpen">
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogIcon>
@@ -98,8 +118,13 @@ const threeButtonDialogIsOpen = ref(false)
               <AlertDialogTitle>Create item?</AlertDialogTitle>
               <AlertDialogDescription>This will create a new item in the current workspace.</AlertDialogDescription>
             </AlertDialogHeader>
+
             <AlertDialogFooter>
+
+              <!-- Cancel -->
               <AlertDialogCancel>Cancel</AlertDialogCancel>
+
+              <!-- Create -->
               <AlertDialogAction @click="customIconDialogIsOpen = false">Create</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -113,45 +138,76 @@ const threeButtonDialogIsOpen = ref(false)
       <ComponentItemSectionExample>
         <div class="flex flex-wrap items-center gap-2.5">
 
-          <Button @click="oneButtonDialogIsOpen = true" variant="secondary">One button</Button>
-          <AlertDialog v-model:open="oneButtonDialogIsOpen">
+          <!-- One button -->
+          <Button @click="oneButtonDialogIsOpen = true" variant="secondary">
+            One button
+          </Button>
+
+          <!-- Heads up -->
+          <AlertDialog
+            v-model:open="oneButtonDialogIsOpen">
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogIcon />
                 <AlertDialogTitle>Heads up</AlertDialogTitle>
                 <AlertDialogDescription>One action fills the whole footer row.</AlertDialogDescription>
               </AlertDialogHeader>
+
               <AlertDialogFooter>
+
+                <!-- Got it -->
                 <AlertDialogAction @click="oneButtonDialogIsOpen = false">Got it</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
 
-          <Button @click="twoButtonDialogIsOpen = true" variant="secondary">Two buttons</Button>
-          <AlertDialog v-model:open="twoButtonDialogIsOpen">
+          <!-- Two buttons -->
+          <Button @click="twoButtonDialogIsOpen = true" variant="secondary">
+            Two buttons
+          </Button>
+
+          <!-- Save changes? -->
+          <AlertDialog
+            v-model:open="twoButtonDialogIsOpen">
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogIcon />
                 <AlertDialogTitle>Save changes?</AlertDialogTitle>
                 <AlertDialogDescription>Two actions each take half the row.</AlertDialogDescription>
               </AlertDialogHeader>
+
               <AlertDialogFooter>
+
+                <!-- Cancel -->
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
+
+                <!-- Continue -->
                 <AlertDialogAction @click="twoButtonDialogIsOpen = false">Continue</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
 
-          <Button @click="threeButtonDialogIsOpen = true" variant="secondary">Three buttons</Button>
-          <AlertDialog v-model:open="threeButtonDialogIsOpen">
+          <!-- Three buttons -->
+          <Button @click="threeButtonDialogIsOpen = true" variant="secondary">
+            Three buttons
+          </Button>
+
+          <!-- Unsaved changes -->
+          <AlertDialog
+            v-model:open="threeButtonDialogIsOpen">
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogIcon />
                 <AlertDialogTitle>Unsaved changes</AlertDialogTitle>
                 <AlertDialogDescription>Three actions each take a third of the row.</AlertDialogDescription>
               </AlertDialogHeader>
+
               <AlertDialogFooter>
+
+                <!-- Cancel -->
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
+
+                <!-- Discard -->
                 <AlertDialogAction variant="secondary" @click="threeButtonDialogIsOpen = false">Discard</AlertDialogAction>
                 <AlertDialogAction @click="threeButtonDialogIsOpen = false">Save</AlertDialogAction>
               </AlertDialogFooter>

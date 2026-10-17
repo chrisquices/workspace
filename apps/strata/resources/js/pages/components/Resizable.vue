@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from 'workspace-packages/ui/resizable'
-
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'workspace-packages/ui/resizable'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -32,13 +27,14 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionExample>
         <ResizablePanelGroup
           direction="horizontal"
-          class="h-48 max-w-xl rounded-lg border border-border"
-        >
+          class="h-48 max-w-xl rounded-lg border border-border">
           <ResizablePanel :default-size="50">
             <div class="flex h-full items-center justify-center p-4">
               <span class="text-sm font-medium text-foreground">One</span>
             </div>
           </ResizablePanel>
+
+          <!-- Handle -->
           <ResizableHandle />
           <ResizablePanel :default-size="50">
             <div class="flex h-full items-center justify-center p-4">
@@ -55,13 +51,14 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionExample>
         <ResizablePanelGroup
           direction="horizontal"
-          class="h-64 max-w-xl rounded-lg border border-border"
-        >
+          class="h-64 max-w-xl rounded-lg border border-border">
           <ResizablePanel :default-size="40">
             <div class="flex h-full items-center justify-center p-4">
               <span class="text-sm font-medium text-foreground">Sidebar</span>
             </div>
           </ResizablePanel>
+
+          <!-- Handle -->
           <ResizableHandle with-handle />
           <ResizablePanel :default-size="60">
             <ResizablePanelGroup direction="vertical">
@@ -70,6 +67,8 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
                   <span class="text-sm font-medium text-foreground">Content</span>
                 </div>
               </ResizablePanel>
+
+              <!-- Handle -->
               <ResizableHandle with-handle />
               <ResizablePanel :default-size="45">
                 <div class="flex h-full items-center justify-center p-4">

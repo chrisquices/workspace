@@ -1,18 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Check, ChevronsUpDown } from '@lucide/vue'
-import {
-  Combobox,
-  ComboboxAnchor,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxItemIndicator,
-  ComboboxList,
-  ComboboxTrigger,
-  ComboboxViewport,
-} from 'workspace-packages/ui/combobox'
-
+import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxList, ComboboxTrigger, ComboboxViewport } from 'workspace-packages/ui/combobox'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -50,15 +39,18 @@ const value3 = ref()
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="max-w-72">
-          <Combobox v-model="value1" v-slot="{ modelValue }">
+          <Combobox
+            v-model="value1"
+            v-slot="{ modelValue }">
             <ComboboxAnchor>
               <ComboboxTrigger>
-                <span :class="modelValue ? 'text-foreground' : 'text-foreground-subtle'">
+                <span :class="[modelValue ? 'text-foreground' : 'text-foreground-subtle']">
                   {{ modelValue ?? 'Select framework…' }}
                 </span>
                 <ChevronsUpDown class="size-3.5 shrink-0 text-foreground-muted opacity-70" />
               </ComboboxTrigger>
             </ComboboxAnchor>
+
             <ComboboxList>
               <ComboboxInput placeholder="Search framework…" />
               <ComboboxEmpty>No framework found.</ComboboxEmpty>
@@ -81,15 +73,18 @@ const value3 = ref()
       <ComponentItemSectionTitle>Preselected</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="max-w-72">
-          <Combobox v-model="value2" v-slot="{ modelValue }">
+          <Combobox
+            v-model="value2"
+            v-slot="{ modelValue }">
             <ComboboxAnchor>
               <ComboboxTrigger>
-                <span :class="modelValue ? 'text-foreground' : 'text-foreground-subtle'">
+                <span :class="[modelValue ? 'text-foreground' : 'text-foreground-subtle']">
                   {{ modelValue ?? 'Select framework…' }}
                 </span>
                 <ChevronsUpDown class="size-3.5 shrink-0 text-foreground-muted opacity-70" />
               </ComboboxTrigger>
             </ComboboxAnchor>
+
             <ComboboxList>
               <ComboboxInput placeholder="Search framework…" />
               <ComboboxEmpty>No framework found.</ComboboxEmpty>
@@ -112,15 +107,18 @@ const value3 = ref()
       <ComponentItemSectionTitle>Long list</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="max-w-72">
-          <Combobox v-model="value3" v-slot="{ modelValue }">
+          <Combobox
+            v-model="value3"
+            v-slot="{ modelValue }">
             <ComboboxAnchor>
               <ComboboxTrigger>
-                <span :class="modelValue ? 'text-foreground' : 'text-foreground-subtle'">
+                <span :class="[modelValue ? 'text-foreground' : 'text-foreground-subtle']">
                   {{ modelValue ?? 'Select timezone…' }}
                 </span>
                 <ChevronsUpDown class="size-3.5 shrink-0 text-foreground-muted opacity-70" />
               </ComboboxTrigger>
             </ComboboxAnchor>
+
             <ComboboxList>
               <ComboboxInput placeholder="Search timezone…" />
               <ComboboxEmpty>No timezone found.</ComboboxEmpty>

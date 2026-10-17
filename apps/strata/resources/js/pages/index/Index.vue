@@ -1,23 +1,9 @@
 <script setup lang="ts">
 import {RouterLink} from "vue-router"
-import logoUrl from "../../../img/logo.png?url"
-import {
-  ArrowRight,
-  Braces,
-  FileText,
-  Image as ImageIcon,
-  Inbox,
-  Layers2,
-  MousePointer2,
-  Music,
-  PanelTop,
-  PencilLine,
-  Rows3,
-  SquareCheck,
-  SquareMousePointer,
-} from "@lucide/vue"
+import { ArrowRight, Braces, FileText, Image as ImageIcon, Inbox, Layers2, MousePointer2, Music, PanelTop, PencilLine, Rows3, SquareCheck, SquareMousePointer } from "@lucide/vue"
 import { Badge } from "workspace-packages/ui/badge"
 import { buttonVariants } from "workspace-packages/ui/button"
+import logoUrl from "../../../img/logo.png?url"
 
 const componentCount = Object.keys(import.meta.glob("../components/*.vue")).length
 
@@ -79,7 +65,7 @@ const engines = [
 <template>
   <main class="landing-page mx-auto min-h-svh w-full max-w-6xl overflow-hidden px-4 py-4 font-sans sm:px-6 sm:py-6 lg:px-8 lg:py-8">
     <section class="hero-panel relative isolate overflow-hidden rounded-xl border border-border-faint bg-surface px-5 py-10 shadow-surface sm:px-10 sm:py-14 lg:px-14 lg:py-16">
-      <div class="hero-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+      <div class="hero-grid pointer-events-none absolute inset-0 -z-10" />
 
       <div class="max-w-3xl">
         <div class="flex items-center gap-3">
@@ -88,10 +74,11 @@ const engines = [
             alt=""
             width="56"
             height="56"
-            class="size-14 shrink-0 object-contain"
-          />
+            class="size-14 shrink-0 object-contain" />
           <div class="min-w-0">
             <p class="truncate text-sm font-medium tracking-[-0.01em] text-foreground">Strata UI</p>
+
+            <!-- Vue 3 -->
             <Badge variant="secondary" class="mt-1 font-mono uppercase tracking-[0.14em]">
               Vue 3
             </Badge>
@@ -109,16 +96,20 @@ const engines = [
         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
           <RouterLink
             to="/components/button"
-            :class="[buttonVariants({ variant: 'primary', size: 'lg' }), 'w-full sm:w-auto']"
-          >
+            :class="[
+                'w-full sm:w-auto',
+                buttonVariants({ variant: 'primary', size: 'lg' }),
+            ]">
             Browse components
-            <ArrowRight aria-hidden="true" />
+            <ArrowRight />
           </RouterLink>
 
           <RouterLink
             to="/engines/draggable"
-            :class="[buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full sm:w-auto']"
-          >
+            :class="[
+                'w-full sm:w-auto',
+                buttonVariants({ variant: 'outline', size: 'lg' }),
+            ]">
             Explore engines
           </RouterLink>
         </div>
@@ -154,7 +145,7 @@ const engines = [
               <p class="text-sm font-medium text-foreground">System map</p>
               <p class="mt-0.5 text-xs text-foreground-muted">Three parts, one quiet rhythm</p>
             </div>
-            <span class="size-2 rounded-full bg-success shadow-[0_0_0_4px_color-mix(in_oklab,var(--success)_16%,transparent)]" aria-label="System ready" />
+            <span class="size-2 rounded-full bg-success shadow-[0_0_0_4px_color-mix(in_oklab,var(--success)_16%,transparent)]" />
           </div>
 
           <div class="space-y-2.5 overflow-hidden pr-4 sm:pr-7">
@@ -162,9 +153,11 @@ const engines = [
               v-for="(layer, index) in layers"
               :key="layer.name"
               class="strata-layer flex min-w-0 items-center gap-3 rounded-lg border border-border bg-surface px-3.5 py-3 shadow-raised"
-              :style="{ marginLeft: `${index * 0.75}rem` }"
-            >
-              <span :class="['size-2 shrink-0 rounded-full', layer.tone]" aria-hidden="true" />
+              :style="{ marginLeft: `${index * 0.75}rem` }">
+              <span :class="[
+                  'size-2 shrink-0 rounded-full',
+                  layer.tone,
+              ]" />
               <span class="font-mono text-[0.6875rem] text-foreground-subtle">{{ layer.number }}</span>
               <span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{{ layer.name }}</span>
               <span class="hidden text-xs text-foreground-muted sm:block">{{ layer.detail }}</span>
@@ -174,7 +167,7 @@ const engines = [
       </div>
     </section>
 
-    <section class="mt-20 sm:mt-24" aria-labelledby="principles-title">
+    <section class="mt-20 sm:mt-24">
       <div class="max-w-2xl">
         <p class="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">Principles</p>
         <h2 id="principles-title" class="mt-3 text-3xl font-medium tracking-[-0.035em] text-foreground sm:text-4xl">
@@ -188,7 +181,7 @@ const engines = [
       <div class="principle-grid mt-8 overflow-hidden rounded-xl border border-border-faint">
         <article v-for="principle in principles" :key="principle.title" class="bg-background p-5 sm:p-6">
           <div class="flex size-10 items-center justify-center rounded-lg border border-border bg-surface shadow-raised">
-            <component :is="principle.icon" class="size-4 text-foreground-muted" aria-hidden="true" />
+            <component :is="principle.icon" class="size-4 text-foreground-muted" />
           </div>
           <h3 class="mt-5 text-sm font-medium text-foreground">{{ principle.title }}</h3>
           <p class="mt-2 text-sm leading-6 text-foreground-muted">{{ principle.description }}</p>
@@ -196,7 +189,7 @@ const engines = [
       </div>
     </section>
 
-    <section class="mt-20 sm:mt-24" aria-labelledby="toolkit-title">
+    <section class="mt-20 sm:mt-24">
       <div class="max-w-2xl">
         <p class="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">The toolkit</p>
         <h2 id="toolkit-title" class="mt-3 text-3xl font-medium tracking-[-0.035em] text-foreground sm:text-4xl">
@@ -208,7 +201,7 @@ const engines = [
         <article class="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-5 shadow-raised sm:p-6">
           <div class="flex items-start justify-between gap-4">
             <div class="flex size-10 items-center justify-center rounded-lg border border-border bg-background">
-              <Layers2 class="size-4 text-foreground-muted" aria-hidden="true" />
+              <Layers2 class="size-4 text-foreground-muted" />
             </div>
             <span class="font-mono text-xs text-foreground-subtle">{{ componentCount }}</span>
           </div>
@@ -223,25 +216,23 @@ const engines = [
               v-for="component in featuredComponents"
               :key="component.name"
               :to="component.path"
-              class="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground-muted outline-none transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
+              class="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground-muted outline-none transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
               {{ component.name }}
             </RouterLink>
           </div>
 
           <RouterLink
             to="/components/accordion"
-            class="group mt-8 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-foreground outline-none transition-colors hover:text-foreground-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
+            class="group mt-8 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-foreground outline-none transition-colors hover:text-foreground-muted focus-visible:ring-3 focus-visible:ring-ring/50">
             View the component catalog
-            <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
+            <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
           </RouterLink>
         </article>
 
         <article class="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-5 shadow-raised sm:p-6">
           <div class="flex items-start justify-between gap-4">
             <div class="flex size-10 items-center justify-center rounded-lg border border-border bg-background">
-              <MousePointer2 class="size-4 text-foreground-muted" aria-hidden="true" />
+              <MousePointer2 class="size-4 text-foreground-muted" />
             </div>
             <span class="font-mono text-xs text-foreground-subtle">{{ engines.length }}</span>
           </div>
@@ -256,26 +247,24 @@ const engines = [
               v-for="engine in engines"
               :key="engine.name"
               :to="engine.path"
-              class="group flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2.5 text-xs text-foreground-muted outline-none transition-[border-color,color,background-color,transform] hover:border-foreground/20 hover:bg-surface-muted/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.99] motion-reduce:transform-none"
-            >
-              <component :is="engine.icon" class="size-3.5 shrink-0" aria-hidden="true" />
+              class="group flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2.5 text-xs text-foreground-muted outline-none transition-[border-color,color,background-color,transform] hover:border-foreground/20 hover:bg-surface-muted/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.99] motion-reduce:transform-none">
+              <component :is="engine.icon" class="size-3.5 shrink-0" />
               <span class="min-w-0 truncate">{{ engine.name }}</span>
             </RouterLink>
           </div>
 
           <RouterLink
             to="/engines/draggable"
-            class="group mt-8 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-foreground outline-none transition-colors hover:text-foreground-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
+            class="group mt-8 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-foreground outline-none transition-colors hover:text-foreground-muted focus-visible:ring-3 focus-visible:ring-ring/50">
             Explore the engines
-            <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
+            <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
           </RouterLink>
         </article>
       </div>
     </section>
 
-    <section class="closing-panel relative mt-20 overflow-hidden rounded-xl border border-border-faint bg-surface p-6 shadow-surface sm:mt-24 sm:p-10" aria-labelledby="closing-title">
-      <div class="closing-line pointer-events-none absolute inset-y-0 right-0 w-1/2" aria-hidden="true" />
+    <section class="closing-panel relative mt-20 overflow-hidden rounded-xl border border-border-faint bg-surface p-6 shadow-surface sm:mt-24 sm:p-10">
+      <div class="closing-line pointer-events-none absolute inset-y-0 right-0 w-1/2" />
       <div class="relative max-w-xl">
         <p class="font-mono text-xs uppercase tracking-[0.14em] text-foreground-subtle">A place to begin</p>
         <h2 id="closing-title" class="mt-3 text-3xl font-medium tracking-[-0.035em] text-foreground sm:text-4xl">
@@ -286,10 +275,12 @@ const engines = [
         </p>
         <RouterLink
           to="/components/accordion"
-          :class="[buttonVariants({ variant: 'primary', size: 'lg' }), 'mt-7 w-full sm:w-auto']"
-        >
+          :class="[
+              'mt-7 w-full sm:w-auto',
+              buttonVariants({ variant: 'primary', size: 'lg' }),
+          ]">
           Open the catalog
-          <ArrowRight aria-hidden="true" />
+          <ArrowRight />
         </RouterLink>
       </div>
     </section>

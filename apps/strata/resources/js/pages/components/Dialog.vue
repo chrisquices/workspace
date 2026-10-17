@@ -1,16 +1,7 @@
 <script setup lang="ts">
 import {reactive} from "vue"
 import { Button } from 'workspace-packages/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from 'workspace-packages/ui/dialog'
-
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -38,21 +29,38 @@ const dialogStates = reactive<Record<string, boolean>>({demo1: false, demo2: fal
     <ComponentItemSection>
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Button @click="dialogStates.demo1 = true" variant="secondary">Open dialog</Button>
-        <Dialog v-model:open="dialogStates.demo1">
+
+        <!-- Open dialog -->
+        <Button @click="dialogStates.demo1 = true" variant="secondary">
+          Open dialog
+        </Button>
+
+        <!-- Dialog title -->
+        <Dialog
+          v-model:open="dialogStates.demo1">
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Dialog title</DialogTitle>
             </DialogHeader>
+
             <div class="flex flex-col gap-4 text-sm text-foreground-muted">
               <p>Make changes to your workspace here. Click save when you're done.</p>
             </div>
+
             <DialogFooter>
               <DialogClose as-child>
-                <Button variant="secondary">Cancel</Button>
+
+                <!-- Cancel -->
+                <Button variant="secondary">
+                  Cancel
+                </Button>
               </DialogClose>
               <DialogClose as-child>
-                <Button variant="primary">Save</Button>
+
+                <!-- Save -->
+                <Button variant="primary">
+                  Save
+                </Button>
               </DialogClose>
             </DialogFooter>
           </DialogContent>
@@ -64,22 +72,39 @@ const dialogStates = reactive<Record<string, boolean>>({demo1: false, demo2: fal
     <ComponentItemSection>
       <ComponentItemSectionTitle>With body content</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Button @click="dialogStates.demo2 = true" variant="secondary">Edit profile</Button>
-        <Dialog v-model:open="dialogStates.demo2">
+
+        <!-- Edit profile -->
+        <Button @click="dialogStates.demo2 = true" variant="secondary">
+          Edit profile
+        </Button>
+
+        <!-- Edit profile -->
+        <Dialog
+          v-model:open="dialogStates.demo2">
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Edit profile</DialogTitle>
             </DialogHeader>
+
             <div class="flex flex-col gap-4 text-sm text-foreground-muted">
               <p>Name, email, and role fields would go here.</p>
               <p>The dialog grows to fit its content up to a max width.</p>
             </div>
+
             <DialogFooter>
               <DialogClose as-child>
-                <Button variant="secondary">Cancel</Button>
+
+                <!-- Cancel -->
+                <Button variant="secondary">
+                  Cancel
+                </Button>
               </DialogClose>
               <DialogClose as-child>
-                <Button variant="primary">Save changes</Button>
+
+                <!-- Save changes -->
+                <Button variant="primary">
+                  Save changes
+                </Button>
               </DialogClose>
             </DialogFooter>
           </DialogContent>

@@ -49,7 +49,7 @@ test('configuration errors occur before listeners and DOM resources are register
     const f = createFixture(t);
     f.engine.destroy();
     const count = f.registrations.length, editors = f.editors.length;
-    const invalid = [null, {minZoom: 0}, {minZoom: 3, maxZoom: 2}, {zoomStep: 1}, {historyLimit: 0.5}, {maxPointsPerShape: 1}, {wheelMode: 'scroll'}, {grid: 'yes'}, {onChange: 3}, {style: null}, {style: {fontSize: -1}}, {tool: 'unknown'}, {shapeDefinitions: [{type: 'draw', render() {}}]}, {camera: {zoom: NaN}}];
+    const invalid = [null, {minZoom: 0}, {minZoom: 3, maxZoom: 2}, {zoomStep: 1}, {historyLimit: 0.5}, {maxPointsPerShape: 1}, {wheelMode: 'scroll'}, {gridEnabled: 'yes'}, {onChange: 3}, {style: null}, {style: {fontSize: -1}}, {tool: 'unknown'}, {shapeDefinitions: [{type: 'draw', render() {}}]}, {camera: {zoom: NaN}}];
     for (const config of invalid) assert.throws(() => createCanvas({element: f.canvas, config: config}), TypeError);
     assert.equal(f.registrations.length, count);
     assert.equal(f.editors.length, editors);
@@ -68,7 +68,9 @@ test('malformed shape fields fail loudly and undefined optional style fields ret
     assert.equal(f.engine.getShape(id).style.stroke, '#1f2937');
     const document = f.engine.getSerializedDocument();
     delete document.shapes[0].style.fontSize;
-    assert.equal(f.engine.load(document), false);
+    const beforeLoad = f.engine.getState();
+    f.engine.config.document = document;
+    assert.deepEqual(f.engine.getState(), beforeLoad);
 });
 
 test('subscribers own snapshots, duplicate subscriptions share identity and no-op changes are silent', function (t) {
@@ -130,9 +132,11 @@ test('retained events and public writes are inert after teardown while owned sna
     assert.equal(f.engine.addShape(null), false);
     assert.equal(f.engine.setShape(id, {x: 10}), false);
     assert.equal(f.engine.setSelection([id]), false);
-    assert.equal(f.engine.setTool('draw'), false);
-    assert.equal(f.engine.setCamera({zoom: 2}), false);
-    assert.equal(f.engine.load(null), false);
+    f.engine.config.tool = 'draw';
+    f.engine.config.camera = {zoom: 2};
+    const beforeLoad = f.engine.getState();
+    f.engine.config.document = null;
+    assert.deepEqual(f.engine.getState(), beforeLoad);
     assert.equal(f.engine.applyRender(), false);
     assert.equal(await f.engine.createImageExport(), null);
     move({clientX: 100, clientY: 100, pointerId: 1});
@@ -144,7 +148,7 @@ test('retained events and public writes are inert after teardown while owned sna
 
 test('engine instances use their owning documents and remain independent', function (t) {
     const a = createFixture(t), b = createFixture(t);
-    a.engine.setTool('draw');
+    a.engine.config.tool = 'draw';
     a.pointer('pointerdown', 10, 10);
     a.pointer('pointerup', 30, 40);
     assert.equal(a.engine.getState().shapes.length, 1);
@@ -162,7 +166,9 @@ test('external document mutations cannot replace an in-progress gesture', functi
     assert.equal(f.engine.setShape(id, {x: 100}), false);
     assert.equal(f.engine.removeShapes([id]), false);
     assert.equal(f.engine.addShape({type: 'rectangle'}), false);
-    assert.equal(f.engine.load(f.engine.getSerializedDocument()), false);
+    const beforeLoad = f.engine.getState();
+    f.engine.config.document = f.engine.getSerializedDocument();
+    assert.deepEqual(f.engine.getState(), beforeLoad);
     f.pointer('pointerup', 50, 50);
     assert.equal(f.engine.getShape(id).x, 20);
 });
@@ -191,7 +197,7 @@ test('custom renderer failures are reported and callback mutations cannot corrup
 });
 
 test('pointer cancellation and window blur restore an unfinished edit', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const id = addRectangle(f);
     f.pointer('pointerdown', 150, 140);
     f.pointer('pointermove', 250, 200);
@@ -217,7 +223,7 @@ test('hit-test callbacks can destroy the engine without returning stale hits or 
 
 for (const cancellation of ['pointercancel', 'blur']) {
     test(`cancelling the remaining finger through ${cancellation} releases its tracked pointer`, function (t) {
-        const f = createFixture(t, {dragPan: false, tool: 'draw'});
+        const f = createFixture(t, {dragPanEnabled: false, tool: 'draw'});
         f.pointer('pointerdown', 100, 100, {pointerId: 1, pointerType: 'touch'});
         f.pointer('pointerdown', 200, 100, {pointerId: 2, pointerType: 'touch'});
         f.pointer('pointerup', 200, 100, {pointerId: 2, pointerType: 'touch'});
@@ -233,14 +239,14 @@ for (const cancellation of ['pointercancel', 'blur']) {
 for (const phase of ['start', 'end']) {
     test(`destroying from an arrow ${phase} binding callback leaves the retained state stable`, function (t) {
         let engine, snapshot;
-        const f = createFixture(t, {snapping: false, shapeDefinitions: [{type: 'target', render() {}, hitTest() {
+        const f = createFixture(t, {snappingEnabled: false, shapeDefinitions: [{type: 'target', render() {}, hitTest() {
             engine.destroy();
             snapshot = engine.getState();
             return true;
         }}]});
         engine = f.engine;
         engine.addShape({type: 'target', x: 400, y: 100});
-        engine.setTool('arrow');
+        engine.config.tool = 'arrow';
         f.pointer('pointerdown', phase === 'start' ? 450 : 100, 140);
         if (phase === 'end') f.pointer('pointerup', 450, 140);
         assert.deepEqual(engine.getState(), snapshot);
@@ -267,7 +273,7 @@ test('destruction from a hover callback prevents further hover-state mutations',
 });
 
 test('grid rounding at document limits cannot strand shape creation', function (t) {
-    const f = createFixture(t, {tool: 'rectangle', grid: true, gridSize: 6, camera: {x: -1e12}});
+    const f = createFixture(t, {tool: 'rectangle', gridEnabled: true, gridSize: 6, camera: {x: -1e12}});
     f.pointer('pointerdown', 0, 100);
     f.pointer('pointerup', 0, 100);
     assert.equal(f.engine.getState().interaction, 'idle');
@@ -277,11 +283,11 @@ test('grid rounding at document limits cannot strand shape creation', function (
 });
 
 test('an out-of-range arrow binding rolls back creation before later pointer events', function (t) {
-    const f = createFixture(t, {snapping: false, camera: {x: -1e12}});
+    const f = createFixture(t, {snappingEnabled: false, camera: {x: -1e12}});
     addRectangle(f, {x: 1e12, width: 100, height: 100, rotation: 45});
     f.engine.clearHistory();
     const before = f.engine.getSerializedDocument();
-    f.engine.setTool('arrow');
+    f.engine.config.tool = 'arrow';
     f.pointer('pointerdown', 0, 122);
     assert.equal(f.errors.at(-1).id, 'geometry-limit');
     assert.equal(f.engine.getState().interaction, 'idle');
@@ -365,7 +371,7 @@ test('document snapshots reuse unchanged shapes and invalidate through history a
     assert.equal(f.events.at(-1).selectionBounds.x, 100);
     f.engine.applyRedo();
     assert.equal(f.events.at(-1).shapes[0], changed.shapes[0]);
-    f.engine.load({...f.engine.getSerializedDocument(), shapes: []});
+    f.engine.config.document = {...f.engine.getSerializedDocument(), shapes: []};
     assert.deepEqual(f.events.at(-1).shapes, []);
     assert.equal(f.events.at(-1).documentBounds, null);
     assert.equal(f.events.at(-1).selectionBounds, null);

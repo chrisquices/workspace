@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 
 const generalRules = {};
 const inertiaHelperRules = {};
+const engineConsumerRules = {};
 const templateRules = {};
 const strata = {rules: {}};
 
@@ -13,6 +14,7 @@ for (const [folder, target] of [
     ['./rules/vue/', templateRules],
     ['./rules/html/', templateRules],
     ['../../packages/js/inertia-helper/rules/consumer/', inertiaHelperRules],
+    ['../../packages/js/ui-engines/rules/consumer/', engineConsumerRules],
     ['../../packages/js/ui/rules/consumer/', templateRules],
 ]) {
     const directory = new URL(folder, import.meta.url);
@@ -118,7 +120,7 @@ export default defineConfigWithVueTs(
             ]
         },
         rules: {
-            ...Object.fromEntries(Object.keys({...generalRules, ...inertiaHelperRules}).map((name) => [`strata/${name}`, 'error'])),
+            ...Object.fromEntries(Object.keys({...generalRules, ...inertiaHelperRules, ...engineConsumerRules}).map((name) => [`strata/${name}`, 'error'])),
             'vue/multi-word-component-names': 'off',
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/no-unused-expressions': ['error', {allowTernary: true}],

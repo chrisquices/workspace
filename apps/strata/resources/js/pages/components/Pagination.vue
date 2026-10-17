@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from 'workspace-packages/ui/pagination'
-
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationNext, PaginationPrevious } from 'workspace-packages/ui/pagination'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -42,16 +34,14 @@ const page = ref(3)
           :total="100"
           :items-per-page="10"
           :sibling-count="1"
-          show-edges
-        >
+          show-edges>
           <PaginationContent v-slot="{ items }">
             <PaginationPrevious />
             <template v-for="(item, index) in items" :key="index">
               <PaginationItem
                 v-if="item.type === 'page'"
                 :value="item.value"
-                :is-active="item.value === page"
-              >
+                :is-active="item.value === page">
                 {{ item.value }}
               </PaginationItem>
               <PaginationEllipsis v-else :index="index" />

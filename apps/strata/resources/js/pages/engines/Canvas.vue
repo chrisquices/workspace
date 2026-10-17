@@ -16,12 +16,6 @@ onMounted(function () {
   engine = createCanvas({
     element: surface.value,
     config: {
-      onChange(next) {
-        state.value = next;
-      },
-      onError(failure) {
-        error.value = failure.message;
-      },
       document: {
         format: 'ui-interactions/canvas',
         version: 1,
@@ -45,18 +39,18 @@ onMounted(function () {
         textAlign: 'left',
         lineHeight: 1.25,
       },
-      background: '#ffffff',
+      backgroundColor: '#ffffff',
       minZoom: 0.05,
       maxZoom: 16,
       zoomStep: 1.25,
       wheelMode: 'pan',
-      wheelZoom: true,
-      dragPan: true,
-      pinchZoom: true,
-      keyboardShortcuts: true,
-      grid: true,
+      wheelZoomEnabled: true,
+      dragPanEnabled: true,
+      pinchZoomEnabled: true,
+      keyboardShortcutsEnabled: true,
+      gridEnabled: true,
       gridSize: 20,
-      snapping: true,
+      snappingEnabled: true,
       snapDistance: 6,
       historyLimit: 100,
       maxShapes: 10000,
@@ -64,6 +58,12 @@ onMounted(function () {
       maxTextLength: 100000,
       pixelRatio: Math.max(0.1, Math.min(8, surface.value.ownerDocument.defaultView?.devicePixelRatio || 1)),
       shapeDefinitions: [],
+      onError(failure) {
+        error.value = failure.message;
+      },
+      onChange(next) {
+        state.value = next;
+      },
     },
   });
 });
@@ -79,9 +79,7 @@ onBeforeUnmount(function () {
     <canvas
         ref="surface"
         tabindex="0"
-        class="absolute inset-0 block size-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset"
-        aria-label="Interactive canvas"
-    >
+        class="absolute inset-0 block size-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset">
       Your browser needs Canvas 2D support to use this demo.
     </canvas>
   </div>

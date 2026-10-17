@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import type {ComponentPublicInstance} from "vue"
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef} from "vue"
-import {
-  createVirtualizer,
-  type VirtualizerEngine,
-  type VirtualizerState,
-  type VirtualizerStrategy,
-} from "workspace-packages/ui-engines/virtualize"
+import { createVirtualizer    } from "workspace-packages/ui-engines/virtualize"
+import type {VirtualizerEngine, VirtualizerState, VirtualizerStrategy} from "workspace-packages/ui-engines/virtualize";
+import {Card, CardContent} from "workspace-packages/ui/card"
+import {Input} from "workspace-packages/ui/input"
+import {Label} from "workspace-packages/ui/label"
+import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 import exampleImage from "@assets/img-1920x1080.png"
-
 import ComponentContent from "@/components/catalog/ComponentContent.vue"
 import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
 import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
@@ -16,10 +15,6 @@ import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
 import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
 import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
 import ComponentItemSectionTitle from "@/components/catalog/ComponentItemSectionTitle.vue"
-import {Card, CardContent} from "workspace-packages/ui/card"
-import {Input} from "workspace-packages/ui/input"
-import {Label} from "workspace-packages/ui/label"
-import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 
 type CardRef = ComponentPublicInstance & { element?: HTMLElement | null }
 type VirtualizerKey = number | string
@@ -53,7 +48,9 @@ const visibleRange = computed(() => {
 })
 
 function createGridVirtualizer() {
-  if (!scrollContainer.value?.element || !gridElement.value) return
+  if (!scrollContainer.value?.element || !gridElement.value) {
+    return
+  }
 
   virtualizer.value?.destroy()
   virtualizerError.value = null
@@ -110,14 +107,18 @@ function setOverscan(value: string | number) {
 }
 
 function setStrategyFromControl(value: unknown) {
-  if (!strategyOptions.includes(value as VirtualizerStrategy)) return
+  if (!strategyOptions.includes(value as VirtualizerStrategy)) {
+    return
+  }
 
   selectedStrategy.value = value as VirtualizerStrategy
   createGridVirtualizer()
 }
 
 function setKeyFromControl(value: unknown) {
-  if (!keyOptions.includes(value as (typeof keyOptions)[number])) return
+  if (!keyOptions.includes(value as (typeof keyOptions)[number])) {
+    return
+  }
 
   selectedKey.value = value as (typeof keyOptions)[number]
   createGridVirtualizer()
@@ -148,14 +149,12 @@ function formatCount(value: number | undefined) {
               ref="gridElement"
               class="grid gap-3 p-3"
               style="grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));"
-              :style="state?.containerStyle"
-            >
+              :style="state?.containerStyle">
               <div
                 v-for="item in state?.items"
                 :key="item.key"
                 :style="item.style"
-                class="relative flex aspect-square items-center justify-center overflow-hidden rounded-md border border-border bg-surface-muted text-sm tabular-nums text-foreground"
-              >
+                class="relative flex aspect-square items-center justify-center overflow-hidden rounded-md border border-border bg-surface-muted text-sm tabular-nums text-foreground">
                 <img :src="exampleImage" alt="" draggable="false" class="size-full object-cover" />
                 <span class="absolute right-1 bottom-1 rounded bg-overlay/70 px-1.5 py-0.5 text-xs font-medium tabular-nums text-foreground">
                   {{ item.index }}
@@ -173,11 +172,10 @@ function formatCount(value: number | undefined) {
                 <Input
                   id="virtualize-count"
                   type="number"
+                  :model-value="itemCount"
                   min="0"
                   class="w-24"
-                  :model-value="itemCount"
-                  @update:model-value="setCount"
-                />
+                  @update:model-value="setCount" />
               </div>
 
               <!-- Get Item Key -->
@@ -185,14 +183,7 @@ function formatCount(value: number | undefined) {
                 <Label for="virtualize-get-item-key">Get Item Key</Label>
                 <Tabs :model-value="selectedKey" @update:model-value="setKeyFromControl">
                   <TabsList id="virtualize-get-item-key">
-                    <TabsTrigger
-                      v-for="keyMode in keyOptions"
-                      :key="keyMode"
-                      :value="keyMode"
-                      class="capitalize"
-                    >
-                      {{ keyMode }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="keyMode in keyOptions" :key="keyMode" :value="keyMode" class="capitalize">{{ keyMode }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -202,14 +193,7 @@ function formatCount(value: number | undefined) {
                 <Label for="virtualize-strategy">Strategy</Label>
                 <Tabs :model-value="selectedStrategy" @update:model-value="setStrategyFromControl">
                   <TabsList id="virtualize-strategy">
-                    <TabsTrigger
-                      v-for="strategy in strategyOptions"
-                      :key="strategy"
-                      :value="strategy"
-                      class="capitalize"
-                    >
-                      {{ strategy }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="strategy in strategyOptions" :key="strategy" :value="strategy" class="capitalize">{{ strategy }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -220,11 +204,10 @@ function formatCount(value: number | undefined) {
                 <Input
                   id="virtualize-threshold"
                   type="number"
+                  :model-value="threshold"
                   min="0"
                   class="w-24"
-                  :model-value="threshold"
-                  @update:model-value="setThreshold"
-                />
+                  @update:model-value="setThreshold" />
               </div>
 
               <!-- Overscan -->
@@ -233,11 +216,10 @@ function formatCount(value: number | undefined) {
                 <Input
                   id="virtualize-overscan"
                   type="number"
+                  :model-value="overscan"
                   min="0"
                   class="w-24"
-                  :model-value="overscan"
-                  @update:model-value="setOverscan"
-                />
+                  @update:model-value="setOverscan" />
               </div>
             </CardContent>
           </Card>

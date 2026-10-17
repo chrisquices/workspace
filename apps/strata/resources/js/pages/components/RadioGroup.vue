@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { RadioGroup, RadioGroupItem } from 'workspace-packages/ui/radio-group'
 import { Label } from 'workspace-packages/ui/label'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'

@@ -1,76 +1,8 @@
 <script setup lang="ts">
 import {RouterLink, useRoute} from "vue-router"
 import type { Component } from "vue"
-import {
-  AppWindow,
-  BadgeAlert,
-  BadgeCheck,
-  BetweenHorizontalStart,
-  BotMessageSquare,
-  Braces,
-  ChevronDownSquare,
-  ChevronsUpDown,
-  CircleDashed,
-  CircleDot,
-  CircleEllipsis,
-  Columns2,
-  Command,
-  Expand,
-  Eye,
-  FileCode2,
-  FileText,
-  GalleryVerticalEnd,
-  Grip,
-  Heading,
-  Image as ImageIcon,
-  Inbox,
-  InspectionPanel,
-  Keyboard,
-  Layers2,
-  LayoutGrid,
-  ListChecks,
-  ListFilter,
-  ListOrdered,
-  Loader,
-  LoaderCircle,
-  Menu,
-  MessageCircleMore,
-  MousePointer2,
-  Music,
-  PanelBottom,
-  PanelTop,
-  Paperclip,
-  PencilLine,
-  PictureInPicture2,
-  Pipette,
-  RectangleHorizontal,
-  RectangleVertical,
-  Rows3,
-  Scroll,
-  ScrollText,
-  SeparatorHorizontal,
-  SlidersHorizontal,
-  SquareCheck,
-  SquareMenu,
-  SquareMousePointer,
-  Table2,
-  Tags,
-  TextCursorInput,
-  ToggleLeft,
-  Type,
-  Waypoints,
-  WrapText,
-} from "@lucide/vue"
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "workspace-packages/ui/sidebar"
+import { AppWindow, BadgeAlert, BadgeCheck, BetweenHorizontalStart, BotMessageSquare, Braces, ChevronDownSquare, ChevronsUpDown, CircleDashed, CircleDot, CircleEllipsis, Columns2, Command, Expand, Eye, FileCode2, FileText, GalleryVerticalEnd, Grip, Heading, Image as ImageIcon, Inbox, InspectionPanel, Keyboard, Layers2, LayoutGrid, ListChecks, ListFilter, ListOrdered, Loader, LoaderCircle, Menu, MessageCircleMore, MousePointer2, Music, PanelBottom, PanelTop, Paperclip, PencilLine, PictureInPicture2, Pipette, RectangleHorizontal, RectangleVertical, Rows3, Scroll, ScrollText, SeparatorHorizontal, SlidersHorizontal, SquareCheck, SquareMenu, SquareMousePointer, Table2, Tags, TextCursorInput, ToggleLeft, Type, Waypoints, WrapText } from "@lucide/vue"
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar"
 
 const componentPages = import.meta.glob("../pages/components/*.vue")
 const components = Object.keys(componentPages)
@@ -82,7 +14,7 @@ const components = Object.keys(componentPages)
 
     const slug = id.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").toLowerCase()
 
-    return { id, name, path: `/components/${slug}` }
+    return { id: id, name: name, path: `/components/${slug}` }
   })
   .filter((component) => component.id)
   .sort((a, b) => a.name.localeCompare(b.name))
@@ -152,11 +84,15 @@ const componentIcons: Record<string, Component> = {
 <template>
   <Sidebar
     position="sticky"
-    class="top-0 h-full"
-  >
+    class="top-0 h-full">
     <SidebarContent class="px-space py-space">
+
+      <!-- Engines -->
       <SidebarGroup>
-        <SidebarGroupLabel class="font-mono uppercase tracking-[0.14em]">Engines</SidebarGroupLabel>
+        <SidebarGroupLabel class="font-mono uppercase tracking-[0.14em]">
+          Engines
+        </SidebarGroupLabel>
+
         <SidebarGroupContent>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -167,6 +103,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/draggable')">
                   <RouterLink to="/engines/draggable">
@@ -175,6 +112,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/droppable')">
                   <RouterLink to="/engines/droppable">
@@ -183,6 +121,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/dropzone')">
                   <RouterLink to="/engines/dropzone">
@@ -191,6 +130,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/image-viewer')">
                   <RouterLink to="/engines/image-viewer">
@@ -199,6 +139,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/music-player')">
                   <RouterLink to="/engines/music-player">
@@ -207,6 +148,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/pdf')">
                   <RouterLink to="/engines/pdf">
@@ -215,6 +157,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/selection')">
                   <RouterLink to="/engines/selection">
@@ -223,6 +166,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/video-player')">
                   <RouterLink to="/engines/video-player">
@@ -231,6 +175,7 @@ const componentIcons: Record<string, Component> = {
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/virtualize')">
                   <RouterLink to="/engines/virtualize">
@@ -243,8 +188,12 @@ const componentIcons: Record<string, Component> = {
         </SidebarGroupContent>
       </SidebarGroup>
 
+      <!-- Components -->
       <SidebarGroup>
-        <SidebarGroupLabel class="font-mono uppercase tracking-[0.14em]">Components</SidebarGroupLabel>
+        <SidebarGroupLabel class="font-mono uppercase tracking-[0.14em]">
+          Components
+        </SidebarGroupLabel>
+
         <SidebarGroupContent>
           <SidebarMenu>
             <SidebarMenuItem v-for="c in components" :key="c.id">

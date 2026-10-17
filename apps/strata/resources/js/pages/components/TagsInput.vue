@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  TagsInput,
-  TagsInputInput,
-  TagsInputItem,
-  TagsInputItemDelete,
-  TagsInputItemText,
-} from 'workspace-packages/ui/tags-input'
+import { TagsInput, TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText } from 'workspace-packages/ui/tags-input'
 import { Label } from 'workspace-packages/ui/label'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -44,6 +37,7 @@ const empty = ref<string[]>([])
               <TagsInputItemText />
               <TagsInputItemDelete />
             </TagsInputItem>
+
             <TagsInputInput placeholder="Add framework…" />
           </TagsInput>
         </div>
@@ -59,6 +53,7 @@ const empty = ref<string[]>([])
             <TagsInputItemText />
             <TagsInputItemDelete />
           </TagsInputItem>
+
           <TagsInputInput placeholder="Type and press Enter…" />
         </TagsInput>
       </ComponentItemSectionExample>

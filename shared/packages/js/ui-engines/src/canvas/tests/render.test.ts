@@ -18,13 +18,13 @@ test('rendering paints ordered geometry and high-DPI backing pixels in document 
     assert.equal(f.canvas.height, 1200);
     assert.deepEqual(getPixel(f.canvas, 300, 280), [239, 68, 68, 255]);
     assert.deepEqual(getPixel(f.canvas, 10, 10), [255, 255, 255, 255]);
-    f.engine.setCamera({x: 100, y: 0, zoom: 2});
+    f.engine.config.camera = {x: 100, y: 0, zoom: 2};
     f.engine.applyRender();
     assert.deepEqual(getPixel(f.canvas, 800, 560), [239, 68, 68, 255]);
 });
 
 test('pressure strokes blend once across overlapping samples and remain hittable to their visible edge', function (t) {
-    const f = createFixture(t, {background: 'transparent'});
+    const f = createFixture(t, {backgroundColor: 'transparent'});
     const id = f.engine.addShape({type: 'draw', x: 100, y: 100, width: 100, height: 50, opacity: 0.5, style: {stroke: 'red', strokeWidth: 10}, points: [{x: 0, y: 20, pressure: 1}, {x: 50, y: 20, pressure: 1}, {x: 100, y: 20, pressure: 1}]});
     f.engine.applyRender();
     const pixel = getPixel(f.canvas, 150, 120);
@@ -57,7 +57,7 @@ test('image export includes shapes but excludes editor overlays and camera trans
     const f = createFixture(t);
     const id = addRectangle(f);
     f.engine.setSelection([id]);
-    f.engine.setCamera({x: -500, y: 100, zoom: 4});
+    f.engine.config.camera = {x: -500, y: 100, zoom: 4};
     const blob = await f.engine.createImageExport({padding: 0, scale: 2});
     assert.equal(blob.type, 'image/png');
     const image = await loadImage(Buffer.from(await blob.arrayBuffer()));
@@ -97,12 +97,12 @@ test('export limits and late asynchronous completion return neutral results and 
 
 test('viewport resize keeps camera coordinates stable and coalesces rendering', function (t) {
     const f = createFixture(t);
-    f.engine.setCamera({x: 11, y: 22, zoom: 3});
+    f.engine.config.camera = {x: 11, y: 22, zoom: 3};
     f.resize(1000, 700);
     assert.deepEqual(f.engine.getState().camera, {x: 11, y: 22, zoom: 3});
     assert.equal(f.canvas.width, 1000);
-    f.engine.setGrid(true);
-    f.engine.setBackground('#eeeeee');
+    f.engine.config.gridEnabled = true;
+    f.engine.config.backgroundColor = '#eeeeee';
     assert.equal(f.frames.size, 1);
     f.flushFrames();
     assert.equal(f.frames.size, 0);

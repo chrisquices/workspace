@@ -10,9 +10,9 @@ test('canvas starts with a readable empty document and silent subscriptions', fu
     assert.deepEqual(state.viewport, {width: 800, height: 600, pixelRatio: 1});
     assert.equal(state.canUndo, false);
     assert.equal(f.events.length, 0);
-    f.engine.setCamera({x: 0});
-    f.engine.setStyle({strokeWidth: 2});
-    f.engine.setGrid(false);
+    f.engine.config.camera = {x: 0};
+    f.engine.config.style = {strokeWidth: 2};
+    f.engine.config.gridEnabled = false;
     assert.equal(f.events.length, 0);
 });
 
@@ -39,8 +39,8 @@ test('undo and redo track document edits while preserving viewport and tool sett
     const f = createFixture(t);
     const id = addRectangle(f);
     f.engine.setShape(id, {x: 250});
-    f.engine.setCamera({x: 21, y: 32, zoom: 2});
-    f.engine.setTool('draw');
+    f.engine.config.camera = {x: 21, y: 32, zoom: 2};
+    f.engine.config.tool = 'draw';
 
     assert.equal(f.engine.applyUndo(), true);
     assert.equal(f.engine.getShape(id).x, 100);
@@ -68,7 +68,7 @@ test('transactions group edits, cancel exactly, preserve redo and enforce the hi
     const before = f.engine.getSerializedDocument();
     f.engine.startTransaction();
     f.engine.removeShapes([id]);
-    f.engine.setBackground('black');
+    f.engine.config.backgroundColor = 'black';
     f.engine.resetTransaction();
     assert.deepEqual(f.engine.getSerializedDocument(), before);
     assert.equal(f.engine.isRedoAvailable(), true);
@@ -109,7 +109,7 @@ test('fractional path resizing preserves edge points and leaves the unchanged ax
         assert.deepEqual(f.engine.getSerializedDocument(), before);
         assert.equal(f.engine.applyRedo(), true);
         assert.deepEqual(f.engine.getSerializedDocument(), resized);
-        assert.equal(f.engine.load(resized), true);
+        f.engine.config.document = resized;
         assert.deepEqual(f.engine.getSerializedDocument(), resized);
     }
 });
@@ -125,19 +125,20 @@ test('binding geometry outside document limits is rejected atomically and the do
     assert.deepEqual(f.engine.getSerializedDocument(), before);
     assert.equal(f.engine.isUndoAvailable(), false);
     const other = createFixture(t);
-    assert.equal(other.engine.load(f.engine.getSerializedDocument()), true);
+    other.engine.config.document = f.engine.getSerializedDocument();
+    assert.deepEqual(other.engine.getSerializedDocument(), f.engine.getSerializedDocument());
 });
 
 test('serialization round trips all shape types without view, selection, or history', function (t) {
     const f = createFixture(t);
     for (const type of ['rectangle', 'ellipse', 'diamond', 'triangle', 'line', 'arrow', 'text', 'note']) f.engine.addShape({type, text: '<hello>\n世界', data: {type}});
     f.engine.addShape({type: 'draw', points: [{x: 0, y: 0, pressure: 0.2}, {x: 12, y: 24, pressure: 0.8}]});
-    f.engine.setCamera({x: 200, zoom: 2});
+    f.engine.config.camera = {x: 200, zoom: 2};
     f.engine.selectAll();
     const serialized = JSON.parse(JSON.stringify(f.engine.getSerializedDocument()));
     assert.deepEqual(Object.keys(serialized), ['format', 'version', 'background', 'shapes']);
     const other = createFixture(t);
-    assert.equal(other.engine.load(serialized), true);
+    other.engine.config.document = serialized;
     assert.deepEqual(other.engine.getSerializedDocument(), serialized);
     assert.equal(other.engine.isUndoAvailable(), false);
     assert.equal(other.engine.getState().camera.zoom, 1);
@@ -151,7 +152,9 @@ test('invalid or future documents leave the existing document and history intact
     const original = f.engine.getSerializedDocument();
     const cases = [null, '{invalid', {...original, version: 2}, {...original, shapes: [original.shapes[0], original.shapes[0]]}, {...original, shapes: [{type: 'rectangle'}]}];
     for (const value of cases) {
-        assert.equal(f.engine.load(value), false);
+        const beforeLoad = f.engine.getState();
+        f.engine.config.document = value;
+        assert.deepEqual(f.engine.getState(), beforeLoad);
         assert.deepEqual(f.engine.getState(), before);
         assert.equal(f.errors.at(-1).id, 'invalid-document');
     }
@@ -256,7 +259,7 @@ test('automatic text height stays within serializable limits for large valid typ
     const id = f.engine.addShape({type: 'text', text: '\n'.repeat(10000), style: {fontSize: 10000, lineHeight: 10}});
     assert.equal(f.engine.getShape(id).height, 1e9);
     const other = createFixture(t);
-    assert.equal(other.engine.load(f.engine.getSerializedDocument()), true);
+    other.engine.config.document = f.engine.getSerializedDocument();
     assert.deepEqual(other.engine.getSerializedDocument(), f.engine.getSerializedDocument());
 });
 
@@ -271,7 +274,7 @@ test('bound documents survive repeated transforms, undo, redo and exact save-loa
         const before = f.engine.getSerializedDocument();
         f.engine.setShape(target, {x: getValue(), y: getValue(), rotation: getValue(), width: Math.abs(getValue()) + 1, height: Math.abs(getValue()) + 1});
         const after = f.engine.getSerializedDocument();
-        assert.equal(loaded.engine.load(after), true, `load ${index}`);
+        loaded.engine.config.document = after;
         assert.deepEqual(loaded.engine.getSerializedDocument(), after, `round trip ${index}`);
         assert.equal(f.engine.applyUndo(), true);
         assert.deepEqual(f.engine.getSerializedDocument(), before, `undo ${index}`);

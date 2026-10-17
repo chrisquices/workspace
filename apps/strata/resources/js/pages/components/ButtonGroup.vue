@@ -2,7 +2,6 @@
 import { Bold, ChevronDown, Copy, Italic, Minus, Plus, Underline } from '@lucide/vue'
 import { Button } from 'workspace-packages/ui/button'
 import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from 'workspace-packages/ui/button-group'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -29,9 +28,21 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Horizontal</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <ButtonGroup>
-          <Button variant="secondary">Left</Button>
-          <Button variant="secondary">Center</Button>
-          <Button variant="secondary">Right</Button>
+
+          <!-- Left -->
+          <Button variant="secondary">
+            Left
+          </Button>
+
+          <!-- Center -->
+          <Button variant="secondary">
+            Center
+          </Button>
+
+          <!-- Right -->
+          <Button variant="secondary">
+            Right
+          </Button>
         </ButtonGroup>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -41,9 +52,15 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Icon toolbar</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <ButtonGroup>
-          <Button variant="secondary" size="icon" aria-label="Bold"><Bold /></Button>
-          <Button variant="secondary" size="icon" aria-label="Italic"><Italic /></Button>
-          <Button variant="secondary" size="icon" aria-label="Underline"><Underline /></Button>
+          <Button variant="secondary" size="icon">
+            <Bold />
+          </Button>
+          <Button variant="secondary" size="icon">
+            <Italic />
+          </Button>
+          <Button variant="secondary" size="icon">
+            <Underline />
+          </Button>
         </ButtonGroup>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -53,9 +70,15 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>With separator</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <ButtonGroup>
-          <Button variant="secondary"><Copy /> Copy</Button>
+          <Button variant="secondary">
+            <Copy /> Copy
+          </Button>
+
+          <!-- Separator -->
           <ButtonGroupSeparator />
-          <Button variant="secondary" size="icon" aria-label="More"><ChevronDown /></Button>
+          <Button variant="secondary" size="icon">
+            <ChevronDown />
+          </Button>
         </ButtonGroup>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -65,9 +88,15 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>With text label</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <ButtonGroup>
-          <Button variant="secondary" size="icon" aria-label="Decrease"><Minus /></Button>
+          <Button variant="secondary" size="icon">
+            <Minus />
+          </Button>
+
+          <!-- 12 -->
           <ButtonGroupText>12</ButtonGroupText>
-          <Button variant="secondary" size="icon" aria-label="Increase"><Plus /></Button>
+          <Button variant="secondary" size="icon">
+            <Plus />
+          </Button>
         </ButtonGroup>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -77,9 +106,21 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Vertical</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <ButtonGroup orientation="vertical" class="w-40">
-          <Button variant="secondary">Top</Button>
-          <Button variant="secondary">Middle</Button>
-          <Button variant="secondary">Bottom</Button>
+
+          <!-- Top -->
+          <Button variant="secondary">
+            Top
+          </Button>
+
+          <!-- Middle -->
+          <Button variant="secondary">
+            Middle
+          </Button>
+
+          <!-- Bottom -->
+          <Button variant="secondary">
+            Bottom
+          </Button>
         </ButtonGroup>
       </ComponentItemSectionExample>
     </ComponentItemSection>

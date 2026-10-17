@@ -1,7 +1,8 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import type {CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasEngine, CanvasSnapshot, CanvasGesture} from 'workspace-packages/ui-engines/canvas/types';
+import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture} from 'workspace-packages/ui-engines/canvas/types';
 
-export type {CanvasTool, CanvasJson, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasShapeDefinition, CanvasError, CanvasSnapLine, CanvasState, CanvasConfig, CanvasExportOptions, CanvasOptions, CanvasEngine} from 'workspace-packages/ui-engines/canvas/types';
+export type {CanvasTool, CanvasJson, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasShapeDefinition, CanvasError, CanvasSnapLine, CanvasState, CanvasConfig, CanvasReactiveConfig, CanvasExportOptions, CanvasOptions, CanvasEngine} from 'workspace-packages/ui-engines/canvas/types';
 
 export function createCanvas(options: CanvasOptions): CanvasEngine {
 
@@ -9,11 +10,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     validateOptions();
 
     const {element: canvas, config: config} = options;
-    const {
+    let {
         onChange: onChange, onError: onError, document: initialDocument, camera: initialCamera = {}, tool: initialTool = "select", style: initialStyle = {},
-        background: initialBackground = "#ffffff", minZoom: minZoom = 0.05, maxZoom: maxZoom = 16, zoomStep: zoomStep = 1.25,
-        wheelMode: wheelMode = "pan", wheelZoom: wheelZoom = true, dragPan: dragPan = true, pinchZoom: pinchZoom = true, keyboardShortcuts: initialKeyboardShortcuts = true,
-        grid: initialGrid = false, gridSize: gridSize = 20, snapping: initialSnapping = true, snapDistance: snapDistance = 6,
+        backgroundColor: initialBackgroundColor = "#ffffff", minZoom: minZoom = 0.05, maxZoom: maxZoom = 16, zoomStep: zoomStep = 1.25,
+        wheelMode: wheelMode = "pan", wheelZoomEnabled: wheelZoomEnabled = true, dragPanEnabled: dragPanEnabled = true, pinchZoomEnabled: pinchZoomEnabled = true, keyboardShortcutsEnabled: initialKeyboardShortcutsEnabled = true,
+        gridEnabled: initialGridEnabled = false, gridSize: gridSize = 20, snappingEnabled: initialSnappingEnabled = true, snapDistance: snapDistance = 6,
         historyLimit: historyLimit = 100, maxShapes: maxShapes = 10000, maxPointsPerShape: maxPointsPerShape = 100000, maxTextLength: maxTextLength = 100000,
         pixelRatio: configuredPixelRatio, shapeDefinitions: shapeDefinitions = []
     } = config;
@@ -47,33 +48,33 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         // Wheel Zoom
-        if (typeof wheelZoom !== "boolean") {
-            throw new TypeError(`wheelZoom must be a boolean.`);
+        if (typeof wheelZoomEnabled !== "boolean") {
+            throw new TypeError(`wheelZoomEnabled must be a boolean.`);
         }
 
         // Drag Pan
-        if (typeof dragPan !== "boolean") {
-            throw new TypeError(`dragPan must be a boolean.`);
+        if (typeof dragPanEnabled !== "boolean") {
+            throw new TypeError(`dragPanEnabled must be a boolean.`);
         }
 
         // Pinch Zoom
-        if (typeof pinchZoom !== "boolean") {
-            throw new TypeError(`pinchZoom must be a boolean.`);
+        if (typeof pinchZoomEnabled !== "boolean") {
+            throw new TypeError(`pinchZoomEnabled must be a boolean.`);
         }
 
         // Keyboard Shortcuts
-        if (typeof initialKeyboardShortcuts !== "boolean") {
-            throw new TypeError(`keyboardShortcuts must be a boolean.`);
+        if (typeof initialKeyboardShortcutsEnabled !== "boolean") {
+            throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
         }
 
         // Grid
-        if (typeof initialGrid !== "boolean") {
-            throw new TypeError(`grid must be a boolean.`);
+        if (typeof initialGridEnabled !== "boolean") {
+            throw new TypeError(`gridEnabled must be a boolean.`);
         }
 
         // Snapping
-        if (typeof initialSnapping !== "boolean") {
-            throw new TypeError(`snapping must be a boolean.`);
+        if (typeof initialSnappingEnabled !== "boolean") {
+            throw new TypeError(`snappingEnabled must be a boolean.`);
         }
 
         // Zoom Limits
@@ -139,8 +140,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         // Initial Background
-        if (typeof initialBackground !== "string" || !initialBackground.trim() || initialBackground.length > 256) {
-            throw new TypeError(`background must be a nonempty CSS color of at most 256 characters.`);
+        if (typeof initialBackgroundColor !== "string" || !initialBackgroundColor.trim() || initialBackgroundColor.length > 256) {
+            throw new TypeError(`backgroundColor must be a nonempty CSS color of at most 256 characters.`);
         }
 
         // Initial Style
@@ -163,7 +164,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             throw new TypeError(`maxZoom must be greater than or equal to 'minZoom'.`);
         }
 
-        validateColor(initialBackground, "background");
+        validateColor(initialBackgroundColor, "backgroundColor");
         validateStyle(initialStyle);
         validateCamera(initialCamera);
 
@@ -310,14 +311,14 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     let shapes: CanvasShape[] = [];
     let shapesById = new Map<string, CanvasShape>();
     let selectedIds: string[] = [];
-    let background = initialBackground;
+    let background = initialBackgroundColor;
     let camera: CanvasCamera = {x: initialCamera.x ?? 0, y: initialCamera.y ?? 0, zoom: Math.max(minZoom, Math.min(maxZoom, initialCamera.zoom ?? 1))};
     let viewport = {width: 0, height: 0, pixelRatio: 1};
     let tool = initialTool;
     let style: CanvasStyle = {...defaultStyle, ...getDefinedStyle(initialStyle)};
-    let grid = initialGrid;
-    let snapping = initialSnapping;
-    let keyboardShortcuts = initialKeyboardShortcuts;
+    let grid = initialGridEnabled;
+    let snapping = initialSnappingEnabled;
+    let keyboardShortcuts = initialKeyboardShortcutsEnabled;
     let hoveredId: string | null = null;
     let marquee: CanvasBounds | null = null;
     let snapLines: CanvasSnapLine[] = [];
@@ -364,6 +365,281 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         return context;
+    }
+
+    // endregion
+
+    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+
+    let configurationRevision = 0;
+    let toolRevision = 0;
+    const configurationValues: CanvasReactiveConfig = {
+        get document(): CanvasSerializedDocument {return getSerializedDocument();},
+        set document(value: CanvasSerializedDocument | string) {load(value);},
+        get camera(): CanvasCamera {return {...camera};},
+        set camera(value: Partial<CanvasCamera>) {setCamera(value);},
+        get tool() {return tool;},
+        set tool(value) {setTool(value);},
+        get style(): CanvasStyle {return {...style};},
+        set style(value: Partial<CanvasStyle>) {setStyle(value);},
+        get backgroundColor() {return background;},
+        set backgroundColor(value) {setBackgroundColor(value);},
+        get minZoom() {return minZoom;},
+        set minZoom(value) {
+            validateNumber(value, "minZoom", 0.001, 1000);
+
+            if (value > maxZoom) {
+                throw new TypeError(`createCanvas: minZoom cannot exceed maxZoom.`);
+            }
+
+            if (value === minZoom) return;
+            minZoom = value;
+            if (!setCamera({zoom: camera.zoom})) notify();
+        },
+        get maxZoom() {return maxZoom;},
+        set maxZoom(value) {
+            validateNumber(value, "maxZoom", 0.001, 1000);
+
+            if (value < minZoom) {
+                throw new TypeError(`createCanvas: maxZoom cannot be less than minZoom.`);
+            }
+
+            if (value === maxZoom) return;
+            maxZoom = value;
+            if (!setCamera({zoom: camera.zoom})) notify();
+        },
+        get zoomStep() {return zoomStep;},
+        set zoomStep(value) {
+            validateNumber(value, "zoomStep", 1.001, 100);
+            if (value === zoomStep) return;
+            zoomStep = value;
+            notify();
+        },
+        get wheelMode() {return wheelMode;},
+        set wheelMode(value) {
+            if (!["pan", "zoom"].includes(value)) {
+                throw new TypeError(`createCanvas: wheelMode must be 'pan' or 'zoom'.`);
+            }
+
+            if (value === wheelMode) return;
+            wheelMode = value;
+            notify();
+        },
+        get wheelZoomEnabled() {return wheelZoomEnabled;},
+        set wheelZoomEnabled(value) {
+            if (typeof value !== "boolean") {
+                throw new TypeError(`createCanvas: wheelZoomEnabled must be a boolean.`);
+            }
+
+            if (value === wheelZoomEnabled) return;
+            wheelZoomEnabled = value;
+            notify();
+        },
+        get dragPanEnabled() {return dragPanEnabled;},
+        set dragPanEnabled(value) {
+            if (typeof value !== "boolean") {
+                throw new TypeError(`createCanvas: dragPanEnabled must be a boolean.`);
+            }
+
+            if (value === dragPanEnabled) return;
+            dragPanEnabled = value;
+
+            if (!value && gesture?.mode === "panning") {
+                resetInteraction();
+            }
+
+            notify();
+        },
+        get pinchZoomEnabled() {return pinchZoomEnabled;},
+        set pinchZoomEnabled(value) {
+            if (typeof value !== "boolean") {
+                throw new TypeError(`createCanvas: pinchZoomEnabled must be a boolean.`);
+            }
+
+            if (value === pinchZoomEnabled) return;
+            pinchZoomEnabled = value;
+
+            if (!value && gesture?.mode === "pinching") {
+                resetInteraction();
+            }
+
+            notify();
+        },
+        get keyboardShortcutsEnabled() {return keyboardShortcuts;},
+        set keyboardShortcutsEnabled(value) {setKeyboardShortcutsEnabled(value);},
+        get gridEnabled() {return grid;},
+        set gridEnabled(value) {setGridEnabled(value);},
+        get gridSize() {return gridSize;},
+        set gridSize(value) {
+            validateNumber(value, "gridSize", 0.01, 1e6);
+            if (value === gridSize) return;
+            gridSize = value;
+            notify();
+        },
+        get snappingEnabled() {return snapping;},
+        set snappingEnabled(value) {setSnappingEnabled(value);},
+        get snapDistance() {return snapDistance;},
+        set snapDistance(value) {
+            validateNumber(value, "snapDistance", 0, 100);
+            if (value === snapDistance) return;
+            snapDistance = value;
+            notify();
+        },
+        get historyLimit() {return historyLimit;},
+        set historyLimit(value) {
+            validateConfigLimit(value, "historyLimit", 1);
+            if (value === historyLimit) return;
+            historyLimit = value;
+            undoStack.splice(0, Math.max(0, undoStack.length - value));
+            redoStack.splice(0, Math.max(0, redoStack.length - value));
+            notify();
+        },
+        get maxShapes() {return maxShapes;},
+        set maxShapes(value) {
+            validateConfigLimit(value, "maxShapes", 1);
+
+            if (getRetainedShapes().some(function (entries) {return entries.length > value;})) {
+                throw new TypeError(`createCanvas: maxShapes cannot exclude retained document or history shapes.`);
+            }
+
+            if (value === maxShapes) return;
+            maxShapes = value;
+            notify();
+        },
+        get maxPointsPerShape() {return maxPointsPerShape;},
+        set maxPointsPerShape(value) {
+            validateConfigLimit(value, "maxPointsPerShape", 2);
+
+            if (getRetainedShapes().some(function (entries) {return entries.some(function (shape) {return shape.points.length > value;});})) {
+                throw new TypeError(`createCanvas: maxPointsPerShape cannot exclude retained shape points.`);
+            }
+
+            if (value === maxPointsPerShape) return;
+            maxPointsPerShape = value;
+            notify();
+        },
+        get maxTextLength() {return maxTextLength;},
+        set maxTextLength(value) {
+            validateConfigLimit(value, "maxTextLength", 1);
+
+            if ((textEditor?.value.length ?? 0) > value || getRetainedShapes().some(function (entries) {return entries.some(function (shape) {return shape.text.length > value;});})) {
+                throw new TypeError(`createCanvas: maxTextLength cannot exclude retained or currently edited text.`);
+            }
+
+            if (value === maxTextLength) return;
+            maxTextLength = value;
+            if (textEditor) textEditor.maxLength = value;
+            notify();
+        },
+        get pixelRatio() {return configuredPixelRatio;},
+        set pixelRatio(value) {
+            if (value !== undefined) {
+                validateNumber(value, "pixelRatio", 0.1, 8);
+            }
+
+            if (value === configuredPixelRatio) return;
+            configuredPixelRatio = value;
+            syncViewport();
+        },
+        get shapeDefinitions() {return Array.from(definitions.values(), function (definition) {return {...definition};});},
+        set shapeDefinitions(value) {setShapeDefinitions(value);},
+        get onError() {return onError;},
+        set onError(value) {
+            if (value !== undefined && typeof value !== "function") {
+                throw new TypeError(`createCanvas: onError must be a function when provided.`);
+            }
+
+            onError = value;
+            reportError = createErrorReporter(onError);
+        },
+        get onChange() {return onChange;},
+        set onChange(value) {
+            if (value !== undefined && typeof value !== "function") {
+                throw new TypeError(`createCanvas: onChange must be a function when provided.`);
+            }
+
+            onChange = value;
+        }
+    };
+    const reactiveConfig = createReactiveConfig<CanvasReactiveConfig>({values: configurationValues, apply: setConfigValue, getRevision: getConfigRevision, cleanups: cleanups});
+
+    function getConfigRevision() {
+        return configurationRevision;
+    }
+
+    function setConfigValue(key: keyof CanvasReactiveConfig, value: unknown, path: readonly string[]) {
+        if (!isMutable()) return;
+
+        if ((key === "camera" || key === "style") && path.length > 1) {
+            const current = configurationValues[key];
+
+            if (!value || typeof value !== "object" || Object.keys(current).some(function (name) {return !Object.hasOwn(value, name);})) {
+                throw new TypeError(`createCanvas: required ${key} properties cannot be deleted.`);
+            }
+        }
+
+        configurationRevision++;
+        Reflect.set(configurationValues, key, value);
+    }
+
+    function validateConfigLimit(value: unknown, name: string, minimum: number): asserts value is number {
+        if (!Number.isSafeInteger(value) || (value as number) < minimum) {
+            throw new TypeError(`createCanvas: ${name} must be a safe integer of at least ${minimum}.`);
+        }
+    }
+
+    function getRetainedShapes(): CanvasShape[][] {
+        return [shapes, ...undoStack.map(function (snapshot) {return snapshot.shapes;}), ...redoStack.map(function (snapshot) {return snapshot.shapes;}), transaction?.shapes ?? [], gesture?.shapes ?? [], clipboard?.shapes ?? []];
+    }
+
+    function setShapeDefinitions(value: CanvasShapeDefinition[]) {
+        if (!Array.isArray(value)) {
+            throw new TypeError(`createCanvas: shapeDefinitions must be an array.`);
+        }
+
+        const types = new Set(["draw", "rectangle", "ellipse", "diamond", "triangle", "line", "arrow", "text", "note"]);
+        const next = new Map<string, CanvasShapeDefinition>();
+
+        for (const definition of value) {
+            if (!definition || typeof definition.type !== "string" || !definition.type || types.has(definition.type) || typeof definition.render !== "function") {
+                throw new TypeError(`createCanvas: shape definitions require a unique custom type and a render function.`);
+            }
+
+            if (definition.hitTest !== undefined && typeof definition.hitTest !== "function") {
+                throw new TypeError(`createCanvas: a shape definition's hitTest must be a function.`);
+            }
+
+            if (definition.validate !== undefined && typeof definition.validate !== "function") {
+                throw new TypeError(`createCanvas: a shape definition's validate must be a function.`);
+            }
+
+            types.add(definition.type);
+            next.set(definition.type, {...definition});
+        }
+
+        for (const entries of getRetainedShapes()) {
+            for (const shape of entries) {
+                if (!types.has(shape.type)) {
+                    throw new TypeError(`createCanvas: a retained shape still requires the '${shape.type}' definition.`);
+                }
+
+                const definition = next.get(shape.type);
+
+                if (definition?.validate && !callDefinition(function () {return definition.validate!(getCopy(shape.data));}, false)) {
+                    throw new TypeError(`createCanvas: the '${shape.type}' definition rejects retained shape data.`);
+                }
+
+                if (!isMutable()) return;
+            }
+        }
+
+        definitions.clear();
+        for (const [type, definition] of next) definitions.set(type, definition);
+        notify();
+    }
+
+    function handleConfigChange(state: CanvasState) {
+        if (onChange) callConsumer(onChange, state);
     }
 
     // endregion
@@ -464,6 +740,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function notify() {
         if (destroyed) return;
+        configurationRevision++;
         applyCursor();
         syncTextEditor();
         startRender();
@@ -575,7 +852,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Error Handling -----------------------------------------------------------------------------------------
 
-    const reportError = createErrorReporter(onError);
+    let reportError = createErrorReporter(onError);
 
     function callDefinition<T>(callback: () => T, fallback: T): T {
         callbackDepth++;
@@ -692,9 +969,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return applyDocument(shapes.filter(function (shape) {return shape.locked;}));
     }
 
-    function setBackground(value: string): boolean {
+    function setBackgroundColor(value: string): boolean {
         if (!isMutable() || gesture || editingId) return false;
-        validateColor(value, "background");
+        validateColor(value, "backgroundColor");
         return applyDocument(shapes, value);
     }
 
@@ -1468,10 +1745,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return true;
     }
 
-    function setPan(x: number, y: number): boolean {
-        return setCamera({x: x, y: y});
-    }
-
     function setZoom(zoom: number): boolean {
         return zoomToPoint(zoom, viewport.width / 2, viewport.height / 2);
     }
@@ -1526,17 +1799,20 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function setTool(value: CanvasTool): boolean {
         if (!isMutable()) return false;
         validateTool(value);
+        const revision = ++toolRevision;
         if (tool === value) return false;
 
         if (gesture) {
             resetInteraction();
         }
 
+        if (!isMutable() || revision !== toolRevision) return false;
+
         if (editingId) {
             applyTextChanges();
         }
 
-        if (!isMutable()) return false;
+        if (!isMutable() || revision !== toolRevision) return false;
         tool = value;
         hoveredId = null;
         notify();
@@ -1561,11 +1837,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Grid ---------------------------------------------------------------------------------------------------
 
-    function setGrid(value: boolean): boolean {
+    function setGridEnabled(value: boolean): boolean {
         if (!isMutable()) return false;
 
         if (typeof value !== "boolean") {
-            throw new TypeError(`createCanvas: grid must be a boolean.`);
+            throw new TypeError(`createCanvas: gridEnabled must be a boolean.`);
         }
 
         if (grid === value) return false;
@@ -1591,11 +1867,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Snapping -----------------------------------------------------------------------------------------------
 
-    function setSnapping(value: boolean): boolean {
+    function setSnappingEnabled(value: boolean): boolean {
         if (!isMutable()) return false;
 
         if (typeof value !== "boolean") {
-            throw new TypeError(`createCanvas: snapping must be a boolean.`);
+            throw new TypeError(`createCanvas: snappingEnabled must be a boolean.`);
         }
 
         if (snapping === value) return false;
@@ -2853,7 +3129,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (!isMutable()) return;
 
         if (event.pointerType === "touch" && pointers.size >= 2) {
-            if (!pinchZoom) {
+            if (!pinchZoomEnabled) {
                 pointers.delete(event.pointerId);
                 clearPointerCapture(event.pointerId);
                 return;
@@ -2876,7 +3152,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        if (dragPan && (tool === "hand" || spacePressed || event.button === 1)) {
+        if (dragPanEnabled && (tool === "hand" || spacePressed || event.button === 1)) {
             event.preventDefault();
             gesture = createGesture("panning", event, point);
             notify();
@@ -2884,7 +3160,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (tool === "hand" || spacePressed || event.button === 1) {
-            if (event.pointerType !== "touch" || !pinchZoom) {
+            if (event.pointerType !== "touch" || !pinchZoomEnabled) {
                 pointers.delete(event.pointerId);
                 clearPointerCapture(event.pointerId);
             }
@@ -3125,7 +3401,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             gesture = null;
             clearPointerCapture(event.pointerId);
 
-            if (dragPan && pointers.size === 1) {
+            if (dragPanEnabled && pointers.size === 1) {
                 const [id, point] = Array.from(pointers)[0];
                 gesture = createGesture("panning", event, getCanvasPointFromViewport(point.x, point.y));
                 gesture.pointerId = id;
@@ -3199,7 +3475,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const zooming = event.ctrlKey || event.metaKey || wheelMode === "zoom";
-        if (zooming && !wheelZoom || !zooming && !dragPan) return;
+
+        if (zooming && !wheelZoomEnabled || !zooming && !dragPanEnabled) {
+            return;
+        }
+
         event.preventDefault();
         const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.height : 1;
 
@@ -3485,11 +3765,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
 
-    function setKeyboardShortcuts(value: boolean): boolean {
+    function setKeyboardShortcutsEnabled(value: boolean): boolean {
         if (!isMutable()) return false;
 
         if (typeof value !== "boolean") {
-            throw new TypeError(`createCanvas: keyboardShortcuts must be a boolean.`);
+            throw new TypeError(`createCanvas: keyboardShortcutsEnabled must be a boolean.`);
         }
 
         if (keyboardShortcuts === value) return false;
@@ -4092,9 +4372,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         try {
-            if (onChange) {
-                subscribe(onChange);
-            }
+            subscribe(handleConfigChange);
 
             if (document) {
                 shapes = initialShapes;
@@ -4130,6 +4408,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     init();
 
     return {
+        config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
         addShape: addShape,
@@ -4158,21 +4437,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         getCanvasPointFromClient: getCanvasPointFromClient,
         getShapePointFromCanvas: getShapePointFromCanvas,
         getCanvasPointFromShape: getCanvasPointFromShape,
-        setCamera: setCamera,
-        setPan: setPan,
-        setZoom: setZoom,
         zoomToPoint: zoomToPoint,
         zoomIn: zoomIn,
         zoomOut: zoomOut,
         zoomToFit: zoomToFit,
         zoomToSelection: zoomToSelection,
         reset: reset,
-        setTool: setTool,
-        setStyle: setStyle,
-        setBackground: setBackground,
-        setGrid: setGrid,
-        setSnapping: setSnapping,
-        setKeyboardShortcuts: setKeyboardShortcuts,
         listKeyboardShortcuts: listKeyboardShortcuts,
         startTextEditing: startTextEditing,
         applyTextChanges: applyTextChanges,
@@ -4187,7 +4457,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         isRedoAvailable: isRedoAvailable,
         clearHistory: clearHistory,
         getSerializedDocument: getSerializedDocument,
-        load: load,
         getClipboard: getClipboard,
         addClipboardShapes: addClipboardShapes,
         applyRender: applyRender,

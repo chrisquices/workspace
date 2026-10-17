@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ScrollArea} from 'workspace-packages/ui/scroll-area'
-
+import {Card, CardContent} from "workspace-packages/ui/card";
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -8,7 +8,6 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
-import {Card, CardContent} from "workspace-packages/ui/card";
 
 const tags = Array.from({length: 40}, (_, i) => `v1.2.0-beta.${40 - i}`)
 const artworks = Array.from({length: 12}, (_, i) => `Study #${i + 1}`)
@@ -38,8 +37,7 @@ const artworks = Array.from({length: 12}, (_, i) => `Study #${i + 1}`)
                 <div
                     v-for="tag in tags"
                     :key="tag"
-                    class="border-b border-border-faint py-2 text-sm text-foreground-muted last:border-0"
-                >
+                    class="border-b border-border-faint py-2 text-sm text-foreground-muted last:border-0">
                   {{ tag }}
                 </div>
               </div>

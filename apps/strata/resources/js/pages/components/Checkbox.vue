@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Checkbox } from 'workspace-packages/ui/checkbox'
 import { Label } from 'workspace-packages/ui/label'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'

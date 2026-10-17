@@ -2,9 +2,12 @@
 import { MusicPlayer } from 'workspace-packages/ui/music-player'
 import type { AudioConfig } from 'workspace-packages/ui-engines/audio'
 import { computed, ref } from 'vue'
+import { Card, CardContent } from "workspace-packages/ui/card"
+import { Input } from 'workspace-packages/ui/input'
+import { Label } from 'workspace-packages/ui/label'
+import { Tabs, TabsList, TabsTrigger } from 'workspace-packages/ui/tabs'
 import exampleArtwork from '@assets/img-1080x1080.png?url'
 import exampleAudio from '@assets/music.mp3?url'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -12,10 +15,6 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
-import { Card, CardContent } from "workspace-packages/ui/card"
-import { Input } from 'workspace-packages/ui/input'
-import { Label } from 'workspace-packages/ui/label'
-import { Tabs, TabsList, TabsTrigger } from 'workspace-packages/ui/tabs'
 
 const exampleSources = [
   {src: exampleAudio, type: 'audio/mpeg'},
@@ -76,7 +75,9 @@ const fullPlayerConfig = computed<Partial<AudioConfig>>(() => ({
 }))
 
 function parseBooleanOption(value: unknown, fallback: (typeof booleanOptions)[number]) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return fallback
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return fallback
+  }
 
   return value as (typeof booleanOptions)[number]
 }
@@ -143,14 +144,13 @@ function setWatchProgressSaveInterval(value: string | number) {
       <ComponentItemSectionExample variant="bare">
         <Card class="w-full p-4">
           <MusicPlayer
-              size="full"
-              title="Stroll"
-              artist="massobeats"
-              album="RF Beats"
-              :sources="exampleSources"
-              :artwork="exampleArtworkItems"
-              :config="fullPlayerConfig"
-          />
+            size="full"
+            title="Stroll"
+            artist="massobeats"
+            album="RF Beats"
+            :sources="exampleSources"
+            :artwork="exampleArtworkItems"
+            :config="fullPlayerConfig" />
         </Card>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -166,11 +166,10 @@ function setWatchProgressSaveInterval(value: string | number) {
             <div class="flex items-center gap-2 justify-between">
               <Label for="music-player-audio-id">Audio Id</Label>
               <Input
-                  id="music-player-audio-id"
-                  class="w-80"
-                  :model-value="audioId"
-                  @update:model-value="audioId = String($event)"
-              />
+                id="music-player-audio-id"
+                :model-value="audioId"
+                class="w-80"
+                @update:model-value="audioId = String($event)" />
             </div>
 
             <!-- Source -->
@@ -178,17 +177,14 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-source-src">Source</Label>
               <div class="flex items-center gap-2">
                 <Input
-                    id="music-player-source-src"
-                    class="w-80"
-                    :model-value="sourceSrc"
-                    @update:model-value="sourceSrc = String($event)"
-                />
+                  id="music-player-source-src"
+                  :model-value="sourceSrc"
+                  class="w-80"
+                  @update:model-value="sourceSrc = String($event)" />
                 <Input
-                    aria-label="Source type"
-                    class="w-36"
-                    :model-value="sourceType"
-                    @update:model-value="sourceType = String($event)"
-                />
+                  :model-value="sourceType"
+                  class="w-36"
+                  @update:model-value="sourceType = String($event)" />
               </div>
             </div>
 
@@ -197,14 +193,7 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-autoplay">Autoplay</Label>
               <Tabs :model-value="selectedAutoplay" @update:model-value="setAutoplayFromControl">
                 <TabsList id="music-player-autoplay">
-                  <TabsTrigger
-                      v-for="option in booleanOptions"
-                      :key="option"
-                      :value="option"
-                      class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -214,14 +203,7 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-loop">Loop</Label>
               <Tabs :model-value="selectedLoop" @update:model-value="setLoopFromControl">
                 <TabsList id="music-player-loop">
-                  <TabsTrigger
-                      v-for="option in booleanOptions"
-                      :key="option"
-                      :value="option"
-                      class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -231,17 +213,9 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-keyboard-shortcuts">Keyboard Shortcuts</Label>
               <Tabs
                   :model-value="selectedKeyboardShortcuts"
-                  @update:model-value="setKeyboardShortcutsFromControl"
-              >
+                  @update:model-value="setKeyboardShortcutsFromControl">
                 <TabsList id="music-player-keyboard-shortcuts">
-                  <TabsTrigger
-                      v-for="option in booleanOptions"
-                      :key="option"
-                      :value="option"
-                      class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -250,29 +224,27 @@ function setWatchProgressSaveInterval(value: string | number) {
             <div class="flex items-center gap-2 justify-between">
               <Label for="music-player-keyboard-seek-step">Keyboard Seek Step</Label>
               <Input
-                  id="music-player-keyboard-seek-step"
-                  type="number"
-                  min="0.01"
-                  step="1"
-                  class="w-24"
-                  :model-value="keyboardSeekStep"
-                  @update:model-value="setKeyboardSeekStep"
-              />
+                id="music-player-keyboard-seek-step"
+                type="number"
+                :model-value="keyboardSeekStep"
+                min="0.01"
+                step="1"
+                class="w-24"
+                @update:model-value="setKeyboardSeekStep" />
             </div>
 
             <!-- Keyboard Volume Step -->
             <div class="flex items-center gap-2 justify-between">
               <Label for="music-player-keyboard-volume-step">Keyboard Volume Step</Label>
               <Input
-                  id="music-player-keyboard-volume-step"
-                  type="number"
-                  min="0.01"
-                  max="1"
-                  step="0.01"
-                  class="w-24"
-                  :model-value="keyboardVolumeStep"
-                  @update:model-value="setKeyboardVolumeStep"
-              />
+                id="music-player-keyboard-volume-step"
+                type="number"
+                :model-value="keyboardVolumeStep"
+                min="0.01"
+                max="1"
+                step="0.01"
+                class="w-24"
+                @update:model-value="setKeyboardVolumeStep" />
             </div>
 
             <!-- Media Session -->
@@ -280,23 +252,18 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-media-title">Media Session</Label>
               <div class="grid grid-cols-3 gap-2">
                 <Input
-                    id="music-player-media-title"
-                    class="w-40"
-                    :model-value="mediaSessionTitle"
-                    @update:model-value="mediaSessionTitle = String($event)"
-                />
+                  id="music-player-media-title"
+                  :model-value="mediaSessionTitle"
+                  class="w-40"
+                  @update:model-value="mediaSessionTitle = String($event)" />
                 <Input
-                    aria-label="Media session artist"
-                    class="w-40"
-                    :model-value="mediaSessionArtist"
-                    @update:model-value="mediaSessionArtist = String($event)"
-                />
+                  :model-value="mediaSessionArtist"
+                  class="w-40"
+                  @update:model-value="mediaSessionArtist = String($event)" />
                 <Input
-                    aria-label="Media session album"
-                    class="w-40"
-                    :model-value="mediaSessionAlbum"
-                    @update:model-value="mediaSessionAlbum = String($event)"
-                />
+                  :model-value="mediaSessionAlbum"
+                  class="w-40"
+                  @update:model-value="mediaSessionAlbum = String($event)" />
               </div>
             </div>
 
@@ -305,21 +272,16 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-artwork-src">Media Session Artwork</Label>
               <div class="grid grid-cols-[minmax(0,1fr)_8rem_8rem] gap-2">
                 <Input
-                    id="music-player-artwork-src"
-                    class="w-80"
-                    :model-value="artworkSrc"
-                    @update:model-value="artworkSrc = String($event)"
-                />
+                  id="music-player-artwork-src"
+                  :model-value="artworkSrc"
+                  class="w-80"
+                  @update:model-value="artworkSrc = String($event)" />
                 <Input
-                    aria-label="Artwork sizes"
-                    :model-value="artworkSizes"
-                    @update:model-value="artworkSizes = String($event)"
-                />
+                  :model-value="artworkSizes"
+                  @update:model-value="artworkSizes = String($event)" />
                 <Input
-                    aria-label="Artwork type"
-                    :model-value="artworkType"
-                    @update:model-value="artworkType = String($event)"
-                />
+                  :model-value="artworkType"
+                  @update:model-value="artworkType = String($event)" />
               </div>
             </div>
 
@@ -328,14 +290,7 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-pitch-shift">Pitch Shift</Label>
               <Tabs :model-value="selectedPitchShift" @update:model-value="setPitchShiftFromControl">
                 <TabsList id="music-player-pitch-shift">
-                  <TabsTrigger
-                      v-for="option in booleanOptions"
-                      :key="option"
-                      :value="option"
-                      class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -345,17 +300,9 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-watch-progress">Watch Progress</Label>
               <Tabs
                   :model-value="selectedWatchProgress"
-                  @update:model-value="setWatchProgressFromControl"
-              >
+                  @update:model-value="setWatchProgressFromControl">
                 <TabsList id="music-player-watch-progress">
-                  <TabsTrigger
-                      v-for="option in booleanOptions"
-                      :key="option"
-                      :value="option"
-                      class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -364,14 +311,13 @@ function setWatchProgressSaveInterval(value: string | number) {
             <div class="flex items-center gap-2 justify-between">
               <Label for="music-player-watch-progress-save-interval">Watch Progress Save Interval</Label>
               <Input
-                  id="music-player-watch-progress-save-interval"
-                  type="number"
-                  min="0"
-                  step="100"
-                  class="w-24"
-                  :model-value="watchProgressSaveInterval"
-                  @update:model-value="setWatchProgressSaveInterval"
-              />
+                id="music-player-watch-progress-save-interval"
+                type="number"
+                :model-value="watchProgressSaveInterval"
+                min="0"
+                step="100"
+                class="w-24"
+                @update:model-value="setWatchProgressSaveInterval" />
             </div>
 
             <!-- Persist Settings -->
@@ -379,17 +325,9 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="music-player-persist-settings">Persist Settings</Label>
               <Tabs
                   :model-value="selectedPersistSettings"
-                  @update:model-value="setPersistSettingsFromControl"
-              >
+                  @update:model-value="setPersistSettingsFromControl">
                 <TabsList id="music-player-persist-settings">
-                  <TabsTrigger
-                      v-for="option in booleanOptions"
-                      :key="option"
-                      :value="option"
-                      class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -404,13 +342,12 @@ function setWatchProgressSaveInterval(value: string | number) {
       <ComponentItemSectionExample variant="bare">
         <Card class="w-fit p-4">
           <MusicPlayer
-              size="compact"
-              title="Stroll"
-              artist="massobeats"
-              album="RF Beats"
-              :sources="exampleSources"
-              :artwork="exampleArtworkItems"
-          />
+            size="compact"
+            title="Stroll"
+            artist="massobeats"
+            album="RF Beats"
+            :sources="exampleSources"
+            :artwork="exampleArtworkItems" />
         </Card>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -421,13 +358,12 @@ function setWatchProgressSaveInterval(value: string | number) {
       <ComponentItemSectionExample variant="bare">
         <Card class="w-fit p-4">
           <MusicPlayer
-              size="square"
-              title="Stroll"
-              artist="massobeats"
-              album="RF Beats"
-              :sources="exampleSources"
-              :artwork="exampleArtworkItems"
-          />
+            size="square"
+            title="Stroll"
+            artist="massobeats"
+            album="RF Beats"
+            :sources="exampleSources"
+            :artwork="exampleArtworkItems" />
         </Card>
       </ComponentItemSectionExample>
     </ComponentItemSection>

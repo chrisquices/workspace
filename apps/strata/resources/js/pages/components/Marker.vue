@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { CircleCheck, Clock, Info } from '@lucide/vue'
 import { Marker, MarkerContent, MarkerIcon } from 'workspace-packages/ui/marker'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -28,10 +27,14 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex w-full max-w-md flex-col gap-4">
+
+          <!-- 3 files were attached to this thread. -->
           <Marker>
             <MarkerIcon><Info /></MarkerIcon>
             <MarkerContent>3 files were attached to this thread.</MarkerContent>
           </Marker>
+
+          <!-- Deployment completed successfully. -->
           <Marker>
             <MarkerIcon><CircleCheck /></MarkerIcon>
             <MarkerContent>Deployment completed successfully.</MarkerContent>
@@ -45,9 +48,13 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Separator</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex w-full max-w-md flex-col gap-4">
+
+          <!-- Today -->
           <Marker variant="separator">
             <MarkerContent>Today</MarkerContent>
           </Marker>
+
+          <!-- Yesterday -->
           <Marker variant="separator">
             <MarkerIcon><Clock /></MarkerIcon>
             <MarkerContent>Yesterday</MarkerContent>
@@ -61,6 +68,8 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Border</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="w-full max-w-md">
+
+          <!-- Recent activity -->
           <Marker variant="border">
             <MarkerContent>Recent activity</MarkerContent>
           </Marker>

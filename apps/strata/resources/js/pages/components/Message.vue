@@ -1,16 +1,9 @@
 <script setup lang="ts">
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-  MessageFooter,
-  MessageGroup,
-  MessageHeader,
-} from 'workspace-packages/ui/message'
+import { Message, MessageAvatar, MessageContent, MessageFooter, MessageGroup, MessageHeader } from 'workspace-packages/ui/message'
 import { Bubble, BubbleContent } from 'workspace-packages/ui/bubble'
 import { Avatar, AvatarFallback, AvatarImage } from 'workspace-packages/ui/avatar'
+import {Card, CardContent} from "workspace-packages/ui/card";
 import testImg from '@assets/img-1080x1080.png?url'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -18,7 +11,6 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
-import {Card, CardContent} from "workspace-packages/ui/card";
 </script>
 
 <template>
@@ -42,6 +34,8 @@ import {Card, CardContent} from "workspace-packages/ui/card";
             <MessageGroup class="w-full">
               <Message align="start">
                 <MessageAvatar>
+
+                  <!-- Ada -->
                   <Avatar size="sm">
                     <AvatarImage :src="testImg" alt="Ada" />
                     <AvatarFallback>AL</AvatarFallback>
@@ -59,6 +53,8 @@ import {Card, CardContent} from "workspace-packages/ui/card";
 
               <Message align="end">
                 <MessageAvatar>
+
+                  <!-- ME -->
                   <Avatar size="sm">
                     <AvatarFallback>ME</AvatarFallback>
                   </Avatar>
@@ -73,6 +69,8 @@ import {Card, CardContent} from "workspace-packages/ui/card";
 
               <Message align="start">
                 <MessageAvatar>
+
+                  <!-- Ada -->
                   <Avatar size="sm">
                     <AvatarImage :src="testImg" alt="Ada" />
                     <AvatarFallback>AL</AvatarFallback>

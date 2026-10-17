@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline } from '@lucide/vue'
 import { ToggleGroup, ToggleGroupItem } from 'workspace-packages/ui/toggle-group'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -28,9 +27,15 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Multiple (joined)</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <ToggleGroup type="multiple" :default-value="['bold']">
-          <ToggleGroupItem value="bold" aria-label="Bold"><Bold /></ToggleGroupItem>
-          <ToggleGroupItem value="italic" aria-label="Italic"><Italic /></ToggleGroupItem>
-          <ToggleGroupItem value="underline" aria-label="Underline"><Underline /></ToggleGroupItem>
+          <ToggleGroupItem value="bold">
+            <Bold />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="italic">
+            <Italic />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="underline">
+            <Underline />
+          </ToggleGroupItem>
         </ToggleGroup>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -40,9 +45,15 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Single &middot; outline</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <ToggleGroup type="single" variant="outline" default-value="center">
-          <ToggleGroupItem value="left" aria-label="Align left"><AlignLeft /></ToggleGroupItem>
-          <ToggleGroupItem value="center" aria-label="Align center"><AlignCenter /></ToggleGroupItem>
-          <ToggleGroupItem value="right" aria-label="Align right"><AlignRight /></ToggleGroupItem>
+          <ToggleGroupItem value="left">
+            <AlignLeft />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="center">
+            <AlignCenter />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="right">
+            <AlignRight />
+          </ToggleGroupItem>
         </ToggleGroup>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -52,9 +63,15 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Spaced</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <ToggleGroup type="single" variant="outline" :spacing="2" default-value="bold">
-          <ToggleGroupItem value="bold" aria-label="Bold"><Bold /></ToggleGroupItem>
-          <ToggleGroupItem value="italic" aria-label="Italic"><Italic /></ToggleGroupItem>
-          <ToggleGroupItem value="underline" aria-label="Underline"><Underline /></ToggleGroupItem>
+          <ToggleGroupItem value="bold">
+            <Bold />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="italic">
+            <Italic />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="underline">
+            <Underline />
+          </ToggleGroupItem>
         </ToggleGroup>
       </ComponentItemSectionExample>
     </ComponentItemSection>

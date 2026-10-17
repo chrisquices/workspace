@@ -3,7 +3,6 @@ import { shallowRef } from 'vue'
 import { getLocalTimeZone, today } from '@internationalized/date'
 import type { DateRange } from 'reka-ui'
 import { RangeCalendar } from 'workspace-packages/ui/range-calendar'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
@@ -14,8 +13,8 @@ import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSection
 
 const start = today(getLocalTimeZone())
 
-const range = shallowRef<DateRange>({ start, end: start.add({ days: 6 }) })
-const twoMonthRange = shallowRef<DateRange>({ start, end: start.add({ days: 13 }) })
+const range = shallowRef<DateRange>({ start: start, end: start.add({ days: 6 }) })
+const twoMonthRange = shallowRef<DateRange>({ start: start, end: start.add({ days: 13 }) })
 </script>
 
 <template>
@@ -55,12 +54,7 @@ const twoMonthRange = shallowRef<DateRange>({ start, end: start.add({ days: 13 }
       <ComponentItemSectionTitle>Min / max range</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="w-72">
-          <RangeCalendar
-              :default-placeholder="start"
-              :min-value="start"
-              :max-value="start.add({ days: 30 })"
-              class="rounded-lg border border-border-faint bg-background"
-          />
+          <RangeCalendar :default-placeholder="start" :min-value="start" :max-value="start.add({ days: 30 })" class="rounded-lg border border-border-faint bg-background" />
         </div>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -70,11 +64,7 @@ const twoMonthRange = shallowRef<DateRange>({ start, end: start.add({ days: 13 }
       <ComponentItemSectionTitle>Disabled</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="w-72">
-          <RangeCalendar
-              :model-value="range"
-              disabled
-              class="rounded-lg border border-border-faint bg-background"
-          />
+          <RangeCalendar :model-value="range" disabled class="rounded-lg border border-border-faint bg-background" />
         </div>
       </ComponentItemSectionExample>
     </ComponentItemSection>

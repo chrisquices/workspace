@@ -1,15 +1,8 @@
 <script setup lang="ts">
 import {Inbox} from '@lucide/vue'
 import {Button} from 'workspace-packages/ui/button'
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from 'workspace-packages/ui/empty'
-
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from 'workspace-packages/ui/empty'
+import {Card, CardContent} from "workspace-packages/ui/card";
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -17,7 +10,6 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
-import {Card, CardContent} from "workspace-packages/ui/card";
 </script>
 
 <template>
@@ -38,18 +30,23 @@ import {Card, CardContent} from "workspace-packages/ui/card";
       <ComponentItemSectionExample>
         <Card>
           <CardContent>
+
+            <!-- No items yet -->
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <Inbox/>
                 </EmptyMedia>
                 <EmptyTitle>No items yet</EmptyTitle>
-                <EmptyDescription>
-                  Get started by creating your first item. It'll show up here.
-                </EmptyDescription>
+                <EmptyDescription>Get started by creating your first item. It'll show up here.</EmptyDescription>
               </EmptyHeader>
+
               <EmptyContent>
-                <Button variant="primary">Create item</Button>
+
+                <!-- Create item -->
+                <Button variant="primary">
+                  Create item
+                </Button>
               </EmptyContent>
             </Empty>
           </CardContent>
@@ -63,15 +60,15 @@ import {Card, CardContent} from "workspace-packages/ui/card";
       <ComponentItemSectionExample>
         <Card>
           <CardContent>
+
+            <!-- Your inbox is empty -->
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <Inbox/>
                 </EmptyMedia>
                 <EmptyTitle>Your inbox is empty</EmptyTitle>
-                <EmptyDescription>
-                  New messages will appear here as they arrive.
-                </EmptyDescription>
+                <EmptyDescription>New messages will appear here as they arrive.</EmptyDescription>
               </EmptyHeader>
             </Empty>
           </CardContent>

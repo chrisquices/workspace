@@ -4,7 +4,7 @@ import {createFixture, addRectangle, validatePoint} from './helpers.ts';
 
 test('camera transforms invert at negative coordinates and zoom keeps its anchor fixed', function (t) {
     const f = createFixture(t);
-    f.engine.setCamera({x: 25, y: -10, zoom: 2});
+    f.engine.config.camera = {x: 25, y: -10, zoom: 2};
     validatePoint(f.engine.getViewportPointFromCanvas(-10, 20), {x: 5, y: 30});
     validatePoint(f.engine.getCanvasPointFromViewport(5, 30), {x: -10, y: 20});
     validatePoint(f.engine.getCanvasPointFromClient(15, 50), {x: -10, y: 20});
@@ -70,7 +70,7 @@ test('strokes expand in every direction and pointer cancellation leaves no docum
 });
 
 test('shape tools create constrained geometry and return to selection', function (t) {
-    const f = createFixture(t, {tool: 'rectangle', snapping: false});
+    const f = createFixture(t, {tool: 'rectangle', snappingEnabled: false});
     f.pointer('pointerdown', 200, 200);
     f.pointer('pointerup', 100, 160, {shiftKey: true});
     const shape = f.engine.getState().shapes[0];
@@ -92,7 +92,7 @@ test('marquee selection intersects thin paths and supports additive selection', 
 });
 
 test('selection dragging is atomic and escape restores its initial position', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const id = addRectangle(f);
     f.engine.clearHistory();
     f.pointer('pointerdown', 150, 140);
@@ -109,7 +109,7 @@ test('selection dragging is atomic and escape restores its initial position', fu
 });
 
 test('resize handles keep the opposite corner fixed for rotated objects', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const id = addRectangle(f, {rotation: 90, width: 100, height: 80});
     f.engine.setSelection([id]);
     const anchor = f.engine.getCanvasPointFromShape(id, 0, 0);
@@ -133,7 +133,8 @@ test('centered resizing and crossing handles produce finite positive dimensions'
     assert.ok(f.engine.getShape(id).width > 0);
     assert.ok(f.engine.getShape(id).height > 0);
     const other = createFixture(t);
-    assert.equal(other.engine.load(f.engine.getSerializedDocument()), true);
+    other.engine.config.document = f.engine.getSerializedDocument();
+    assert.deepEqual(other.engine.getSerializedDocument(), f.engine.getSerializedDocument());
 });
 
 test('rotation handle rotates selection around its center and snaps with shift', function (t) {
@@ -250,7 +251,7 @@ test('cancelling text restores content and empty new text creates no history', f
     f.engine.resetTextEditing();
     assert.equal(f.engine.getShape(id).text, 'Before');
     f.engine.clearHistory();
-    f.engine.setTool('text');
+    f.engine.config.tool = 'text';
     f.pointer('pointerdown', 300, 200);
     f.pointer('pointerup', 300, 200);
     f.engine.applyTextChanges();
@@ -267,7 +268,7 @@ test('rotated text editors stay clipped to the canvas while the camera changes',
     assert.ok(editor.style.clipPath?.startsWith('polygon('));
     assert.deepEqual(Array.from(editor.style.clipPath.matchAll(/(-?[\d.e+-]+)px/g), match => Math.round(Number(match[1]))), [-450, 850, -450, 50, 150, 50, 150, 850]);
 
-    f.engine.setCamera({x: -1400, y: -1000, zoom: 2});
+    f.engine.config.camera = {x: -1400, y: -1000, zoom: 2};
 
     assert.deepEqual(Array.from(editor.style.clipPath.matchAll(/(-?[\d.e+-]+)px/g), match => Math.round(Number(match[1]))), [100, 300, 100, -500, 700, -500, 700, 300]);
     assert.equal(f.engine.getState().editingId, id);
@@ -320,8 +321,8 @@ test('grid and shape snapping publish guides and Alt bypasses snapping', functio
     f.pointer('pointerup', 247, 180, {altKey: true});
     assert.equal(f.engine.getShape(source).x, 197);
     assert.deepEqual(f.engine.getState().snapLines, []);
-    f.engine.setGrid(true);
-    f.engine.setTool('rectangle');
+    f.engine.config.gridEnabled = true;
+    f.engine.config.tool = 'rectangle';
     f.pointer('pointerdown', 503, 403);
     f.pointer('pointerup', 557, 457);
     const created = f.engine.getState().shapes.at(-1);
@@ -336,19 +337,19 @@ test('pen input rejects palm touches and its eraser button works from the select
     assert.equal(f.engine.getState().interaction, 'drawing');
     f.pointer('pointerup', 200, 100, {pointerType: 'pen'});
     assert.equal(f.engine.getState().shapes.length, 1);
-    f.engine.setTool('select');
+    f.engine.config.tool = 'select';
     f.pointer('pointerdown', 150, 100, {pointerType: 'pen', button: 5});
     f.pointer('pointerup', 150, 100, {pointerType: 'pen', button: 5});
     assert.equal(f.engine.getState().shapes.length, 0);
 });
 
 test('feature gates disable navigation and keyboard input without consuming browser events', function (t) {
-    const f = createFixture(t, {wheelZoom: false, dragPan: false, pinchZoom: false, keyboardShortcuts: false});
+    const f = createFixture(t, {wheelZoomEnabled: false, dragPanEnabled: false, pinchZoomEnabled: false, keyboardShortcutsEnabled: false});
     const wheel = f.dispatch(f.canvas, 'wheel', {deltaX: 0, deltaY: 100, deltaMode: 0, clientX: 50, clientY: 50, ctrlKey: true});
     assert.equal(wheel.defaultPrevented, false);
     f.key('keydown', 'b');
     assert.equal(f.engine.getState().tool, 'select');
-    f.engine.setTool('hand');
+    f.engine.config.tool = 'hand';
     f.pointer('pointerdown', 100, 100);
     f.pointer('pointerup', 200, 200);
     assert.deepEqual(f.engine.getState().camera, {x: 0, y: 0, zoom: 1});
@@ -378,9 +379,9 @@ test('a coalesced pen event retains its intermediate samples', function (t) {
 });
 
 test('arrow drawing binds endpoints and dragging the arrow away detaches its targets', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const a = addRectangle(f), b = addRectangle(f, {x: 400});
-    f.engine.setTool('arrow');
+    f.engine.config.tool = 'arrow';
     f.pointer('pointerdown', 150, 140);
     f.pointer('pointerup', 450, 140);
     const arrow = f.engine.getState().shapes.at(-1);
@@ -459,7 +460,7 @@ test('double-click and native text shortcuts respect composition and cancellatio
 });
 
 test('line endpoints resize independently and a selected vertical line can drag by its midpoint', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const id = f.engine.addShape({type: 'line', x: 100, y: 100, width: 0.01, height: 200, points: [{x: 0, y: 0}, {x: 0, y: 200}]});
     f.engine.setSelection([id]);
     f.pointer('pointerdown', 100, 200);
@@ -538,7 +539,7 @@ test('marquee and swept erasing include the filled arrowhead beyond its shaft', 
 });
 
 test('pinch zoom does not enable a one-finger pan when dragging the camera is disabled', function (t) {
-    const f = createFixture(t, {dragPan: false});
+    const f = createFixture(t, {dragPanEnabled: false});
     f.pointer('pointerdown', 100, 100, {pointerId: 1, pointerType: 'touch'});
     f.pointer('pointerdown', 200, 100, {pointerId: 2, pointerType: 'touch'});
     f.pointer('pointermove', 300, 100, {pointerId: 2, pointerType: 'touch'});
@@ -551,10 +552,10 @@ test('pinch zoom does not enable a one-finger pan when dragging the camera is di
 });
 
 test('holding Alt bypasses snapping and bindings throughout arrow creation', function (t) {
-    const f = createFixture(t, {grid: true, gridSize: 20});
+    const f = createFixture(t, {gridEnabled: true, gridSize: 20});
     addRectangle(f);
     addRectangle(f, {x: 400});
-    f.engine.setTool('arrow');
+    f.engine.config.tool = 'arrow';
     f.pointer('pointerdown', 151, 141, {altKey: true});
     f.pointer('pointerup', 451, 141, {altKey: true});
     const arrow = f.engine.getState().shapes.at(-1);
@@ -603,7 +604,7 @@ test('camera controls and wheel gestures stay usable at the supported pan limits
     assert.deepEqual(f.engine.getState().camera, {x: 1e15, y: -1e15, zoom: 1.25});
     f.dispatch(f.canvas, 'wheel', {deltaX: -100, deltaY: 100, deltaMode: 0, clientX: 110, clientY: 120});
     assert.deepEqual(f.engine.getState().camera, {x: 1e15, y: -1e15, zoom: 1.25});
-    f.engine.setTool('hand');
+    f.engine.config.tool = 'hand';
     f.pointer('pointerdown', 100, 100);
     f.pointer('pointerup', 200, 0);
     assert.deepEqual(f.engine.getState().camera, {x: 1e15, y: -1e15, zoom: 1.25});
@@ -612,7 +613,7 @@ test('camera controls and wheel gestures stay usable at the supported pan limits
 });
 
 test('resizing a triangle through its opposite edge reflects its painted orientation', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const id = f.engine.addShape({type: 'triangle', x: 100, y: 100, width: 100, height: 80, style: {fill: 'red', strokeWidth: 0}});
     f.engine.setSelection([id]);
     f.pointer('pointerdown', 150, 180);
@@ -649,19 +650,20 @@ test('coalesced pen batches rebase in every direction and enforce the point limi
     assert.deepEqual(shape.points, [{x: 50, y: 50, pressure: 0.5}, {x: 0, y: 50, pressure: 0.2}, {x: 0, y: 100, pressure: 0.8}, {x: 50, y: 0, pressure: 0.5}]);
     assert.equal(f.engine.getState().undoCount, 1);
     const other = createFixture(t);
-    assert.equal(other.engine.load(f.engine.getSerializedDocument()), true);
+    other.engine.config.document = f.engine.getSerializedDocument();
+    assert.deepEqual(other.engine.getSerializedDocument(), f.engine.getSerializedDocument());
 });
 
 test('arrow bindings follow the constrained endpoint and clicking creates a usable default arrow', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const target = addRectangle(f, {x: 190, y: 40, width: 20, height: 20});
-    f.engine.setTool('arrow');
+    f.engine.config.tool = 'arrow';
     f.pointer('pointerdown', 100, 0);
     f.pointer('pointerup', 200, 50, {shiftKey: true});
     const constrained = f.engine.getState().shapes.at(-1);
     assert.equal(constrained.bindings.end, null);
     validatePoint(f.engine.getCanvasPointFromShape(constrained.id, constrained.points[1].x, constrained.points[1].y), {x: 100 + Math.sqrt(6250), y: Math.sqrt(6250)});
-    f.engine.setTool('arrow');
+    f.engine.config.tool = 'arrow';
     f.pointer('pointerdown', 200, 50);
     f.pointer('pointerup', 200, 50);
     const clicked = f.engine.getState().shapes.at(-1);
@@ -716,7 +718,7 @@ test('arrows without a shaft remain selectable and erasable only at their painte
 });
 
 test('built-in resize gestures preserve serializable geometry and exact undo-redo across reflections', function (t) {
-    const f = createFixture(t, {snapping: false, onChange() {}}), loaded = createFixture(t, {onChange() {}});
+    const f = createFixture(t, {snappingEnabled: false, onChange() {}}), loaded = createFixture(t, {onChange() {}});
     for (const type of ['rectangle', 'ellipse', 'diamond', 'triangle', 'draw', 'line', 'arrow', 'text', 'note']) {
         for (const rotation of [0, 37, 90, 210]) {
             for (const modifiers of [{}, {shiftKey: true}, {altKey: true}]) {
@@ -731,7 +733,7 @@ test('built-in resize gestures preserve serializable geometry and exact undo-red
                 f.pointer('pointerdown', start.x, start.y);
                 f.pointer('pointerup', end.x, end.y, modifiers);
                 const after = f.engine.getSerializedDocument();
-                assert.equal(loaded.engine.load(after), true, `${type} ${rotation} load`);
+                loaded.engine.config.document = after;
                 assert.deepEqual(loaded.engine.getSerializedDocument(), after, `${type} ${rotation} round trip`);
                 assert.equal(f.engine.applyUndo(), true, `${type} ${rotation} undo`);
                 assert.deepEqual(f.engine.getSerializedDocument(), before);
@@ -744,7 +746,7 @@ test('built-in resize gestures preserve serializable geometry and exact undo-red
 });
 
 test('disabled drag panning leaves clicks unconsumed and still permits hand-tool pinch zoom', function (t) {
-    const f = createFixture(t, {tool: 'hand', dragPan: false});
+    const f = createFixture(t, {tool: 'hand', dragPanEnabled: false});
     const down = f.pointer('pointerdown', 100, 100);
     assert.equal(down.defaultPrevented, false);
     f.pointer('pointerup', 200, 200);
@@ -756,7 +758,7 @@ test('disabled drag panning leaves clicks unconsumed and still permits hand-tool
     f.pointer('pointerup', 300, 100, {pointerId: 3, pointerType: 'touch'});
     f.pointer('pointerup', 100, 100, {pointerId: 2, pointerType: 'touch'});
     f.engine.reset();
-    f.engine.setTool('draw');
+    f.engine.config.tool = 'draw';
     f.key('keydown', ' ');
     f.pointer('pointerdown', 100, 100);
     f.pointer('pointerup', 200, 200);
@@ -791,7 +793,7 @@ for (const edge of [
     {name: 'south', start: [150, 180], end: [150, 160], anchor: [0.5, 0]}
 ]) {
     test(`Shift resizing inward from the ${edge.name} edge preserves the ratio and opposite midpoint`, function (t) {
-        const f = createFixture(t, {snapping: false});
+        const f = createFixture(t, {snappingEnabled: false});
         const id = addRectangle(f);
         f.engine.setSelection([id]);
         const anchor = f.engine.getCanvasPointFromShape(id, edge.anchor[0] * 100, edge.anchor[1] * 80);
@@ -807,7 +809,7 @@ for (const edge of [
 }
 
 test('Shift and Alt shrink a rotated shape proportionally around its center', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const id = addRectangle(f, {rotation: 90});
     f.engine.setSelection([id]);
     const center = f.engine.getCanvasPointFromShape(id, 50, 40);
@@ -828,7 +830,7 @@ for (const reflection of [
     {name: 'both axes', start: [600, 400], end: [-600, -400], sign: [-1, -1]}
 ]) {
     test(`selection reflection across ${reflection.name} keeps rotated arrow endpoints and history`, function (t) {
-        const f = createFixture(t, {snapping: false});
+        const f = createFixture(t, {snappingEnabled: false});
         const arrow = f.engine.addShape({type: 'arrow', x: 100, y: 100, width: 100, height: 50, rotation: 90});
         const other = addRectangle(f, {x: 0, y: 0, width: 600, height: 400});
         f.engine.setSelection([arrow, other]);
@@ -848,7 +850,7 @@ for (const reflection of [
 }
 
 test('reflection preserves the tip of an arrow rotated between the cardinal axes', function (t) {
-    const f = createFixture(t, {snapping: false});
+    const f = createFixture(t, {snappingEnabled: false});
     const arrow = f.engine.addShape({type: 'arrow', x: 100, y: 100, width: 100, height: 50, rotation: 45});
     const other = addRectangle(f, {x: 0, y: 0, width: 600, height: 400});
     f.engine.setSelection([arrow, other]);
@@ -866,7 +868,7 @@ for (const movement of [
     {axis: 'y', end: [154, 173], locked: 'x', expected: 103}
 ]) {
     test(`Shift dragging on ${movement.axis} prevents grid and shape snaps on the locked axis`, function (t) {
-        const f = createFixture(t, {grid: true});
+        const f = createFixture(t, {gridEnabled: true});
         const id = addRectangle(f, {x: 103, y: 103});
         addRectangle(f, {x: 407, y: 107});
         f.engine.clearHistory();
@@ -930,9 +932,9 @@ test('hollow elongated ellipses use the actual outline distance and viewport tol
     assert.equal(f.engine.getShapeAtPoint(500, 100, 0), null);
     assert.equal(f.engine.getShapeAtPoint(900, 100, 50), null);
     assert.equal(f.engine.getShapeAtPoint(900, 100, 58), id);
-    f.engine.setCamera({zoom: 0.5});
+    f.engine.config.camera = {zoom: 0.5};
     assert.equal(f.engine.getShapeAtPoint(995.2, 100, 2), id);
-    f.engine.setCamera({zoom: 2});
+    f.engine.config.camera = {zoom: 2};
     assert.equal(f.engine.getShapeAtPoint(995.2, 100, 2), null);
     f.engine.setShape(id, {style: {fill: 'red'}});
     assert.equal(f.engine.getShapeAtPoint(500, 100, 0), id);

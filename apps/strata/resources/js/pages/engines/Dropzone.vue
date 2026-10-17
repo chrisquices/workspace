@@ -4,14 +4,6 @@ import type {DropzoneEngine, DropzoneError} from "workspace-packages/ui-engines/
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef} from "vue"
 import {File as FileIcon, Image as ImageIcon, Upload, X} from "@lucide/vue"
 import {createDropzone} from "workspace-packages/ui-engines/dropzone"
-
-import ComponentContent from "@/components/catalog/ComponentContent.vue"
-import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
-import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
-import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
-import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
-import ComponentItemSectionTitle from "@/components/catalog/ComponentItemSectionTitle.vue"
-import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
 import {Badge} from "workspace-packages/ui/badge"
 import {Button} from "workspace-packages/ui/button"
 import {Card, CardContent} from "workspace-packages/ui/card"
@@ -20,6 +12,13 @@ import {Input} from "workspace-packages/ui/input"
 import {Label} from "workspace-packages/ui/label"
 import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 import {TruncateMiddle} from "workspace-packages/ui/truncate-middle"
+import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
+import ComponentItemSectionTitle from "@/components/catalog/ComponentItemSectionTitle.vue"
+import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
+import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
+import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
+import ComponentContent from "@/components/catalog/ComponentContent.vue"
+import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
 
 type CardRef = ComponentPublicInstance & { element?: HTMLElement | null }
 
@@ -43,7 +42,9 @@ const videoPreviews = shallowRef(new Map<File, string | null>())
 const errors = ref<DropzoneError[]>([])
 
 const state = computed(() => engine.value?.getState())
-const files = computed(() => state.value?.files.map(function (entry) { return entry.file }) ?? [])
+const files = computed(() => state.value?.files.map(function (entry) {
+ return entry.file 
+}) ?? [])
 const acceptedTypes = computed(() => parseExtensionList(acceptValue.value) ?? [])
 
 onMounted(() => {
@@ -156,6 +157,7 @@ function optionalPositiveInteger(value: number) {
 function fileKind(file: File) {
   if (file.type.startsWith("image/")) return "Image"
   if (file.type.startsWith("video/")) return "Video"
+
   return file.type || "File"
 }
 
@@ -206,35 +208,45 @@ function setMaxTotalSize(value: string | number) {
 }
 
 function setMultipleFromControl(value: unknown) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return
+  }
 
   selectedMultiple.value = value as (typeof booleanOptions)[number]
   createDropzoneEngine()
 }
 
 function setOpenOnClickFromControl(value: unknown) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return
+  }
 
   selectedOpenOnClick.value = value as (typeof booleanOptions)[number]
   createDropzoneEngine()
 }
 
 function setDisabledFromControl(value: unknown) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return
+  }
 
   selectedDisabled.value = value as (typeof booleanOptions)[number]
   createDropzoneEngine()
 }
 
 function setDedupeFromControl(value: unknown) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return
+  }
 
   selectedDedupe.value = value as (typeof booleanOptions)[number]
   createDropzoneEngine()
 }
 
 function setVideoPreviewFromControl(value: unknown) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return
+  }
 
   selectedVideoPreview.value = value as (typeof booleanOptions)[number]
   createDropzoneEngine()
@@ -262,19 +274,11 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
         <div class="space-y-4">
 
           <!-- Dropzone Target -->
-          <Card
-              ref="dropzoneTarget"
-              role="button"
-              tabindex="0"
-              class="min-h-72 items-center justify-center gap-5 border-dashed p-8 text-center transition-colors"
-              :aria-disabled="state?.disabled"
-              :class="[
+          <Card ref="dropzoneTarget" role="button" tabindex="0" :class="[
+              'min-h-72 items-center justify-center gap-5 border-dashed p-8 text-center transition-colors',
               state?.draggingOver ? 'border-primary bg-primary/10' : 'hover:bg-surface-muted/60',
               state?.disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
-            ]"
-              @keydown.enter.prevent="engine?.openFilePicker()"
-              @keydown.space.prevent="engine?.openFilePicker()"
-          >
+          ]" @keydown.enter.prevent="engine?.openFilePicker()" @keydown.space.prevent="engine?.openFilePicker()">
             <div class="flex size-14 items-center justify-center rounded-full border bg-surface-muted text-foreground">
               <Upload class="size-6"/>
             </div>
@@ -282,7 +286,11 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
             <div class="space-y-1">
               <p class="font-medium text-foreground">
                 {{
-                  state?.disabled ? "File adding is disabled" : state?.draggingOver ? "Drop to add files" : "Drop files here or click to browse"
+                  state?.disabled
+                    ? "File adding is disabled"
+                    : state?.draggingOver
+                      ? "Drop to add files"
+                      : "Drop files here or click to browse"
                 }}
               </p>
               <p class="text-sm text-foreground-muted">
@@ -291,9 +299,15 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
             </div>
 
             <div class="flex flex-wrap justify-center gap-2">
-              <Badge variant="secondary">{{ state?.count ?? 0 }} files</Badge>
-              <Badge variant="secondary">{{ formatBytes(state?.totalSize ?? 0) }}</Badge>
-              <Badge variant="secondary">{{ acceptedTypes.join(" ") || "Any type" }}</Badge>
+              <Badge variant="secondary">
+                {{ state?.count ?? 0 }} files
+              </Badge>
+              <Badge variant="secondary">
+                {{ formatBytes(state?.totalSize ?? 0) }}
+              </Badge>
+              <Badge variant="secondary">
+                {{ acceptedTypes.join(" ") || "Any type" }}
+              </Badge>
             </div>
           </Card>
 
@@ -303,27 +317,23 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
               <Grid item-size="8rem" gap="sm">
                 <GridItem
                     v-for="file in files"
-                    :key="`${file.name}-${file.size}-${file.lastModified}`"
-                >
+                    :key="`${file.name}-${file.size}-${file.lastModified}`">
                   <GridItemContent aspect="square">
                     <video
                         v-if="videoPreviews.get(file)"
                         :src="videoPreviews.get(file) ?? undefined"
-                        :aria-label="file.name"
                         class="size-full object-cover"
                         muted
                         autoplay
                         playsinline
                         preload="metadata"
-                        @timeupdate="loopVideoPreview"
-                    />
+                        @timeupdate="loopVideoPreview" />
                     <img
                         v-else-if="thumbnails.get(file)"
                         :src="thumbnails.get(file) ?? undefined"
                         :alt="file.name"
                         class="size-full object-cover"
-                        draggable="false"
-                    >
+                        draggable="false">
                     <div v-else class="flex size-full items-center justify-center text-foreground-muted">
                       <ImageIcon v-if="file.type.startsWith('image/') || file.type.startsWith('video/')"
                                  class="size-8"/>
@@ -331,21 +341,13 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
                     </div>
                   </GridItemContent>
 
-                  <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      class="absolute right-2 top-2 bg-overlay/70 text-foreground hover:bg-overlay"
-                      :aria-label="`Remove ${file.name}`"
-                      @click="engine?.removeFile(file)"
-                  >
+                  <Button variant="ghost" size="icon-sm" class="absolute right-2 top-2 bg-overlay/70 text-foreground hover:bg-overlay" @click="engine?.removeFile(file)">
                     <X/>
                   </Button>
 
                   <GridItemLabel>
                     <div class="min-w-0 space-y-1">
-                      <TruncateMiddle class="block text-sm font-medium" :end-length="12">
-                        {{ file.name }}
-                      </TruncateMiddle>
+                      <TruncateMiddle class="block text-sm font-medium" :end-length="12">{{ file.name }}</TruncateMiddle>
                       <div class="flex items-center justify-between gap-3 text-xs text-foreground-muted">
                         <span>{{ fileKind(file) }}</span>
                         <span>{{ formatBytes(file.size) }}</span>
@@ -364,8 +366,7 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
                 <div
                     v-for="error in errors"
                     :key="error.id"
-                    class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                >
+                    class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {{ error.message }}
                 </div>
               </div>
@@ -375,78 +376,73 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
           <!-- Params -->
           <Card>
             <CardContent>
+
               <!-- Accept -->
               <div class="flex items-center gap-2 justify-between">
                 <Label for="dropzone-accept">Accept</Label>
                 <Input
-                    id="dropzone-accept"
-                    class="w-80"
-                    :model-value="acceptValue"
-                    @update:model-value="setAccept"
-                />
+                  id="dropzone-accept"
+                  :model-value="acceptValue"
+                  class="w-80"
+                  @update:model-value="setAccept" />
               </div>
 
               <!-- Exclude -->
               <div class="flex items-center gap-2 justify-between">
                 <Label for="dropzone-exclude">Exclude</Label>
                 <Input
-                    id="dropzone-exclude"
-                    class="w-80"
-                    :model-value="excludeValue"
-                    @update:model-value="setExclude"
-                />
+                  id="dropzone-exclude"
+                  :model-value="excludeValue"
+                  class="w-80"
+                  @update:model-value="setExclude" />
               </div>
 
               <!-- Min Size -->
               <div class="flex items-center gap-2 justify-between">
                 <Label for="dropzone-min-size">Min Size</Label>
                 <Input
-                    id="dropzone-min-size"
-                    type="number"
-                    min="0"
-                    class="w-32"
-                    :model-value="minSize"
-                    @update:model-value="setMinSize"
-                />
+                  id="dropzone-min-size"
+                  type="number"
+                  :model-value="minSize"
+                  min="0"
+                  class="w-32"
+                  @update:model-value="setMinSize" />
               </div>
 
               <!-- Max Size -->
               <div class="flex items-center gap-2 justify-between">
                 <Label for="dropzone-max-size">Max Size</Label>
                 <Input
-                    id="dropzone-max-size"
-                    type="number"
-                    min="0"
-                    class="w-32"
-                    :model-value="maxSize"
-                    @update:model-value="setMaxSize"
-                />
+                  id="dropzone-max-size"
+                  type="number"
+                  :model-value="maxSize"
+                  min="0"
+                  class="w-32"
+                  @update:model-value="setMaxSize" />
               </div>
 
               <!-- Max Files -->
               <div class="flex items-center gap-2 justify-between">
                 <Label for="dropzone-max-files">Max Files</Label>
                 <Input
-                    id="dropzone-max-files"
-                    type="number"
-                    min="1"
-                    class="w-32"
-                    :model-value="maxFiles"
-                    @update:model-value="setMaxFiles"
-                />
+                  id="dropzone-max-files"
+                  type="number"
+                  :model-value="maxFiles"
+                  min="1"
+                  class="w-32"
+                  @update:model-value="setMaxFiles" />
               </div>
 
               <!-- Max Total Size -->
               <div class="flex items-center gap-2 justify-between">
                 <Label for="dropzone-max-total-size">Max Total Size</Label>
                 <Input
-                    id="dropzone-max-total-size"
-                    type="number"
-                    min="0"
-                    class="w-32"
-                    :model-value="maxTotalSize"
-                    @update:model-value="setMaxTotalSize"
-                />
+                  id="dropzone-max-total-size"
+                  type="number"
+                  :model-value="maxTotalSize"
+                  min="0"
+                  class="w-32"
+                  @update:model-value="setMaxTotalSize" />
               </div>
 
               <!-- Multiple -->
@@ -454,14 +450,7 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
                 <Label for="dropzone-multiple">Multiple</Label>
                 <Tabs :model-value="selectedMultiple" @update:model-value="setMultipleFromControl">
                   <TabsList id="dropzone-multiple">
-                    <TabsTrigger
-                        v-for="option in booleanOptions"
-                        :key="option"
-                        :value="option"
-                        class="capitalize"
-                    >
-                      {{ option }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -471,14 +460,7 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
                 <Label for="dropzone-open-on-click">Open On Click</Label>
                 <Tabs :model-value="selectedOpenOnClick" @update:model-value="setOpenOnClickFromControl">
                   <TabsList id="dropzone-open-on-click">
-                    <TabsTrigger
-                        v-for="option in booleanOptions"
-                        :key="option"
-                        :value="option"
-                        class="capitalize"
-                    >
-                      {{ option }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -488,14 +470,7 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
                 <Label for="dropzone-disabled">Disabled</Label>
                 <Tabs :model-value="selectedDisabled" @update:model-value="setDisabledFromControl">
                   <TabsList id="dropzone-disabled">
-                    <TabsTrigger
-                        v-for="option in booleanOptions"
-                        :key="option"
-                        :value="option"
-                        class="capitalize"
-                    >
-                      {{ option }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -505,14 +480,7 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
                 <Label for="dropzone-dedupe">Dedupe</Label>
                 <Tabs :model-value="selectedDedupe" @update:model-value="setDedupeFromControl">
                   <TabsList id="dropzone-dedupe">
-                    <TabsTrigger
-                        v-for="option in booleanOptions"
-                        :key="option"
-                        :value="option"
-                        class="capitalize"
-                    >
-                      {{ option }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -522,14 +490,7 @@ function toNonNegativeNumber(value: string | number, fallback: number) {
                 <Label for="dropzone-video-preview">Video Preview</Label>
                 <Tabs :model-value="selectedVideoPreview" @update:model-value="setVideoPreviewFromControl">
                   <TabsList id="dropzone-video-preview">
-                    <TabsTrigger
-                        v-for="option in booleanOptions"
-                        :key="option"
-                        :value="option"
-                        class="capitalize"
-                    >
-                      {{ option }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>

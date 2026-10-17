@@ -2,7 +2,6 @@
 import { Label } from 'workspace-packages/ui/label'
 import { Input } from 'workspace-packages/ui/input'
 import { Checkbox } from 'workspace-packages/ui/checkbox'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -30,7 +29,10 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionExample>
         <div class="flex w-full max-w-sm flex-col gap-4">
           <Label for="email">Email address</Label>
-          <Input id="email" type="email" placeholder="you@example.com" />
+          <Input
+            id="email"
+            type="email"
+            placeholder="you@example.com" />
         </div>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -52,7 +54,10 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionExample>
         <div class="group flex w-full max-w-sm flex-col gap-4" data-disabled="true">
           <Label for="name">Full name</Label>
-          <Input id="name" placeholder="Disabled" disabled />
+          <Input
+            id="name"
+            placeholder="Disabled"
+            disabled />
         </div>
       </ComponentItemSectionExample>
     </ComponentItemSection>

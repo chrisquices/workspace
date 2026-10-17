@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from 'workspace-packages/ui/native-select'
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from 'workspace-packages/ui/native-select'
 import { Label } from 'workspace-packages/ui/label'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -80,7 +75,7 @@ const tz = ref('pst')
     <ComponentItemSection>
       <ComponentItemSectionTitle>Invalid</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <NativeSelect aria-invalid="true">
+        <NativeSelect>
           <NativeSelectOption value="">Select a plan…</NativeSelectOption>
           <NativeSelectOption value="pro">Pro</NativeSelectOption>
         </NativeSelect>

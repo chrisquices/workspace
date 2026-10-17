@@ -2,18 +2,17 @@
 import type {DraggableAxis, DraggableEngine, DraggableResizeSide} from "workspace-packages/ui-engines/draggable"
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef} from "vue"
 import {createDraggable} from "workspace-packages/ui-engines/draggable"
-
+import {Card, CardContent} from "workspace-packages/ui/card"
+import {Checkbox} from "workspace-packages/ui/checkbox"
+import {Input} from "workspace-packages/ui/input"
+import {Label} from "workspace-packages/ui/label"
+import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 import ComponentContent from "@/components/catalog/ComponentContent.vue"
 import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
 import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
 import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
 import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
 import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
-import {Card, CardContent} from "workspace-packages/ui/card"
-import {Checkbox} from "workspace-packages/ui/checkbox"
-import {Input} from "workspace-packages/ui/input"
-import {Label} from "workspace-packages/ui/label"
-import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 
 const boxElement = ref<HTMLElement | null>(null)
 const engine = shallowRef<DraggableEngine | null>(null)
@@ -88,35 +87,45 @@ function setAxisFromControl(value: unknown) {
 }
 
 function setResizableFromControl(value: unknown) {
-  if (!resizableOptions.includes(value as (typeof resizableOptions)[number])) return
+  if (!resizableOptions.includes(value as (typeof resizableOptions)[number])) {
+    return
+  }
 
   selectedResizable.value = value as (typeof resizableOptions)[number]
   createPanelEngine()
 }
 
 function setHandleFromControl(value: unknown) {
-  if (!handleOptions.includes(value as (typeof handleOptions)[number])) return
+  if (!handleOptions.includes(value as (typeof handleOptions)[number])) {
+    return
+  }
 
   selectedHandle.value = value as (typeof handleOptions)[number]
   createPanelEngine()
 }
 
 function setBoundsFromControl(value: unknown) {
-  if (!boundsOptions.includes(value as (typeof boundsOptions)[number])) return
+  if (!boundsOptions.includes(value as (typeof boundsOptions)[number])) {
+    return
+  }
 
   selectedBounds.value = value as (typeof boundsOptions)[number]
   createPanelEngine()
 }
 
 function setDisabledFromControl(value: unknown) {
-  if (!disabledOptions.includes(value as (typeof disabledOptions)[number])) return
+  if (!disabledOptions.includes(value as (typeof disabledOptions)[number])) {
+    return
+  }
 
   selectedDisabled.value = value as (typeof disabledOptions)[number]
   createPanelEngine()
 }
 
 function setAspectRatioFromControl(value: unknown) {
-  if (!aspectRatioOptions.includes(value as (typeof aspectRatioOptions)[number])) return
+  if (!aspectRatioOptions.includes(value as (typeof aspectRatioOptions)[number])) {
+    return
+  }
 
   selectedAspectRatio.value = value as (typeof aspectRatioOptions)[number]
   createPanelEngine()
@@ -156,7 +165,7 @@ function resolveAspectRatioPanelSize(ratio: number) {
   const width = Math.min(Math.max(nextWidth, minimumWidth), maximumWidth)
 
   return {
-    width,
+    width: width,
     height: width / ratio,
   }
 }
@@ -254,13 +263,11 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 width: state?.width ? `${state.width}px` : undefined,
                 height: state?.height ? `${state.height}px` : undefined,
                 cursor: state?.cursor || (state?.dragging ? 'grabbing' : 'grab'),
-              }"
-            >
+              }">
               <div class="relative flex min-h-0 flex-1 flex-col ring-1 ring-border/70">
                 <div
                     data-draggable-handle
-                    class="relative z-10 flex h-11 items-center justify-between border-b border-border bg-background px-3"
-                >
+                    class="relative z-10 flex h-11 items-center justify-between border-b border-border bg-background px-3">
                   <div class="flex items-center gap-2">
                     <span class="size-2 rounded-full bg-destructive/70" />
                     <span class="size-2 rounded-full bg-warning/70" />
@@ -287,14 +294,7 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 <Label for="draggable-axis">Axis</Label>
                 <Tabs :model-value="selectedAxis" @update:model-value="setAxisFromControl">
                   <TabsList id="draggable-axis">
-                    <TabsTrigger
-                        v-for="axis in axisOptions"
-                        :key="axis"
-                        :value="axis"
-                        class="capitalize"
-                    >
-                      {{ axis }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="axis in axisOptions" :key="axis" :value="axis" class="capitalize">{{ axis }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -304,14 +304,7 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 <Label for="draggable-handle">Handle</Label>
                 <Tabs :model-value="selectedHandle" @update:model-value="setHandleFromControl">
                   <TabsList id="draggable-handle">
-                    <TabsTrigger
-                        v-for="handle in handleOptions"
-                        :key="handle"
-                        :value="handle"
-                        class="capitalize"
-                    >
-                      {{ handle }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="handle in handleOptions" :key="handle" :value="handle" class="capitalize">{{ handle }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -321,14 +314,7 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 <Label for="draggable-bounds">Bounds</Label>
                 <Tabs :model-value="selectedBounds" @update:model-value="setBoundsFromControl">
                   <TabsList id="draggable-bounds">
-                    <TabsTrigger
-                        v-for="bounds in boundsOptions"
-                        :key="bounds"
-                        :value="bounds"
-                        class="capitalize"
-                    >
-                      {{ bounds }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="bounds in boundsOptions" :key="bounds" :value="bounds" class="capitalize">{{ bounds }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -337,13 +323,12 @@ function toggleResizeHandle(side: DraggableResizeSide) {
               <div class="flex items-center gap-2 justify-between">
                 <Label for="draggable-threshold">Threshold</Label>
                 <Input
-                    id="draggable-threshold"
-                    type="number"
-                    min="0"
-                    class="w-20"
-                    :model-value="threshold"
-                    @update:model-value="setThreshold"
-                />
+                  id="draggable-threshold"
+                  type="number"
+                  :model-value="threshold"
+                  min="0"
+                  class="w-20"
+                  @update:model-value="setThreshold" />
               </div>
 
               <!-- Disabled -->
@@ -351,14 +336,7 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 <Label for="draggable-disabled">Disabled</Label>
                 <Tabs :model-value="selectedDisabled" @update:model-value="setDisabledFromControl">
                   <TabsList id="draggable-disabled">
-                    <TabsTrigger
-                        v-for="disabled in disabledOptions"
-                        :key="disabled"
-                        :value="disabled"
-                        class="capitalize"
-                    >
-                      {{ disabled }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="disabled in disabledOptions" :key="disabled" :value="disabled" class="capitalize">{{ disabled }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -368,14 +346,7 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 <Label for="draggable-resizable">Resizable</Label>
                 <Tabs :model-value="selectedResizable" @update:model-value="setResizableFromControl">
                   <TabsList id="draggable-resizable">
-                    <TabsTrigger
-                        v-for="resizable in resizableOptions"
-                        :key="resizable"
-                        :value="resizable"
-                        class="capitalize"
-                    >
-                      {{ resizable }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="resizable in resizableOptions" :key="resizable" :value="resizable" class="capitalize">{{ resizable }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -385,14 +356,7 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 <Label for="draggable-aspect-ratio">Aspect Ratio</Label>
                 <Tabs :model-value="selectedAspectRatio" @update:model-value="setAspectRatioFromControl">
                   <TabsList id="draggable-aspect-ratio">
-                    <TabsTrigger
-                        v-for="aspectRatio in aspectRatioOptions"
-                        :key="aspectRatio"
-                        :value="aspectRatio"
-                        class="capitalize"
-                    >
-                      {{ aspectRatio }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="aspectRatio in aspectRatioOptions" :key="aspectRatio" :value="aspectRatio" class="capitalize">{{ aspectRatio }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -402,22 +366,20 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 <Label for="draggable-min-width">Min. Width & Height</Label>
                 <div class="flex items-center gap-2">
                   <Input
-                      id="draggable-min-width"
-                      type="number"
-                      min="0"
-                      class="w-20"
-                      :model-value="minWidth"
-                      @update:model-value="setMinWidth"
-                  />
+                    id="draggable-min-width"
+                    type="number"
+                    :model-value="minWidth"
+                    min="0"
+                    class="w-20"
+                    @update:model-value="setMinWidth" />
                   <span class="text-sm text-foreground-muted">x</span>
                   <Input
-                      id="draggable-min-height"
-                      type="number"
-                      min="0"
-                      class="w-20"
-                      :model-value="minHeight"
-                      @update:model-value="setMinHeight"
-                  />
+                    id="draggable-min-height"
+                    type="number"
+                    :model-value="minHeight"
+                    min="0"
+                    class="w-20"
+                    @update:model-value="setMinHeight" />
                 </div>
               </div>
 
@@ -426,22 +388,20 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                 <Label for="draggable-max-width">Max. Width & Height</Label>
                 <div class="flex items-center gap-2">
                   <Input
-                      id="draggable-max-width"
-                      type="number"
-                      min="0"
-                      class="w-20"
-                      :model-value="maxWidth"
-                      @update:model-value="setMaxWidth"
-                  />
+                    id="draggable-max-width"
+                    type="number"
+                    :model-value="maxWidth"
+                    min="0"
+                    class="w-20"
+                    @update:model-value="setMaxWidth" />
                   <span class="text-sm text-foreground-muted">x</span>
                   <Input
-                      id="draggable-max-height"
-                      type="number"
-                      min="0"
-                      class="w-20"
-                      :model-value="maxHeight"
-                      @update:model-value="setMaxHeight"
-                  />
+                    id="draggable-max-height"
+                    type="number"
+                    :model-value="maxHeight"
+                    min="0"
+                    class="w-20"
+                    @update:model-value="setMaxHeight" />
                 </div>
               </div>
 
@@ -449,13 +409,12 @@ function toggleResizeHandle(side: DraggableResizeSide) {
               <div class="flex items-center gap-2 justify-between">
                 <Label for="draggable-resize-edge-size">Resize Edge Size</Label>
                 <Input
-                    id="draggable-resize-edge-size"
-                    type="number"
-                    min="1"
-                    class="w-20"
-                    :model-value="resizeEdgeSize"
-                    @update:model-value="setResizeEdgeSize"
-                />
+                  id="draggable-resize-edge-size"
+                  type="number"
+                  :model-value="resizeEdgeSize"
+                  min="1"
+                  class="w-20"
+                  @update:model-value="setResizeEdgeSize" />
               </div>
 
               <!-- Resize Handles -->
@@ -465,12 +424,8 @@ function toggleResizeHandle(side: DraggableResizeSide) {
                   <Label
                       v-for="side in allResizeHandles"
                       :key="side"
-                      class="flex cursor-pointer items-center gap-1.5 text-sm"
-                  >
-                    <Checkbox
-                        :model-value="selectedResizeHandles.includes(side)"
-                        @update:model-value="toggleResizeHandle(side)"
-                    />
+                      class="flex cursor-pointer items-center gap-1.5 text-sm">
+                    <Checkbox :model-value="selectedResizeHandles.includes(side)" @update:model-value="toggleResizeHandle(side)" />
                     {{ side }}
                   </Label>
                 </div>

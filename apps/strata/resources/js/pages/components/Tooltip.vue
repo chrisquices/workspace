@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from 'workspace-packages/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from 'workspace-packages/ui/tooltip'
 import { Button } from 'workspace-packages/ui/button'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -32,10 +27,15 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
     <ComponentItemSection>
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
+
+        <!-- Add to library -->
         <Tooltip>
           <TooltipTrigger as-child>
-            <Button variant="secondary">Hover me</Button>
+            <Button variant="secondary">
+              Hover me
+            </Button>
           </TooltipTrigger>
+
           <TooltipContent>
             Add to library
           </TooltipContent>
@@ -50,8 +50,11 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
         <div class="flex items-center gap-4">
           <Tooltip v-for="side in (['top', 'right', 'bottom', 'left'] as const)" :key="side">
             <TooltipTrigger as-child>
-              <Button variant="secondary" size="icon" :aria-label="side"><Plus /></Button>
+              <Button variant="secondary" size="icon">
+                <Plus />
+              </Button>
             </TooltipTrigger>
+
             <TooltipContent :side="side" class="capitalize">{{ side }}</TooltipContent>
           </Tooltip>
         </div>

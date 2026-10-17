@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { File as FileIcon } from '@lucide/vue'
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from 'workspace-packages/ui/grid'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -9,7 +8,6 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
-
 import squareImage from '@assets/img-1080x1080.png'
 import portraitImage from '@assets/img-1080x1920.png'
 import landscapeImage from '@assets/img-1920x1080.png'
@@ -53,8 +51,7 @@ const documents = [
                 :src="asset.src"
                 :alt="asset.name"
                 class="size-full object-cover transition-transform duration-200 ease-out group-hover/grid-item:scale-[1.03] group-focus-within/grid-item:scale-[1.03]"
-                draggable="false"
-              >
+                draggable="false">
             </GridItemContent>
             <GridItemLabel :name="asset.name" truncate />
           </GridItem>
@@ -70,7 +67,7 @@ const documents = [
           <GridItem v-for="document in documents" :key="document">
             <GridItemContent>
               <div class="flex size-full items-center justify-center text-foreground-muted">
-                <FileIcon class="size-8" aria-hidden="true" />
+                <FileIcon class="size-8" />
               </div>
             </GridItemContent>
             <GridItemLabel variant="below" :name="document" truncate="middle" />
@@ -90,28 +87,33 @@ const documents = [
                 :src="squareImage"
                 alt="Selectable asset"
                 class="size-full object-cover"
-                draggable="false"
-              >
+                draggable="false">
             </GridItemContent>
             <GridItemOverlay variant="scrim" visibility="hover" />
+
+            <!-- Selectable asset -->
             <GridItemLabel name="Selectable asset" truncate="end" />
           </GridItem>
 
           <GridItem interactive loading>
             <GridItemContent>
               <div class="flex size-full items-center justify-center text-foreground-muted">
-                <FileIcon class="size-8" aria-hidden="true" />
+                <FileIcon class="size-8" />
               </div>
             </GridItemContent>
+
+            <!-- Loading item -->
             <GridItemLabel variant="below" name="Loading item" />
           </GridItem>
 
           <GridItem interactive disabled>
             <GridItemContent>
               <div class="flex size-full items-center justify-center text-foreground-muted">
-                <FileIcon class="size-8" aria-hidden="true" />
+                <FileIcon class="size-8" />
               </div>
             </GridItemContent>
+
+            <!-- Disabled item -->
             <GridItemLabel variant="below" name="Disabled item" />
           </GridItem>
         </Grid>

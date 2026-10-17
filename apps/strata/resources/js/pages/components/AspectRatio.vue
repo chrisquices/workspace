@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { AspectRatio } from 'workspace-packages/ui/aspect-ratio'
 import testImg from '@assets/img-1080x1080.png?url'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'

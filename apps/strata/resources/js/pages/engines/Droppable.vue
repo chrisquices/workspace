@@ -3,17 +3,16 @@ import type {DroppableEngine, DroppableError} from "workspace-packages/ui-engine
 import {File as FileIcon} from "@lucide/vue"
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, triggerRef} from "vue"
 import {createDroppable} from "workspace-packages/ui-engines/droppable"
-
+import {Card, CardContent} from "workspace-packages/ui/card"
+import {Input} from "workspace-packages/ui/input"
+import {Label} from "workspace-packages/ui/label"
+import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 import ComponentContent from "@/components/catalog/ComponentContent.vue"
 import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
 import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
 import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
 import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
 import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
-import {Card, CardContent} from "workspace-packages/ui/card"
-import {Input} from "workspace-packages/ui/input"
-import {Label} from "workspace-packages/ui/label"
-import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 
 interface Lane {
   id: string
@@ -136,17 +135,23 @@ function resolveDragPayload(event: PointerEvent) {
   const sourceLaneId = item.dataset.laneId
 
   if (!Number.isInteger(itemId) || !sourceLaneId) return null
-  if (selectedPayloadMode.value === "inbox only" && sourceLaneId !== "inbox") return null
+
+  if (selectedPayloadMode.value === "inbox only" && sourceLaneId !== "inbox") {
+    return null
+  }
 
   return {
-    itemId,
-    sourceLaneId,
+    itemId: itemId,
+    sourceLaneId: sourceLaneId,
   }
 }
 
 function canDropOnTarget(payload: DragPayload, target: DropTarget) {
   if (selectedCanDrop.value === "any box") return true
-  if (selectedCanDrop.value === "archive only") return target.id === "archive"
+
+  if (selectedCanDrop.value === "archive only") {
+    return target.id === "archive"
+  }
 
   return payload.sourceLaneId !== target.id
 }
@@ -182,7 +187,9 @@ function findDropTarget(targetId: string) {
 }
 
 function setCanDropFromControl(value: unknown) {
-  if (!canDropOptions.includes(value as (typeof canDropOptions)[number])) return
+  if (!canDropOptions.includes(value as (typeof canDropOptions)[number])) {
+    return
+  }
 
   selectedCanDrop.value = value as (typeof canDropOptions)[number]
   createBoardEngine()
@@ -251,9 +258,8 @@ function itemClass(item: number) {
                 :style="{
                     left: `${state.point.x}px`,
                     top: `${state.point.y}px`,
-                  }"
-            >
-              <FileIcon class="size-4 shrink-0 text-foreground-muted" aria-hidden="true"/>
+                  }">
+              <FileIcon class="size-4 shrink-0 text-foreground-muted"/>
               <span class="text-sm">{{ draggedItemLabel }}</span>
             </div>
 
@@ -262,17 +268,19 @@ function itemClass(item: number) {
                 v-for="lane in lanes"
                 :key="lane.id"
                 :data-lane-id="lane.id"
-                class="drop-lane flex h-96 flex-col rounded-md border p-4 transition-colors"
-                :class="laneClass(lane)"
-            >
+                :class="[
+                    'drop-lane flex h-96 flex-col rounded-md border p-4 transition-colors',
+                    laneClass(lane),
+                ]">
               <div class="flex items-center justify-between">
                 <span class="text-sm font-medium text-foreground">{{ lane.name }}</span>
                 <div class="flex items-center gap-2">
                       <span
                           v-if="isTargetActive(lane.id)"
-                          class="text-xs"
-                          :class="state?.canDropHere ? 'text-primary' : 'text-destructive'"
-                      >
+                          :class="[
+                              'text-xs',
+                              state?.canDropHere ? 'text-primary' : 'text-destructive',
+                          ]">
                         {{ state?.canDropHere ? "Drop allowed" : "Drop rejected" }}
                       </span>
                   <span class="text-xs tabular-nums text-foreground-muted">{{ lane.items.length }}</span>
@@ -282,9 +290,10 @@ function itemClass(item: number) {
               <!-- Priority Target -->
               <div
                   v-if="lane.id === 'review'"
-                  class="priority-drop-target mt-4 rounded-md border border-dashed p-3 transition-colors"
-                  :class="priorityTargetClass()"
-              >
+                  :class="[
+                      'priority-drop-target mt-4 rounded-md border border-dashed p-3 transition-colors',
+                      priorityTargetClass(),
+                  ]">
                 <div class="flex items-center justify-between">
                   <span class="text-sm font-medium">{{ priorityTarget.name }}</span>
                   <span class="text-xs tabular-nums">{{ priorityTarget.items.length }}</span>
@@ -297,19 +306,19 @@ function itemClass(item: number) {
                       :key="item"
                       :data-item-id="item"
                       :data-lane-id="priorityTarget.id"
-                      class="drop-item flex aspect-square cursor-grab flex-col items-start justify-between rounded-md border border-border bg-surface-muted p-3 text-foreground transition-colors active:cursor-grabbing"
-                      :class="itemClass(item)"
-                      @pointerdown.prevent
-                  >
-                    <FileIcon class="size-4 shrink-0 text-foreground-muted" aria-hidden="true"/>
+                      :class="[
+                          'drop-item flex aspect-square cursor-grab flex-col items-start justify-between rounded-md border border-border bg-surface-muted p-3 text-foreground transition-colors active:cursor-grabbing',
+                          itemClass(item),
+                      ]"
+                      @pointerdown.prevent>
+                    <FileIcon class="size-4 shrink-0 text-foreground-muted"/>
                     <span class="text-sm">Item {{ item }}</span>
                   </div>
                 </div>
 
                 <div
                     v-else
-                    class="mt-3 flex min-h-20 items-center justify-center rounded-md border border-dashed border-border px-3 text-sm"
-                >
+                    class="mt-3 flex min-h-20 items-center justify-center rounded-md border border-dashed border-border px-3 text-sm">
                   Drop priority items here
                 </div>
               </div>
@@ -321,11 +330,12 @@ function itemClass(item: number) {
                     :key="item"
                     :data-item-id="item"
                     :data-lane-id="lane.id"
-                    class="drop-item flex aspect-square cursor-grab flex-col items-start justify-between rounded-md border border-border bg-surface-muted p-3 text-foreground transition-colors active:cursor-grabbing"
-                    :class="itemClass(item)"
-                    @pointerdown.prevent
-                >
-                  <FileIcon class="size-4 shrink-0 text-foreground-muted" aria-hidden="true"/>
+                    :class="[
+                        'drop-item flex aspect-square cursor-grab flex-col items-start justify-between rounded-md border border-border bg-surface-muted p-3 text-foreground transition-colors active:cursor-grabbing',
+                        itemClass(item),
+                    ]"
+                    @pointerdown.prevent>
+                  <FileIcon class="size-4 shrink-0 text-foreground-muted"/>
                   <span class="text-sm">Item {{ item }}</span>
                 </div>
               </div>
@@ -333,8 +343,7 @@ function itemClass(item: number) {
               <!-- Empty Lane -->
               <div
                   v-else
-                  class="mt-4 flex flex-1 items-center justify-center rounded-md border border-dashed border-border bg-surface-muted/60 px-3 text-sm text-foreground-muted"
-              >
+                  class="mt-4 flex flex-1 items-center justify-center rounded-md border border-dashed border-border bg-surface-muted/60 px-3 text-sm text-foreground-muted">
                 Drop items here
               </div>
             </div>
@@ -348,14 +357,7 @@ function itemClass(item: number) {
                 <Label for="droppable-can-drop">Can Drop</Label>
                 <Tabs :model-value="selectedCanDrop" @update:model-value="setCanDropFromControl">
                   <TabsList id="droppable-can-drop">
-                    <TabsTrigger
-                        v-for="canDrop in canDropOptions"
-                        :key="canDrop"
-                        :value="canDrop"
-                        class="capitalize"
-                    >
-                      {{ canDrop }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="canDrop in canDropOptions" :key="canDrop" :value="canDrop" class="capitalize">{{ canDrop }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -364,13 +366,12 @@ function itemClass(item: number) {
               <div class="flex items-center gap-2 justify-between">
                 <Label for="droppable-drag-threshold">Drag Threshold</Label>
                 <Input
-                    id="droppable-drag-threshold"
-                    type="number"
-                    min="0"
-                    class="w-20"
-                    :model-value="dragThreshold"
-                    @update:model-value="setDragThreshold"
-                />
+                  id="droppable-drag-threshold"
+                  type="number"
+                  :model-value="dragThreshold"
+                  min="0"
+                  class="w-20"
+                  @update:model-value="setDragThreshold" />
               </div>
             </CardContent>
           </Card>

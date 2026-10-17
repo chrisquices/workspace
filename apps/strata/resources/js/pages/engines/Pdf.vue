@@ -1,42 +1,13 @@
 <script setup lang="ts">
-import {
-    ArrowDownToLine,
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
-    FileText,
-    FolderOpen,
-    LockKeyhole,
-    Minus,
-    Plus,
-    RotateCcw,
-    RotateCw
-} from '@lucide/vue';
-import {
-    computed,
-    nextTick,
-    onBeforeUnmount,
-    onMounted,
-    ref,
-    shallowRef,
-    watch
-} from 'vue';
+import { ArrowDownToLine, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FileText, FolderOpen, LockKeyhole, Minus, Plus, RotateCcw, RotateCw } from '@lucide/vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { Button } from 'workspace-packages/ui/button';
 import { Input } from 'workspace-packages/ui/input';
 import { Label } from 'workspace-packages/ui/label';
-import {
-    NativeSelect,
-    NativeSelectOption
-} from 'workspace-packages/ui/native-select';
+import { NativeSelect, NativeSelectOption } from 'workspace-packages/ui/native-select';
 import { Textarea } from 'workspace-packages/ui/textarea';
 import { createPdf } from 'workspace-packages/ui-engines/pdf';
-import type {
-    PdfEngine,
-    PdfFit,
-    PdfSource,
-    PdfState
-} from 'workspace-packages/ui-engines/pdf';
+import type { PdfEngine, PdfFit, PdfSource, PdfState } from 'workspace-packages/ui-engines/pdf';
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue';
 import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue';
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue';
@@ -69,10 +40,12 @@ onMounted(function() {
             pixelRatio: 2, // Optional, Default: the canvas window's devicePixelRatio or 1, Positive rendering-density factor; 2 draws twice as many pixels per dimension without enlarging the visible page.
             maxCanvasPixels: 16_777_216, // Optional, Default: 16_777_216, Positive integer limiting bitmap width times height; the engine reduces rendering density when necessary to stay within this budget.
             onChange(next) {
+
                 // Optional, No Default, Receives the complete engine state whenever it changes.
                 console.log('PDF state:', next);
             },
             onError(failure) {
+
                 // Optional, No Default, Receives runtime failures with an id, readable message, and metadata.
                 console.error(`Error: ${failure.id} - ${failure.message}. ${failure.metadata}`);
             }

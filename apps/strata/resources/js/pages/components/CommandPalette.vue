@@ -2,16 +2,7 @@
 import { ref } from 'vue'
 import { ExternalLink, FileCode, FileImage, Film, FolderPlus, Music, SunMoon, Trash } from '@lucide/vue'
 import { Button } from 'workspace-packages/ui/button'
-import {
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandShortcut,
-} from 'workspace-packages/ui/command'
-
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from 'workspace-packages/ui/command'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -46,10 +37,13 @@ const files = [
     <ComponentItemSection>
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
+
+        <!-- Open command palette… -->
         <Button variant="secondary" @click="open = true">
           Open command palette…
         </Button>
 
+        <!-- Command Palette -->
         <CommandDialog v-model:open="open" title="Command Palette" description="Search for a command to run…">
           <CommandInput placeholder="Search files and commands…" />
           <CommandList>
@@ -57,6 +51,8 @@ const files = [
               <span>No results found.</span>
               <span class="text-xs text-foreground-subtle">Try a shorter query</span>
             </CommandEmpty>
+
+            <!-- Files -->
             <CommandGroup heading="Files">
               <CommandItem v-for="f in files" :key="f.label" :value="f.label" @select="open = false">
                 <component :is="f.icon" class="text-foreground-muted" />
@@ -64,6 +60,8 @@ const files = [
                 <span class="text-xs text-foreground-subtle">{{ f.hint }}</span>
               </CommandItem>
             </CommandGroup>
+
+            <!-- Commands -->
             <CommandGroup heading="Commands">
               <CommandItem value="New Folder" @select="open = false">
                 <FolderPlus class="text-foreground-muted" />

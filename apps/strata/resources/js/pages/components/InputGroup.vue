@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import { AtSign, CreditCard, Search, Send } from '@lucide/vue'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  InputGroupText,
-  InputGroupTextarea,
-} from 'workspace-packages/ui/input-group'
-
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText, InputGroupTextarea } from 'workspace-packages/ui/input-group'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -38,6 +30,7 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
           <InputGroupAddon align="inline-start">
             <Search />
           </InputGroupAddon>
+
           <InputGroupInput type="search" placeholder="Search components…" />
         </InputGroup>
       </ComponentItemSectionExample>
@@ -51,7 +44,9 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
           <InputGroupAddon align="inline-start">
             <InputGroupText>https://</InputGroupText>
           </InputGroupAddon>
+
           <InputGroupInput placeholder="acme" />
+
           <InputGroupAddon align="inline-end">
             <InputGroupText>.com</InputGroupText>
           </InputGroupAddon>
@@ -67,7 +62,9 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
           <InputGroupAddon align="inline-start">
             <CreditCard />
           </InputGroupAddon>
+
           <InputGroupInput type="number" placeholder="0.00" />
+
           <InputGroupAddon align="inline-end">
             <InputGroupText>USD</InputGroupText>
           </InputGroupAddon>

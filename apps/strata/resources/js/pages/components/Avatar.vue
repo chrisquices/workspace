@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Avatar, AvatarFallback, AvatarImage } from 'workspace-packages/ui/avatar'
 import testImg from '@assets/img-1080x1080.png?url'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -28,18 +27,26 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Sizes</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex flex-wrap items-center gap-3">
+
+          <!-- AM -->
           <Avatar size="sm">
             <AvatarImage :src="testImg" alt="AM" />
             <AvatarFallback>AM</AvatarFallback>
           </Avatar>
+
+          <!-- AM -->
           <Avatar size="default">
             <AvatarImage :src="testImg" alt="AM" />
             <AvatarFallback>AM</AvatarFallback>
           </Avatar>
+
+          <!-- AM -->
           <Avatar size="lg">
             <AvatarImage :src="testImg" alt="AM" />
             <AvatarFallback>AM</AvatarFallback>
           </Avatar>
+
+          <!-- AM -->
           <Avatar size="xl">
             <AvatarImage :src="testImg" alt="AM" />
             <AvatarFallback>AM</AvatarFallback>
@@ -53,12 +60,18 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Fallback</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex flex-wrap items-center gap-3">
+
+          <!-- AM -->
           <Avatar size="lg">
             <AvatarFallback>AM</AvatarFallback>
           </Avatar>
+
+          <!-- TF -->
           <Avatar size="lg">
             <AvatarFallback>TF</AvatarFallback>
           </Avatar>
+
+          <!-- JD -->
           <Avatar size="lg">
             <AvatarFallback>JD</AvatarFallback>
           </Avatar>
@@ -71,13 +84,19 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Status</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex flex-wrap items-center gap-3">
+
+          <!-- AM -->
           <Avatar size="lg" status="online">
             <AvatarImage :src="testImg" alt="AM" />
             <AvatarFallback>AM</AvatarFallback>
           </Avatar>
+
+          <!-- TF -->
           <Avatar size="lg" status="away">
             <AvatarFallback>TF</AvatarFallback>
           </Avatar>
+
+          <!-- JD -->
           <Avatar size="lg" status="busy">
             <AvatarFallback>JD</AvatarFallback>
           </Avatar>

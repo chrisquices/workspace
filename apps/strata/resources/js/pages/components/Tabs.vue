@@ -3,7 +3,7 @@ import {Tabs, TabsContent, TabsList, TabsTrigger} from 'workspace-packages/ui/ta
 import {Input} from 'workspace-packages/ui/input'
 import {Label} from 'workspace-packages/ui/label'
 import {Button} from 'workspace-packages/ui/button'
-
+import {Card, CardContent} from "workspace-packages/ui/card";
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -11,7 +11,6 @@ import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDesc
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
-import {Card, CardContent} from "workspace-packages/ui/card";
 </script>
 
 <template>
@@ -32,35 +31,55 @@ import {Card, CardContent} from "workspace-packages/ui/card";
       <ComponentItemSectionExample>
         <Card>
           <CardContent>
+
+            <!-- Account -->
             <Tabs default-value="account" class="w-full">
               <TabsList class="w-full">
                 <TabsTrigger value="account">Account</TabsTrigger>
                 <TabsTrigger value="password">Password</TabsTrigger>
               </TabsList>
+
               <TabsContent value="account">
                 <div class="flex flex-col gap-4 pt-4">
                   <div class="flex flex-col gap-4">
                     <Label for="t-name">Name</Label>
-                    <Input id="t-name" default-value="Ada Lovelace"/>
+                    <Input
+                      id="t-name"
+                      default-value="Ada Lovelace" />
                   </div>
                   <div class="flex flex-col gap-4">
                     <Label for="t-user">Username</Label>
-                    <Input id="t-user" default-value="@ada"/>
+                    <Input
+                      id="t-user"
+                      default-value="@ada" />
                   </div>
-                  <Button class="w-fit">Save changes</Button>
+
+                  <!-- Save changes -->
+                  <Button class="w-fit">
+                    Save changes
+                  </Button>
                 </div>
               </TabsContent>
+
               <TabsContent value="password">
                 <div class="flex flex-col gap-4 pt-4">
                   <div class="flex flex-col gap-4">
                     <Label for="t-current">Current password</Label>
-                    <Input id="t-current" type="password"/>
+                    <Input
+                      id="t-current"
+                      type="password" />
                   </div>
                   <div class="flex flex-col gap-4">
                     <Label for="t-new">New password</Label>
-                    <Input id="t-new" type="password"/>
+                    <Input
+                      id="t-new"
+                      type="password" />
                   </div>
-                  <Button class="w-fit">Update password</Button>
+
+                  <!-- Update password -->
+                  <Button class="w-fit">
+                    Update password
+                  </Button>
                 </div>
               </TabsContent>
             </Tabs>
@@ -75,6 +94,8 @@ import {Card, CardContent} from "workspace-packages/ui/card";
       <ComponentItemSectionExample>
         <Card>
           <CardContent>
+
+            <!-- Overview -->
             <Tabs default-value="overview" class="w-full max-w-md">
               <TabsList>
                 <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -82,12 +103,15 @@ import {Card, CardContent} from "workspace-packages/ui/card";
                 <TabsTrigger value="reports">Reports</TabsTrigger>
                 <TabsTrigger value="notifications" disabled>Notifications</TabsTrigger>
               </TabsList>
+
               <TabsContent value="overview">
                 <p class="py-4 text-sm text-foreground-muted">A high-level summary of your workspace activity.</p>
               </TabsContent>
+
               <TabsContent value="analytics">
                 <p class="py-4 text-sm text-foreground-muted">Charts and metrics for the selected period.</p>
               </TabsContent>
+
               <TabsContent value="reports">
                 <p class="py-4 text-sm text-foreground-muted">Exportable reports and scheduled digests.</p>
               </TabsContent>

@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from 'workspace-packages/ui/input-otp'
-
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from 'workspace-packages/ui/input-otp'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -54,7 +48,10 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
             <InputOTPSlot :index="1" />
             <InputOTPSlot :index="2" />
           </InputOTPGroup>
+
+          <!-- Separator -->
           <InputOTPSeparator />
+
           <InputOTPGroup>
             <InputOTPSlot :index="3" />
             <InputOTPSlot :index="4" />

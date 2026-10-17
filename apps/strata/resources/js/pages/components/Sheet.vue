@@ -1,18 +1,9 @@
 <script setup lang="ts">
 import {reactive} from "vue"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from 'workspace-packages/ui/sheet'
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from 'workspace-packages/ui/sheet'
 import { Button } from 'workspace-packages/ui/button'
 import { Input } from 'workspace-packages/ui/input'
 import { Label } from 'workspace-packages/ui/label'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -42,29 +33,47 @@ const sheetStates = reactive<Record<string, boolean>>({demo1: false, top: false,
     <ComponentItemSection>
       <ComponentItemSectionTitle>Edit profile (right)</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Button @click="sheetStates.demo1 = true" variant="secondary">Open sheet</Button>
+
+        <!-- Open sheet -->
+        <Button @click="sheetStates.demo1 = true" variant="secondary">
+          Open sheet
+        </Button>
+
+        <!-- Edit profile -->
         <Sheet v-model:open="sheetStates.demo1">
           <SheetContent>
             <SheetHeader>
               <SheetTitle>Edit profile</SheetTitle>
-              <SheetDescription>
-                Make changes to your profile here. Click save when you're done.
-              </SheetDescription>
+              <SheetDescription>Make changes to your profile here. Click save when you're done.</SheetDescription>
             </SheetHeader>
+
             <div class="flex flex-col gap-4 px-4">
               <div class="flex flex-col gap-4">
                 <Label for="name">Name</Label>
-                <Input id="name" default-value="Ada Lovelace" />
+                <Input
+                  id="name"
+                  default-value="Ada Lovelace" />
               </div>
               <div class="flex flex-col gap-4">
                 <Label for="username">Username</Label>
-                <Input id="username" default-value="@ada" />
+                <Input
+                  id="username"
+                  default-value="@ada" />
               </div>
             </div>
+
             <SheetFooter>
-              <Button>Save changes</Button>
+
+              <!-- Save changes -->
+              <Button>
+                Save changes
+              </Button>
               <SheetClose as-child>
-                <Button variant="secondary">Cancel</Button>
+
+                <!-- Cancel -->
+                <Button variant="secondary">
+                  Cancel
+                </Button>
               </SheetClose>
             </SheetFooter>
           </SheetContent>
@@ -78,14 +87,14 @@ const sheetStates = reactive<Record<string, boolean>>({demo1: false, top: false,
       <ComponentItemSectionExample>
         <div class="flex flex-wrap gap-2">
           <template v-for="side in sides" :key="side">
-            <Button @click="sheetStates[side] = true" variant="secondary" class="capitalize">{{ side }}</Button>
+            <Button @click="sheetStates[side] = true" variant="secondary" class="capitalize">
+              {{ side }}
+            </Button>
             <Sheet v-model:open="sheetStates[side]">
             <SheetContent :side="side">
               <SheetHeader>
                 <SheetTitle class="capitalize">{{ side }} sheet</SheetTitle>
-                <SheetDescription>
-                  This panel slides in from the {{ side }} edge of the screen.
-                </SheetDescription>
+                <SheetDescription>This panel slides in from the {{ side }} edge of the screen.</SheetDescription>
               </SheetHeader>
             </SheetContent>
           </Sheet>

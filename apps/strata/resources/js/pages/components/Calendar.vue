@@ -3,7 +3,6 @@ import { shallowRef } from 'vue'
 import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date'
 import type { DateValue } from 'reka-ui'
 import { Calendar } from 'workspace-packages/ui/calendar'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'

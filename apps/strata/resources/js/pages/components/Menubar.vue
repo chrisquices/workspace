@@ -1,22 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  Menubar,
-  MenubarCheckboxItem,
-  MenubarContent,
-  MenubarItem,
-  MenubarLabel,
-  MenubarMenu,
-  MenubarRadioGroup,
-  MenubarRadioItem,
-  MenubarSeparator,
-  MenubarShortcut,
-  MenubarSub,
-  MenubarSubContent,
-  MenubarSubTrigger,
-  MenubarTrigger,
-} from 'workspace-packages/ui/menubar'
-
+import { Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarLabel, MenubarMenu, MenubarRadioGroup, MenubarRadioItem, MenubarSeparator, MenubarShortcut, MenubarSub, MenubarSubContent, MenubarSubTrigger, MenubarTrigger } from 'workspace-packages/ui/menubar'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -47,8 +31,11 @@ const profile = ref('benoit')
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <Menubar>
+
+          <!-- File -->
           <MenubarMenu>
             <MenubarTrigger>File</MenubarTrigger>
+
             <MenubarContent>
               <MenubarItem>
                 New Tab <MenubarShortcut>⌘T</MenubarShortcut>
@@ -56,16 +43,28 @@ const profile = ref('benoit')
               <MenubarItem>
                 New Window <MenubarShortcut>⌘N</MenubarShortcut>
               </MenubarItem>
+
+              <!-- New Incognito Window -->
               <MenubarItem disabled>New Incognito Window</MenubarItem>
+
+              <!-- Separator -->
               <MenubarSeparator />
               <MenubarSub>
                 <MenubarSubTrigger>Share</MenubarSubTrigger>
                 <MenubarSubContent>
+
+                  <!-- Email link -->
                   <MenubarItem>Email link</MenubarItem>
+
+                  <!-- Messages -->
                   <MenubarItem>Messages</MenubarItem>
+
+                  <!-- Notes -->
                   <MenubarItem>Notes</MenubarItem>
                 </MenubarSubContent>
               </MenubarSub>
+
+              <!-- Separator -->
               <MenubarSeparator />
               <MenubarItem>
                 Print… <MenubarShortcut>⌘P</MenubarShortcut>
@@ -73,8 +72,10 @@ const profile = ref('benoit')
             </MenubarContent>
           </MenubarMenu>
 
+          <!-- Edit -->
           <MenubarMenu>
             <MenubarTrigger>Edit</MenubarTrigger>
+
             <MenubarContent>
               <MenubarItem>
                 Undo <MenubarShortcut>⌘Z</MenubarShortcut>
@@ -82,13 +83,19 @@ const profile = ref('benoit')
               <MenubarItem>
                 Redo <MenubarShortcut>⇧⌘Z</MenubarShortcut>
               </MenubarItem>
+
+              <!-- Separator -->
               <MenubarSeparator />
+
+              <!-- Delete -->
               <MenubarItem variant="destructive">Delete</MenubarItem>
             </MenubarContent>
           </MenubarMenu>
 
+          <!-- View -->
           <MenubarMenu>
             <MenubarTrigger>View</MenubarTrigger>
+
             <MenubarContent>
               <MenubarCheckboxItem v-model="showBookmarks">
                 Always Show Bookmarks Bar
@@ -96,6 +103,8 @@ const profile = ref('benoit')
               <MenubarCheckboxItem v-model="showFullUrls">
                 Always Show Full URLs
               </MenubarCheckboxItem>
+
+              <!-- Separator -->
               <MenubarSeparator />
               <MenubarItem>
                 Reload <MenubarShortcut>⌘R</MenubarShortcut>
@@ -103,9 +112,13 @@ const profile = ref('benoit')
             </MenubarContent>
           </MenubarMenu>
 
+          <!-- Profiles -->
           <MenubarMenu>
             <MenubarTrigger>Profiles</MenubarTrigger>
+
             <MenubarContent>
+
+              <!-- Label -->
               <MenubarLabel>Accounts</MenubarLabel>
               <MenubarRadioGroup v-model="profile">
                 <MenubarRadioItem value="benoit">Benoit</MenubarRadioItem>

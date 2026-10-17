@@ -13,12 +13,7 @@ const props = withDefaults(defineProps<{
 <template>
   <div
     :data-variant="variant"
-    :class="cn(
-      'mt-3 min-w-0 space-y-4',
-      variant === 'framed' && 'rounded-xl border border-border-faint bg-surface p-5 shadow-raised sm:p-6',
-      props.class,
-    )"
-  >
+    :class="[cn( 'mt-3 min-w-0 space-y-4', variant === 'framed' && 'rounded-xl border border-border-faint bg-surface p-5 shadow-raised sm:p-6', props.class, )]">
     <slot />
   </div>
 </template>

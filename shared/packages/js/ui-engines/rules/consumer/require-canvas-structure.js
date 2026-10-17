@@ -1,0 +1,65 @@
+import createEngineStructureRule from '../shared/create-engine-structure-rule.js';
+
+export default createEngineStructureRule({
+    moduleName: 'workspace-packages/ui-engines/canvas',
+    factoryName: 'createCanvas',
+    configOrder: [
+        {
+            document: [
+                'format',
+                'version',
+                'background',
+                'shapes'
+            ]
+        },
+        {
+            camera: [
+                'x',
+                'y',
+                'zoom'
+            ]
+        },
+        'tool',
+        {
+            style: [
+                'stroke',
+                'fill',
+                'strokeWidth',
+                'dash',
+                'fontFamily',
+                'fontSize',
+                'fontWeight',
+                'textAlign',
+                'lineHeight'
+            ]
+        },
+        'backgroundColor',
+        'minZoom',
+        'maxZoom',
+        'zoomStep',
+        'wheelMode',
+        'wheelZoomEnabled',
+        'dragPanEnabled',
+        'pinchZoomEnabled',
+        'keyboardShortcutsEnabled',
+        'gridEnabled',
+        'gridSize',
+        'snappingEnabled',
+        'snapDistance',
+        'historyLimit',
+        'maxShapes',
+        'maxPointsPerShape',
+        'maxTextLength',
+        'pixelRatio',
+        {
+            shapeDefinitions: [
+                'type',
+                'render',
+                'hitTest',
+                'validate'
+            ]
+        },
+        'onChange',
+        'onError',
+    ]
+});

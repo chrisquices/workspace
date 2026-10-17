@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Bubble, BubbleContent, BubbleGroup, BubbleReactions } from 'workspace-packages/ui/bubble'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -64,6 +63,7 @@ const variants = ['primary', 'secondary', 'success', 'info', 'warning', 'destruc
         <div class="py-4">
           <Bubble variant="primary" align="start">
             <BubbleContent>Nailed the launch 🚀</BubbleContent>
+
             <BubbleReactions side="bottom" align="end">🎉 3</BubbleReactions>
           </Bubble>
         </div>

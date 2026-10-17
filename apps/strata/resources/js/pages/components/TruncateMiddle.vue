@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { TruncateMiddle } from 'workspace-packages/ui/truncate-middle'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Skeleton } from 'workspace-packages/ui/skeleton'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'

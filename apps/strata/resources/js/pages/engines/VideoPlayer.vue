@@ -2,12 +2,15 @@
 import type {VideoCaption, VideoConfig, VideoSource} from 'workspace-packages/ui-engines/video'
 import {VideoPlayer} from 'workspace-packages/ui/video-player'
 import {computed, ref} from 'vue'
+import {Card, CardContent} from 'workspace-packages/ui/card'
+import {Input} from 'workspace-packages/ui/input'
+import {Label} from 'workspace-packages/ui/label'
+import {Tabs, TabsList, TabsTrigger} from 'workspace-packages/ui/tabs'
 import exampleArtwork from '@assets/img-1080x1080.png?url'
 import exampleCaptionsEn from '@assets/captions-en.vtt?url'
 import exampleCaptionsEs from '@assets/captions-es.vtt?url'
 import exampleThumbnails from '@assets/video-thumbs.vtt?url'
 import exampleVideo from '@assets/video.mp4'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
@@ -15,10 +18,6 @@ import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
 import ComponentItemSection from '@/components/catalog/ComponentItemSection.vue'
 import ComponentItemSectionExample from '@/components/catalog/ComponentItemSectionExample.vue'
 import ComponentItemSectionTitle from '@/components/catalog/ComponentItemSectionTitle.vue'
-import {Card, CardContent} from 'workspace-packages/ui/card'
-import {Input} from 'workspace-packages/ui/input'
-import {Label} from 'workspace-packages/ui/label'
-import {Tabs, TabsList, TabsTrigger} from 'workspace-packages/ui/tabs'
 
 const booleanOptions = ['true', 'false'] as const
 const videoId = ref('video-player-bunny')
@@ -101,7 +100,9 @@ const playerConfig = computed<Partial<VideoConfig>>(() => ({
 }))
 
 function parseBooleanOption(value: unknown, fallback: (typeof booleanOptions)[number]) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return fallback
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return fallback
+  }
 
   return value as (typeof booleanOptions)[number]
 }
@@ -185,8 +186,7 @@ function setWatchProgressSaveInterval(value: string | number) {
           <VideoPlayer
             :player-id="videoId || 'video-player-bunny'"
             :sources="videoSources"
-            :config="playerConfig"
-          />
+            :config="playerConfig" />
         </div>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -203,10 +203,9 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-video-id">Video Id</Label>
               <Input
                 id="video-player-video-id"
-                class="w-80"
                 :model-value="videoId"
-                @update:model-value="videoId = String($event)"
-              />
+                class="w-80"
+                @update:model-value="videoId = String($event)" />
             </div>
 
             <!-- Source -->
@@ -215,16 +214,13 @@ function setWatchProgressSaveInterval(value: string | number) {
               <div class="flex items-center gap-2">
                 <Input
                   id="video-player-source-src"
-                  class="w-80"
                   :model-value="sourceSrc"
-                  @update:model-value="sourceSrc = String($event)"
-                />
+                  class="w-80"
+                  @update:model-value="sourceSrc = String($event)" />
                 <Input
-                  aria-label="Source type"
-                  class="w-36"
                   :model-value="sourceType"
-                  @update:model-value="sourceType = String($event)"
-                />
+                  class="w-36"
+                  @update:model-value="sourceType = String($event)" />
               </div>
             </div>
 
@@ -233,14 +229,7 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-autoplay">Autoplay</Label>
               <Tabs :model-value="selectedAutoplay" @update:model-value="setAutoplayFromControl">
                 <TabsList id="video-player-autoplay">
-                  <TabsTrigger
-                    v-for="option in booleanOptions"
-                    :key="option"
-                    :value="option"
-                    class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -250,14 +239,7 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-autoplay-muted">Autoplay Muted</Label>
               <Tabs :model-value="selectedAutoplayMuted" @update:model-value="setAutoplayMutedFromControl">
                 <TabsList id="video-player-autoplay-muted">
-                  <TabsTrigger
-                    v-for="option in booleanOptions"
-                    :key="option"
-                    :value="option"
-                    class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -267,14 +249,7 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-loop">Loop</Label>
               <Tabs :model-value="selectedLoop" @update:model-value="setLoopFromControl">
                 <TabsList id="video-player-loop">
-                  <TabsTrigger
-                    v-for="option in booleanOptions"
-                    :key="option"
-                    :value="option"
-                    class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -284,10 +259,9 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-poster">Poster</Label>
               <Input
                 id="video-player-poster"
-                class="w-80"
                 :model-value="posterSrc"
-                @update:model-value="posterSrc = String($event)"
-              />
+                class="w-80"
+                @update:model-value="posterSrc = String($event)" />
             </div>
 
             <!-- Thumbnails -->
@@ -296,19 +270,16 @@ function setWatchProgressSaveInterval(value: string | number) {
               <div class="flex items-center gap-2">
                 <Input
                   id="video-player-thumbnails"
-                  class="w-80"
                   :model-value="thumbnailsSrc"
-                  @update:model-value="thumbnailsSrc = String($event)"
-                />
+                  class="w-80"
+                  @update:model-value="thumbnailsSrc = String($event)" />
                 <Input
-                  aria-label="Thumbnail scale"
                   type="number"
+                  :model-value="thumbnailScale"
                   min="0.1"
                   step="0.1"
                   class="w-24"
-                  :model-value="thumbnailScale"
-                  @update:model-value="setThumbnailScale"
-                />
+                  @update:model-value="setThumbnailScale" />
               </div>
             </div>
 
@@ -317,14 +288,7 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-captions">Captions</Label>
               <Tabs :model-value="selectedCaptions" @update:model-value="setCaptionsFromControl">
                 <TabsList id="video-player-captions">
-                  <TabsTrigger
-                    v-for="option in booleanOptions"
-                    :key="option"
-                    :value="option"
-                    class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -336,13 +300,10 @@ function setWatchProgressSaveInterval(value: string | number) {
                 <Input
                   id="video-player-caption-en"
                   :model-value="captionEnSrc"
-                  @update:model-value="captionEnSrc = String($event)"
-                />
+                  @update:model-value="captionEnSrc = String($event)" />
                 <Input
-                  aria-label="Spanish caption source"
                   :model-value="captionEsSrc"
-                  @update:model-value="captionEsSrc = String($event)"
-                />
+                  @update:model-value="captionEsSrc = String($event)" />
               </div>
             </div>
 
@@ -351,17 +312,9 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-keyboard-shortcuts">Keyboard Shortcuts</Label>
               <Tabs
                 :model-value="selectedKeyboardShortcuts"
-                @update:model-value="setKeyboardShortcutsFromControl"
-              >
+                @update:model-value="setKeyboardShortcutsFromControl">
                 <TabsList id="video-player-keyboard-shortcuts">
-                  <TabsTrigger
-                    v-for="option in booleanOptions"
-                    :key="option"
-                    :value="option"
-                    class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -372,12 +325,11 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Input
                 id="video-player-keyboard-seek-step"
                 type="number"
+                :model-value="keyboardSeekStep"
                 min="0.01"
                 step="1"
                 class="w-24"
-                :model-value="keyboardSeekStep"
-                @update:model-value="setKeyboardSeekStep"
-              />
+                @update:model-value="setKeyboardSeekStep" />
             </div>
 
             <!-- Keyboard Volume Step -->
@@ -386,13 +338,12 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Input
                 id="video-player-keyboard-volume-step"
                 type="number"
+                :model-value="keyboardVolumeStep"
                 min="0.01"
                 max="1"
                 step="0.01"
                 class="w-24"
-                :model-value="keyboardVolumeStep"
-                @update:model-value="setKeyboardVolumeStep"
-              />
+                @update:model-value="setKeyboardVolumeStep" />
             </div>
 
             <!-- Touch Gestures -->
@@ -400,14 +351,7 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-touch-gestures">Touch Gestures</Label>
               <Tabs :model-value="selectedTouchGestures" @update:model-value="setTouchGesturesFromControl">
                 <TabsList id="video-player-touch-gestures">
-                  <TabsTrigger
-                    v-for="option in booleanOptions"
-                    :key="option"
-                    :value="option"
-                    class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -419,18 +363,13 @@ function setWatchProgressSaveInterval(value: string | number) {
                 <Input
                   id="video-player-media-title"
                   :model-value="mediaSessionTitle"
-                  @update:model-value="mediaSessionTitle = String($event)"
-                />
+                  @update:model-value="mediaSessionTitle = String($event)" />
                 <Input
-                  aria-label="Media session artist"
                   :model-value="mediaSessionArtist"
-                  @update:model-value="mediaSessionArtist = String($event)"
-                />
+                  @update:model-value="mediaSessionArtist = String($event)" />
                 <Input
-                  aria-label="Media session album"
                   :model-value="mediaSessionAlbum"
-                  @update:model-value="mediaSessionAlbum = String($event)"
-                />
+                  @update:model-value="mediaSessionAlbum = String($event)" />
               </div>
             </div>
 
@@ -440,22 +379,17 @@ function setWatchProgressSaveInterval(value: string | number) {
               <div class="flex items-center gap-2">
                 <Input
                   id="video-player-artwork-src"
-                  class="w-64"
                   :model-value="artworkSrc"
-                  @update:model-value="artworkSrc = String($event)"
-                />
+                  class="w-64"
+                  @update:model-value="artworkSrc = String($event)" />
                 <Input
-                  aria-label="Artwork sizes"
-                  class="w-28"
                   :model-value="artworkSizes"
-                  @update:model-value="artworkSizes = String($event)"
-                />
-                <Input
-                  aria-label="Artwork type"
                   class="w-28"
+                  @update:model-value="artworkSizes = String($event)" />
+                <Input
                   :model-value="artworkType"
-                  @update:model-value="artworkType = String($event)"
-                />
+                  class="w-28"
+                  @update:model-value="artworkType = String($event)" />
               </div>
             </div>
 
@@ -464,17 +398,9 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-watch-progress">Watch Progress</Label>
               <Tabs
                 :model-value="selectedWatchProgress"
-                @update:model-value="setWatchProgressFromControl"
-              >
+                @update:model-value="setWatchProgressFromControl">
                 <TabsList id="video-player-watch-progress">
-                  <TabsTrigger
-                    v-for="option in booleanOptions"
-                    :key="option"
-                    :value="option"
-                    class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -485,12 +411,11 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Input
                 id="video-player-watch-progress-save-interval"
                 type="number"
+                :model-value="watchProgressSaveInterval"
                 min="0"
                 step="100"
                 class="w-24"
-                :model-value="watchProgressSaveInterval"
-                @update:model-value="setWatchProgressSaveInterval"
-              />
+                @update:model-value="setWatchProgressSaveInterval" />
             </div>
 
             <!-- Persist Settings -->
@@ -498,17 +423,9 @@ function setWatchProgressSaveInterval(value: string | number) {
               <Label for="video-player-persist-settings">Persist Settings</Label>
               <Tabs
                 :model-value="selectedPersistSettings"
-                @update:model-value="setPersistSettingsFromControl"
-              >
+                @update:model-value="setPersistSettingsFromControl">
                 <TabsList id="video-player-persist-settings">
-                  <TabsTrigger
-                    v-for="option in booleanOptions"
-                    :key="option"
-                    :value="option"
-                    class="capitalize"
-                  >
-                    {{ option }}
-                  </TabsTrigger>
+                  <TabsTrigger v-for="option in booleanOptions" :key="option" :value="option" class="capitalize">{{ option }}</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>

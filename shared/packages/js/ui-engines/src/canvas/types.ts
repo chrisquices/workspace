@@ -143,18 +143,18 @@ export interface CanvasConfig {
     camera?: Partial<CanvasCamera>;
     tool?: CanvasTool;
     style?: Partial<CanvasStyle>;
-    background?: string;
+    backgroundColor?: string;
     minZoom?: number;
     maxZoom?: number;
     zoomStep?: number;
     wheelMode?: "pan" | "zoom";
-    wheelZoom?: boolean;
-    dragPan?: boolean;
-    pinchZoom?: boolean;
-    keyboardShortcuts?: boolean;
-    grid?: boolean;
+    wheelZoomEnabled?: boolean;
+    dragPanEnabled?: boolean;
+    pinchZoomEnabled?: boolean;
+    keyboardShortcutsEnabled?: boolean;
+    gridEnabled?: boolean;
     gridSize?: number;
-    snapping?: boolean;
+    snappingEnabled?: boolean;
     snapDistance?: number;
     historyLimit?: number;
     maxShapes?: number;
@@ -173,12 +173,25 @@ export interface CanvasExportOptions {
     quality?: number;
 }
 
+export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'onChange' | 'onError' | 'pixelRatio'>> {
+    get document(): CanvasSerializedDocument;
+    set document(value: CanvasSerializedDocument | string);
+    get camera(): CanvasCamera;
+    set camera(value: Partial<CanvasCamera>);
+    get style(): CanvasStyle;
+    set style(value: Partial<CanvasStyle>);
+    onChange: CanvasConfig['onChange'];
+    onError: CanvasConfig['onError'];
+    pixelRatio: number | undefined;
+}
+
 export interface CanvasOptions {
     element: HTMLCanvasElement;
     config: CanvasConfig;
 }
 
 export interface CanvasEngine {
+    readonly config: CanvasReactiveConfig;
     getState(): CanvasState;
     subscribe(listener: (state: CanvasState) => void): () => void;
     addShape(shape: CanvasShapeConfig): string | false;
@@ -210,21 +223,12 @@ export interface CanvasEngine {
     getCanvasPointFromClient(x: number, y: number): CanvasPoint;
     getShapePointFromCanvas(id: string, x: number, y: number): CanvasPoint | null;
     getCanvasPointFromShape(id: string, x: number, y: number): CanvasPoint | null;
-    setCamera(camera: Partial<CanvasCamera>): boolean;
-    setPan(x: number, y: number): boolean;
-    setZoom(zoom: number): boolean;
     zoomToPoint(zoom: number, viewportX: number, viewportY: number): boolean;
     zoomIn(): boolean;
     zoomOut(): boolean;
     zoomToFit(padding?: number): boolean;
     zoomToSelection(padding?: number): boolean;
     reset(): boolean;
-    setTool(tool: CanvasTool): boolean;
-    setStyle(style: Partial<CanvasStyle>): boolean;
-    setBackground(background: string): boolean;
-    setGrid(enabled: boolean): boolean;
-    setSnapping(enabled: boolean): boolean;
-    setKeyboardShortcuts(enabled: boolean): boolean;
     listKeyboardShortcuts(): Array<{
         key: string;
         description: string;
@@ -242,7 +246,6 @@ export interface CanvasEngine {
     isRedoAvailable(): boolean;
     clearHistory(): boolean;
     getSerializedDocument(): CanvasSerializedDocument;
-    load(document: unknown): boolean;
     getClipboard(): CanvasSerializedDocument;
     addClipboardShapes(document: unknown, position?: CanvasPoint): string[] | false;
     applyRender(): boolean;

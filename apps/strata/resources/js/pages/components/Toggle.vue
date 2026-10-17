@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Bold, Italic, Underline } from '@lucide/vue'
 import { Toggle } from 'workspace-packages/ui/toggle'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -28,9 +27,13 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex items-center gap-2">
-          <Toggle aria-label="Bold"><Bold /></Toggle>
-          <Toggle :default-value="true" aria-label="Italic"><Italic /></Toggle>
-          <Toggle aria-label="Underline">
+          <Toggle>
+            <Bold />
+          </Toggle>
+          <Toggle :default-value="true">
+            <Italic />
+          </Toggle>
+          <Toggle>
             <Underline />
             Underline
           </Toggle>
@@ -43,8 +46,12 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Outline</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex items-center gap-2">
-          <Toggle variant="outline" aria-label="Bold"><Bold /></Toggle>
-          <Toggle variant="outline" :default-value="true" aria-label="Italic"><Italic /></Toggle>
+          <Toggle variant="outline">
+            <Bold />
+          </Toggle>
+          <Toggle variant="outline" :default-value="true">
+            <Italic />
+          </Toggle>
         </div>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -54,9 +61,15 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
       <ComponentItemSectionTitle>Sizes</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
         <div class="flex items-center gap-2">
-          <Toggle size="sm" aria-label="Bold small"><Bold /></Toggle>
-          <Toggle size="default" aria-label="Bold default"><Bold /></Toggle>
-          <Toggle size="lg" aria-label="Bold large"><Bold /></Toggle>
+          <Toggle size="sm">
+            <Bold />
+          </Toggle>
+          <Toggle size="default">
+            <Bold />
+          </Toggle>
+          <Toggle size="lg">
+            <Bold />
+          </Toggle>
         </div>
       </ComponentItemSectionExample>
     </ComponentItemSection>
@@ -65,7 +78,9 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
     <ComponentItemSection>
       <ComponentItemSectionTitle>Disabled</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Toggle disabled aria-label="Bold disabled"><Bold /></Toggle>
+        <Toggle disabled>
+          <Bold />
+        </Toggle>
       </ComponentItemSectionExample>
     </ComponentItemSection>
 

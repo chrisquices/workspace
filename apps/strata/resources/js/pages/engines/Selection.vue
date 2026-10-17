@@ -2,7 +2,10 @@
 import type {SelectionEngine, SelectionError, SelectionMode, SelectionRect} from "workspace-packages/ui-engines/selection"
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef } from "vue"
 import { createSelection } from "workspace-packages/ui-engines/selection"
-
+import {Card, CardContent} from "workspace-packages/ui/card"
+import {Input} from "workspace-packages/ui/input"
+import {Label} from "workspace-packages/ui/label"
+import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 import ComponentContent from "@/components/catalog/ComponentContent.vue"
 import ComponentHeader from "@/components/catalog/ComponentHeader.vue"
 import ComponentHeaderDescription from "@/components/catalog/ComponentHeaderDescription.vue"
@@ -10,10 +13,6 @@ import ComponentHeaderTitle from "@/components/catalog/ComponentHeaderTitle.vue"
 import ComponentItemSection from "@/components/catalog/ComponentItemSection.vue"
 import ComponentItemSectionExample from "@/components/catalog/ComponentItemSectionExample.vue"
 import ComponentItemSectionTitle from "@/components/catalog/ComponentItemSectionTitle.vue"
-import {Card, CardContent} from "workspace-packages/ui/card"
-import {Input} from "workspace-packages/ui/input"
-import {Label} from "workspace-packages/ui/label"
-import {Tabs, TabsList, TabsTrigger} from "workspace-packages/ui/tabs"
 
 type SelectionKey = number | string
 
@@ -146,35 +145,45 @@ function setModeFromControl(value: unknown) {
 }
 
 function setKeyboardFromControl(value: unknown) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return
+  }
 
   selectedKeyboard.value = value as (typeof booleanOptions)[number]
   createSelectionEngine()
 }
 
 function setMarqueeFromControl(value: unknown) {
-  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) return
+  if (!booleanOptions.includes(value as (typeof booleanOptions)[number])) {
+    return
+  }
 
   selectedMarquee.value = value as (typeof booleanOptions)[number]
   createSelectionEngine()
 }
 
 function setKeyFromControl(value: unknown) {
-  if (!keyOptions.includes(value as (typeof keyOptions)[number])) return
+  if (!keyOptions.includes(value as (typeof keyOptions)[number])) {
+    return
+  }
 
   selectedKey.value = value as (typeof keyOptions)[number]
   createSelectionEngine()
 }
 
 function setItemSelectorFromControl(value: unknown) {
-  if (!itemSelectorOptions.includes(value as (typeof itemSelectorOptions)[number])) return
+  if (!itemSelectorOptions.includes(value as (typeof itemSelectorOptions)[number])) {
+    return
+  }
 
   selectedItemSelector.value = value as (typeof itemSelectorOptions)[number]
   createSelectionEngine()
 }
 
 function setCollectorFromControl(value: unknown) {
-  if (!collectorOptions.includes(value as (typeof collectorOptions)[number])) return
+  if (!collectorOptions.includes(value as (typeof collectorOptions)[number])) {
+    return
+  }
 
   selectedCollector.value = value as (typeof collectorOptions)[number]
   createSelectionEngine()
@@ -201,21 +210,20 @@ function setCollectorFromControl(value: unknown) {
           <div
             ref="scrollEl"
             tabindex="0"
-            class="h-[460px] select-none overflow-auto rounded-md border border-border bg-surface outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
+            class="h-[460px] select-none overflow-auto rounded-md border border-border bg-surface outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
             <div
               class="relative grid gap-3"
-              :style="gridStyle"
-            >
+              :style="gridStyle">
               <div
                 v-for="item in items"
                 :key="item"
                 :data-selection-index="item"
-                class="selection-item flex aspect-square cursor-pointer items-center justify-center rounded-md border text-sm tabular-nums transition-colors"
-                :class="selectedSet.has(resolveItemKey(item)) ? 'border-primary bg-primary/25 text-foreground' : 'border-border bg-surface-muted text-foreground-muted'"
+                :class="[
+                    'selection-item flex aspect-square cursor-pointer items-center justify-center rounded-md border text-sm tabular-nums transition-colors',
+                    selectedSet.has(resolveItemKey(item)) ? 'border-primary bg-primary/25 text-foreground' : 'border-border bg-surface-muted text-foreground-muted',
+                ]"
                 @pointerdown.stop
-                @click="onCellClick(item, $event)"
-              >
+                @click="onCellClick(item, $event)">
                 {{ item }}
               </div>
 
@@ -227,8 +235,7 @@ function setCollectorFromControl(value: unknown) {
                   top: `${sState.marquee.y}px`,
                   width: `${sState.marquee.width}px`,
                   height: `${sState.marquee.height}px`,
-                }"
-              />
+                }" />
             </div>
           </div>
 
@@ -241,11 +248,10 @@ function setCollectorFromControl(value: unknown) {
                 <Input
                   id="selection-count"
                   type="number"
+                  :model-value="itemCount"
                   min="0"
                   class="w-20"
-                  :model-value="itemCount"
-                  @update:model-value="setCount"
-                />
+                  @update:model-value="setCount" />
               </div>
 
               <!-- Mode -->
@@ -253,14 +259,7 @@ function setCollectorFromControl(value: unknown) {
                 <Label for="selection-mode">Mode</Label>
                 <Tabs :model-value="selectedMode" @update:model-value="setModeFromControl">
                   <TabsList id="selection-mode">
-                    <TabsTrigger
-                      v-for="mode in modeOptions"
-                      :key="mode"
-                      :value="mode"
-                      class="capitalize"
-                    >
-                      {{ mode }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="mode in modeOptions" :key="mode" :value="mode" class="capitalize">{{ mode }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -270,14 +269,7 @@ function setCollectorFromControl(value: unknown) {
                 <Label for="selection-get-item-key">Get Item Key</Label>
                 <Tabs :model-value="selectedKey" @update:model-value="setKeyFromControl">
                   <TabsList id="selection-get-item-key">
-                    <TabsTrigger
-                      v-for="keyMode in keyOptions"
-                      :key="keyMode"
-                      :value="keyMode"
-                      class="capitalize"
-                    >
-                      {{ keyMode }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="keyMode in keyOptions" :key="keyMode" :value="keyMode" class="capitalize">{{ keyMode }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -287,14 +279,7 @@ function setCollectorFromControl(value: unknown) {
                 <Label for="selection-keyboard">Keyboard</Label>
                 <Tabs :model-value="selectedKeyboard" @update:model-value="setKeyboardFromControl">
                   <TabsList id="selection-keyboard">
-                    <TabsTrigger
-                      v-for="keyboard in booleanOptions"
-                      :key="keyboard"
-                      :value="keyboard"
-                      class="capitalize"
-                    >
-                      {{ keyboard }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="keyboard in booleanOptions" :key="keyboard" :value="keyboard" class="capitalize">{{ keyboard }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -305,11 +290,10 @@ function setCollectorFromControl(value: unknown) {
                 <Input
                   id="selection-column-count"
                   type="number"
+                  :model-value="columnCount"
                   min="1"
                   class="w-20"
-                  :model-value="columnCount"
-                  @update:model-value="setColumnCount"
-                />
+                  @update:model-value="setColumnCount" />
               </div>
 
               <!-- Marquee -->
@@ -317,14 +301,7 @@ function setCollectorFromControl(value: unknown) {
                 <Label for="selection-marquee">Marquee</Label>
                 <Tabs :model-value="selectedMarquee" @update:model-value="setMarqueeFromControl">
                   <TabsList id="selection-marquee">
-                    <TabsTrigger
-                      v-for="marquee in booleanOptions"
-                      :key="marquee"
-                      :value="marquee"
-                      class="capitalize"
-                    >
-                      {{ marquee }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="marquee in booleanOptions" :key="marquee" :value="marquee" class="capitalize">{{ marquee }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -334,14 +311,7 @@ function setCollectorFromControl(value: unknown) {
                 <Label for="selection-item-selector">Item Selector</Label>
                 <Tabs :model-value="selectedItemSelector" @update:model-value="setItemSelectorFromControl">
                   <TabsList id="selection-item-selector">
-                    <TabsTrigger
-                      v-for="itemSelector in itemSelectorOptions"
-                      :key="itemSelector"
-                      :value="itemSelector"
-                      class="capitalize"
-                    >
-                      {{ itemSelector }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="itemSelector in itemSelectorOptions" :key="itemSelector" :value="itemSelector" class="capitalize">{{ itemSelector }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -351,14 +321,7 @@ function setCollectorFromControl(value: unknown) {
                 <Label for="selection-hit-test">Collect Indices In Rect</Label>
                 <Tabs :model-value="selectedCollector" @update:model-value="setCollectorFromControl">
                   <TabsList id="selection-hit-test">
-                    <TabsTrigger
-                      v-for="collector in collectorOptions"
-                      :key="collector"
-                      :value="collector"
-                      class="capitalize"
-                    >
-                      {{ collector }}
-                    </TabsTrigger>
+                    <TabsTrigger v-for="collector in collectorOptions" :key="collector" :value="collector" class="capitalize">{{ collector }}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>

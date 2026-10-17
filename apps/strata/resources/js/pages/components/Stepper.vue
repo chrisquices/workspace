@@ -1,17 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Check } from '@lucide/vue'
-import {
-  Stepper,
-  StepperDescription,
-  StepperIndicator,
-  StepperItem,
-  StepperSeparator,
-  StepperTitle,
-  StepperTrigger,
-} from 'workspace-packages/ui/stepper'
+import { Stepper, StepperDescription, StepperIndicator, StepperItem, StepperSeparator, StepperTitle, StepperTrigger } from 'workspace-packages/ui/stepper'
 import { Button } from 'workspace-packages/ui/button'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -51,8 +42,7 @@ const step = ref(1)
                 v-for="s in steps" :key="s.step"
                 v-slot="{ state }"
                 :step="s.step"
-                class="flex-1"
-            >
+                class="flex-1">
               <StepperTrigger>
                 <StepperIndicator>
                   <Check v-if="state === 'completed'" class="size-4" />
@@ -68,8 +58,14 @@ const step = ref(1)
           </div>
 
           <div class="mt-6 flex justify-end gap-2">
-            <Button variant="outline" :disabled="isFirstStep" @click="prevStep">Back</Button>
-            <Button @click="() => !isLastStep && nextStep()">{{ isLastStep ? 'Finish' : 'Next' }}</Button>
+
+            <!-- Back -->
+            <Button variant="outline" :disabled="isFirstStep" @click="prevStep">
+              Back
+            </Button>
+            <Button @click="() => !isLastStep && nextStep()">
+              {{ isLastStep ? 'Finish' : 'Next' }}
+            </Button>
           </div>
         </Stepper>
       </ComponentItemSectionExample>
@@ -84,8 +80,7 @@ const step = ref(1)
               v-for="s in steps" :key="s.step"
               v-slot="{ state }"
               :step="s.step"
-              class="flex-col items-start gap-0"
-          >
+              class="flex-col items-start gap-0">
             <StepperTrigger class="flex-row items-start gap-3 text-left">
               <StepperIndicator>
                 <Check v-if="state === 'completed'" class="size-4" />
@@ -96,6 +91,8 @@ const step = ref(1)
                 <StepperDescription>{{ s.description }}</StepperDescription>
               </div>
             </StepperTrigger>
+
+            <!-- Separator -->
             <StepperSeparator v-if="s.step !== steps.length" class="ml-5 h-6 w-px" />
           </StepperItem>
         </Stepper>
@@ -112,8 +109,7 @@ const step = ref(1)
                 v-for="s in steps" :key="s.step"
                 v-slot="{ state }"
                 :step="s.step"
-                class="flex-1"
-            >
+                class="flex-1">
               <StepperTrigger>
                 <StepperIndicator>
                   <Check v-if="state === 'completed'" class="size-4" />
@@ -142,8 +138,7 @@ const step = ref(1)
                 v-slot="{ state }"
                 :step="s.step"
                 :disabled="s.step === 2"
-                class="flex-1"
-            >
+                class="flex-1">
               <StepperTrigger>
                 <StepperIndicator>
                   <Check v-if="state === 'completed'" class="size-4" />
@@ -171,8 +166,7 @@ const step = ref(1)
                 v-for="s in steps" :key="s.step"
                 v-slot="{ state }"
                 :step="s.step"
-                class="flex-1"
-            >
+                class="flex-1">
               <StepperTrigger>
                 <StepperIndicator>
                   <Check v-if="state === 'completed'" class="size-4" />

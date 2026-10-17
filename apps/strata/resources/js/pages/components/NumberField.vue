@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  NumberField,
-  NumberFieldContent,
-  NumberFieldDecrement,
-  NumberFieldIncrement,
-  NumberFieldInput,
-} from 'workspace-packages/ui/number-field'
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from 'workspace-packages/ui/number-field'
 import { Label } from 'workspace-packages/ui/label'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -38,7 +31,9 @@ const disabled = ref(10)
     <ComponentItemSection>
       <ComponentItemSectionTitle>Default</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <NumberField v-model="qty" class="w-36">
+        <NumberField
+          v-model="qty"
+          class="w-36">
           <NumberFieldContent>
             <NumberFieldDecrement />
             <NumberFieldInput />
@@ -52,7 +47,11 @@ const disabled = ref(10)
     <ComponentItemSection>
       <ComponentItemSectionTitle>With label &amp; range</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <NumberField v-model="guests" :min="1" :max="8" class="w-36">
+        <NumberField
+          v-model="guests"
+          :min="1"
+          :max="8"
+          class="w-36">
           <Label>Guests</Label>
           <NumberFieldContent>
             <NumberFieldDecrement />
@@ -67,7 +66,10 @@ const disabled = ref(10)
     <ComponentItemSection>
       <ComponentItemSectionTitle>Disabled</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <NumberField v-model="disabled" disabled class="w-36">
+        <NumberField
+          v-model="disabled"
+          disabled
+          class="w-36">
           <NumberFieldContent>
             <NumberFieldDecrement />
             <NumberFieldInput />

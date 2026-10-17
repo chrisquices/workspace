@@ -39,6 +39,9 @@ For more information, see the [using-the-workspace skill](shared/skills/using-th
 
 ```sh
 
+# Apps
+cd ~/Projects/workspace/apps/strata && npm run quality:fix
+
 # All shared packages and tooling
 cd ~/Projects/workspace/shared && composer quality:fix && composer test
 

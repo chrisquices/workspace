@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Spinner } from 'workspace-packages/ui/spinner'
 import { Button } from 'workspace-packages/ui/button'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'

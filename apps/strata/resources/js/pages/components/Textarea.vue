@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Textarea } from 'workspace-packages/ui/textarea'
 import { Label } from 'workspace-packages/ui/label'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -54,7 +53,7 @@ import ComponentItemSectionExample from '@/components/catalog/ComponentItemSecti
     <ComponentItemSection>
       <ComponentItemSectionTitle>Invalid</ComponentItemSectionTitle>
       <ComponentItemSectionExample>
-        <Textarea class="max-w-sm" placeholder="Say something…" aria-invalid="true" default-value="!" />
+        <Textarea class="max-w-sm" placeholder="Say something…" default-value="!" />
       </ComponentItemSectionExample>
     </ComponentItemSection>
 

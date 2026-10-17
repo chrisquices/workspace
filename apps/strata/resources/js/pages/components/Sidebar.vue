@@ -1,38 +1,6 @@
 <script setup lang="ts">
-import {
-  Bell,
-  CreditCard,
-  FileText,
-  Folder,
-  Home,
-  LifeBuoy,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Settings,
-  Users,
-} from '@lucide/vue'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupAction,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInput,
-  SidebarMenu,
-  SidebarMenuAction,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  SidebarSeparator,
-} from 'workspace-packages/ui/sidebar'
-
+import { Bell, CreditCard, FileText, Folder, Home, LifeBuoy, MoreHorizontal, Plus, Search, Settings, Users } from '@lucide/vue'
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInput, SidebarMenu, SidebarMenuAction, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarSeparator } from 'workspace-packages/ui/sidebar'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderDescription from '@/components/catalog/ComponentHeaderDescription.vue'
@@ -88,11 +56,17 @@ const bottomItems = [
               </SidebarHeader>
 
               <SidebarContent>
+
+                <!-- Workspace -->
                 <SidebarGroup>
-                  <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+                  <SidebarGroupLabel>
+                    Workspace
+                  </SidebarGroupLabel>
+
                   <SidebarGroupAction>
                     <Plus />
                   </SidebarGroupAction>
+
                   <SidebarGroupContent>
                     <SidebarMenu>
                       <SidebarMenuItem v-for="item in mainItems" :key="item.label">
@@ -100,7 +74,9 @@ const bottomItems = [
                           <component :is="item.icon" />
                           <span>{{ item.label }}</span>
                         </SidebarMenuButton>
+
                         <SidebarMenuBadge v-if="item.badge">{{ item.badge }}</SidebarMenuBadge>
+
                         <SidebarMenuAction v-if="item.label === 'Projects'" show-on-hover>
                           <MoreHorizontal />
                         </SidebarMenuAction>
@@ -111,8 +87,12 @@ const bottomItems = [
 
                 <SidebarSeparator />
 
+                <!-- Projects -->
                 <SidebarGroup>
-                  <SidebarGroupLabel>Projects</SidebarGroupLabel>
+                  <SidebarGroupLabel>
+                    Projects
+                  </SidebarGroupLabel>
+
                   <SidebarGroupContent>
                     <SidebarMenu>
                       <SidebarMenuItem>
@@ -120,17 +100,20 @@ const bottomItems = [
                           <Folder />
                           <span>Website Redesign</span>
                         </SidebarMenuButton>
+
                         <SidebarMenuSub>
                           <SidebarMenuSubItem>
                             <SidebarMenuSubButton is-active>
                               <span>Overview</span>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
+
                           <SidebarMenuSubItem>
                             <SidebarMenuSubButton>
                               <span>Roadmap</span>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
+
                           <SidebarMenuSubItem>
                             <SidebarMenuSubButton>
                               <span>Assets</span>
@@ -150,6 +133,7 @@ const bottomItems = [
                       <component :is="item.icon" />
                       <span>{{ item.label }}</span>
                     </SidebarMenuButton>
+
                     <SidebarMenuBadge v-if="item.badge">{{ item.badge }}</SidebarMenuBadge>
                   </SidebarMenuItem>
                 </SidebarMenu>
@@ -180,8 +164,13 @@ const bottomItems = [
         <div class="w-full overflow-hidden rounded-lg border border-border bg-surface">
           <Sidebar collapsible="none">
             <SidebarContent>
+
+              <!-- Sizes -->
               <SidebarGroup>
-                <SidebarGroupLabel>Sizes</SidebarGroupLabel>
+                <SidebarGroupLabel>
+                  Sizes
+                </SidebarGroupLabel>
+
                 <SidebarGroupContent>
                   <SidebarMenu>
                     <SidebarMenuItem>
@@ -190,12 +179,14 @@ const bottomItems = [
                         <span>Small</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
+
                     <SidebarMenuItem>
                       <SidebarMenuButton size="default" is-active>
                         <Folder />
                         <span>Default</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
+
                     <SidebarMenuItem>
                       <SidebarMenuButton size="lg" variant="outline">
                         <Settings />

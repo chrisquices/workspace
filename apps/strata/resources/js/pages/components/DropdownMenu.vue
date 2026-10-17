@@ -2,21 +2,7 @@
 import { ref } from 'vue'
 import { CreditCard, Keyboard, LogOut, Settings, User, UserPlus, Users } from '@lucide/vue'
 import { Button } from 'workspace-packages/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from 'workspace-packages/ui/dropdown-menu'
-
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from 'workspace-packages/ui/dropdown-menu'
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -47,10 +33,20 @@ const showActivityBar = ref(false)
       <ComponentItemSectionExample>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="secondary">Open menu</Button>
+
+            <!-- Open menu -->
+            <Button variant="secondary">
+              Open menu
+            </Button>
           </DropdownMenuTrigger>
+
           <DropdownMenuContent class="w-56" align="start">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+
+            <!-- Label -->
+            <DropdownMenuLabel>
+              My Account
+            </DropdownMenuLabel>
+
             <DropdownMenuGroup>
               <DropdownMenuItem>
                 <User />
@@ -73,7 +69,10 @@ const showActivityBar = ref(false)
                 <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
               </DropdownMenuItem>
             </DropdownMenuGroup>
+
+            <!-- Separator -->
             <DropdownMenuSeparator />
+
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <UserPlus />
@@ -90,7 +89,10 @@ const showActivityBar = ref(false)
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
             </DropdownMenuSub>
+
+            <!-- Separator -->
             <DropdownMenuSeparator />
+
             <DropdownMenuItem variant="destructive">
               <LogOut />
               <span class="flex-1">Log out</span>
@@ -107,14 +109,29 @@ const showActivityBar = ref(false)
       <ComponentItemSectionExample>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="secondary">View options</Button>
+
+            <!-- View options -->
+            <Button variant="secondary">
+              View options
+            </Button>
           </DropdownMenuTrigger>
+
           <DropdownMenuContent class="w-56" align="start">
-            <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+
+            <!-- Label -->
+            <DropdownMenuLabel>
+              Appearance
+            </DropdownMenuLabel>
+
+            <!-- Separator -->
             <DropdownMenuSeparator />
+
+            <!-- Status bar -->
             <DropdownMenuCheckboxItem v-model="showStatusBar">
               Status bar
             </DropdownMenuCheckboxItem>
+
+            <!-- Activity bar -->
             <DropdownMenuCheckboxItem v-model="showActivityBar">
               Activity bar
             </DropdownMenuCheckboxItem>

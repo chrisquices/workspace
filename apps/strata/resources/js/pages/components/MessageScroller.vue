@@ -1,14 +1,6 @@
 <script setup lang="ts">
-import {
-  MessageScroller,
-  MessageScrollerButton,
-  MessageScrollerContent,
-  MessageScrollerItem,
-  MessageScrollerProvider,
-  MessageScrollerViewport,
-} from 'workspace-packages/ui/message-scroller'
+import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from 'workspace-packages/ui/message-scroller'
 import { Bubble, BubbleContent } from 'workspace-packages/ui/bubble'
-
 import ComponentContent from '@/components/catalog/ComponentContent.vue'
 import ComponentHeader from '@/components/catalog/ComponentHeader.vue'
 import ComponentHeaderTitle from '@/components/catalog/ComponentHeaderTitle.vue'
@@ -56,14 +48,14 @@ const messages = Array.from({ length: 14 }, (_, i) => ({
                   v-for="(m, i) in messages"
                   :key="m.id"
                   :message-id="m.id"
-                  :scroll-anchor="i === messages.length - 1"
-                >
+                  :scroll-anchor="i === messages.length - 1">
                   <Bubble :variant="m.mine ? 'primary' : 'secondary'" :align="m.mine ? 'end' : 'start'">
                     <BubbleContent>{{ m.text }}</BubbleContent>
                   </Bubble>
                 </MessageScrollerItem>
               </MessageScrollerContent>
             </MessageScrollerViewport>
+
             <MessageScrollerButton direction="end" />
           </MessageScroller>
         </MessageScrollerProvider>
