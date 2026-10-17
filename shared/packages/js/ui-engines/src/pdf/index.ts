@@ -127,7 +127,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Instance State -----------------------------------------------------------------------------------------
+    // region ----- Init ---------------------------------------------------------------------------------------------------
     const ownerDocument = canvas.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
     const keyboardTarget = viewport ?? canvas;
@@ -141,10 +141,6 @@ export function createPdf(options: PdfOptions): PdfEngine {
     // PDF.js transfers its data buffer to the worker. Retain our own copy for retries and caller isolation.
     const sourceBytes = typeof source === 'string' || isBlobSource(source) ? null : new Uint8Array(source instanceof Uint8Array ? source : source as ArrayBuffer).slice();
     const headers = httpHeaders ? { ...httpHeaders } : undefined;
-    const reportError = createErrorReporter(onError);
-    const notifier = createNotifier(getState);
-    const subscribers = new WeakMap<(state: PdfState) => void, (state: PdfState) => void>();
-    const cleanups: Array<() => void> = [];
     const downloadUrls = new Map<string, number | null>();
     let destroyed = false;
     let destroyPromise: Promise<void> | null = null;
@@ -195,45 +191,92 @@ export function createPdf(options: PdfOptions): PdfEngine {
     let viewportWidth = 0;
     let viewportHeight = 0;
     let viewportPixelRatio = 0;
-    let lastState = getState();
+
+    function init() {
+        if (onChange) subscribe(onChange);
+
+        void workerFailure.catch(function() {
+        });
+        void destruction.catch(function() {
+        });
+
+        try {
+            viewport?.scrollTo(0, 0);
+
+            // Keep the literal Worker/URL form so source-consuming bundlers emit the local worker.
+            const { Worker: Worker } = defaultView as Window & typeof globalThis;
+            try {
+                workerPort = new Worker(new URL('../shared/vendor/pdfjs/pdf.worker.mjs', import.meta.url), { type: 'module' });
+            } catch (error) {
+                if (!error || typeof error !== 'object' || !('name' in error) || error.name !== 'SecurityError') {
+                    throw error;
+                }
+
+                // A separate asset origin (including Vite) needs a same-origin module entry point.
+                const moduleUrl = new URL('../shared/vendor/pdfjs/pdf.worker.mjs', import.meta.url).href;
+                const host = defaultView as Window & typeof globalThis;
+                workerObjectUrl = host.URL.createObjectURL(new host.Blob(['import ' + JSON.stringify(moduleUrl) + ';'], { type: 'text/javascript' }));
+                workerPort = new Worker(workerObjectUrl, { type: 'module' });
+            }
+            registerAllEventListeners();
+            handleResize();
+            const ResizeObserver = (defaultView as Window & typeof globalThis).ResizeObserver;
+
+            if (viewport && ResizeObserver) {
+                observer = new ResizeObserver(handleResize);
+                observer.observe(viewport);
+            }
+
+            void load();
+        } catch (error) {
+            status = 'error';
+            workerFailed = true;
+            observer?.disconnect();
+            for (const cleanup of cleanups.splice(0)) cleanup();
+            workerPort?.terminate();
+            workerPort = null;
+            revokeWorkerUrl();
+            notify();
+
+            if (!destroyed) {
+                reportError('pdf-setup-failed', 'The PDF viewer could not be initialized in this browser.', error);
+            }
+        }
+    }
 
     // endregion
 
-    // region ----- State and Notifications --------------------------------------------------------------------------------
-    function getState(): PdfState {
-        return {
-            status: status,
-            loading: status === 'loading',
-            ready: status === 'ready',
-            bytesLoaded: bytesLoaded,
-            bytesTotal: bytesTotal,
-            loadedPercent: bytesTotal > 0 ? Math.min(100, Math.round(bytesLoaded / bytesTotal * 100)) : null,
-            passwordRequired: status === 'password',
-            passwordIncorrect: passwordIncorrect,
-            pageNumber: currentPageNumber,
-            pageCount: pageCount,
-            canPreviousPage: status === 'ready' && currentPageNumber > 1,
-            canNextPage: status === 'ready' && currentPageNumber < pageCount,
-            rendering: rendering,
-            renderFailed: renderFailed,
-            renderedPageNumber: renderedPageNumber,
-            width: width,
-            height: height,
-            zoom: currentZoom,
-            zoomPercent: Math.round(currentZoom * 100),
-            minZoomPercent: minZoom * 100,
-            maxZoomPercent: maxZoom * 100,
-            canZoomIn: currentZoom < maxZoom,
-            canZoomOut: currentZoom > minZoom,
-            fit: currentFit,
-            rotation: currentRotation,
-            keyboardShortcuts: keyboardShortcutsEnabled,
-            downloading: downloading,
-            extracting: extracting,
-            extractedText: extractedText,
-            textPageNumber: textPageNumber
-        };
+    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    const cleanups: Array<() => void> = [];
+
+    function registerEventListener(target: EventTarget, type: string, handler: EventListener) {
+        target.addEventListener(type, handler);
+        cleanups.push(function() {
+            target.removeEventListener(type, handler);
+        });
     }
+
+    function registerAllEventListeners() {
+
+        // Worker failures must settle pending operations even when PDF.js never receives a reply.
+        registerEventListener(workerPort!, 'error', handleWorkerError);
+        registerEventListener(workerPort!, 'messageerror', handleWorkerError);
+
+        // Viewport and screen density changes.
+        registerEventListener(defaultView, 'resize', handleResize);
+
+        // Keyboard shortcuts stay scoped to this viewer.
+        registerEventListener(keyboardTarget, 'keydown', function(event) {
+            handleKeyboardShortcut(event as KeyboardEvent);
+        });
+    }
+
+    // endregion
+
+    // region ----- State --------------------------------------------------------------------------------------------------
+    const notifier = createNotifier(getState);
+    const subscribers = new WeakMap<(state: PdfState) => void, (state: PdfState) => void>();
+    let lastState = getState();
 
     function subscribe(listener: (state: PdfState) => void) {
         if (typeof listener !== 'function') {
@@ -270,9 +313,75 @@ export function createPdf(options: PdfOptions): PdfEngine {
         notifier.notify();
     }
 
+    function getState(): PdfState {
+        return {
+            status: status,
+            loading: status === 'loading',
+            ready: status === 'ready',
+            bytesLoaded: bytesLoaded,
+            bytesTotal: bytesTotal,
+            loadedPercent: bytesTotal > 0 ? Math.min(100, Math.round(bytesLoaded / bytesTotal * 100)) : null,
+            passwordRequired: status === 'password',
+            passwordIncorrect: passwordIncorrect,
+            pageNumber: currentPageNumber,
+            pageCount: pageCount,
+            canPreviousPage: status === 'ready' && currentPageNumber > 1,
+            canNextPage: status === 'ready' && currentPageNumber < pageCount,
+            rendering: rendering,
+            renderFailed: renderFailed,
+            renderedPageNumber: renderedPageNumber,
+            width: width,
+            height: height,
+            zoom: currentZoom,
+            zoomPercent: Math.round(currentZoom * 100),
+            minZoomPercent: minZoom * 100,
+            maxZoomPercent: maxZoom * 100,
+            canZoomIn: currentZoom < maxZoom,
+            canZoomOut: currentZoom > minZoom,
+            fit: currentFit,
+            rotation: currentRotation,
+            keyboardShortcuts: keyboardShortcutsEnabled,
+            downloading: downloading,
+            extracting: extracting,
+            extractedText: extractedText,
+            textPageNumber: textPageNumber
+        };
+    }
+
+    // endregion
+
+    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // endregion
+
+    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    const reportError = createErrorReporter(onError);
+
+    function handleWorkerError(event: Event) {
+        if (destroyed || workerFailed) return;
+
+        workerFailed = true;
+        sourceRequest?.abort();
+        rejectWorkerFailure(new Error(`The PDF worker is unavailable.`));
+        renderRevision++;
+        clearRender();
+        rendering = false;
+        resetText();
+        status = 'error';
+        updatePassword = null;
+        notify();
+
+        if (!destroyed) {
+            reportError('pdf-worker-failed', 'The PDF processor could not be started or stopped unexpectedly.', event);
+        }
+    }
+
     // endregion
 
     // region ----- Document Loading ---------------------------------------------------------------------------------------
+    function resolveOperation<T>(pending: Promise<T>): Promise<T> {
+        return Promise.race([pending, workerFailure, destruction]);
+    }
+
     function load(): Promise<boolean> {
         if (destroyed || workerFailed || !workerPort) {
             return Promise.resolve(false);
@@ -1013,7 +1122,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Lifecycle and Event Listeners --------------------------------------------------------------------------
+    // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): Promise<void> {
         if (destroyPromise) return destroyPromise;
 
@@ -1047,108 +1156,11 @@ export function createPdf(options: PdfOptions): PdfEngine {
         return destroyPromise;
     }
 
-    function resolveOperation<T>(pending: Promise<T>): Promise<T> {
-        return Promise.race([pending, workerFailure, destruction]);
-    }
-
-    function registerEventListener(target: EventTarget, type: string, handler: EventListener) {
-        target.addEventListener(type, handler);
-        cleanups.push(function() {
-            target.removeEventListener(type, handler);
-        });
-    }
-
-    function registerAllEventListeners() {
-
-        // Worker failures must settle pending operations even when PDF.js never receives a reply.
-        registerEventListener(workerPort!, 'error', handleWorkerError);
-        registerEventListener(workerPort!, 'messageerror', handleWorkerError);
-
-        // Viewport and screen density changes.
-        registerEventListener(defaultView, 'resize', handleResize);
-
-        // Keyboard shortcuts stay scoped to this viewer.
-        registerEventListener(keyboardTarget, 'keydown', function(event) {
-            handleKeyboardShortcut(event as KeyboardEvent);
-        });
-    }
-
-    function handleWorkerError(event: Event) {
-        if (destroyed || workerFailed) return;
-
-        workerFailed = true;
-        sourceRequest?.abort();
-        rejectWorkerFailure(new Error(`The PDF worker is unavailable.`));
-        renderRevision++;
-        clearRender();
-        rendering = false;
-        resetText();
-        status = 'error';
-        updatePassword = null;
-        notify();
-
-        if (!destroyed) {
-            reportError('pdf-worker-failed', 'The PDF processor could not be started or stopped unexpectedly.', event);
-        }
-    }
-
     function revokeWorkerUrl() {
         if (!workerObjectUrl) return;
 
         (defaultView as Window & typeof globalThis).URL.revokeObjectURL(workerObjectUrl);
         workerObjectUrl = null;
-    }
-
-    function init() {
-        if (onChange) subscribe(onChange);
-
-        void workerFailure.catch(function() {
-        });
-        void destruction.catch(function() {
-        });
-
-        try {
-            viewport?.scrollTo(0, 0);
-
-            // Keep the literal Worker/URL form so source-consuming bundlers emit the local worker.
-            const { Worker: Worker } = defaultView as Window & typeof globalThis;
-            try {
-                workerPort = new Worker(new URL('../shared/vendor/pdfjs/pdf.worker.mjs', import.meta.url), { type: 'module' });
-            } catch (error) {
-                if (!error || typeof error !== 'object' || !('name' in error) || error.name !== 'SecurityError') {
-                    throw error;
-                }
-
-                // A separate asset origin (including Vite) needs a same-origin module entry point.
-                const moduleUrl = new URL('../shared/vendor/pdfjs/pdf.worker.mjs', import.meta.url).href;
-                const host = defaultView as Window & typeof globalThis;
-                workerObjectUrl = host.URL.createObjectURL(new host.Blob(['import ' + JSON.stringify(moduleUrl) + ';'], { type: 'text/javascript' }));
-                workerPort = new Worker(workerObjectUrl, { type: 'module' });
-            }
-            registerAllEventListeners();
-            handleResize();
-            const ResizeObserver = (defaultView as Window & typeof globalThis).ResizeObserver;
-
-            if (viewport && ResizeObserver) {
-                observer = new ResizeObserver(handleResize);
-                observer.observe(viewport);
-            }
-
-            void load();
-        } catch (error) {
-            status = 'error';
-            workerFailed = true;
-            observer?.disconnect();
-            for (const cleanup of cleanups.splice(0)) cleanup();
-            workerPort?.terminate();
-            workerPort = null;
-            revokeWorkerUrl();
-            notify();
-
-            if (!destroyed) {
-                reportError('pdf-setup-failed', 'The PDF viewer could not be initialized in this browser.', error);
-            }
-        }
     }
 
     // endregion
