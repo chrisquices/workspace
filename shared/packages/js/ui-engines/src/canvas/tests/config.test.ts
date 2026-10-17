@@ -143,3 +143,89 @@ test('stale array and getter writes cannot overwrite changes made while preparin
     assert.equal(f.engine.config.camera.x, 0);
     assert.equal(f.engine.config.camera.y, 40);
 });
+
+test('document updates wait for a gesture while other settings apply immediately and nested writes accumulate', function (t) {
+    const source = createFixture(t);
+    addRectangle(source, {id: 'replacement'});
+    const document = source.engine.getSerializedDocument();
+    const f = createFixture(t);
+    addRectangle(f, {id: 'original'});
+    f.pointer('pointerdown', 150, 140);
+    assert.equal(f.engine.getState().interaction, 'dragging');
+    f.engine.config.document = document;
+    f.engine.config.document.shapes[0].x = 500;
+    f.engine.config.document.shapes[0].y = 600;
+    f.engine.config.minZoom = 0.1;
+    f.engine.config.maxZoom = 8;
+    assert.equal(f.engine.config.minZoom, 0.1);
+    assert.equal(f.engine.config.maxZoom, 8);
+    assert.equal(f.engine.getState().shapes[0].id, 'original');
+    assert.equal(f.engine.config.document.shapes[0].id, 'replacement');
+    document.shapes[0].x = 999;
+    f.pointer('pointerup', 160, 150);
+    assert.equal(f.engine.getState().shapes[0].id, 'replacement');
+    assert.equal(f.engine.getShape('replacement').x, 500);
+    assert.equal(f.engine.getShape('replacement').y, 600);
+    assert.equal(f.engine.getState().undoCount, 0);
+});
+
+test('pending documents are validated immediately and an invalid write preserves the latest valid request', function (t) {
+    const source = createFixture(t);
+    addRectangle(source, {id: 'replacement'});
+    const document = source.engine.getSerializedDocument();
+    const f = createFixture(t);
+    addRectangle(f, {id: 'original'});
+    f.pointer('pointerdown', 150, 140);
+    f.engine.config.document = document;
+    f.engine.config.document = {...document, version: 99};
+    assert.equal(f.errors.at(-1).id, 'invalid-document');
+    assert.equal(f.engine.config.document.shapes[0].id, 'replacement');
+    assert.equal(f.engine.getState().shapes[0].id, 'original');
+    f.engine.resetInteraction();
+    assert.equal(f.engine.getState().shapes[0].id, 'replacement');
+});
+
+test('pending document replacement waits for transactions and text editing to finish', function (t) {
+    for (const finish of ['applyTransaction', 'resetTransaction', 'applyTextChanges', 'resetTextEditing']) {
+        const f = createFixture(t);
+        const id = f.engine.addShape({type: 'text', text: 'Original'});
+        const document = {...f.engine.getSerializedDocument(), shapes: []};
+
+        if (finish.endsWith('Transaction')) f.engine.startTransaction();
+        else f.engine.startTextEditing(id);
+
+        f.engine.config.document = document;
+        assert.equal(f.engine.getState().shapes.length, 1);
+        f.engine[finish]();
+        assert.deepEqual(f.engine.getSerializedDocument(), document);
+    }
+});
+
+test('pending documents are revalidated when their protection ends', function (t) {
+    const source = createFixture(t);
+    addRectangle(source, {id: 'first'});
+    addRectangle(source, {id: 'second'});
+    const f = createFixture(t);
+    addRectangle(f, {id: 'original'});
+    f.engine.startTransaction();
+    f.engine.config.document = source.engine.getSerializedDocument();
+    f.engine.config.maxShapes = 1;
+    f.engine.applyTransaction();
+    assert.equal(f.errors.at(-1).id, 'invalid-document');
+    assert.equal(f.engine.getState().shapes[0].id, 'original');
+    assert.equal(f.engine.config.document.shapes[0].id, 'original');
+});
+
+test('destroy discards a pending document without delivering or applying it', function (t) {
+    const f = createFixture(t);
+    addRectangle(f);
+    f.engine.startTransaction();
+    f.engine.config.document = {...f.engine.getSerializedDocument(), shapes: []};
+    f.engine.destroy();
+    const before = f.engine.getState();
+    const events = f.events.length;
+    f.engine.applyTransaction();
+    assert.deepEqual(f.engine.getState(), before);
+    assert.equal(f.engine.config.document.shapes.length, 1);
+    assert.equal(f.events.length, events);
+});

@@ -19,8 +19,11 @@ function isDestructuring(statement, name) {
 }
 
 function isFunction(statement, name) {
+    const parameters = statement?.params;
+    const validParameters = parameters?.length === 0 || name === 'validateConfig'
+        && parameters?.length === 1 && parameters[0].type === 'Identifier' && parameters[0].optional === true;
     return statement?.type === 'FunctionDeclaration' && statement.id?.name === name
-        && statement.body?.type === 'BlockStatement' && statement.params.length === 0
+        && statement.body?.type === 'BlockStatement' && validParameters
         && !statement.async && !statement.generator;
 }
 
@@ -31,7 +34,7 @@ export default {
         schema: [],
         messages: {
             first: 'Place exactly one Configuration region as the first content inside the engine.',
-            structure: 'Configuration must contain only validateOptions();, const destructuring of only element and config from options, const or let destructuring of config, validateConfig();, function validateOptions() {}, and function validateConfig() {}, in that order. Close the region after those declarations.',
+            structure: 'Configuration must contain only validateOptions();, const destructuring of only element and config from options, const or let destructuring of config, validateConfig();, function validateOptions() {}, and function validateConfig() {}, in that order. validateConfig may accept one optional update parameter. Close the region after those declarations.',
             spacing: 'Use {{count}} blank line(s) {{position}}; do not insert other comments or content in that gap.',
         },
     },

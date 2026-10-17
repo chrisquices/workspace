@@ -141,11 +141,6 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
-    const reportError = createErrorReporter(onError);
-
-    // endregion
-
     // region ----- State --------------------------------------------------------------------------------------------------
     let lastLayout: ReturnType<typeof getLayout> | null = null;
     let lastKeys: (string | number)[] = [];

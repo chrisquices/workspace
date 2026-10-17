@@ -13,9 +13,11 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
 
     function getValue(path: readonly string[]): unknown {
         let value: unknown = options.values;
-        for (const key of path) {
+        for (let index = 0; index < path.length; index++) {
+            const key = path[index];
             if (!isContainer(value)) return undefined;
-            value = Reflect.get(value, key);
+            const pending = index === 0 ? options.getPending?.(key as Extract<keyof T, string>) : undefined;
+            value = pending ? pending.value : Reflect.get(value, key);
         }
         return value;
     }
@@ -111,7 +113,10 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
                     };
                 }
 
-                const value = Reflect.get(current, key);
+                const pending = path.length === 0 && typeof key === 'string'
+                    ? options.getPending?.(key as Extract<keyof T, string>)
+                    : undefined;
+                const value = pending ? pending.value : Reflect.get(current, key);
                 return typeof key === 'string' && isContainer(value)
                     ? createView([...path, key], Array.isArray(value))
                     : value;

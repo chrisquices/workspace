@@ -1,0 +1,26 @@
+import createEngineRegionStructureRule from '../shared/create-engine-region-structure-rule.js';
+import {createErrorReporterHelpers, unwrap} from '../shared/error-reporter.js';
+
+export default createEngineRegionStructureRule({
+    name: 'Error Handling',
+    after: 'State',
+    index: 4,
+    validateContents(context, contents, region, engine) {
+        const {binding, isSharedFactory} = createErrorReporterHelpers(context);
+        const onError = context.sourceCode.getScope(engine).set.get('onError');
+        const reporters = contents.filter(statement => statement.type === 'VariableDeclaration'
+            && ['const', 'let'].includes(statement.kind)).flatMap(statement => statement.declarations)
+            .filter(declaration => declaration.id.type === 'Identifier' && declaration.id.name === 'reportError');
+        const call = unwrap(reporters[0]?.init);
+        const argument = call?.type === 'CallExpression' ? unwrap(call.arguments[0]) : null;
+
+        if (reporters.length !== 1 || call?.type !== 'CallExpression' || call.optional
+            || call.arguments.length !== 1 || !isSharedFactory(call.callee)
+            || argument?.type !== 'Identifier' || !onError || binding(argument) !== onError) {
+            context.report({
+                node: reporters[0] ?? region.opening,
+                message: 'Declare reportError inside Error Handling using the shared createErrorReporter(onError), passing this engine\'s onError callback. Use const, or let when the callback can change.',
+            });
+        }
+    },
+});
