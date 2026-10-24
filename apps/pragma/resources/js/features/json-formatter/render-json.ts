@@ -43,7 +43,7 @@ function appendContainer(
   details.className = 'json-container'
   details.open = true
   summary.className = 'json-container-summary group/json-toggle -ms-(--json-indent) ps-(--json-indent) transition-colors gap-[1ch] duration-100 hover:bg-foreground/3 rounded-full'
-  separator.className = 'min-w-0 flex-1'
+  separator.className = 'min-w-0 flex-1 pr-[1ch]'
   toggleIcon.className = 'json-container-toggle start-0 flex items-center text-foreground w-[1ch]'
   collapsedPreview.className = 'json-collapsed-preview'
   children.className = 'json-container-children ms-(--json-indent)'

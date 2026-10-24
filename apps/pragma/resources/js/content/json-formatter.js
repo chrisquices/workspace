@@ -24,7 +24,8 @@ function looksLikeJson(source) {
   return source.startsWith('{') || source.startsWith('[')
 }
 
-const searchableTokenSelector = '.json-token-key, .json-token-string, .json-token-number, .json-token-boolean, .json-token-null'
+const searchableTokenSelector = '.json-token-key, .json-token-string, .json-token-number, .json-token-boolean, .json-token-null, .json-token-punctuation'
+const searchableRowSelector = '.json-entry, .json-container-summary, .json-container-closing, .json-document'
 
 function clearSearchMatches(root) {
   root.querySelectorAll('mark.json-search-match').forEach(function (match) {
@@ -34,19 +35,85 @@ function clearSearchMatches(root) {
   root.normalize()
 }
 
-function findSearchableTextNodes(root) {
+function findSearchableText(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const nodes = []
+  let source = ''
+  let previousRow = null
 
   while (walker.nextNode()) {
     const node = walker.currentNode
 
     if (node.parentElement?.matches(searchableTokenSelector)) {
-      nodes.push(node)
+      const row = node.parentElement.closest(searchableRowSelector)
+
+      if (source !== '' && row !== previousRow) {
+        source += '\n'
+      }
+
+      const start = source.length
+
+      source += node.nodeValue ?? ''
+      nodes.push({node, start, end: source.length})
+      previousRow = row
     }
   }
 
-  return nodes
+  return {source, nodes}
+}
+
+function highlightSearchMatches(root, expression) {
+  const {source, nodes} = findSearchableText(root)
+  const ranges = Array.from(source.matchAll(expression), function (match) {
+    return {
+      start: match.index,
+      end: match.index + match[0].length,
+      highlights: [],
+    }
+  })
+  let rangeIndex = 0
+
+  nodes.forEach(function ({node, start, end}) {
+    while (rangeIndex < ranges.length && ranges[rangeIndex].end <= start) {
+      rangeIndex += 1
+    }
+
+    const text = node.nodeValue ?? ''
+    const fragment = document.createDocumentFragment()
+    let cursor = 0
+    let nodeMatchCount = 0
+    let currentRange = rangeIndex
+
+    while (currentRange < ranges.length && ranges[currentRange].start < end) {
+      const range = ranges[currentRange]
+      const matchStart = Math.max(range.start, start) - start
+      const matchEnd = Math.min(range.end, end) - start
+
+      if (matchEnd > matchStart) {
+        fragment.append(text.slice(cursor, matchStart))
+
+        const highlight = document.createElement('mark')
+
+        highlight.className = 'json-search-match rounded-[2px] bg-accent/10 text-accent'
+        highlight.textContent = text.slice(matchStart, matchEnd)
+        fragment.append(highlight)
+        range.highlights.push(highlight)
+        cursor = matchEnd
+        nodeMatchCount += 1
+      }
+
+      currentRange += 1
+    }
+
+    if (nodeMatchCount > 0) {
+      fragment.append(text.slice(cursor))
+      node.replaceWith(fragment)
+    }
+  })
+
+  return ranges.map(function (range) {
+    return range.highlights
+  })
 }
 
 function expandSearchMatch(match) {
@@ -68,11 +135,16 @@ function selectSearchMatch(matches, index) {
   matches.forEach(function (match, matchIndex) {
     const isCurrent = matchIndex === selectedIndex
 
-    match.classList.toggle('ring-2', isCurrent)
-    match.classList.toggle('ring-accent', isCurrent)
+    match.forEach(function (highlight) {
+      highlight.classList.toggle('ring-2', isCurrent)
+      highlight.classList.toggle('ring-accent', isCurrent)
+    })
   })
-  expandSearchMatch(matches[selectedIndex])
-  matches[selectedIndex].scrollIntoView({block: 'center'})
+
+  const selectedMatch = matches[selectedIndex][0]
+
+  expandSearchMatch(selectedMatch)
+  selectedMatch.scrollIntoView({block: 'center'})
 
   return selectedIndex
 }
@@ -99,32 +171,7 @@ function createSearchToolbar(root) {
         if (searchQuery !== '') {
           const expression = new RegExp(searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
 
-          findSearchableTextNodes(root).forEach(function (node) {
-            const source = node.nodeValue ?? ''
-            const fragment = document.createDocumentFragment()
-            let cursor = 0
-            let nodeMatchCount = 0
-            let match = expression.exec(source)
-
-            while (match !== null) {
-              fragment.append(source.slice(cursor, match.index))
-
-              const highlight = document.createElement('mark')
-
-              highlight.className = 'json-search-match rounded-[2px] bg-accent/10 text-accent'
-              highlight.textContent = match[0]
-              fragment.append(highlight)
-              matches.push(highlight)
-              nodeMatchCount += 1
-              cursor = match.index + match[0].length
-              match = expression.exec(source)
-            }
-
-            if (nodeMatchCount > 0) {
-              fragment.append(source.slice(cursor))
-              node.replaceWith(fragment)
-            }
-          })
+          matches = highlightSearchMatches(root, expression)
         }
 
         count.value = matches.length === 0
