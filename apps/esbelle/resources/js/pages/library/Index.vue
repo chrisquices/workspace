@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {Head, usePoll} from '@inertiajs/vue3';
 import {Clipboard, Download, FolderInput, Heart, Image, Info, Music, Trash2, Upload, Video, WandSparkles, X,} from '@lucide/vue';
-import {computed, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
 import {copyImageToClipboard as packageCopyImageToClipboard, canCopyImageToClipboard,} from '@/lib/clipboard';
-import {toastFirstValidationError, useInertiaPlus, useInertiaPlusForm} from 'workspace-packages/inertia-plus';
-import {createSelection, type SelectionRect} from 'workspace-packages/ui-interactions/selection';
+import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
+import {createSelection, type SelectionRect} from 'workspace-packages/ui-engines/selection';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
 });
 
 // region --- Thumbnails -----------------------------------------------------------------------------------------------------------------------------
-const thumbnails = useInertiaPlus({
+const thumbnails = reactive({
   loadedAnimatedUrl: null as string | null,
   activeThumbnailUid: null as string | null,
   canAnimateThumbnails: useMediaQuery('(hover: hover) and (prefers-reduced-motion: no-preference)'),
@@ -86,7 +86,7 @@ watch(() => thumbnails.canAnimateThumbnails, () => thumbnails.hideAnimatedThumbn
 
 // region --- Pending Thumbnails ---------------------------------------------------------------------------------------------------------------------
 // TODO Replace entire flow with laravel reverb
-const pendingThumbnails = useInertiaPlus({
+const pendingThumbnails = reactive({
   hasPendingThumbnails: computed(() => props.libraryItems.some(item => item.thumbnailPending)),
   thumbnailPoll: usePoll(2000, {only: ['libraryItems']}, {autoStart: false}),
 
@@ -120,19 +120,21 @@ watch([() => props.libraryItems.map(item => item.uid), () => selectionGrid.value
   selection.value?.destroy();
 
   selection.value = createSelection<string>({
-    count: uids.length,
-    getItemKey: index => uids[index],
-    mode: 'multi',
-    container,
-    itemSelector: '[data-slot="grid-item"]',
-    onChange: state => {
-      selectedUids.value = state.selected;
-      selectionMarquee.value = state.marquee;
+    element: container ?? null,
+    config: {
+      count: uids.length,
+      getItemKey: index => uids[index],
+      mode: 'multi',
+      itemSelector: '[data-slot="grid-item"]',
+      onChange: state => {
+        selectedUids.value = state.selected;
+        selectionMarquee.value = state.marquee;
+      },
+      onEnter: ({state}) => {
+        if (state.focused !== null) activateItem(state.focused);
+      },
+      onFocusRequest: ({index}) => container?.querySelectorAll<HTMLElement>('[data-slot="grid-item"]')[index]?.focus(),
     },
-    onEnter: ({state}) => {
-      if (state.focused !== null) activateItem(state.focused);
-    },
-    onFocusRequest: ({index}) => container?.querySelectorAll<HTMLElement>('[data-slot="grid-item"]')[index]?.focus(),
   });
 
   uids.forEach((uid, index) => {
@@ -185,7 +187,7 @@ function showPreview(item: LibraryItem) {
 // region --- Upload File ----------------------------------------------------------------------------------------------------------------------------
 type LibraryUploadFile = UploadFile & { file: globalThis.File };
 
-const upload = useInertiaPlus({
+const upload = reactive({
   files: [] as LibraryUploadFile[],
   pendingUploads: [] as LibraryUploadFile[],
 
@@ -232,86 +234,92 @@ const upload = useInertiaPlus({
     this.uploadForm.handleSubmit();
   },
 
-  uploadForm: useInertiaPlusForm({openable: false, minimumLoading: false}, {
-    file: null as globalThis.File | null,
-    clientId: '',
+  uploadForm: useInertiaHelperForm({
+    config: {openable: false, minimumLoading: false},
+    form: {
+      file: null as globalThis.File | null,
+      clientId: '',
 
-    handleSubmit(): void {
-      if (this.processing) return;
+      handleSubmit(): void {
+        if (this.processing) return;
 
-      const item = upload.pendingUploads.shift();
+        const item = upload.pendingUploads.shift();
 
-      if (!item) return;
+        if (!item) return;
 
-      item.state = 'uploading';
-      this.file = item.file;
-      this.clientId = item.id;
+        item.state = 'uploading';
+        this.file = item.file;
+        this.clientId = item.id;
 
-      this.clearErrors();
+        this.clearErrors();
 
-      this.submit(item);
+        this.submit(item);
+      },
+
+      submit(item: LibraryUploadFile): void {
+        this.post(UploadController.store().url, {
+          preserveScroll: true,
+          preserveState: true,
+          onProgress: progress => {
+            item.progress = progress?.percentage ?? 0;
+          },
+          onSuccess: () => {
+            item.state = 'completed';
+            item.progress = 100;
+          },
+          onError: errors => {
+            item.state = 'failed';
+            item.error = Object.values(errors)[0];
+            toastFirstValidationError(errors);
+          },
+          onHttpException: () => {
+            item.state = 'failed';
+            item.error = 'Upload failed. Please try again.';
+            toast.error(item.error);
+            return false;
+          },
+          onNetworkError: () => {
+            item.state = 'failed';
+            item.error = 'Connection lost. Please try again.';
+            toast.error(item.error);
+            return false;
+          },
+          onCancel: () => {
+            upload.files = upload.files.filter(file => file.id !== item.id);
+          },
+          onFinish: () => {
+            this.file = null;
+            this.handleSubmit();
+          },
+        });
+      },
     },
-
-    submit(item: LibraryUploadFile): void {
-      this.post(UploadController.store().url, {
-        preserveScroll: true,
-        preserveState: true,
-        onProgress: progress => {
-          item.progress = progress?.percentage ?? 0;
-        },
-        onSuccess: () => {
-          item.state = 'completed';
-          item.progress = 100;
-        },
-        onError: errors => {
-          item.state = 'failed';
-          item.error = Object.values(errors)[0];
-          toastFirstValidationError(errors);
-        },
-        onHttpException: () => {
-          item.state = 'failed';
-          item.error = 'Upload failed. Please try again.';
-          toast.error(item.error);
-          return false;
-        },
-        onNetworkError: () => {
-          item.state = 'failed';
-          item.error = 'Connection lost. Please try again.';
-          toast.error(item.error);
-          return false;
-        },
-        onCancel: () => {
-          upload.files = upload.files.filter(file => file.id !== item.id);
-        },
-        onFinish: () => {
-          this.file = null;
-          this.handleSubmit();
-        },
-      });
-    },
-  })
+  }),
 });
 
 // endregion
 
 // region --- Delete File ----------------------------------------------------------------------------------------------------------------------------
-const deleteFileAlertDialog = useInertiaPlusForm({openable: true, minimumLoading: false}, {
-  uid: '',
-  name: '',
+const deleteFileAlertDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: false},
+  form: {
+    uid: '',
+    name: '',
 
-  handleSubmit(): void {
-    if (this.processing) return;
+    handleSubmit(): void {
+      if (this.processing) return;
 
-    this.submit();
-  },
+      this.submit();
+    },
 
-  submit(): void {
-    this.delete(FileController.deleteMethod(this.uid).url, {
-      preserveScroll: true,
-      preserveState: true,
-      onSuccess: () => this.hide(),
-      onError: toastFirstValidationError,
-    });
+    submit(): void {
+      this.delete(FileController.deleteMethod(this.uid).url, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => this.hide(),
+        onError: toastFirstValidationError,
+      });
+    },
   },
 });
 
@@ -320,33 +328,36 @@ const deleteFileAlertDialog = useInertiaPlusForm({openable: true, minimumLoading
 // region --- Delete Multiple Files -----------------------------------------------------------------------------------------------------------------
 // Keep the confirmation count visible while the form resets during its closing fade.
 const deleteMultipleCount = ref(0);
-const deleteMultipleFilesAlertDialog = useInertiaPlusForm({openable: true, minimumLoading: false}, {
-  uids: [] as string[],
+const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: false},
+  form: {
+    uids: [] as string[],
 
-  handleSubmit(): void {
-    if (this.processing) return;
-    if (!this.uids.length) return;
+    handleSubmit(): void {
+      if (this.processing) return;
+      if (!this.uids.length) return;
 
-    this.submit();
-  },
+      this.submit();
+    },
 
-  submit(): void {
-    this.delete(FileController.deleteMultiple().url, {
-      preserveScroll: true,
-      preserveState: true,
-      onSuccess: () => this.hide(),
-      onError: errors => {
-        const remainingUids = new Set(props.libraryItems.map(item => item.uid));
-        this.uids = this.uids.filter(uid => remainingUids.has(uid));
-        toastFirstValidationError(errors);
+    submit(): void {
+      this.delete(FileController.deleteMultiple().url, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => this.hide(),
+        onError: errors => {
+          const remainingUids = new Set(props.libraryItems.map(item => item.uid));
+          this.uids = this.uids.filter(uid => remainingUids.has(uid));
+          toastFirstValidationError(errors);
 
-        if (this.uids.length) {
-          deleteMultipleCount.value = this.uids.length;
-        } else {
-          this.hide();
-        }
-      },
-    });
+          if (this.uids.length) {
+            deleteMultipleCount.value = this.uids.length;
+          } else {
+            this.hide();
+          }
+        },
+      });
+    },
   },
 });
 
@@ -362,7 +373,7 @@ function showDeleteMultipleFilesAlertDialog(): void {
 // endregion
 
 // region --- Download File --------------------------------------------------------------------------------------------------------------------------
-const downloadFile = useInertiaPlus({
+const downloadFile = reactive({
   submit(item: LibraryItem, format: 'original' | `${LibraryItem['resolutions'][number]['value']}-${'source' | 'png' | 'jpg'}`): void {
     window.location.assign(FileController.download(item.uid, {query: {format}}).url);
   },
@@ -371,7 +382,7 @@ const downloadFile = useInertiaPlus({
 // endregion
 
 // region --- Copy Image To Clipboard ----------------------------------------------------------------------------------------------------------------
-const copyImageToClipboard = useInertiaPlus({
+const copyImageToClipboard = reactive({
   processing: false,
 
   async handle(item: LibraryItem, format: LibraryExportFormat): Promise<void> {

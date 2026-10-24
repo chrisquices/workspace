@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { Expand, File, FlipHorizontal, FlipVertical, Image, Maximize, Minimize, Minus, Music, Plus, RotateCcw, RotateCw, Scaling, Undo2, Video } from '@lucide/vue';
-import { computed, ref, shallowRef, toValue, triggerRef, watch } from 'vue';
-import { useInertiaPlus } from 'workspace-packages/inertia-plus';
-import type { AudioConfig } from 'workspace-packages/ui-interactions/audio';
-import { createImage } from 'workspace-packages/ui-interactions/image';
-import type { ImageEngine } from 'workspace-packages/ui-interactions/image';
-import type { VideoConfig } from 'workspace-packages/ui-interactions/video';
+import {computed, reactive, ref, shallowRef, toValue, triggerRef, watch} from 'vue';
+import type { AudioConfig } from 'workspace-packages/ui-engines/audio';
+import { createImage } from 'workspace-packages/ui-engines/image';
+import type { ImageEngine } from 'workspace-packages/ui-engines/image';
+import type { VideoConfig } from 'workspace-packages/ui-engines/video';
 import { Button } from 'workspace-packages/ui/button';
 import { ButtonGroup, ButtonGroupText } from 'workspace-packages/ui/button-group';
 import { Card } from 'workspace-packages/ui/card';
@@ -25,7 +24,7 @@ defineSlots<{
 // region --- Preview --------------------------------------------------------------------------------------------------
 const mediaIcons = { image: Image, video: Video, audio: Music, file: File };
 
-const preview = useInertiaPlus({
+const preview = reactive({
   isOpen: false,
   source: (): readonly PreviewFile[] => [],
   currentUid: null as string | null,
@@ -61,11 +60,11 @@ const preview = useInertiaPlus({
   },
 });
 
-const videoConfig: Partial<VideoConfig> = { persistSettings: true };
+const videoConfig: Partial<VideoConfig> = { persistSettingsEnabled: true };
 const audioConfig = computed<Partial<AudioConfig>>(() => ({
   audioId: `preview-${preview.currentUid}`,
-  autoplay: true,
-  persistSettings: true,
+  autoplayEnabled: true,
+  persistSettingsEnabled: true,
 }));
 
 const mediaSources = computed(() => preview.currentUid
@@ -82,10 +81,13 @@ let imageBackgroundPointer: { id: number; x: number; y: number } | null = null;
 watch([imageViewport, imageElement], ([viewport, image], _, onCleanup) => {
   if (!viewport || !image || !preview.currentUid) return;
 
-  const engine = createImage(image, {
-    viewport,
-    src: FileController.show(preview.currentUid).url,
-    onChange: () => triggerRef(imageEngine),
+  const engine = createImage({
+    element: image,
+    config: {
+      viewport,
+      src: FileController.show(preview.currentUid).url,
+      onChange: () => triggerRef(imageEngine),
+    },
   });
 
   imageEngine.value = engine;
@@ -225,19 +227,19 @@ providePreviewContext(preview);
       <ButtonGroup aria-label="Image fit">
 
         <!-- Fit -->
-        <Button :variant="imageState?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'contain'" :disabled="!imageState?.loaded" @click="imageEngine.setFitMode('contain')">
+        <Button :variant="imageState?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'contain'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'contain'">
           <Minimize aria-hidden="true" />
           Fit
         </Button>
 
         <!-- Fill -->
-        <Button :variant="imageState?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'cover'" :disabled="!imageState?.loaded" @click="imageEngine.setFitMode('cover')">
+        <Button :variant="imageState?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'cover'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'cover'">
           <Expand aria-hidden="true" />
           Fill
         </Button>
 
         <!-- 1:1 -->
-        <Button :variant="imageState?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'actual'" :disabled="!imageState?.loaded" @click="imageEngine.setFitMode('actual')">
+        <Button :variant="imageState?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'actual'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'actual'">
           <Scaling aria-hidden="true" />
           1:1
         </Button>

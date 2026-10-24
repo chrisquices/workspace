@@ -2,7 +2,7 @@
 import {Head, useHttp} from '@inertiajs/vue3';
 import {Image, Sparkles, Upload} from '@lucide/vue';
 import {computed, onBeforeUnmount, ref} from 'vue';
-import type {DropzoneState} from 'workspace-packages/ui-interactions/dropzone';
+import type {DropzoneState} from 'workspace-packages/ui-engines/dropzone';
 import {Button} from 'workspace-packages/ui/button';
 import {Field, FieldDescription, FieldError, FieldLabel, FieldTitle} from 'workspace-packages/ui/field';
 import {Form} from 'workspace-packages/ui/form';
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
               :max-size="limits.maxImageSize"
               :max-files="limits.maxImages"
               :disabled="busy"
-              multiple
+              multiple-enabled
               @change="updateImages"
             >
               <Dropzone

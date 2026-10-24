@@ -1,0 +1,22 @@
+@import "workspace-packages/ui/theme.css";
+
+@source "../App.vue";
+@source "../NewTab.vue";
+@source "../js";
+@source not "../../dist";
+
+@layer base {
+  html,
+  body,
+  #app {
+    width: 100%;
+    height: 100%;
+  }
+
+  body {
+    @apply font-sans text-foreground antialiased;
+
+    margin: 0;
+    overflow: hidden;
+  }
+}

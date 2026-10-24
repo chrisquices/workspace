@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import {usePage} from '@inertiajs/vue3';
 import {ref, shallowReadonly, shallowRef, toRef, watch} from 'vue';
-import {createDropzone} from 'workspace-packages/ui-interactions/dropzone';
-import type {DropzoneEngine, DropzoneError, DropzoneState} from 'workspace-packages/ui-interactions/dropzone';
+import {createDropzone} from 'workspace-packages/ui-engines/dropzone';
+import type {DropzoneEngine, DropzoneError, DropzoneState} from 'workspace-packages/ui-engines/dropzone';
 import type {UploadConfig} from '@/types/upload';
 import {provideDropzoneContext} from './utils';
 import type {DropzoneProviderProps} from './types';
 
 const props = withDefaults(defineProps<DropzoneProviderProps>(), {
   initialFiles: () => [],
-  multiple: true,
-  openOnClick: false,
+  multipleEnabled: true,
+  openOnClickEnabled: false,
   disabled: false,
-  dedupe: true,
-  videoPreview: false,
-  generateImageThumbnail: false,
-  generateVideoThumbnail: false,
+  dedupeEnabled: true,
+  videoPreviewEnabled: false,
+  imageThumbnailsEnabled: false,
+  videoThumbnailsEnabled: false,
 });
 const emit = defineEmits<{
   change: [state: DropzoneState];
@@ -46,18 +46,21 @@ watch(() => overlayTarget.value ?? target.value, (element, _, onCleanup) => {
   const {initialFiles, ...config} = props;
   const uploadConfig = page.props.config.upload;
   const accept = props.accept ?? uploadConfig.extensions.map(extension => `.${extension}`);
-  const instance = createDropzone(element, {
-    ...config,
-    accept: accept.length ? accept : undefined,
-    maxSize: props.maxSize ?? uploadConfig.maxSize,
-    maxFiles: props.maxFiles ?? uploadConfig.maxFiles,
-    onChange(value) {
-      const addedFiles = value.files.slice(state.value.files.length);
-      state.value = value;
-      emit('change', value);
-      if (addedFiles.length) emit('files-added', addedFiles.map(entry => entry.file));
+  const instance = createDropzone({
+    element: element,
+    config: {
+      ...config,
+      accept: accept.length ? accept : undefined,
+      maxSize: props.maxSize ?? uploadConfig.maxSize,
+      maxFiles: props.maxFiles ?? uploadConfig.maxFiles,
+      onChange(value) {
+        const addedFiles = value.files.slice(state.value.files.length);
+        state.value = value;
+        emit('change', value);
+        if (addedFiles.length) emit('files-added', addedFiles.map(entry => entry.file));
+      },
+      onError: reportError,
     },
-    onError: reportError,
   });
 
   engine.value = instance;
@@ -73,7 +76,7 @@ watch(() => overlayTarget.value ?? target.value, (element, _, onCleanup) => {
 }, {flush: 'post'});
 
 watch(() => props.disabled, disabled => {
-  if (engine.value) engine.value.setDisabled(disabled);
+  if (engine.value) engine.value.config.disabled = disabled;
   else state.value = {...state.value, disabled};
 });
 
@@ -83,7 +86,7 @@ const context = {
   engine: shallowReadonly(engine),
   state: shallowReadonly(state),
   error: shallowReadonly(error),
-  multiple: toRef(props, 'multiple'),
+  multiple: toRef(props, 'multipleEnabled'),
   openFilePicker,
   reportError,
 };

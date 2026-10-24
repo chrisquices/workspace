@@ -29,7 +29,7 @@
     "tw-animate-css": "^1.2.5",
     "vue": "^3.5.13",
     "vue-sonner": "^2.0.0",
-    "workspace-packages": "file:../../shared/packages-js",
+    "workspace-packages": "file:../../shared/packages/js",
     "@inertiajs/core": "^3.0.0"
   },
   "devDependencies": {

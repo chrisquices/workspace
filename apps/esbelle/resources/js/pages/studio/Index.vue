@@ -48,12 +48,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from '@lucide/vue';
-import {computed, onBeforeUnmount, ref, shallowRef, watch} from 'vue';
-import {useInertiaPlus} from 'workspace-packages/inertia-plus';
-import {createDropzone} from 'workspace-packages/ui-interactions/dropzone';
-import type {DropzoneEngine} from 'workspace-packages/ui-interactions/dropzone';
-import {createImage} from 'workspace-packages/ui-interactions/image';
-import type {ImageEngine, ImageLayerSource, ImageState} from 'workspace-packages/ui-interactions/image';
+import {computed, reactive, onBeforeUnmount, ref, shallowRef, watch} from 'vue';
+import {createDropzone} from 'workspace-packages/ui-engines/dropzone';
+import type {DropzoneEngine} from 'workspace-packages/ui-engines/dropzone';
+import {createImage} from 'workspace-packages/ui-engines/image';
+import type {ImageEngine, ImageLayerSource, ImageState} from 'workspace-packages/ui-engines/image';
 import {Button} from 'workspace-packages/ui/button';
 import {Caption} from 'workspace-packages/ui/caption';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
@@ -95,7 +94,7 @@ let imageRequest: AbortController | null = null;
 let pickerRequest: AbortController | null = null;
 let disposed = false;
 
-const openImage = useInertiaPlus({
+const openImage = reactive({
   isOpen: false,
   items: [] as LibraryItem[],
   albums: [] as Album[],
@@ -333,16 +332,19 @@ watch([project, imageViewport], ([currentProject, viewport]) => {
   if (!currentProject || !viewport || disposed) return;
 
   try {
-    imageEngine = createImage(currentProject.layers[0]?.image ?? new window.Image(), {
-      viewport,
-      canvasWidth: currentProject.width,
-      canvasHeight: currentProject.height,
-      canvasBackground: currentProject.background === 'custom' ? currentProject.color : currentProject.background,
-      wheelZoom: false,
-      dragPan: false,
-      pinchZoom: false,
-      doubleClickZoom: false,
-      keyboardShortcuts: false,
+    imageEngine = createImage({
+      element: currentProject.layers[0]?.image ?? new window.Image(),
+      config: {
+        viewport,
+        canvasWidth: currentProject.width,
+        canvasHeight: currentProject.height,
+        canvasBackgroundColor: currentProject.background === 'custom' ? currentProject.color : currentProject.background,
+        wheelZoomEnabled: false,
+        dragPanEnabled: false,
+        pinchZoomEnabled: false,
+        doubleClickZoomEnabled: false,
+        keyboardShortcutsEnabled: false,
+      },
     });
 
     for (const layer of currentProject.layers) {
@@ -364,27 +366,32 @@ watch(launcherTarget, element => {
 
   if (!element) return;
 
-  importDropzone = createDropzone(element, {
-    accept: imageExtensions,
-    multiple: true,
-    openOnClick: false,
-    generateImageThumbnail: false,
-    disabled: openImage.processing,
-    onChange(state) {
-      draggingOver.value = state.draggingOver;
+  importDropzone = createDropzone({
+    element: element,
+    config: {
+      accept: imageExtensions,
+      multipleEnabled: true,
+      openOnClickEnabled: false,
+      imageThumbnailsEnabled: false,
+      disabled: openImage.processing,
+      onChange(state) {
+        draggingOver.value = state.draggingOver;
 
-      if (!state.files.length) return;
+        if (!state.files.length) return;
 
-      importDropzone?.clearFiles();
-      openImage.handleSubmit(state.files.map(entry => entry.file));
-    },
-    onError(error) {
-      openImage.error = error.message;
+        importDropzone?.clearFiles();
+        openImage.handleSubmit(state.files.map(entry => entry.file));
+      },
+      onError(error) {
+        openImage.error = error.message;
+      },
     },
   });
 }, {flush: 'post'});
 
-watch(() => openImage.processing, processing => importDropzone?.setDisabled(processing));
+watch(() => openImage.processing, processing => {
+  if (importDropzone) importDropzone.config.disabled = processing;
+});
 
 onBeforeUnmount(() => {
   disposed = true;

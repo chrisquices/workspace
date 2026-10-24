@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {FileImage, Palette, Plus, Square, SquareDashed} from '@lucide/vue';
 import {watch} from 'vue';
-import {useInertiaPlusForm} from 'workspace-packages/inertia-plus';
+import {useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {Button} from 'workspace-packages/ui/button';
 import {Caption} from 'workspace-packages/ui/caption';
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
@@ -17,48 +17,51 @@ const emit = defineEmits<{
   create: [settings: ProjectSettings];
 }>();
 
-const createProject = useInertiaPlusForm({openable: true, minimumLoading: false}, {
-  width: 1920,
-  height: 1080,
-  background: 'transparent' as ProjectSettings['background'],
-  color: '#ffffff',
-  format: 'png' as ProjectSettings['format'],
+const createProject = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: false},
+  form: {
+    width: 1920,
+    height: 1080,
+    background: 'transparent' as ProjectSettings['background'],
+    color: '#ffffff',
+    format: 'png' as ProjectSettings['format'],
 
-  handleSubmit(): void {
-    if (this.processing) return;
+    handleSubmit(): void {
+      if (this.processing) return;
 
-    this.clearErrors();
-    const width = Number(this.width);
-    const height = Number(this.height);
+      this.clearErrors();
+      const width = Number(this.width);
+      const height = Number(this.height);
 
-    for (const [field, value] of [['width', width], ['height', height]] as const) {
-      if (!Number.isInteger(value) || value < 1 || value > 16384) {
-        this.setError(field, 'Use a whole number between 1 and 16,384.');
+      for (const [field, value] of [['width', width], ['height', height]] as const) {
+        if (!Number.isInteger(value) || value < 1 || value > 16384) {
+          this.setError(field, 'Use a whole number between 1 and 16,384.');
+        }
       }
-    }
 
-    if (!this.hasErrors && width * height > 67_108_864) {
-      this.setError('height', 'Keep the canvas within 64 megapixels.');
-    }
+      if (!this.hasErrors && width * height > 67_108_864) {
+        this.setError('height', 'Keep the canvas within 64 megapixels.');
+      }
 
-    if (this.background === 'custom' && !/^#[0-9a-f]{6}$/i.test(this.color)) {
-      this.setError('color', 'Enter a six-digit hex color, such as #FFFFFF.');
-    }
+      if (this.background === 'custom' && !/^#[0-9a-f]{6}$/i.test(this.color)) {
+        this.setError('color', 'Enter a six-digit hex color, such as #FFFFFF.');
+      }
 
-    if (this.hasErrors) return;
+      if (this.hasErrors) return;
 
-    this.submit({
-      width,
-      height,
-      background: this.format === 'jpg' && this.background === 'transparent' ? 'white' : this.background,
-      color: this.color,
-      format: this.format,
-    });
-  },
+      this.submit({
+        width,
+        height,
+        background: this.format === 'jpg' && this.background === 'transparent' ? 'white' : this.background,
+        color: this.color,
+        format: this.format,
+      });
+    },
 
-  submit(settings: ProjectSettings): void {
-    emit('create', settings);
-    this.hide();
+    submit(settings: ProjectSettings): void {
+      emit('create', settings);
+      this.hide();
+    },
   },
 });
 

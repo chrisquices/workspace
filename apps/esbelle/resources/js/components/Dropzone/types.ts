@@ -1,4 +1,4 @@
-import type { DropzoneConfig } from 'workspace-packages/ui-interactions/dropzone';
+import type { DropzoneConfig } from 'workspace-packages/ui-engines/dropzone';
 
 export type DropzoneProviderProps = Omit<DropzoneConfig, 'onChange' | 'onError'> & {
   initialFiles?: File[];

@@ -73,7 +73,7 @@
       "Composer\\Config::disableProcessTimeout",
       "@quality:check"
     ],
-    "types:check": "phpstan analyse --configuration=../../shared/tooling/phpstan/phpstan.neon",
+    "types:check": "phpstan analyse --configuration=../../shared/tooling/phpstan/laravel.neon",
     "architecture:check": [
       "deptrac analyse --config-file=../../shared/tooling/deptrac/deptrac.php"
     ],
