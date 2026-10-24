@@ -6,10 +6,10 @@ import NewTabLayout from '@layouts/NewTabLayout.vue'
 <template>
   <NewTabLayout>
 
-    <!-- Esverse -->
+    <!-- Extension -->
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>Esverse</EmptyTitle>
+        <EmptyTitle>Extension</EmptyTitle>
         <EmptyDescription>Your new tab is ready.</EmptyDescription>
       </EmptyHeader>
     </Empty>

@@ -28,7 +28,7 @@ export default defineConfig(() => {
     },
     server: {
       fs: {
-        allow: [import.meta.dirname, resolve(import.meta.dirname, '../../shared/packages-js')],
+        allow: [import.meta.dirname, resolve(import.meta.dirname, '../../shared/packages/js')],
       },
     },
     build: {

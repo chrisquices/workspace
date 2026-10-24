@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Esverse",
-  "short_name": "Esverse",
-  "description": "Esverse",
+  "name": "Extension",
+  "short_name": "Extension",
+  "description": "Extension",
   "version": "1.0.0",
   "permissions": [
     "sidePanel",
@@ -10,7 +10,7 @@
   ],
   "host_permissions": [],
   "action": {
-    "default_title": "Esverse"
+    "default_title": "Extension"
   },
   "commands": {
     "_execute_action": {

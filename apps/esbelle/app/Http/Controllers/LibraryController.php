@@ -12,11 +12,12 @@ class LibraryController extends Controller
 {
     public function __construct(private readonly FileService $fileService) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request)
     {
         $filesRaw = $this->fileService->getFiles($request->user());
         $files = FileResource::collection($filesRaw)->resolve();
 
+        return $filesRaw;
         return Inertia::render('library/Index', [
             'libraryItems' => $files,
         ]);

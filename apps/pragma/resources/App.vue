@@ -13,7 +13,7 @@ import SidePanelLayout from '@layouts/SidePanelLayout.vue'
 <template>
   <SidePanelLayout>
     <SidepanelHeader class="h-auto min-h-topbar-height shrink-0 gap-y-1 py-3">
-      <SidepanelTitle>Esverse</SidepanelTitle>
+      <SidepanelTitle>Extension</SidepanelTitle>
       <SidepanelDescription>Side panel</SidepanelDescription>
     </SidepanelHeader>
 
