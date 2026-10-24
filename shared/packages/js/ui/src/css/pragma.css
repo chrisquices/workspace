@@ -2,7 +2,7 @@
   color-scheme: dark;
 
   /* GitHub Primer dark canvas and syntax palette */
-  --background: oklch(17.63% 0.0140 258.36); /* #0D1117 */
+  --background: oklch(17.63% 0.0140 258.36 / 0%); /* #0D1117 */
   --foreground: oklch(94.25% 0.0111 243.66); /* #E6EDF3 */
   --foreground-muted: oklch(66.25% 0.0181 250.92); /* #8B949E */
   --foreground-subtle: oklch(56.29% 0.0196 256.33); /* #6E7681 */
