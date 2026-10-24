@@ -1,0 +1,65 @@
+.json-document {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  color: var(--foreground);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.json-container {
+  display: block;
+}
+
+.json-container-summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.json-container-summary::-webkit-details-marker {
+  display: none;
+}
+
+.json-container:not([open]) > .json-container-summary .json-container-chevron {
+  transform: rotate(-90deg);
+}
+
+.json-entry,
+.json-container-closing {
+  display: block;
+}
+
+.json-collapsed-preview {
+  display: none;
+}
+
+.json-container:not([open]) > .json-container-summary .json-collapsed-preview {
+  display: inline;
+}
+
+.json-token-punctuation {
+  color: var(--json-punctuation);
+}
+
+.json-token-key {
+  color: var(--json-key);
+}
+
+.json-token-string {
+  color: var(--json-string);
+}
+
+.json-token-number {
+  color: var(--json-number);
+}
+
+.json-token-boolean {
+  color: var(--json-boolean);
+}
+
+.json-token-null {
+  color: var(--json-null);
+}

@@ -548,6 +548,69 @@
 
 /* endregion */
 
+/* region - Texture */
+@utility solid-surface {
+    position: relative;
+    isolation: isolate;
+
+    &::before,
+    &::after {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: inherit;
+        content: '';
+    }
+
+    &::before {
+        z-index: -2;
+        background-color: var(--background);
+    }
+
+    &::after {
+        z-index: -1;
+        background: inherit;
+    }
+}
+
+@utility noise-texture {
+    position: relative;
+    isolation: isolate;
+
+    &:is(input, textarea, select) {
+        background-image: var(--noise-texture);
+        background-repeat: repeat;
+        background-size: 180px 180px;
+
+        &::after {
+            content: none;
+        }
+    }
+
+    &::after {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        background-image: var(--noise-texture);
+        background-repeat: repeat;
+        background-size: 180px 180px;
+        content: '';
+    }
+}
+
+@utility noise-texture-none {
+    &:is(input, textarea, select) {
+        background-image: none;
+    }
+
+    &::after {
+        background-image: none;
+    }
+}
+/* endregion */
+
 /* region - Background */
 @layer base {
   html {
