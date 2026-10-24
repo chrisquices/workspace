@@ -2,7 +2,9 @@ export type SearchScalar = string | number | boolean | null;
 
 export type SearchAttribute = SearchScalar | string[];
 
-export type SearchMatchMode = 'fuzzy' | 'prefix' | 'substring';
+export type SearchMatchMode = 'fuzzy' | 'prefix' | 'substring' | 'literal';
+
+export type SearchResultOrder = 'relevance' | 'source';
 
 export type SearchItem<T> = {
     id: string;
@@ -22,7 +24,7 @@ export type SearchFilter =
 export type SearchMatch = {
     field: string;
 
-    /** Start-inclusive, end-exclusive UTF-16 offsets in the original field text. */
+    /** Start-inclusive, end-exclusive UTF-16 offsets in the original field text; literal occurrences retain separate adjacent ranges. */
     ranges: Array<[number, number]>;
 };
 
@@ -31,6 +33,7 @@ export type SearchRequest = {
     filters: SearchFilter[];
     fields: Array<{name: string; weight: number}>;
     matchMode: SearchMatchMode;
+    resultOrder: SearchResultOrder;
     caseSensitive: boolean;
     diacriticSensitive: boolean;
     limit: number;
@@ -124,6 +127,9 @@ export type SearchConfig<T> = {
     query?: string;
     filters?: SearchFilter[];
     matchMode?: SearchMatchMode;
+
+    /** Relevance ranking by default; source order preserves configured sources and each snapshot/provider's item order. */
+    resultOrder?: SearchResultOrder;
     caseSensitiveEnabled?: boolean;
     diacriticSensitiveEnabled?: boolean;
     minQueryLength?: number;
@@ -162,7 +168,9 @@ export type NormalizedText = {text: string; symbols: string[]; offsets: number[]
 
 export type IndexedText = NormalizedText & {words: Array<{start: number; end: number}>};
 
-export type ParsedQuery = {text: string; tokens: NormalizedText[]};
+export type QueryToken = NormalizedText & {prefixLengths: number[]};
+
+export type ParsedQuery = {text: string; tokens: QueryToken[]};
 
 export type IndexItem<T> = {item: SearchItem<T>; fields: Map<string, IndexedText>};
 

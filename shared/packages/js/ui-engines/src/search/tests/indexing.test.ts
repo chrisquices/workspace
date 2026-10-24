@@ -20,7 +20,7 @@ test('search yields during indexing and publishes complete snapshots with stable
             items[2].fields.title = 'Changed';
             items[2].attributes.tags.push('changed');
             items.push(createItem('new', 'Alpha'));
-            await finishIndexing(f);
+            await finishSearch(f);
 
             assert.equal(await pending, true);
             assert.deepEqual(getIds(f.engine.getState()), ['a']);
@@ -68,7 +68,7 @@ test('search reuses pending indexing across query, filter, and composition cance
     assert.equal(signals[0].aborted, false);
     f.dispatch('compositionend');
     const current = f.engine.collectResults();
-    await finishIndexing(f);
+    await finishSearch(f);
 
     assert.equal(await current, true);
     assert.deepEqual(getIds(f.engine.getState()), ['keep']);
@@ -99,7 +99,7 @@ test('search cancels suspended indexing on live invalidation and discards its ob
     await settle();
     assert.equal(f.engine.getState().indexing, true);
     assert.deepEqual(getIds(f.engine.getState()), []);
-    await finishIndexing(f);
+    await finishSearch(f);
 
     assert.deepEqual(getIds(f.engine.getState()), ['added', 'kept']);
     assert.equal(f.engine.getState().totalCount, 2);
@@ -122,10 +122,11 @@ test('search indexes sources independently while accepting remote results and pr
 
     f.advance(0);
     await settle();
-    assert.deepEqual(getIds(f.engine.getState()), ['a', 'remote']);
+    assert.deepEqual(getIds(f.engine.getState()), ['remote']);
     assert.equal(f.engine.getState().sources[0].indexing, false);
+    assert.equal(f.engine.getState().sources[0].searching, true);
     assert.equal(f.engine.getState().sources[1].indexing, true);
-    await finishIndexing(f);
+    await finishSearch(f);
 
     assert.equal(await pending, true);
     assert.deepEqual(getIds(f.engine.getState()), ['a', 'b', 'remote']);
@@ -172,7 +173,7 @@ test('search yields with the fallback clock when the host has no performance clo
     await settle();
     assert.equal(f.engine.getState().indexing, true);
 
-    await finishIndexing(f);
+    await finishSearch(f);
 
     assert.equal(await pending, true);
     assert.deepEqual(getIds(f.engine.getState()), ['a', 'b']);
@@ -186,10 +187,11 @@ function createIndexingHost() {
     return host;
 }
 
-async function finishIndexing(fixture) {
-    for (let turn = 0; turn < 20 && fixture.engine.getState().indexing; turn++) {
+async function finishSearch(fixture) {
+    for (let turn = 0; turn < 20 && (fixture.engine.getState().indexing || fixture.engine.getState().searching); turn++) {
         fixture.advance(0);
         await settle();
     }
     assert.equal(fixture.engine.getState().indexing, false);
+    assert.equal(fixture.engine.getState().searching, false);
 }

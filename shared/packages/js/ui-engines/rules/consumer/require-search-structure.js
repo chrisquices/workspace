@@ -25,6 +25,7 @@ export default createEngineStructureRule({
         'query',
         'filters',
         'matchMode',
+        'resultOrder',
         'caseSensitiveEnabled',
         'diacriticSensitiveEnabled',
         'minQueryLength',

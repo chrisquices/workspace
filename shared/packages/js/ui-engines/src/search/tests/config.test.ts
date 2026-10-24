@@ -16,7 +16,7 @@ test('search validates options, host capabilities, and each config option at cre
     for (const invalid of [
         {sources: []}, {sources: null}, {fields: []}, {fields: [{name: ''}]},
         {fields: [{name: 'title', weight: 0}]}, {fields: [{name: 'title'}, {name: 'title'}]},
-        {query: null}, {filters: null}, {matchMode: 'exact'},
+        {query: null}, {filters: null}, {matchMode: 'exact'}, {resultOrder: 'document'}, {resultOrder: null},
         {caseSensitiveEnabled: 0}, {diacriticSensitiveEnabled: 'false'}, {minQueryLength: -1}, {minQueryLength: 1.2},
         {debounceMs: Infinity}, {debounceMs: -1}, {debounceMs: 2 ** 31},
         {batchSize: 0}, {batchSize: 1.1}, {onChange: true}, {onError: true},
@@ -60,8 +60,49 @@ test('search validates typed filters at both creation and setter boundaries', fu
     ];
     for (const filters of invalidFilters) assert.throws(() => (f.engine.config.filters = filters), /filters|createSearch:/);
     assert.throws(() => (f.engine.config.query = 42), /query/);
+    assert.throws(() => (f.engine.config.matchMode = 'exact'), /matchMode/);
+    assert.throws(() => (f.engine.config.resultOrder = 'document'), /resultOrder/);
     assert.throws(() => f.engine.subscribe(null), /listener/);
     assert.deepEqual(f.engine.getState().filters, []);
+});
+
+test('search switches literal matching and source order independently and resets pages without reindexing static fields', async function (t) {
+    const f = createFixture(t, {query: 'alpha beta', batchSize: 1, sources: [{
+        id: 'local', label: 'Local', type: 'static', items: [
+            createItem('z', 'alpha and beta'), createItem('b', 'alpha beta twice alpha beta'), createItem('a', 'alpha beta'),
+        ],
+    }]});
+    assert.equal(f.engine.config.matchMode, 'fuzzy');
+    assert.equal(f.engine.config.resultOrder, 'relevance');
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['a']);
+
+    f.engine.config.resultOrder = 'source';
+    assert.equal(f.engine.getState().resultCount, 0);
+    assert.equal(f.engine.getState().totalCount, null);
+    assert.equal(f.engine.getState().indexing, false);
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['z']);
+    assert.equal(f.engine.getState().totalCount, 3);
+    await f.engine.loadMore();
+    assert.deepEqual(getIds(f.engine.getState()), ['z', 'b']);
+
+    f.engine.config.matchMode = 'literal';
+    assert.equal(f.engine.getState().resultCount, 0);
+    assert.equal(f.engine.getState().indexing, false);
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['b']);
+    assert.equal(f.engine.getState().totalCount, 2);
+    assert.deepEqual(f.engine.getState().results[0].matches, [{field: 'title', ranges: [[0, 10], [17, 27]]}]);
+
+    const events = f.events.length;
+    f.engine.config.matchMode = 'literal';
+    f.engine.config.resultOrder = 'source';
+    assert.equal(f.events.length, events);
+    f.engine.config.resultOrder = 'relevance';
+    await f.engine.collectResults();
+    assert.deepEqual(getIds(f.engine.getState()), ['a']);
+    assert.deepEqual(f.errors, []);
 });
 
 test('search snapshots configured identities, fields, items, and filters while retaining opaque data', async function (t) {

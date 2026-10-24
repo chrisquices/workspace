@@ -1,9 +1,9 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {SearchReactiveConfig, SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession} from 'workspace-packages/ui-engines/search/types';
+import type {SearchReactiveConfig, SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchMatchMode, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, QueryToken, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession} from 'workspace-packages/ui-engines/search/types';
 
-export type {SearchReactiveConfig, SearchScalar, SearchAttribute, SearchMatchMode, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
+export type {SearchReactiveConfig, SearchScalar, SearchAttribute, SearchMatchMode, SearchResultOrder, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
 
 export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
@@ -17,6 +17,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         query: initialQuery = '',
         filters: initialFilters = [],
         matchMode: matchMode = 'fuzzy',
+        resultOrder: resultOrder = 'relevance',
         caseSensitiveEnabled: caseSensitiveEnabled = false,
         diacriticSensitiveEnabled: diacriticSensitiveEnabled = false,
         minQueryLength: minQueryLength = 1,
@@ -63,8 +64,12 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
                 throw new TypeError(`filters must be an array.`);
             }
     
-            if (!['fuzzy', 'prefix', 'substring'].includes(values.matchMode)) {
-                throw new TypeError(`matchMode must be 'fuzzy', 'prefix', or 'substring'.`);
+            if (!['fuzzy', 'prefix', 'substring', 'literal'].includes(values.matchMode)) {
+                throw new TypeError(`matchMode must be 'fuzzy', 'prefix', 'substring', or 'literal'.`);
+            }
+
+            if (!['relevance', 'source'].includes(values.resultOrder)) {
+                throw new TypeError(`resultOrder must be 'relevance' or 'source'.`);
             }
     
             if (typeof values.caseSensitiveEnabled !== 'boolean') {
@@ -117,8 +122,12 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             throw new TypeError(`filters must be an array.`);
         }
 
-        if (!['fuzzy', 'prefix', 'substring'].includes(matchMode)) {
-            throw new TypeError(`matchMode must be 'fuzzy', 'prefix', or 'substring'.`);
+        if (!['fuzzy', 'prefix', 'substring', 'literal'].includes(matchMode)) {
+            throw new TypeError(`matchMode must be 'fuzzy', 'prefix', 'substring', or 'literal'.`);
+        }
+
+        if (!['relevance', 'source'].includes(resultOrder)) {
+            throw new TypeError(`resultOrder must be 'relevance' or 'source'.`);
         }
 
         if (typeof caseSensitiveEnabled !== 'boolean') {
@@ -163,6 +172,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         query: initialQuery,
         filters: initialFilters.map(createFilterSnapshot),
         matchMode: matchMode,
+        resultOrder: resultOrder,
         caseSensitiveEnabled: caseSensitiveEnabled,
         diacriticSensitiveEnabled: diacriticSensitiveEnabled,
         minQueryLength: minQueryLength,
@@ -382,6 +392,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             query: setQuery,
             filters: setFilters,
             matchMode: function (value) {if (configValues.matchMode !== value) {configValues.matchMode = value; syncSearchConfig(false);}},
+            resultOrder: function (value) {if (configValues.resultOrder !== value) {configValues.resultOrder = value; syncSearchConfig(false);}},
             caseSensitiveEnabled: function (value) {if (configValues.caseSensitiveEnabled !== value) {configValues.caseSensitiveEnabled = value; syncSearchConfig(true);}},
             diacriticSensitiveEnabled: function (value) {if (configValues.diacriticSensitiveEnabled !== value) {configValues.diacriticSensitiveEnabled = value; syncSearchConfig(true);}},
             minQueryLength: function (value) {if (configValues.minQueryLength !== value) {configValues.minQueryLength = value; syncSearchConfig(false);}},
@@ -465,6 +476,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
         validateSourceItems(value.results.map(function (result) { return isRecord(result) ? result.item : null; }));
         const existingIds = new Set(session.results.map(function (result) { return result.item.id; }));
+        const requiresMatches = request.matchMode === 'literal' && createNormalizedText(request.query, request.caseSensitive, request.diacriticSensitive).text.length > 0;
         for (const result of value.results) {
             if (!Number.isFinite(result.score) || result.score < 0 || result.score > 1 || !Array.isArray(result.matches)) {
                 throw new TypeError(`createSearch: every batch result requires a finite score from 0 through 1 and a matches array.`);
@@ -472,6 +484,10 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
             if (existingIds.has(result.item.id)) {
                 throw new TypeError(`createSearch: a source page cannot repeat an already loaded item id.`);
+            }
+
+            if (requiresMatches && result.matches.length === 0) {
+                throw new TypeError(`createSearch: a non-empty literal query requires occurrence ranges for every result.`);
             }
 
             const names = new Set<string>();
@@ -584,7 +600,8 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     }
 
     function isQueryEligible() {
-        return createNormalizedText(configValues.query.trim(), configValues.caseSensitiveEnabled, configValues.diacriticSensitiveEnabled).symbols.length >= configValues.minQueryLength;
+        const value = configValues.matchMode === 'literal' ? configValues.query : configValues.query.trim();
+        return createNormalizedText(value, configValues.caseSensitiveEnabled, configValues.diacriticSensitiveEnabled).symbols.length >= configValues.minQueryLength;
     }
 
     // endregion
@@ -695,7 +712,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             next.set(item.id, previous && isSameItem(previous.item, item) ? previous : createIndexItem(item));
 
             if (index + 1 < items.length && (defaultView.performance?.now() ?? Date.now()) - sliceStartedAt >= 4) {
-                await resolveIndexYield(operation);
+                await resolveYield(operation);
 
                 if (destroyed || revision !== session.loadRevision || operation.controller.signal.aborted) {
                     return false;
@@ -713,23 +730,6 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         session.indexUsed = false;
         session.localResults = null;
         return true;
-    }
-
-    function resolveIndexYield(operation: SearchOperation): Promise<void> {
-        return new Promise(function (resolve) {
-            const timer = defaultView.setTimeout(settleYield, 0);
-            operation.cancelYield = settleYield;
-
-            function settleYield() {
-                defaultView.clearTimeout(timer);
-
-                if (operation.cancelYield === settleYield) {
-                    operation.cancelYield = null;
-                }
-
-                resolve();
-            }
-        });
     }
 
     function clearIndex(sourceId: string) {
@@ -781,11 +781,13 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     // region ----- Matching and Ranking -----------------------------------------------------------------------------------
     const editDistanceRows: EditDistanceRows = [[], [], []];
 
-    function parseQuery(value: string): ParsedQuery {
-        const normalized = createNormalizedText(value.trim(), configValues.caseSensitiveEnabled, configValues.diacriticSensitiveEnabled);
+    function parseQuery(request: SearchRequest): ParsedQuery {
+        const normalized = createNormalizedText(request.matchMode === 'literal' ? request.query : request.query.trim(), request.caseSensitive, request.diacriticSensitive);
         return {
             text: normalized.text,
-            tokens: normalized.text.split(/\s+/u).filter(Boolean).map(function (token) { return createNormalizedText(token, true, true); })
+            tokens: request.matchMode === 'literal'
+                ? normalized.text ? [createQueryToken(normalized)] : []
+                : normalized.text.split(/\s+/u).filter(Boolean).map(function (token) { return createQueryToken(createNormalizedText(token, true, true)); })
         };
     }
 
@@ -816,47 +818,52 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         });
     }
 
-    function findMatches(item: IndexItem<T>, parsed: ParsedQuery): FieldMatch[] | null {
+    function* findMatches(item: IndexItem<T>, parsed: ParsedQuery, mode: SearchMatchMode): Generator<null, FieldMatch[] | null> {
         const matches: FieldMatch[] = [];
         for (let tokenIndex = 0; tokenIndex < parsed.tokens.length; tokenIndex++) {
             const token = parsed.tokens[tokenIndex];
             let found = false;
             for (const [name, field] of item.fields) {
-                const match = findFieldMatch(field, token);
-                if (!match) continue;
-                found = true;
-                matches.push({field: name, token: tokenIndex, quality: match.quality, range: [field.starts[match.start], field.ends[match.end - 1]]});
+                if (mode === 'literal') {
+                    let previousEnd = 0;
+                    for (const match of findFieldCandidates(field, token)) {
+                        if (!match) {
+                            yield null;
+                            continue;
+                        }
+
+                        const start = field.starts[match.start];
+                        const end = field.ends[match.end - 1];
+                        if (start < previousEnd) continue;
+                        previousEnd = end;
+                        found = true;
+                        matches.push({field: name, token: tokenIndex, quality: match.quality, range: [start, end]});
+                    }
+                    yield null;
+                } else {
+                    const match = findFieldMatch(field, token, mode);
+                    if (!match) continue;
+                    found = true;
+                    matches.push({field: name, token: tokenIndex, quality: match.quality, range: [field.starts[match.start], field.ends[match.end - 1]]});
+                }
             }
             if (!found) return null;
         }
         return matches;
     }
 
-    function findFieldMatch(field: IndexedText, token: NormalizedText): FieldCandidate | null {
+    function findFieldMatch(field: IndexedText, token: QueryToken, mode: SearchMatchMode): FieldCandidate | null {
         let best: FieldCandidate | null = null;
-        let offset = field.text.indexOf(token.text);
-        while (offset !== -1) {
-            const start = field.offsets[offset];
-            const end = field.offsets[offset + token.text.length];
-
-            if (start !== undefined && end !== undefined && isNormalizedBoundary(field, start) && isNormalizedBoundary(field, end)) {
-                const boundary = start === 0 || !/[\p{L}\p{N}\p{M}_]/u.test(field.symbols[start - 1]);
-
-                if (configValues.matchMode !== 'prefix' || boundary) {
-                    const quality = start === 0 ? 0.95 : boundary ? 0.9 : 0.8;
-
-                    if (!best || quality > best.quality) {
-                        best = {quality: quality, start: start, end: end};
-                    }
-
-                    if (boundary) return best;
-                }
+        for (const match of findFieldCandidates(field, token)) {
+            if (!match || (mode === 'prefix' && match.quality < 0.9)) {
+                continue;
             }
 
-            offset = field.text.indexOf(token.text, offset + 1);
+            if (!best || match.quality > best.quality) best = match;
+            if (match.quality >= 0.9) return best;
         }
 
-        if (best || configValues.matchMode !== 'fuzzy' || token.symbols.length < 3) {
+        if (best || mode !== 'fuzzy' || token.symbols.length < 3) {
             return best;
         }
 
@@ -910,6 +917,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     }
 
     function resolveResultOrder(values: SearchResult<T>[]) {
+        if (configValues.resultOrder === 'source') return values;
         return values.sort(function (left, right) {
             const leftSource = sourceSessions.get(left.sourceId)!;
             const rightSource = sourceSessions.get(right.sourceId)!;
@@ -949,21 +957,57 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         });
     }
 
-    function collectLocalResults(sourceId: string, request: SearchRequest): SearchBatch<T> {
+    async function collectLocalResults(sourceId: string, request: SearchRequest, operation: SearchOperation): Promise<SearchBatch<T> | null> {
         const session = sourceSessions.get(sourceId)!;
 
         if (!session.localResults) {
-            const parsed = parseQuery(request.query);
+            const parsed = parseQuery(request);
             const found: SearchBatch<T>['results'] = [];
+            let sliceStartedAt = defaultView.performance?.now() ?? Date.now();
             for (const item of session.index.values()) {
-                if (!isFilterMatch(item.item, request.filters)) continue;
-                const matches = findMatches(item, parsed);
-                if (matches === null) continue;
-                found.push({item: item.item, score: resolveMatchScore(item, matches, parsed), matches: createMatches(matches)});
+                if (isFilterMatch(item.item, request.filters)) {
+                    const matching = findMatches(item, parsed, request.matchMode);
+                    let step = matching.next();
+                    while (!step.done) {
+                        if ((defaultView.performance?.now() ?? Date.now()) - sliceStartedAt >= 4) {
+                            await resolveYield(operation);
+
+                            if (destroyed || operation.controller.signal.aborted) {
+                                return null;
+                            }
+
+                            sliceStartedAt = defaultView.performance?.now() ?? Date.now();
+                        }
+
+                        step = matching.next();
+                    }
+
+                    if (step.value !== null) {
+                        found.push({item: item.item, score: resolveMatchScore(item, step.value, parsed), matches: createMatches(step.value, request.matchMode !== 'literal')});
+                    }
+                }
+
+                if ((defaultView.performance?.now() ?? Date.now()) - sliceStartedAt >= 4) {
+                    await resolveYield(operation);
+
+                    if (destroyed || operation.controller.signal.aborted) {
+                        return null;
+                    }
+
+                    sliceStartedAt = defaultView.performance?.now() ?? Date.now();
+                }
             }
-            found.sort(function (left, right) {
-                return right.score - left.score || (left.item.id < right.item.id ? -1 : left.item.id > right.item.id ? 1 : 0);
-            });
+
+            if (request.resultOrder === 'relevance') {
+                found.sort(function (left, right) {
+                    return right.score - left.score || (left.item.id < right.item.id ? -1 : left.item.id > right.item.id ? 1 : 0);
+                });
+            }
+
+            if (destroyed || operation.controller.signal.aborted) {
+                return null;
+            }
+
             session.localResults = found;
             session.indexUsed = true;
         }
@@ -985,7 +1029,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         const session = sourceSessions.get(sourceId)!;
         try {
             if (session.source.type !== 'remote') {
-                return collectLocalResults(sourceId, request);
+                return await collectLocalResults(sourceId, request, operation);
             }
 
             const boundaryRequest = {...request, filters: request.filters.map(createFilterSnapshot), fields: request.fields.map(function (field) { return ({...field}); })};
@@ -997,7 +1041,15 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
             validateSourceBatch(batch, session, request);
             return {
-                results: batch.results.map(function (result) { return ({item: createItemSnapshot(result.item), score: result.score, matches: result.matches.map(createMatchSnapshot)}); }),
+                results: batch.results.map(function (result) {
+                    const matches = result.matches.map(createMatchSnapshot);
+
+                    if (request.matchMode === 'literal') {
+                        matches.sort(function (left, right) {return request.fields.findIndex(function (field) {return field.name === left.field;}) - request.fields.findIndex(function (field) {return field.name === right.field;});});
+                    }
+
+                    return {item: createItemSnapshot(result.item), score: result.score, matches: matches};
+                }),
                 nextCursor: batch.nextCursor,
                 totalCount: batch.totalCount
             };
@@ -1030,7 +1082,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         const operation = createOperation();
         const request: SearchRequest = {
             query: configValues.query, filters: configValues.filters.map(createFilterSnapshot), fields: fieldDefinitions.map(function (field) { return ({...field}); }),
-            matchMode: configValues.matchMode, caseSensitive: configValues.caseSensitiveEnabled, diacriticSensitive: configValues.diacriticSensitiveEnabled,
+            matchMode: configValues.matchMode, resultOrder: configValues.resultOrder, caseSensitive: configValues.caseSensitiveEnabled, diacriticSensitive: configValues.diacriticSensitiveEnabled,
             limit: configValues.batchSize, cursor: cursor, signal: operation.controller.signal
         };
         session.operation = operation;
@@ -1201,6 +1253,23 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     function resolveOperation<R>(pending: Promise<R>, operation: SearchOperation): Promise<R | null> {
         return Promise.race([pending, operation.cancelled, destruction]);
+    }
+
+    function resolveYield(operation: SearchOperation): Promise<void> {
+        return new Promise(function (resolve) {
+            const timer = defaultView.setTimeout(settleYield, 0);
+            operation.cancelYield = settleYield;
+
+            function settleYield() {
+                defaultView.clearTimeout(timer);
+
+                if (operation.cancelYield === settleYield) {
+                    operation.cancelYield = null;
+                }
+
+                resolve();
+            }
+        });
     }
 
     // endregion
@@ -1401,6 +1470,47 @@ function isNormalizedBoundary(text: NormalizedText, offset: number) {
     return offset === 0 || offset === text.symbols.length || text.starts[offset] >= text.ends[offset - 1];
 }
 
+function createQueryToken(normalized: NormalizedText): QueryToken {
+    const prefixLengths = new Array<number>(normalized.symbols.length).fill(0);
+    let length = 0;
+    for (let index = 1; index < normalized.symbols.length; index++) {
+        while (length > 0 && normalized.symbols[index] !== normalized.symbols[length]) length = prefixLengths[length - 1];
+
+        if (normalized.symbols[index] === normalized.symbols[length]) {
+            length++;
+        }
+
+        prefixLengths[index] = length;
+    }
+    return {...normalized, prefixLengths: prefixLengths};
+}
+
+function* findFieldCandidates(field: IndexedText, token: QueryToken): Generator<FieldCandidate | null> {
+    let length = 0;
+    for (let index = 0; index < field.symbols.length; index++) {
+        while (length > 0 && field.symbols[index] !== token.symbols[length]) length = token.prefixLengths[length - 1];
+
+        if (field.symbols[index] === token.symbols[length]) {
+            length++;
+        }
+
+        if (length === token.symbols.length) {
+            const end = index + 1;
+            const start = end - length;
+
+            if (isNormalizedBoundary(field, start) && isNormalizedBoundary(field, end)) {
+                const boundary = start === 0 || !/[\p{L}\p{N}\p{M}_]/u.test(field.symbols[start - 1]);
+                yield {quality: start === 0 ? 0.95 : boundary ? 0.9 : 0.8, start: start, end: end};
+            }
+
+            length = token.prefixLengths[length - 1];
+        }
+
+        // Carry prefix progress across scan checkpoints, including fields with no matches.
+        if ((index + 1) % 4096 === 0) yield null;
+    }
+}
+
 function resolvePrefixDistances(left: string[], right: string[], start: number, maxLength: number, limit: number, rows: EditDistanceRows) {
     const outside = limit + 1;
     let beforePrevious = rows[0];
@@ -1432,7 +1542,7 @@ function resolvePrefixDistances(left: string[], right: string[], start: number, 
     return previous;
 }
 
-function createMatches(evidence: FieldMatch[]): SearchMatch[] {
+function createMatches(evidence: FieldMatch[], merge: boolean): SearchMatch[] {
     const fields = new Map<string, Array<[number, number]>>();
     for (const match of evidence) {
         if (!fields.has(match.field)) fields.set(match.field, []);
@@ -1443,7 +1553,7 @@ function createMatches(evidence: FieldMatch[]): SearchMatch[] {
         for (const range of candidates.sort(function (left, right) { return left[0] - right[0]; })) {
             const previous = ranges.at(-1);
 
-            if (previous && range[0] <= previous[1]) previous[1] = Math.max(previous[1], range[1]);
+            if (merge && previous && range[0] <= previous[1]) previous[1] = Math.max(previous[1], range[1]);
             else ranges.push([range[0], range[1]]);
         }
         return {field: field, ranges: ranges};

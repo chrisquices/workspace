@@ -65,7 +65,7 @@ test('search passes complete isolated provider requests and paginates without co
     }]});
     await f.engine.collectResults();
     assert.deepEqual({...requests[0], signal: undefined}, {
-        query: 'alpha', filters, fields: [{name: 'title', weight: 3}], matchMode: 'prefix', caseSensitive: true,
+        query: 'alpha', filters, fields: [{name: 'title', weight: 3}], matchMode: 'prefix', resultOrder: 'relevance', caseSensitive: true,
         diacriticSensitive: true, limit: 1, cursor: null, signal: undefined,
     });
     requests[0].filters[0].values.push('mutated');
@@ -361,5 +361,74 @@ test('search accepts large valid batches during explicit, automatic, and paginat
         } finally {
             await engine.destroy();
         }
+    }
+});
+
+test('search passes literal phrases and source ordering to remote providers and preserves page order and separate ranges', async function (t) {
+    const requests = [];
+    const f = createFixture(t, {
+        query: ' aa ', matchMode: 'literal', resultOrder: 'source', batchSize: 1,
+        fields: [{name: 'title'}, {name: 'body', weight: 2}],
+        sources: [{id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
+            requests.push(request);
+            return request.cursor === null ? {
+                results: [{item: createItem('z', ' aa  aa ', {}, {body: ' aa '}), score: 0.1, matches: [
+                    {field: 'body', ranges: [[0, 4]]}, {field: 'title', ranges: [[0, 4], [4, 8]]},
+                ]}], nextCursor: 'next', totalCount: 2,
+            } : {
+                results: [{item: createItem('a', ' aa '), score: 1, matches: [{field: 'title', ranges: [[0, 4]]}]}], nextCursor: null, totalCount: 2,
+            };
+        }}],
+    });
+
+    await f.engine.collectResults();
+    await f.engine.loadMore();
+
+    assert.deepEqual(requests.map(request => [request.query, request.matchMode, request.resultOrder, request.cursor]), [
+        [' aa ', 'literal', 'source', null], [' aa ', 'literal', 'source', 'next'],
+    ]);
+    assert.deepEqual(getIds(f.engine.getState()), ['z', 'a']);
+    assert.deepEqual(f.engine.getState().results[0].matches, [
+        {field: 'title', ranges: [[0, 4], [4, 8]]}, {field: 'body', ranges: [[0, 4]]},
+    ]);
+    assert.equal(f.engine.getState().resultCount, 2);
+    assert.equal(f.engine.getState().totalCount, 2);
+    assert.deepEqual(f.errors, []);
+});
+
+test('search rejects missing or malformed remote literal ranges without replacing earlier accepted pages', async function (t) {
+    const valid = {item: createItem('a', '😀aaaa'), score: 0.8, matches: [{field: 'title', ranges: [[2, 4], [4, 6]]}]};
+    for (const matches of [
+        [], [{field: 'title', ranges: [[2, 4], [3, 5]]}], [{field: 'title', ranges: [[1, 2]]}],
+        [{field: 'missing', ranges: [[0, 2]]}], [{field: 'title', ranges: [[2, 2]]}],
+        [{field: 'title', ranges: [[4, 6], [2, 4]]}],
+    ]) {
+        const f = createFixture(t, {query: 'aa', matchMode: 'literal', sources: [{
+            id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {
+                return cursor === null
+                    ? {results: [valid], nextCursor: 'next', totalCount: 2}
+                    : {results: [{...valid, item: createItem('b', '😀aaaa'), matches}], nextCursor: null, totalCount: 2};
+            },
+        }]});
+        await f.engine.collectResults();
+
+        assert.equal(await f.engine.loadMore(), false);
+
+        assert.deepEqual(getIds(f.engine.getState()), ['a']);
+        assert.equal(f.engine.getState().hasMore, true);
+        assert.equal(f.engine.getState().hasSourceErrors, true);
+        assert.equal(f.errors[0].id, 'source-search-failed');
+    }
+});
+
+test('search remote literal browsing allows absent ranges only for effectively empty queries', async function (t) {
+    for (const [query, expected] of [['', true], ['\u0301', true], [' ', false], ['a', false]]) {
+        const f = createFixture(t, {query, matchMode: 'literal', minQueryLength: 0, sources: [{
+            id: 'remote', label: 'Remote', type: 'remote', collectResults() {return createBatch([createItem('a')]);},
+        }]});
+
+        assert.equal(await f.engine.collectResults(), expected, JSON.stringify(query));
+
+        assert.equal(f.engine.getState().hasSourceErrors, !expected);
     }
 });

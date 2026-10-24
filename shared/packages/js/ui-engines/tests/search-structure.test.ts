@@ -14,12 +14,17 @@ function createCode(config: string) {
 }
 
 tester.run('require-search-structure', rule, {
-    valid: [createCode(''), createCode("sources: [{id: 'local', label: 'Local', type: 'static', items: []}], fields: [{name: 'title'}], query: '', filters: [], matchMode: 'fuzzy', caseSensitiveEnabled: false, diacriticSensitiveEnabled: false, minQueryLength: 1, debounceMs: 150, batchSize: 20, onChange(state) {}, onError(error) {}")],
+    valid: [createCode(''), createCode("sources: [{id: 'local', label: 'Local', type: 'static', items: []}], fields: [{name: 'title'}], query: '', filters: [], matchMode: 'fuzzy', resultOrder: 'relevance', caseSensitiveEnabled: false, diacriticSensitiveEnabled: false, minQueryLength: 1, debounceMs: 150, batchSize: 20, onChange(state) {}, onError(error) {}"), createCode("matchMode: 'literal', resultOrder: 'source'")],
     invalid: [
         {
             code: createCode('onError(error) {}, onChange(state) {}'),
             errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
             output: createCode('onChange(state) {}, onError(error) {}'),
+        },
+        {
+            code: createCode("resultOrder: 'source', matchMode: 'literal'"),
+            errors: [{messageId: 'order', data: {expected: 'matchMode', actual: 'resultOrder', path: 'config'}}],
+            output: createCode("matchMode: 'literal', resultOrder: 'source'"),
         },
         {
             code: createCode("initialQuery: ''"),
