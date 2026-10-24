@@ -1,65 +1,158 @@
-.json-document {
-  box-sizing: border-box;
-  max-width: 100%;
+@reference "workspace-packages/ui/theme.css";
+
+html,
+body {
+  min-height: 100%;
   margin: 0;
+  overflow: hidden;
+  background: var(--background);
   color: var(--foreground);
-  white-space: pre-wrap;
+}
+
+.json-host,
+.json-host * {
+  font-family: var(--font-mono);
+}
+
+.json-host {
+  @apply block box-border text-sm;
+  height: 100dvh;
+  padding: 1ch;
+}
+
+.json-card {
+  @apply h-full min-h-0 w-full overflow-hidden;
+  gap: 1ch;
+  padding: 1ch;
+}
+
+.json-search {
+  @apply w-full shrink-0;
+  height: auto;
+  gap: 1ch;
+  padding: 1ch;
+}
+
+.json-search-input {
+  height: auto;
+  padding: 0;
+  background: var(--input);
+  font: inherit;
+}
+
+.json-search-actions {
+  gap: 1ch;
+  padding: 0;
+}
+
+.json-search-count {
+  @apply whitespace-nowrap;
+}
+
+.json-search-button {
+  width: 3ch;
+  height: 3ch;
+  padding: 0;
+  border-radius: 1ch;
+}
+
+.json-content {
+  @apply block min-h-0 flex-1 overflow-auto;
+}
+
+.json-document {
+  --json-indent: 4ch;
+  @apply block;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .json-container {
-  display: block;
+  @apply block;
 }
 
-.json-container-summary {
-  position: relative;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  list-style: none;
+.json-collapsible {
+  @apply flex cursor-pointer items-center rounded-full transition-colors duration-100;
+  gap: 1ch;
+  padding-inline: 1ch;
 }
 
-.json-container-summary::-webkit-details-marker {
-  display: none;
+.json-collapsible:hover {
+  @apply bg-foreground/3;
 }
 
-.json-container:not([open]) > .json-container-summary .json-container-chevron {
-  transform: rotate(-90deg);
+.json-toggle,
+.json-toggle-content {
+  @apply inline-flex shrink-0 items-center;
+  width: 2ch;
+  height: 2ch;
 }
 
-.json-entry,
-.json-container-closing {
-  display: block;
+.json-item-count {
+  @apply inline-flex shrink-0 items-center align-middle select-none;
+}
+
+.json-item-count-content {
+  padding-inline: 1ch;
+  border-radius: 1ch;
+}
+
+.json-separator {
+  @apply min-w-0 flex-1;
+  padding-inline-end: 1ch;
+}
+
+.json-separator-content {
+  @apply block border border-border-faint bg-transparent transition-colors duration-100;
+}
+
+.json-collapsible:hover .json-separator-content {
+  @apply border-border;
+}
+
+.json-children {
+  @apply block;
+  margin-inline-start: var(--json-indent);
+}
+
+.json-key-value,
+.json-array-item,
+.json-closing-bracket {
+  @apply block;
+  padding-inline-start: var(--json-indent);
 }
 
 .json-collapsed-preview {
   display: none;
 }
 
-.json-container:not([open]) > .json-container-summary .json-collapsed-preview {
+.json-collapsed > .json-children,
+.json-collapsed > .json-closing-bracket {
+  display: none;
+}
+
+.json-collapsed > .json-collapsible .json-collapsed-preview {
   display: inline;
 }
 
-.json-token-punctuation {
-  color: var(--json-punctuation);
+.json-collapsed > .json-collapsible .json-toggle-content {
+  transform: rotate(-90deg);
 }
 
-.json-token-key {
-  color: var(--json-key);
+.json-key { color: var(--json-key); }
+.json-punctuation,
+.json-colon,
+.json-comma { color: var(--json-punctuation); }
+.json-string { color: var(--json-string); }
+.json-number { color: var(--json-number); }
+.json-boolean { color: var(--json-boolean); }
+.json-null { color: var(--json-null); }
+
+.json-search-match {
+  @apply bg-accent/10 text-accent;
+  border-radius: 0.25ch;
 }
 
-.json-token-string {
-  color: var(--json-string);
-}
-
-.json-token-number {
-  color: var(--json-number);
-}
-
-.json-token-boolean {
-  color: var(--json-boolean);
-}
-
-.json-token-null {
-  color: var(--json-null);
+.json-search-current {
+  outline: 0.125ch solid var(--accent);
 }
