@@ -305,7 +305,7 @@ export default defineComponent({
 
   <span v-else-if="entries.length" :class="['json-container', {'json-collapsed': state.collapsed.has(path)}]" :data-json-node="path">
     <span class="json-collapsible" :data-json-row="path + '-open'" @click="toggle(path)">
-      <span class="json-toggle">
+      <span class="inline-flex shrink-0 items-center size-[2ch] text-foreground-subtle">
         <ChevronDown class="json-toggle-content"/>
       </span>
 
@@ -318,10 +318,10 @@ export default defineComponent({
         <span class="json-collapsed-preview"> … <span class="json-closing-bracket">{{ close }}</span><span v-if="comma" class="json-comma">,</span></span>
       </span>
 
-      <span class="json-item-count">
-        <span class="json-item-count-content">{{ entries.length }} {{ entries.length === 1 ? 'item' : 'items' }}</span>
+      <span class="inline-flex shrink-0 items-center align-middle select-none">
+        <span class="text-foreground-subtle text-xs px-[1ch] rounded-[1ch]">{{ entries.length }} {{ entries.length === 1 ? 'item' : 'items' }}</span>
       </span>
-      <span class="json-separator"><Separator as="span" class="json-separator-content"/></span>
+      <span class="min-w-0 flex-1 pe-[1ch]"><Separator as="span" class="json-separator-content"/></span>
     </span>
 
     <span class="json-children">
@@ -342,7 +342,7 @@ export default defineComponent({
       <span v-for="(part, partIndex) in token.parts" :key="partIndex" :class="['json-fragment', {'json-search-match': part.match !== null, 'json-search-current': part.match !== null && part.match === state.selected}]"
             :data-json-match="part.match">{{ part.text }}</span>
     </span>
-    <span v-if="array" class="json-item-count"><Badge as="span" class="json-item-count-content" variant="secondary" size="xs">0 items</Badge></span>
+    <span v-if="array" class="inline-flex shrink-0 items-center align-middle select-none"><Badge as="span" class="text-foreground-subtle text-xs px-[1ch] rounded-[1ch]" variant="secondary" size="xs">0 items</Badge></span>
   </span>
 </template>
 
@@ -365,32 +365,6 @@ body * {
 
 body {
   @apply text-sm;
-}
-
-.json-main {
-  height: 100dvh;
-}
-
-.json-layout {
-  @apply min-h-0 flex-1 flex-row;
-  gap: 1ch;
-}
-
-.json-sidebar {
-  @apply min-h-0 shrink-0 bg-transparent;
-}
-
-.json-sidebar-header {
-  height: auto;
-  padding: 0;
-}
-
-.json-sidebar-content {
-  padding: 0;
-}
-
-.json-tabs-list {
-  @apply w-full;
 }
 
 .json-card {
@@ -450,30 +424,10 @@ body {
   @apply bg-foreground/3;
 }
 
-.json-toggle {
-  @apply text-foreground-subtle;
-}
-
-.json-toggle,
 .json-toggle-content {
   @apply inline-flex shrink-0 items-center;
   width: 2ch;
   height: 2ch;
-}
-
-.json-item-count {
-  @apply inline-flex shrink-0 items-center align-middle select-none;
-}
-
-.json-item-count-content {
-  @apply text-foreground-subtle text-xs;
-  padding-inline: 1ch;
-  border-radius: 1ch;
-}
-
-.json-separator {
-  @apply min-w-0 flex-1;
-  padding-inline-end: 1ch;
 }
 
 .json-separator-content {
