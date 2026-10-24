@@ -1,11 +1,16 @@
 <script lang="ts">
-import {ChevronDown} from '@lucide/vue'
+import {ChevronDown, ChevronUp} from '@lucide/vue'
 import {useClipboard} from '@vueuse/core'
-import {computed, defineComponent, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref} from 'vue'
+import {computed, defineComponent, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, watch} from 'vue'
+import {createSearch} from 'workspace-packages/ui-engines/search'
+import type {SearchEngine, SearchItem, SearchState as EngineSearchState} from 'workspace-packages/ui-engines/search'
 import {Badge} from 'workspace-packages/ui/badge'
+import {Button} from 'workspace-packages/ui/button'
 import {Card} from 'workspace-packages/ui/card'
-import {InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText} from 'workspace-packages/ui/input-group'
+import {Input} from 'workspace-packages/ui/input'
 import {Separator} from 'workspace-packages/ui/separator'
+import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar'
+import {Tabs, TabsContent, TabsList, TabsTrigger} from 'workspace-packages/ui/tabs'
 
 type Token = { type: string; text: string; copy?: string }
 type SearchMatch = { start: number; end: number; index: number; row: HTMLElement }
@@ -64,9 +69,10 @@ function jsonParts(tokens: Token[], row: string, state: SearchState) {
 
 export default defineComponent({
   name: 'JsonFormatter',
-  components: {Badge, Card, ChevronDown, InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText, Separator},
+  components: {Badge, Button, Card, ChevronDown, ChevronUp, Input, Separator, Sidebar, SidebarContent, SidebarHeader, Tabs, TabsContent, TabsList, TabsTrigger},
   props: {
     value: {type: null, required: true},
+    source: {type: String, default: ''},
     nodeKey: {type: String, default: null},
     comma: Boolean,
     nested: Boolean,
@@ -74,6 +80,10 @@ export default defineComponent({
   },
   setup(props) {
     const tree = ref<HTMLSpanElement | null>(null)
+    const raw = ref<HTMLSpanElement | null>(null)
+    const mode = ref('formatted')
+    let formattedItems: SearchItem<HTMLElement>[] = []
+    let engine: SearchEngine<HTMLElement> | null = null
     const state = inject<SearchState | null>('json-formatter', null) ?? reactive<SearchState>({
       query: '', selected: -1, matches: [], ranges: new Map(), collapsed: new Set(),
       copyModifier: false, hovered: null, copied: null,
@@ -102,6 +112,9 @@ export default defineComponent({
         closing: jsonParts(jsonTokens(null, 'closing-bracket', close, props.comma), props.path + '-close', state),
       }
     })
+    const rawParts = computed(function () {
+      return jsonParts([{type: 'raw', text: props.source}], 'json-raw', state)[0].parts
+    })
 
     function toggle(path: string) {
       if (state.collapsed.has(path)) state.collapsed.delete(path)
@@ -117,31 +130,48 @@ export default defineComponent({
         container = container.parentElement?.closest<HTMLElement>('.json-container') ?? null
       }
       nextTick(function () {
-        tree.value?.querySelector<HTMLElement>('[data-json-match="' + state.selected + '"]')?.scrollIntoView({block: 'center'})
+        const content = mode.value === 'raw' ? raw.value : tree.value
+        content?.querySelector<HTMLElement>('[data-json-match="' + state.selected + '"]')?.scrollIntoView({block: 'center'})
       })
     }
 
-    function search(value: string | number) {
-      state.query = String(value)
-      state.matches = []
-      state.ranges = new Map()
-      const query = state.query.trim()
-      if (query && tree.value) {
-        const expression = new RegExp(query.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&'), 'gi')
-        tree.value.querySelectorAll<HTMLElement>('[data-json-row]').forEach(function (row) {
-          const source = Array.from(row.querySelectorAll('[data-json-token]')).map(function (token) {
-            return token.textContent ?? ''
-          }).join('')
-          const ranges = []
-          for (const match of source.matchAll(expression)) {
-            const range = {start: match.index, end: match.index + match[0].length, index: state.matches.length, row}
-            state.matches.push(range)
-            ranges.push(range)
+    function renderSearch(snapshot: EngineSearchState<HTMLElement>) {
+      state.query = snapshot.query
+      const matches: SearchMatch[] = []
+      const ranges = new Map<string, SearchMatch[]>()
+      for (const result of snapshot.results) {
+        const rowRanges: SearchMatch[] = []
+        for (const match of result.matches) {
+          for (const [start, end] of match.ranges) {
+            const range = {start, end, index: matches.length, row: result.item.data}
+            matches.push(range)
+            rowRanges.push(range)
           }
-          if (ranges.length) state.ranges.set(row.dataset.jsonRow ?? '', ranges)
-        })
+        }
+        ranges.set(result.item.id, rowRanges)
       }
+      for (const row of state.ranges.keys()) {
+        if (!ranges.has(row)) state.ranges.delete(row)
+      }
+      for (const [row, next] of ranges) {
+        const previous = state.ranges.get(row)
+        if (previous?.length === next.length && previous.every(function (range, index) {
+          return range.start === next[index].start && range.end === next[index].end && range.index === next[index].index
+        })) continue
+        state.ranges.set(row, next)
+      }
+      state.matches = matches
       select(0)
+    }
+
+    function search(value: string | number) {
+      if (engine) engine.config.query = String(value)
+    }
+
+    function searchItems() {
+      return mode.value === 'raw' && raw.value
+          ? [{id: 'json-raw', fields: {text: props.source}, data: raw.value}]
+          : formattedItems
     }
 
     function move(direction: number) {
@@ -187,42 +217,90 @@ export default defineComponent({
 
     if (!props.nested) {
       onMounted(function () {
+        const input = tree.value?.closest('.json-main')?.querySelector<HTMLInputElement>('.json-search-input')
+        if (input && tree.value) {
+          formattedItems = Array.from(tree.value.querySelectorAll<HTMLElement>('[data-json-row]')).map(function (row) {
+            const text = Array.from(row.querySelectorAll('[data-json-token]')).map(function (token) {
+              return token.textContent ?? ''
+            }).join('')
+            return {id: row.dataset.jsonRow!, fields: {text}, data: row}
+          })
+          engine = createSearch({
+            element: input,
+            config: {
+              sources: [{id: 'json', label: 'JSON', type: 'static', items: searchItems()}],
+              fields: [{name: 'text'}],
+              matchMode: 'literal',
+              resultOrder: 'source',
+              diacriticSensitiveEnabled: true,
+              batchSize: Math.max(1, formattedItems.length),
+              onChange: renderSearch,
+              onError(error) {
+                console.error('Could not search JSON:', error)
+              },
+            },
+          })
+        }
         document.addEventListener('keydown', shortcut)
         document.addEventListener('keyup', updateModifier)
         window.addEventListener('blur', resetHover)
       })
+      watch(mode, function () {
+        if (engine) engine.config.sources = [{id: 'json', label: 'JSON', type: 'static', items: searchItems()}]
+      })
       onBeforeUnmount(function () {
+        void engine?.destroy()
+        engine = null
         document.removeEventListener('keydown', shortcut)
         document.removeEventListener('keyup', updateModifier)
         window.removeEventListener('blur', resetHover)
       })
     }
 
-    return {tree, state, array, entries, close, rows, toggle, search, move, copied, hoverToken, copyToken}
+    return {tree, raw, mode, rawParts, state, array, entries, close, rows, toggle, search, move, copied, hoverToken, copyToken}
   },
 })
 </script>
 
 <template>
-  <main v-if="!nested" class="json-main ambient-background">
-    <Card class="json-card">
-      <InputGroup class="json-search">
-        <InputGroupInput class="json-search-input" type="search" placeholder="Search JSON" :model-value="state.query" @update:model-value="search" @keydown.enter.prevent="move($event.shiftKey ? -1 : 1)"/>
+  <main v-if="!nested" class="flex box-border h-dvh min-h-0 overflow-hidden isolate ambient-background">
 
-        <InputGroupAddon class="json-search-actions" align="inline-end">
-          <InputGroupText class="json-search-count">{{ state.matches.length ? state.matches.length + (state.matches.length === 1 ? ' match' : ' matches') : 'No matches' }}</InputGroupText>
-          <InputGroupButton class="json-search-button" size="icon-xs" @click="move(-1)"><span class="json-search-icon">↑</span></InputGroupButton>
-          <InputGroupButton class="json-search-button" size="icon-xs" @click="move(1)"><span class="json-search-icon">↓</span></InputGroupButton>
-          <InputGroupButton class="json-search-button" size="icon-xs" @click="search('')"><span class="json-search-icon">×</span></InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
+    <!-- Sidebar -->
+    <Sidebar class="shrink bg-transparent" collapsible="none">
+      <SidebarContent class="p-4 gap-2">
 
-      <span class="json-content">
-        <span ref="tree" class="json-document">
+        <div class="flex items-center gap-2">
+
+          <!-- Searchbar -->
+          <Input class="grow" size="sm" type="search" placeholder="Search JSON" :model-value="state.query" @keydown.enter.prevent="move($event.shiftKey ? -1 : 1)"/>
+
+          <!-- Previous match -->
+          <Button type="button" variant="secondary" size="icon-sm" class="shrink-0" @click="move(-1)">
+            <ChevronUp/>
+          </Button>
+
+          <!-- Next match -->
+          <Button type="button" variant="secondary" size="icon-sm" class="shrink-0" @click="move(1)">
+            <ChevronDown/>
+          </Button>
+        </div>
+
+        <!-- Matches found -->
+        <div class="text-xs text-foreground-subtle pl-2">
+          {{ state.matches.length ? state.matches.length + (state.matches.length === 1 ? ' match' : ' matches') : 'No matches' }}
+        </div>
+      </SidebarContent>
+
+    </Sidebar>
+
+    <!-- Content -->
+    <div class="p-2 grow min-h-0 min-w-0 overflow-hidden h-full">
+      <Card class="p-4 pl-2 h-full min-h-0 overflow-hidden">
+        <div ref="tree" class="json-document min-h-0 flex-1 overflow-auto">
           <JsonFormatter :value="value" nested/>
-        </span>
-      </span>
-    </Card>
+        </div>
+      </Card>
+    </div>
   </main>
 
   <span v-else-if="entries.length" :class="['json-container', {'json-collapsed': state.collapsed.has(path)}]" :data-json-node="path">
@@ -290,45 +368,56 @@ body {
 }
 
 .json-main {
-  @apply flex box-border min-h-0 flex-col overflow-hidden isolate;
   height: 100dvh;
+}
+
+.json-layout {
+  @apply min-h-0 flex-1 flex-row;
   gap: 1ch;
-  padding: 1ch;
+}
+
+.json-sidebar {
+  @apply min-h-0 shrink-0 bg-transparent;
+}
+
+.json-sidebar-header {
+  height: auto;
+  padding: 0;
+}
+
+.json-sidebar-content {
+  padding: 0;
+}
+
+.json-tabs-list {
+  @apply w-full;
 }
 
 .json-card {
-  @apply min-h-0 w-full flex-1 overflow-hidden;
-  gap: 1ch;
-  padding: 1ch;
+  @apply min-h-0 min-w-0 flex-1 overflow-hidden;
 }
 
 .json-search {
   @apply w-full shrink-0;
-  height: auto;
-  gap: 1ch;
-  padding: 1ch;
 }
 
 .json-search-input {
-  height: auto;
-  padding: 0;
+  @apply min-w-0;
   font: inherit;
 }
 
-.json-search-actions {
+.json-search-toolbar {
+  @apply flex w-full items-center justify-between;
   gap: 1ch;
-  padding: 0;
+}
+
+.json-search-actions {
+  @apply flex items-center;
+  gap: 1ch;
 }
 
 .json-search-count {
-  @apply whitespace-nowrap;
-}
-
-.json-search-button {
-  width: 3ch;
-  height: 3ch;
-  padding: 0;
-  border-radius: 1ch;
+  @apply whitespace-nowrap text-foreground-muted;
 }
 
 .json-content {
@@ -340,6 +429,11 @@ body {
   @apply block;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.json-raw {
+  @apply block;
+  white-space: pre;
 }
 
 .json-container {
@@ -421,6 +515,7 @@ body {
 
 .json-opening-bracket,
 .json-closing-bracket,
+.json-collapsed-preview,
 .json-colon,
 .json-comma {
   @apply text-foreground-muted;

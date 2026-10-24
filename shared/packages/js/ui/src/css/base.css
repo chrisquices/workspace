@@ -173,11 +173,11 @@
   --surface-muted: oklch(20% var(--theme-chroma) var(--theme-hue));
   --popover: oklch(18% calc(var(--theme-chroma) * 1) var(--theme-hue));
 
-  --bg-ambient-section-center: oklch(clamp(0%, calc(33% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+  --bg-ambient-section-center: oklch(clamp(0%, calc(12.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
   --bg-ambient-section-top-right: oklch(clamp(0%, calc(12.5% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-  --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(33% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+  --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(12.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
   --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(12.5% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-  --bg-ambient-section-top-left: oklch(clamp(0%, calc(33% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+  --bg-ambient-section-top-left: oklch(clamp(0%, calc(12.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 }
 
 [data-theme='harmonia'], [data-theme='selene'], [data-theme='theia'], [data-theme='asteria'] {

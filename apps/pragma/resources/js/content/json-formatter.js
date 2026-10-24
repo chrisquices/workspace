@@ -6,9 +6,9 @@ import formatterStyles from '@js/features/json-formatter/JsonFormatter.vue?vue&t
 function formatDocument() {
   if (!document.body || document.body.dataset.jsonFormatter) return
 
-  const source = document.body.textContent?.trim() ?? ''
+  const source = document.body.textContent ?? ''
   const isJson = /^(application|text)\/json$|\+json$/.test(document.contentType.toLowerCase())
-  if (!isJson && !source.startsWith('{') && !source.startsWith('[')) return
+  if (!isJson && !source.trimStart().startsWith('{') && !source.trimStart().startsWith('[')) return
 
   const parsed = parseJson(source)
   if (parsed === null) return
@@ -19,7 +19,7 @@ function formatDocument() {
   document.documentElement.dataset.theme = 'pragma'
   document.head.append(styles)
   document.body.dataset.jsonFormatter = 'formatted'
-  createApp(JsonFormatter, {value: parsed.value}).mount(document.body)
+  createApp(JsonFormatter, {value: parsed.value, source}).mount(document.body)
 }
 
 formatDocument()
