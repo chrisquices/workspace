@@ -162,7 +162,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
     }
 
     function createView(path: readonly string[], array: boolean): object {
-        const id = JSON.stringify([array, path]);
+        const id = `${array}:${path.map(function (key) {return `${key.length}:${key}`;}).join('')}`;
         const existing = views.get(id);
         if (existing) return existing;
         const target = array ? [] : {};

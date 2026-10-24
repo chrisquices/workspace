@@ -21,6 +21,10 @@
       "types": "./ui-engines/src/canvas/index.ts",
       "default": "./ui-engines/src/canvas/index.ts"
     },
+    "./ui-engines/clipboard": {
+      "types": "./ui-engines/src/clipboard/index.ts",
+      "default": "./ui-engines/src/clipboard/index.ts"
+    },
     "./ui-engines/draggable": {
       "types": "./ui-engines/src/draggable/index.ts",
       "default": "./ui-engines/src/draggable/index.ts"
@@ -48,6 +52,22 @@
     "./ui-engines/selection": {
       "types": "./ui-engines/src/selection/index.ts",
       "default": "./ui-engines/src/selection/index.ts"
+    },
+    "./ui-engines/speech-to-text": {
+      "types": "./ui-engines/src/speech-to-text/index.ts",
+      "default": "./ui-engines/src/speech-to-text/index.ts"
+    },
+    "./ui-engines/text-to-speech": {
+      "types": "./ui-engines/src/text-to-speech/index.ts",
+      "default": "./ui-engines/src/text-to-speech/index.ts"
+    },
+    "./ui-engines/toast": {
+      "types": "./ui-engines/src/toast/index.ts",
+      "default": "./ui-engines/src/toast/index.ts"
+    },
+    "./ui-engines/upload": {
+      "types": "./ui-engines/src/upload/index.ts",
+      "default": "./ui-engines/src/upload/index.ts"
     },
     "./ui-engines/video": {
       "types": "./ui-engines/src/video/index.ts",

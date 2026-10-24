@@ -222,12 +222,13 @@ test('draggable falls back to unbounded movement when parent bounds have no pare
 
 test('draggable aligns an oversized element with the bounds top-left', function (t) {
     const f = createFixture(t, {bounds: 'parent'}, createHost({width: 400, height: 300}));
+    assert.equal(f.events.length, 1);
     (f.engine.config.position = {x: 1000, y: 1000});
     assert.equal(f.engine.getState().x, -20);
     assert.equal(f.engine.getState().y, -30);
     assert.equal(f.element.getBoundingClientRect().left, 0);
     assert.equal(f.element.getBoundingClientRect().top, 0);
     f.engine.reset();
-    assert.equal(f.events.length, 2);
+    assert.equal(f.events.length, 1);
     assert.equal(f.engine.getState().transform, 'translate(-20px, -30px)');
 });

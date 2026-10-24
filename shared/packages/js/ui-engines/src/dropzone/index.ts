@@ -215,11 +215,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     let destroyed = false; // once torn down, a late-resolving async walk must not still fire callbacks
 
     function init() {
-        subscribe(function (state) {
-            if (configValues.onChange) {
-                callConsumer(configValues.onChange, state);
-            }
-        });
+        removeOnChange = configValues.onChange ? subscribe(configValues.onChange) : null;
 
         registerAllEventListeners();
     }
@@ -360,6 +356,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // region ----- State --------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
+    let removeOnChange: (() => void) | null = null;
 
     const subscriptions = new WeakMap<(state: DropzoneState) => void, (state: DropzoneState) => void>();
 
@@ -426,7 +423,13 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             imageThumbnailsEnabled: function (value) {setThumbnailsEnabled('imageThumbnailsEnabled', value, 'image/');},
             videoThumbnailsEnabled: function (value) {setThumbnailsEnabled('videoThumbnailsEnabled', value, 'video/');},
             audioThumbnailsEnabled: function (value) {setThumbnailsEnabled('audioThumbnailsEnabled', value, 'audio/');},
-            onChange: function (value) {configValues.onChange = value;},
+            onChange: function (value) {
+                if (configValues.onChange === value) return;
+
+                removeOnChange?.();
+                configValues.onChange = value;
+                removeOnChange = value ? subscribe(value) : null;
+            },
             onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
         },
         notify: function () {},

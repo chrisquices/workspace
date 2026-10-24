@@ -52,13 +52,17 @@ test('invalid config writes preserve view, history and notifications', function 
     assert.equal(f.events.length, 0);
 });
 
-test('an explicit startup view survives the first image load', function (t) {
-    const f = createFixture(t, {zoom: 2, pan: {x: 30, y: 40}}, {image: {complete: false}});
-    assert.equal(f.engine.config.zoom, 2);
-    f.image.complete = true;
-    f.dispatch(f.image, 'load');
-    assert.equal(f.engine.config.zoom, 2);
-    assert.deepEqual({...f.engine.config.pan}, {x: 30, y: 40});
+test('an explicit startup view survives the first image load with configured or intrinsic dimensions', function (t) {
+    for (const dimensions of [{}, {canvasWidth: undefined, canvasHeight: undefined}]) {
+        const f = createFixture(t, {...dimensions, zoom: 2, pan: {x: 30, y: 40}}, {image: {complete: false, naturalWidth: 0, naturalHeight: 0}});
+        assert.equal(f.engine.config.zoom, 2);
+        Object.assign(f.image, {complete: true, naturalWidth: 1000, naturalHeight: 800});
+        f.dispatch(f.image, 'load');
+        assert.equal(f.engine.config.zoom, 2);
+        assert.deepEqual({...f.engine.config.pan}, {x: 30, y: 40});
+        assert.equal(f.engine.getState().canvasWidth, 1000);
+        assert.equal(f.engine.getState().canvasHeight, 800);
+    }
 });
 
 test('live limits clamp manual navigation and flags gate native input', function (t) {

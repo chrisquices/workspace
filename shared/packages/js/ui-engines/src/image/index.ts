@@ -255,6 +255,7 @@ validateOptions();
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
     const ownerDocument: ImageTypes.ImageDocument = image.ownerDocument; // the image's own document, so reads work across realms/iframes
+    const hasStartupView = initialZoom !== undefined || initialPan.x !== 0 || initialPan.y !== 0;
     const configValues: ImageConfigValues = {
         viewport: viewport,
         canvasWidth: initialCanvasWidth || 0,
@@ -378,7 +379,7 @@ validateOptions();
                 if (canvasSizeChanged) setDocumentChanged();
             }
 
-            if (canvasSizeChanged && fitted) {
+            if (canvasSizeChanged && !hasStartupView) {
                 applyFit(); // first intrinsic dimensions establish the initial view
             } else {
                 applyFitIfFitted();

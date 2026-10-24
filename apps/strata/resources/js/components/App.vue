@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SidebarInset, SidebarProvider, SidebarTrigger } from 'workspace-packages/ui/sidebar';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
+import {Toast} from 'workspace-packages/ui/toast';
 import AppSidebar from '@/components/Sidebar.vue';
 import logoUrl from '../../img/logo.png?url';
 
@@ -8,6 +9,8 @@ const route = useRoute();
 </script>
 
 <template>
+    <Toast />
+
     <RouterView v-if="route.path === '/'" />
 
     <div v-else class="h-svh w-full">

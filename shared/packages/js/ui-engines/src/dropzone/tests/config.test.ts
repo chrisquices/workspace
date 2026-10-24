@@ -85,6 +85,29 @@ test('dropzone rejects invalid subscribers and supports absent optional callback
     assert.equal(engine.getState().disabled, true);
 });
 
+test('dropzone replaces and removes reactive change callbacks while sharing subscriber identity', function (t) {
+    const host = createHost();
+    const previous = [];
+    const current = [];
+    function handlePrevious(state) {previous.push(state.disabled);}
+    function handleCurrent(state) {current.push(state.disabled);}
+    const engine = createDropzone({element: host.element, config: {onChange: handlePrevious}});
+    t.after(() => engine.destroy());
+    engine.subscribe(handlePrevious);
+    engine.config.disabled = true;
+    assert.deepEqual(previous, [true]);
+
+    engine.subscribe(handleCurrent);
+    engine.config.onChange = handleCurrent;
+    engine.config.disabled = false;
+    assert.deepEqual(previous, [true]);
+    assert.deepEqual(current, [false]);
+
+    engine.config.onChange = undefined;
+    engine.config.disabled = true;
+    assert.deepEqual(current, [false]);
+});
+
 test('dropzone keeps native picker settings and file intake in sync with reactive config', function (t) {
     const f = createFixture(t);
     const accept = ['.png'];

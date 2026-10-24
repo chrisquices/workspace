@@ -4,9 +4,11 @@ import {dirname, relative} from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import {defineConfig} from 'vite';
+import {createUploadPlayground} from './upload-playground';
 
 export default defineConfig({
     plugins: [
+        createUploadPlayground(),
         {
             // Vue's type resolver needs direct paths for imported .vue interfaces.
             name: 'resolve-shared-vue-type-imports',

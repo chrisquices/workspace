@@ -1,21 +1,37 @@
 <script setup lang="ts">
 import {RouterLink} from "vue-router"
-import { ArrowRight, Braces, FileText, Image as ImageIcon, Inbox, Layers2, MousePointer2, Music, PanelTop, PencilLine, Rows3, SquareCheck, SquareMousePointer } from "@lucide/vue"
+import { ArrowRight, Braces, Clipboard, FileText, Image as ImageIcon, Inbox, Layers2, MousePointer2, Music, PanelTop, PencilLine, Rows3, Search, SquareCheck, SquareMousePointer, Upload } from "@lucide/vue"
 import { Badge } from "workspace-packages/ui/badge"
 import { buttonVariants } from "workspace-packages/ui/button"
 import logoUrl from "../../../img/logo.png?url"
 
 const componentCount = Object.keys(import.meta.glob("../components/*.vue")).length
 
+const engines = [
+  { name: "Canvas", path: "/engines/canvas", icon: PencilLine },
+  { name: "Clipboard", path: "/engines/clipboard", icon: Clipboard },
+  { name: "Draggable", path: "/engines/draggable", icon: MousePointer2 },
+  { name: "Droppable", path: "/engines/droppable", icon: SquareMousePointer },
+  { name: "Dropzone", path: "/engines/dropzone", icon: Inbox },
+  { name: "Image Viewer", path: "/engines/image-viewer", icon: ImageIcon },
+  { name: "Music Player", path: "/engines/music-player", icon: Music },
+  { name: "PDF Viewer", path: "/engines/pdf", icon: FileText },
+  { name: "Search", path: "/engines/search", icon: Search },
+  { name: "Selection", path: "/engines/selection", icon: SquareCheck },
+  { name: "Upload", path: "/engines/upload", icon: Upload },
+  { name: "Video Player", path: "/engines/video-player", icon: PanelTop },
+  { name: "Virtualize", path: "/engines/virtualize", icon: Rows3 },
+]
+
 const metrics = [
   { value: componentCount, label: "catalog components" },
-  { value: 10, label: "focused engines" },
+  { value: engines.length, label: "focused engines" },
   { value: "One", label: "shared token language" },
 ]
 
 const layers = [
   { number: "03", name: "Interface", detail: `${componentCount} components`, tone: "bg-info" },
-  { number: "02", name: "Behavior", detail: "10 engines", tone: "bg-success" },
+  { number: "02", name: "Behavior", detail: `${engines.length} engines`, tone: "bg-success" },
   { number: "01", name: "Foundation", detail: "Shared tokens", tone: "bg-warning" },
 ]
 
@@ -48,18 +64,6 @@ const featuredComponents = [
   { name: "Command Palette", path: "/components/command-palette" },
 ]
 
-const engines = [
-  { name: "Canvas", path: "/engines/canvas", icon: PencilLine },
-  { name: "Draggable", path: "/engines/draggable", icon: MousePointer2 },
-  { name: "Droppable", path: "/engines/droppable", icon: SquareMousePointer },
-  { name: "Dropzone", path: "/engines/dropzone", icon: Inbox },
-  { name: "Image Viewer", path: "/engines/image-viewer", icon: ImageIcon },
-  { name: "Music Player", path: "/engines/music-player", icon: Music },
-  { name: "PDF Viewer", path: "/engines/pdf", icon: FileText },
-  { name: "Selection", path: "/engines/selection", icon: SquareCheck },
-  { name: "Video Player", path: "/engines/video-player", icon: PanelTop },
-  { name: "Virtualize", path: "/engines/virtualize", icon: Rows3 },
-]
 </script>
 
 <template>

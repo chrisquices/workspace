@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {RouterLink, useRoute} from "vue-router"
 import type { Component } from "vue"
-import { AppWindow, BadgeAlert, BadgeCheck, BetweenHorizontalStart, BotMessageSquare, Braces, ChevronDownSquare, ChevronsUpDown, CircleDashed, CircleDot, CircleEllipsis, Columns2, Command, Expand, Eye, FileCode2, FileText, GalleryVerticalEnd, Grip, Heading, Image as ImageIcon, Inbox, InspectionPanel, Keyboard, Layers2, LayoutGrid, ListChecks, ListFilter, ListOrdered, Loader, LoaderCircle, Menu, MessageCircleMore, MousePointer2, Music, PanelBottom, PanelTop, Paperclip, PencilLine, PictureInPicture2, Pipette, RectangleHorizontal, RectangleVertical, Rows3, Scroll, ScrollText, SeparatorHorizontal, SlidersHorizontal, SquareCheck, SquareMenu, SquareMousePointer, Table2, Tags, TextCursorInput, ToggleLeft, Type, Waypoints, WrapText } from "@lucide/vue"
+import { AppWindow, BadgeAlert, BadgeCheck, BetweenHorizontalStart, BotMessageSquare, Braces, ChevronDownSquare, ChevronsUpDown, Clipboard, CircleDashed, CircleDot, CircleEllipsis, Columns2, Command, Expand, Eye, FileCode2, FileText, GalleryVerticalEnd, Grip, Heading, Image as ImageIcon, Inbox, InspectionPanel, Keyboard, Layers2, LayoutGrid, ListChecks, ListFilter, ListOrdered, Loader, LoaderCircle, Menu, MessageCircleMore, MousePointer2, Music, PanelBottom, PanelTop, Paperclip, PencilLine, PictureInPicture2, Pipette, RectangleHorizontal, RectangleVertical, Rows3, Scroll, ScrollText, Search, SeparatorHorizontal, SlidersHorizontal, SquareCheck, SquareMenu, SquareMousePointer, Table2, Tags, TextCursorInput, ToggleLeft, Type, Upload, Waypoints, WrapText } from "@lucide/vue"
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar"
 
 const componentPages = import.meta.glob("../pages/components/*.vue")
@@ -105,6 +105,15 @@ const componentIcons: Record<string, Component> = {
             </SidebarMenuItem>
 
             <SidebarMenuItem>
+              <SidebarMenuButton as-child :is-active="isActive('/engines/clipboard')">
+                  <RouterLink to="/engines/clipboard">
+                    <Clipboard />
+                    <span>Clipboard</span>
+                  </RouterLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/draggable')">
                   <RouterLink to="/engines/draggable">
                     <MousePointer2 />
@@ -159,10 +168,37 @@ const componentIcons: Record<string, Component> = {
             </SidebarMenuItem>
 
             <SidebarMenuItem>
+              <SidebarMenuButton as-child :is-active="isActive('/engines/search')">
+                  <RouterLink to="/engines/search">
+                    <Search />
+                    <span>Search</span>
+                  </RouterLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="isActive('/engines/selection')">
                   <RouterLink to="/engines/selection">
                     <SquareCheck />
                     <span>Selection</span>
+                  </RouterLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <SidebarMenuButton as-child :is-active="isActive('/engines/toast')">
+                  <RouterLink to="/engines/toast">
+                    <MessageCircleMore />
+                    <span>Toast</span>
+                  </RouterLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <SidebarMenuButton as-child :is-active="isActive('/engines/upload')">
+                  <RouterLink to="/engines/upload">
+                    <Upload />
+                    <span>Upload</span>
                   </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>

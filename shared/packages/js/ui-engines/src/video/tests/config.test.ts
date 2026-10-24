@@ -134,7 +134,7 @@ test('video validates source and metadata structures through constructor and liv
     for (const value of [null, {}, [null], ['song'], [{}], [{src: ''}], [{src: 1}], [{src: 'song', type: 1}]]) {
         const message = Array.isArray(value) ? /^createVideo: each source/ : /^sources must be an array\./;
         assert.throws(() => createVideo({element: createHost().video, config: {sources: value}}), {name: 'TypeError', message});
-        assert.throws(() => (f.engine.config.sources = value), /createVideo:/);
+        assert.throws(() => (f.engine.config.sources = value), {name: 'TypeError', message});
     }
     const metadata = [false, [], 'title', ...['title', 'artist', 'album'].map(key => ({[key]: 1})),
         {artwork: {}}, {artwork: [null]}, {artwork: [[]]}, {artwork: [{}]}, {artwork: [{src: ''}]},
@@ -142,7 +142,7 @@ test('video validates source and metadata structures through constructor and liv
     for (const value of metadata) {
         const message = typeof value !== 'object' || Array.isArray(value) ? /^mediaSession must be a metadata object\./ : /^createVideo: mediaSession/;
         assert.throws(() => createVideo({element: createHost().video, config: {mediaSession: value}}), {name: 'TypeError', message});
-        assert.throws(() => (f.engine.config.mediaSession = value), /createVideo:/);
+        assert.throws(() => (f.engine.config.mediaSession = value), {name: 'TypeError', message});
     }
     f.engine.config.mediaSession = null;
     f.engine.config.mediaSession = {title: '', artwork: [{src: 'cover', type: '', sizes: ''}]};

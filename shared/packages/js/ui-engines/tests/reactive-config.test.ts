@@ -2,6 +2,27 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 
+test('config views keep literal and nested paths independent without serialization', function (t) {
+    const stringify = t.mock.method(JSON, 'stringify', () => assert.fail('config views must not serialize paths'));
+    const values = {'a.b': {value: 1}, a: {b: {value: 2}, '': {value: 3}}, 'a:1:b': {value: 4}};
+    const controller = createReactiveConfig({values, validate() {}, notify() {}, cleanups: []});
+    const literal = controller.config['a.b'];
+    const nested = controller.config.a.b;
+    const empty = controller.config.a[''];
+    const delimited = controller.config['a:1:b'];
+
+    literal.value = 10;
+    nested.value = 20;
+    empty.value = 30;
+    delimited.value = 40;
+
+    assert.notEqual(literal, nested);
+    assert.equal(controller.config['a.b'], literal);
+    assert.equal(controller.config.a.b, nested);
+    assert.deepEqual(values, {'a.b': {value: 10}, a: {b: {value: 20}, '': {value: 30}}, 'a:1:b': {value: 40}});
+    assert.equal(stringify.mock.callCount(), 0);
+});
+
 test('config snapshots preserve provider receivers and opaque data through nested writes and array additions', function () {
     const data = {value: 1};
     data.self = data;

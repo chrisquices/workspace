@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 import {createPdf} from 'workspace-packages/ui-engines/pdf';
 import {createSearch} from 'workspace-packages/ui-engines/search';
+import {createToaster} from 'workspace-packages/ui-engines/toast';
 
 test('PDF package subpath loads TypeScript without a build', function () {
     assert.equal(typeof createPdf, 'function');
@@ -9,6 +10,16 @@ test('PDF package subpath loads TypeScript without a build', function () {
 
 test('Search package subpath loads TypeScript without a build', function () {
     assert.equal(typeof createSearch, 'function');
+});
+
+test('Toast package subpath constructs a headless engine without a build', function () {
+    const engine = createToaster({element: null, config: {durationMs: 0}});
+    try {
+        const reference = engine.createToast({title: 'Package export'});
+        assert.equal(engine.getToast(reference!)!.title, 'Package export');
+    } finally {
+        engine.destroy();
+    }
 });
 
 describe('engine exports and behavior', async function () {

@@ -1774,7 +1774,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function zoomToPoint(zoom: number, x: number, y: number): boolean {
         if (!isMutable()) return false;
-        validateNumber(zoom, "zoom", 0.000001, 1e6);
+        validateNumber(zoom, "zoom", 1e-06, 1e6);
         const point = getCanvasPointFromViewport(x, y);
         const next = Math.max(configValues.minZoom, Math.min(configValues.maxZoom, zoom));
         return setCamera({...getClampedPan(x - point.x * next, y - point.y * next), zoom: next});
@@ -3610,7 +3610,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (zooming) {
             const point = getViewportPoint(event);
-            zoomToPoint(Math.max(0.000001, Math.min(1e6, configValues.camera.zoom * Math.exp(-Math.max(-1000, Math.min(1000, event.deltaY * unit)) * 0.002))), point.x, point.y);
+            zoomToPoint(Math.max(1e-06, Math.min(1e6, configValues.camera.zoom * Math.exp(-Math.max(-1000, Math.min(1000, event.deltaY * unit)) * 0.002))), point.x, point.y);
         } else {
             const x = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
             const y = event.shiftKey && !event.deltaX ? 0 : event.deltaY;
