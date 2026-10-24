@@ -47,7 +47,7 @@ function appendContainer(
   toggleIcon.className = 'json-container-toggle start-0 flex items-center text-foreground w-[1ch]'
   collapsedPreview.className = 'json-collapsed-preview'
   children.className = 'json-container-children ms-(--json-indent)'
-  closing.className = 'json-container-closing'
+  closing.className = 'json-container-closing ps-(--json-indent)'
 
   render(h(ChevronDown, {
     'aria-hidden': 'true',
@@ -56,7 +56,7 @@ function appendContainer(
   }), toggleIcon)
   summary.append(toggleIcon)
   appendToken(summary, openingToken, 'json-token-punctuation')
-  collapsedPreview.textContent = `…${closingToken}${trailingComma ? ',' : ''}`
+  collapsedPreview.textContent = `… ${closingToken}${trailingComma ? ',' : ''}`
   summary.append(collapsedPreview)
 
   if (Array.isArray(value)) {
@@ -75,6 +75,7 @@ function appendContainer(
     entry.className = 'json-entry'
 
     if (key !== null) {
+      entry.classList.add('ps-(--json-indent)')
       appendToken(entry, JSON.stringify(key), 'json-token-key')
       appendToken(entry, ': ', 'json-token-punctuation')
     }

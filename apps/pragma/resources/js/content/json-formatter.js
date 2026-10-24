@@ -69,8 +69,7 @@ function selectSearchMatch(matches, index) {
     const isCurrent = matchIndex === selectedIndex
 
     match.classList.toggle('ring-2', isCurrent)
-    match.classList.toggle('ring-primary', isCurrent)
-    match.classList.toggle('ring-offset-1', isCurrent)
+    match.classList.toggle('ring-accent', isCurrent)
   })
   expandSearchMatch(matches[selectedIndex])
   matches[selectedIndex].scrollIntoView({block: 'center'})
@@ -112,7 +111,7 @@ function createSearchToolbar(root) {
 
               const highlight = document.createElement('mark')
 
-              highlight.className = 'json-search-match rounded-sm bg-yellow text-yellow-foreground'
+              highlight.className = 'json-search-match rounded-[2px] bg-accent/10 text-accent'
               highlight.textContent = match[0]
               fragment.append(highlight)
               matches.push(highlight)
