@@ -1,12 +1,13 @@
 <script lang="ts">
 import {ChevronDown} from '@lucide/vue'
+import {useClipboard} from '@vueuse/core'
 import {computed, defineComponent, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref} from 'vue'
 import {Badge} from 'workspace-packages/ui/badge'
 import {Card} from 'workspace-packages/ui/card'
 import {InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText} from 'workspace-packages/ui/input-group'
 import {Separator} from 'workspace-packages/ui/separator'
 
-type Token = { type: string; text: string }
+type Token = { type: string; text: string; copy?: string }
 type SearchMatch = { start: number; end: number; index: number; row: HTMLElement }
 type SearchState = {
   query: string
@@ -14,6 +15,9 @@ type SearchState = {
   matches: SearchMatch[]
   ranges: Map<string, SearchMatch[]>
   collapsed: Set<string>
+  copyModifier: boolean
+  hovered: string | null
+  copied: string | null
 }
 
 export function parseJson(source: string): { value: unknown } | null {
@@ -24,16 +28,16 @@ export function parseJson(source: string): { value: unknown } | null {
   }
 }
 
-function jsonTokens(key: string | null, type: string, text: string, comma = false): Token[] {
-  const tokens = key === null ? [] : [
-    {type: 'key', text: JSON.stringify(key)},
+function jsonTokens(key: string | null, type: string, text: string, comma = false, copy?: string): Token[] {
+  const tokens: Token[] = key === null ? [] : [
+    {type: 'key', text: JSON.stringify(key), copy: key},
     {type: 'colon', text: ':'},
     {type: 'spacer', text: ' '},
   ]
   if (type === 'brackets') {
     tokens.push({type: 'opening-bracket', text: text[0]}, {type: 'closing-bracket', text: text[1]})
   } else {
-    tokens.push({type, text})
+    tokens.push({type, text, copy})
   }
   if (comma) tokens.push({type: 'comma', text: ','})
   return tokens
@@ -41,7 +45,7 @@ function jsonTokens(key: string | null, type: string, text: string, comma = fals
 
 function jsonParts(tokens: Token[], row: string, state: SearchState) {
   let offset = 0
-  return tokens.map(function (token) {
+  return tokens.map(function (token, index) {
     const parts: { text: string; match: number | null }[] = []
     let cursor = 0
     for (const range of state.ranges.get(row) ?? []) {
@@ -54,7 +58,7 @@ function jsonParts(tokens: Token[], row: string, state: SearchState) {
     }
     if (cursor < token.text.length) parts.push({text: token.text.slice(cursor), match: null})
     offset += token.text.length
-    return {type: token.type, parts}
+    return {type: token.type, parts, copy: token.copy, id: row + '-' + index}
   })
 }
 
@@ -72,8 +76,14 @@ export default defineComponent({
     const tree = ref<HTMLSpanElement | null>(null)
     const state = inject<SearchState | null>('json-formatter', null) ?? reactive<SearchState>({
       query: '', selected: -1, matches: [], ranges: new Map(), collapsed: new Set(),
+      copyModifier: false, hovered: null, copied: null,
     })
-    if (!props.nested) provide('json-formatter', state)
+    const clipboard = inject<ReturnType<typeof useClipboard> | null>('json-clipboard', null) ?? useClipboard({legacy: true})
+    const copied = clipboard.copied
+    if (!props.nested) {
+      provide('json-formatter', state)
+      provide('json-clipboard', clipboard)
+    }
 
     const array = Array.isArray(props.value)
     const object = props.value !== null && typeof props.value === 'object'
@@ -88,7 +98,7 @@ export default defineComponent({
     const rows = computed(function () {
       return {
         opening: jsonParts(jsonTokens(props.nodeKey, 'opening-bracket', open), props.path + '-open', state),
-        value: jsonParts(jsonTokens(props.nodeKey, type, text, props.comma), props.path + '-value', state),
+        value: jsonParts(jsonTokens(props.nodeKey, type, text, props.comma, object ? undefined : String(props.value)), props.path + '-value', state),
         closing: jsonParts(jsonTokens(null, 'closing-bracket', close, props.comma), props.path + '-close', state),
       }
     })
@@ -138,7 +148,34 @@ export default defineComponent({
       select(state.selected + direction)
     }
 
+    function updateModifier(event: KeyboardEvent | MouseEvent) {
+      state.copyModifier = event.metaKey || event.ctrlKey
+    }
+
+    function hoverToken(event: MouseEvent, id: string, value?: string) {
+      updateModifier(event)
+      state.hovered = value === undefined ? null : id
+    }
+
+    async function copyToken(event: MouseEvent, id: string, value?: string) {
+      if (!(event.metaKey || event.ctrlKey) || value === undefined) return
+      event.preventDefault()
+      event.stopPropagation()
+      try {
+        await clipboard.copy(value)
+        state.copied = id
+      } catch (error) {
+        console.error('Could not copy JSON token:', error)
+      }
+    }
+
+    function resetHover() {
+      state.copyModifier = false
+      state.hovered = null
+    }
+
     function shortcut(event: KeyboardEvent) {
+      updateModifier(event)
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
         event.preventDefault()
         const input = document.querySelector<HTMLInputElement>('.json-search-input')
@@ -151,13 +188,17 @@ export default defineComponent({
     if (!props.nested) {
       onMounted(function () {
         document.addEventListener('keydown', shortcut)
+        document.addEventListener('keyup', updateModifier)
+        window.addEventListener('blur', resetHover)
       })
       onBeforeUnmount(function () {
         document.removeEventListener('keydown', shortcut)
+        document.removeEventListener('keyup', updateModifier)
+        window.removeEventListener('blur', resetHover)
       })
     }
 
-    return {tree, state, array, entries, close, rows, toggle, search, move}
+    return {tree, state, array, entries, close, rows, toggle, search, move, copied, hoverToken, copyToken}
   },
 })
 </script>
@@ -191,7 +232,8 @@ export default defineComponent({
       </span>
 
       <span class="json-opening">
-        <span v-for="(token, index) in rows.opening" :key="index" :class="['json-' + token.type]" data-json-token>
+        <span v-for="(token, index) in rows.opening" :key="index" :class="['json-' + token.type, {'json-copy-hover': state.copyModifier && state.hovered === token.id, 'json-copy-copied': copied && state.copied === token.id}]" data-json-token
+              @mousemove="hoverToken($event, token.id, token.copy)" @mouseleave="state.hovered = null" @click="copyToken($event, token.id, token.copy)">
           <span v-for="(part, partIndex) in token.parts" :key="partIndex" :class="['json-fragment', {'json-search-match': part.match !== null, 'json-search-current': part.match !== null && part.match === state.selected}]"
                 :data-json-match="part.match">{{ part.text }}</span>
         </span>
@@ -217,7 +259,8 @@ export default defineComponent({
   </span>
 
   <span v-else :class="[nodeKey === null ? 'json-array-item' : 'json-key-value']" :data-json-row="path + '-value'">
-    <span v-for="(token, index) in rows.value" :key="index" :class="['json-' + token.type]" data-json-token>
+    <span v-for="(token, index) in rows.value" :key="index" :class="['json-' + token.type, {'json-copy-hover': state.copyModifier && state.hovered === token.id, 'json-copy-copied': copied && state.copied === token.id}]" data-json-token
+          @mousemove="hoverToken($event, token.id, token.copy)" @mouseleave="state.hovered = null" @click="copyToken($event, token.id, token.copy)">
       <span v-for="(part, partIndex) in token.parts" :key="partIndex" :class="['json-fragment', {'json-search-match': part.match !== null, 'json-search-current': part.match !== null && part.match === state.selected}]"
             :data-json-match="part.match">{{ part.text }}</span>
     </span>
@@ -269,7 +312,6 @@ body {
 .json-search-input {
   height: auto;
   padding: 0;
-  background: var(--input);
   font: inherit;
 }
 
@@ -384,6 +426,14 @@ body {
   @apply text-foreground-muted;
 }
 
+.json-key,
+.json-string,
+.json-number,
+.json-boolean,
+.json-null {
+  @apply transition-shadow duration-100;
+}
+
 .json-key {
   color: var(--json-key);
 }
@@ -415,5 +465,15 @@ body {
 
 .json-search-current {
   outline: 0.125ch solid var(--accent);
+}
+
+.json-copy-hover {
+  @apply cursor-pointer bg-accent/10 text-accent ring-2 ring-accent;
+  border-radius: 0.25ch;
+}
+
+.json-copy-copied {
+  @apply cursor-pointer bg-accent/20 text-accent ring-2 ring-accent;
+  border-radius: 0.25ch;
 }
 </style>

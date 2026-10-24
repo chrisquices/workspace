@@ -151,7 +151,15 @@
   --theme-hue: 296;
 }
 
+[data-theme='pragma'] {
+  --theme-lightness: 10%;
+  --theme-opacity: 0.5;
+  --theme-chroma: 0.0140;
+  --theme-hue: 258.36;
+}
+
 :root:not([data-theme]), :root[data-theme=''],
+[data-theme='pragma'],
 [data-theme='harmonia'], [data-theme='selene'], [data-theme='theia'], [data-theme='asteria'],
 [data-theme='harmonia-noir'], [data-theme='selene-noir'], [data-theme='theia-noir'], [data-theme='asteria-noir'] {
   color-scheme: dark;

@@ -62,4 +62,10 @@
   --shadow-raised: 0 1px 2px 0 oklch(0% 0 0 / 25%), 0 1px 3px 0 oklch(0% 0 0 / 30%);
   --shadow-surface: 0 4px 8px 0 oklch(0% 0 0 / 25%);
   --shadow-popover: 0 4px 12px 0 oklch(0% 0 0 / 35%);
+
+  --bg-ambient-section-center: oklch(clamp(0%, calc(40% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+  --bg-ambient-section-top-right: oklch(clamp(0%, calc(30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+  --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(40% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+  --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+  --bg-ambient-section-top-left: oklch(clamp(0%, calc(40% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 }
