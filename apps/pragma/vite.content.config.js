@@ -28,6 +28,8 @@ export default defineConfig(() => {
     },
     build: {
       emptyOutDir: false,
+      // The content script injects inline styles only after confirming a JSON document.
+      cssCodeSplit: false,
       rollupOptions: {
         input: resolve(import.meta.dirname, 'resources/js/content/json-formatter.js'),
         output: {

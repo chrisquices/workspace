@@ -1,6 +1,6 @@
 import {createApp} from 'vue'
 import sharedTheme from 'workspace-packages/ui/theme.css?inline'
-import JsonFormatter, {parseJson} from '@js/features/json-formatter/JsonFormatter.vue'
+import JsonFormatter from '@js/features/json-formatter/JsonFormatter.vue'
 import formatterStyles from '@js/features/json-formatter/JsonFormatter.vue?vue&type=style&index=0&inline&lang.css'
 
 function formatDocument() {
@@ -19,8 +19,13 @@ function formatDocument() {
     return
   }
 
-  const parsed = parseJson(source)
-  if (parsed === null) return
+  let value
+
+  try {
+    value = JSON.parse(source)
+  } catch {
+    return
+  }
 
   const styles = document.createElement('style')
 
@@ -29,7 +34,7 @@ function formatDocument() {
   document.head.append(styles)
   document.body.dataset.jsonFormatter = 'formatted'
   document.body.classList.add('text-sm')
-  createApp(JsonFormatter, {value: parsed.value}).mount(document.body)
+  createApp(JsonFormatter, {value: value}).mount(document.body)
 }
 
 formatDocument()
