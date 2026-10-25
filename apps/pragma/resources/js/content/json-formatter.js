@@ -29,7 +29,7 @@ function formatDocument() {
   document.head.append(styles)
   document.body.dataset.jsonFormatter = 'formatted'
   document.body.classList.add('text-sm')
-  createApp(JsonFormatter, {value: parsed.value, source: source}).mount(document.body)
+  createApp(JsonFormatter, {value: parsed.value}).mount(document.body)
 }
 
 formatDocument()

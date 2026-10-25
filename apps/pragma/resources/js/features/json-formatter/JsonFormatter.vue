@@ -1,7 +1,7 @@
 <script lang="ts">
 import {ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, Copy} from '@lucide/vue'
 import {useClipboard} from '@vueuse/core'
-import {computed, defineComponent, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, watch} from 'vue'
+import {computed, defineComponent, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref} from 'vue'
 import {createSearch} from 'workspace-packages/ui-engines/search'
 import type {SearchEngine, SearchItem, SearchState as EngineSearchState} from 'workspace-packages/ui-engines/search'
 import {Badge} from 'workspace-packages/ui/badge'
@@ -10,8 +10,7 @@ import {Card} from 'workspace-packages/ui/card'
 import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger} from 'workspace-packages/ui/context-menu'
 import {Input} from 'workspace-packages/ui/input'
 import {Separator} from 'workspace-packages/ui/separator'
-import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar'
-import {Tabs, TabsContent, TabsList, TabsTrigger} from 'workspace-packages/ui/tabs'
+import {Sidebar, SidebarContent} from 'workspace-packages/ui/sidebar'
 
 type Token = { type: string; text: string; copy?: string }
 type SearchMatch = { start: number; end: number; index: number; row: HTMLElement }
@@ -100,16 +99,10 @@ export default defineComponent({
     Input: Input,
     Separator: Separator,
     Sidebar: Sidebar,
-    SidebarContent: SidebarContent,
-    SidebarHeader: SidebarHeader,
-    Tabs: Tabs,
-    TabsContent: TabsContent,
-    TabsList: TabsList,
-    TabsTrigger: TabsTrigger
+    SidebarContent: SidebarContent
   },
   props: {
     value: {type: null, required: true},
-    source: {type: String, default: ''},
     nodeKey: {type: String, default: null},
     comma: Boolean,
     nested: Boolean,
@@ -118,8 +111,6 @@ export default defineComponent({
   setup(props) {
     const tree = ref<HTMLSpanElement | null>(null)
     const lineDigits = ref(1)
-    const raw = ref<HTMLSpanElement | null>(null)
-    const mode = ref('formatted')
     let formattedItems: SearchItem<HTMLElement>[] = []
     let engine: SearchEngine<HTMLElement> | null = null
     const state = inject<SearchState | null>('json-formatter', null) ?? reactive<SearchState>({
@@ -147,17 +138,18 @@ export default defineComponent({
     const [open, close] = array ? ['[', ']'] : ['{', '}']
     const type = object ? 'brackets' : props.value === null ? 'null' : typeof props.value
     const text = object ? open + close : JSON.stringify(props.value) ?? String(props.value)
+    const tokens = {
+      opening: jsonTokens(props.nodeKey, 'opening-bracket', open),
+      value: jsonTokens(props.nodeKey, type, text, props.comma, object ? undefined : String(props.value)),
+      closing: jsonTokens(null, 'closing-bracket', close, props.comma),
+    }
     const rows = computed(function () {
       return {
-        opening: jsonParts(jsonTokens(props.nodeKey, 'opening-bracket', open), props.path + '-open', state),
-        value: jsonParts(jsonTokens(props.nodeKey, type, text, props.comma, object ? undefined : String(props.value)), props.path + '-value', state),
-        closing: jsonParts(jsonTokens(null, 'closing-bracket', close, props.comma), props.path + '-close', state),
+        opening: jsonParts(tokens.opening, props.path + '-open', state),
+        value: jsonParts(tokens.value, props.path + '-value', state),
+        closing: jsonParts(tokens.closing, props.path + '-close', state),
       }
     })
-    const rawParts = computed(function () {
-      return jsonParts([{type: 'raw', text: props.source}], 'json-raw', state)[0].parts
-    })
-
     function toggle(path: string) {
       if (state.collapsed.has(path)) state.collapsed.delete(path)
       else state.collapsed.add(path)
@@ -203,8 +195,7 @@ export default defineComponent({
       }
 
       nextTick(function () {
-        const content = mode.value === 'raw' ? raw.value : tree.value
-        content?.querySelector<HTMLElement>('[data-json-match="' + state.selected + '"]')?.scrollIntoView({block: 'center'})
+        tree.value?.querySelector<HTMLElement>('[data-json-match="' + state.selected + '"]')?.scrollIntoView({block: 'center'})
       })
     }
 
@@ -216,12 +207,10 @@ export default defineComponent({
       for (const result of snapshot.results) {
         const rowRanges: SearchMatch[] = []
 
-        for (const match of result.matches) {
-          for (const [start, end] of match.ranges) {
-            const range = {start: start, end: end, index: matches.length, row: result.item.data}
-            matches.push(range)
-            rowRanges.push(range)
-          }
+        for (const [start, end] of result.matches[0]?.ranges ?? []) {
+          const range = {start: start, end: end, index: matches.length, row: result.item.data}
+          matches.push(range)
+          rowRanges.push(range)
         }
 
         ranges.set(result.item.id, rowRanges)
@@ -247,12 +236,6 @@ export default defineComponent({
 
     function search(value: string | number) {
       if (engine) engine.config.query = String(value)
-    }
-
-    function searchItems() {
-      return mode.value === 'raw' && raw.value
-          ? [{id: 'json-raw', fields: {text: props.source}, data: raw.value}]
-          : formattedItems
     }
 
     function move(direction: number) {
@@ -305,9 +288,7 @@ export default defineComponent({
 
     if (!props.nested) {
       onMounted(function () {
-        const input = tree.value?.closest('main')?.querySelector<HTMLInputElement>('[data-json-search]')
-
-        if (input && tree.value) {
+        if (tree.value) {
           formattedItems = Array.from(tree.value.querySelectorAll<HTMLElement>('[data-json-row]')).map(function (row, index) {
             row.dataset.jsonLine = String(index + 1)
             const text = Array.from(row.querySelectorAll('[data-json-token]')).map(function (token) {
@@ -317,31 +298,30 @@ export default defineComponent({
             return {id: row.dataset.jsonRow!, fields: {text: text}, data: row}
           })
           lineDigits.value = String(formattedItems.length).length
-          engine = createSearch({
-            element: input,
-            config: {
-              sources: [{id: 'json', label: 'JSON', type: 'static', items: searchItems()}],
-              fields: [{name: 'text'}],
-              matchMode: 'literal',
-              resultOrder: 'source',
-              diacriticSensitiveEnabled: true,
-              batchSize: Math.max(1, formattedItems.length),
-              onChange: renderSearch,
-              onError(error) {
-                console.error('Could not search JSON:', error)
+          const input = tree.value.closest('main')?.querySelector<HTMLInputElement>('[data-json-search]')
+
+          if (input) {
+            engine = createSearch({
+              element: input,
+              config: {
+                sources: [{id: 'json', label: 'JSON', type: 'static', items: formattedItems}],
+                fields: [{name: 'text'}],
+                matchMode: 'literal',
+                resultOrder: 'source',
+                diacriticSensitiveEnabled: true,
+                batchSize: Math.max(1, formattedItems.length),
+                onChange: renderSearch,
+                onError(error) {
+                  console.error('Could not search JSON:', error)
+                },
               },
-            },
-          })
+            })
+          }
         }
 
         document.addEventListener('keydown', shortcut)
         document.addEventListener('keyup', updateModifier)
         window.addEventListener('blur', resetHover)
-      })
-      watch(mode, function () {
-        if (engine) {
-          engine.config.sources = [{id: 'json', label: 'JSON', type: 'static', items: searchItems()}]
-        }
       })
       onBeforeUnmount(function () {
         void engine?.destroy()
@@ -355,9 +335,6 @@ export default defineComponent({
     return {
       tree: tree,
       lineDigits: lineDigits,
-      raw: raw,
-      mode: mode,
-      rawParts: rawParts,
       state: state,
       array: array,
       entries: entries,
@@ -381,7 +358,7 @@ export default defineComponent({
   <main v-if="!nested" class="flex box-border h-dvh min-h-0 overflow-hidden isolate ambient-background">
 
     <!-- Sidebar -->
-    <Sidebar class="shrink bg-transparent select-none" collapsible="none">
+    <Sidebar class="shrink-0 bg-transparent select-none" collapsible="none">
       <SidebarContent class="p-4 gap-2">
 
         <div class="flex items-center gap-2">
@@ -418,7 +395,7 @@ export default defineComponent({
     <!-- Content -->
     <div class="p-2 pl-0 grow min-h-0 min-w-0 overflow-hidden h-full">
       <Card class="p-4 pl-2 h-full min-h-0 overflow-hidden">
-        <div ref="tree" data-json-document :style="{'--json-line-width': lineDigits + 'ch'}" class="relative block [--json-indent:2ch] [overflow-wrap:anywhere] whitespace-pre-wrap min-h-0 flex-1 overflow-auto ps-[calc(var(--json-line-width)_+_2ch)]">
+        <div ref="tree" data-json-document :style="{'--json-line-width': lineDigits + 'ch'}" class="relative block [--json-indent:4ch] [--json-content-offset:2ch] [overflow-wrap:anywhere] whitespace-pre-wrap min-h-0 flex-1 overflow-auto ps-[calc(var(--json-line-width)_+_2ch)]">
           <JsonFormatter :value="value" nested/>
         </div>
       </Card>
@@ -432,21 +409,23 @@ export default defineComponent({
 
       <!-- Toggle row -->
       <ContextMenuTrigger as-child>
-        <div class="group/json flex cursor-pointer items-center rounded-full transition-colors duration-100 gap-[1ch] px-[1 ch] hover:bg-foreground/3" :data-json-row="path + '-open'" @click="toggle(path)">
+        <div class="group/json flex cursor-pointer items-center rounded-full transition-colors duration-100 gap-[calc(var(--json-content-offset)_-_1ch)] pe-[1ch] hover:text-foreground! hover:[&_*]:text-foreground! [&_*]:transition-colors [&_*]:duration-100" :data-json-row="path + '-open'" @click="toggle(path)">
 
           <!-- Toggle (Chevron/Triangle) -->
-          <div class="inline-block w-[1ch] shrink-0 select-none text-foreground-subtle">
+          <div class="inline-block w-[1ch] shrink-0 -translate-y-[1.25px] select-none text-foreground-subtle">
             {{ state.collapsed.has(path) ? '▸' : '▾' }}
           </div>
 
-          <div>
+          <div class="whitespace-pre">
             <div v-for="(token, index) in rows.opening"
+                  class="inline"
                   data-json-token
                   :key="index"
                   :class="[
                     'json-' + token.type,
                     {
-                      'text-foreground-muted': ['opening-bracket', 'closing-bracket', 'colon', 'comma'].includes(token.type), 'transition-shadow duration-100': token.copy !== undefined
+                      'text-foreground-subtle': ['opening-bracket', 'closing-bracket', 'colon', 'comma'].includes(token.type),
+                      'transition-shadow duration-100': token.copy !== undefined
                     },
                     (copied && state.copied === token.id)
                       ? 'cursor-pointer bg-accent/20 text-accent! ring-2 ring-accent rounded-[0.25ch]'
@@ -458,6 +437,7 @@ export default defineComponent({
                   @mouseleave="state.hovered = null"
                   @click="copyToken($event, token.id, token.copy)">
               <div v-for="(part, partIndex) in token.parts"
+                    class="inline"
                     :key="partIndex"
                     :class="[
                         {
@@ -469,10 +449,10 @@ export default defineComponent({
                 {{ part.text }}
               </div>
             </div>
-            <div v-show="state.collapsed.has(path)" class="inline text-foreground-muted">
+            <div v-show="state.collapsed.has(path)" class="inline text-foreground-subtle">
               …
-              <div class="json-closing-bracket text-foreground-muted">{{ close }}</div>
-              <div v-if="comma" class="json-comma text-foreground-muted">,</div>
+              <div class="json-closing-bracket inline text-foreground-subtle">{{ close }}</div>
+              <div v-if="comma" class="json-comma inline text-foreground-subtle">,</div>
             </div>
           </div>
 
@@ -510,11 +490,14 @@ export default defineComponent({
       </ContextMenuContent>
     </ContextMenu>
 
-    <span v-show="!state.collapsed.has(path)" class="block space-y-1 ms-[calc(var(--json-indent)_+_1ch)] bg-[linear-gradient(to_right,transparent_0.45ch,var(--foreground-subtle)_0.45ch,var(--foreground-subtle)_0.55ch,transparent_0.55ch)]">
-      <JsonFormatter v-for="(entry, index) in entries" :key="index" :value="entry.value" :node-key="entry.key" :comma="index < entries.length - 1" :path="path + '-' + index" nested/>
+    <span v-show="!state.collapsed.has(path)" class="grid grid-cols-[calc(var(--json-content-offset)_+_0.5ch)_0_minmax(0,1fr)]">
+      <Separator as="span" orientation="vertical" class="col-start-2 row-start-1 -translate-x-1/2 border border-border-faint bg-transparent"/>
+      <span class="col-span-full col-start-1 row-start-1 block space-y-1 ps-[var(--json-indent)]">
+        <JsonFormatter v-for="(entry, index) in entries" :key="index" :value="entry.value" :node-key="entry.key" :comma="index < entries.length - 1" :path="path + '-' + index" nested/>
+      </span>
     </span>
 
-    <span v-show="!state.collapsed.has(path)" class="block ps-[calc(var(--json-indent)_+_1ch)]" :data-json-row="path + '-close'">
+    <span v-show="!state.collapsed.has(path)" class="block ps-[var(--json-content-offset)]" :data-json-row="path + '-close'">
       <span v-for="(token, index) in rows.closing" :key="index" :class="[
           'text-foreground-muted',
           'json-' + token.type,
@@ -527,7 +510,7 @@ export default defineComponent({
     </span>
   </span>
 
-  <span v-else class="block ps-[calc(var(--json-indent)_*_2)]" :data-json-row="path + '-value'">
+  <span v-else class="block ps-[var(--json-content-offset)]" :data-json-row="path + '-value'">
     <span v-for="(token, index) in rows.value" :key="index" :class="[
         'json-' + token.type,
         {'text-foreground-muted': ['opening-bracket', 'closing-bracket', 'colon', 'comma'].includes(token.type), 'transition-shadow duration-100': token.copy !== undefined},

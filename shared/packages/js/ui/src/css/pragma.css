@@ -30,7 +30,7 @@
     --accent-foreground: oklch(100% 0 0 / 100%); /* #A5D6FF */
 
     /* Borders & Shadows */
-    --border: oklch(100% var(--theme-chroma) var(--theme-hue) / 3%);
+    --border: oklch(100% var(--theme-chroma) var(--theme-hue) / 4%);
     --border-faint: oklch(100% var(--theme-chroma) var(--theme-hue) / 2.5%);
     --shadow-surface: 0px 0px 2px 1px color-mix(in srgb, var(--foreground-subtle) 20%, transparent);
     --shadow-popover: 0px 4px 12px 0px color-mix(in srgb, var(--background) 30%, transparent);
