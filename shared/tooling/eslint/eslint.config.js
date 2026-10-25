@@ -151,7 +151,6 @@ export default defineConfigWithVueTs(
         },
         rules: {
             ...Object.fromEntries(Object.keys(templateRules).map(name => [`strata/${name}`, 'error'])),
-            'strata/require-code-folding-regions': 'off',
         }
     },
     {

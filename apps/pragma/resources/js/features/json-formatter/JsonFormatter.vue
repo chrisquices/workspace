@@ -1,54 +1,47 @@
 <script setup lang="ts">
-import {ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, Copy} from '@lucide/vue'
+import {ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, Copy, Download, Focus} from '@lucide/vue'
 import {useClipboard} from '@vueuse/core'
-import {computed, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref} from 'vue'
-import type {PropType, Ref} from 'vue'
+import {computed, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef} from 'vue'
+import type {PropType, Ref, ShallowRef} from 'vue'
 import {createSearch} from 'workspace-packages/ui-engines/search'
 import type {SearchEngine, SearchItem, SearchState as EngineSearchState} from 'workspace-packages/ui-engines/search'
 import {Badge} from 'workspace-packages/ui/badge'
 import {Button} from 'workspace-packages/ui/button'
-import {Card, CardContent, CardHeader, CardTitle} from 'workspace-packages/ui/card'
+import {Card, CardContent, CardFooter, CardHeader, CardTitle} from 'workspace-packages/ui/card'
 import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger} from 'workspace-packages/ui/context-menu'
-import {Input} from 'workspace-packages/ui/input'
+import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog'
+import {InputGroup, InputGroupAddon, InputGroupInput, InputGroupText} from 'workspace-packages/ui/input-group'
 import {Separator} from 'workspace-packages/ui/separator'
-import {Sidebar, SidebarContent} from 'workspace-packages/ui/sidebar'
-
-type Token = { type: string; text: string; copy?: string }
-type SearchMatch = { start: number; end: number; index: number; row: HTMLElement }
-type FormatterState = {
-  query: string
-  selectedMatchIndex: number
-  matches: SearchMatch[]
-  rangesByRow: Map<string, SearchMatch[]>
-  collapsedPaths: Set<string>
-  copyModifierHeld: boolean
-  hoveredTokenId: string | null
-  copiedTokenId: string | null
-}
+import type {FocusSelection, FormatterState, SearchMatch, Token} from '@js/features/json-formatter/types'
 
 const props = defineProps({
   value: {type: null, required: true},
+  sourceText: {type: String as PropType<string | null>, default: null},
   nodeKey: {type: String as PropType<string | null>, default: null},
   comma: Boolean,
   nested: Boolean,
+  focused: Boolean,
   path: {type: String, default: 'json-root'},
 })
 
+// region --- Token Rendering --------------------------------------------------------------------------------------------------------------
+
+// Builds a row's key, punctuation, and value tokens, including copy text and link targets.
 function createJsonTokens(key: string | null, type: string, text: string, comma = false, copy?: string): Token[] {
   const tokens: Token[] = []
 
   if (key !== null) {
     tokens.push(
-      {type: 'key', text: JSON.stringify(key), copy: key},
-      {type: 'colon', text: ':'},
-      {type: 'spacer', text: ' '},
+        {type: 'key', text: JSON.stringify(key), copy: key},
+        {type: 'colon', text: ':'},
+        {type: 'spacer', text: ' '},
     )
   }
 
   if (type === 'brackets') {
     tokens.push({type: 'opening-bracket', text: text[0]}, {type: 'closing-bracket', text: text[1]})
   } else {
-    tokens.push({type: type, text: text, copy: copy})
+    tokens.push({type: type, text: text, copy: copy, href: type === 'string' ? getLinkUrl(copy) : undefined})
   }
 
   if (comma) tokens.push({type: 'comma', text: ','})
@@ -56,6 +49,7 @@ function createJsonTokens(key: string | null, type: string, text: string, comma 
   return tokens
 }
 
+// Splits tokens into highlighted and plain text using the row's search match ranges.
 function createHighlightedTokens(tokens: Token[], rowId: string, state: FormatterState) {
   if (!tokens.length) return []
   const rowRanges = state.rangesByRow.get(rowId) ?? []
@@ -84,15 +78,38 @@ function createHighlightedTokens(tokens: Token[], rowId: string, state: Formatte
 
     tokenOffset += token.text.length
 
-    return {type: token.type, parts: parts, copy: token.copy, id: rowId + '-' + tokenIndex}
+    return {type: token.type, parts: parts, copy: token.copy, href: token.href, id: rowId + '-' + tokenIndex}
   })
 }
 
-function useJsonDocument(state: FormatterState, tree: Ref<HTMLDivElement | null>, lineDigits: Ref<number>) {
+// Returns a valid HTTP or HTTPS link target for a string value, if it has one.
+function getLinkUrl(value: string | undefined) {
+  if (value === undefined || !/^https?:\/\//i.test(value)) {
+    return undefined
+  }
+
+  try {
+    const url = new URL(value)
+
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      return url.href
+    }
+  } catch {
+    return undefined
+  }
+}
+
+// endregion
+
+// region --- Document Search --------------------------------------------------------------------------------------------------------------
+
+// Sets up a document's line numbers, search engine, keyboard shortcuts, and cleanup.
+function useJsonDocument(state: FormatterState, tree: Ref<HTMLDivElement | null>, lineDigits: Ref<number>, isActive: () => boolean) {
   const searchInput = ref<HTMLInputElement | null>(null)
   const formattedItems: SearchItem<HTMLElement>[] = []
   let engine: SearchEngine<HTMLElement> | null = null
 
+  // Selects a match, expands its ancestors, and scrolls it into view, wrapping at either end.
   function selectSearchMatch(index: number) {
     if (!state.matches.length) {
       state.selectedMatchIndex = -1
@@ -113,6 +130,7 @@ function useJsonDocument(state: FormatterState, tree: Ref<HTMLDivElement | null>
     })
   }
 
+  // Converts engine results into row highlight ranges and selects the first match.
   function updateSearchResults(snapshot: EngineSearchState<HTMLElement>) {
     state.query = snapshot.query
     const matches: SearchMatch[] = []
@@ -148,10 +166,12 @@ function useJsonDocument(state: FormatterState, tree: Ref<HTMLDivElement | null>
     selectSearchMatch(0)
   }
 
+  // Moves the selection forward or backward through the search matches.
   function moveSearchMatch(direction: number) {
     selectSearchMatch(state.selectedMatchIndex + direction)
   }
 
+  // Uses Enter or Shift+Enter in the search input to navigate matches.
   function handleSearchKeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing || event.key !== 'Enter') {
       return
@@ -161,18 +181,24 @@ function useJsonDocument(state: FormatterState, tree: Ref<HTMLDivElement | null>
     moveSearchMatch(event.shiftKey ? -1 : 1)
   }
 
+  // Tracks whether Cmd or Ctrl is held for copying tokens in the active document.
   function updateCopyModifier(event: KeyboardEvent) {
-    state.copyModifierHeld = event.metaKey || event.ctrlKey
+    state.copyModifierHeld = isActive() && (event.metaKey || event.ctrlKey)
   }
 
+  // Clears copy highlighting when the window loses focus.
   function resetCopyHover() {
     state.copyModifierHeld = false
     state.hoveredTokenId = null
   }
 
+  // Handles Cmd/Ctrl+F, Escape, and copy modifier tracking for the active document.
   function handleDocumentKeydown(event: KeyboardEvent) {
     updateCopyModifier(event)
-    if (event.defaultPrevented || event.isComposing) return
+
+    if (!isActive() || event.defaultPrevented || event.isComposing) {
+      return
+    }
 
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
       const input = searchInput.value
@@ -203,6 +229,7 @@ function useJsonDocument(state: FormatterState, tree: Ref<HTMLDivElement | null>
     document.addEventListener('keyup', updateCopyModifier)
     window.addEventListener('blur', resetCopyHover)
   })
+
   onMounted(function () {
     if (!searchInput.value) return
 
@@ -222,6 +249,7 @@ function useJsonDocument(state: FormatterState, tree: Ref<HTMLDivElement | null>
       },
     })
   })
+
   onBeforeUnmount(function () {
     engine?.destroy()
     engine = null
@@ -236,9 +264,111 @@ function useJsonDocument(state: FormatterState, tree: Ref<HTMLDivElement | null>
   }
 }
 
+// endregion
+
+// region --- JSON Export ------------------------------------------------------------------------------------------------------------------
+
+// Names exports using the current domain and local date.
+function createExportFilename() {
+  const hostname = window.location.hostname.replace(/^www\./, '')
+  const domain = (hostname.split('.')[0] || 'json').replace(/[^a-z0-9-]/gi, '-')
+  const date = new Date()
+  const year = String(date.getFullYear())
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return domain + '-' + year + '-' + month + '-' + day + '.json'
+}
+
+// Downloads a JSON blob and releases its temporary object URL afterward.
+function exportJson(blob: Blob) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = createExportFilename()
+  link.hidden = true
+  document.body.append(link)
+  link.click()
+  link.remove()
+
+  window.setTimeout(function () {
+    URL.revokeObjectURL(url)
+  }, 1000)
+}
+
+// Formats a byte count as a localized KB or MB label.
+function formatByteSize(bytes: number) {
+  const megabytes = bytes >= 1024 * 1024
+  const divisor = megabytes ? 1024 * 1024 : 1024
+  const maximumFractionDigits = bytes < 1024 ? 3 : 2
+
+  return (bytes / divisor).toLocaleString(undefined, {maximumFractionDigits: maximumFractionDigits}) + (megabytes ? ' MB' : ' KB')
+}
+
+// Prepares the full document's export, character count, and size statistics.
+function createDocumentExport(value: unknown, sourceText: string | null) {
+  const source = sourceText ?? JSON.stringify(value, null, 4) ?? 'null'
+  const blob = new Blob([source], {type: 'application/json'})
+  const transferred = ref('Unavailable')
+  let characters = 0
+
+  for (let index = 0; index < source.length; index++) {
+    const codePoint = source.codePointAt(index)
+
+    if (codePoint !== undefined && codePoint > 0xffff) {
+      index++
+    }
+
+    characters++
+  }
+
+  // Reads downloaded bytes from navigation timing, identifying cached responses when possible.
+  function updateTransferredSize() {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+
+    if (!navigation || navigation.responseEnd === 0) return
+
+    if (navigation.transferSize > 0) {
+      transferred.value = formatByteSize(navigation.transferSize)
+    } else if (navigation.decodedBodySize > 0) {
+      transferred.value = 'Cached'
+    }
+  }
+
+  onMounted(function () {
+    updateTransferredSize()
+
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', updateTransferredSize, {once: true})
+    }
+  })
+
+  onBeforeUnmount(function () {
+    window.removeEventListener('load', updateTransferredSize)
+  })
+
+  // Exports the original document text preserved in the prepared blob.
+  function exportJson() {
+    exportJson(blob)
+  }
+
+  return {
+    size: formatByteSize(blob.size),
+    get transferred() {
+      return transferred.value
+    },
+    characters: characters.toLocaleString(),
+    exportJson: exportJson,
+  }
+}
+
+// endregion
+
+// region --- Formatter Context ------------------------------------------------------------------------------------------------------------
 const tree = ref<HTMLDivElement | null>(null)
 const lineDigits = ref(1)
-const state = inject<FormatterState | null>('json-formatter', null) ?? reactive<FormatterState>({
+const inheritedState = props.nested ? inject<FormatterState | null>('json-formatter', null) : null
+const state = inheritedState ?? reactive<FormatterState>({
   query: '',
   selectedMatchIndex: -1,
   matches: [],
@@ -248,15 +378,25 @@ const state = inject<FormatterState | null>('json-formatter', null) ?? reactive<
   hoveredTokenId: null,
   copiedTokenId: null,
 })
-const clipboard = inject<ReturnType<typeof useClipboard> | null>('json-clipboard', null) ?? useClipboard({legacy: true})
+const inheritedClipboard = props.nested ? inject<ReturnType<typeof useClipboard> | null>('json-clipboard', null) : null
+const clipboard = inheritedClipboard ?? useClipboard({legacy: true})
 const copied = clipboard.copied
+const focusedNode = inject<ShallowRef<FocusSelection | null> | null>('json-focus', null) ?? shallowRef<FocusSelection | null>(null)
 
 if (!props.nested) {
   provide('json-formatter', state)
   provide('json-clipboard', clipboard)
+  provide('json-focus', focusedNode)
 }
 
-const documentController = props.nested ? null : useJsonDocument(state, tree, lineDigits)
+const documentController = props.nested ? null : useJsonDocument(state, tree, lineDigits, function () {
+  return props.focused || focusedNode.value === null
+})
+const documentExport = !props.nested && !props.focused ? createDocumentExport(props.value, props.sourceText) : null
+
+// endregion
+
+// region --- JSON Structure ---------------------------------------------------------------------------------------------------------------
 const isArray = Array.isArray(props.value)
 const isContainer = props.value !== null && typeof props.value === 'object'
 const entries: { key: string | null; value: unknown }[] = []
@@ -284,6 +424,10 @@ const hasCollapsibleChildren = entries.some(function (entry) {
 })
 const openingBracket = isArray ? '[' : '{'
 const closingBracket = isArray ? ']' : '}'
+
+// endregion
+
+// region --- Token Rows -------------------------------------------------------------------------------------------------------------------
 const tokens: { opening: Token[]; value: Token[]; closing: Token[] } = {
   opening: [],
   value: [],
@@ -322,12 +466,20 @@ const rows = computed(function () {
   }
 })
 
+// endregion
+
+// region --- Collapsing -------------------------------------------------------------------------------------------------------------------
+
+// Toggles this object or array between its expanded and collapsed views.
 function toggleCollapsed() {
   if (state.collapsedPaths.has(props.path)) state.collapsedPaths.delete(props.path)
   else state.collapsedPaths.add(props.path)
 }
 
+// Collapses or expands every descendant container without changing this node's state.
 function setChildrenCollapsed(collapsed: boolean) {
+
+  // Visits nonempty containers recursively and updates their collapse state by path.
   function visitContainer(value: unknown, path: string) {
     if (value === null || typeof value !== 'object') return
     const children = Array.isArray(value) ? value : Object.values(value)
@@ -346,6 +498,38 @@ function setChildrenCollapsed(collapsed: boolean) {
   })
 }
 
+// endregion
+
+// region --- Focus ------------------------------------------------------------------------------------------------------------------------
+
+// Opens this node in the focus dialog, resetting the dialog view for each selection.
+function focusNode() {
+  state.copyModifierHeld = false
+  state.hoveredTokenId = null
+  focusedNode.value = {
+    value: props.value,
+    revision: (focusedNode.value?.revision ?? 0) + 1,
+  }
+}
+
+// Clears the focused selection when the dialog closes.
+function setFocusOpen(open: boolean) {
+  if (!open) focusedNode.value = null
+}
+
+// Exports only the focused node and its descendants as indented JSON.
+function exportFocusedJson() {
+  if (!focusedNode.value) return
+
+  const source = JSON.stringify(focusedNode.value.value, null, 4)
+  exportJson(new Blob([source], {type: 'application/json'}))
+}
+
+// endregion
+
+// region --- Clipboard --------------------------------------------------------------------------------------------------------------------
+
+// Copies this entire node as indented JSON from the context menu.
 async function copyNodeValue() {
   state.copiedTokenId = null
 
@@ -356,11 +540,13 @@ async function copyNodeValue() {
   }
 }
 
+// Tracks the hovered copyable token and whether Cmd or Ctrl is held.
 function hoverToken(event: MouseEvent, id: string, value?: string) {
   state.copyModifierHeld = event.metaKey || event.ctrlKey
   state.hoveredTokenId = value === undefined ? null : id
 }
 
+// Copies a key or value on Cmd/Ctrl+click, preventing link navigation and row toggling.
 async function copyToken(event: MouseEvent, id: string, value?: string) {
   if (!(event.metaKey || event.ctrlKey) || value === undefined) {
     return
@@ -376,29 +562,35 @@ async function copyToken(event: MouseEvent, id: string, value?: string) {
     console.error('Could not copy JSON token:', error)
   }
 }
+
+// endregion
 </script>
 
 <template>
-  <main v-if="documentController" class="flex box-border h-dvh min-h-0 overflow-hidden isolate ambient-background">
+  <main v-if="documentController" :class="[
+      'flex box-border min-h-0 min-w-0 overflow-hidden',
+      focused ? 'flex-1' : 'relative h-dvh p-4 isolate ambient-background',
+  ]">
 
-    <!-- Sidebar -->
-    <Sidebar class="shrink-0 bg-transparent select-none" collapsible="none">
+    <!-- JSON -->
+    <Card class="p-4 h-full min-h-0 min-w-0 flex-1 overflow-hidden">
+      <CardHeader class="sr-only">
 
-      <!-- JSON search controls -->
-      <SidebarContent class="p-4 gap-2">
+        <!-- JSON -->
+        <CardTitle>JSON</CardTitle>
+      </CardHeader>
 
-        <div class="flex items-center gap-2">
+      <CardContent class="flex min-h-0 flex-1 flex-col gap-4 p-0">
+        <div class="flex w-full shrink-0 items-center gap-2">
 
           <!-- Searchbar -->
-          <Input
-            id="json-search"
-            type="search"
-            size="sm"
-            :model-value="state.query"
-            placeholder="Search JSON"
-            data-json-search
-            class="grow"
-            @keydown="documentController.handleSearchKeydown" />
+          <InputGroup size="sm" class="min-w-0 flex-1">
+            <InputGroupInput :id="focused ? 'json-focus-search' : 'json-search'" type="search" :model-value="state.query" placeholder="Search JSON" data-json-search @keydown="documentController.handleSearchKeydown"/>
+
+            <InputGroupAddon align="inline-end">
+              <InputGroupText class="whitespace-nowrap text-xs text-foreground-subtle">{{ state.matches.length ? state.matches.length + (state.matches.length === 1 ? ' match' : ' matches') : 'No matches' }}</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
 
           <!-- Previous match -->
           <Button type="button" variant="secondary" size="icon-sm" class="shrink-0" @click="documentController.moveSearchMatch(-1)">
@@ -409,44 +601,54 @@ async function copyToken(event: MouseEvent, id: string, value?: string) {
           <Button type="button" variant="secondary" size="icon-sm" class="shrink-0" @click="documentController.moveSearchMatch(1)">
             <ChevronDown/>
           </Button>
+
         </div>
 
-        <!-- Matches found -->
-        <div class="text-xs text-foreground-subtle pl-2">
-          {{ state.matches.length ? state.matches.length + (state.matches.length === 1 ? ' match' : ' matches') : 'No matches' }}
+        <div ref="tree" data-json-document :style="{'--json-line-width': lineDigits + 'ch'}"
+             class="relative block [--json-indent:4ch] [--json-content-offset:2ch] [overflow-wrap:anywhere] whitespace-pre-wrap min-h-0 flex-1 overflow-auto ps-[calc(var(--json-line-width)_+_2ch)]">
+          <JsonFormatter :value="value" nested/>
         </div>
-      </SidebarContent>
+      </CardContent>
+    </Card>
 
-    </Sidebar>
+    <!-- Document statistics -->
+    <Card v-if="documentExport" class="absolute bottom-6 right-6 z-10 gap-0 p-4 max-w-56 w-full">
+      <CardHeader class="sr-only">
 
-    <!-- Content -->
-    <div class="p-2 pl-0 grow min-h-0 min-w-0 overflow-hidden h-full">
+        <!-- Document statistics -->
+        <CardTitle>Document statistics</CardTitle>
+      </CardHeader>
 
-      <!-- JSON -->
-      <Card class="p-4 pl-2 h-full min-h-0 overflow-hidden">
-        <CardHeader class="sr-only">
+      <CardContent class="grid grid-cols-[auto_auto] gap-x-4 gap-y-2 p-0 text-xs">
+        <div class="text-foreground-subtle">Size</div>
+        <div class="text-right">{{ documentExport.size }}</div>
+        <div class="text-foreground-subtle">Transferred</div>
+        <div class="text-right">{{ documentExport.transferred }}</div>
+        <div class="text-foreground-subtle">Characters</div>
+        <div class="text-right">{{ documentExport.characters }}</div>
+      </CardContent>
 
-          <!-- JSON -->
-          <CardTitle>JSON</CardTitle>
-        </CardHeader>
+      <CardFooter class="p-0 pt-4">
 
-        <CardContent class="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
-          <div ref="tree" data-json-document :style="{'--json-line-width': lineDigits + 'ch'}" class="relative block [--json-indent:4ch] [--json-content-offset:2ch] [overflow-wrap:anywhere] whitespace-pre-wrap min-h-0 flex-1 overflow-auto ps-[calc(var(--json-line-width)_+_2ch)]">
-            <JsonFormatter :value="value" nested/>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        <!-- Export JSON -->
+        <Button type="button" variant="secondary" size="default" class="w-full" @click="documentExport.exportJson">
+          <Download/>
+          Export JSON
+        </Button>
+      </CardFooter>
+    </Card>
   </main>
 
-  <span v-else-if="entries.length" class="json-container block space-y-1" :data-json-node="path">
+  <div v-else-if="entries.length" class="json-container block space-y-1" :data-json-node="path">
 
     <!-- Collapsible actions -->
     <ContextMenu>
 
       <!-- Toggle row -->
       <ContextMenuTrigger as-child>
-        <div class="group/json flex cursor-pointer items-center rounded-full transition-colors duration-100 gap-[calc(var(--json-content-offset)_-_1ch)] pe-[1ch] hover:text-foreground! hover:[&_*]:text-foreground! [&_*]:transition-colors [&_*]:duration-100" :data-json-row="path + '-open'" @click="toggleCollapsed">
+        <div
+            class="group/json flex cursor-pointer items-center rounded-full transition-colors duration-100 gap-[calc(var(--json-content-offset)_-_1ch)] pe-[1ch] hover:text-foreground! hover:[&_*]:text-foreground! [&_*]:transition-colors [&_*]:duration-100"
+            :data-json-row="path + '-open'" @click="toggleCollapsed">
 
           <!-- Toggle (Chevron/Triangle) -->
           <div class="inline-block w-[1ch] shrink-0 -translate-y-[1.25px] select-none text-foreground-subtle">
@@ -501,6 +703,12 @@ async function copyToken(event: MouseEvent, id: string, value?: string) {
 
       <ContextMenuContent>
 
+        <!-- Focus -->
+        <ContextMenuItem @select="focusNode">
+          <Focus/>
+          Focus
+        </ContextMenuItem>
+
         <!-- Collapse children -->
         <ContextMenuItem v-if="hasCollapsibleChildren" @select="setChildrenCollapsed(true)">
           <ChevronsDownUp/>
@@ -521,107 +729,159 @@ async function copyToken(event: MouseEvent, id: string, value?: string) {
       </ContextMenuContent>
     </ContextMenu>
 
-    <span v-show="!state.collapsedPaths.has(path)" class="grid grid-cols-[calc(var(--json-content-offset)_+_0.5ch)_0_minmax(0,1fr)]">
+    <div v-show="!state.collapsedPaths.has(path)" class="grid grid-cols-[calc(var(--json-content-offset)_+_0.5ch)_0_minmax(0,1fr)]">
 
       <!-- Separator -->
-      <Separator as="span" orientation="vertical" class="col-start-2 row-start-1 -translate-x-1/2 border border-border-faint bg-transparent"/>
-      <span class="col-span-full col-start-1 row-start-1 block space-y-1 ps-[var(--json-indent)]">
+      <Separator as="div" orientation="vertical" class="col-start-2 row-start-1 -translate-x-1/2 border border-border-faint bg-transparent"/>
+      <div class="col-span-full col-start-1 row-start-1 block space-y-1 ps-[var(--json-indent)]">
         <JsonFormatter v-for="(entry, index) in entries" :key="index" :value="entry.value" :node-key="entry.key" :comma="index < entries.length - 1" :path="path + '-' + index" nested/>
-      </span>
-    </span>
+      </div>
+    </div>
 
-    <span v-show="!state.collapsedPaths.has(path)" class="block ps-[var(--json-content-offset)]" :data-json-row="path + '-close'">
-      <span
+    <div v-show="!state.collapsedPaths.has(path)" class="block ps-[var(--json-content-offset)]" :data-json-row="path + '-close'">
+      <div
           v-for="(token, index) in rows.closing"
           :key="index"
           data-json-token
           :class="[
+              'inline',
               'text-foreground-muted',
               'json-' + token.type,
           ]">
-        <span
+        <div
             v-for="(part, partIndex) in token.parts"
             :key="partIndex"
-            :class="[{ 'bg-accent/10 text-accent rounded-[0.25ch]': part.match !== null, 'outline-[0.125ch] outline-solid outline-accent': part.match !== null && part.match === state.selectedMatchIndex }]"
+            :class="[
+                'inline',
+                { 'bg-accent/10 text-accent rounded-[0.25ch]': part.match !== null, 'outline-[0.125ch] outline-solid outline-accent': part.match !== null && part.match === state.selectedMatchIndex },
+            ]"
             :data-json-match="part.match">
           {{ part.text }}
-        </span>
-      </span>
-    </span>
-  </span>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  <span v-else class="block ps-[var(--json-content-offset)]" :data-json-row="path + '-value'">
-    <span
+  <div v-else class="block ps-[var(--json-content-offset)]" :data-json-row="path + '-value'">
+    <component
         v-for="(token, index) in rows.value"
+        :is="token.href ? 'a' : 'div'"
         :key="index"
+        :href="state.copyModifierHeld ? undefined : token.href"
         data-json-token
         :class="[
-          'json-' + token.type,
-          { 'text-foreground-muted': ['opening-bracket', 'closing-bracket', 'colon', 'comma'].includes(token.type), 'transition-shadow duration-100': token.copy !== undefined },
-          copied && state.copiedTokenId === token.id ? 'cursor-pointer bg-accent/20 text-accent! ring-2 ring-accent rounded-[0.25ch]' : state.copyModifierHeld && state.hoveredTokenId === token.id ? 'cursor-pointer bg-accent/10 text-accent! ring-2 ring-accent rounded-[0.25ch]' : '',
+            'inline',
+            'json-' + token.type,
+            { 'hover:underline': token.href && !state.copyModifierHeld },
+            { 'text-foreground-muted': ['opening-bracket', 'closing-bracket', 'colon', 'comma'].includes(token.type), 'transition-shadow duration-100': token.copy !== undefined },
+            copied && state.copiedTokenId === token.id ? 'cursor-pointer bg-accent/20 text-accent! ring-2 ring-accent rounded-[0.25ch]' : state.copyModifierHeld && state.hoveredTokenId === token.id ? 'cursor-pointer bg-accent/10 text-accent! ring-2 ring-accent rounded-[0.25ch]' : '',
         ]"
         @mousemove="hoverToken($event, token.id, token.copy)"
         @mouseleave="state.hoveredTokenId = null"
-        @click="copyToken($event, token.id, token.copy)">
-      <span
+        @click="copyToken($event, token.id, token.copy)"
+        @auxclick="copyToken($event, token.id, token.copy)">
+      <div
           v-for="(part, partIndex) in token.parts"
           :key="partIndex"
-          :class="[{ 'bg-accent/10 text-accent rounded-[0.25ch]': part.match !== null, 'outline-[0.125ch] outline-solid outline-accent': part.match !== null && part.match === state.selectedMatchIndex }]"
+          :class="[
+              'inline',
+              { 'bg-accent/10 text-accent rounded-[0.25ch]': part.match !== null, 'outline-[0.125ch] outline-solid outline-accent': part.match !== null && part.match === state.selectedMatchIndex },
+          ]"
           :data-json-match="part.match">
         {{ part.text }}
-      </span>
-    </span>
-    <span v-if="isArray" class="inline-flex shrink-0 items-center align-middle select-none">
+      </div>
+    </component>
+    <div v-if="isArray" class="inline-flex shrink-0 items-center align-middle select-none">
 
       <!-- 0 items -->
-      <Badge as="span" class="text-foreground-subtle text-xs px-[1ch] rounded-[1ch]" variant="secondary" size="xs">
+      <Badge as="div" class="text-foreground-subtle text-xs px-[1ch] rounded-[1ch]" variant="secondary" size="xs">
         0 items
       </Badge>
-    </span>
-  </span>
+    </div>
+  </div>
+
+  <!-- Focus -->
+  <Dialog
+    v-if="!nested && !focused"
+    :open="focusedNode !== null"
+    :dismissible="true"
+    :processing="false"
+    @update:open="setFocusOpen">
+    <DialogContent :show-close-button="false" class="flex h-[80dvh] min-h-0 max-w-7xl flex-col overflow-hidden sm:max-w-5xl">
+      <DialogHeader class="sr-only">
+
+        <!-- Focus -->
+        <DialogTitle>Focus</DialogTitle>
+
+        <!-- Selected JSON object or array -->
+        <DialogDescription>Selected JSON object or array</DialogDescription>
+      </DialogHeader>
+
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <JsonFormatter v-if="focusedNode" :key="focusedNode.revision" :value="focusedNode.value" focused/>
+      </div>
+
+      <DialogFooter class="shrink-0 flex-row justify-between sm:justify-between">
+
+        <!-- Export JSON -->
+        <Button type="button" variant="secondary" size="default" @click="exportFocusedJson">
+          <Download/>
+          Export JSON
+        </Button>
+
+        <!-- Close -->
+        <DialogClose as-child>
+
+          <!-- Close -->
+          <Button type="button" variant="outline" size="default">
+            Close
+          </Button>
+        </DialogClose>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style>
-@reference "workspace-packages/ui/theme.css";
+  @reference "workspace-packages/ui/theme.css";
 
-[data-json-document] [data-json-line]::before {
-  @apply pointer-events-none absolute left-0 select-none text-right text-foreground-subtle;
-  content: attr(data-json-line);
-  width: var(--json-line-width);
-}
+  [data-json-document] [data-json-line]::before {
+    @apply pointer-events-none absolute left-0 select-none text-right text-foreground-subtle;
+    content: attr(data-json-line);
+    width: var(--json-line-width);
+  }
 
-html:has(> body[data-json-formatter='formatted']),
-body[data-json-formatter='formatted'] {
-  min-height: 100%;
-  margin: 0;
-  overflow: hidden;
-  background: transparent !important;
-  color: var(--foreground);
-}
+  html:has(> body[data-json-formatter='formatted']),
+  body[data-json-formatter='formatted'] {
+    min-height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: transparent !important;
+    color: var(--foreground);
+  }
 
-body[data-json-formatter='formatted'],
-body[data-json-formatter='formatted'] * {
-  font-family: var(--font-mono);
-}
+  body[data-json-formatter='formatted'],
+  body[data-json-formatter='formatted'] * {
+    font-family: var(--font-mono);
+  }
 
-.json-key {
-  color: var(--json-key);
-}
+  .json-key {
+    color: var(--json-key);
+  }
 
-.json-string {
-  color: var(--json-string);
-}
+  .json-string {
+    color: var(--json-string);
+  }
 
-.json-number {
-  color: var(--json-number);
-}
+  .json-number {
+    color: var(--json-number);
+  }
 
-.json-boolean {
-  color: var(--json-boolean);
-}
+  .json-boolean {
+    color: var(--json-boolean);
+  }
 
-.json-null {
-  color: var(--json-null);
-}
-
+  .json-null {
+    color: var(--json-null);
+  }
 </style>

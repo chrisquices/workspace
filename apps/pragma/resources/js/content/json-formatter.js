@@ -33,8 +33,8 @@ function formatDocument() {
   document.documentElement.dataset.theme = 'pragma'
   document.head.append(styles)
   document.body.dataset.jsonFormatter = 'formatted'
-  document.body.classList.add('text-sm')
-  createApp(JsonFormatter, {value: value}).mount(document.body)
+  document.body.classList.add('text-xs')
+  createApp(JsonFormatter, {value: value, sourceText: source}).mount(document.body)
 }
 
 formatDocument()
