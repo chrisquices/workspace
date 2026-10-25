@@ -16,7 +16,7 @@ const aliases = {
   '@services': resolve(import.meta.dirname, 'resources/js/services'),
 }
 
-export default defineConfig(() => {
+export default defineConfig(function () {
   return {
     plugins: [
       vue(),
@@ -28,6 +28,7 @@ export default defineConfig(() => {
     },
     build: {
       emptyOutDir: false,
+
       // The content script injects inline styles only after confirming a JSON document.
       cssCodeSplit: false,
       rollupOptions: {

@@ -16,7 +16,7 @@ const aliases = {
   '@services': resolve(import.meta.dirname, 'resources/js/services'),
 }
 
-export default defineConfig(() => {
+export default defineConfig(function () {
   return {
     plugins: [
       vue(),
@@ -40,10 +40,11 @@ export default defineConfig(() => {
           background: resolve(import.meta.dirname, 'resources/js/background.js'),
         },
         output: {
-          entryFileNames: (chunk) =>
-            chunk.name === 'background'
+          entryFileNames: function (chunk) {
+            return chunk.name === 'background'
               ? '[name].js'
-              : 'assets/[name]-[hash].js',
+              : 'assets/[name]-[hash].js'
+          },
         },
       },
     },

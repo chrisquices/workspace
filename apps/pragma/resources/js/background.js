@@ -4,6 +4,6 @@ chrome.sidePanel
     console.error('Extension could not enable the side panel:', error)
   })
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(function () {
   console.info('Extension installed')
 })

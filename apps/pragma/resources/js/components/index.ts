@@ -16,4 +16,4 @@ export {
   SidepanelSectionHeader,
   SidepanelSectionTitle,
   SidepanelTitle,
-} from "./sidepanel"
+} from "@components/sidepanel"
