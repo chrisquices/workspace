@@ -10,8 +10,7 @@ const props = defineProps<{
 <template>
   <aside
       data-slot="sidepanel-dock"
-      :class="cn('bg-surface text-surface-foreground shrink-0 border-t border-surface backdrop-blur-xl', props.class)"
-  >
+      :class="[cn('bg-surface text-surface-foreground shrink-0 border-t border-surface backdrop-blur-xl', props.class)]">
     <slot />
   </aside>
 </template>

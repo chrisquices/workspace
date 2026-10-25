@@ -4,11 +4,20 @@ import JsonFormatter, {parseJson} from '@js/features/json-formatter/JsonFormatte
 import formatterStyles from '@js/features/json-formatter/JsonFormatter.vue?vue&type=style&index=0&inline&lang.css'
 
 function formatDocument() {
-  if (!document.body || document.body.dataset.jsonFormatter) return
+  if (!document.body || document.body.dataset.jsonFormatter) {
+    return
+  }
 
-  const source = document.body.textContent ?? ''
-  const isJson = /^(application|text)\/json$|\+json$/.test(document.contentType.toLowerCase())
-  if (!isJson && !source.trimStart().startsWith('{') && !source.trimStart().startsWith('[')) return
+  const contentType = document.contentType.toLowerCase()
+  const isJson = /^(application|text)\/json$|\+json$/.test(contentType)
+  if (!isJson && contentType !== 'text/plain') return
+
+  const source = document.body.querySelector('pre')?.textContent ?? document.body.textContent ?? ''
+  const trimmedSource = source.trimStart()
+
+  if (!isJson && !trimmedSource.startsWith('{') && !trimmedSource.startsWith('[')) {
+    return
+  }
 
   const parsed = parseJson(source)
   if (parsed === null) return
@@ -19,7 +28,8 @@ function formatDocument() {
   document.documentElement.dataset.theme = 'pragma'
   document.head.append(styles)
   document.body.dataset.jsonFormatter = 'formatted'
-  createApp(JsonFormatter, {value: parsed.value, source}).mount(document.body)
+  document.body.classList.add('text-sm')
+  createApp(JsonFormatter, {value: parsed.value, source: source}).mount(document.body)
 }
 
 formatDocument()

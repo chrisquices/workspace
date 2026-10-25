@@ -11,5 +11,5 @@ const props = defineProps<{
 <template>
 
   <!-- Side panel section title -->
-  <Caption as="h2" variant="muted" data-slot="sidepanel-section-title" :class="cn('min-w-0 flex-1', props.class)"><slot /></Caption>
+  <Caption as="h2" variant="muted" data-slot="sidepanel-section-title" :class="[cn('min-w-0 flex-1', props.class)]"><slot /></Caption>
 </template>

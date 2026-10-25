@@ -47,65 +47,13 @@
 
     --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='1.2'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.08'/%3E%3C/svg%3E");
 
+      /* JSON syntax roles */
+    --json-key: var(--foreground);
+    --json-punctuation: var(--foreground);
+    --json-string: oklch(85.60% 0.0768 244.09); /* #A5D6FF */
+    --json-number: var(--blue);
+    --json-boolean: oklch(73.45% 0.1626 25.78); /* #FF7B72 */
+    --json-null: var(--blue);
 }
 
-@utility solid-surface {
-    position: relative;
-    isolation: isolate;
 
-    &::before,
-    &::after {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        border-radius: inherit;
-        content: '';
-    }
-
-    &::before {
-        z-index: -2;
-        background-color: var(--background);
-    }
-
-    &::after {
-        z-index: -1;
-        background: inherit;
-    }
-}
-
-@utility noise-texture {
-    position: relative;
-    isolation: isolate;
-
-    &:is(input, textarea, select) {
-        background-image: var(--noise-texture);
-        background-repeat: repeat;
-        background-size: 180px 180px;
-
-        &::after {
-            content: none;
-        }
-    }
-
-    &::after {
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        border-radius: inherit;
-        background-image: var(--noise-texture);
-        background-repeat: repeat;
-        background-size: 180px 180px;
-        content: '';
-    }
-}
-
-@utility noise-texture-none {
-    &:is(input, textarea, select) {
-        background-image: none;
-    }
-
-    &::after {
-        background-image: none;
-    }
-}

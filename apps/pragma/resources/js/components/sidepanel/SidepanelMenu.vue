@@ -10,11 +10,7 @@ const props = defineProps<{
 <template>
   <nav
       data-slot="sidepanel-menu"
-      :class="cn(
-        'flex min-w-0 shrink-0 items-center border-b border-topbar-border px-4 h-topbar-height',
-        props.class,
-      )"
-  >
+      :class="[cn( 'flex min-w-0 shrink-0 items-center border-b border-topbar-border px-4 h-topbar-height', props.class, )]">
     <slot/>
   </nav>
 </template>

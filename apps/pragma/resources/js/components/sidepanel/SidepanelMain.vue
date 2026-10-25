@@ -10,8 +10,7 @@ const props = defineProps<{
 <template>
   <div
       data-slot="sidepanel-main"
-      :class="cn('flex min-h-0 flex-1 flex-col overflow-hidden', props.class)"
-  >
+      :class="[cn('flex min-h-0 flex-1 flex-col overflow-hidden', props.class)]">
     <slot />
   </div>
 </template>

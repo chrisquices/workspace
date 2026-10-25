@@ -10,8 +10,7 @@ const props = defineProps<{
 <template>
   <header
       data-slot="sidepanel-section-header"
-      :class="cn('flex min-w-0 items-center justify-between gap-2', props.class)"
-  >
+      :class="[cn('flex min-w-0 items-center justify-between gap-2', props.class)]">
     <slot />
   </header>
 </template>

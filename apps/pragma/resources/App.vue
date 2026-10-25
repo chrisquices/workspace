@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import {Empty, EmptyDescription, EmptyHeader, EmptyTitle} from 'workspace-packages/ui/empty'
-import {
-  SidepanelContent,
-  SidepanelDescription,
-  SidepanelHeader,
-  SidepanelMain,
-  SidepanelTitle,
-} from '@components/sidepanel'
+import { SidepanelContent, SidepanelDescription, SidepanelHeader, SidepanelMain, SidepanelTitle } from '@components/sidepanel'
 import SidePanelLayout from '@layouts/SidePanelLayout.vue'
 </script>
 

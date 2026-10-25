@@ -10,11 +10,7 @@ const props = defineProps<{
 <template>
   <header
       data-slot="sidepanel-header"
-      :class="cn(
-        'flex flex-wrap items-center gap-x-4 border-b border-topbar-border px-4 h-topbar-height',
-        props.class,
-      )"
-  >
+      :class="[cn( 'flex flex-wrap items-center gap-x-4 border-b border-topbar-border px-4 h-topbar-height', props.class, )]">
     <slot />
   </header>
 </template>

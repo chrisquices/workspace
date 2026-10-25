@@ -8,10 +8,7 @@ const props = defineProps<{
 </script>
 
 <template>
-  <p
-      data-slot="sidepanel-description"
-      :class="cn('order-last w-full min-w-0 truncate text-sm text-foreground-muted', props.class)"
-  >
+  <p data-slot="sidepanel-description" :class="[cn('order-last w-full min-w-0 truncate text-sm text-foreground-muted', props.class)]">
     <slot />
   </p>
 </template>

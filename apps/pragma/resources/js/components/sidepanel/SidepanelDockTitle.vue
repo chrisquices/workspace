@@ -16,8 +16,7 @@ const props = withDefaults(defineProps<PrimitiveProps & {
       data-slot="sidepanel-dock-title"
       :as="props.as"
       :as-child="props.asChild"
-      :class="cn('min-w-0 flex-1 truncate text-sm font-semibold', props.class)"
-  >
+      :class="[cn('min-w-0 flex-1 truncate text-sm font-semibold', props.class)]">
     <slot />
   </Primitive>
 </template>

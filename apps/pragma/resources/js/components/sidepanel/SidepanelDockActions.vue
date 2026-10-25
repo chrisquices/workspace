@@ -10,8 +10,7 @@ const props = defineProps<{
 <template>
   <div
       data-slot="sidepanel-dock-actions"
-      :class="cn('flex shrink-0 items-center justify-end gap-2', props.class)"
-  >
+      :class="[cn('flex shrink-0 items-center justify-end gap-2', props.class)]">
     <slot />
   </div>
 </template>

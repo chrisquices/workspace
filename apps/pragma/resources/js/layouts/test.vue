@@ -7,6 +7,7 @@ import {Toaster} from 'vue-sonner'
   <div class="json-container">
 
     <!-- Arrays and objects below are alternative structures. -->
+
     <!-- Render json-comma only when another sibling follows. -->
 
     <!-- For arrays -->
@@ -18,6 +19,7 @@ import {Toaster} from 'vue-sonner'
 
         <span class="json-opening-bracket">
         [
+
           <!-- Visible only when collapsed -->
         <span class="json-collapsed-preview">
           …]
@@ -28,6 +30,8 @@ import {Toaster} from 'vue-sonner'
         <span class="json-item-count">73 items</span>
 
         <span class="json-separator">
+
+        <!-- Separator -->
         <Separator class="border border-border-faint" />
       </span>
       </summary>
@@ -43,6 +47,7 @@ import {Toaster} from 'vue-sonner'
 
         <!-- Nested objects/arrays render this structure recursively -->
         <div class="json-container">
+
           <!-- Recursive object or array output -->
         </div>
 
@@ -64,6 +69,7 @@ import {Toaster} from 'vue-sonner'
 
         <span class="json-opening-bracket">
         {
+
           <!-- Visible only when collapsed -->
         <span class="json-collapsed-preview">
           …}
@@ -74,6 +80,8 @@ import {Toaster} from 'vue-sonner'
         <span class="json-item-count">14 items</span>
 
         <span class="json-separator">
+
+        <!-- Separator -->
         <Separator class="border border-border-faint" />
       </span>
       </summary>
@@ -101,6 +109,7 @@ import {Toaster} from 'vue-sonner'
 
           <div class="json-value">
             <div class="json-container">
+
               <!-- Recursive output; its closing bracket owns the comma -->
             </div>
           </div>
