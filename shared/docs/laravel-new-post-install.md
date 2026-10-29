@@ -6,6 +6,9 @@ Apply the setup below to the existing application. Preserve the user’s install
 
 Do not create or recreate the application or run the Laravel installer.
 
+namespace Database\Seeders;
+```
+
 ## Workspace Setup
 
 Invoke the [using-the-workspace](../skills/using-the-workspace/SKILL.md) skill and follow this reference specifically [setting-up-the-workspace](../skills/using-the-workspace/references/setting-up-the-workspace.md)
@@ -55,3 +58,7 @@ Read and follow: ../../AGENTS.md
 For other selected agents, reference the same workspace root instructions from their application-local instruction files, adjusting relative paths as needed. The root instructions load the shared [Laravel Boost guidelines](laravel-boost-guidelines.md); read and apply them during setup as well.
 
 The shared Laravel Boost guidelines are permanently frozen. Never modify, regenerate, or replace them, or merge generated Boost guidelines into them. Always use the shared guidelines instead of generated application guidelines.
+
+## Final Quality Fix
+
+After completing setup, run `composer quality:fix` once from the application root and manually fix all remaining violations.
