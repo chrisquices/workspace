@@ -26,7 +26,8 @@ For a Vue starter kit, apply these steps relative to the application root. Remov
 - Delete `app/Http/Controllers/Settings/`.
 - Delete `app/Http/Requests/Settings/`.
 - Delete `app/Http/Middleware/HandleAppearance.php`.
-- Delete `app/Concerns/` and its contents, including `app/Concerns/ProfileValidationRules.php`.
+- Create `app/Http/Requests/Auth/ResetPasswordSubmitRequest.php` to authorize guests and validate the reset token, email, and confirmed password using `Password::default()`. Type-hint it in `ResetPasswordController::submit()` before delegating to Fortify, and remove password validation from `ResetUserPassword` while retaining persistence.
+- Delete `app/Concerns/` and its contents, including `app/Concerns/ProfileValidationRules.php` and `app/Concerns/PasswordValidationRules.php`.
 - Empty `tests/`, including its subdirectories, but keep `tests/`.
 
 ## Database Seeders
