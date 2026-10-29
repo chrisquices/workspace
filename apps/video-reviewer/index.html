@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video Reviewer</title>
+  <style>
+    :root { color-scheme: dark; font: 14px/1.35 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #0d0e10; color: #e6e6e6; }
+    body { display: grid; grid-template-columns: minmax(440px, 38vw) 1fr; overflow: hidden; }
+    aside { min-width: 0; height: 100vh; border-right: 1px solid #303136; display: flex; flex-direction: column; background: #16171a; }
+    header { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 10px 12px; border-bottom: 1px solid #303136; }
+    .picker { padding: 8px 12px; border: 1px solid #4b4d54; border-radius: 5px; background: #26282d; cursor: pointer; white-space: nowrap; }
+    .picker:hover { background: #303238; }
+    #folder { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #count { color: #9b9da4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .table-wrap { min-height: 0; flex: 1; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th { position: sticky; top: 0; z-index: 1; padding: 8px 10px; background: #1e2024; color: #aeb0b7; text-align: left; font-weight: 600; border-bottom: 1px solid #303136; }
+    th:first-child, td:first-child { width: 58px; text-align: right; color: #81838a; }
+    td { padding: 7px 10px; border-bottom: 1px solid #24262a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    tbody tr { cursor: pointer; content-visibility: auto; contain-intrinsic-size: 31px; }
+    tbody tr:hover { background: #22242a; }
+    tbody tr.active { background: #334b6c; }
+    tbody tr.active td { color: #fff; }
+    main { min-width: 0; height: 100vh; display: grid; grid-template-rows: 1fr auto; }
+    .stage { min-height: 0; display: grid; place-items: center; padding: 18px; }
+    video { display: none; width: 100%; height: 100%; max-height: calc(100vh - 65px); object-fit: contain; outline: none; background: #000; }
+    video::-webkit-media-controls-mute-button,
+    video::-webkit-media-controls-volume-slider-container,
+    video::-webkit-media-controls-volume-slider { display: none !important; }
+    video:focus { box-shadow: 0 0 0 2px #5c8fd6; }
+    #empty { color: #8c8f96; text-align: center; }
+    footer { min-height: 47px; padding: 13px 18px; border-top: 1px solid #25272b; color: #a6a8ae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    kbd { padding: 2px 5px; border: 1px solid #484a50; border-radius: 3px; background: #222328; font: inherit; color: #d9d9da; }
+  </style>
+</head>
+<body>
+  <aside>
+    <header>
+      <label class="picker">Choose folder<input id="folder" type="file" webkitdirectory multiple accept="video/*"></label>
+      <span id="count">No folder selected</span>
+    </header>
+    <div class="table-wrap">
+      <table aria-label="Videos">
+        <thead><tr><th>#</th><th>Video</th></tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+    </div>
+  </aside>
+  <main>
+    <div class="stage">
+      <div id="empty">Choose a folder containing videos, or drop one anywhere.</div>
+      <video id="player" controls loop controlslist="noplaybackrate novolume" tabindex="0"></video>
+    </div>
+    <footer id="status"><kbd>Delete</kbd>/<kbd>Backspace</kbd> remove from this list · <kbd>Enter</kbd> copy to Desktop/reviewed · playback 1.6×</footer>
+  </main>
+
+  <script>
+    const RATE = 1.6;
+    const folder = document.querySelector('#folder');
+    const list = document.querySelector('#list');
+    const count = document.querySelector('#count');
+    const player = document.querySelector('#player');
+    const empty = document.querySelector('#empty');
+    const status = document.querySelector('#status');
+    const defaultStatus = status.innerHTML;
+    const droppedPaths = new WeakMap();
+
+    let originalFiles = [];
+    let files = [];
+    let rows = [];
+    let deletionHistory = [];
+    let current = -1;
+    let currentUrl = '';
+    let copying = false;
+    let loadRequest = 0;
+
+    const isVideo = file => file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|ogv|ogg|avi|mkv|wmv|flv|mpeg|mpg|ts)$/i.test(file.name);
+    const filePath = file => droppedPaths.get(file) || file.webkitRelativePath || file.name;
+
+    function setRate() {
+      if (player.defaultPlaybackRate !== RATE) player.defaultPlaybackRate = RATE;
+      if (player.playbackRate !== RATE) player.playbackRate = RATE;
+    }
+
+    function lockVolume() {
+      if (player.defaultMuted) player.defaultMuted = false;
+      if (player.muted) player.muted = false;
+      if (player.volume !== 1) player.volume = 1;
+    }
+
+    function focusPlayer() {
+      player.focus({ preventScroll: true });
+    }
+
+    function showCurrent(autoplay = true) {
+      rows.forEach((row, index) => row.classList.toggle('active', index === current));
+
+      if (current < 0 || !files.length) {
+        if (currentUrl) URL.revokeObjectURL(currentUrl);
+        currentUrl = '';
+        player.removeAttribute('src');
+        player.load();
+        player.style.display = 'none';
+        empty.style.display = '';
+        count.textContent = 'No videos';
+        return;
+      }
+
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(files[current]);
+      player.src = currentUrl;
+      player.style.display = 'block';
+      empty.style.display = 'none';
+      lockVolume();
+      setRate();
+      rows[current].scrollIntoView({ block: 'nearest' });
+      focusPlayer();
+      if (autoplay) player.play().catch(() => {});
+    }
+
+    function select(index, autoplay = true) {
+      if (index < 0 || index >= files.length) return;
+      current = index;
+      showCurrent(autoplay);
+    }
+
+    function buildList() {
+      list.replaceChildren();
+      rows = [];
+      const fragment = document.createDocumentFragment();
+
+      files.forEach((file, index) => {
+        const row = document.createElement('tr');
+        const number = document.createElement('td');
+        const name = document.createElement('td');
+        number.textContent = String(index + 1);
+        name.textContent = filePath(file);
+        name.title = filePath(file);
+        row.append(number, name);
+        row.addEventListener('click', () => select(rows.indexOf(row)));
+        rows.push(row);
+        fragment.append(row);
+      });
+
+      list.append(fragment);
+      count.textContent = `${files.length.toLocaleString()} video${files.length === 1 ? '' : 's'}`;
+    }
+
+    function removeFromQueue(index) {
+      const removingCurrent = index === current;
+      const removedFile = files[index];
+      deletionHistory.push({
+        file: removedFile,
+        originalIndex: originalFiles.indexOf(removedFile),
+      });
+      files.splice(index, 1);
+      rows[index].remove();
+      rows.splice(index, 1);
+      rows.forEach((row, index) => { row.firstElementChild.textContent = String(index + 1); });
+      count.textContent = `${files.length.toLocaleString()} video${files.length === 1 ? '' : 's'}`;
+      if (!files.length) {
+        current = -1;
+      } else if (removingCurrent) {
+        current = Math.min(index, files.length - 1);
+      } else if (current > index) {
+        current -= 1;
+      }
+      showCurrent(true);
+    }
+
+    function removeCurrent() {
+      if (current < 0 || copying) return;
+      removeFromQueue(current);
+    }
+
+    function undoRemoval() {
+      if (!deletionHistory.length) return;
+
+      const removed = deletionHistory.pop();
+      let restoredIndex = files.findIndex(file => originalFiles.indexOf(file) > removed.originalIndex);
+      if (restoredIndex < 0) restoredIndex = files.length;
+      files.splice(restoredIndex, 0, removed.file);
+      current = restoredIndex;
+      buildList();
+      showCurrent(true);
+    }
+
+    async function copyCurrent() {
+      if (current < 0 || copying) return;
+      copying = true;
+      const source = files[current];
+      status.textContent = `Copying ${source.name}…`;
+
+      try {
+        const response = await fetch(`/copy?name=${encodeURIComponent(source.name)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: source,
+        });
+        if (!response.ok) throw new Error(await response.text());
+        status.textContent = `Copied ${source.name} to Desktop/reviewed`;
+        const sourceIndex = files.indexOf(source);
+        if (sourceIndex >= 0) removeFromQueue(sourceIndex);
+      } catch (error) {
+        status.textContent = `Copy failed: ${error.message}`;
+        focusPlayer();
+      } finally {
+        copying = false;
+      }
+    }
+
+    function loadFiles(selectedFiles) {
+      originalFiles = Array.from(selectedFiles).filter(isVideo).sort((a, b) =>
+        filePath(a).localeCompare(filePath(b), undefined, { numeric: true })
+      );
+      files = originalFiles.slice();
+      deletionHistory = [];
+      current = files.length ? 0 : -1;
+      status.innerHTML = defaultStatus;
+      buildList();
+      showCurrent(true);
+    }
+
+    async function readDroppedEntry(entry, parentPath, droppedFiles) {
+      const path = `${parentPath}${entry.name}`;
+      if (entry.isFile) {
+        const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+        droppedPaths.set(file, path);
+        droppedFiles.push(file);
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        while (true) {
+          const entries = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+          if (!entries.length) break;
+          for (const child of entries) {
+            await readDroppedEntry(child, `${path}/`, droppedFiles);
+          }
+        }
+      }
+    }
+
+    folder.addEventListener('change', () => {
+      loadRequest += 1;
+      loadFiles(folder.files);
+    });
+
+    window.addEventListener('dragover', event => {
+      if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+    });
+
+    window.addEventListener('drop', async event => {
+      if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+      event.preventDefault();
+      const request = ++loadRequest;
+      status.textContent = 'Reading dropped folder…';
+
+      try {
+        // Capture entries before awaiting: drag data is only readable during the drop event.
+        const items = Array.from(event.dataTransfer.items).filter(item => item.kind === 'file');
+        const sources = items.length
+          ? items.map(item => item.getAsEntry?.() || item.webkitGetAsEntry?.() || item.getAsFile()).filter(Boolean)
+          : Array.from(event.dataTransfer.files);
+        const droppedFiles = [];
+        for (const source of sources) {
+          if (source.isFile || source.isDirectory) {
+            await readDroppedEntry(source, '', droppedFiles);
+          } else {
+            droppedFiles.push(source);
+          }
+        }
+        if (request === loadRequest) loadFiles(droppedFiles);
+      } catch (error) {
+        if (request === loadRequest) status.textContent = `Could not read dropped folder: ${error.message}`;
+      }
+    });
+
+    player.addEventListener('ratechange', setRate);
+    player.addEventListener('loadedmetadata', setRate);
+    player.addEventListener('loadedmetadata', lockVolume);
+    player.addEventListener('volumechange', lockVolume);
+    player.addEventListener('keydown', event => {
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        removeCurrent();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        copyCurrent();
+      } else if (event.code === 'Space') {
+        event.preventDefault();
+        player.paused ? player.play().catch(() => {}) : player.pause();
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        player.currentTime = Math.max(0, Math.min(player.duration || 0, player.currentTime + (event.key === 'ArrowLeft' ? -5 : 5)));
+      }
+    });
+
+    window.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        select(current + (event.key === 'ArrowDown' ? 1 : -1));
+      } else if (event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        undoRemoval();
+      }
+    }, { capture: true });
+
+    window.addEventListener('beforeunload', () => {
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+    });
+  </script>
+</body>
+</html>
