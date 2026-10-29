@@ -14,7 +14,9 @@ class SubmitResetPasswordRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user() === null;
+        $user = $this->user();
+
+        return $user === null;
     }
 
     /**
@@ -24,10 +26,14 @@ class SubmitResetPasswordRequest extends FormRequest
      */
     public function rules(): array
     {
+        $token = ['required'];
+        $email = ['required', 'email'];
+        $password = ['required', 'string', Password::default(), 'confirmed'];
+
         return [
-            'token' => ['required'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string', Password::default(), 'confirmed'],
+            'token' => $token,
+            'email' => $email,
+            'password' => $password,
         ];
     }
 }

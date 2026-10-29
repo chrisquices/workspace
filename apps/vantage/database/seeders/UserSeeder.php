@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
@@ -17,15 +17,10 @@ class UserSeeder extends Seeder
             ],
         ];
 
+        $userService = app(UserService::class);
+
         foreach ($users as $user) {
-            User::query()
-                ->insertOrIgnore([
-                    'name' => $user['name'],
-                    'email' => $user['email'],
-                    'password' => $user['password'],
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+            $userService->store($user['name'], $user['email'], $user['password']);
         }
     }
 }
