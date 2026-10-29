@@ -10,17 +10,19 @@ Do not create or recreate the application or run the Laravel installer.
 
 For a Vue starter kit, apply these steps relative to the application root. Remove all references to deleted items and their dependent implementations throughout the application.
 
+- Delete the application-root files `.editorconfig`, `.gitattributes`, `.gitignore`, `.npmrc`, `components.json`, `phpstan.neon`, `pint.json`, and `pnpm-workspace.yaml`.
 - Empty `database/factories/`, including `database/factories/UserFactory.php`, but keep `database/factories/`.
 - Empty `resources/js/components/`, including `resources/js/components/ui/`, but keep `resources/js/components/`.
 - Empty `resources/js/composables/`, but keep the directory.
-- In `resources/js/layouts/`, keep only `resources/js/layouts/AppLayout.vue` and `resources/js/layouts/AuthLayout.vue`; delete everything else, including `resources/js/layouts/app/`, `resources/js/layouts/auth/`, and `resources/js/layouts/settings/`. Set both files to `<template><slot /></template>`.
+- In `resources/js/layouts/`, keep only `resources/js/layouts/AppLayout.vue` and `resources/js/layouts/AuthLayout.vue`; delete everything else, including `resources/js/layouts/app/`, `resources/js/layouts/auth/`, and `resources/js/layouts/settings/`. Give both files an empty `<script setup lang="ts"></script>` and a `<template><slot /></template>`.
 - Empty `resources/js/lib/`, but keep the directory.
 - Preserve the files in `resources/js/pages/auth/`, including `resources/js/pages/auth/ForgotPassword.vue`, `resources/js/pages/auth/Login.vue`, and `resources/js/pages/auth/ResetPassword.vue`. Clear each Vue file's script and template, leaving only `<script setup lang="ts"></script>` and `<template></template>`.
-- Delete `resources/js/pages/settings/`, `resources/js/pages/Dashboard.vue`, and `resources/js/pages/Welcome.vue`; create `resources/js/pages/Dashboard/Index.vue` with `<template></template>`.
+- Delete `resources/js/pages/settings/`, `resources/js/pages/Dashboard.vue`, and `resources/js/pages/Welcome.vue`; create `resources/js/pages/Dashboard/Index.vue` with an empty `<script setup lang="ts"></script>` and `<template></template>`.
 - Create `resources/js/pages/Home/Index.vue` with an empty `<script setup lang="ts"></script>` and `<template></template>`.
 - Remove the `routes/settings.php` inclusion from `routes/web.php`, then delete `routes/settings.php`.
 - Create `app/Http/Controllers/DashboardController.php` with an `index()` method that returns `Inertia::render('Dashboard/Index')` without data. Route `/dashboard` to it in `routes/web.php`, preserving the existing route name and middleware.
 - Create `app/Http/Controllers/HomeController.php` with an `index()` method that redirects authenticated users to the dashboard route using `to_route()` and returns `Inertia::render('Home/Index')` for guests. Route `/` to it in `routes/web.php` and name the route `home.index`.
+- Create `app/Http/Controllers/Auth/LoginController.php`, `app/Http/Controllers/Auth/ForgotPasswordController.php`, and `app/Http/Controllers/Auth/ResetPasswordController.php`. Each controller must have an `index()` method that renders its corresponding page in `resources/js/pages/auth/` and a `submit()` method that handles its form submission. Register the page and submission routes in `routes/web.php`, avoiding conflicts with Fortify routes and preserving authentication and password-reset behavior.
 - Delete `app/Http/Controllers/Settings/`.
 - Delete `app/Http/Requests/Settings/`.
 - Delete `app/Http/Middleware/HandleAppearance.php`.
@@ -106,10 +108,11 @@ After installation, delete the application-local file containing only generated 
 
 Set `"guidelines": false` in the application's `boost.json`, preserving all other settings, so `boost:update` does not recreate the generated guidelines. For subsequent installations, use `php artisan boost:install --mcp --skills`.
 
-Make this the first line of the application's `AGENTS.md`, preserving app-specific instructions below it:
+Create the application's `AGENTS.md` and `CLAUDE.md` if needed. Put these lines first in both files, preserving app-specific instructions below them:
 
 ```md
 Read and follow: ../../AGENTS.md
+Read and follow: README.md
 ```
 
 For other selected agents, reference the same workspace root instructions from their application-local instruction files, adjusting relative paths as needed. The root instructions load the shared [Laravel Boost guidelines](laravel-boost-guidelines.md); read and apply them during setup as well.
@@ -119,3 +122,5 @@ The shared Laravel Boost guidelines are permanently frozen. Never modify, regene
 ## Final Quality Fix
 
 After completing setup, run `composer quality:fix` once from the application root and manually fix all remaining violations.
+
+As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.
