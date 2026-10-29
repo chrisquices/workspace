@@ -20,7 +20,7 @@ class ResetPasswordController extends Controller
         $token = $request->route(param: 'token');
         $passwordRules = Password::defaults()->toPasswordRulesString();
 
-        return Inertia::render(component: 'auth/ResetPassword', props: [
+        return Inertia::render(component: 'Auth/ResetPassword', props: [
             'email' => $email,
             'token' => $token,
             'passwordRules' => $passwordRules,

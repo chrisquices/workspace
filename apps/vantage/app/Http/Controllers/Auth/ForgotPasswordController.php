@@ -17,7 +17,7 @@ class ForgotPasswordController extends Controller
     {
         $status = $request->session()->get(key: 'status');
 
-        return Inertia::render(component: 'auth/ForgotPassword', props: [
+        return Inertia::render(component: 'Auth/ForgotPassword', props: [
             'status' => $status,
         ]);
     }

@@ -19,7 +19,7 @@ class LoginController extends Controller
         $canResetPassword = Features::enabled(feature: Features::resetPasswords());
         $status = $request->session()->get(key: 'status');
 
-        return Inertia::render(component: 'auth/Login', props: [
+        return Inertia::render(component: 'Auth/Login', props: [
             'canResetPassword' => $canResetPassword,
             'status' => $status,
         ]);
