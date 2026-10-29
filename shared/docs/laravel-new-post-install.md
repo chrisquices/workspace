@@ -6,7 +6,63 @@ Apply the setup below to the existing application. Preserve the user’s install
 
 Do not create or recreate the application or run the Laravel installer.
 
+## Starter Kit Cleanup
+
+For a Vue starter kit, apply these steps relative to the application root. Remove all references to deleted items and their dependent implementations throughout the application.
+
+- Delete `database/factories/`, including `database/factories/UserFactory.php`.
+- Empty `resources/js/components/`, including `resources/js/components/ui/`, but keep `resources/js/components/`.
+- Empty `resources/js/composables/`, but keep the directory.
+- In `resources/js/layouts/`, keep only `resources/js/layouts/AppLayout.vue` and `resources/js/layouts/AuthLayout.vue`; delete everything else, including `resources/js/layouts/app/`, `resources/js/layouts/auth/`, and `resources/js/layouts/settings/`. Set both files to `<template><slot /></template>`.
+- Empty `resources/js/lib/`, but keep the directory.
+- Preserve the files in `resources/js/pages/auth/`, including `resources/js/pages/auth/ForgotPassword.vue`, `resources/js/pages/auth/Login.vue`, and `resources/js/pages/auth/ResetPassword.vue`. Clear each Vue file's script and template, leaving only `<script setup lang="ts"></script>` and `<template></template>`.
+- Delete `resources/js/pages/settings/`, `resources/js/pages/Dashboard.vue`, and `resources/js/pages/Welcome.vue`; create `resources/js/pages/Dashboard/Index.vue` with `<template></template>`.
+- Create `resources/js/pages/Home/Index.vue` with an empty `<script setup lang="ts"></script>` and `<template></template>`.
+- Remove the `routes/settings.php` inclusion from `routes/web.php`, then delete `routes/settings.php`.
+- Create `app/Http/Controllers/DashboardController.php` with an `index()` method that returns `Inertia::render('Dashboard/Index')` without data. Route `/dashboard` to it in `routes/web.php`, preserving the existing route name and middleware.
+- Create `app/Http/Controllers/HomeController.php` with an `index()` method that redirects authenticated users to the dashboard route using `to_route()` and returns `Inertia::render('Home/Index')` for guests. Route `/` to it in `routes/web.php` and name the route `home.index`.
+- Delete `app/Http/Controllers/Settings/`.
+- Delete `app/Http/Requests/Settings/`.
+- Delete `app/Http/Middleware/HandleAppearance.php`.
+- Empty `tests/`, including its subdirectories, but keep `tests/`.
+
+## Database Seeders
+
+In `database/seeders/DatabaseSeeder.php`, replace the contents of `run()` with only `$this->call(UserSeeder::class);`.
+
+Create `database/seeders/UserSeeder.php` with the following code. Check the users migration in `database/migrations/` and add any other required columns to the seeder.
+
+```php
+<?php
+
 namespace Database\Seeders;
+
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+class UserSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $users = [
+            [
+                'name' => 'Default User',
+                'email' => 'user@gmail.com',
+                'password' => '$2y$12$RRNRvgEu6otXgxIDUt8IGeM6yCEaNub/0UZPGBDxmoUn8HO3sC04C',
+            ],
+        ];
+
+        foreach ($users as $user) {
+            User::query()->insertOrIgnore([
+                'name' => $user['name'],
+                'email' => $user['email'],
+                'password' => $user['password'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    }
+}
 ```
 
 ## Workspace Setup
