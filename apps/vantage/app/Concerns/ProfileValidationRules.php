@@ -9,6 +9,7 @@ use Illuminate\Validation\Rules\Unique;
 
 trait ProfileValidationRules
 {
+
     /**
      * Get the validation rules used to validate user profiles.
      *
