@@ -3,24 +3,29 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Contracts\Support\Responsable;
+use App\Http\Requests\ForgotPassword\SubmitForgotPasswordRequest;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Http\Controllers\PasswordResetLinkController;
-use Laravel\Fortify\Http\Requests\SendPasswordResetLinkRequest;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class ForgotPasswordController extends Controller
 {
     public function index(Request $request): Response
     {
-        return Inertia::render('auth/ForgotPassword', [
-            'status' => $request->session()->get('status'),
+        $status = $request->session()->get(key: 'status');
+
+        return Inertia::render(component: 'auth/ForgotPassword', props: [
+            'status' => $status,
         ]);
     }
 
-    public function submit(SendPasswordResetLinkRequest $request, PasswordResetLinkController $controller): Responsable
+    public function submit(SubmitForgotPasswordRequest $request, PasswordResetLinkController $controller): HttpResponse
     {
-        return $controller->store($request);
+        $response = $controller->store(request: $request);
+
+        return Router::toResponse(request: $request, response: $response);
     }
 }

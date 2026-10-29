@@ -3,25 +3,32 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Login\SubmitLoginRequest;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
-use Laravel\Fortify\Http\Requests\LoginRequest;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class LoginController extends Controller
 {
     public function index(Request $request): Response
     {
-        return Inertia::render('auth/Login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
-            'status' => $request->session()->get('status'),
+        $canResetPassword = Features::enabled(feature: Features::resetPasswords());
+        $status = $request->session()->get(key: 'status');
+
+        return Inertia::render(component: 'auth/Login', props: [
+            'canResetPassword' => $canResetPassword,
+            'status' => $status,
         ]);
     }
 
-    public function submit(LoginRequest $request, AuthenticatedSessionController $controller): mixed
+    public function submit(SubmitLoginRequest $request, AuthenticatedSessionController $controller): HttpResponse
     {
-        return $controller->store($request);
+        $response = $controller->store(request: $request);
+
+        return Router::toResponse(request: $request, response: $response);
     }
 }
