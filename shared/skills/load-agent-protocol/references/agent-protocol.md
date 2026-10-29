@@ -79,6 +79,7 @@ This document defines the controlling protocol for every agent action and respon
 
 ### Code Quality
 
+- Do not create, modify, or directly run tests unless the user explicitly asks for tests. Quality commands may run tests as part of their normal execution.
 - After each completed set of code changes, run the affected manifest's `quality:check` from its directory before the final response: `composer quality:check` for Composer-managed code and `npm run quality:check` (or the project's package-manager equivalent) for JavaScript/TypeScript. Run both when both scopes are affected, unless a combined aggregate already covers them. For shared workspace work, run `composer quality:check` from `shared/`; it covers PHP and JavaScript. If an aggregate is not configured, run the existing applicable individual checks.
 - The shared root Composer quality scripts orchestrate both PHP checks and npm workspace quality scripts. Keep individual package scripts scoped to their own ecosystem; do not invoke the shared Composer aggregate from npm scripts or duplicate its work. App-level aggregates remain separate unless explicitly requested otherwise.
 - When automatic fixes are requested, run the affected manifest's `quality:fix` instead of also running `quality:check`. Each tool should run once: in fix mode where supported, otherwise in check mode. Fix-capable tools already report remaining violations; run only checks not covered by the fix aggregate, and do not append the full check aggregate.
