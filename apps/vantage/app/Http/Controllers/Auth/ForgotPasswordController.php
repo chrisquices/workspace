@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ForgotPassword\SubmitForgotPasswordRequest;
+use App\Http\Requests\Auth\ForgotPassword\SubmitForgotPasswordRequest;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Inertia\Inertia;

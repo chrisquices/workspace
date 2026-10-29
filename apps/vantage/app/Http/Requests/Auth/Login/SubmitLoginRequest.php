@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Login;
+namespace App\Http\Requests\Auth\Login;
 
 use Laravel\Fortify\Http\Requests\LoginRequest;
 

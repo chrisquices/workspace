@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\ResetPassword;
+namespace App\Http\Requests\Auth\ResetPassword;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;

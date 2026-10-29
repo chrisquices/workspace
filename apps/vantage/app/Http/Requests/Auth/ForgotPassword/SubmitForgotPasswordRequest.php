@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\ForgotPassword;
+namespace App\Http\Requests\Auth\ForgotPassword;
 
 use Laravel\Fortify\Http\Requests\SendPasswordResetLinkRequest;
 

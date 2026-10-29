@@ -12,7 +12,7 @@ class UserSeeder extends Seeder
         $users = [
             [
                 'name' => 'Default User',
-                'email' => 'user@gmail.com',
+                'email' => 'user@email.com',
                 'password' => '$2y$12$RRNRvgEu6otXgxIDUt8IGeM6yCEaNub/0UZPGBDxmoUn8HO3sC04C',
             ],
         ];
