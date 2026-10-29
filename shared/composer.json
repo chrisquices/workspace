@@ -3,6 +3,9 @@
   "description": "Quality entry point for shared PHP and JavaScript packages and tooling.",
   "type": "project",
   "license": "proprietary",
+  "require": {
+    "php": "^8.5.12"
+  },
   "scripts": {
     "test": [
       "npm --prefix packages/js/extension-reloader test",
