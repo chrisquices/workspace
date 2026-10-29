@@ -67,8 +67,19 @@ class RequireMatchingControllerModule implements Rule
         }
 
         $parts = explode('/', substr($file, strlen($prefix)));
+        array_pop($parts);
 
-        return count($parts) === 2 && preg_match('/^[A-Z][A-Za-z0-9]*$/D', $parts[0]) === 1 ? $parts[0] : null;
+        if ($parts === []) {
+            return null;
+        }
+
+        foreach ($parts as $part) {
+            if (preg_match('/^[A-Z][A-Za-z0-9]*$/D', $part) !== 1) {
+                return null;
+            }
+        }
+
+        return implode('/', $parts);
     }
 
     /** @return list<RuleError> */
@@ -96,7 +107,10 @@ class RequireMatchingControllerModule implements Rule
         }
 
         $module = substr($controllerName, 0, -strlen('Controller'));
-        $expectedNamespace = 'App\\Http\\Requests\\'.$module;
+        $controllerNamespace = 'App\\Http\\Controllers';
+        $group = str_starts_with($namespace, $controllerNamespace.'\\') ? substr($namespace, strlen($controllerNamespace) + 1).'\\' : '';
+        $modulePath = str_replace('\\', '/', $group.$module);
+        $expectedNamespace = 'App\\Http\\Requests\\'.$group.$module;
         $errors = [];
 
         foreach ($node->params as $parameter) {
@@ -121,11 +135,11 @@ class RequireMatchingControllerModule implements Rule
                         $separator = strrpos($request->getName(), '\\');
                         $requestNamespace = $separator === false ? '' : substr($request->getName(), 0, $separator);
 
-                        if ($requestFile !== null && $this->requestModule($requestFile) === $module && $requestNamespace === $expectedNamespace) {
+                        if ($requestFile !== null && $this->requestModule($requestFile) === $modulePath && $requestNamespace === $expectedNamespace) {
                             continue;
                         }
 
-                        $errors[] = $this->error($parameter, __FUNCTION__, sprintf('Form Request %s used by %s must belong to module %s. Place it in app/Http/Requests/%s/ with namespace %s and an <Action>%sRequest class and matching filename.', $request->getName(), $controllerName, $module, $module, $expectedNamespace, $module));
+                        $errors[] = $this->error($parameter, __FUNCTION__, sprintf('Form Request %s used by %s must belong to module %s. Place it in app/Http/Requests/%s/ with namespace %s and an <Action>%sRequest class and matching filename.', $request->getName(), $controllerName, $module, $modulePath, $expectedNamespace, $module));
                     }
                 }
             }

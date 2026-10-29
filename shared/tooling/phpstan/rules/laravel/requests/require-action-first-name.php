@@ -40,7 +40,7 @@ class RequireActionFirstName implements Rule
         $module = $this->requestModule($scope->getFile());
 
         return $module !== null
-            ? $this->enforceActionFirstName($node, $scope, $module, $declaration->name->toString())
+            ? $this->enforceActionFirstName($node, $scope, basename($module), $declaration->name->toString())
             : [];
     }
 
@@ -60,8 +60,19 @@ class RequireActionFirstName implements Rule
         }
 
         $parts = explode('/', substr($file, strlen($prefix)));
+        array_pop($parts);
 
-        return count($parts) === 2 && preg_match('/^[A-Z][A-Za-z0-9]*$/D', $parts[0]) === 1 ? $parts[0] : null;
+        if ($parts === []) {
+            return null;
+        }
+
+        foreach ($parts as $part) {
+            if (preg_match('/^[A-Z][A-Za-z0-9]*$/D', $part) !== 1) {
+                return null;
+            }
+        }
+
+        return implode('/', $parts);
     }
 
     /** @return list<RuleError> */

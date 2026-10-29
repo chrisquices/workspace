@@ -58,18 +58,29 @@ class RequireModuleDirectory implements Rule
         }
 
         $parts = explode('/', substr($file, strlen($prefix)));
+        array_pop($parts);
 
-        return count($parts) === 2 && preg_match('/^[A-Z][A-Za-z0-9]*$/D', $parts[0]) === 1 ? $parts[0] : null;
+        if ($parts === []) {
+            return null;
+        }
+
+        foreach ($parts as $part) {
+            if (preg_match('/^[A-Z][A-Za-z0-9]*$/D', $part) !== 1) {
+                return null;
+            }
+        }
+
+        return implode('/', $parts);
     }
 
     /** @return list<RuleError> */
     private function enforceModuleDirectory(InClassNode $node, Scope $scope, ?string $module): array
     {
         if ($module === null) {
-            return [$this->error($node, __FUNCTION__, 'Place Form Requests directly in app/Http/Requests/<Module>/, using a singular module folder matching the controller name without Controller. For example, UserController uses app/Http/Requests/User/StoreUserRequest.php. Do not place requests directly in Requests/ or in deeper subfolders.')];
+            return [$this->error($node, __FUNCTION__, 'Place Form Requests in a module folder under app/Http/Requests/, mirroring the controller namespace. For example, Auth/LoginController uses app/Http/Requests/Auth/Login/SubmitLoginRequest.php. Do not place requests directly in Requests/.')];
         }
 
-        $namespace = 'App\\Http\\Requests\\'.$module;
+        $namespace = 'App\\Http\\Requests\\'.str_replace('/', '\\', $module);
 
         if ($scope->getNamespace() !== $namespace) {
             return [$this->error($node, __FUNCTION__, sprintf('The request namespace must be %s to match its app/Http/Requests/%s/ folder.', $namespace, $module))];
