@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\ResetPasswordSubmitRequest;
+use App\Http\Requests\ResetPassword\SubmitResetPasswordRequest;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -22,7 +22,7 @@ class ResetPasswordController extends Controller
         ]);
     }
 
-    public function submit(ResetPasswordSubmitRequest $request, NewPasswordController $controller): Responsable
+    public function submit(SubmitResetPasswordRequest $request, NewPasswordController $controller): Responsable
     {
         return $controller->store($request);
     }
