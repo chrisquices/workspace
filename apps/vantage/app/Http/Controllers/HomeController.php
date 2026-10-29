@@ -11,10 +11,12 @@ class HomeController extends Controller
 {
     public function index(Request $request): Response|RedirectResponse
     {
-        if ($request->user()) {
+        $user = $request->user();
+
+        if ($user) {
             return to_route('dashboard');
         }
 
-        return Inertia::render('Home/Index');
+        return Inertia::render(component: 'Home/Index');
     }
 }

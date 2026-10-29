@@ -10,7 +10,7 @@ Do not create or recreate the application or run the Laravel installer.
 
 For a Vue starter kit, apply these steps relative to the application root. Remove all references to deleted items and their dependent implementations throughout the application.
 
-- Delete `database/factories/`, including `database/factories/UserFactory.php`.
+- Empty `database/factories/`, including `database/factories/UserFactory.php`, but keep `database/factories/`.
 - Empty `resources/js/components/`, including `resources/js/components/ui/`, but keep `resources/js/components/`.
 - Empty `resources/js/composables/`, but keep the directory.
 - In `resources/js/layouts/`, keep only `resources/js/layouts/AppLayout.vue` and `resources/js/layouts/AuthLayout.vue`; delete everything else, including `resources/js/layouts/app/`, `resources/js/layouts/auth/`, and `resources/js/layouts/settings/`. Set both files to `<template><slot /></template>`.
@@ -24,6 +24,7 @@ For a Vue starter kit, apply these steps relative to the application root. Remov
 - Delete `app/Http/Controllers/Settings/`.
 - Delete `app/Http/Requests/Settings/`.
 - Delete `app/Http/Middleware/HandleAppearance.php`.
+- Delete `app/Concerns/` and its contents, including `app/Concerns/ProfileValidationRules.php`.
 - Empty `tests/`, including its subdirectories, but keep `tests/`.
 
 ## Database Seeders

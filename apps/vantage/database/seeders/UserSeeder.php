@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Services\UserSeederService;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
@@ -17,15 +17,10 @@ class UserSeeder extends Seeder
             ],
         ];
 
+        $service = app(UserSeederService::class);
+
         foreach ($users as $user) {
-            User::query()
-                ->insertOrIgnore([
-                    'name' => $user['name'],
-                    'email' => $user['email'],
-                    'password' => $user['password'],
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+            $service->createIfMissing($user['name'], $user['email'], $user['password']);
         }
     }
 }
