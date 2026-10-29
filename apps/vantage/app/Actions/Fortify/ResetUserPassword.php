@@ -7,6 +7,7 @@ use Laravel\Fortify\Contracts\ResetsUserPasswords;
 
 class ResetUserPassword implements ResetsUserPasswords
 {
+
     /**
      * Reset the user's forgotten password.
      *

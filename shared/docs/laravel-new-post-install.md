@@ -34,14 +34,38 @@ For a Vue starter kit, apply these steps relative to the application root. Remov
 
 In `database/seeders/DatabaseSeeder.php`, replace the contents of `run()` with only `$this->call(UserSeeder::class);`.
 
-Create `database/seeders/UserSeeder.php` with the following code. Check the users migration in `database/migrations/` and add any other required columns to the seeder.
+Create `app/Services/UserService.php` with a `store()` method that accepts one argument per user column and inserts one user:
+
+```php
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+
+class UserService
+{
+    public function store(string $name, string $email, string $password): void
+    {
+        User::query()->insertOrIgnore([
+            'name' => $name,
+            'email' => $email,
+            'password' => $password,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+}
+```
+
+Create `database/seeders/UserSeeder.php` with the following code. Check the users migration in `database/migrations/` and add any other required columns to the seeder and service.
 
 ```php
 <?php
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
@@ -56,14 +80,10 @@ class UserSeeder extends Seeder
             ],
         ];
 
+        $userService = app(UserService::class);
+
         foreach ($users as $user) {
-            User::query()->insertOrIgnore([
-                'name' => $user['name'],
-                'email' => $user['email'],
-                'password' => $user['password'],
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $userService->store($user['name'], $user['email'], $user['password']);
         }
     }
 }
