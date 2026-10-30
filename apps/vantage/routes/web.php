@@ -9,6 +9,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\ZoneController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -96,11 +97,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('departments/{uid}', [DepartmentController::class, 'delete'])->name('departments.delete');
     });
 
-    // Role routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
-        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
-        Route::put('roles/{id}', [RoleController::class, 'update'])->whereNumber('id')->name('roles.update');
-        Route::delete('roles/{id}', [RoleController::class, 'delete'])->whereNumber('id')->name('roles.delete');
+    // System routes
+    Route::middleware('can:manage-system')->group(function () {
+
+        // Role routes
+        Route::prefix('')->name('')->group(function () {
+            Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+            Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+            Route::put('roles/{id}', [RoleController::class, 'update'])->whereNumber('id')->name('roles.update');
+            Route::delete('roles/{id}', [RoleController::class, 'delete'])->whereNumber('id')->name('roles.delete');
+        });
+
+        // User routes
+        Route::prefix('')->name('')->group(function () {
+            Route::get('users', [UserController::class, 'index'])->name('users.index');
+            Route::post('users', [UserController::class, 'store'])->name('users.store');
+            Route::put('users/{id}', [UserController::class, 'update'])->whereNumber('id')->name('users.update');
+            Route::delete('users/{id}', [UserController::class, 'delete'])->whereNumber('id')->name('users.delete');
+        });
     });
 });

@@ -9,6 +9,7 @@ import { index as staff } from '@/routes/staff';
 import { index as departments } from '@/routes/departments';
 import { index as students } from '@/routes/students';
 import { index as roles } from '@/routes/roles';
+import { index as users } from '@/routes/users';
 import SidebarLogoToggle from '@/components/SidebarLogoToggle.vue';
 
 // region --- Sidebar State ----------------------------------------------------------------------------------------------------------------
@@ -117,10 +118,11 @@ const page = usePage();
                     <SidebarGroupContent>
                         <SidebarMenu>
                             <SidebarMenuItem>
-                                <SidebarMenuButton disabled>
-                                    <UserRoundCog />
-                                    <span class="sr-only">Users</span>
-                                    <span class="group-data-[collapsible=icon]:hidden">Users</span>
+                                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === users.url()">
+                                    <Link :href="users()">
+                                        <UserRoundCog />
+                                        <span class="group-data-[collapsible=icon]:hidden">Users</span>
+                                    </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
 

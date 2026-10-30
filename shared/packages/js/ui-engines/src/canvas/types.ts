@@ -6,7 +6,7 @@ export type CanvasJson = null | boolean | number | string | CanvasJson[] | {
 
 export type CanvasHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "start" | "end" | "rotate";
 
-export type CanvasInteraction = "idle" | "drawing" | "creating" | "dragging" | "resizing" | "rotating" | "selecting" | "erasing" | "panning" | "pinching" | "polygon-drawing" | "vertex-editing" | "vertex-dragging" | "splitting";
+export type CanvasInteraction = "idle" | "drawing" | "creating" | "dragging" | "resizing" | "rotating" | "selecting" | "erasing" | "panning" | "pinching" | "arrow-drawing" | "polygon-drawing" | "vertex-editing" | "vertex-dragging" | "splitting";
 
 export interface CanvasPoint {
     x: number;
@@ -177,6 +177,7 @@ export interface CanvasState {
     vertexEditingId: string | null;
     selectedVertexIndex: number | null;
     polygonDraft: CanvasPolygonDraft | null;
+    arrowDraft: CanvasShape | null;
     splitPreview: CanvasSplitPreview | null;
     marquee: CanvasBounds | null;
     snapLines: CanvasSnapLine[];

@@ -5,6 +5,7 @@ import { useInertiaHelperForm } from 'workspace-packages/inertia-helper';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from 'workspace-packages/ui/alert-dialog';
 import { Button } from 'workspace-packages/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from 'workspace-packages/ui/card';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from 'workspace-packages/ui/empty';
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
@@ -131,42 +132,47 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                                     Name
                                 </TableHead>
 
-                                <!-- Actions -->
-                                <TableHead>
-                                    Actions
-                                </TableHead>
                             </TableRow>
                         </TableHeader>
 
                         <TableBody>
 
                             <!-- Roles -->
-                            <TableRow v-for="role in visibleRoles" :key="role.id">
+                            <ContextMenu v-for="role in visibleRoles" :key="role.id">
+                                <ContextMenuTrigger as-child>
+                                    <TableRow>
 
-                                <!-- Name -->
-                                <TableCell>
-                                    {{ role.name }}
-                                </TableCell>
+                                        <!-- Name -->
+                                        <TableCell>
+                                            {{ role.name }}
+                                        </TableCell>
+                                    </TableRow>
+                                </ContextMenuTrigger>
 
-                                <!-- Actions -->
-                                <TableCell>
+                                <ContextMenuContent>
+
+                                    <!-- Label -->
+                                    <ContextMenuLabel>
+                                        <ShieldCheck /> {{ role.name }}
+                                    </ContextMenuLabel>
+
+                                    <!-- Separator -->
+                                    <ContextMenuSeparator />
 
                                     <!-- Edit -->
-                                    <Button type="button" variant="ghost" size="icon" @click="editRoleDialog.show(role)">
-                                        <Pencil />
-                                        <span class="sr-only">Edit {{ role.name }}</span>
-                                    </Button>
+                                    <ContextMenuItem @select="editRoleDialog.show(role)">
+                                        <Pencil /> Edit
+                                    </ContextMenuItem>
 
                                     <!-- Delete -->
-                                    <Button type="button" variant="ghost" size="icon" @click="deleteRoleAlertDialog.show(role)">
-                                        <Trash2 />
-                                        <span class="sr-only">Delete {{ role.name }}</span>
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
+                                    <ContextMenuItem variant="destructive" @select="deleteRoleAlertDialog.show(role)">
+                                        <Trash2 /> Delete
+                                    </ContextMenuItem>
+                                </ContextMenuContent>
+                            </ContextMenu>
 
                             <!-- No roles -->
-                            <TableEmpty v-if="visibleRoles.length === 0" :colspan="2">
+                            <TableEmpty v-if="visibleRoles.length === 0" :colspan="1">
 
                                 <!-- Empty directory -->
                                 <Empty>
@@ -305,7 +311,7 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Delete role?</AlertDialogTitle>
-                <AlertDialogDescription>Delete {{ deleteRoleAlertDialog.name }}? This cannot be undone.</AlertDialogDescription>
+                <AlertDialogDescription>Delete {{ deleteRoleAlertDialog.name }}? This cannot be undone. <span v-if="deleteRoleAlertDialog.errors.name" class="text-destructive">{{ deleteRoleAlertDialog.errors.name }}</span></AlertDialogDescription>
             </AlertDialogHeader>
 
             <AlertDialogFooter>

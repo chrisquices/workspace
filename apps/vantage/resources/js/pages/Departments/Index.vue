@@ -5,6 +5,7 @@ import { useInertiaHelperForm } from 'workspace-packages/inertia-helper';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from 'workspace-packages/ui/alert-dialog';
 import { Button } from 'workspace-packages/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from 'workspace-packages/ui/card';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from 'workspace-packages/ui/empty';
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
@@ -131,42 +132,47 @@ const deleteDepartmentAlertDialog = useInertiaHelperForm({
                                     Name
                                 </TableHead>
 
-                                <!-- Actions -->
-                                <TableHead>
-                                    Actions
-                                </TableHead>
                             </TableRow>
                         </TableHeader>
 
                         <TableBody>
 
                             <!-- Departments -->
-                            <TableRow v-for="department in visibleDepartments" :key="department.uid">
+                            <ContextMenu v-for="department in visibleDepartments" :key="department.uid">
+                                <ContextMenuTrigger as-child>
+                                    <TableRow>
 
-                                <!-- Name -->
-                                <TableCell>
-                                    {{ department.name }}
-                                </TableCell>
+                                        <!-- Name -->
+                                        <TableCell>
+                                            {{ department.name }}
+                                        </TableCell>
+                                    </TableRow>
+                                </ContextMenuTrigger>
 
-                                <!-- Actions -->
-                                <TableCell>
+                                <ContextMenuContent>
+
+                                    <!-- Label -->
+                                    <ContextMenuLabel>
+                                        <Building2 /> {{ department.name }}
+                                    </ContextMenuLabel>
+
+                                    <!-- Separator -->
+                                    <ContextMenuSeparator />
 
                                     <!-- Edit -->
-                                    <Button type="button" variant="ghost" size="icon" @click="editDepartmentDialog.show(department)">
-                                        <Pencil />
-                                        <span class="sr-only">Edit {{ department.name }}</span>
-                                    </Button>
+                                    <ContextMenuItem @select="editDepartmentDialog.show(department)">
+                                        <Pencil /> Edit
+                                    </ContextMenuItem>
 
                                     <!-- Delete -->
-                                    <Button type="button" variant="ghost" size="icon" @click="deleteDepartmentAlertDialog.show(department)">
-                                        <Trash2 />
-                                        <span class="sr-only">Delete {{ department.name }}</span>
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
+                                    <ContextMenuItem variant="destructive" @select="deleteDepartmentAlertDialog.show(department)">
+                                        <Trash2 /> Delete
+                                    </ContextMenuItem>
+                                </ContextMenuContent>
+                            </ContextMenu>
 
                             <!-- No departments -->
-                            <TableEmpty v-if="visibleDepartments.length === 0" :colspan="2">
+                            <TableEmpty v-if="visibleDepartments.length === 0" :colspan="1">
 
                                 <!-- Empty directory -->
                                 <Empty>

@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 
 class RoleService
 {
@@ -26,17 +28,39 @@ class RoleService
 
     public function update(int $id, string $name): void
     {
-        Role::query()
-            ->findOrFail($id)
-            ->update([
-                'name' => $name,
+        $role = Role::query()
+            ->findOrFail($id);
+        if ($role->name === 'Administrator' && $name !== $role->name) {
+            throw ValidationException::withMessages([
+                'name' => 'The Administrator role cannot be renamed.',
             ]);
+        }
+        $role->update([
+            'name' => $name,
+        ]);
     }
 
     public function delete(int $id): void
     {
-        Role::query()
-            ->findOrFail($id)
-            ->delete();
+        $role = Role::query()
+            ->findOrFail($id);
+        if ($role->name === 'Administrator') {
+            throw ValidationException::withMessages([
+                'name' => 'The Administrator role cannot be deleted.',
+            ]);
+        }
+        $role->delete();
+    }
+
+    public function seedAdministrator(string $email): void
+    {
+        $role = Role::query()
+            ->firstOrCreate([
+                'name' => 'Administrator',
+            ]);
+        $user = User::query()
+            ->where('email', $email)
+            ->firstOrFail();
+        $user->roles()->syncWithoutDetaching([$role->id]);
     }
 }
