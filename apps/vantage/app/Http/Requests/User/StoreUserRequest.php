@@ -17,7 +17,7 @@ class StoreUserRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null && $user->can('manage-system') && $user->can('create', User::class);
+        return $user !== null && $user->can('create', User::class);
     }
 
     /**

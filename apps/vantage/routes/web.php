@@ -97,23 +97,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('departments/{uid}', [DepartmentController::class, 'delete'])->name('departments.delete');
     });
 
-    // System routes
-    Route::middleware('can:manage-system')->group(function () {
+    // Role routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::put('roles/{id}', [RoleController::class, 'update'])->whereNumber('id')->name('roles.update');
+        Route::delete('roles/{id}', [RoleController::class, 'delete'])->whereNumber('id')->name('roles.delete');
+    });
 
-        // Role routes
-        Route::prefix('')->name('')->group(function () {
-            Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
-            Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
-            Route::put('roles/{id}', [RoleController::class, 'update'])->whereNumber('id')->name('roles.update');
-            Route::delete('roles/{id}', [RoleController::class, 'delete'])->whereNumber('id')->name('roles.delete');
-        });
-
-        // User routes
-        Route::prefix('')->name('')->group(function () {
-            Route::get('users', [UserController::class, 'index'])->name('users.index');
-            Route::post('users', [UserController::class, 'store'])->name('users.store');
-            Route::put('users/{id}', [UserController::class, 'update'])->whereNumber('id')->name('users.update');
-            Route::delete('users/{id}', [UserController::class, 'delete'])->whereNumber('id')->name('users.delete');
-        });
+    // User routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::post('users', [UserController::class, 'store'])->name('users.store');
+        Route::put('users/{id}', [UserController::class, 'update'])->whereNumber('id')->name('users.update');
+        Route::delete('users/{id}', [UserController::class, 'delete'])->whereNumber('id')->name('users.delete');
     });
 });

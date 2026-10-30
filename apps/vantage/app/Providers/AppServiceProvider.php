@@ -2,10 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\Department;
+use App\Models\Role;
+use App\Models\Staff;
 use App\Models\User;
-use App\Services\UserService;
+use App\Policies\DashboardPolicy;
+use App\Policies\DepartmentPolicy;
+use App\Policies\RolePolicy;
+use App\Policies\StaffPolicy;
+use App\Policies\UserPolicy;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -33,9 +39,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(function (User $user): ?bool {
             return $user->is_superadmin ? true : null;
         });
-        Gate::define('manage-system', function (Authenticatable $user): bool {
-            return app(UserService::class)->isAdministrator((int) $user->getAuthIdentifier());
-        });
+        Gate::policy(Department::class, DepartmentPolicy::class);
+        Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(Staff::class, StaffPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::define('view-dashboard', [DashboardPolicy::class, 'view']);
     }
 
     /**
