@@ -1,7 +1,7 @@
 import createComponentRules from '../../../../../tooling/eslint/helpers/element-create-rules.js';
 
 export const structure = [
-    {Comment: {flags: ['required', 'not-within:TooltipTrigger']}},
+    {Comment: {flags: ['required', 'not-within:TooltipTrigger,DialogClose']}},
     {Button: {
         flags: ['required', 'comment-source', 'multi-liner', 'single-liner-attributes', 'non-empty'],
         attributes: {

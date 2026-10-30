@@ -165,7 +165,6 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                                 <TableHead>
                                     Status
                                 </TableHead>
-
                             </TableRow>
                         </TableHeader>
 
@@ -177,13 +176,19 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                                     <TableRow>
 
                                         <!-- Name -->
-                                        <TableCell>{{ person.name }}</TableCell>
+                                        <TableCell>
+                                            {{ person.name }}
+                                        </TableCell>
 
                                         <!-- Last name -->
-                                        <TableCell>{{ person.last_name }}</TableCell>
+                                        <TableCell>
+                                            {{ person.last_name }}
+                                        </TableCell>
 
                                         <!-- Status -->
-                                        <TableCell class="capitalize">{{ person.status }}</TableCell>
+                                        <TableCell class="capitalize">
+                                            {{ person.status }}
+                                        </TableCell>
                                     </TableRow>
                                 </ContextMenuTrigger>
 

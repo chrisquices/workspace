@@ -277,46 +277,48 @@ onBeforeUnmount(function () {
         </Sidebar>
     </div>
 
-  <!-- Edit Label -->
-  <Dialog
-    :open="labelDialogOpen"
-    :dismissible="true"
-    :processing="false"
-    @update:open="labelDialogOpen = $event">
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>Edit Label</DialogTitle>
-        <DialogDescription>Enter a name for this shape.</DialogDescription>
-      </DialogHeader>
+    <!-- Edit Label -->
+    <Dialog
+        :open="labelDialogOpen"
+        :dismissible="true"
+        :processing="false"
+        @update:open="labelDialogOpen = $event">
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Edit Label</DialogTitle>
+                <DialogDescription>Enter a name for this shape.</DialogDescription>
+            </DialogHeader>
 
-      <div>
-        <form id="shape-label-form" @submit.prevent="saveShapeLabel">
-          <Input
-            id="shape-label"
-            type="text"
-            v-model="shapeLabel"
-            placeholder="Class A-2"
-            required
-            autofocus />
-        </form>
-      </div>
+            <div>
+                <form id="shape-label-form" @submit.prevent="saveShapeLabel">
 
-      <DialogFooter>
+                    <!-- Shape Label -->
+                    <Input
+                        id="shape-label"
+                        type="text"
+                        v-model="shapeLabel"
+                        placeholder="Class A-2"
+                        required
+                        autofocus />
+                </form>
+            </div>
 
-        <!-- Cancel -->
-        <DialogClose as-child>
+            <DialogFooter>
 
-          <!-- Cancel -->
-          <Button type="button" size="default" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
+                <!-- Cancel -->
+                <DialogClose as-child>
 
-        <!-- Save -->
-        <Button type="submit" variant="primary" form="shape-label-form">
-          Save
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+                    <!-- Cancel -->
+                    <Button type="button" size="default" variant="outline">
+                        Cancel
+                    </Button>
+                </DialogClose>
+
+                <!-- Save -->
+                <Button type="submit" size="default" variant="primary" form="shape-label-form">
+                    Save
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 </template>

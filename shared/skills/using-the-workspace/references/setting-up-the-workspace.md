@@ -227,7 +227,7 @@ npm install --save-dev eslint @stylistic/eslint-plugin @vue/eslint-config-typesc
 "quality:fix": "npm run lint:fix && npm run types:check"
 ```
 
-Include the app’s other configured JavaScript/TypeScript tools in both aggregates. Do not invoke Composer, development servers, or watchers.
+Include the app’s other configured JavaScript/TypeScript tools in both aggregates, except Vite Plus `vp check` and `vp check --fix`: remove those commands and any scripts used solely to run them. Keep Vite Plus build and development scripts. Do not invoke Composer, development servers, or watchers.
 
 `quality:check` runs each tool in check mode. `quality:fix` runs each tool once, using fix mode when available and check mode otherwise. Do not append `quality:check` or repeat a fixer in check mode.
 

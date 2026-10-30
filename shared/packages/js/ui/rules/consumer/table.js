@@ -40,6 +40,32 @@ export const structure = [
                                 },
                             },
                             {Comment: {flags: ['required']}},
+                            {
+                                ContextMenu: {
+                                    flags: ['optional', 'repeatable'],
+                                    children: [
+                                        {
+                                            ContextMenuTrigger: {
+                                                flags: ['required'],
+                                                attributes: {'as-child': ['required']},
+                                                children: [
+                                                    {
+                                                        TableRow: {
+                                                            flags: ['required'],
+                                                            children: [
+                                                                {Comment: {flags: ['required', 'comment-from:TableHead']}},
+                                                                {TableCell: {flags: ['required', 'repeatable', 'multi-liner']}},
+                                                            ],
+                                                        },
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                        {ContextMenuContent: {flags: ['required', 'non-empty']}},
+                                    ],
+                                },
+                            },
+                            {Comment: {flags: ['required']}},
                             {TableEmpty: {flags: ['optional']}},
                         ],
                     },

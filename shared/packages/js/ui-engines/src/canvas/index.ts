@@ -3371,7 +3371,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (!applyDocument(shapes.concat(shape), configValues.backgroundColor, false)) return false;
         polygonDraft = null;
         polygonLastClickAdded = false;
-        selectedIds = [shape.id];
         notify();
         return true;
     }
@@ -3674,7 +3673,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const entries = shapesById.has(next.id) ? shapes.map(function (old) {
             return old.id === next.id ? next : old;
         }) : shapes.concat(next);
-        if (applyDocument(entries, configValues.backgroundColor, false)) selectedIds = [next.id];
+        applyDocument(entries, configValues.backgroundColor, false);
     }
 
     function applyEraser(start: CanvasPoint, end: CanvasPoint) {
@@ -4445,14 +4444,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (!isMutable()) return;
-        selectedIds = [shape.id];
+        selectedIds = [];
         gesture = createGesture(type === "draw" ? "drawing" : "creating", event, start);
         gesture.shapeId = shape.id;
         gesture.shapes = [shape];
         const current = gesture;
 
         if (shape.type === "polygon" && !configValues.overlapEnabled) {
-            selectedIds = [];
             notify();
             return;
         }
@@ -4628,10 +4626,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (current.mode === "splitting") {
-            const revision = toolRevision;
-
-            if (current.shapeId && applyShapeSplit(current.shapeId, current.start, current.last) && !destroyed && revision === toolRevision) {
-                configValues.tool = "select";
+            if (current.shapeId) {
+                applyShapeSplit(current.shapeId, current.start, current.last);
             }
 
             notify();
@@ -4644,7 +4640,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 const entries = shapesById.has(next.id) ? shapes.map(function (old) {
                     return old.id === next.id ? next : old;
                 }) : shapes.concat(next);
-                if (applyDocument(entries, configValues.backgroundColor, false)) selectedIds = [next.id];
+                applyDocument(entries, configValues.backgroundColor, false);
             }
 
             if (shape.type === "arrow" && !event.altKey) {
@@ -4663,7 +4659,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
 
             if (!isMutable()) return;
-            configValues.tool = "select";
 
             if (shape.type === "text" || shape.type === "note") {
                 if (applyTextEditing(shape.id, true)) {
@@ -5014,6 +5009,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (textEditingOwnsTransaction) {
+            if (shape && transaction && !transaction.shapes.some(function (before) {return before.id === shape.id;})) {
+                selectedIds = selectedIds.filter(function (id) {return id !== shape.id;});
+            }
             applyHistoryCommit();
         }
 

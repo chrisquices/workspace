@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Form, Head, Link } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from '@lucide/vue';
 import { ref } from 'vue';
+import { useInertiaHelperForm } from 'workspace-packages/inertia-helper';
 import { Button } from 'workspace-packages/ui/button';
 import { Checkbox } from 'workspace-packages/ui/checkbox';
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
 import { Input } from 'workspace-packages/ui/input';
-import { Label } from 'workspace-packages/ui/label';
 import { index as home } from '@/routes/home';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -18,6 +18,28 @@ const props = defineProps<{
 
 // region --- Login State ------------------------------------------------------------------------------------------------------------------
 const passwordIsVisible = ref(false);
+const loginForm = useInertiaHelperForm({
+    config: { openable: false, minimumLoading: false },
+    form: {
+        email: import.meta.env.DEV ? 'user@email.com' : '',
+        password: import.meta.env.DEV ? 'password' : '',
+        remember: false,
+
+        handleSubmit(): void {
+            if (this.processing) return;
+
+            this.submit();
+        },
+
+        submit(): void {
+            this.post(store.url(), {
+                onSuccess() {
+                    loginForm.password = '';
+                },
+            });
+        },
+    },
+});
 
 function togglePasswordVisibility(): void {
     passwordIsVisible.value = !passwordIsVisible.value;
@@ -56,11 +78,11 @@ function togglePasswordVisibility(): void {
                 </header>
 
                 <!-- Login Form -->
-                <Form v-bind="store.form()" v-slot="{ errors, processing }" class="space-y-6" :reset-on-success="['password']">
+                <form class="space-y-6" @submit.prevent="loginForm.handleSubmit()">
                     <FieldGroup class="gap-5">
 
                         <!-- Email address -->
-                        <Field orientation="vertical" :data-invalid="Boolean(errors.email)">
+                        <Field orientation="vertical" :data-invalid="Boolean(loginForm.errors.email)">
                             <FieldLabel for="email">Email address</FieldLabel>
                             <FieldContent>
 
@@ -69,18 +91,18 @@ function togglePasswordVisibility(): void {
                                     id="email"
                                     name="email"
                                     type="email"
+                                    v-model="loginForm.email"
                                     placeholder="you@example.com"
                                     required
                                     autofocus
                                     autocomplete="email"
-                                    value="user@email.com"
                                     class="h-11 bg-surface/60 px-3.5" />
-                                <FieldError v-if="errors.email" id="email-error" :errors="[errors.email]" />
+                                <FieldError v-if="loginForm.errors.email" id="email-error" :errors="[loginForm.errors.email]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Password -->
-                        <Field orientation="vertical" :data-invalid="Boolean(errors.password)">
+                        <Field orientation="vertical" :data-invalid="Boolean(loginForm.errors.password)">
                             <FieldLabel for="password">Password</FieldLabel>
                             <FieldContent>
                                 <div class="relative">
@@ -90,10 +112,10 @@ function togglePasswordVisibility(): void {
                                         id="password"
                                         name="password"
                                         :type="passwordIsVisible ? 'text' : 'password'"
+                                        v-model="loginForm.password"
                                         placeholder="Enter your password"
                                         required
                                         autocomplete="current-password"
-                                        value="password"
                                         class="h-11 bg-surface/60 px-3.5 pr-11" />
 
                                     <!-- Toggle password visibility -->
@@ -102,20 +124,18 @@ function togglePasswordVisibility(): void {
                                         <Eye v-else class="size-4" />
                                     </Button>
                                 </div>
-                                <FieldError v-if="errors.password" id="password-error" :errors="[errors.password]" />
+                                <FieldError v-if="loginForm.errors.password" id="password-error" :errors="[loginForm.errors.password]" />
                             </FieldContent>
                         </Field>
 
-                        <!-- Login Options -->
-                        <Field orientation="vertical" :data-invalid="false">
-                            <FieldContent>
-                                <div class="flex items-center justify-between gap-4">
-                                    <div class="flex items-center gap-2.5">
+                        <!-- Keep me signed in -->
+                        <Field orientation="horizontal" :data-invalid="false" class="gap-2.5">
 
-                                        <!-- Keep me signed in -->
-                                        <Checkbox id="remember" name="remember" />
-                                        <Label for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</Label>
-                                    </div>
+                            <!-- Keep me signed in -->
+                            <Checkbox id="remember" v-model:checked="loginForm.remember" name="remember" />
+                            <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
+                            <FieldContent class="items-end">
+                                <div>
                                     <Link v-if="props.canResetPassword" :href="request()" class="rounded-sm text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                                         Forgot password?
                                     </Link>
@@ -125,13 +145,13 @@ function togglePasswordVisibility(): void {
                     </FieldGroup>
 
                     <!-- Submit Button -->
-                    <Button type="submit" variant="primary" data-test="login-button" size="lg" class="group w-full" :disabled="processing">
+                    <Button type="submit" variant="primary" data-test="login-button" size="lg" class="group w-full" :disabled="loginForm.processing">
                         <span>
-                            {{ processing ? 'Signing in…' : 'Sign in' }}
+                            {{ loginForm.processing ? 'Signing in…' : 'Sign in' }}
                         </span>
                         <ArrowRight class="transition-transform group-hover:translate-x-0.5" />
                     </Button>
-                </Form>
+                </form>
             </div>
 
             <!-- Security Note -->

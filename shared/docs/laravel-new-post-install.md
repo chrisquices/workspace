@@ -145,6 +145,8 @@ The shared Laravel Boost guidelines are permanently frozen. Never modify, regene
 
 ## Final Quality Fix
 
+Remove `vp check` and `vp check --fix` from the application's `package.json` scripts and quality aggregates. Keep Vite Plus build and development scripts when the application uses them.
+
 After completing setup, run `composer quality:fix` once from the application root and manually fix all remaining violations.
 
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.
