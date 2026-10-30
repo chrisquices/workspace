@@ -1,0 +1,408 @@
+<script setup lang="ts">
+import { ArrowLeft, Eye, Bot, SquarePen, ArrowRight, Minus, Plus, Search, Sparkles, Trash2 } from "@lucide/vue";
+import { Button } from "workspace-packages/ui/button";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "workspace-packages/ui/hover-card";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
+import { Spinner } from "workspace-packages/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "workspace-packages/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group";
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from "vue";
+import { toast } from "vue-sonner";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "workspace-packages/ui/input-group";
+
+import MonacoEditor from "@/components/MonacoEditor.vue";
+import type { ReviewComment } from "@/components/MonacoEditor.vue";
+import type { FileDiff } from "@/types/agent";
+import Header from "@/components/Header.vue";
+import HeaderActions from "@/components/HeaderActions.vue";
+import HeaderTitle from "@/components/HeaderTitle.vue";
+
+type ChangeGroup = "unstaged" | "staged";
+
+const props = defineProps<{ conversationId: string | null }>();
+const changes = ref<Record<ChangeGroup, FileDiff[]>>({
+  unstaged: [],
+  staged: [],
+});
+const comments = ref<ReviewComment[]>([]);
+const changeGroup = ref<ChangeGroup>("unstaged");
+const files = computed(function () {
+  return changes.value[changeGroup.value];
+});
+const search = ref("");
+const filteredFiles = computed(function () {
+  const query = search.value.trim().toLowerCase();
+
+  return files.value.filter(function (file) {
+    return file.path.toLowerCase().includes(query);
+  });
+});
+const selectedPath = ref<string>();
+const loading = ref(false);
+const changingStage = ref(false);
+const openingEditor = ref(false);
+const error = ref("");
+const actionError = ref("");
+const sideBySide = ref(false);
+const readOnly = ref(true);
+const editor = ref<InstanceType<typeof MonacoEditor>>();
+const selectedFile = computed(function () {
+  return files.value.find(function (file) {
+    return file.path === selectedPath.value;
+  });
+});
+let request: AbortController | undefined;
+let poll: ReturnType<typeof setInterval> | undefined;
+let refreshPending = false;
+let active = false;
+
+watch(
+  files,
+  function (files) {
+    if (
+      !files.some(function (file) {
+        return file.path === selectedPath.value;
+      })
+    ) {
+      selectedPath.value = files[0]?.path;
+    }
+  },
+  { flush: "sync" },
+);
+
+async function refresh(): Promise<void> {
+  if (!active || !props.conversationId || document.hidden || changingStage.value) {
+    return;
+  }
+  if (request) {
+    refreshPending = true;
+
+    return;
+  }
+
+  await loadChanges();
+}
+
+async function loadChanges(): Promise<void> {
+  changes.value = { unstaged: [], staged: [] };
+}
+
+async function changeFileStage(): Promise<void> {
+  actionError.value = "Project changes are not connected yet.";
+}
+
+async function openInEditor(_path: string): Promise<void> {
+  toast.error("Project editor integration is not connected yet.");
+}
+
+function activate(): void {
+  if (active || !props.conversationId) return;
+
+  active = true;
+
+  window.addEventListener("focus", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  void refresh();
+}
+
+function deactivate(): void {
+  active = false;
+  clearInterval(poll);
+  poll = undefined;
+  window.removeEventListener("focus", refresh);
+  document.removeEventListener("visibilitychange", refresh);
+  refreshPending = false;
+  request?.abort();
+}
+
+function filename(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+}
+
+function setEditorMode(value: unknown): void {
+  if (value !== "read" && value !== "edit") return;
+
+  readOnly.value = value === "read";
+}
+
+function setChangeGroup(value: unknown): void {
+  if (value !== "unstaged" && value !== "staged") return;
+
+  changeGroup.value = value;
+  actionError.value = "";
+}
+
+onMounted(activate);
+onActivated(activate);
+onDeactivated(deactivate);
+onBeforeUnmount(deactivate);
+
+const placeholderComments = [
+  {
+    id: 1,
+    file: "Index.vue",
+    rangeLoc: { startLine: 200, endLine: 240 },
+    path: "apps/escode/resources/js/pages/review/Index.vue",
+    comment: 'Change the placeholder text to "Search these files".',
+  },
+  {
+    id: 2,
+    file: "MonacoEditor.vue",
+    rangeLoc: { startLine: 72, endLine: 104 },
+    path: "apps/escode/resources/js/components/MonacoEditor.vue",
+    comment: "Keep the selected line range when opening the comment popover.",
+  },
+  {
+    id: 3,
+    file: "HeaderTitle.vue",
+    rangeLoc: { startLine: 12, endLine: 18 },
+    path: "apps/escode/resources/js/components/HeaderTitle.vue",
+    comment: "Keep long file paths on one line and preserve the filename when space is limited.",
+  },
+  {
+    id: 4,
+    file: "Composer.vue",
+    rangeLoc: { startLine: 145, endLine: 175 },
+    path: "apps/escode/resources/js/components/Composer.vue",
+    comment: "Give the message input a little more room above the action buttons.",
+  },
+  {
+    id: 5,
+    file: "Agent.vue",
+    rangeLoc: { startLine: 620, endLine: 680 },
+    path: "apps/escode/resources/js/pages/agent/partials/Agent.vue",
+    comment: "Keep the newest review comments at the top so I can scan the latest feedback first.",
+  },
+].reverse();
+
+function selectFile(path: string): void {
+  selectedPath.value = path;
+}
+</script>
+
+<template>
+  <div class="flex h-full items-center">
+
+    <!-- Review file browser -->
+    <Sidebar collapsible="none" class="min-h-0 shrink-0 border-r border-border">
+      <SidebarHeader class="border-b border-border">
+
+          <!-- Search files -->
+          <InputGroup size="sm">
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+
+            <InputGroupInput v-model="search" type="search" :placeholder="`Search ${changeGroup} files...`" />
+          </InputGroup>
+      </SidebarHeader>
+
+      <!-- Changed files -->
+      <SidebarContent>
+        <SidebarMenu>
+          <SidebarMenuItem v-for="file in filteredFiles" :key="file.path">
+            <SidebarMenuButton type="button" class="h-auto! items-start gap-2 p-2" :is-active="selectedPath === file.path" :disabled="changingStage" @click="selectFile(file.path)" @dblclick="openInEditor(file.path)">
+              <div class="flex w-full min-w-0 items-start gap-2">
+                <span
+                  v-if="file.status === 'added'"
+                  class="mt-1 flex size-3.5 shrink-0 items-center justify-center rounded-[3px] border border-success text-success">
+                  <Plus class="size-3" />
+                </span>
+                <span
+                  v-if="file.status === 'modified'"
+                  class="mt-1 flex size-3.5 shrink-0 items-center justify-center rounded-[3px] border border-yellow text-yellow">
+                  <span class="size-1.5 rounded-full bg-current" />
+                </span>
+                <span
+                  v-if="file.status === 'deleted'"
+                  class="mt-1 flex size-3.5 shrink-0 items-center justify-center rounded-[3px] border border-destructive text-destructive">
+                  <Minus class="size-3" />
+                </span>
+
+                <div class="min-w-0 flex-1">
+                  <div class="flex min-w-0 items-center gap-2">
+
+                    <!-- File Name -->
+                    <span class="min-w-0 flex-1 truncate">{{ filename(file.path) }}</span>
+                  </div>
+
+                  <!-- File Path -->
+                  <TruncateMiddle class="mt-1 block text-xs text-foreground-subtle">{{ file.path }}</TruncateMiddle>
+                </div>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+
+        <p v-if="files.length && !filteredFiles.length" class="p-4 text-sm text-foreground-muted">
+          No matching files.
+        </p>
+      </SidebarContent>
+
+      <!-- Change group selector -->
+      <SidebarFooter class="contents">
+        <Header>
+
+          <!-- Change groups -->
+          <Tabs :model-value="changeGroup" @update:model-value="setChangeGroup" class="w-full h-control-height-sm">
+            <TabsList class="w-full">
+              <TabsTrigger value="unstaged" class="text-xs bg-red!" :disabled="changingStage">Unstaged ({{ changes.unstaged.length }})</TabsTrigger>
+              <TabsTrigger value="staged" class="text-xs" :disabled="changingStage">Staged ({{ changes.staged.length }})</TabsTrigger>
+            </TabsList>
+
+            <!-- Unstaged changes -->
+            <TabsContent value="unstaged" class="sr-only">{{ changes.unstaged.length }} unstaged files</TabsContent>
+
+            <!-- Staged changes -->
+            <TabsContent value="staged" class="sr-only">{{ changes.staged.length }} staged files</TabsContent>
+          </Tabs>
+        </Header>
+      </SidebarFooter>
+    </Sidebar>
+
+    <section class="flex h-full min-h-0 min-w-0 grow flex-col">
+      <Header v-if="selectedFile">
+
+        <HeaderTitle :key="selectedFile.path">{{ selectedFile.path }}</HeaderTitle>
+
+        <HeaderActions>
+
+          <!-- Search -->
+          <Button type="button" variant="ghost" size="icon-sm" :disabled="!editor?.ready" @click="editor?.find()">
+            <Search />
+          </Button>
+
+          <!-- Editor Mode -->
+          <ToggleGroup
+            type="single"
+            :model-value="changeGroup === 'staged' || readOnly ? 'read' : 'edit'"
+            :spacing="0.5"
+            class="=border border-border"
+            :disabled="!editor?.ready || changeGroup === 'staged'"
+            @update:model-value="setEditorMode">
+
+            <!-- Editor mode -->
+            <ToggleGroupItem v-slot="{ pressed }" value="read" as-child>
+
+              <!-- Read -->
+              <Button type="button" :variant="pressed ? 'secondary' : 'ghost'" size="xs">
+                <Eye />
+                Read
+              </Button>
+            </ToggleGroupItem>
+
+            <!-- Editor mode -->
+            <ToggleGroupItem v-slot="{ pressed }" value="edit" as-child>
+
+              <!-- Edit -->
+              <Button type="button" :variant="pressed ? 'secondary' : 'ghost'" size="xs">
+                <SquarePen />
+                Edit
+              </Button>
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </HeaderActions>
+      </Header>
+
+      <p v-if="error || actionError" class="shrink-0 border-b border-border px-3 py-2 text-xs text-destructive">
+        {{ actionError || error }}
+      </p>
+
+      <div v-if="selectedFile" class="flex min-h-0 min-w-0 flex-1">
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+          <MonacoEditor
+            v-if="selectedFile.before !== null && selectedFile.after !== null"
+            ref="editor"
+            v-model:side-by-side="sideBySide"
+            :path="selectedFile.path"
+            :original="selectedFile.before"
+            :modified="selectedFile.after"
+            :read-only="changeGroup === 'staged' || readOnly"
+            @stack-comment="comments.push($event)"
+            class="flex-1" />
+          <p v-if="selectedFile.notice" class="flex flex-1 items-center justify-center p-6 text-center text-sm text-foreground-muted">
+            {{ selectedFile.notice }}
+          </p>
+        </div>
+      </div>
+
+      <div
+        v-if="!selectedFile"
+        class="flex flex-1 items-center justify-center p-6 text-sm text-foreground-muted">
+
+        <!-- Loading changes -->
+        <Spinner v-if="loading" class="size-4" />
+        <p v-if="!loading && !error">
+          {{
+            conversationId
+              ? `No ${changeGroup} changes.`
+              : "Select a conversation to review changes."
+          }}
+        </p>
+
+        <!-- Try again -->
+        <Button type="button" v-if="!loading && error" variant="ghost" size="xs" @click="refresh">
+          Try again
+        </Button>
+      </div>
+
+      <Header v-if="selectedFile" class="border-t border-b-0">
+        <HeaderActions class="ml-0">
+
+          <!-- Stage File -->
+          <Button type="button" variant="secondary" size="sm" :loading="changingStage" @click="changeFileStage">
+            <Bot />
+            Send Comments
+          </Button>
+
+          <!-- Stacked Comments -->
+          <HoverCard v-for="comment in placeholderComments" :key="comment.id">
+            <HoverCardTrigger as-child>
+
+              <!-- Comment -->
+              <Button type="button" variant="ghost" size="icon-xs">
+                <Sparkles class="size-4 text-accent" />
+              </Button>
+            </HoverCardTrigger>
+
+            <HoverCardContent
+              side="top"
+              align="start"
+              :side-offset="8"
+              :collision-padding="12"
+              class="flex aspect-[3/2] w-96 max-w-[calc(100vw-2rem)] flex-col gap-4 border-border">
+              <div class="space-y-1">
+                <p class="text-sm font-semibold break-words">
+                  {{ comment.file }} L{{ comment.rangeLoc.startLine }}-L{{
+                    comment.rangeLoc.endLine
+                  }}
+                </p>
+                <p class="text-xs break-all text-foreground-muted">/{{ comment.path }}</p>
+              </div>
+              <p class="min-h-0 flex-1 overflow-y-auto text-sm break-words whitespace-pre-wrap">
+                {{ comment.comment }}
+              </p>
+
+              <!-- Delete -->
+              <Button type="button" variant="destructive" size="sm" class="self-end">
+                <Trash2 />
+                Delete
+              </Button>
+            </HoverCardContent>
+          </HoverCard>
+        </HeaderActions>
+
+        <HeaderActions>
+
+          <!-- Stage File -->
+          <Button type="button" variant="primary" size="sm" :loading="changingStage" @click="changeFileStage">
+            <ArrowLeft v-if="changeGroup === 'staged'" />
+            {{ changeGroup === "unstaged" ? "Stage" : "Unstage" }}
+            <ArrowRight v-if="changeGroup === 'unstaged'" />
+          </Button>
+        </HeaderActions>
+      </Header>
+    </section>
+  </div>
+</template>

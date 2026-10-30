@@ -1,0 +1,10 @@
+@import "workspace-packages/ui/theme.css";
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@layer base {
+  body {
+    @apply bg-background text-foreground;
+  }
+}
