@@ -6,6 +6,7 @@ import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 import type {CanvasEngine, CanvasState, CanvasTool} from 'workspace-packages/ui-engines/canvas';
 import type {Component} from 'vue';
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import CanvasOverview from '@/components/CanvasOverview.vue';
 
 const canvasElement = ref<HTMLCanvasElement | null>(null);
 const canvasEngine = shallowRef<CanvasEngine | null>(null);
@@ -153,6 +154,7 @@ function reportFailure(cause: unknown) {
       <canvas ref="canvasElement" class="absolute inset-0 block size-full touch-none outline-none">
         Your browser needs Canvas 2D support.
       </canvas>
+<!--      <CanvasOverview :engine="canvasEngine" :state="canvasState"/>-->
     </div>
     <Sidebar side="right" collapsible="none" class="min-h-svh border-l border-sidebar-border"/>
   </div>

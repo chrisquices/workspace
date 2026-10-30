@@ -2074,12 +2074,20 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function applyGrid(target: CanvasRenderingContext2D) {
         const spacing = configValues.gridSize * configValues.camera.zoom;
+        if (spacing <= 4) return;
+        const opacity = Math.min(1, (spacing - 4) / 8);
         const x = ((configValues.camera.x % spacing) + spacing) % spacing, y = ((configValues.camera.y % spacing) + spacing) % spacing;
-        target.fillStyle = configValues.gridColor;
-        for (let row = y; row <= viewport.height; row += spacing) {
-            for (let column = x; column <= viewport.width; column += spacing) {
-                target.fillRect(column - 0.75, row - 0.75, 1.5, 1.5);
+        target.save();
+        try {
+            target.globalAlpha *= opacity;
+            target.fillStyle = configValues.gridColor;
+            for (let row = y; row <= viewport.height; row += spacing) {
+                for (let column = x; column <= viewport.width; column += spacing) {
+                    target.fillRect(column - 0.75, row - 0.75, 1.5, 1.5);
+                }
             }
+        } finally {
+            target.restore();
         }
     }
 

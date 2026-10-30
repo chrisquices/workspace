@@ -2,9 +2,11 @@
 
 The canvas engine remains independent of application domains. Shape data, grouping, selection, drawing, and splitting contain no application-specific identities or workflows.
 
-## Grid color
+## Grid appearance
 
 Set `gridColor` to a CSS color to control the grid dots. It defaults to `#94a3b866`. Assigning `canvas.config.gridColor` validates the color and redraws the canvas. Resolve application CSS tokens with `getComputedStyle()` before passing them to the engine.
+
+Dots retain their configured spacing and fade with their screen distance (`gridSize × zoom`): full configured opacity at 12 CSS pixels or more, a linear fade between 12 and 4 pixels, and no dots drawn at 4 pixels or less. This multiplies any opacity already present in `gridColor`, does not depend on minimum/maximum zoom, and does not change snapping. Canvas drawing state is restored afterward so the fade does not affect shapes or labels.
 
 ## Polygon shapes
 
