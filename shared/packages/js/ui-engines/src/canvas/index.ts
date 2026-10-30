@@ -711,8 +711,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (destroyed) return;
         configuration.sync();
         if (destroyed) return;
-        if (polygonDraft || arrowDraft || hadAnnotationDraft) annotationDraftRevision++;
-        hadAnnotationDraft = !!(polygonDraft || arrowDraft);
+        if (polygonDraft || arrowDraft || gesture?.mode === "splitting" || hadAnnotationDraft) annotationDraftRevision++;
+        hadAnnotationDraft = !!(polygonDraft || arrowDraft || gesture?.mode === "splitting");
         applyCursor();
         syncTextEditor();
         startRender();
@@ -2335,10 +2335,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Annotation Placement -----------------------------------------------------------------------------------
     function getAnnotationLayout(exporting = false): CanvasAnnotationLayout {
-        const empty: CanvasAnnotationLayout = {labels: new Map(), measurements: [], offsets: new Map()};
-        if (destroyed) return empty;
+        if (destroyed) return {labels: new Map(), measurements: [], offsets: new Map()};
         const zoom = exporting ? 1 : configValues.camera.zoom;
-        const signature = [zoom, configValues.camera.x, configValues.camera.y, viewport.width, viewport.height, configValues.gridSize, JSON.stringify(configValues.measurement), configValues.style.stroke, annotationDraftRevision].join("|");
+        const signature = [zoom, configValues.camera.x, configValues.camera.y, viewport.width, viewport.height, configValues.gridSize, JSON.stringify(configValues.measurement), configValues.style.stroke, configValues.overlays.color, annotationDraftRevision].join("|");
         if (!exporting && annotationCache?.shapes === shapes && annotationCache.signature === signature) return annotationCache.layout;
         const annotations: CanvasAnnotation[] = [];
         const obstacles: CanvasAnnotationObstacle[] = [];
@@ -2364,6 +2363,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (!exporting && polygonDraft) {
             const points = polygonDraft.preview ? polygonDraft.points.concat(polygonDraft.preview) : polygonDraft.points;
             if (isColorVisible(configValues.overlays.color)) addAnnotationEdges(obstacles, points, false, 1 / zoom, zoom);
+        }
+        if (!exporting && gesture?.mode === "splitting" && isColorVisible(configValues.overlays.color)) {
+            addAnnotationEdges(obstacles, [gesture.start, gesture.last], false, 1 / zoom, zoom);
         }
         if (configValues.measurement && configValues.measurement.labels !== false) {
             context.save();
@@ -2437,21 +2439,31 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function addAnnotationGeometry(obstacles: CanvasAnnotationObstacle[], shape: CanvasShape, zoom: number) {
         const stroke = isColorVisible(shape.style.stroke);
         const fill = isColorVisible(shape.style.fill);
-        if (!stroke && !fill && !definitions.has(shape.type)) return;
+        const open = ["draw", "line", "arrow"].includes(shape.type);
+        const text = !!shape.text && stroke && !open;
+        if (!definitions.has(shape.type) && !text && (!stroke || shape.style.strokeWidth <= 0) && (open || !fill) && !(shape.type === "arrow" && stroke)) return;
         // Custom renderers and text content have no public path geometry. Reserve their bounds conservatively.
-        if (definitions.has(shape.type) || shape.text && stroke || shape.points.length > 512 || obstacles.length >= 20000) {
+        if (definitions.has(shape.type) || text || shape.points.length > 512 || obstacles.length >= 20000) {
             const bounds = getPaintBounds(shape);
             obstacles.push({bounds: {x: bounds.x * zoom, y: bounds.y * zoom, width: bounds.width * zoom, height: bounds.height * zoom}});
             return;
         }
-        const open = ["draw", "line", "arrow"].includes(shape.type);
-        if ((!stroke || shape.style.strokeWidth <= 0) && (open || !fill) && shape.type !== "arrow") return;
         const points = (open ? shape.points : getLocalShapePolygon(shape)).map(function (point) {return getWorldPoint(shape, point);});
         addAnnotationEdges(obstacles, points, !open, shape.style.strokeWidth * (shape.type === "draw" ? 2 : 1), zoom);
-        if (shape.type === "arrow" && stroke) addAnnotationEdges(obstacles, getArrowHead(shape).map(function (point) {return getWorldPoint(shape, point);}), true, shape.style.strokeWidth, zoom);
+        if (shape.type === "arrow" && stroke) {
+            const head = getArrowHead(shape).map(function (point) {return getWorldPoint(shape, point);});
+            const bounds = getPointBounds(head);
+            obstacles.push({bounds: {x: bounds.x * zoom, y: bounds.y * zoom, width: bounds.width * zoom, height: bounds.height * zoom}});
+        }
     }
 
     function addAnnotationEdges(obstacles: CanvasAnnotationObstacle[], points: CanvasPoint[], closed: boolean, strokeWidth: number, zoom: number) {
+        if (!points.length) return;
+        if (points.length > 512 || obstacles.length >= 20000) {
+            const bounds = getExpandedBounds(getPointBounds(points), strokeWidth / 2);
+            obstacles.push({bounds: {x: bounds.x * zoom, y: bounds.y * zoom, width: bounds.width * zoom, height: bounds.height * zoom}});
+            return;
+        }
         for (let i = 0; i < points.length - (closed ? 0 : 1); i++) {
             const a = points[i], b = points[(i + 1) % points.length];
             const radius = Math.max(0, strokeWidth * zoom / 2);
@@ -6795,9 +6807,10 @@ function getAnnotationCollisionScore(bounds: CanvasBounds, index: CanvasAnnotati
                 if (candidates.size >= 512) {saturated = true; break;}
                 candidates.add(id);
             }
-            if (candidates.size >= 512) break;
+            if (candidates.size >= 512) {saturated = true; break;}
         }
     } else {
+        candidates.clear();
         saturated = index.entries.length > 512;
         for (let i = 0; i < Math.min(index.entries.length, 512); i++) candidates.add(i);
     }

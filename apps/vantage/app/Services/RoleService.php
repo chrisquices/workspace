@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class RoleService
@@ -14,30 +15,39 @@ class RoleService
     public function getRoles(): Collection
     {
         return Role::query()
+            ->with('permissions:id,name,module')
             ->orderBy('name')
             ->get();
     }
 
-    public function store(string $name): void
+    /** @param array<int, int> $permissionIds */
+    public function store(string $name, array $permissionIds): void
     {
-        Role::query()
-            ->create([
-                'name' => $name,
-            ]);
+        DB::transaction(function () use ($name, $permissionIds): void {
+            $role = Role::query()
+                ->create([
+                    'name' => $name,
+                ]);
+            $role->permissions()->sync($permissionIds);
+        });
     }
 
-    public function update(int $id, string $name): void
+    /** @param array<int, int> $permissionIds */
+    public function update(int $id, string $name, array $permissionIds): void
     {
-        $role = Role::query()
-            ->findOrFail($id);
-        if ($role->name === 'Administrator' && $name !== $role->name) {
-            throw ValidationException::withMessages([
-                'name' => 'The Administrator role cannot be renamed.',
+        DB::transaction(function () use ($id, $name, $permissionIds): void {
+            $role = Role::query()
+                ->findOrFail($id);
+            if ($role->name === 'Administrator' && $name !== $role->name) {
+                throw ValidationException::withMessages([
+                    'name' => 'The Administrator role cannot be renamed.',
+                ]);
+            }
+            $role->update([
+                'name' => $name,
             ]);
-        }
-        $role->update([
-            'name' => $name,
-        ]);
+            $role->permissions()->sync($permissionIds);
+        });
     }
 
     public function delete(int $id): void

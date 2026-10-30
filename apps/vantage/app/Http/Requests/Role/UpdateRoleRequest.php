@@ -27,9 +27,13 @@ class UpdateRoleRequest extends FormRequest
     public function rules(): array
     {
         $name = ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($this->route('id'))];
+        $permission_ids = ['present', 'array'];
+        $permission_id = ['integer', 'distinct', 'exists:permissions,id'];
 
         return [
             'name' => $name,
+            'permission_ids' => $permission_ids,
+            'permission_ids.*' => $permission_id,
         ];
     }
 }

@@ -5,17 +5,38 @@ import { useInertiaHelperForm } from 'workspace-packages/inertia-helper';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from 'workspace-packages/ui/alert-dialog';
 import { Button } from 'workspace-packages/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from 'workspace-packages/ui/card';
+import { Checkbox } from 'workspace-packages/ui/checkbox';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from 'workspace-packages/ui/empty';
-import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle } from 'workspace-packages/ui/field';
 import { Input } from 'workspace-packages/ui/input';
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from 'workspace-packages/ui/table';
 import { deleteMethod, store, update } from '@/routes/roles';
 
-const props = defineProps<{ roles: { id: number; name: string }[] }>();
-
 // region --- Role State -------------------------------------------------------------------------------------------------------------------
+type Permission = { id: number; name: string; module: string };
+type Role = { id: number; name: string; permissions: Permission[] };
+const props = defineProps<{ roles: Role[]; permissions: Permission[] }>();
+
+const permissionGroups = computed(function () {
+    return Object.groupBy(props.permissions, function (permission) {
+ return permission.module; 
+});
+});
+
+function setPermission(ids: number[], id: number, checked: boolean): number[] {
+    return checked ? [...ids, id] : ids.filter(function (permissionId) {
+ return permissionId !== id; 
+});
+}
+
+function editRole(role: Role): void {
+    editRoleDialog.show({ id: role.id, name: role.name, permission_ids: role.permissions.map(function (permission) {
+ return permission.id; 
+}) });
+}
+
 const search = ref('');
 const visibleRoles = computed(function () {
     return props.roles.filter(function (role) {
@@ -27,6 +48,7 @@ const addRoleDialog = useInertiaHelperForm({
     config: { openable: true, minimumLoading: true },
     form: {
         name: '',
+        permission_ids: [] as number[],
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -49,6 +71,7 @@ const editRoleDialog = useInertiaHelperForm({
     form: {
         id: 0,
         name: '',
+        permission_ids: [] as number[],
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -160,7 +183,7 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                                     <ContextMenuSeparator />
 
                                     <!-- Edit -->
-                                    <ContextMenuItem @select="editRoleDialog.show(role)">
+                                    <ContextMenuItem @select="editRole(role)">
                                         <Pencil /> Edit
                                     </ContextMenuItem>
 
@@ -224,6 +247,24 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                                 <FieldError v-if="addRoleDialog.errors.name" :errors="[addRoleDialog.errors.name]" />
                             </FieldContent>
                         </Field>
+
+                        <!-- Permission group -->
+                        <Field v-for="(permissions, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(addRoleDialog.errors.permission_ids)">
+                            <FieldTitle class="capitalize">{{ module }}</FieldTitle>
+                            <FieldContent>
+                                <div>
+
+                                <!-- Permission -->
+                                <Field v-for="permission in permissions" :key="permission.id" orientation="horizontal" :data-invalid="false">
+
+                                    <!-- Permission -->
+                                    <Checkbox :id="`add-permission-${permission.id}`" :checked="addRoleDialog.permission_ids.includes(permission.id)" @update:checked="addRoleDialog.permission_ids = setPermission(addRoleDialog.permission_ids, permission.id, $event === true)" />
+                                    <FieldContent><FieldLabel :for="`add-permission-${permission.id}`">{{ permission.name }}</FieldLabel></FieldContent>
+                                </Field>
+                                </div>
+                                <FieldError v-if="addRoleDialog.errors.permission_ids" :errors="[addRoleDialog.errors.permission_ids]" />
+                            </FieldContent>
+                        </Field>
                     </FieldGroup>
                 </form>
             </div>
@@ -277,6 +318,24 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                                     v-model="editRoleDialog.name"
                                     required />
                                 <FieldError v-if="editRoleDialog.errors.name" :errors="[editRoleDialog.errors.name]" />
+                            </FieldContent>
+                        </Field>
+
+                        <!-- Permission group -->
+                        <Field v-for="(permissions, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(editRoleDialog.errors.permission_ids)">
+                            <FieldTitle class="capitalize">{{ module }}</FieldTitle>
+                            <FieldContent>
+                                <div>
+
+                                <!-- Permission -->
+                                <Field v-for="permission in permissions" :key="permission.id" orientation="horizontal" :data-invalid="false">
+
+                                    <!-- Permission -->
+                                    <Checkbox :id="`edit-permission-${permission.id}`" :checked="editRoleDialog.permission_ids.includes(permission.id)" @update:checked="editRoleDialog.permission_ids = setPermission(editRoleDialog.permission_ids, permission.id, $event === true)" />
+                                    <FieldContent><FieldLabel :for="`edit-permission-${permission.id}`">{{ permission.name }}</FieldLabel></FieldContent>
+                                </Field>
+                                </div>
+                                <FieldError v-if="editRoleDialog.errors.permission_ids" :errors="[editRoleDialog.errors.permission_ids]" />
                             </FieldContent>
                         </Field>
                     </FieldGroup>

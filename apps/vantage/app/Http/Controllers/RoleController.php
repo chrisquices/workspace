@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Role\StoreRoleRequest;
 use App\Http\Requests\Role\UpdateRoleRequest;
+use App\Services\PermissionService;
 use App\Services\RoleService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -11,19 +12,21 @@ use Inertia\Response;
 
 class RoleController extends Controller
 {
-    public function index(RoleService $roleService): Response
+    public function index(RoleService $roleService, PermissionService $permissionService): Response
     {
         $roles = $roleService->getRoles();
+        $permissions = $permissionService->getPermissions();
 
         return Inertia::render(component: 'Roles/Index', props: [
             'roles' => $roles,
+            'permissions' => $permissions,
         ]);
     }
 
     public function store(StoreRoleRequest $request, RoleService $roleService): RedirectResponse
     {
         $data = $request->validated();
-        $roleService->store(name: $data['name']);
+        $roleService->store(name: $data['name'], permissionIds: $data['permission_ids']);
 
         return to_route('roles.index');
     }
@@ -31,7 +34,7 @@ class RoleController extends Controller
     public function update(UpdateRoleRequest $request, int $id, RoleService $roleService): RedirectResponse
     {
         $data = $request->validated();
-        $roleService->update(id: $id, name: $data['name']);
+        $roleService->update(id: $id, name: $data['name'], permissionIds: $data['permission_ids']);
 
         return to_route('roles.index');
     }
