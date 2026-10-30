@@ -230,7 +230,7 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
         </div>
     </div>
 
-    <!-- Enter the staff member’s details. -->
+    <!-- Add Staff Member -->
     <Dialog
         :open="addStaffDialog.isOpen"
         :dismissible="!addStaffDialog.processing"
@@ -238,7 +238,7 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
         @update:open="addStaffDialog.setOpen">
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Add staff member</DialogTitle>
+                <DialogTitle>Add Staff Member</DialogTitle>
                 <DialogDescription>Enter the staff member’s details.</DialogDescription>
             </DialogHeader>
 
@@ -283,13 +283,16 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
 
                                 <!-- Status -->
                                 <div>
+
                                     <!-- Status -->
-                                    <RadioGroup v-model="addStaffDialog.status" aria-label="Status" class="flex gap-6">
+                                    <RadioGroup v-model="addStaffDialog.status" class="flex gap-6">
+
                                         <!-- Active -->
                                         <Field orientation="horizontal" :data-invalid="false">
                                             <RadioGroupItem id="add-staff-active" value="active" />
                                             <FieldContent><FieldLabel for="add-staff-active">Active</FieldLabel></FieldContent>
                                         </Field>
+
                                         <!-- Inactive -->
                                         <Field orientation="horizontal" :data-invalid="false">
                                             <RadioGroupItem id="add-staff-inactive" value="inactive" />
@@ -323,7 +326,7 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
         </DialogContent>
     </Dialog>
 
-    <!-- Enter the staff member’s details. -->
+    <!-- Edit Staff Member -->
     <Dialog
         :open="editStaffDialog.isOpen"
         :dismissible="!editStaffDialog.processing"
@@ -331,7 +334,7 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
         @update:open="editStaffDialog.setOpen">
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Edit staff member</DialogTitle>
+                <DialogTitle>Edit Staff Member</DialogTitle>
                 <DialogDescription>Enter the staff member’s details.</DialogDescription>
             </DialogHeader>
 
@@ -376,13 +379,16 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
 
                                 <!-- Status -->
                                 <div>
+
                                     <!-- Status -->
-                                    <RadioGroup v-model="editStaffDialog.status" aria-label="Status" class="flex gap-6">
+                                    <RadioGroup v-model="editStaffDialog.status" class="flex gap-6">
+
                                         <!-- Active -->
                                         <Field orientation="horizontal" :data-invalid="false">
                                             <RadioGroupItem id="edit-staff-active" value="active" />
                                             <FieldContent><FieldLabel for="edit-staff-active">Active</FieldLabel></FieldContent>
                                         </Field>
+
                                         <!-- Inactive -->
                                         <Field orientation="horizontal" :data-invalid="false">
                                             <RadioGroupItem id="edit-staff-inactive" value="inactive" />

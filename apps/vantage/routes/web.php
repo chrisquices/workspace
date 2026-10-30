@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\ZoneController;
@@ -93,5 +94,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('departments', [DepartmentController::class, 'store'])->name('departments.store');
         Route::put('departments/{uid}', [DepartmentController::class, 'update'])->name('departments.update');
         Route::delete('departments/{uid}', [DepartmentController::class, 'delete'])->name('departments.delete');
+    });
+
+    // Role routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::put('roles/{id}', [RoleController::class, 'update'])->whereNumber('id')->name('roles.update');
+        Route::delete('roles/{id}', [RoleController::class, 'delete'])->whereNumber('id')->name('roles.delete');
     });
 });

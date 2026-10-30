@@ -8,6 +8,7 @@ import { index as zones } from '@/routes/zones';
 import { index as staff } from '@/routes/staff';
 import { index as departments } from '@/routes/departments';
 import { index as students } from '@/routes/students';
+import { index as roles } from '@/routes/roles';
 import SidebarLogoToggle from '@/components/SidebarLogoToggle.vue';
 
 // region --- Sidebar State ----------------------------------------------------------------------------------------------------------------
@@ -116,16 +117,19 @@ const page = usePage();
                     <SidebarGroupContent>
                         <SidebarMenu>
                             <SidebarMenuItem>
-                                <SidebarMenuButton disabled aria-label="Users">
+                                <SidebarMenuButton disabled>
                                     <UserRoundCog />
+                                    <span class="sr-only">Users</span>
                                     <span class="group-data-[collapsible=icon]:hidden">Users</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
 
                             <SidebarMenuItem>
-                                <SidebarMenuButton disabled aria-label="Roles">
-                                    <ShieldCheck />
-                                    <span class="group-data-[collapsible=icon]:hidden">Roles</span>
+                                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === roles.url()">
+                                    <Link :href="roles()">
+                                        <ShieldCheck />
+                                        <span class="group-data-[collapsible=icon]:hidden">Roles</span>
+                                    </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                         </SidebarMenu>

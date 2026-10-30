@@ -455,6 +455,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     let polygonDraft: CanvasPolygonDraft | null = null;
     let polygonLastClickAdded = false;
     let suppressDoubleClickUntil = 0;
+    let labelIconClickId: string | null = null;
+    let labelIconDoubleClickId: string | null = null;
     let textEditor: HTMLTextAreaElement | null = null;
     let textEditingOwnsTransaction = false;
     let colorCanvas: HTMLCanvasElement | null = null;
@@ -475,6 +477,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     let shapeLabelCache = new WeakMap<CanvasShape, CanvasShapeLabel | null>();
     const shapeLabelIconSize = 14;
     const shapeLabelIconGap = 4;
+    const shapeLabelIconRise = 2;
     const shapeLabelIcons = new Map<boolean, Path2D>();
     let strokeCache = new WeakMap<CanvasShape, CanvasStrokePoint[]>();
     let polygonGeometryCache = new WeakMap<CanvasShape, CanvasPolygonGeometry>();
@@ -1626,10 +1629,24 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const label = getShapeLabel(shape);
         return label ? {
             x: label.center.x - label.width / (2 * zoom),
-            y: label.center.y - label.height / (2 * zoom),
+            y: label.center.y - (label.height / 2 + shapeLabelIconRise) / zoom,
             width: label.width / zoom,
-            height: label.height / zoom
+            height: (label.height + shapeLabelIconRise) / zoom
         } : null;
+    }
+
+    function getShapeLabelIconAtPoint(point: CanvasPoint): CanvasShape | null {
+        const id = getShapeAtPoint(point.x, point.y);
+        const shape = id ? shapesById.get(id) : null;
+        const label = shape ? getShapeLabel(shape) : null;
+        if (!shape || !label) return null;
+        const zoom = configValues.camera.zoom;
+        return isPointInBounds(point, {
+            x: label.center.x - label.width / (2 * zoom),
+            y: label.center.y - (shapeLabelIconSize / 2 + shapeLabelIconRise) / zoom,
+            width: shapeLabelIconSize / zoom,
+            height: shapeLabelIconSize / zoom
+        }) ? shape : null;
     }
 
     function applyShapeLabel(target: CanvasRenderingContext2D, shape: CanvasShape, zoom: number) {
@@ -1653,7 +1670,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             target.globalAlpha = shape.opacity;
             target.fillStyle = shape.style.stroke;
             target.fillText(label.text, -label.width / 2 + shapeLabelIconSize + shapeLabelIconGap, 0);
-            target.translate(-label.width / 2, -shapeLabelIconSize / 2);
+            target.translate(-label.width / 2, -shapeLabelIconSize / 2 - shapeLabelIconRise);
             target.scale(shapeLabelIconSize / 24, shapeLabelIconSize / 24);
             target.strokeStyle = shape.style.stroke;
             target.lineWidth = 2;
@@ -4151,6 +4168,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function handlePointerDown(event: PointerEvent) {
+        const previousLabelIconId = labelIconClickId;
+        labelIconClickId = null;
+        labelIconDoubleClickId = null;
+
         if (!isMutable() || event.defaultPrevented || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) {
             return;
         }
@@ -4237,6 +4258,19 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             applyGestureCancellation(false);
         }
 
+        const labelIcon = configValues.tool === "select" && event.button === 0 ? getShapeLabelIconAtPoint(point) : null;
+        if (!isMutable()) return;
+
+        if (labelIcon) {
+            labelIconClickId = labelIcon.id;
+            if (previousLabelIconId === labelIcon.id) labelIconDoubleClickId = labelIcon.id;
+        }
+
+        if (labelIcon && vertexEditingId) {
+            applyVertexChanges();
+            if (!isMutable() || !pointers.has(event.pointerId)) return;
+        }
+
         if (vertexEditingId) {
             const shape = shapesById.get(vertexEditingId)!;
             const index = getVertexAtPoint(shape, point);
@@ -4296,7 +4330,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (configValues.tool === "select" && event.button !== 5 || configValues.readOnly) {
-            const handle = getHandleAtPoint(point);
+            const handle = labelIcon ? null : getHandleAtPoint(point);
 
             if (handle) {
                 transaction = getSnapshot();
@@ -4307,7 +4341,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 return;
             }
 
-            const hit = getShapeAtPoint(point.x, point.y);
+            const hit = labelIcon?.id ?? getShapeAtPoint(point.x, point.y);
             if (!isMutable()) return;
             const previous = selectedIds.slice();
 
@@ -4328,7 +4362,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     selectedIds = getExpandedSelection(event.shiftKey ? selectedIds.concat(hit) : [hit]);
                 }
 
-                if (configValues.readOnly || shapesById.get(hit)?.locked) {
+                if (labelIcon || configValues.readOnly || shapesById.get(hit)?.locked) {
                     if (event.pointerType !== "touch" || !configValues.pinchZoomEnabled) {
                         pointers.delete(event.pointerId);
                         clearPointerCapture(event.pointerId);
@@ -4683,6 +4717,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function handleDoubleClick(event: MouseEvent) {
+        const iconId = labelIconDoubleClickId;
+        labelIconClickId = null;
+        labelIconDoubleClickId = null;
+
         if (!isMutable() || configValues.readOnly || gesture || event.defaultPrevented || suppressDoubleClickUntil > 0 && event.timeStamp <= suppressDoubleClickUntil) {
             return;
         }
@@ -4700,6 +4738,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const point = getCanvasPointFromClient(event.clientX, event.clientY);
         if (!isDocumentPoint(point)) return;
+        const labelIcon = event.button === 0 && !spacePressed ? getShapeLabelIconAtPoint(point) : null;
+
+        if (labelIcon) {
+            event.preventDefault();
+            if (labelIcon.id !== iconId) return;
+            if (vertexEditingId) applyVertexChanges();
+            if (!isMutable() || configValues.readOnly || configValues.tool !== "select") return;
+            const shape = shapesById.get(labelIcon.id);
+            if (shape) setShape(shape.id, {locked: !shape.locked});
+            return;
+        }
+
         const id = vertexEditingId ?? getShapeAtPoint(point.x, point.y);
 
         if (id && shapesById.get(id)?.type === "polygon") {

@@ -101,7 +101,10 @@ function deleteContextShape() {
 }
 
 function editContextLabel() {
-    if (!contextShape.value || contextShape.value.locked) return;
+    if (!contextShape.value || contextShape.value.locked) {
+        return;
+    }
+
     labelShapeId.value = contextShape.value.id;
     shapeLabel.value = contextShape.value.label;
     labelDialogOpen.value = true;
@@ -112,11 +115,14 @@ function saveShapeLabel() {
     const shape = canvasEngine.value.getShape(labelShapeId.value);
     if (!shape || shape.locked) return;
     const label = shapeLabel.value.trim();
+
     if (!label) {
         toast.error('Label is required.');
+
         return;
     }
-    if (label === shape.label || canvasEngine.value.setShape(shape.id, { label })) {
+
+    if (label === shape.label || canvasEngine.value.setShape(shape.id, { label: label })) {
         labelDialogOpen.value = false;
     }
 }
@@ -200,7 +206,6 @@ onBeforeUnmount(function () {
     canvasEngine.value = null;
 });
 
-
 // endregion
 </script>
 
@@ -270,31 +275,48 @@ onBeforeUnmount(function () {
             <!-- Details -->
             <SidebarContent><div /></SidebarContent>
         </Sidebar>
-
-        <!-- Edit shape label -->
-        <Dialog :open="labelDialogOpen" :dismissible="true" :processing="false" @update:open="labelDialogOpen = $event">
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Edit Label</DialogTitle>
-                    <DialogDescription>Enter a name for this shape.</DialogDescription>
-                </DialogHeader>
-
-                <div>
-                    <form id="shape-label-form" @submit.prevent="saveShapeLabel">
-                        <Input id="shape-label" v-model="shapeLabel" type="text" aria-label="Shape label" placeholder="Class A-2" required autofocus />
-                    </form>
-                </div>
-
-                <DialogFooter>
-                    <!-- Cancel -->
-                    <DialogClose as-child>
-                        <Button type="button" variant="outline">Cancel</Button>
-                    </DialogClose>
-
-                    <!-- Save -->
-                    <Button type="submit" form="shape-label-form">Save</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
     </div>
+
+  <!-- Edit Label -->
+  <Dialog
+    :open="labelDialogOpen"
+    :dismissible="true"
+    :processing="false"
+    @update:open="labelDialogOpen = $event">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Edit Label</DialogTitle>
+        <DialogDescription>Enter a name for this shape.</DialogDescription>
+      </DialogHeader>
+
+      <div>
+        <form id="shape-label-form" @submit.prevent="saveShapeLabel">
+          <Input
+            id="shape-label"
+            type="text"
+            v-model="shapeLabel"
+            placeholder="Class A-2"
+            required
+            autofocus />
+        </form>
+      </div>
+
+      <DialogFooter>
+
+        <!-- Cancel -->
+        <DialogClose as-child>
+
+          <!-- Cancel -->
+          <Button type="button" size="default" variant="outline">
+            Cancel
+          </Button>
+        </DialogClose>
+
+        <!-- Save -->
+        <Button type="submit" variant="primary" form="shape-label-form">
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>

@@ -73,6 +73,7 @@ function togglePasswordVisibility(): void {
                                     required
                                     autofocus
                                     autocomplete="email"
+                                    value="user@email.com"
                                     class="h-11 bg-surface/60 px-3.5" />
                                 <FieldError v-if="errors.email" id="email-error" :errors="[errors.email]" />
                             </FieldContent>
@@ -92,6 +93,7 @@ function togglePasswordVisibility(): void {
                                         placeholder="Enter your password"
                                         required
                                         autocomplete="current-password"
+                                        value="password"
                                         class="h-11 bg-surface/60 px-3.5 pr-11" />
 
                                     <!-- Toggle password visibility -->
