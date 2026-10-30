@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ZoneController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
@@ -63,5 +64,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Dashboard routes
     Route::prefix('')->name('')->group(function () {
         Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    });
+
+    // Zone routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('zones', [ZoneController::class, 'index'])->name('zones.index');
     });
 });

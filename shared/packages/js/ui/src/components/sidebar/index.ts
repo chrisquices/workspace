@@ -67,7 +67,6 @@ const sidebarMenuButtonBase = [
   "group-has-data-[sidebar=menu-action]/menu-item:pr-8",
   "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge])>&:not([data-size=icon])]:pr-8",
   "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge]):has(>[data-slot=sidebar-menu-action])>&:not([data-size=icon])]:pr-16",
-  "group-data-[collapsible=icon]:h-[calc(var(--control-height)-0.25rem)]!",
   "group-data-[collapsible=icon]:px-2.5!",
   "[&>span:last-child]:flex-1 [&>span:last-child]:truncate",
 ]
@@ -85,6 +84,7 @@ export function sidebarMenuButtonVariants({
   return cn(
     buttonVariants({ variant: variant === "default" ? (isActive ? "secondary" : "ghost") : variant, size: size }),
     sidebarMenuButtonBase,
+    !size?.startsWith("icon") && "w-[calc(100%-1rem)]",
     variant === "default" && !isActive && "text-foreground-muted",
     size?.startsWith("icon") && [
       "mx-auto w-auto aspect-square justify-center px-0",
