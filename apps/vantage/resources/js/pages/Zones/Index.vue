@@ -36,38 +36,51 @@ function selectTool(tool: CanvasTool) {
 
 function selectContextShape(event: MouseEvent) {
   const engine = canvasEngine.value;
+
   if (!engine) {
     event.preventDefault();
+
     return;
   }
 
   const point = engine.getCanvasPointFromClient(event.clientX, event.clientY);
   const id = engine.getShapeAtPoint(point.x, point.y);
+
   if (!id) {
     contextShapeId.value = null;
     event.preventDefault();
+
     return;
   }
 
   engine.setSelection([id]);
+
   if (!engine.getState().selectedIds.includes(id)) {
     contextShapeId.value = null;
     event.preventDefault();
+
     return;
   }
+
   contextShapeId.value = id;
 }
 
 function toggleContextLock() {
-  if (contextShape.value) canvasEngine.value?.setShape(contextShape.value.id, {locked: !contextShape.value.locked});
+  if (contextShape.value) {
+    canvasEngine.value?.setShape(contextShape.value.id, {locked: !contextShape.value.locked});
+  }
 }
 
 function duplicateContextShape() {
-  if (contextShape.value && !contextShape.value.locked) canvasEngine.value?.addSelectionCopies();
+  if (contextShape.value && !contextShape.value.locked) {
+    canvasEngine.value?.addSelectionCopies();
+  }
 }
 
 function deleteContextShape() {
-  if (contextShape.value && !contextShape.value.locked) canvasEngine.value?.removeShapes([contextShape.value.id]);
+  if (contextShape.value && !contextShape.value.locked) {
+    canvasEngine.value?.removeShapes([contextShape.value.id]);
+  }
 }
 
 onMounted(function () {
@@ -186,11 +199,15 @@ function reportFailure(cause: unknown) {
             <Lock v-else/>
             {{ contextShape.locked ? 'Unlock' : 'Lock' }}
           </ContextMenuItem>
+
           <ContextMenuItem :disabled="contextShape.locked" @select="duplicateContextShape">
             <Copy/>
             Duplicate
           </ContextMenuItem>
+
+          <!-- Separator -->
           <ContextMenuSeparator/>
+
           <ContextMenuItem variant="destructive" :disabled="contextShape.locked" @select="deleteContextShape">
             <Trash2/>
             Delete

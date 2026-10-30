@@ -13,7 +13,9 @@ class StoreStaffRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $user = $this->user();
+
+        return $user !== null;
     }
 
     /**
@@ -23,10 +25,10 @@ class StoreStaffRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'status' => ['required', 'in:active,inactive'],
-        ];
+        $name = ['required', 'string', 'max:255'];
+        $last_name = ['required', 'string', 'max:255'];
+        $status = ['required', 'in:active,inactive'];
+
+        return ['name' => $name, 'last_name' => $last_name, 'status' => $status];
     }
 }

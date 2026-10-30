@@ -8,7 +8,10 @@ import {index as staff} from '@/routes/staff';
 import {index as students} from '@/routes/students';
 import SidebarLogoToggle from '@/components/SidebarLogoToggle.vue';
 
+// region --- Sidebar State ----------------------------------------------------------------------------------------------------------------
 const page = usePage();
+
+// endregion
 </script>
 
 <template>
@@ -17,17 +20,13 @@ const page = usePage();
     <!-- Sidebar -->
     <Sidebar collapsible="icon">
       <SidebarHeader class="px-0">
-        <SidebarMenu>
-          <SidebarMenuItem class="group/logo">
-            <SidebarLogoToggle/>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <SidebarLogoToggle/>
       </SidebarHeader>
 
       <!-- Navigation -->
       <SidebarContent>
 
-        <!-- Workspace -->
+        <!-- General -->
         <SidebarGroup>
           <SidebarGroupLabel>
             General

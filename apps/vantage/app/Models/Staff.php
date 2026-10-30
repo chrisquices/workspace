@@ -8,5 +8,11 @@ class Staff extends Model
 {
     protected $table = 'staffs';
 
+    protected $guarded = ['id'];
+
     protected $fillable = ['uid', 'name', 'last_name', 'status'];
+
+    protected $hidden = [];
+
+    protected $casts = [];
 }

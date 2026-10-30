@@ -6,8 +6,10 @@ import GuestLayout from '@/layouts/GuestLayout.vue';
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
-    layout: (name) => {
+    title: function (title) {
+        return title ? `${title} - ${appName}` : appName;
+    },
+    layout: function (name) {
         switch (true) {
             case name.startsWith('Auth/'):
                 return AuthLayout;
@@ -17,9 +19,9 @@ void createInertiaApp({
                 return AppLayout;
         }
     },
-    withApp: (app) => {
+    withApp: function (app) {
         app.directive('focus', {
-            mounted: (el: HTMLElement, shouldFocus) => {
+            mounted: function (el: HTMLElement, shouldFocus) {
                 if (shouldFocus.value !== false) {
                     el.focus();
                 }

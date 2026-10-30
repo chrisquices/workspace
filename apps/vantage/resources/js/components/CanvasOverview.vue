@@ -11,6 +11,7 @@ const props = defineProps<{
   state: CanvasState | null;
 }>();
 
+// region --- Overview ---------------------------------------------------------------------------------------------------------------------
 const windowElement = ref<HTMLElement | null>(null);
 const handleElement = ref<HTMLElement | null>(null);
 const mapElement = ref<HTMLElement | null>(null);
@@ -24,7 +25,7 @@ let fitFrame: number | null = null;
 let navigatingPointer: number | null = null;
 let navigationOffset = {x: 0, y: 0};
 
-const viewportStyle = computed(() => {
+const viewportStyle = computed(function () {
   const main = props.state;
   const overview = overviewState.value;
   if (!main?.documentBounds || !overview) return null;
@@ -42,7 +43,7 @@ const viewportStyle = computed(() => {
 
 function scheduleFit() {
   if (fitFrame !== null) cancelAnimationFrame(fitFrame);
-  fitFrame = requestAnimationFrame(() => {
+  fitFrame = requestAnimationFrame(function () {
     fitFrame = null;
     overviewEngine.value?.zoomToFit(12);
   });
@@ -61,9 +62,11 @@ function syncDocument() {
   overview.config.document = {
     version: 1,
     background: 'transparent',
-    shapes: state.shapes.map((shape) => shape.style.strokeWidth > 0 && ['rectangle', 'ellipse', 'diamond', 'triangle', 'polygon'].includes(shape.type)
+    shapes: state.shapes.map(function (shape) {
+return shape.style.strokeWidth > 0 && ['rectangle', 'ellipse', 'diamond', 'triangle', 'polygon'].includes(shape.type)
       ? {...shape, style: {...shape.style, strokeWidth: Math.max(shape.style.strokeWidth, minimumStrokeWidth)}}
-      : shape),
+      : shape;
+}),
   };
   scheduleFit();
 }
@@ -79,7 +82,8 @@ function navigate(event: PointerEvent) {
 
   const bounds = element.getBoundingClientRect();
   const point = overview.getCanvasPointFromViewport(event.clientX - bounds.left, event.clientY - bounds.top);
-  props.engine.config.camera = {
+  const engine = props.engine;
+  engine.config.camera = {
     x: main.viewport.width / 2 - (point.x - navigationOffset.x) * main.camera.zoom,
     y: main.viewport.height / 2 - (point.y - navigationOffset.y) * main.camera.zoom,
   };
@@ -140,13 +144,14 @@ function moveViewport(event: KeyboardEvent) {
   const y = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
   if (!x && !y) return;
   event.preventDefault();
-  props.engine.config.camera = {
+  const engine = props.engine;
+  engine.config.camera = {
     x: main.camera.x - x * main.viewport.width / 4,
     y: main.camera.y - y * main.viewport.height / 4,
   };
 }
 
-onMounted(() => {
+onMounted(function () {
   if (!windowElement.value || !handleElement.value || !overviewElement.value) {
     return;
   }
@@ -191,21 +196,29 @@ onMounted(() => {
   syncDocument();
 });
 
-watch(() => props.state?.shapes, syncDocument, {flush: 'post'});
+watch(function () {
+return props.state?.shapes;
+}, syncDocument, {flush: 'post'});
 
-watch(() => props.engine, (engine) => {
+watch(function () {
+return props.engine;
+}, function (engine) {
   if (engine && overviewEngine.value) {
     overviewEngine.value.config.shapeDefinitions = engine.config.shapeDefinitions;
     syncDocument();
   }
 });
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   if (fitFrame !== null) cancelAnimationFrame(fitFrame);
   resizeObserver?.disconnect();
   overviewEngine.value?.destroy();
+  overviewEngine.value = null;
   draggableEngine.value?.destroy();
+  draggableEngine.value = null;
 });
+
+// endregion
 </script>
 
 <template>

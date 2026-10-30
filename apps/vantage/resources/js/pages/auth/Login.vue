@@ -4,18 +4,26 @@ import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from '@lucide/vue';
 import { ref } from 'vue';
 import { Button } from 'workspace-packages/ui/button';
 import { Checkbox } from 'workspace-packages/ui/checkbox';
-import { Field, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
 import { Input } from 'workspace-packages/ui/input';
+import { Label } from 'workspace-packages/ui/label';
 import { index as home } from '@/routes/home';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
-defineProps<{
+const props = defineProps<{
   canResetPassword: boolean;
   status?: string;
 }>();
 
+// region --- Login State ------------------------------------------------------------------------------------------------------------------
 const passwordIsVisible = ref(false);
+
+function togglePasswordVisibility(): void {
+  passwordIsVisible.value = !passwordIsVisible.value;
+}
+
+// endregion
 </script>
 
 <template>
@@ -38,10 +46,10 @@ const passwordIsVisible = ref(false);
 
         <!-- Session Status -->
         <div
-          v-if="status"
+          v-if="props.status"
           class="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm leading-6 text-success-foreground"
           role="status">
-          {{ status }}
+          {{ props.status }}
         </div>
 
         <!-- Form Heading -->
@@ -61,25 +69,32 @@ const passwordIsVisible = ref(false);
             <!-- Email address -->
             <Field orientation="vertical" :data-invalid="Boolean(errors.email)">
               <FieldLabel for="email">Email address</FieldLabel>
+              <FieldContent>
+
+              <!-- Email address -->
               <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="you@example.com"
-                required
-                autofocus
-                autocomplete="email"
-                class="h-11 bg-surface/60 px-3.5" />
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  required
+                  autofocus
+                  autocomplete="email"
+                  class="h-11 bg-surface/60 px-3.5" />
               <FieldError
                 v-if="errors.email"
                 id="email-error"
                 :errors="[errors.email]" />
+              </FieldContent>
             </Field>
 
             <!-- Password -->
             <Field orientation="vertical" :data-invalid="Boolean(errors.password)">
               <FieldLabel for="password">Password</FieldLabel>
+              <FieldContent>
               <div class="relative">
+
+                <!-- Password -->
                 <Input
                   id="password"
                   name="password"
@@ -90,7 +105,7 @@ const passwordIsVisible = ref(false);
                   class="h-11 bg-surface/60 px-3.5 pr-11" />
 
                 <!-- Toggle password visibility -->
-                <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="passwordIsVisible = !passwordIsVisible">
+                <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordVisibility">
                   <EyeOff
                     v-if="passwordIsVisible"
                     class="size-4" />
@@ -103,22 +118,29 @@ const passwordIsVisible = ref(false);
                 v-if="errors.password"
                 id="password-error"
                 :errors="[errors.password]" />
+              </FieldContent>
             </Field>
 
             <!-- Login Options -->
+            <Field orientation="vertical" :data-invalid="false">
+              <FieldContent>
             <div class="flex items-center justify-between gap-4">
-              <label class="flex cursor-pointer items-center gap-2.5 text-sm text-foreground-muted">
-                <Checkbox name="remember" />
-                <span>Keep me signed in</span>
-              </label>
-              <Link v-if="canResetPassword" :href="request()" class="rounded-sm text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+              <div class="flex items-center gap-2.5">
+
+                <!-- Keep me signed in -->
+                <Checkbox id="remember" name="remember" />
+                <Label for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</Label>
+              </div>
+              <Link v-if="props.canResetPassword" :href="request()" class="rounded-sm text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                 Forgot password?
               </Link>
             </div>
+              </FieldContent>
+            </Field>
           </FieldGroup>
 
           <!-- Submit Button -->
-          <Button type="submit" data-test="login-button" size="lg" class="group w-full" :disabled="processing">
+          <Button type="submit" variant="primary" data-test="login-button" size="lg" class="group w-full" :disabled="processing">
             <span>{{ processing ? 'Signing in…' : 'Sign in' }}</span>
             <ArrowRight class="transition-transform group-hover:translate-x-0.5" />
           </Button>

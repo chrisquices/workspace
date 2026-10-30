@@ -14,15 +14,17 @@ class StaffController extends Controller
 {
     public function index(StaffService $staffService): Response
     {
+        $staff = $staffService->getStaff();
+
         return Inertia::render(component: 'Staff/Index', props: [
-            'staff' => $staffService->getStaff(),
+            'staff' => $staff,
         ]);
     }
 
     public function store(StoreStaffRequest $request, StaffService $staffService): RedirectResponse
     {
         $data = $request->validated();
-        $staffService->store((string) Str::uuid(), $data['name'], $data['last_name'], $data['status']);
+        $staffService->store(uid: (string) Str::uuid(), name: $data['name'], lastName: $data['last_name'], status: $data['status']);
 
         return to_route('staff.index');
     }
@@ -30,14 +32,14 @@ class StaffController extends Controller
     public function update(UpdateStaffRequest $request, string $uid, StaffService $staffService): RedirectResponse
     {
         $data = $request->validated();
-        $staffService->update($uid, $data['name'], $data['last_name'], $data['status']);
+        $staffService->update(uid: $uid, name: $data['name'], lastName: $data['last_name'], status: $data['status']);
 
         return to_route('staff.index');
     }
 
     public function delete(string $uid, StaffService $staffService): RedirectResponse
     {
-        $staffService->delete($uid);
+        $staffService->delete(uid: $uid);
 
         return to_route('staff.index');
     }

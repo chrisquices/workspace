@@ -1,5 +1,5 @@
-export * from './auth';
+export * from '@/types/auth';
 
-export * from './navigation';
+export * from '@/types/navigation';
 
-export * from './ui';
+export * from '@/types/ui';
