@@ -35,7 +35,7 @@ return static function (DeptracConfig $config, ContainerConfigurator $container)
             Ruleset::forLayer($integrations),            // HTTP interface
             Ruleset::forLayer($controllers)->accesses($requests, $services, $helpers, $models, $resources), Ruleset::forLayer($requests)->accesses($helpers, $rules, $models), Ruleset::forLayer($resources)->accesses($helpers), Ruleset::forLayer($middleware)->accesses($services, $resources), Ruleset::forLayer($rules),            // Other application interfaces
             Ruleset::forLayer($console)->accesses($services), Ruleset::forLayer($broadcasting), Ruleset::forLayer($mail), Ruleset::forLayer($notifications),            // Framework bootstrapping
-            Ruleset::forLayer($providers)->accesses($services),            // Database support
+            Ruleset::forLayer($providers)->accesses($services, $models),            // Database support
             Ruleset::forLayer($factories), Ruleset::forLayer($seeders)->accesses($models, $helpers, $services, $integrations, $factories), // TODO remove $services after removing polygon dependency
         );
 };

@@ -40,9 +40,33 @@ function editRole(role: Role): void {
 }
 
 const search = ref('');
+const sortColumn = ref<'name' | 'permissions' | null>(null);
+const sortDirection = ref<'ascending' | 'descending'>('ascending');
+
+function sortRoles(column: 'name' | 'permissions'): void {
+  if (sortColumn.value === column) {
+    sortDirection.value = sortDirection.value === 'ascending' ? 'descending' : 'ascending';
+
+    return;
+  }
+
+  sortColumn.value = column;
+  sortDirection.value = 'ascending';
+}
+
 const visibleRoles = computed(function () {
-  return props.roles.filter(function (role) {
+  const roles = props.roles.filter(function (role) {
     return role.name.toLowerCase().includes(search.value.toLowerCase().trim());
+  });
+
+  if (sortColumn.value === null) return roles;
+
+  return roles.sort(function (first, second) {
+    const comparison = sortColumn.value === 'name'
+      ? first.name.localeCompare(second.name)
+      : first.permissions.length - second.permissions.length;
+
+    return sortDirection.value === 'ascending' ? comparison : -comparison;
   });
 });
 
@@ -153,12 +177,12 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
               <TableRow>
 
                 <!-- Name -->
-                <TableHead>
+                <TableHead sortable :sorted="sortColumn === 'name'" tabindex="0" @click="sortRoles('name')" @keydown.enter.prevent="sortRoles('name')" @keydown.space.prevent="sortRoles('name')">
                   Name
                 </TableHead>
 
                 <!-- Permissions -->
-                <TableHead>
+                <TableHead sortable :sorted="sortColumn === 'permissions'" tabindex="0" @click="sortRoles('permissions')" @keydown.enter.prevent="sortRoles('permissions')" @keydown.space.prevent="sortRoles('permissions')">
                   Permissions
                 </TableHead>
 

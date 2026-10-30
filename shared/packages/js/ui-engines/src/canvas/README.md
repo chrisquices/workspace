@@ -33,7 +33,7 @@ overlays: {
 },
 ```
 
-`color` controls selection and marquee outlines, handle borders, selected vertices, and line/split previews. `handleFill` fills unselected handles and draft points. `marqueeFill` fills the drag-selection rectangle; `snapGuide` colors alignment guides. Shape strokes, measurement labels, and grid dots keep their separate settings.
+`color` controls selection and marquee outlines, handle borders, selected vertices, and line previews. `handleFill` fills unselected handles and draft points. `marqueeFill` fills the drag-selection rectangle; `snapGuide` colors alignment guides. Shape strokes, measurement labels, and grid dots keep their separate settings.
 
 Values must be valid CSS colors; resolve application tokens with `getComputedStyle()` before passing them. Assign a field (`canvas.config.overlays.color = '#aabbcc'`) or a partial object (`canvas.config.overlays = {color: '#aabbcc'}`) to redraw immediately. Partial updates retain other colors; omitted or `undefined` values retain their current values. Unknown properties, invalid colors, and deletion of required fields are rejected. These colors are presentation settings, excluded from document serialization and image exports.
 
@@ -71,7 +71,7 @@ There is no separate `polygon` tool or `G` drawing shortcut. The Line tool repla
 
 Ctrl/Cmd+Z, Backspace, or `applyUndo()` removes the last draft vertex without undoing existing document content. An empty draft remains active until another point is placed or the tool is exited; draft redo is not supported. Escape cancels the draft and returns to Select. Tool changes and cancellation also discard the draft without modifying the document. Completed drawing creates one undo entry without selecting the new polygon. Escape likewise cancels active editing/navigation and returns to Select from the other tools.
 
-Every tool stays active after completing its action, including arrows, creation presets, ellipses, freehand, text, notes, and legacy split. Completing or committing a drawing never switches to Select. Choose another tool explicitly or press Escape to return to Select; enabling read-only still enforces its existing tool restrictions.
+Every tool stays active after completing its action, including arrows, creation presets, ellipses, freehand, text, and notes. Completing or committing a drawing never switches to Select. Choose another tool explicitly or press Escape to return to Select; enabling read-only still enforces its existing tool restrictions.
 
 Arrow (`A`) uses two clicks or taps: place the start, release, move to preview, then click the endpoint. Holding the pointer is unnecessary, and releasing it never completes the arrow. Each completed arrow is one undoable change; Arrow stays active for the next one. Grid snapping, Shift's 45-degree direction constraint, and endpoint bindings remain available (Alt disables binding for the endpoint being placed). The live preview includes its measurement when measurement labels are enabled.
 
@@ -93,7 +93,7 @@ The public editing methods are:
 
 Insertion and removal outside a session each create one undo entry, or join an existing caller-owned transaction. Within a vertex editing session they join that session's undo entry. `setShape()` remains available for replacing a polygon's local points and bounds directly.
 
-`CanvasState` exposes `polygonDraft`, `arrowDraft`, `vertexEditingId`, `selectedVertexIndex`, and the current interaction. Line draft points and split preview endpoints use document coordinates; the arrow draft uses the normal shape bounds and local points.
+`CanvasState` exposes `polygonDraft`, `arrowDraft`, `vertexEditingId`, `selectedVertexIndex`, and the current interaction. Line draft points use document coordinates; the arrow draft uses the normal shape bounds and local points.
 
 ## Selectable read-only mode
 
@@ -117,9 +117,9 @@ Locking protects editing operations, not document ownership: undo/redo and whole
 
 Select a polygon, activate the Line tool, then click its boundary and click another boundary (or beyond it) to draw a dividing line. The two resulting polygons are independently selectable, and Line remains active. With grid snapping enabled, clicks and resulting intersections must lie on grid points. With snapping disabled, boundary picking targets diagonal edges exactly. The pointer preview uses the same snapped point as the committed click. Invalid cuts retain the first point for another attempt; Ctrl/Cmd+Z removes it and Escape exits. Starting away from the selected polygon's boundary draws a new outline normally. This is one straight division at a time; a bent multi-segment divider is not supported.
 
-The legacy `split` tool and `applyShapeSplit()` API remain available for compatibility. Select one visible, unlocked, ungrouped polygon, rectangle, diamond, or triangle. Set the split tool (`canvas.config.tool = "split"`, or `S`) and drag a finite line across the shape. The line is a preview until release. Escape or pointer cancellation discards it. Unsupported targets and invalid cuts report clear messages through `onError` and leave the document unchanged.
+The Line tool is the interactive division tool; there is no separate `split` tool or `S` shortcut. Select one visible, unlocked, ungrouped polygon before dividing it. Unsupported targets and invalid cuts report clear messages through `onError` and leave the document unchanged.
 
-The public equivalent is `applyShapeSplit(id, start, end)`, with endpoints in document coordinates. It returns `[firstId, secondId]` on success and `false` when the cut cannot be applied. Malformed arguments follow the engine's existing validation-error contract.
+The programmatic API is `applyShapeSplit(id, start, end)`, with endpoints in document coordinates. It returns `[firstId, secondId]` on success and `false` when the cut cannot be applied. Malformed arguments follow the engine's existing validation-error contract.
 
 A cut must meet the boundary exactly twice and have its interior chord inside the source polygon. Endpoints may lie on or outside the boundary, but not strictly inside. Concave polygons are supported when the cut produces two connected polygons. Cuts through more than two boundary crossings, tangential touches, boundary overlap, incomplete cuts, and degenerate or numerically ambiguous results are rejected. A clean transverse crossing through a vertex is supported. Ellipses, text, notes, strokes, arrows, lines, custom shapes, and grouped shapes are unsupported targets. Ungroup before splitting a grouped shape.
 

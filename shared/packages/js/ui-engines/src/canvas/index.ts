@@ -27,7 +27,6 @@ export type {
     CanvasError,
     CanvasSnapLine,
     CanvasPolygonDraft,
-    CanvasSplitPreview,
     CanvasState,
     CanvasConfig,
     CanvasReactiveConfig,
@@ -329,7 +328,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         // Initial Tool
-        if (!["select", "hand", "draw", "eraser", "rectangle", "ellipse", "diamond", "triangle", "split", "line", "arrow", "text", "note"].includes(initialTool)) {
+        if (!["select", "hand", "draw", "eraser", "rectangle", "ellipse", "diamond", "triangle", "line", "arrow", "text", "note"].includes(initialTool)) {
             throw new TypeError(`tool must name a supported canvas tool.`);
         }
 
@@ -688,7 +687,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 marquee: state.marquee ? {...state.marquee} : null,
                 polygonDraft: state.polygonDraft ? getCopy(state.polygonDraft) : null,
                 arrowDraft: state.arrowDraft ? getCopy(state.arrowDraft) : null,
-                splitPreview: state.splitPreview ? getCopy(state.splitPreview) : null,
                 snapLines: state.snapLines.map(function (line) {
                     return ({...line});
                 })
@@ -712,11 +710,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         configuration.sync();
         if (destroyed) return;
 
-        if (polygonDraft || arrowDraft || gesture?.mode === "splitting" || hadAnnotationDraft) {
+        if (polygonDraft || arrowDraft || hadAnnotationDraft) {
             annotationDraftRevision++;
         }
 
-        hadAnnotationDraft = !!(polygonDraft || arrowDraft || gesture?.mode === "splitting");
+        hadAnnotationDraft = !!(polygonDraft || arrowDraft);
         applyCursor();
         syncTextEditor();
         startRender();
@@ -854,7 +852,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             selectedVertexIndex: selectedVertexIndex,
             polygonDraft: polygonDraft ? getCopy(polygonDraft) : null,
             arrowDraft: arrowDraft ? getCopy(arrowDraft) : null,
-            splitPreview: gesture?.mode === "splitting" && gesture.shapeId ? {shapeId: gesture.shapeId, start: {...gesture.start}, end: {...gesture.last}} : null,
             marquee: marquee ? {...marquee} : null,
             snapLines: snapLines.map(function (line) {
                 return ({...line});
@@ -2478,10 +2475,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
         }
 
-        if (!exporting && gesture?.mode === "splitting" && isColorVisible(configValues.overlays.color)) {
-            addAnnotationEdges(obstacles, [gesture.start, gesture.last], false, 1 / zoom, zoom);
-        }
-
         if (configValues.measurement && configValues.measurement.labels !== false) {
             context.save();
             try {
@@ -3221,14 +3214,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 target.fill();
                 target.stroke();
             }
-        }
-
-        if (gesture?.mode === "splitting") {
-            target.setLineDash([6 / configValues.camera.zoom, 4 / configValues.camera.zoom]);
-            target.beginPath();
-            target.moveTo(gesture.start.x, gesture.start.y);
-            target.lineTo(gesture.last.x, gesture.last.y);
-            target.stroke();
         }
 
         target.strokeStyle = configValues.overlays.snapGuide;
@@ -4948,36 +4933,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        if (configValues.tool === "split" && !configValues.readOnly && event.button !== 5) {
-            const selected = getSelectionShapes();
-            const shape = selected[0];
-
-            if (selected.length !== 1 || !validateSplitTarget(shape)) {
-                pointers.delete(event.pointerId);
-                clearPointerCapture(event.pointerId);
-
-                if (selected.length !== 1) {
-                    reportError("split-target-unavailable", "Select exactly one ungrouped shape before drawing a cut.");
-                }
-
-                return;
-            }
-
-            const start = getSnappedPoint(point);
-
-            if (!isDocumentPoint(start)) {
-                pointers.delete(event.pointerId);
-                clearPointerCapture(event.pointerId);
-                reportError("geometry-limit", "The cut starts outside the canvas document limits.");
-                return;
-            }
-
-            gesture = createGesture("splitting", event, start);
-            gesture.shapeId = shape.id;
-            notify();
-            return;
-        }
-
         if (configValues.tool === "select" && event.button !== 5 || configValues.readOnly) {
             const handle = labelIcon ? null : getHandleAtPoint(point);
 
@@ -5214,14 +5169,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             applyVertexMovement(point);
         }
 
-        if (current.mode === "splitting") {
-            const end = getSnappedPoint(point);
-            if (!isDocumentPoint(end)) return;
-            current.last = end;
-            notify();
-            return;
-        }
-
         if (current.mode === "erasing") {
             applyEraser(current.last, point);
         }
@@ -5282,15 +5229,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 reportOverlapFailure(current.overlapFailure);
             }
 
-            return;
-        }
-
-        if (current.mode === "splitting") {
-            if (current.shapeId) {
-                applyShapeSplit(current.shapeId, current.start, current.last, true);
-            }
-
-            notify();
             return;
         }
 
@@ -5762,7 +5700,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             {key: "Shift/Ctrl/Cmd + click / drag", description: "Toggle a shape or add a marquee selection"},
             {key: "R / O / D / A", description: "Rectangle, ellipse, diamond, or arrow"},
             {key: "T / N", description: "Text or sticky note"},
-            {key: "L / S", description: "Draw connected lines or use the legacy split tool"},
+            {key: "L", description: "Draw connected lines or divide a selected polygon"},
             {key: "Click / Enter / Double-click", description: "Place line points or finish an enclosed polygon; Line stays active"},
             {key: "Ctrl/Cmd + Z / Backspace while drawing", description: "Undo the last polygon draft vertex"},
             {key: "Double-click polygon / Enter", description: "Edit polygon vertices"},
@@ -6038,8 +5976,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             l: "line",
             a: "arrow",
             t: "text",
-            n: "note",
-            s: "split"
+            n: "note"
         };
 
         if (tools[key]) {
@@ -6519,7 +6456,7 @@ function getFrozenCopy<T>(value: T): T {
 }
 
 function validateTool(value: unknown) {
-    if (typeof value !== "string" || !["select", "hand", "draw", "eraser", "rectangle", "ellipse", "diamond", "triangle", "split", "line", "arrow", "text", "note"].includes(value)) {
+    if (typeof value !== "string" || !["select", "hand", "draw", "eraser", "rectangle", "ellipse", "diamond", "triangle", "line", "arrow", "text", "note"].includes(value)) {
         throw new TypeError(`createCanvas: 'tool' must name a supported canvas tool.`);
     }
 }

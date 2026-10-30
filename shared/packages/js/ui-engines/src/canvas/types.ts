@@ -1,4 +1,4 @@
-export type CanvasTool = "select" | "hand" | "draw" | "eraser" | "rectangle" | "ellipse" | "diamond" | "triangle" | "split" | "line" | "arrow" | "text" | "note";
+export type CanvasTool = "select" | "hand" | "draw" | "eraser" | "rectangle" | "ellipse" | "diamond" | "triangle" | "line" | "arrow" | "text" | "note";
 
 export type CanvasJson = null | boolean | number | string | CanvasJson[] | {
     [key: string]: CanvasJson;
@@ -6,7 +6,7 @@ export type CanvasJson = null | boolean | number | string | CanvasJson[] | {
 
 export type CanvasHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "start" | "end" | "rotate";
 
-export type CanvasInteraction = "idle" | "drawing" | "creating" | "dragging" | "resizing" | "rotating" | "selecting" | "erasing" | "panning" | "pinching" | "arrow-drawing" | "polygon-drawing" | "vertex-editing" | "vertex-dragging" | "splitting";
+export type CanvasInteraction = "idle" | "drawing" | "creating" | "dragging" | "resizing" | "rotating" | "selecting" | "erasing" | "panning" | "pinching" | "arrow-drawing" | "polygon-drawing" | "vertex-editing" | "vertex-dragging";
 
 export interface CanvasPoint {
     x: number;
@@ -200,12 +200,6 @@ export interface CanvasPolygonDraft {
     preview: CanvasPoint | null;
 }
 
-export interface CanvasSplitPreview {
-    shapeId: string;
-    start: CanvasPoint;
-    end: CanvasPoint;
-}
-
 export interface CanvasState {
     shapes: CanvasShape[];
     selectedIds: string[];
@@ -229,7 +223,6 @@ export interface CanvasState {
     selectedVertexIndex: number | null;
     polygonDraft: CanvasPolygonDraft | null;
     arrowDraft: CanvasShape | null;
-    splitPreview: CanvasSplitPreview | null;
     marquee: CanvasBounds | null;
     snapLines: CanvasSnapLine[];
     grid: boolean;
