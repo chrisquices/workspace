@@ -44,7 +44,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         onChange: onChange, onError: onError, document: initialDocument, camera: initialCamera = {}, tool: initialTool = "select", readOnly: initialReadOnly = false, style: initialStyle = {},
         backgroundColor: initialBackgroundColor = "#ffffff", minZoom: minZoom = 0.05, maxZoom: maxZoom = 16, zoomStep: zoomStep = 1.25,
         wheelMode: wheelMode = "pan", wheelZoomEnabled: wheelZoomEnabled = true, dragPanEnabled: dragPanEnabled = true, pinchZoomEnabled: pinchZoomEnabled = true, keyboardShortcutsEnabled: initialKeyboardShortcutsEnabled = true,
-        gridEnabled: initialGridEnabled = false, gridSize: gridSize = 20, measurement: initialMeasurement = null, snappingEnabled: initialSnappingEnabled = true, snapDistance: snapDistance = 6,
+        gridEnabled: initialGridEnabled = false, gridSize: gridSize = 20, gridColor: initialGridColor = "#94a3b866", measurement: initialMeasurement = null, snappingEnabled: initialSnappingEnabled = true, snapDistance: snapDistance = 6,
         historyLimit: historyLimit = 100, maxShapes: maxShapes = 10000, maxPointsPerShape: maxPointsPerShape = 100000, maxTextLength: maxTextLength = 100000,
         pixelRatio: configuredPixelRatio, shapeDefinitions: shapeDefinitions = []
     } = config;
@@ -150,7 +150,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 }
             }
 
-            if (key === "backgroundColor") {
+            if (key === "backgroundColor" || key === "gridColor") {
                 validateColor(value, key, canvas.ownerDocument);
             }
 
@@ -352,6 +352,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         validateColor(initialBackgroundColor, "backgroundColor", canvas.ownerDocument);
+        validateColor(initialGridColor, "gridColor", canvas.ownerDocument);
         validateStyle(initialStyle, canvas.ownerDocument);
         validateCamera(initialCamera);
 
@@ -402,6 +403,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         keyboardShortcutsEnabled: initialKeyboardShortcutsEnabled,
         gridEnabled: initialGridEnabled,
         gridSize: gridSize,
+        gridColor: initialGridColor,
         measurement: initialMeasurement ? {...initialMeasurement} : null,
         snappingEnabled: initialSnappingEnabled,
         snapDistance: snapDistance,
@@ -2004,15 +2006,15 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         target.save();
         try {
             target.setTransform(viewport.pixelRatio, 0, 0, viewport.pixelRatio, 0, 0);
-            target.font = "12px sans-serif";
+            target.font = "12px monospace";
             target.textAlign = "center";
             target.textBaseline = "middle";
             target.globalAlpha = 1;
             const labels: CanvasBounds[] = [];
             if (polygonDraft) {
                 const last = polygonDraft.points.at(-1);
-                if (last && polygonDraft.preview) paintMeasurementEdges(target, [last, polygonDraft.preview], false, labels);
-                paintMeasurementEdges(target, polygonDraft.points, false, labels);
+                if (last && polygonDraft.preview) paintMeasurementEdges(target, [last, polygonDraft.preview], false, labels, configValues.style.stroke);
+                paintMeasurementEdges(target, polygonDraft.points, false, labels, configValues.style.stroke);
             }
             const candidates = getCandidates({x: (-configValues.camera.x - 200) / configValues.camera.zoom, y: (-configValues.camera.y - 200) / configValues.camera.zoom, width: (viewport.width + 400) / configValues.camera.zoom, height: (viewport.height + 400) / configValues.camera.zoom});
             for (const shape of shapes) {
@@ -2020,14 +2022,14 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 if (!candidates.has(shape.id) || !shape.visible || shape.opacity <= 0 || !["polygon", "rectangle", "diamond", "triangle", "line", "arrow"].includes(shape.type)) continue;
                 const closed = shape.type !== "line" && shape.type !== "arrow";
                 const points = (closed ? getLocalShapePolygon(shape) : shape.points).map(function (point) {return getWorldPoint(shape, point);});
-                paintMeasurementEdges(target, points, closed, labels);
+                paintMeasurementEdges(target, points, closed, labels, shape.style.stroke);
             }
         } finally {
             target.restore();
         }
     }
 
-    function paintMeasurementEdges(target: CanvasRenderingContext2D, points: CanvasPoint[], closed: boolean, labels: CanvasBounds[]) {
+    function paintMeasurementEdges(target: CanvasRenderingContext2D, points: CanvasPoint[], closed: boolean, labels: CanvasBounds[], color: string) {
         const area = closed ? points.reduce(function (sum, point, index) {
             const next = points[(index + 1) % points.length];
             return sum + point.x * next.y - next.x * point.y;
@@ -2053,9 +2055,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const bounds = {x: x - width / 2, y: y - 10, width: width, height: 20};
             if (labels.some(function (other) {return bounds.x < other.x + other.width + 2 && bounds.x + bounds.width + 2 > other.x && bounds.y < other.y + other.height + 2 && bounds.y + bounds.height + 2 > other.y;})) continue;
             labels.push(bounds);
-            target.fillStyle = "#0f172a";
-            target.fillRect(bounds.x, bounds.y, width, 20);
-            target.fillStyle = "#ffffff";
+            target.fillStyle = color;
             target.fillText(measurement.text, x, y);
         }
     }
@@ -2075,7 +2075,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function applyGrid(target: CanvasRenderingContext2D) {
         const spacing = configValues.gridSize * configValues.camera.zoom;
         const x = ((configValues.camera.x % spacing) + spacing) % spacing, y = ((configValues.camera.y % spacing) + spacing) % spacing;
-        target.fillStyle = "#94a3b866";
+        target.fillStyle = configValues.gridColor;
         for (let row = y; row <= viewport.height; row += spacing) {
             for (let column = x; column <= viewport.width; column += spacing) {
                 target.fillRect(column - 0.75, row - 0.75, 1.5, 1.5);

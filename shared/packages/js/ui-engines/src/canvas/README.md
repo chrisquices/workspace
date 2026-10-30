@@ -2,6 +2,10 @@
 
 The canvas engine remains independent of application domains. Shape data, grouping, selection, drawing, and splitting contain no application-specific identities or workflows.
 
+## Grid color
+
+Set `gridColor` to a CSS color to control the grid dots. It defaults to `#94a3b866`. Assigning `canvas.config.gridColor` validates the color and redraws the canvas. Resolve application CSS tokens with `getComputedStyle()` before passing them to the engine.
+
 ## Polygon shapes
 
 Use `type: "polygon"` with the existing shape bounds and local `points` array. Points are ordered vertices; the closing edge is implicit, so do not repeat the first point at the end. At least three distinct vertices must form a simple ring with nonzero area. Concave polygons are supported. Self-intersections, overlapping edges, nonadjacent touching edges, and holes are unsupported. Point pressure is retained by the document format but does not affect polygon rendering.
@@ -71,6 +75,6 @@ Supported units are metric `mm`, `cm`, `m`, `km`, and imperial `in`, `ft`, `yd`,
 
 `canvas.measureDistance(start, end, unit?)` measures document-coordinate points and returns `{value, unit, text}`. `canvas.formatMeasurement(value, unit?)` converts a length supplied in the configured base unit. Both return `null` when measurements are disabled. For example, with meters as the base, `formatMeasurement(2530, 'km')` returns a value of 2.53. These helpers let application summaries use different units from edge labels. They measure lengths, not areas or volumes.
 
-`measurement.labels` defaults to true. Labels show during polygon drawing and on polygon, rectangle, diamond, triangle, line, and arrow edges, including during edits. Closed-edge labels sit outside the edge midpoint according to ring winding; open-edge labels use one consistent side. Labels retain their screen size while zooming. Offscreen labels and overlapping labels are omitted, the active polygon preview is prioritized, and at most 500 labels are drawn per frame. Closely packed/concave geometry can therefore suppress labels. Labels are visual overlays, not selectable shapes or hover-only tooltips, and are excluded from image exports.
+`measurement.labels` defaults to true. Labels show during polygon drawing and on polygon, rectangle, diamond, triangle, line, and arrow edges, including during edits. They use a monospace font, no background, and the shape's stroke color; polygon drafts use the current drawing stroke color. Closed-edge labels sit outside the edge midpoint according to ring winding; open-edge labels use one consistent side. Labels retain their screen size while zooming. Offscreen labels and overlapping labels are omitted, the active polygon preview is prioritized, and at most 500 labels are drawn per frame. Closely packed/concave geometry can therefore suppress labels. Labels are visual overlays, not selectable shapes or hover-only tooltips, and are excluded from image exports.
 
 Replace `canvas.config.measurement` to change the system and compatible units together; individual valid fields are also reactive. Changing measurement settings or `gridSize` recalculates measurements without moving shapes or adding history. **Persist measurement configuration and `gridSize` alongside the serialized document** if the scale must survive reloads: the document itself continues to contain only version, background, and shapes.

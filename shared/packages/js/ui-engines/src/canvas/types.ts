@@ -189,6 +189,7 @@ export interface CanvasConfig {
     keyboardShortcutsEnabled?: boolean;
     gridEnabled?: boolean;
     gridSize?: number;
+    gridColor?: string;
     measurement?: CanvasMeasurementConfig | null;
     snappingEnabled?: boolean;
     snapDistance?: number;

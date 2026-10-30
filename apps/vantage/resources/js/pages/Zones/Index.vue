@@ -74,7 +74,7 @@ onMounted(function () {
       },
       backgroundColor: 'transparent',
       minZoom: 0.25,
-      maxZoom: 2,
+      maxZoom: 5,
       zoomStep: 1.25,
       wheelMode: 'zoom',
       wheelZoomEnabled: true,
@@ -83,6 +83,7 @@ onMounted(function () {
       keyboardShortcutsEnabled: true,
       gridEnabled: true,
       gridSize: 20,
+      gridColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
       measurement: {
         system: 'metric',
         baseUnit: 'm',
