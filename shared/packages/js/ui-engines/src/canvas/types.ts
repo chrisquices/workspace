@@ -185,6 +185,8 @@ export interface CanvasConfig {
     tool?: CanvasTool;
     /** Blocks user editing, including editing sessions. Explicit host document mutation APIs remain available. */
     readOnly?: boolean;
+    /** Defaults to true. When false, edits cannot introduce or increase polygon interior overlap. */
+    overlapEnabled?: boolean;
     style?: Partial<CanvasStyle>;
     overlays?: Partial<CanvasOverlayStyle>;
     backgroundColor?: string;
@@ -339,6 +341,20 @@ export type CanvasGesture = {
     moved: boolean;
     pinchDistance: number;
     vertexIndex: number | null;
+    overlapFailure: CanvasOverlapFailure | null;
+};
+
+export type CanvasOverlapFailure = {
+    id: "shape-overlap" | "overlap-check-limit";
+    shapeIds: [string, string];
+};
+
+export type CanvasOverlapBudget = {remaining: number};
+
+export type CanvasPolygonGeometry = {
+    points: CanvasPoint[];
+    bounds: CanvasBounds;
+    tolerance: number;
 };
 
 export type CanvasPolygonIntersection = {

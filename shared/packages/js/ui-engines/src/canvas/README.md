@@ -35,6 +35,22 @@ Polygons use the existing style, rotation, selection, transforms, clipboard, exp
 
 When both grid and snapping are enabled, box resizing snaps the dragged handle or edge in document coordinates, independent of zoom and where inside the handle it was grabbed. Ordinary corner handles snap to grid points. Side handles and proportional resizing snap along their constrained path to a grid-line crossing. Each resized polygon then snaps every vertex to its nearest document-grid point, including polygons within a group. The snapped result is previewed while dragging and committed on release as one undoable resize. Polygon IDs, rotation, and other properties are retained; snapping can slightly change angles, proportions, or an off-grid anchor, including with Shift or Alt resizing. If rounding would merge vertices, cross or overlap edges, collapse or reverse the polygon, or exceed geometry limits, the entire resize candidate is rejected and the last valid preview remains. Grouped resizing applies all candidates together, so a rejected polygon cannot leave part of the group resized. Non-polygon shapes retain their existing resize behavior. Disabling grid or snapping retains free resizing.
 
+## Polygon overlap
+
+`overlapEnabled` defaults to `true`. Set it to `false` to prevent edits from introducing or increasing overlapping polygon interiors:
+
+```ts
+overlapEnabled: false,
+```
+
+The setting is reactive (`canvas.config.overlapEnabled = false`) and is not saved in the document. Shared edges and corner contact are allowed. Checks use the actual rotated polygon geometry, including concave polygons, containment, and transparent interiors. Hidden and locked polygons still occupy their geometry. Arrows, open lines, ellipses, text, strokes, and custom shapes are outside this polygon-only rule.
+
+Creation, movement, resizing, rotation, vertex edits, duplication, paste, and host shape mutations share the same guard. Grouped or batch changes are accepted or rejected together. An invalid pointer candidate retains the last valid preview; releasing at an invalid position reports one `onError` with ID `shape-overlap` and `metadata.shapeIds`. Moving back to a valid position before release clears the pending error. Cancelling a gesture restores its original state without an overlap error. Invalid completed outlines keep their draft for correction; rejected host operations return `false`. Rejections do not add history or clear redo. Any accepted part of a gesture remains one undoable change.
+
+Existing overlapping documents remain loadable, and changing this setting does not move existing shapes. An edit may retain or reduce each existing pair's intersection area but may not increase it or overlap a new polygon. Pointer edits compare against their transaction's starting geometry; other mutations compare against the current document. Splitting a polygon carries its existing overlap allowance into the two exact subdivisions. Whole-document replacement and undo/redo restore their supplied or recorded state without overlap enforcement.
+
+The engine measures intersection area by integrating vertical spans between polygon vertices and edge crossings. Bounds discard distant pairs; geometry and pair areas are cached. Numeric tolerance handles floating-point edge contact. A per-change calculation budget prevents unusually complex intersections from running indefinitely: the change is rejected with `overlap-check-limit` when its area cannot be determined within that budget. Simplify the involved polygons to proceed. Duplicate/paste offsets are not automatically relocated to find free space.
+
 ## Drawing and vertex editing
 
 Set `canvas.config.tool = "line"` or use the `L` shortcut. Click or tap to draw connected lines. Click the first point, press Enter, or double-click to close the outline as a polygon. Clicking beyond an earlier edge also finishes the first enclosed loop along the new segment: the engine trims the edge to its intersection and discards any preceding tail and overshoot. Closure occurs on the click, not merely while moving the pointer. Overlapping or degenerate closure attempts leave the draft intact and report an error. Line remains active after completion, ready for the next outline.

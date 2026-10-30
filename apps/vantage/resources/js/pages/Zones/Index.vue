@@ -6,12 +6,12 @@ import { createCanvas } from 'workspace-packages/ui-engines/canvas';
 import type { CanvasEngine, CanvasState, CanvasTool } from 'workspace-packages/ui-engines/canvas';
 import type { Component } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { toast } from 'vue-sonner';
 
 // region --- Canvas -----------------------------------------------------------------------------------------------------------------------
 const canvasElement = ref<HTMLCanvasElement | null>(null);
 const canvasEngine = shallowRef<CanvasEngine | null>(null);
 const canvasState = shallowRef<CanvasState | null>(null);
-const canvasErrors = ref<string[]>([]);
 const contextShapeId = ref<string | null>(null);
 const contextShape = computed(function () {
     return (
@@ -111,10 +111,9 @@ onMounted(function () {
                 zoom: 1,
             },
             tool: 'select',
+            overlapEnabled: false,
             style: {
-                stroke: getComputedStyle(document.documentElement)
-                    .getPropertyValue('--accent')
-                    .trim(),
+                stroke: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
                 fill: 'transparent',
                 strokeWidth: 2,
                 dash: 'solid',
@@ -125,16 +124,10 @@ onMounted(function () {
                 lineHeight: 1.25,
             },
             overlays: {
-                color: getComputedStyle(document.documentElement)
-                    .getPropertyValue('--accent')
-                    .trim(),
-                handleFill: getComputedStyle(document.documentElement)
-                    .getPropertyValue('--foreground')
-                    .trim(),
+                color: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+                handleFill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
                 marqueeFill: `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()} 10%, transparent)`,
-                snapGuide: getComputedStyle(document.documentElement)
-                    .getPropertyValue('--accent')
-                    .trim(),
+                snapGuide: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
             },
             backgroundColor: 'transparent',
             minZoom: 0.25,
@@ -147,9 +140,7 @@ onMounted(function () {
             keyboardShortcutsEnabled: true,
             gridEnabled: true,
             gridSize: 20,
-            gridColor: getComputedStyle(document.documentElement)
-                .getPropertyValue('--foreground-subtle')
-                .trim(),
+            gridColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
             measurement: {
                 system: 'metric',
                 baseUnit: 'm',
@@ -163,20 +154,13 @@ onMounted(function () {
             maxShapes: 10000,
             maxPointsPerShape: 100000,
             maxTextLength: 100000,
-            pixelRatio: Math.max(
-                0.1,
-                Math.min(
-                    8,
-                    canvasElement.value.ownerDocument.defaultView
-                        ?.devicePixelRatio || 1,
-                ),
-            ),
+            pixelRatio: Math.max(0.1, Math.min(8, canvasElement.value.ownerDocument.defaultView?.devicePixelRatio || 1)),
             shapeDefinitions: [],
             onChange(next) {
                 canvasState.value = next;
             },
             onError(failure) {
-                reportFailure(failure.message);
+                toast.error(failure.message);
             },
         },
     });
@@ -189,12 +173,6 @@ onBeforeUnmount(function () {
     canvasEngine.value = null;
 });
 
-function reportFailure(cause: unknown) {
-    canvasErrors.value = [
-        ...canvasErrors.value.slice(-4),
-        cause instanceof Error ? cause.message : String(cause),
-    ];
-}
 
 // endregion
 </script>
@@ -203,11 +181,7 @@ function reportFailure(cause: unknown) {
     <div class="flex min-h-svh w-full justify-end">
 
         <!-- Tools -->
-        <Sidebar
-            side="left"
-            size="icon"
-            collapsible="none"
-            class="min-h-svh shrink-0 border-r border-sidebar-border">
+        <Sidebar side="left" size="icon" collapsible="none" class="min-h-svh shrink-0 border-r border-sidebar-border">
 
             <!-- Tools -->
             <SidebarContent>
@@ -220,18 +194,12 @@ function reportFailure(cause: unknown) {
                 </SidebarMenu>
             </SidebarContent>
         </Sidebar>
-        <div
-            class="relative min-w-0 flex-1"
-            @contextmenu.capture="selectContextShape">
+        <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
 
             <!-- Shape actions -->
             <ContextMenu>
                 <ContextMenuTrigger as-child>
-                    <canvas
-                        ref="canvasElement"
-                        class="absolute inset-0 block size-full touch-none outline-none">
-                        Your browser needs Canvas 2D support.
-                    </canvas>
+                    <canvas ref="canvasElement" class="absolute inset-0 block size-full touch-none outline-none"> Your browser needs Canvas 2D support. </canvas>
                 </ContextMenuTrigger>
 
                 <ContextMenuContent v-if="contextShape">
@@ -264,10 +232,7 @@ function reportFailure(cause: unknown) {
         </div>
 
         <!-- Details -->
-        <Sidebar
-            side="right"
-            collapsible="none"
-            class="min-h-svh border-l border-sidebar-border">
+        <Sidebar side="right" collapsible="none" class="min-h-svh border-l border-sidebar-border">
 
             <!-- Details -->
             <SidebarContent><div /></SidebarContent>

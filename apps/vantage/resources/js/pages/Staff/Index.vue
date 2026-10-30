@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { ListFilter, Pencil, Plus, Trash2, UsersRound } from '@lucide/vue';
+import { ListFilter, Pencil, Plus, Trash2, UserRound, UsersRound } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useInertiaHelperForm } from 'workspace-packages/inertia-helper';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from 'workspace-packages/ui/alert-dialog';
 import { Button } from 'workspace-packages/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from 'workspace-packages/ui/card';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from 'workspace-packages/ui/empty';
 import { Input } from 'workspace-packages/ui/input';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
-import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
-import { NativeSelect, NativeSelectOption } from 'workspace-packages/ui/native-select';
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle } from 'workspace-packages/ui/field';
+import { RadioGroup, RadioGroupItem } from 'workspace-packages/ui/radio-group';
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from 'workspace-packages/ui/table';
 import { deleteMethod, store, update } from '@/routes/staff';
 
@@ -21,16 +22,13 @@ const props = defineProps<{
 const search = ref('');
 const visibleStaff = computed(function () {
     return props.staff.filter(function (person) {
-        return `${person.name} ${person.last_name}`
-            .toLowerCase()
-            .includes(search.value.toLowerCase().trim());
+        return `${person.name} ${person.last_name}`.toLowerCase().includes(search.value.toLowerCase().trim());
     });
 });
 
-const saveStaffDialog = useInertiaHelperForm({
+const addStaffDialog = useInertiaHelperForm({
     config: { openable: true, minimumLoading: true },
     form: {
-        uid: '',
         name: '',
         last_name: '',
         status: 'active',
@@ -48,14 +46,37 @@ const saveStaffDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            const options = {
+            this.post(store.url(), {
                 onSuccess() {
-                    saveStaffDialog.hide();
+                    addStaffDialog.hide();
                 },
-            };
+            });
+        },
+    },
+});
 
-            if (this.uid) this.put(update.url(this.uid), options);
-            else this.post(store.url(), options);
+const editStaffDialog = useInertiaHelperForm({
+    config: { openable: true, minimumLoading: true },
+    form: {
+        uid: '',
+        name: '',
+        last_name: '',
+        status: 'active',
+
+        handleSubmit(): void {
+            if (this.processing) return;
+            this.transform(function (data) {
+                return { name: data.name.trim(), last_name: data.last_name.trim(), status: data.status };
+            });
+            this.submit();
+        },
+
+        submit(): void {
+            this.put(update.url(this.uid), {
+                onSuccess() {
+                    editStaffDialog.hide();
+                },
+            });
         },
     },
 });
@@ -89,14 +110,11 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-8">
             <header class="flex flex-wrap items-end justify-between gap-5">
                 <div class="space-y-2">
-                    <h1
-                        class="text-3xl font-semibold tracking-tight text-foreground">
-                        Staff
-                    </h1>
+                    <h1 class="text-3xl font-semibold tracking-tight text-foreground">Staff</h1>
                 </div>
 
                 <!-- Add staff member -->
-                <Button type="button" variant="primary" size="default" @click="saveStaffDialog.show()">
+                <Button type="button" variant="primary" size="default" @click="addStaffDialog.show()">
                     <Plus />
                     Add staff member
                 </Button>
@@ -138,56 +156,61 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                                     Name
                                 </TableHead>
 
+                                <!-- Last name -->
+                                <TableHead>
+                                    Last name
+                                </TableHead>
+
                                 <!-- Status -->
                                 <TableHead>
                                     Status
                                 </TableHead>
 
-                                <!-- Actions -->
-                                <TableHead>
-                                    Actions
-                                </TableHead>
                             </TableRow>
                         </TableHeader>
 
                         <TableBody>
 
-                            <!-- Empty staff list -->
-                            <TableRow
-                                v-for="person in visibleStaff"
-                                :key="person.uid">
+                            <!-- Staff actions -->
+                            <ContextMenu v-for="person in visibleStaff" :key="person.uid">
+                                <ContextMenuTrigger as-child>
+                                    <TableRow>
 
-                                <!-- Name -->
-                                <TableCell>
-                                    {{ person.name }} {{ person.last_name }}
-                                </TableCell>
+                                        <!-- Name -->
+                                        <TableCell>{{ person.name }}</TableCell>
 
-                                <!-- Status -->
-                                <TableCell class="capitalize">
-                                    {{ person.status }}
-                                </TableCell>
+                                        <!-- Last name -->
+                                        <TableCell>{{ person.last_name }}</TableCell>
 
-                                <!-- Actions -->
-                                <TableCell>
+                                        <!-- Status -->
+                                        <TableCell class="capitalize">{{ person.status }}</TableCell>
+                                    </TableRow>
+                                </ContextMenuTrigger>
 
-                                    <!-- Edit staff -->
-                                    <Button type="button" variant="ghost" size="icon" @click="saveStaffDialog.show(person)">
-                                        <Pencil />
-                                        <span class="sr-only">Edit {{ person.name }} {{ person.last_name }}</span>
-                                    </Button>
+                                <ContextMenuContent>
 
-                                    <!-- Delete staff -->
-                                    <Button type="button" variant="ghost" size="icon" @click="deleteStaffAlertDialog.show({ uid: person.uid, name: `${person.name} ${person.last_name}` })">
-                                        <Trash2 />
-                                        <span class="sr-only">Delete {{ person.name }} {{ person.last_name }}</span>
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
+                                    <!-- Label -->
+                                    <ContextMenuLabel>
+                                        <UserRound /> {{ person.name }} {{ person.last_name }}
+                                    </ContextMenuLabel>
+
+                                    <!-- Separator -->
+                                    <ContextMenuSeparator />
+
+                                    <!-- Edit -->
+                                    <ContextMenuItem @select="editStaffDialog.show(person)">
+                                        <Pencil /> Edit
+                                    </ContextMenuItem>
+
+                                    <!-- Delete -->
+                                    <ContextMenuItem variant="destructive" @select="deleteStaffAlertDialog.show({ uid: person.uid, name: `${person.name} ${person.last_name}` })">
+                                        <Trash2 /> Delete
+                                    </ContextMenuItem>
+                                </ContextMenuContent>
+                            </ContextMenu>
 
                             <!-- No staff members -->
-                            <TableEmpty
-                                v-if="visibleStaff.length === 0"
-                                :colspan="3">
+                            <TableEmpty v-if="visibleStaff.length === 0" :colspan="3">
 
                                 <!-- No staff members -->
                                 <Empty>
@@ -209,81 +232,72 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
 
     <!-- Enter the staff member’s details. -->
     <Dialog
-        :open="saveStaffDialog.isOpen"
-        :dismissible="!saveStaffDialog.processing"
-        :processing="saveStaffDialog.processing"
-        @update:open="saveStaffDialog.setOpen">
+        :open="addStaffDialog.isOpen"
+        :dismissible="!addStaffDialog.processing"
+        :processing="addStaffDialog.processing"
+        @update:open="addStaffDialog.setOpen">
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>{{ saveStaffDialog.uid ? 'Edit staff member' : 'Add staff member' }}</DialogTitle>
+                <DialogTitle>Add staff member</DialogTitle>
                 <DialogDescription>Enter the staff member’s details.</DialogDescription>
             </DialogHeader>
 
             <div>
-                <form
-                    id="staff-form"
-                    @submit.prevent="saveStaffDialog.handleSubmit()">
+                <form id="add-staff-form" @submit.prevent="addStaffDialog.handleSubmit()">
                     <FieldGroup>
 
                         <!-- Name -->
-                        <Field
-                            orientation="vertical"
-                            :data-invalid="Boolean(saveStaffDialog.errors.name)">
-                            <FieldLabel for="staff-name">Name</FieldLabel>
+                        <Field orientation="vertical" :data-invalid="Boolean(addStaffDialog.errors.name)">
+                            <FieldLabel for="add-staff-name">Name</FieldLabel>
                             <FieldContent>
 
                                 <!-- Name -->
                                 <Input
-                                    id="staff-name"
+                                    id="add-staff-name"
                                     type="text"
-                                    v-model="saveStaffDialog.name"
+                                    v-model="addStaffDialog.name"
                                     required />
-                                <FieldError
-                                    v-if="saveStaffDialog.errors.name"
-                                    :errors="[saveStaffDialog.errors.name]" />
+                                <FieldError v-if="addStaffDialog.errors.name" :errors="[addStaffDialog.errors.name]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Last name -->
-                        <Field
-                            orientation="vertical"
-                            :data-invalid="Boolean(saveStaffDialog.errors.last_name)">
-                            <FieldLabel for="staff-last-name">Last name</FieldLabel>
+                        <Field orientation="vertical" :data-invalid="Boolean(addStaffDialog.errors.last_name)">
+                            <FieldLabel for="add-staff-last-name">Last name</FieldLabel>
                             <FieldContent>
 
                                 <!-- Last name -->
                                 <Input
-                                    id="staff-last-name"
+                                    id="add-staff-last-name"
                                     type="text"
-                                    v-model="saveStaffDialog.last_name"
+                                    v-model="addStaffDialog.last_name"
                                     required />
-                                <FieldError
-                                    v-if="saveStaffDialog.errors.last_name"
-                                    :errors="[saveStaffDialog.errors.last_name]" />
+                                <FieldError v-if="addStaffDialog.errors.last_name" :errors="[addStaffDialog.errors.last_name]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Status -->
-                        <Field
-                            orientation="vertical"
-                            :data-invalid="Boolean(saveStaffDialog.errors.status)">
-                            <FieldLabel for="staff-status">Status</FieldLabel>
+                        <Field orientation="vertical" :data-invalid="Boolean(addStaffDialog.errors.status)">
+                            <FieldTitle>Status</FieldTitle>
                             <FieldContent>
 
                                 <!-- Status -->
                                 <div>
-
                                     <!-- Status -->
-                                    <NativeSelect
-                                        id="staff-status"
-                                        v-model="saveStaffDialog.status">
-                                        <NativeSelectOption value="active">Active</NativeSelectOption>
-                                        <NativeSelectOption value="inactive">Inactive</NativeSelectOption>
-                                    </NativeSelect>
+                                    <RadioGroup v-model="addStaffDialog.status" aria-label="Status" class="flex gap-6">
+                                        <!-- Active -->
+                                        <Field orientation="horizontal" :data-invalid="false">
+                                            <RadioGroupItem id="add-staff-active" value="active" />
+                                            <FieldContent><FieldLabel for="add-staff-active">Active</FieldLabel></FieldContent>
+                                        </Field>
+                                        <!-- Inactive -->
+                                        <Field orientation="horizontal" :data-invalid="false">
+                                            <RadioGroupItem id="add-staff-inactive" value="inactive" />
+                                            <FieldContent><FieldLabel for="add-staff-inactive">Inactive</FieldLabel></FieldContent>
+                                        </Field>
+                                    </RadioGroup>
                                 </div>
-                                <FieldError
-                                    v-if="saveStaffDialog.errors.status"
-                                    :errors="[saveStaffDialog.errors.status]" />
+                                <FieldError v-if="addStaffDialog.errors.status" :errors="[addStaffDialog.errors.status]" />
                             </FieldContent>
                         </Field>
                     </FieldGroup>
@@ -302,7 +316,100 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                 </DialogClose>
 
                 <!-- Save -->
-                <Button type="submit" form="staff-form" variant="primary" size="default" :disabled="saveStaffDialog.processing">
+                <Button type="submit" form="add-staff-form" variant="primary" size="default" :disabled="addStaffDialog.processing">
+                    Save
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <!-- Enter the staff member’s details. -->
+    <Dialog
+        :open="editStaffDialog.isOpen"
+        :dismissible="!editStaffDialog.processing"
+        :processing="editStaffDialog.processing"
+        @update:open="editStaffDialog.setOpen">
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Edit staff member</DialogTitle>
+                <DialogDescription>Enter the staff member’s details.</DialogDescription>
+            </DialogHeader>
+
+            <div>
+                <form id="edit-staff-form" @submit.prevent="editStaffDialog.handleSubmit()">
+                    <FieldGroup>
+
+                        <!-- Name -->
+                        <Field orientation="vertical" :data-invalid="Boolean(editStaffDialog.errors.name)">
+                            <FieldLabel for="edit-staff-name">Name</FieldLabel>
+                            <FieldContent>
+
+                                <!-- Name -->
+                                <Input
+                                    id="edit-staff-name"
+                                    type="text"
+                                    v-model="editStaffDialog.name"
+                                    required />
+                                <FieldError v-if="editStaffDialog.errors.name" :errors="[editStaffDialog.errors.name]" />
+                            </FieldContent>
+                        </Field>
+
+                        <!-- Last name -->
+                        <Field orientation="vertical" :data-invalid="Boolean(editStaffDialog.errors.last_name)">
+                            <FieldLabel for="edit-staff-last-name">Last name</FieldLabel>
+                            <FieldContent>
+
+                                <!-- Last name -->
+                                <Input
+                                    id="edit-staff-last-name"
+                                    type="text"
+                                    v-model="editStaffDialog.last_name"
+                                    required />
+                                <FieldError v-if="editStaffDialog.errors.last_name" :errors="[editStaffDialog.errors.last_name]" />
+                            </FieldContent>
+                        </Field>
+
+                        <!-- Status -->
+                        <Field orientation="vertical" :data-invalid="Boolean(editStaffDialog.errors.status)">
+                            <FieldTitle>Status</FieldTitle>
+                            <FieldContent>
+
+                                <!-- Status -->
+                                <div>
+                                    <!-- Status -->
+                                    <RadioGroup v-model="editStaffDialog.status" aria-label="Status" class="flex gap-6">
+                                        <!-- Active -->
+                                        <Field orientation="horizontal" :data-invalid="false">
+                                            <RadioGroupItem id="edit-staff-active" value="active" />
+                                            <FieldContent><FieldLabel for="edit-staff-active">Active</FieldLabel></FieldContent>
+                                        </Field>
+                                        <!-- Inactive -->
+                                        <Field orientation="horizontal" :data-invalid="false">
+                                            <RadioGroupItem id="edit-staff-inactive" value="inactive" />
+                                            <FieldContent><FieldLabel for="edit-staff-inactive">Inactive</FieldLabel></FieldContent>
+                                        </Field>
+                                    </RadioGroup>
+                                </div>
+                                <FieldError v-if="editStaffDialog.errors.status" :errors="[editStaffDialog.errors.status]" />
+                            </FieldContent>
+                        </Field>
+                    </FieldGroup>
+                </form>
+            </div>
+
+            <DialogFooter>
+
+                <!-- Cancel -->
+                <DialogClose as-child>
+
+                    <!-- Cancel -->
+                    <Button type="button" variant="outline" size="default">
+                        Cancel
+                    </Button>
+                </DialogClose>
+
+                <!-- Save -->
+                <Button type="submit" form="edit-staff-form" variant="primary" size="default" :disabled="editStaffDialog.processing">
                     Save
                 </Button>
             </DialogFooter>
@@ -327,12 +434,7 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
 
                 <!-- Delete -->
-                <AlertDialogAction
-                    variant="destructive"
-                    :disabled="deleteStaffAlertDialog.processing"
-                    @click.prevent="deleteStaffAlertDialog.handleSubmit()">
-                    Delete
-                </AlertDialogAction>
+                <AlertDialogAction variant="destructive" :disabled="deleteStaffAlertDialog.processing" @click.prevent="deleteStaffAlertDialog.handleSubmit()"> Delete </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>

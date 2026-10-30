@@ -27,20 +27,17 @@ function togglePasswordVisibility(): void {
 </script>
 
 <template>
-    <div
-        class="relative flex min-h-0 w-full flex-1 overflow-hidden text-foreground">
+    <div class="relative flex min-h-0 w-full flex-1 overflow-hidden text-foreground">
         <Head title="Login" />
 
         <!-- Authentication Panel -->
-        <section
-            class="relative flex min-h-0 flex-1 flex-col items-center justify-center px-5 pt-10 pb-24 sm:px-8 lg:px-12">
+        <section class="relative flex min-h-0 flex-1 flex-col items-center justify-center px-5 pt-10 pb-24 sm:px-8 lg:px-12">
             <div class="w-full max-w-[24rem] -translate-y-4">
 
                 <!-- Brand Link -->
                 <header class="mb-12 flex justify-center">
                     <Link :href="home()" class="group flex w-fit items-center gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                        <span
-                            class="grid size-10 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-raised transition-colors group-hover:bg-primary/15">
+                        <span class="grid size-10 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-raised transition-colors group-hover:bg-primary/15">
                             <Sparkles class="size-5" />
                         </span>
                         <span class="text-base font-semibold tracking-[0.18em] text-foreground">VANTAGE</span>
@@ -48,35 +45,22 @@ function togglePasswordVisibility(): void {
                 </header>
 
                 <!-- Session Status -->
-                <div
-                    v-if="props.status"
-                    class="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm leading-6 text-success-foreground"
-                    role="status">
+                <div v-if="props.status" class="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm leading-6 text-success-foreground" role="status">
                     {{ props.status }}
                 </div>
 
                 <!-- Form Heading -->
                 <header class="mb-8">
-                    <h1 class="text-3xl font-semibold tracking-[-0.03em]">
-                        Welcome back
-                    </h1>
-                    <p class="mt-2 text-sm leading-6 text-foreground-muted">
-                        Sign in to your Vantage account.
-                    </p>
+                    <h1 class="text-3xl font-semibold tracking-[-0.03em]">Welcome back</h1>
+                    <p class="mt-2 text-sm leading-6 text-foreground-muted">Sign in to your Vantage account.</p>
                 </header>
 
                 <!-- Login Form -->
-                <Form
-                    v-bind="store.form()"
-                    v-slot="{ errors, processing }"
-                    class="space-y-6"
-                    :reset-on-success="['password']">
+                <Form v-bind="store.form()" v-slot="{ errors, processing }" class="space-y-6" :reset-on-success="['password']">
                     <FieldGroup class="gap-5">
 
                         <!-- Email address -->
-                        <Field
-                            orientation="vertical"
-                            :data-invalid="Boolean(errors.email)">
+                        <Field orientation="vertical" :data-invalid="Boolean(errors.email)">
                             <FieldLabel for="email">Email address</FieldLabel>
                             <FieldContent>
 
@@ -90,17 +74,12 @@ function togglePasswordVisibility(): void {
                                     autofocus
                                     autocomplete="email"
                                     class="h-11 bg-surface/60 px-3.5" />
-                                <FieldError
-                                    v-if="errors.email"
-                                    id="email-error"
-                                    :errors="[errors.email]" />
+                                <FieldError v-if="errors.email" id="email-error" :errors="[errors.email]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Password -->
-                        <Field
-                            orientation="vertical"
-                            :data-invalid="Boolean(errors.password)">
+                        <Field orientation="vertical" :data-invalid="Boolean(errors.password)">
                             <FieldLabel for="password">Password</FieldLabel>
                             <FieldContent>
                                 <div class="relative">
@@ -109,11 +88,7 @@ function togglePasswordVisibility(): void {
                                     <Input
                                         id="password"
                                         name="password"
-                                        :type="
-                                            passwordIsVisible
-                                                ? 'text'
-                                                : 'password'
-                                        "
+                                        :type="passwordIsVisible ? 'text' : 'password'"
                                         placeholder="Enter your password"
                                         required
                                         autocomplete="current-password"
@@ -121,24 +96,18 @@ function togglePasswordVisibility(): void {
 
                                     <!-- Toggle password visibility -->
                                     <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordVisibility">
-                                        <EyeOff
-                                            v-if="passwordIsVisible"
-                                            class="size-4" />
+                                        <EyeOff v-if="passwordIsVisible" class="size-4" />
                                         <Eye v-else class="size-4" />
                                     </Button>
                                 </div>
-                                <FieldError
-                                    v-if="errors.password"
-                                    id="password-error"
-                                    :errors="[errors.password]" />
+                                <FieldError v-if="errors.password" id="password-error" :errors="[errors.password]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Login Options -->
                         <Field orientation="vertical" :data-invalid="false">
                             <FieldContent>
-                                <div
-                                    class="flex items-center justify-between gap-4">
+                                <div class="flex items-center justify-between gap-4">
                                     <div class="flex items-center gap-2.5">
 
                                         <!-- Keep me signed in -->
@@ -156,14 +125,9 @@ function togglePasswordVisibility(): void {
                     <!-- Submit Button -->
                     <Button type="submit" variant="primary" data-test="login-button" size="lg" class="group w-full" :disabled="processing">
                         <span>
-                            {{
-                                processing
-                                    ? 'Signing in…'
-                                    : 'Sign in'
-                            }}
+                            {{ processing ? 'Signing in…' : 'Sign in' }}
                         </span>
-                        <ArrowRight
-                            class="transition-transform group-hover:translate-x-0.5" />
+                        <ArrowRight class="transition-transform group-hover:translate-x-0.5" />
                     </Button>
                 </Form>
             </div>

@@ -15,8 +15,7 @@ const props = defineProps<{
 
 <template>
     <Head :title="props.title" />
-    <section
-        class="flex flex-1 flex-col items-center justify-center px-5 py-12 text-center sm:px-8">
+    <section class="flex flex-1 flex-col items-center justify-center px-5 py-12 text-center sm:px-8">
         <div class="w-full max-w-md">
             <div class="mb-10 flex items-center justify-center gap-3">
                 <img :src="vantageLogo" alt="" class="size-10 object-contain" />
@@ -25,8 +24,7 @@ const props = defineProps<{
             <p class="text-7xl font-semibold tracking-tight text-primary sm:text-8xl">
                 {{ props.status }}
             </p>
-            <h1
-                class="mt-6 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            <h1 class="mt-6 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 {{ props.heading }}
             </h1>
             <p class="mt-4 text-sm leading-6 text-foreground-muted">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { GraduationCap, LayoutDashboard, Map, UsersRound } from '@lucide/vue';
+import { Toaster } from 'vue-sonner';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger } from 'workspace-packages/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as zones } from '@/routes/zones';
@@ -16,6 +17,7 @@ const page = usePage();
 
 <template>
     <SidebarProvider class="ambient-background relative min-h-svh">
+        <Toaster />
 
         <!-- Sidebar -->
         <Sidebar collapsible="icon">

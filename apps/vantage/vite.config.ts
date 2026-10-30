@@ -40,21 +40,10 @@ export default defineConfig({
     ]),
     server: {
         fs: {
-            allow: [
-                fileURLToPath(new URL('.', import.meta.url)),
-                fileURLToPath(
-                    new URL('../../shared/packages/js', import.meta.url),
-                ),
-            ],
+            allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../../shared/packages/js', import.meta.url))],
         },
         watch: {
-            ignored: [
-                '**/.agents/**',
-                '**/.claude/**',
-                '**/.cursor/**',
-                '**/.junie/**',
-                '**/vendor/**',
-            ],
+            ignored: ['**/.agents/**', '**/.claude/**', '**/.cursor/**', '**/.junie/**', '**/vendor/**'],
         },
     },
     lint: {
@@ -75,18 +64,13 @@ export default defineConfig({
         },
     },
     fmt: {
-        printWidth: 80,
+        printWidth: 200,
         tabWidth: 4,
         singleQuote: true,
         semi: true,
         singleAttributePerLine: false,
         htmlWhitespaceSensitivity: 'css',
-        ignorePatterns: [
-            '.github/**',
-            'composer.json',
-            'resources/js/components/ui/*',
-            'resources/views/mail/*',
-        ],
+        ignorePatterns: ['.github/**', 'composer.json', 'resources/js/components/ui/*', 'resources/views/mail/*'],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],
             stylesheet: 'resources/css/app.css',
