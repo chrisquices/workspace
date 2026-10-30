@@ -12,7 +12,7 @@ const canvasEngine = shallowRef<CanvasEngine | null>(null);
 const canvasState = shallowRef<CanvasState | null>(null);
 const canvasErrors = ref<string[]>([]);
 
-const tools: {label: string; icon: Component; tool: CanvasTool}[] = [
+const tools: { label: string; icon: Component; tool: CanvasTool }[] = [
   {label: 'Select', icon: MousePointer2, tool: 'select'},
   {label: 'Pan', icon: Hand, tool: 'hand'},
   {label: 'Rectangle', icon: Square, tool: 'rectangle'},
@@ -34,7 +34,7 @@ function editVertices() {
   }
 }
 
-const actions: {label: string; icon: Component; run: () => unknown; active?: () => boolean}[] = [
+const actions: { label: string; icon: Component; run: () => unknown; active?: () => boolean }[] = [
   {label: 'Edit vertices', icon: PencilRuler, run: editVertices, active: () => Boolean(canvasState.value?.vertexEditingId)},
   {label: 'Duplicate', icon: Copy, run: () => canvasEngine.value?.addSelectionCopies()},
   {label: 'Delete', icon: Trash2, run: () => canvasEngine.value?.removeSelection()},
@@ -73,7 +73,7 @@ onMounted(function () {
         lineHeight: 1.25
       },
       backgroundColor: 'transparent',
-      minZoom: 0.05,
+      minZoom: 0.25,
       maxZoom: 2,
       zoomStep: 1.25,
       wheelMode: 'zoom',
@@ -83,6 +83,13 @@ onMounted(function () {
       keyboardShortcutsEnabled: true,
       gridEnabled: true,
       gridSize: 20,
+      measurement: {
+        system: 'metric',
+        baseUnit: 'm',
+        unitsPerGridSpace: 0.25,
+        display: 'auto',
+        labels: true,
+      },
       snappingEnabled: true,
       snapDistance: 6,
       historyLimit: 100,
@@ -142,7 +149,7 @@ function reportFailure(cause: unknown) {
       </SidebarContent>
     </Sidebar>
     <div class="relative min-w-0 flex-1">
-      <canvas ref="canvasElement" class="absolute inset-0 block size-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+      <canvas ref="canvasElement" class="absolute inset-0 block size-full touch-none outline-none">
         Your browser needs Canvas 2D support.
       </canvas>
     </div>

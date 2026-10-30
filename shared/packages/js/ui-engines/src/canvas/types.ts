@@ -27,6 +27,23 @@ export interface CanvasCamera extends CanvasPoint {
     zoom: number;
 }
 
+export type CanvasMeasurementUnit = "mm" | "cm" | "m" | "km" | "in" | "ft" | "yd" | "mi";
+
+export interface CanvasMeasurementConfig {
+    system: "metric" | "imperial";
+    baseUnit: CanvasMeasurementUnit;
+    unitsPerGridSpace: number;
+    display: "auto" | CanvasMeasurementUnit;
+    /** Defaults to true. Disabling labels retains measurement and conversion APIs. */
+    labels?: boolean;
+}
+
+export interface CanvasMeasurement {
+    value: number;
+    unit: CanvasMeasurementUnit;
+    text: string;
+}
+
 export interface CanvasStyle {
     stroke: string;
     fill: string;
@@ -128,6 +145,7 @@ export interface CanvasState {
     };
     tool: CanvasTool;
     readOnly: boolean;
+    measurement: CanvasMeasurementConfig | null;
     style: CanvasStyle;
     background: string;
     interaction: CanvasInteraction;
@@ -171,6 +189,7 @@ export interface CanvasConfig {
     keyboardShortcutsEnabled?: boolean;
     gridEnabled?: boolean;
     gridSize?: number;
+    measurement?: CanvasMeasurementConfig | null;
     snappingEnabled?: boolean;
     snapDistance?: number;
     historyLimit?: number;
@@ -242,6 +261,10 @@ export interface CanvasEngine {
     getCanvasPointFromClient(x: number, y: number): CanvasPoint;
     getShapePointFromCanvas(id: string, x: number, y: number): CanvasPoint | null;
     getCanvasPointFromShape(id: string, x: number, y: number): CanvasPoint | null;
+    /** Converts a nonnegative length expressed in the configured base unit. */
+    formatMeasurement(value: number, unit?: CanvasMeasurementUnit): CanvasMeasurement | null;
+    /** Measures two document-coordinate points, independent of camera zoom. */
+    measureDistance(start: CanvasPoint, end: CanvasPoint, unit?: CanvasMeasurementUnit): CanvasMeasurement | null;
     zoomToPoint(zoom: number, viewportX: number, viewportY: number): boolean;
     zoomIn(): boolean;
     zoomOut(): boolean;

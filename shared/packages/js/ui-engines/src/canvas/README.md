@@ -10,7 +10,9 @@ Polygons use the existing style, rotation, selection, transforms, clipboard, exp
 
 ## Drawing and vertex editing
 
-Set `canvas.config.tool = "polygon"` or use the `G` shortcut. Click or tap to place vertices. Click the first vertex, press Enter, or double-click to finish. Backspace removes the last draft vertex. Escape, a tool change, or cancellation discards the draft without modifying the document. Completed drawing creates one undo entry and selects the polygon.
+Set `canvas.config.tool = "polygon"` or use the `G` shortcut. Click or tap to place vertices. Click the first vertex, press Enter, or double-click to finish. Clicking beyond an earlier edge also finishes the first enclosed loop along the new segment: the engine trims the edge to its intersection and discards any preceding tail and overshoot. Closure occurs on the click, not merely while moving the pointer. Overlapping or degenerate closure attempts leave the draft intact and report an error.
+
+Ctrl/Cmd+Z, Backspace, or `applyUndo()` removes the last draft vertex without undoing existing document content. An empty draft remains active until another point is placed or the tool is exited; draft redo is not supported. Escape cancels the draft and returns to Select. Tool changes and cancellation also discard the draft without modifying the document. Completed drawing creates one undo entry and selects the polygon. Escape likewise cancels active editing/navigation and returns to Select from the other tools.
 
 Double-click a polygon, or press Enter with one polygon selected, to edit its vertices. The engine displays circular vertex handles. Drag a handle to move it. Double-click an edge to insert a vertex at the closest point on that edge. Click a vertex and press Delete or Backspace to remove it. Removing a vertex must leave at least three vertices and a valid ring. Invalid drags retain the last valid geometry. Grid snapping applies to placed or dragged points. Edge insertion stays on the chosen edge.
 
@@ -47,3 +49,28 @@ Both results are polygons with fresh IDs, placed together at the original z-orde
 Arrows bound to the removed source detach while retaining endpoint positions. Undo restores the original source ID, shape type, data, bindings, and selection; redo restores the same generated result IDs. Source removal, both insertions, selection, and binding cleanup form one atomic undo operation. Programmatic splitting may join a caller-owned transaction. Shape and point limits are checked before any replacement.
 
 Existing Shift-click, marquee, `setSelection()`, `selectAll()`, `groupId`, `setSelectionGroup()`, and `clearSelectionGroup()` continue to provide generic multi-selection and flat grouping.
+
+
+## Measurements
+
+Measurements are optional engine configuration, separate from shape geometry. Omit `measurement` or set it to `null` to disable them. For example:
+
+```ts
+measurement: {
+    system: 'metric',
+    baseUnit: 'm',
+    unitsPerGridSpace: 0.1,
+    display: 'auto',
+    labels: true,
+},
+```
+
+One `gridSize` interval then represents 0.1 meters. Length is Euclidean document distance divided by `gridSize`, multiplied by `unitsPerGridSpace`; camera zoom never changes the measured length. These are calibrated approximations, not surveyed dimensions. The app chooses presets/custom values and owns any settings UI.
+
+Supported units are metric `mm`, `cm`, `m`, `km`, and imperial `in`, `ft`, `yd`, `mi`. Base and explicit display units must belong to the chosen system. `unitsPerGridSpace` must be finite and between `1e-12` and `1e12`. `display: 'auto'` chooses the largest supported unit with a value of at least one (or the smallest unit for smaller lengths). A specific display unit fixes formatting. Text uses up to three decimal places, with scientific notation for positive values below 0.001; numeric results remain unrounded.
+
+`canvas.measureDistance(start, end, unit?)` measures document-coordinate points and returns `{value, unit, text}`. `canvas.formatMeasurement(value, unit?)` converts a length supplied in the configured base unit. Both return `null` when measurements are disabled. For example, with meters as the base, `formatMeasurement(2530, 'km')` returns a value of 2.53. These helpers let application summaries use different units from edge labels. They measure lengths, not areas or volumes.
+
+`measurement.labels` defaults to true. Labels show during polygon drawing and on polygon, rectangle, diamond, triangle, line, and arrow edges, including during edits. Closed-edge labels sit outside the edge midpoint according to ring winding; open-edge labels use one consistent side. Labels retain their screen size while zooming. Offscreen labels and overlapping labels are omitted, the active polygon preview is prioritized, and at most 500 labels are drawn per frame. Closely packed/concave geometry can therefore suppress labels. Labels are visual overlays, not selectable shapes or hover-only tooltips, and are excluded from image exports.
+
+Replace `canvas.config.measurement` to change the system and compatible units together; individual valid fields are also reactive. Changing measurement settings or `gridSize` recalculates measurements without moving shapes or adding history. **Persist measurement configuration and `gridSize` alongside the serialized document** if the scale must survive reloads: the document itself continues to contain only version, background, and shapes.

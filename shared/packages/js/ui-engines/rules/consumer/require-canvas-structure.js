@@ -44,6 +44,7 @@ export default createEngineStructureRule({
         'keyboardShortcutsEnabled',
         'gridEnabled',
         'gridSize',
+        {measurement: ['system', 'baseUnit', 'unitsPerGridSpace', 'display', 'labels']},
         'snappingEnabled',
         'snapDistance',
         'historyLimit',
