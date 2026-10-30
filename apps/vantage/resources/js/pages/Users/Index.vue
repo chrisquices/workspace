@@ -323,7 +323,7 @@ deleteUserAlertDialog.hide();
               <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
 
                 <!-- Role -->
-                <Checkbox :id="`add-role-${role.id}`" :checked="addUserDialog.role_ids.includes(role.id)" @update:checked="addUserDialog.role_ids = updateRoles(addUserDialog.role_ids, role.id, $event === true)"/>
+                <Checkbox :id="`add-role-${role.id}`" :model-value="addUserDialog.role_ids.includes(role.id)" @update:model-value="addUserDialog.role_ids = updateRoles(addUserDialog.role_ids, role.id, $event === true)"/>
                 <FieldContent><FieldLabel :for="`add-role-${role.id}`">{{ role.name }}</FieldLabel></FieldContent>
               </Field>
               <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
@@ -421,7 +421,7 @@ deleteUserAlertDialog.hide();
               <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
 
                 <!-- Role -->
-                <Checkbox :id="`edit-role-${role.id}`" :checked="editUserDialog.role_ids.includes(role.id)" @update:checked="editUserDialog.role_ids = updateRoles(editUserDialog.role_ids, role.id, $event === true)"/>
+                <Checkbox :id="`edit-role-${role.id}`" :model-value="editUserDialog.role_ids.includes(role.id)" @update:model-value="editUserDialog.role_ids = updateRoles(editUserDialog.role_ids, role.id, $event === true)"/>
                 <FieldContent><FieldLabel :for="`edit-role-${role.id}`">{{ role.name }}</FieldLabel></FieldContent>
               </Field>
               <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>

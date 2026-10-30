@@ -22,6 +22,7 @@ return new class extends Migration
             $table->id();
             $table->string('module');
             $table->string('name')->unique();
+            $table->string('label');
             $table->timestamps();
         });
 

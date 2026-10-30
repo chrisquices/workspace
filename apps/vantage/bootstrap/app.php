@@ -27,9 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $page = match ($status) {
-                400 => 'errors/BadRequest',
-                404 => 'errors/NotFound',
-                default => 'errors/ServerError',
+                400 => 'Errors/BadRequest',
+                404 => 'Errors/NotFound',
+                default => 'Errors/ServerError',
             };
 
             $errorResponse = Inertia::render($page, [

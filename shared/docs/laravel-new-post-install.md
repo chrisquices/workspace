@@ -19,8 +19,8 @@ For a Vue starter kit, apply these steps relative to the application root. Remov
 - Preserve the files in `resources/js/pages/Auth/`, including `resources/js/pages/Auth/ForgotPassword.vue`, `resources/js/pages/Auth/Login.vue`, and `resources/js/pages/Auth/ResetPassword.vue`. Clear each Vue file's script and template, leaving only `<script setup lang="ts"></script>` and `<template></template>`.
 - Delete `resources/js/pages/settings/`, `resources/js/pages/Dashboard.vue`, and `resources/js/pages/Welcome.vue`; create `resources/js/pages/Dashboard/Index.vue` with an empty `<script setup lang="ts"></script>` and `<template></template>`.
 - Create `resources/js/pages/Home/Index.vue` with an empty `<script setup lang="ts"></script>` and `<template></template>`.
-- Create `resources/js/pages/errors/BadRequest.vue`, `resources/js/pages/errors/NotFound.vue`, and `resources/js/pages/errors/ServerError.vue`, each with an empty `<script setup lang="ts"></script>` and `<template></template>`.
-- In `resources/js/app.ts`, register `AuthLayout` for `Auth/` pages, `GuestLayout` for `errors/` pages, and `AppLayout` as the default.
+- Create `resources/js/pages/Errors/BadRequest.vue`, `resources/js/pages/Errors/NotFound.vue`, and `resources/js/pages/Errors/ServerError.vue`, each with an empty `<script setup lang="ts"></script>` and `<template></template>`.
+- In `resources/js/app.ts`, register `AuthLayout` for `Auth/` pages, `GuestLayout` for `Errors/` pages, and `AppLayout` as the default.
 - In `bootstrap/app.php`, render the corresponding Inertia error page for HTTP 400, 404, and 5xx responses, preserving the response status and leaving API and JSON responses unchanged.
 - Remove the `routes/settings.php` inclusion from `routes/web.php`, then delete `routes/settings.php`.
 - Create `app/Http/Controllers/DashboardController.php` with an `index()` method that returns `Inertia::render('Dashboard/Index')` without data. Route `/dashboard` to it in `routes/web.php`, preserving the existing route name and middleware.

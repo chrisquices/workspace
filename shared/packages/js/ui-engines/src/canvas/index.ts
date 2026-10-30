@@ -1146,7 +1146,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function applyDocument(next: CanvasShape[], nextBackground = configValues.backgroundColor, emit = true, overlapOrigins?: ReadonlyMap<string, string>): boolean {
         if (!isMutable()) return false;
-        next = getBoundShapes(next);
+        next = getBoundShapes(next, Boolean(gesture || keyboardTransaction || arrowDraft || vertexEditingId));
 
         if (next.some(function (shape) {
             return shape.type === "polygon" && shape.points !== shapesById.get(shape.id)?.points && !isValidPolygon(shape.points);
@@ -2522,17 +2522,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function getSnappedDelta(bounds: CanvasBounds, delta: CanvasPoint, excluded: Set<string>, axis: "x" | "y" | null): CanvasPoint {
         snapLines = [];
         if (!configValues.snappingEnabled) return delta;
-        let x = delta.x, y = delta.y;
-
-        if (configValues.gridEnabled) {
-            if (axis !== "y") {
-                x = Math.round((bounds.x + x) / configValues.gridSize) * configValues.gridSize - bounds.x;
-            }
-
-            if (axis !== "x") {
-                y = Math.round((bounds.y + y) / configValues.gridSize) * configValues.gridSize - bounds.y;
-            }
-        }
+        let {x, y} = getGridTranslation(bounds, delta, axis);
 
         const threshold = configValues.snapDistance / configValues.camera.zoom;
         let bestX = threshold + 1e-8, bestY = threshold + 1e-8;
@@ -2556,10 +2546,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 for (const source of [moved.x, moved.x + moved.width / 2, moved.x + moved.width]) {
                     for (const target of [box.x, box.x + box.width / 2, box.x + box.width]) {
                         const distance = Math.abs(target - source);
+                        const candidate = moved.x - bounds.x + target - source;
+                        if (isGridSnappingEnabled() && !isGridCoordinate(bounds.x + candidate)) continue;
 
                         if (distance < bestX) {
                             bestX = distance;
-                            x = moved.x - bounds.x + target - source;
+                            x = candidate;
                             guideX = {
                                 axis: "x",
                                 value: target,
@@ -2575,10 +2567,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 for (const source of [moved.y, moved.y + moved.height / 2, moved.y + moved.height]) {
                     for (const target of [box.y, box.y + box.height / 2, box.y + box.height]) {
                         const distance = Math.abs(target - source);
+                        const candidate = moved.y - bounds.y + target - source;
+                        if (isGridSnappingEnabled() && !isGridCoordinate(bounds.y + candidate)) continue;
 
                         if (distance < bestY) {
                             bestY = distance;
-                            y = moved.y - bounds.y + target - source;
+                            y = candidate;
                             guideY = {
                                 axis: "y",
                                 value: target,
@@ -2631,7 +2625,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return removeShapes(selectedIds);
     }
 
-    function addSelectionCopies(offset: CanvasPoint = {x: 20, y: 20}): string[] | false {
+    function addSelectionCopies(offset: CanvasPoint = getCopyOffset()): string[] | false {
         if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft || arrowDraft) return false;
         validatePoint(offset, "offset");
         return addClones(getSelectionShapes().filter(function (shape) {
@@ -2847,6 +2841,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (!originals.length || shapes.length + originals.length > configValues.maxShapes) {
             return false;
         }
+
+        offset = getGridTranslation(getTranslationBounds(originals), offset, null);
 
         const ids = new Map(originals.map(function (shape) {
             return [shape.id, createId()];
@@ -3107,6 +3103,14 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return {shapeId: id, anchorX: Math.max(0, Math.min(1, local.x / target.width)), anchorY: Math.max(0, Math.min(1, local.y / target.height))};
     }
 
+    function getInteractiveBinding(id: string, point: CanvasPoint): CanvasBinding | null {
+        const binding = getBinding(id, point);
+        const target = shapesById.get(id)!;
+        const anchor = getWorldPoint(target, {x: target.width * binding.anchorX, y: target.height * binding.anchorY});
+        if (isGridSnappingEnabled() && (!isGridCoordinate(anchor.x) || !isGridCoordinate(anchor.y))) return null;
+        return binding;
+    }
+
     function getTransformBindings(shape: CanvasShape, transformed: Set<string>): CanvasShape["bindings"] {
         return {
             start: shape.bindings.start && transformed.has(shape.bindings.start.shapeId) ? shape.bindings.start : null,
@@ -3114,7 +3118,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         };
     }
 
-    function getBoundShapes(next: CanvasShape[]): CanvasShape[] {
+    function getBoundShapes(next: CanvasShape[], snapToGrid = false): CanvasShape[] {
         const lookup = new Map(next.map(function (shape) {
             return [shape.id, shape];
         }));
@@ -3146,7 +3150,14 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     continue;
                 }
 
+                const previous = points[index];
                 points[index] = getWorldPoint(target, {x: target.width * binding.anchorX, y: target.height * binding.anchorY});
+                if (snapToGrid && isGridSnappingEnabled() && (!shapesById.has(shape.id) || Math.hypot(previous.x - points[index].x, previous.y - points[index].y) > getGeometryTolerance([previous, points[index]]))) {
+                    points[index] = getSnappedPoint(points[index]);
+                    const local = getLocalPoint(target, points[index]);
+                    const anchorX = local.x / target.width, anchorY = local.y / target.height;
+                    bindings[end] = anchorX >= 0 && anchorX <= 1 && anchorY >= 0 && anchorY <= 1 ? {...binding, anchorX: anchorX, anchorY: anchorY} : null;
+                }
             }
             const bounds = getPointBounds(points);
             const updated = {
@@ -3412,12 +3423,92 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     // endregion
 
     // region ----- Polygon Editing ----------------------------------------------------------------------------------------
+    function isGridSnappingEnabled(): boolean {
+        return configValues.gridEnabled && configValues.snappingEnabled;
+    }
+
+    function isGridCoordinate(value: number): boolean {
+        return Math.abs(value - Math.round(value / configValues.gridSize) * configValues.gridSize) <= Math.max(1e-8, Math.abs(value) * Number.EPSILON * 64);
+    }
+
     function getSnappedPoint(point: CanvasPoint): CanvasPoint {
-        if (!configValues.gridEnabled || !configValues.snappingEnabled) return {...point};
+        if (!isGridSnappingEnabled()) return {...point};
         return {x: Math.round(point.x / configValues.gridSize) * configValues.gridSize, y: Math.round(point.y / configValues.gridSize) * configValues.gridSize};
     }
 
+    function getGridTranslation(bounds: CanvasBounds, delta: CanvasPoint, axis: "x" | "y" | null): CanvasPoint {
+        const snapped = getSnappedPoint({x: bounds.x + delta.x, y: bounds.y + delta.y});
+        return {x: axis === "y" ? delta.x : snapped.x - bounds.x, y: axis === "x" ? delta.y : snapped.y - bounds.y};
+    }
+
+    function getTranslationBounds(collection: CanvasShape[]): CanvasBounds {
+        return getPointBounds(collection.flatMap(function (shape) {
+            return ["polygon", "line", "arrow", "draw"].includes(shape.type) ? shape.points.map(function (point) {return getWorldPoint(shape, point);}) : getBoundsCorners(getBounds(shape));
+        }));
+    }
+
+    function getCopyOffset(): CanvasPoint {
+        const distance = isGridSnappingEnabled() ? Math.max(1, Math.round(20 / configValues.gridSize)) * configValues.gridSize : 20;
+        return {x: distance, y: distance};
+    }
+
+    function getDirectionalPoint(start: CanvasPoint, point: CanvasPoint, constrained: boolean): CanvasPoint {
+        let next = getSnappedPoint(point);
+        if (constrained) {
+            const dx = next.x - start.x, dy = next.y - start.y;
+            const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4;
+            const length = Math.hypot(dx, dy);
+            next = getSnappedPoint({x: start.x + Math.cos(angle) * length, y: start.y + Math.sin(angle) * length});
+        }
+        return next;
+    }
+
+    function getGridSnappedShape(shape: CanvasShape): CanvasShape | null {
+        if (!["polygon", "line", "arrow", "draw"].includes(shape.type) || !isGridSnappingEnabled()) return shape;
+        const snapped = shape.points.map(function (vertex) {return getSnappedPoint(getWorldPoint(shape, vertex));});
+        if (!snapped.every(isDocumentPoint) || shape.type === "polygon" && !isValidPolygon(snapped)) return null;
+        if (["line", "arrow"].includes(shape.type) && Math.hypot(snapped[0].x - snapped[1].x, snapped[0].y - snapped[1].y) < 0.01) return null;
+        const local = snapped.map(function (vertex) {return getLocalPoint(shape, vertex);});
+        if (shape.type === "polygon" && getPolygonArea(shape.points) * getPolygonArea(local) <= 0) return null;
+        const next = getRebasedPolygon(shape, local);
+        next.points = next.points.map(function (vertex, index) {return {...vertex, pressure: shape.points[index].pressure};});
+        return hasValidGeometry(next) && (shape.type !== "polygon" || isValidPolygon(next.points)) ? next : null;
+    }
+
+    function hasGridGeometry(shape: CanvasShape): boolean {
+        const points = shape.points.length ? shape.points : ["text", "note"].includes(shape.type) ? [{x: 0, y: 0}] : [{x: 0, y: 0}, {x: shape.width, y: 0}, {x: shape.width, y: shape.height}, {x: 0, y: shape.height}];
+        return points.every(function (point) {
+            const world = getWorldPoint(shape, point);
+            return isGridCoordinate(world.x) && isGridCoordinate(world.y);
+        });
+    }
+
+    function getGridEdgePoint(shape: CanvasShape, edge: number, point: CanvasPoint): CanvasPoint | null {
+        const a = getWorldPoint(shape, shape.points[edge]), b = getWorldPoint(shape, shape.points[(edge + 1) % shape.points.length]);
+        const projected = getClosestSegmentPoint(point, a, b);
+        if (!isGridSnappingEnabled()) return projected;
+        let next = getSnappedPoint(projected);
+
+        if ([a.x, a.y, b.x, b.y].every(isGridCoordinate)) {
+            const dx = Math.round((b.x - a.x) / configValues.gridSize), dy = Math.round((b.y - a.y) / configValues.gridSize);
+            let count = Math.abs(dx), remainder = Math.abs(dy);
+            while (remainder) {
+                const value = count % remainder;
+                count = remainder;
+                remainder = value;
+            }
+            if (count < 2) return null;
+            const ratio = ((projected.x - a.x) * (b.x - a.x) + (projected.y - a.y) * (b.y - a.y)) / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2);
+            const step = Math.max(1, Math.min(count - 1, Math.round(ratio * count)));
+            next = getSnappedPoint({x: a.x + (b.x - a.x) * step / count, y: a.y + (b.y - a.y) * step / count});
+        }
+
+        const tolerance = getGeometryTolerance([a, b, next]);
+        return getSegmentDistance(next, a, b) <= tolerance && Math.hypot(next.x - a.x, next.y - a.y) > tolerance && Math.hypot(next.x - b.x, next.y - b.y) > tolerance ? next : null;
+    }
+
     function getPolygonInputPoint(point: CanvasPoint): CanvasPoint {
+        if (isGridSnappingEnabled()) return getSnappedPoint(point);
         if (selectedIds.length === 1 && (!polygonDraft || polygonDraft.points.length <= 1)) {
             const shape = shapesById.get(selectedIds[0]);
             if (shape?.type === "polygon" && shape.visible && !shape.locked && !shape.groupId) {
@@ -3449,7 +3540,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const draft = polygonDraft;
         const revision = toolRevision;
         polygonDraft = null;
-        if (!applyShapeSplit(shape.id, start, next) && !destroyed && revision === toolRevision && configValues.tool === "line") {
+        if (!applyShapeSplit(shape.id, start, next, true) && !destroyed && revision === toolRevision && configValues.tool === "line") {
             polygonDraft = draft;
         }
         return true;
@@ -3500,7 +3591,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function applyPolygonDraft(completedPoints?: CanvasPoint[]): boolean {
         if (!isMutable() || configValues.readOnly || !polygonDraft || gesture || transaction) return false;
-        const points = completedPoints ?? polygonDraft.points;
+        const points = (completedPoints ?? polygonDraft.points).map(getSnappedPoint);
 
         if (!isValidPolygon(points)) {
             reportError("invalid-polygon", "A polygon needs at least three vertices and cannot cross or touch itself.");
@@ -3684,7 +3775,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return true;
     }
 
-    function applyShapeSplit(id: string, start: CanvasPoint, end: CanvasPoint): [string, string] | false {
+    function applyShapeSplit(id: string, start: CanvasPoint, end: CanvasPoint, snapToGrid = false): [string, string] | false {
         if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft || arrowDraft) return false;
         validatePoint(start, "start");
         validatePoint(end, "end");
@@ -3695,6 +3786,16 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (typeof result === "string") {
             const message = result === "incomplete" ? "Draw the cut from one boundary or outside edge to another, crossing the shape twice." : result === "ambiguous" ? "This cut touches an edge or vertex ambiguously, overlaps the boundary, or crosses it more than twice. Choose a different cut." : "This cut would create a collapsed or too-small polygon. Choose a different cut.";
             reportError("invalid-shape-split", message);
+            return false;
+        }
+
+        if (snapToGrid && isGridSnappingEnabled() && result.some(function (points) {
+            return points.some(function (point) {
+                const world = getWorldPoint(shape, point);
+                return !isGridCoordinate(world.x) || !isGridCoordinate(world.y);
+            });
+        })) {
+            reportError("grid-constraint", "This cut meets an edge between grid points. Draw the cut through grid points on both edges, or disable snapping.");
             return false;
         }
 
@@ -3753,7 +3854,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 break;
             }
 
-            const point = {x: (event.clientX - rect.left - configValues.camera.x) / configValues.camera.zoom, y: (event.clientY - rect.top - configValues.camera.y) / configValues.camera.zoom};
+            const point = getSnappedPoint({x: (event.clientX - rect.left - configValues.camera.x) / configValues.camera.zoom, y: (event.clientY - rect.top - configValues.camera.y) / configValues.camera.zoom});
 
             if (!isDocumentPoint(point) || Math.hypot(point.x - last.x, point.y - last.y) < 0.5 / configValues.camera.zoom) {
                 continue;
@@ -3789,14 +3890,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const draft = arrowDraft;
         if (!draft || !isDocumentPoint(point)) return null;
         const start = getWorldPoint(draft, draft.points[0]);
-        let end = getSnappedPoint(point);
-
-        if (event.shiftKey) {
-            const dx = end.x - start.x, dy = end.y - start.y;
-            const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4;
-            const length = Math.hypot(dx, dy);
-            end = {x: start.x + Math.cos(angle) * length, y: start.y + Math.sin(angle) * length};
-        }
+        const end = getDirectionalPoint(start, point, event.shiftKey);
 
         if (!isDocumentPoint(end)) return null;
         const bounds = getPointBounds([start, end]);
@@ -3810,8 +3904,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             width: Math.max(0.01, bounds.width),
             height: Math.max(0.01, bounds.height),
             points: [start, end].map(function (vertex) {return {x: vertex.x - bounds.x, y: vertex.y - bounds.y, pressure: 0.5};}),
-            bindings: {...draft.bindings, end: target ? getBinding(target.id, end) : null}
-        })).at(-1)!;
+            bindings: {...draft.bindings, end: target ? getInteractiveBinding(target.id, end) : null}
+        }), true).at(-1)!;
         return hasValidGeometry(next) ? next : null;
     }
 
@@ -3832,11 +3926,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const shape = parseShape({type: "arrow", x: start.x, y: start.y, width: 0.01, height: 0.01, points: [{x: 0, y: 0}, {x: 0, y: 0}]});
             const bound = target ? shapesById.get(target) : null;
             if (bound && !bound.locked && bound.type !== "arrow") {
-                shape.bindings.start = getBinding(bound.id, point);
+                shape.bindings.start = getInteractiveBinding(bound.id, start);
                 const binding = shape.bindings.start;
-                const anchor = getWorldPoint(bound, {x: bound.width * binding.anchorX, y: bound.height * binding.anchorY});
-                shape.x = anchor.x;
-                shape.y = anchor.y;
+                if (binding) {
+                    const anchor = getWorldPoint(bound, {x: bound.width * binding.anchorX, y: bound.height * binding.anchorY});
+                    shape.x = anchor.x;
+                    shape.y = anchor.y;
+                }
             }
             arrowDraft = shape;
             return;
@@ -3859,23 +3955,15 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function applyCreation(point: CanvasPoint, event: PointerEvent) {
         const current = gesture!;
-        const shape = shapesById.get(current.shapeId!) ?? current.shapes[0];
+        const shape = current.shapes[0];
         if (shape.type === "text" || shape.type === "note") return;
-        let x = point.x, y = point.y;
-
-        if (configValues.gridEnabled && configValues.snappingEnabled) {
-            x = Math.round(x / configValues.gridSize) * configValues.gridSize;
-            y = Math.round(y / configValues.gridSize) * configValues.gridSize;
-        }
+        let {x, y} = getSnappedPoint(point);
 
         if (event.shiftKey) {
             const dx = x - current.start.x, dy = y - current.start.y;
 
             if (shape.type === "line" || shape.type === "arrow") {
-                const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4;
-                const length = Math.hypot(dx, dy);
-                x = current.start.x + Math.cos(angle) * length;
-                y = current.start.y + Math.sin(angle) * length;
+                ({x, y} = getDirectionalPoint(current.start, {x: x, y: y}, true));
             } else {
                 const size = Math.max(Math.abs(dx), Math.abs(dy));
                 x = current.start.x + (dx < 0 ? -size : size);
@@ -3901,9 +3989,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             next.points = [{x: current.start.x - bounds.x, y: current.start.y - bounds.y, pressure: 0.5}, {x: x - bounds.x, y: y - bounds.y, pressure: 0.5}];
         }
 
-        const entries = shapesById.has(next.id) ? shapes.map(function (old) {
-            return old.id === next.id ? next : old;
-        }) : shapes.concat(next);
+        const snapped = getGridSnappedShape(next);
+        if (!snapped) return;
+        const entries = shapesById.has(snapped.id) ? shapes.map(function (old) {
+            return old.id === snapped.id ? snapped : old;
+        }) : shapes.concat(snapped);
         applyDocument(entries, configValues.backgroundColor, false);
     }
 
@@ -3971,8 +4061,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return !shape.locked;
         });
 
-        if (current.bounds) {
-            delta = getSnappedDelta(current.bounds, delta, new Set(movable.map(function (shape) {
+        const movableBounds = movable.length ? getTranslationBounds(movable) : null;
+        if (movableBounds) {
+            delta = getSnappedDelta(movableBounds, delta, new Set(movable.map(function (shape) {
                 return shape.id;
             })), axis);
         }
@@ -4004,17 +4095,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 return getWorldPoint(shape, p);
             });
             const index = handle === "start" ? 0 : 1, anchor = points[1 - index];
-            let endpoint = {...point};
-
-            if (configValues.gridEnabled && configValues.snappingEnabled) {
-                endpoint = {x: Math.round(point.x / configValues.gridSize) * configValues.gridSize, y: Math.round(point.y / configValues.gridSize) * configValues.gridSize};
-            }
-
-            if (event.shiftKey) {
-                const angle = Math.round(Math.atan2(endpoint.y - anchor.y, endpoint.x - anchor.x) / (Math.PI / 4)) * Math.PI / 4;
-                const length = Math.hypot(endpoint.x - anchor.x, endpoint.y - anchor.y);
-                endpoint = {x: anchor.x + Math.cos(angle) * length, y: anchor.y + Math.sin(angle) * length};
-            }
+            const endpoint = getDirectionalPoint(anchor, point, event.shiftKey);
 
             points[index] = endpoint;
             const box = getPointBounds(points);
@@ -4026,7 +4107,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 });
 
                 if (target) {
-                    bindings[handle] = getBinding(target.id, endpoint);
+                    bindings[handle] = getInteractiveBinding(target.id, endpoint);
                 }
             }
 
@@ -4215,20 +4296,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 bindings: getTransformBindings(shape, transformed)
             };
 
-            if (next.type === "polygon" && configValues.gridEnabled && configValues.snappingEnabled) {
-                const snapped = next.points.map(function (vertex) {
-                    return getSnappedPoint(getWorldPoint(next, vertex));
-                });
-                if (!snapped.every(isDocumentPoint) || !isValidPolygon(snapped)) return;
-                const localPoints = snapped.map(function (vertex) {
-                    return getLocalPoint(next, vertex);
-                });
-                if (getPolygonArea(next.points) * getPolygonArea(localPoints) <= 0) return;
-                next = getRebasedPolygon(next, localPoints);
-                next.points = next.points.map(function (vertex, index) {
-                    return {...vertex, pressure: shape.points[index].pressure};
-                });
-                if (!hasValidGeometry(next) || !isValidPolygon(next.points)) return;
+            const snapped = getGridSnappedShape(next);
+            if (!snapped) return;
+            next = snapped;
+            if (isGridSnappingEnabled() && !hasGridGeometry(next)) {
+                current.gridFailure = true;
+                return;
             }
 
             updates.set(shape.id, next);
@@ -4245,7 +4318,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const center = {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2};
         let angle = (Math.atan2(point.y - center.y, point.x - center.x) - Math.atan2(current.start.y - center.y, current.start.x - center.x)) * 180 / Math.PI;
 
-        if (event.shiftKey) {
+        if (isGridSnappingEnabled()) {
+            angle = Math.round(angle / 90) * 90;
+        } else if (event.shiftKey) {
             angle = Math.round(angle / 15) * 15;
         }
 
@@ -4266,6 +4341,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 bindings: getTransformBindings(shape, transformed)
             }] as const;
         }));
+        if (isGridSnappingEnabled()) {
+            current.gridFailure = Array.from(updates.values()).some(function (shape) {
+                return !hasGridGeometry(shape);
+            });
+            if (current.gridFailure) return;
+        }
         applyDocument(shapes.map(function (shape) {
             return updates.get(shape.id) ?? shape;
         }), configValues.backgroundColor, false);
@@ -4394,7 +4475,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             moved: false,
             pinchDistance: 0,
             vertexIndex: null,
-            overlapFailure: null
+            overlapFailure: null,
+            gridFailure: false
         };
     }
 
@@ -4648,7 +4730,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const type = configValues.tool;
-        const start = configValues.gridEnabled && configValues.snappingEnabled && type !== "draw" ? {x: Math.round(point.x / configValues.gridSize) * configValues.gridSize, y: Math.round(point.y / configValues.gridSize) * configValues.gridSize} : point;
+        const start = getSnappedPoint(point);
 
         if (!isDocumentPoint(start)) {
             transaction = null;
@@ -4770,6 +4852,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const point = getCanvasPointFromViewport(viewportPoint.x, viewportPoint.y);
         if (!isDocumentPoint(point)) return;
         current.overlapFailure = null;
+        current.gridFailure = false;
         current.moved ||= Math.hypot(viewportPoint.x - current.origin.x, viewportPoint.y - current.origin.y) >= 2;
 
         if (current.mode === "drawing") {
@@ -4866,7 +4949,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (current.mode === "splitting") {
             if (current.shapeId) {
-                applyShapeSplit(current.shapeId, current.start, current.last);
+                applyShapeSplit(current.shapeId, current.start, current.last, true);
             }
 
             notify();
@@ -4875,7 +4958,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (shape && current.mode === "creating") {
             if (!current.moved && !["text", "note"].includes(shape.type)) {
-                const next = parseUpdate(shape, {width: 120, height: 80});
+                const size = getSnappedPoint({x: 120, y: 80});
+                const next = getGridSnappedShape(parseUpdate(shape, {width: Math.max(isGridSnappingEnabled() ? configValues.gridSize : 0.01, size.x), height: Math.max(isGridSnappingEnabled() ? configValues.gridSize : 0.01, size.y)}));
+                if (!next) {
+                    resetTransaction();
+                    return;
+                }
                 const entries = shapesById.has(next.id) ? shapes.map(function (old) {
                     return old.id === next.id ? next : old;
                 }) : shapes.concat(next);
@@ -4898,6 +4986,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         notify();
         if (current.overlapFailure) reportOverlapFailure(current.overlapFailure);
+        if (current.gridFailure) reportError("grid-constraint", "This transform cannot keep the shape on the grid without changing its geometry. Disable snapping to transform freely.");
     }
 
     function handlePointerCancel(event: PointerEvent) {
@@ -4987,9 +5076,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const edge = getPolygonEdgeAtPoint(shape, point);
 
             if (edge !== null) {
-                const local = getLocalPoint(shape, point);
-                const projected = getClosestSegmentPoint(local, shape.points[edge], shape.points[(edge + 1) % shape.points.length]);
-                addPolygonVertex(id, edge, getWorldPoint(shape, projected));
+                const vertex = getGridEdgePoint(shape, edge, point);
+                if (vertex) {
+                    addPolygonVertex(id, edge, vertex);
+                } else {
+                    reportError("grid-constraint", "This edge has no interior grid point for another vertex. Disable snapping to place a vertex between grid points.");
+                }
             }
 
             return;
@@ -5488,9 +5580,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
 
             pressedArrowKeys.add(key);
-            const step = event.shiftKey ? 10 : 1;
-            const x = key === "arrowleft" ? -step : key === "arrowright" ? step : 0;
-            const y = key === "arrowup" ? -step : key === "arrowdown" ? step : 0;
+            const step = (event.shiftKey ? 10 : 1) * (isGridSnappingEnabled() ? configValues.gridSize : 1);
+            const delta = {x: key === "arrowleft" ? -step : key === "arrowright" ? step : 0, y: key === "arrowup" ? -step : key === "arrowdown" ? step : 0};
+            const {x, y} = getGridTranslation(getTranslationBounds(selected), delta, delta.x ? "x" : "y");
             const transformed = new Set(selected.map(function (shape) {
                 return shape.id;
             }));
@@ -5639,9 +5731,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return false;
         }
         if (!isMutable()) return false;
-        const bounds = getCollectionBounds(document.shapes);
-        if (!bounds) return false;
-        const offset = position ? {x: position.x - bounds.x, y: position.y - bounds.y} : {x: 20, y: 20};
+        if (!document.shapes.length) return false;
+        const bounds = getTranslationBounds(document.shapes);
+        const offset = position ? {x: position.x - bounds.x, y: position.y - bounds.y} : getCopyOffset();
         return addClones(document.shapes, offset);
     }
 
@@ -5685,8 +5777,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (custom || data && typeof data === "object" && (data as CanvasSerializedDocument).version === 1 && typeof (data as CanvasSerializedDocument).background === "string" && Array.isArray((data as CanvasSerializedDocument).shapes)) {
             const same = clipboard && isEqual(clipboard, data);
-            const bounds = clipboard && getCollectionBounds(clipboard.shapes);
-            const position = same && bounds ? {x: bounds.x + 20 * (pasteCount + 1), y: bounds.y + 20 * (pasteCount + 1)} : undefined;
+            const bounds = clipboard?.shapes.length ? getTranslationBounds(clipboard.shapes) : null;
+            const offset = getCopyOffset();
+            const position = same && bounds ? {x: bounds.x + offset.x * (pasteCount + 1), y: bounds.y + offset.y * (pasteCount + 1)} : undefined;
 
             if (addClipboardShapes(data, position)) {
                 event.preventDefault();

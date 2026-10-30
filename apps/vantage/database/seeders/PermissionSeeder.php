@@ -14,20 +14,50 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         $permissions = [
-            'users' => ['view_users', 'create_users', 'update_users', 'delete_users'],
-            'roles' => ['view_roles', 'create_roles', 'update_roles', 'delete_roles'],
-            'departments' => ['view_departments', 'create_departments', 'update_departments', 'delete_departments'],
-            'staff' => ['view_staff', 'create_staff', 'update_staff', 'delete_staff'],
-            'students' => ['view_students', 'create_students', 'update_students', 'delete_students'],
-            'zones' => ['view_zones', 'manage_zones'],
-            'dashboard' => ['view_dashboard'],
+            'users' => [
+                'view_users' => 'View Users',
+                'create_users' => 'Create Users',
+                'update_users' => 'Update Users',
+                'delete_users' => 'Delete Users',
+            ],
+            'roles' => [
+                'view_roles' => 'View Roles',
+                'create_roles' => 'Create Roles',
+                'update_roles' => 'Update Roles',
+                'delete_roles' => 'Delete Roles',
+            ],
+            'departments' => [
+                'view_departments' => 'View Departments',
+                'create_departments' => 'Create Departments',
+                'update_departments' => 'Update Departments',
+                'delete_departments' => 'Delete Departments',
+            ],
+            'staff' => [
+                'view_staff' => 'View Staff',
+                'create_staff' => 'Create Staff',
+                'update_staff' => 'Update Staff',
+                'delete_staff' => 'Delete Staff',
+            ],
+            'students' => [
+                'view_students' => 'View Students',
+                'create_students' => 'Create Students',
+                'update_students' => 'Update Students',
+                'delete_students' => 'Delete Students',
+            ],
+            'zones' => [
+                'view_zones' => 'View Zones',
+                'manage_zones' => 'Manage Zones',
+            ],
+            'dashboard' => [
+                'view_dashboard' => 'View Dashboard',
+            ],
         ];
 
         $permissionService = app(PermissionService::class);
 
         foreach ($permissions as $module => $names) {
-            foreach ($names as $name) {
-                $permissionService->store($module, $name);
+            foreach ($names as $name => $label) {
+                $permissionService->store($module, $name, $label);
             }
         }
     }

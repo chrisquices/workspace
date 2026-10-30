@@ -17,13 +17,14 @@ class PermissionService
             ->get();
     }
 
-    public function store(string $module, string $name): void
+    public function store(string $module, string $name, string $label): void
     {
         Permission::query()
             ->updateOrCreate([
                 'name' => $name,
             ], [
                 'module' => $module,
+                'label' => $label,
             ]);
     }
 }

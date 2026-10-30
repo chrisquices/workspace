@@ -404,6 +404,7 @@ export type CanvasGesture = {
     pinchDistance: number;
     vertexIndex: number | null;
     overlapFailure: CanvasOverlapFailure | null;
+    gridFailure: boolean;
 };
 
 export type CanvasOverlapFailure = {

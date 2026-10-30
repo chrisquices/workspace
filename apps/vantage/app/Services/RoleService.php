@@ -15,7 +15,7 @@ class RoleService
     public function getRoles(): Collection
     {
         return Role::query()
-            ->with('permissions:id,name,module')
+            ->with('permissions:id,name,module,label')
             ->orderBy('name')
             ->get();
     }
