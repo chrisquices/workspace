@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Department\StoreDepartmentRequest;
 use App\Http\Requests\Department\UpdateDepartmentRequest;
+use App\Models\Department;
 use App\Services\DepartmentService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,6 +16,8 @@ class DepartmentController extends Controller
 {
     public function index(DepartmentService $departmentService): Response
     {
+        Gate::authorize(ability: 'viewAny', arguments: Department::class);
+
         $departments = $departmentService->getDepartments();
 
         return Inertia::render(component: 'Departments/Index', props: [
@@ -39,6 +43,8 @@ class DepartmentController extends Controller
 
     public function delete(string $uid, DepartmentService $departmentService): RedirectResponse
     {
+        Gate::authorize(ability: 'delete', arguments: Department::class);
+
         $departmentService->delete(uid: $uid);
 
         return to_route('departments.index');

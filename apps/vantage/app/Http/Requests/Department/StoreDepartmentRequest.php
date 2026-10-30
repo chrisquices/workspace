@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Department;
 
+use App\Models\Department;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,7 +16,7 @@ class StoreDepartmentRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null;
+        return $user !== null && $user->can('create', Department::class);
     }
 
     /**
