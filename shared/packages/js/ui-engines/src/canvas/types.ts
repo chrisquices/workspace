@@ -81,6 +81,8 @@ export interface CanvasShape extends CanvasBounds {
     style: CanvasStyle;
     points: CanvasStrokePoint[];
     text: string;
+    /** Required nonblank native centered name, separate from editable text content. Defaults to "Label". */
+    label: string;
     data: CanvasJson;
     bindings: {
         start: CanvasBinding | null;
@@ -102,11 +104,24 @@ export type CanvasShapeConfig = Pick<CanvasShape, "type"> & Partial<Omit<CanvasS
 
 export type CanvasShapeUpdate = Partial<Omit<CanvasShapeConfig, "id" | "type">>;
 
+/** Cached label geometry at a screen scale of one. */
+export interface CanvasShapeLabel {
+    text: string;
+    center: CanvasPoint;
+    width: number;
+    height: number;
+}
+
 export interface CanvasSerializedDocument {
     version: 1;
     background: string;
     shapes: CanvasShape[];
 }
+
+/** Older version 1 documents may omit labels or contain blanks; both normalize to "Label". */
+export type CanvasDocumentInput = Omit<CanvasSerializedDocument, "shapes"> & {
+    shapes: Array<Omit<CanvasShape, "label"> & {label?: string}>;
+};
 
 /** Extensions paint in shape-local coordinates. Engine-owned state is never passed to callbacks. */
 export interface CanvasShapeDefinition {
@@ -180,7 +195,7 @@ export interface CanvasConfig {
     /** Notifications reuse immutable shape snapshots. Call getState() for an independent mutable copy. */
     onChange?: (state: CanvasState) => void;
     onError?: (error: CanvasError) => void;
-    document?: CanvasSerializedDocument;
+    document?: CanvasDocumentInput;
     camera?: Partial<CanvasCamera>;
     tool?: CanvasTool;
     /** Blocks user editing, including editing sessions. Explicit host document mutation APIs remain available. */
@@ -207,6 +222,7 @@ export interface CanvasConfig {
     historyLimit?: number;
     maxShapes?: number;
     maxPointsPerShape?: number;
+    /** Maximum text and label length; at least 5 to accommodate the default "Label". */
     maxTextLength?: number;
     pixelRatio?: number;
     shapeDefinitions?: CanvasShapeDefinition[];
@@ -223,7 +239,7 @@ export interface CanvasExportOptions {
 
 export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'onChange' | 'onError' | 'pixelRatio'>> {
     get document(): CanvasSerializedDocument;
-    set document(value: CanvasSerializedDocument | string);
+    set document(value: CanvasDocumentInput | string);
     get camera(): CanvasCamera;
     set camera(value: Partial<CanvasCamera>);
     get style(): CanvasStyle;

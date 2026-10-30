@@ -1,7 +1,7 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type { CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasPolygonDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
+import type { CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasPolygonDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
 
 export type {
     CanvasMeasurementConfig,
@@ -22,6 +22,7 @@ export type {
     CanvasShapeConfig,
     CanvasShapeUpdate,
     CanvasSerializedDocument,
+    CanvasDocumentInput,
     CanvasShapeDefinition,
     CanvasError,
     CanvasSnapLine,
@@ -106,7 +107,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
 
             if (key === "historyLimit" || key === "maxShapes" || key === "maxPointsPerShape" || key === "maxTextLength") {
-                validateConfigLimit(value, key, key === "maxPointsPerShape" ? 2 : 1);
+                validateConfigLimit(value, key, key === "maxTextLength" ? 5 : key === "maxPointsPerShape" ? 2 : 1);
 
                 if (key === "maxShapes" && getRetainedShapes().some(function (entries) {
                     return entries.length > value;
@@ -124,10 +125,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                 if (key === "maxTextLength" && ((textEditor?.value.length ?? 0) > value || getRetainedShapes().some(function (entries) {
                     return entries.some(function (shape) {
-                        return shape.text.length > value;
+                        return shape.text.length > value || shape.label.length > value;
                     });
                 }))) {
-                    throw new TypeError(`createCanvas: maxTextLength cannot exclude retained or currently edited text.`);
+                    throw new TypeError(`createCanvas: maxTextLength cannot exclude retained text, labels, or currently edited text.`);
                 }
             }
 
@@ -308,8 +309,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         // Text Limit
-        if (!Number.isSafeInteger(maxTextLength) || maxTextLength < 1) {
-            throw new TypeError(`maxTextLength must be a positive integer.`);
+        if (!Number.isSafeInteger(maxTextLength) || maxTextLength < 5) {
+            throw new TypeError(`maxTextLength must be a safe integer of at least 5 to accommodate the default label.`);
         }
 
         // Pixel Ratio
@@ -471,6 +472,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     const largeShapes = new Set<string>();
     const indexedShapes = new Map<string, CanvasShape>();
     let boundsCache = new WeakMap<CanvasShape, CanvasBounds>();
+    let shapeLabelCache = new WeakMap<CanvasShape, CanvasShapeLabel | null>();
+    const shapeLabelIconSize = 14;
+    const shapeLabelIconGap = 4;
+    const shapeLabelIcons = new Map<boolean, Path2D>();
     let strokeCache = new WeakMap<CanvasShape, CanvasStrokePoint[]>();
     let polygonGeometryCache = new WeakMap<CanvasShape, CanvasPolygonGeometry>();
     let polygonOverlapCache = new WeakMap<CanvasShape, WeakMap<CanvasShape, number>>();
@@ -973,7 +978,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             throw new TypeError(`createCanvas: a shape must be an object.`);
         }
 
-        for (const name of ["id", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "style", "points", "text", "bindings"] as const) {
+        for (const name of ["id", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "style", "points", "text", "label", "bindings"] as const) {
             if (input[name] === null) {
                 throw new TypeError(`createCanvas: '${name}' must not be null.`);
             }
@@ -1002,6 +1007,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             style: {...configValues.style, ...(input.type === "note" ? {fill: "#fef08a"} : {}), ...getDefinedStyle(input.style ?? {})},
             points: [],
             text: input.text ?? "",
+            label: input.label ?? "Label",
             data: input.data === undefined ? null : input.data,
             bindings: input.bindings ?? {start: null, end: null}
         };
@@ -1029,6 +1035,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (typeof shape.text !== "string" || shape.text.length > configValues.maxTextLength) {
             throw new TypeError(`createCanvas: shape text must contain at most ${configValues.maxTextLength} characters.`);
+        }
+
+        if (typeof shape.label !== "string" || !shape.label.trim() || shape.label.length > configValues.maxTextLength) {
+            throw new TypeError(`createCanvas: shape label must be a nonempty string of at most ${configValues.maxTextLength} characters.`);
         }
 
         if (input.height === undefined && (shape.type === "text" || shape.type === "note")) {
@@ -1447,7 +1457,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     throw new TypeError(`createCanvas: serialized styles must be complete.`);
                 }
             }
-            const parsed = parseShape(shape);
+            const parsed = parseShape({
+                ...shape,
+                label: shape.label === undefined || typeof shape.label === "string" && !shape.label.trim() ? "Label" : shape.label
+            });
 
             if (ids.has(parsed.id)) {
                 throw new TypeError(`createCanvas: document shape ids must be unique.`);
@@ -1548,6 +1561,113 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
+    // region ----- Shape Labels -------------------------------------------------------------------------------------------
+    function getShapeLabel(shape: CanvasShape): CanvasShapeLabel | null {
+        if (destroyed) return null;
+        const cached = shapeLabelCache.get(shape);
+        if (cached !== undefined) return cached;
+        const text = shape.label.replace(/\s+/g, " ").trim();
+
+        if (!text || !isColorVisible(shape.style.stroke)) {
+            shapeLabelCache.set(shape, null);
+            return null;
+        }
+
+        let center = {x: shape.width / 2, y: shape.height / 2};
+        if (shape.type === "line" || shape.type === "arrow") {
+            center = {x: (shape.points[0].x + shape.points[1].x) / 2, y: (shape.points[0].y + shape.points[1].y) / 2};
+        }
+        if (shape.type === "polygon") {
+            let area = 0, x = 0, y = 0;
+            for (let i = 0; i < shape.points.length; i++) {
+                const a = shape.points[i], b = shape.points[(i + 1) % shape.points.length];
+                const cross = a.x * b.y - b.x * a.y;
+                area += cross;
+                x += (a.x + b.x) * cross;
+                y += (a.y + b.y) * cross;
+            }
+            if (area) center = {x: x / (3 * area), y: y / (3 * area)};
+
+            // A concave polygon's centroid can fall outside. Use an interior chord instead.
+            if (!isPointInPolygon(center, shape.points)) {
+                const intersections: number[] = [];
+                for (let i = 0; i < shape.points.length; i++) {
+                    const a = shape.points[i], b = shape.points[(i + 1) % shape.points.length];
+                    if ((a.y > center.y) !== (b.y > center.y)) {
+                        intersections.push(a.x + (center.y - a.y) * (b.x - a.x) / (b.y - a.y));
+                    }
+                }
+                intersections.sort(function (a, b) {return a - b;});
+                let widest = 0;
+                for (let i = 1; i < intersections.length; i += 2) {
+                    const width = intersections[i] - intersections[i - 1];
+                    if (width > widest) {
+                        widest = width;
+                        center.x = (intersections[i] + intersections[i - 1]) / 2;
+                    }
+                }
+            }
+        }
+
+        context.save();
+        let width: number;
+        try {
+            context.font = "12px monospace";
+            width = context.measureText(text).width;
+        } finally {
+            context.restore();
+        }
+        const label = {text: text, center: getWorldPoint(shape, center), width: width + shapeLabelIconSize + shapeLabelIconGap, height: 14};
+        shapeLabelCache.set(shape, label);
+        return label;
+    }
+
+    function getShapeLabelBounds(shape: CanvasShape, zoom = configValues.camera.zoom): CanvasBounds | null {
+        const label = getShapeLabel(shape);
+        return label ? {
+            x: label.center.x - label.width / (2 * zoom),
+            y: label.center.y - label.height / (2 * zoom),
+            width: label.width / zoom,
+            height: label.height / zoom
+        } : null;
+    }
+
+    function applyShapeLabel(target: CanvasRenderingContext2D, shape: CanvasShape, zoom: number) {
+        const label = getShapeLabel(shape);
+        if (!label) return;
+        let icon = shapeLabelIcons.get(shape.locked);
+        if (!icon) {
+            // Raw Lucide lock / lock-open SVG paths and their shared <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />.
+            // https://lucide.dev/icons/lock, https://lucide.dev/icons/lock-open; see lucide-license.txt.
+            icon = new Path2D(shape.locked ? "M7 11V7a5 5 0 0 1 10 0v4" : "M7 11V7a5 5 0 0 1 9.9-1");
+            icon.roundRect(3, 11, 18, 11, 2);
+            shapeLabelIcons.set(shape.locked, icon);
+        }
+        target.save();
+        try {
+            target.translate(label.center.x, label.center.y);
+            target.scale(1 / zoom, 1 / zoom);
+            target.font = "12px monospace";
+            target.textAlign = "left";
+            target.textBaseline = "middle";
+            target.globalAlpha = shape.opacity;
+            target.fillStyle = shape.style.stroke;
+            target.fillText(label.text, -label.width / 2 + shapeLabelIconSize + shapeLabelIconGap, 0);
+            target.translate(-label.width / 2, -shapeLabelIconSize / 2);
+            target.scale(shapeLabelIconSize / 24, shapeLabelIconSize / 24);
+            target.strokeStyle = shape.style.stroke;
+            target.lineWidth = 2;
+            target.lineCap = "round";
+            target.lineJoin = "round";
+            target.setLineDash([]);
+            target.stroke(icon);
+        } finally {
+            target.restore();
+        }
+    }
+
+    // endregion
+
     // region ----- Spatial Index ------------------------------------------------------------------------------------------
     function getCellKeys(bounds: CanvasBounds): string[] | null {
         const left = Math.floor(bounds.x / 256), right = Math.floor((bounds.x + bounds.width) / 256);
@@ -1635,7 +1755,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         });
         for (let i = shapes.length - 1; i >= 0; i--) {
             const shape = shapes[i];
-            const hit = shape.visible && shape.opacity > 0 && candidates.has(shape.id) && isShapeHit(shape, {x: x, y: y}, margin);
+            const labelBounds = shape.visible && shape.opacity > 0 ? getShapeLabelBounds(shape) : null;
+            const hit = shape.visible && shape.opacity > 0 && (
+                labelBounds && isPointInBounds({x: x, y: y}, getExpandedBounds(labelBounds, margin)) ||
+                candidates.has(shape.id) && isShapeHit(shape, {x: x, y: y}, margin)
+            );
             if (destroyed) return null;
             if (hit) return shape.id;
         }
@@ -1652,7 +1776,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const candidates = getCandidates(bounds);
         return shapes.filter(function (shape) {
-            return shape.visible && shape.opacity > 0 && candidates.has(shape.id) && hasShapePaint(shape) && isShapeInBounds(shape, bounds, mode);
+            return shape.visible && shape.opacity > 0 && (candidates.has(shape.id) || !!getShapeLabel(shape)) && hasShapePaint(shape) && isShapeInBounds(shape, bounds, mode);
         }).map(function (shape) {
             return shape.id;
         });
@@ -1685,7 +1809,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function hasShapePaint(shape: CanvasShape): boolean {
-        if (definitions.has(shape.type)) return true;
+        if (definitions.has(shape.type) || getShapeLabel(shape)) return true;
 
         if (["draw", "line", "arrow"].includes(shape.type)) {
             return (shape.type === "arrow" || shape.style.strokeWidth > 0) && isColorVisible(shape.style.stroke);
@@ -1762,12 +1886,15 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function isShapeInBounds(shape: CanvasShape, bounds: CanvasBounds, mode: "intersect" | "contain"): boolean {
         const shapeBounds = getBounds(shape);
+        const labelBounds = getShapeLabelBounds(shape);
 
         if (mode === "contain") {
-            return getBoundsCorners(shapeBounds).every(function (point) {
+            return getBoundsCorners(shapeBounds).concat(labelBounds ? getBoundsCorners(labelBounds) : []).every(function (point) {
                 return isPointInBounds(point, bounds);
             });
         }
+
+        if (labelBounds && isBoundsIntersecting(labelBounds, bounds)) return true;
 
         if (!isBoundsIntersecting(getPaintBounds(shape), bounds)) {
             return false;
@@ -2900,8 +3027,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 for (const shape of shapes) {
                     if (destroyed) return false;
 
-                    if (shape.visible && shape.opacity && candidates.has(shape.id)) {
-                        applyShape(target, shape, false);
+                    if (shape.visible && shape.opacity) {
+                        if (candidates.has(shape.id)) applyShape(target, shape, false);
+                        const labelBounds = getShapeLabelBounds(shape);
+                        if (labelBounds && isBoundsIntersecting(labelBounds, bounds)) applyShapeLabel(target, shape, configValues.camera.zoom);
                     }
                 }
 
@@ -5336,7 +5465,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return shape.visible && shape.opacity;
         });
         const bounds = options.bounds ?? (visible.length ? getPointBounds(visible.flatMap(function (shape) {
-            return getBoundsCorners(getPaintBounds(shape));
+            const labelBounds = getShapeLabelBounds(shape, 1);
+            return getBoundsCorners(getPaintBounds(shape)).concat(labelBounds ? getBoundsCorners(labelBounds) : []);
         })) : {
             x: 0,
             y: 0,
@@ -5379,6 +5509,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                     if (shape.visible && shape.opacity) {
                         applyShape(target, shape, true);
+                        applyShapeLabel(target, shape, 1);
                     }
                 }
             } finally {
@@ -5519,6 +5650,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         largeShapes.clear();
         indexedShapes.clear();
         boundsCache = new WeakMap();
+        shapeLabelCache = new WeakMap();
+        shapeLabelIcons.clear();
         strokeCache = new WeakMap();
         polygonGeometryCache = new WeakMap();
         polygonOverlapCache = new WeakMap();

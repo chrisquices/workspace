@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { GraduationCap, LayoutDashboard, Map, UsersRound } from '@lucide/vue';
+import { Building2, GraduationCap, LayoutDashboard, Map, ShieldCheck, UserRoundCog, UsersRound } from '@lucide/vue';
 import { Toaster } from 'vue-sonner';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger } from 'workspace-packages/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as zones } from '@/routes/zones';
 import { index as staff } from '@/routes/staff';
+import { index as departments } from '@/routes/departments';
 import { index as students } from '@/routes/students';
 import SidebarLogoToggle from '@/components/SidebarLogoToggle.vue';
 
@@ -57,10 +58,10 @@ const page = usePage();
                     </SidebarGroupContent>
                 </SidebarGroup>
 
-                <!-- Staff -->
+                <!-- Institution -->
                 <SidebarGroup>
                     <SidebarGroupLabel>
-                        Staff
+                        Institution
                     </SidebarGroupLabel>
 
                     <SidebarGroupContent>
@@ -70,6 +71,15 @@ const page = usePage();
                                     <Link :href="staff()">
                                         <UsersRound />
                                         <span class="group-data-[collapsible=icon]:hidden">Staff</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+
+                            <SidebarMenuItem>
+                                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === departments.url()">
+                                    <Link :href="departments()">
+                                        <Building2 />
+                                        <span class="group-data-[collapsible=icon]:hidden">Departments</span>
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
@@ -91,6 +101,31 @@ const page = usePage();
                                         <GraduationCap />
                                         <span class="group-data-[collapsible=icon]:hidden">Students</span>
                                     </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </SidebarGroupContent>
+                </SidebarGroup>
+
+                <!-- System -->
+                <SidebarGroup>
+                    <SidebarGroupLabel>
+                        System
+                    </SidebarGroupLabel>
+
+                    <SidebarGroupContent>
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton disabled aria-label="Users">
+                                    <UserRoundCog />
+                                    <span class="group-data-[collapsible=icon]:hidden">Users</span>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+
+                            <SidebarMenuItem>
+                                <SidebarMenuButton disabled aria-label="Roles">
+                                    <ShieldCheck />
+                                    <span class="group-data-[collapsible=icon]:hidden">Roles</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                         </SidebarMenu>

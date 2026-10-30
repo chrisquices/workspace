@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
@@ -84,5 +85,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Student routes
     Route::prefix('')->name('')->group(function () {
         Route::get('students', [StudentController::class, 'index'])->name('students.index');
+    });
+
+    // Department routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('departments', [DepartmentController::class, 'index'])->name('departments.index');
+        Route::post('departments', [DepartmentController::class, 'store'])->name('departments.store');
+        Route::put('departments/{uid}', [DepartmentController::class, 'update'])->name('departments.update');
+        Route::delete('departments/{uid}', [DepartmentController::class, 'delete'])->name('departments.delete');
     });
 });

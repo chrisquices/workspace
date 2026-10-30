@@ -31,7 +31,7 @@ Rectangle, triangle, and diamond are creation presets, not separate stored geome
 
 Use `type: "polygon"` with the existing shape bounds and local `points` array. Points are ordered vertices; the closing edge is implicit, so do not repeat the first point at the end. At least three distinct vertices must form a simple ring with nonzero area. Concave polygons are supported. Self-intersections, overlapping edges, nonadjacent touching edges, and holes are unsupported. Point pressure is retained by the document format but does not affect polygon rendering.
 
-Polygons use the existing style, rotation, selection, transforms, clipboard, export, and version 1 serialization. Filled interiors and visible strokes are selectable; a transparent interior does not become a filled hit target. The built-in name `polygon` cannot also be registered as a custom shape definition.
+Polygons use the existing style, rotation, selection, transforms, clipboard, export, and version 1 serialization. Filled interiors, visible strokes, and native label text are selectable; a transparent interior does not become a filled hit target. The built-in name `polygon` cannot also be registered as a custom shape definition.
 
 When both grid and snapping are enabled, box resizing snaps the dragged handle or edge in document coordinates, independent of zoom and where inside the handle it was grabbed. Ordinary corner handles snap to grid points. Side handles and proportional resizing snap along their constrained path to a grid-line crossing. Each resized polygon then snaps every vertex to its nearest document-grid point, including polygons within a group. The snapped result is previewed while dragging and committed on release as one undoable resize. Polygon IDs, rotation, and other properties are retained; snapping can slightly change angles, proportions, or an off-grid anchor, including with Shift or Alt resizing. If rounding would merge vertices, cross or overlap edges, collapse or reverse the polygon, or exceed geometry limits, the entire resize candidate is rejected and the last valid preview remains. Grouped resizing applies all candidates together, so a rejected polygon cannot leave part of the group resized. Non-polygon shapes retain their existing resize behavior. Disabling grid or snapping retains free resizing.
 
@@ -101,12 +101,26 @@ The public equivalent is `applyShapeSplit(id, start, end)`, with endpoints in do
 
 A cut must meet the boundary exactly twice and have its interior chord inside the source polygon. Endpoints may lie on or outside the boundary, but not strictly inside. Concave polygons are supported when the cut produces two connected polygons. Cuts through more than two boundary crossings, tangential touches, boundary overlap, incomplete cuts, and degenerate or numerically ambiguous results are rejected. A clean transverse crossing through a vertex is supported. Ellipses, text, notes, strokes, arrows, lines, custom shapes, and grouped shapes are unsupported targets. Ungroup before splitting a grouped shape.
 
-Both results are polygons with fresh IDs, placed together at the original z-order position and selected without a group. Source rotation and world geometry are preserved. Style, text, opacity, visibility, and opaque `data` are copied into each result. **Copying data can duplicate application-level identity fields.** The engine does not interpret or remap these fields; callers must use the returned IDs or ordinary change notifications to reconcile their own records.
+Both results are polygons with fresh IDs, placed together at the original z-order position and selected without a group. Source rotation and world geometry are preserved. Style, text, label, opacity, visibility, and opaque `data` are copied into each result. **Copying data can duplicate application-level identity fields.** The engine does not interpret or remap these fields; callers must use the returned IDs or ordinary change notifications to reconcile their own records.
 
 Arrows bound to the removed source detach while retaining endpoint positions. Undo restores the original source ID, shape type, data, bindings, and selection; redo restores the same generated result IDs. Source removal, both insertions, selection, and binding cleanup form one atomic undo operation. Programmatic splitting may join a caller-owned transaction. Shape and point limits are checked before any replacement.
 
 Existing Shift-click, marquee, `setSelection()`, `selectAll()`, `groupId`, `setSelectionGroup()`, and `clearSelectionGroup()` continue to provide generic multi-selection and flat grouping.
 
+
+## Native shape labels
+
+Every shape has a required, nonblank `label` string, separate from its `text` content and unique `id`. New shapes default to `'Label'` when no label is supplied. Set it at creation or update it through the regular shape API:
+
+```ts
+canvas.setShape(id, {label: 'Class A-2'});
+```
+
+Empty or whitespace-only labels are rejected by creation and update APIs. Labels are included in `getShape()`, state snapshots, serialized documents, clipboard copies, undo/redo, and duplicated or divided shapes. Existing version 1 documents with missing, empty, or whitespace-only labels load with `label: 'Label'`; meaningful labels are preserved. New exports always include the field. `CanvasDocumentInput` accepts these older documents, while `CanvasSerializedDocument` describes normalized output. Labels need not be unique. They use the existing `maxTextLength` limit (minimum 5 to accommodate `'Label'`) and locking rules. The application owns its context menu, dialog, input, and save action; the engine owns the persisted value and canvas rendering.
+
+The engine draws one horizontal line of 12px monospace text with no background, using the shape's stroke color and opacity. A 14px [Lucide lock](https://lucide.dev/icons/lock) or [lock-open](https://lucide.dev/icons/lock-open) icon precedes it with a 4px gap, reflecting `shape.locked`. The raw SVG paths are rendered directly on the canvas without runtime asset loading. Icon and text are centered together. Whitespace is collapsed for display without changing the stored string. Polygon labels use the area center; if that point falls outside a concave polygon, an interior position is used instead. Lines and arrows use their midpoint; other shapes use their center. Labels retain their screen size during zooming and follow movement, rotation, and resizing while remaining horizontal. Long labels may extend beyond the shape; they are not clipped, wrapped, or fitted automatically.
+
+Clicking the visible label text or its lock icon selects its owning shape, including transparent polygon interiors and locked shapes; the icon is an indicator, not a lock toggle. Label hit testing and rendering respect shape order, visibility, and opacity. Transparent stroke color hides the label and icon, just as it hides measurement text. Labels do not change polygon geometry, overlap checks, snapping, or selection handles. Image exports include labels and icons at their base document size (12-unit text, 14-unit icon), scaled by the export's `scale`, independently of the current zoom; automatic export bounds include both.
 
 ## Measurements
 

@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { ArrowUpRight, Copy, Lock, LockOpen, MousePointer2, Slash, Trash2 } from '@lucide/vue';
+import { ArrowUpRight, Copy, Lock, LockOpen, MousePointer2, Pencil, Slash, Trash2 } from '@lucide/vue';
+import { Button } from 'workspace-packages/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
+import { Input } from 'workspace-packages/ui/input';
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from 'workspace-packages/ui/sidebar';
 import { createCanvas } from 'workspace-packages/ui-engines/canvas';
 import type { CanvasEngine, CanvasState, CanvasTool } from 'workspace-packages/ui-engines/canvas';
@@ -13,6 +16,9 @@ const canvasElement = ref<HTMLCanvasElement | null>(null);
 const canvasEngine = shallowRef<CanvasEngine | null>(null);
 const canvasState = shallowRef<CanvasState | null>(null);
 const contextShapeId = ref<string | null>(null);
+const labelDialogOpen = ref(false);
+const labelShapeId = ref<string | null>(null);
+const shapeLabel = ref('');
 const contextShape = computed(function () {
     return (
         canvasState.value?.shapes.find(function (shape) {
@@ -94,6 +100,27 @@ function deleteContextShape() {
     }
 }
 
+function editContextLabel() {
+    if (!contextShape.value || contextShape.value.locked) return;
+    labelShapeId.value = contextShape.value.id;
+    shapeLabel.value = contextShape.value.label;
+    labelDialogOpen.value = true;
+}
+
+function saveShapeLabel() {
+    if (!labelShapeId.value || !canvasEngine.value) return;
+    const shape = canvasEngine.value.getShape(labelShapeId.value);
+    if (!shape || shape.locked) return;
+    const label = shapeLabel.value.trim();
+    if (!label) {
+        toast.error('Label is required.');
+        return;
+    }
+    if (label === shape.label || canvasEngine.value.setShape(shape.id, { label })) {
+        labelDialogOpen.value = false;
+    }
+}
+
 onMounted(function () {
     if (!canvasElement.value) return;
 
@@ -124,7 +151,7 @@ onMounted(function () {
                 lineHeight: 1.25,
             },
             overlays: {
-                color: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+                color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
                 handleFill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
                 marqueeFill: `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()} 10%, transparent)`,
                 snapGuide: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
@@ -204,6 +231,12 @@ onBeforeUnmount(function () {
 
                 <ContextMenuContent v-if="contextShape">
 
+                    <!-- Edit label -->
+                    <ContextMenuItem :disabled="contextShape.locked" @select="editContextLabel">
+                        <Pencil />
+                        Edit Label
+                    </ContextMenuItem>
+
                     <!-- Lock -->
                     <ContextMenuItem @select="toggleContextLock">
                         <LockOpen v-if="contextShape.locked" />
@@ -237,5 +270,31 @@ onBeforeUnmount(function () {
             <!-- Details -->
             <SidebarContent><div /></SidebarContent>
         </Sidebar>
+
+        <!-- Edit shape label -->
+        <Dialog :open="labelDialogOpen" :dismissible="true" :processing="false" @update:open="labelDialogOpen = $event">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Edit Label</DialogTitle>
+                    <DialogDescription>Enter a name for this shape.</DialogDescription>
+                </DialogHeader>
+
+                <div>
+                    <form id="shape-label-form" @submit.prevent="saveShapeLabel">
+                        <Input id="shape-label" v-model="shapeLabel" type="text" aria-label="Shape label" placeholder="Class A-2" required autofocus />
+                    </form>
+                </div>
+
+                <DialogFooter>
+                    <!-- Cancel -->
+                    <DialogClose as-child>
+                        <Button type="button" variant="outline">Cancel</Button>
+                    </DialogClose>
+
+                    <!-- Save -->
+                    <Button type="submit" form="shape-label-form">Save</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>
