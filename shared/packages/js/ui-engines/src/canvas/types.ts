@@ -112,6 +112,51 @@ export interface CanvasShapeLabel {
     height: number;
 }
 
+/** Internal annotation layout uses CSS-pixel dimensions and scaled document coordinates. */
+export interface CanvasAnnotation {
+    key: string;
+    shapeId: string | null;
+    kind: "label" | "measurement";
+    text: string;
+    center: CanvasPoint;
+    width: number;
+    height: number;
+    color: string;
+    opacity: number;
+    normal?: CanvasPoint;
+    interior?: CanvasBounds;
+}
+
+export interface CanvasAnnotationObstacle {
+    bounds: CanvasBounds;
+    start?: CanvasPoint;
+    end?: CanvasPoint;
+    radius?: number;
+}
+
+export interface CanvasAnnotationIndex {
+    cells: Map<string, number[]>;
+    large: number[];
+    entries: CanvasAnnotationObstacle[];
+}
+
+export interface CanvasAnnotationPlacement {
+    annotations: CanvasAnnotation[];
+    offsets: Map<string, CanvasPoint>;
+}
+
+export interface CanvasAnnotationLayout {
+    labels: Map<string, CanvasShapeLabel>;
+    measurements: CanvasAnnotation[];
+    offsets: Map<string, CanvasPoint>;
+}
+
+export interface CanvasAnnotationCache {
+    shapes: CanvasShape[];
+    signature: string;
+    layout: CanvasAnnotationLayout;
+}
+
 export interface CanvasSerializedDocument {
     version: 1;
     background: string;

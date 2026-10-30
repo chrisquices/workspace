@@ -1,7 +1,7 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type { CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasPolygonDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
+import type { CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasPolygonDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
 
 export type {
     CanvasMeasurementConfig,
@@ -476,6 +476,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     const indexedShapes = new Map<string, CanvasShape>();
     let boundsCache = new WeakMap<CanvasShape, CanvasBounds>();
     let shapeLabelCache = new WeakMap<CanvasShape, CanvasShapeLabel | null>();
+    let annotationCache: CanvasAnnotationCache | null = null;
+    let annotationDraftRevision = 0;
+    let hadAnnotationDraft = false;
     const shapeLabelIconSize = 14;
     const shapeLabelIconGap = 4;
     const shapeLabelIconRise = 2;
@@ -708,6 +711,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (destroyed) return;
         configuration.sync();
         if (destroyed) return;
+        if (polygonDraft || arrowDraft || hadAnnotationDraft) annotationDraftRevision++;
+        hadAnnotationDraft = !!(polygonDraft || arrowDraft);
         applyCursor();
         syncTextEditor();
         startRender();
@@ -1633,7 +1638,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return label;
     }
 
-    function getShapeLabelLayout(shape: CanvasShape, zoom = configValues.camera.zoom): CanvasShapeLabel | null {
+    function getPreferredShapeLabel(shape: CanvasShape, zoom: number): CanvasShapeLabel | null {
         const label = getShapeLabel(shape);
         if (!label || shape.type !== "arrow") return label;
         const start = getWorldPoint(shape, shape.points[0]), end = getWorldPoint(shape, shape.points[1]);
@@ -1657,8 +1662,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return {...label, center: {x: label.center.x + nx * offset, y: label.center.y + ny * offset}};
     }
 
-    function getShapeLabelBounds(shape: CanvasShape, zoom = configValues.camera.zoom): CanvasBounds | null {
-        const label = getShapeLabelLayout(shape, zoom);
+    function getShapeLabelLayout(shape: CanvasShape): CanvasShapeLabel | null {
+        if (destroyed) return null;
+        return getAnnotationLayout().labels.get(shape.id) ?? null;
+    }
+
+    function getShapeLabelBounds(shape: CanvasShape, zoom = configValues.camera.zoom, layout?: CanvasAnnotationLayout): CanvasBounds | null {
+        const label = layout ? layout.labels.get(shape.id) : getShapeLabelLayout(shape);
         return label ? {
             x: label.center.x - label.width / (2 * zoom),
             y: label.center.y - (label.height / 2 + shapeLabelIconRise) / zoom,
@@ -1681,8 +1691,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }) ? shape : null;
     }
 
-    function applyShapeLabel(target: CanvasRenderingContext2D, shape: CanvasShape, zoom: number) {
-        const label = getShapeLabelLayout(shape, zoom);
+    function applyShapeLabel(target: CanvasRenderingContext2D, shape: CanvasShape, zoom: number, layout?: CanvasAnnotationLayout) {
+        const label = layout ? layout.labels.get(shape.id) : getShapeLabelLayout(shape);
         if (!label) return;
         let icon = shapeLabelIcons.get(shape.locked);
         if (!icon) {
@@ -1802,13 +1812,16 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             width: margin * 2,
             height: margin * 2
         });
+        const layout = getAnnotationLayout();
+        // Labels paint above geometry, in shape order; pick those same visible targets first.
         for (let i = shapes.length - 1; i >= 0; i--) {
             const shape = shapes[i];
-            const labelBounds = shape.visible && shape.opacity > 0 ? getShapeLabelBounds(shape) : null;
-            const hit = shape.visible && shape.opacity > 0 && (
-                labelBounds && isPointInBounds({x: x, y: y}, getExpandedBounds(labelBounds, margin)) ||
-                candidates.has(shape.id) && isShapeHit(shape, {x: x, y: y}, margin)
-            );
+            const bounds = shape.visible && shape.opacity > 0 ? getShapeLabelBounds(shape, configValues.camera.zoom, layout) : null;
+            if (bounds && isPointInBounds({x: x, y: y}, getExpandedBounds(bounds, margin))) return shape.id;
+        }
+        for (let i = shapes.length - 1; i >= 0; i--) {
+            const shape = shapes[i];
+            const hit = shape.visible && shape.opacity > 0 && candidates.has(shape.id) && isShapeHit(shape, {x: x, y: y}, margin);
             if (destroyed) return null;
             if (hit) return shape.id;
         }
@@ -2300,66 +2313,153 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return formatMeasurement(Math.hypot(end.x - start.x, end.y - start.y) / configValues.gridSize * measurement.unitsPerGridSpace, unit);
     }
 
-    function applyMeasurements(target: CanvasRenderingContext2D) {
-        if (!configValues.measurement || configValues.measurement.labels === false) return;
+    function applyMeasurements(target: CanvasRenderingContext2D, layout = getAnnotationLayout(), zoom = configValues.camera.zoom, bounds?: CanvasBounds) {
         target.save();
         try {
-            target.setTransform(viewport.pixelRatio, 0, 0, viewport.pixelRatio, 0, 0);
-            target.font = "12px monospace";
+            target.font = `${12 / zoom}px monospace`;
             target.textAlign = "center";
             target.textBaseline = "middle";
-            target.globalAlpha = 1;
-            const labels: CanvasBounds[] = [];
-            if (polygonDraft) {
-                const last = polygonDraft.points.at(-1);
-                if (last && polygonDraft.preview) paintMeasurementEdges(target, [last, polygonDraft.preview], false, labels, configValues.style.stroke);
-                paintMeasurementEdges(target, polygonDraft.points, false, labels, configValues.style.stroke);
-            }
-            if (arrowDraft) {
-                const draft = arrowDraft;
-                paintMeasurementEdges(target, draft.points.map(function (point) {return getWorldPoint(draft, point);}), false, labels, draft.style.stroke);
-            }
-            const candidates = getCandidates({x: (-configValues.camera.x - 200) / configValues.camera.zoom, y: (-configValues.camera.y - 200) / configValues.camera.zoom, width: (viewport.width + 400) / configValues.camera.zoom, height: (viewport.height + 400) / configValues.camera.zoom});
-            for (const shape of shapes) {
-                if (labels.length >= 500) break;
-                if (!candidates.has(shape.id) || !shape.visible || shape.opacity <= 0 || !["polygon", "rectangle", "diamond", "triangle", "line", "arrow"].includes(shape.type)) continue;
-                const closed = shape.type !== "line" && shape.type !== "arrow";
-                const points = (closed ? getLocalShapePolygon(shape) : shape.points).map(function (point) {return getWorldPoint(shape, point);});
-                paintMeasurementEdges(target, points, closed, labels, shape.style.stroke);
+            for (const label of layout.measurements) {
+                const box = getAnnotationBounds(label);
+                if (bounds && !isBoundsIntersecting({x: box.x / zoom, y: box.y / zoom, width: box.width / zoom, height: box.height / zoom}, bounds)) continue;
+                target.globalAlpha = label.opacity;
+                target.fillStyle = label.color;
+                target.fillText(label.text, label.center.x / zoom, label.center.y / zoom);
             }
         } finally {
             target.restore();
         }
     }
 
-    function paintMeasurementEdges(target: CanvasRenderingContext2D, points: CanvasPoint[], closed: boolean, labels: CanvasBounds[], color: string) {
+    // endregion
+
+    // region ----- Annotation Placement -----------------------------------------------------------------------------------
+    function getAnnotationLayout(exporting = false): CanvasAnnotationLayout {
+        const empty: CanvasAnnotationLayout = {labels: new Map(), measurements: [], offsets: new Map()};
+        if (destroyed) return empty;
+        const zoom = exporting ? 1 : configValues.camera.zoom;
+        const signature = [zoom, configValues.camera.x, configValues.camera.y, viewport.width, viewport.height, configValues.gridSize, JSON.stringify(configValues.measurement), configValues.style.stroke, annotationDraftRevision].join("|");
+        if (!exporting && annotationCache?.shapes === shapes && annotationCache.signature === signature) return annotationCache.layout;
+        const annotations: CanvasAnnotation[] = [];
+        const obstacles: CanvasAnnotationObstacle[] = [];
+        const measurementBounds = exporting ? null : {
+            x: -configValues.camera.x - 240, y: -configValues.camera.y - 240,
+            width: viewport.width + 480, height: viewport.height + 480
+        };
+        for (const shape of shapes) {
+            if (!shape.visible || shape.opacity <= 0) continue;
+            addAnnotationGeometry(obstacles, shape, zoom);
+            const label = getPreferredShapeLabel(shape, zoom);
+            if (!label) continue;
+            const bounds = getBounds(shape);
+            annotations.push({
+                key: `label:${shape.id}`, shapeId: shape.id, kind: "label", text: label.text,
+                center: {x: label.center.x * zoom, y: label.center.y * zoom - shapeLabelIconRise / 2},
+                width: label.width, height: label.height + shapeLabelIconRise,
+                color: shape.style.stroke, opacity: shape.opacity,
+                interior: shape.type === "polygon" ? {x: bounds.x * zoom, y: bounds.y * zoom, width: bounds.width * zoom, height: bounds.height * zoom} : undefined
+            });
+        }
+        if (!exporting && arrowDraft) addAnnotationGeometry(obstacles, arrowDraft, zoom);
+        if (!exporting && polygonDraft) {
+            const points = polygonDraft.preview ? polygonDraft.points.concat(polygonDraft.preview) : polygonDraft.points;
+            if (isColorVisible(configValues.overlays.color)) addAnnotationEdges(obstacles, points, false, 1 / zoom, zoom);
+        }
+        if (configValues.measurement && configValues.measurement.labels !== false) {
+            context.save();
+            try {
+                context.font = "12px monospace";
+                // Shape names always reserve their space before transient or completed measurements.
+                const limit = annotations.length + 500;
+                if (!exporting && polygonDraft) {
+                    const last = polygonDraft.points.at(-1);
+                    if (last && polygonDraft.preview) addMeasurementAnnotations(annotations, [last, polygonDraft.preview], false, "draft:preview", configValues.style.stroke, 1, zoom, limit, measurementBounds, true);
+                    addMeasurementAnnotations(annotations, polygonDraft.points, false, "draft:line", configValues.style.stroke, 1, zoom, limit, measurementBounds, true);
+                }
+                if (!exporting && arrowDraft) {
+                    addMeasurementAnnotations(annotations, arrowDraft.points.map(function (point) {return getWorldPoint(arrowDraft!, point);}), false, "draft:arrow", arrowDraft.style.stroke, arrowDraft.opacity, zoom, limit, measurementBounds, true);
+                }
+                for (const shape of shapes) {
+                    if (annotations.length >= limit) break;
+                    if (!shape.visible || shape.opacity <= 0 || !["polygon", "rectangle", "diamond", "triangle", "line", "arrow"].includes(shape.type)) continue;
+                    const closed = shape.type !== "line" && shape.type !== "arrow";
+                    const points = (closed ? getLocalShapePolygon(shape) : shape.points).map(function (point) {return getWorldPoint(shape, point);});
+                    addMeasurementAnnotations(annotations, points, closed, `measurement:${shape.id}`, shape.style.stroke, shape.opacity, zoom, limit, measurementBounds, false);
+                }
+            } finally {
+                context.restore();
+            }
+        }
+        const placed = getAnnotationPlacements(annotations, obstacles, exporting ? new Map() : annotationCache?.layout.offsets ?? new Map());
+        const layout: CanvasAnnotationLayout = {labels: new Map(), measurements: [], offsets: placed.offsets};
+        for (const annotation of placed.annotations) {
+            if (annotation.kind === "label" && annotation.shapeId !== null) {
+                layout.labels.set(annotation.shapeId, {
+                    text: annotation.text, width: annotation.width, height: annotation.height - shapeLabelIconRise,
+                    center: {x: annotation.center.x / zoom, y: (annotation.center.y + shapeLabelIconRise / 2) / zoom}
+                });
+            } else {
+                layout.measurements.push(annotation);
+            }
+        }
+        if (!exporting) annotationCache = {shapes: shapes, signature: signature, layout: layout};
+        return layout;
+    }
+
+    function addMeasurementAnnotations(annotations: CanvasAnnotation[], points: CanvasPoint[], closed: boolean, key: string, color: string, opacity: number, zoom: number, limit: number, bounds: CanvasBounds | null, draft: boolean) {
+        if (!isColorVisible(color)) return;
         const area = closed ? points.reduce(function (sum, point, index) {
             const next = points[(index + 1) % points.length];
             return sum + point.x * next.y - next.x * point.y;
         }, 0) : 0;
         const direction = area < 0 ? -1 : 1;
-        for (let i = 0; i < points.length - (closed ? 0 : 1); i++) {
-            if (labels.length >= 500) break;
+        for (let i = 0; i < points.length - (closed ? 0 : 1) && annotations.length < limit; i++) {
             const a = points[i], b = points[(i + 1) % points.length];
-            const midpointX = (a.x + b.x) / 2 * configValues.camera.zoom + configValues.camera.x;
-            const midpointY = (a.y + b.y) / 2 * configValues.camera.zoom + configValues.camera.y;
-            if (midpointX < -200 || midpointX > viewport.width + 200 || midpointY < -200 || midpointY > viewport.height + 200) continue;
             const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
             if (length <= 1e-9) continue;
+            const midpoint = {x: (a.x + b.x) / 2 * zoom, y: (a.y + b.y) / 2 * zoom};
+            if (bounds && !isPointInBounds(midpoint, bounds)) continue;
             const measurement = measureDistance(a, b);
             if (!measurement) continue;
-            const width = target.measureText(measurement.text).width + 12;
-            // Project the label's half-size onto the outward normal to keep it clear of the edge.
-            const nx = direction * dy / length, ny = -direction * dx / length;
-            const offset = Math.abs(nx) * width / 2 + Math.abs(ny) * 10 + 6;
-            const x = (a.x + b.x) / 2 * configValues.camera.zoom + configValues.camera.x + nx * offset;
-            const y = (a.y + b.y) / 2 * configValues.camera.zoom + configValues.camera.y + ny * offset;
-            if (x + width / 2 < 0 || x - width / 2 > viewport.width || y + 10 < 0 || y - 10 > viewport.height) continue;
-            const bounds = {x: x - width / 2, y: y - 10, width: width, height: 20};
-            if (labels.some(function (other) {return bounds.x < other.x + other.width + 2 && bounds.x + bounds.width + 2 > other.x && bounds.y < other.y + other.height + 2 && bounds.y + bounds.height + 2 > other.y;})) continue;
-            labels.push(bounds);
-            target.fillStyle = color;
-            target.fillText(measurement.text, x, y);
+            const width = context.measureText(measurement.text).width + 12;
+            // Keep names readable at distant zooms; completed edge lengths yield when the edge is shorter than their text.
+            if (!draft && length * zoom < width) continue;
+            const normal = {x: direction * dy / length, y: -direction * dx / length};
+            const offset = Math.abs(normal.x) * width / 2 + Math.abs(normal.y) * 10 + 6;
+            annotations.push({
+                key: `${key}:${i}`, shapeId: null, kind: "measurement", text: measurement.text,
+                center: {x: midpoint.x + normal.x * offset, y: midpoint.y + normal.y * offset},
+                width: width, height: 20, color: color, opacity: opacity, normal: normal
+            });
+        }
+    }
+
+    function addAnnotationGeometry(obstacles: CanvasAnnotationObstacle[], shape: CanvasShape, zoom: number) {
+        const stroke = isColorVisible(shape.style.stroke);
+        const fill = isColorVisible(shape.style.fill);
+        if (!stroke && !fill && !definitions.has(shape.type)) return;
+        // Custom renderers and text content have no public path geometry. Reserve their bounds conservatively.
+        if (definitions.has(shape.type) || shape.text && stroke || shape.points.length > 512 || obstacles.length >= 20000) {
+            const bounds = getPaintBounds(shape);
+            obstacles.push({bounds: {x: bounds.x * zoom, y: bounds.y * zoom, width: bounds.width * zoom, height: bounds.height * zoom}});
+            return;
+        }
+        const open = ["draw", "line", "arrow"].includes(shape.type);
+        if ((!stroke || shape.style.strokeWidth <= 0) && (open || !fill) && shape.type !== "arrow") return;
+        const points = (open ? shape.points : getLocalShapePolygon(shape)).map(function (point) {return getWorldPoint(shape, point);});
+        addAnnotationEdges(obstacles, points, !open, shape.style.strokeWidth * (shape.type === "draw" ? 2 : 1), zoom);
+        if (shape.type === "arrow" && stroke) addAnnotationEdges(obstacles, getArrowHead(shape).map(function (point) {return getWorldPoint(shape, point);}), true, shape.style.strokeWidth, zoom);
+    }
+
+    function addAnnotationEdges(obstacles: CanvasAnnotationObstacle[], points: CanvasPoint[], closed: boolean, strokeWidth: number, zoom: number) {
+        for (let i = 0; i < points.length - (closed ? 0 : 1); i++) {
+            const a = points[i], b = points[(i + 1) % points.length];
+            const radius = Math.max(0, strokeWidth * zoom / 2);
+            const start = {x: a.x * zoom, y: a.y * zoom}, end = {x: b.x * zoom, y: b.y * zoom};
+            obstacles.push({start: start, end: end, radius: radius, bounds: {
+                x: Math.min(start.x, end.x) - radius, y: Math.min(start.y, end.y) - radius,
+                width: Math.abs(end.x - start.x) + radius * 2, height: Math.abs(end.y - start.y) + radius * 2
+            }});
         }
     }
 
@@ -3087,20 +3187,20 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     height: viewport.height / configValues.camera.zoom
                 };
                 const candidates = getCandidates(bounds);
+                const layout = getAnnotationLayout();
                 for (const shape of shapes) {
                     if (destroyed) return false;
-
-                    if (shape.visible && shape.opacity) {
-                        if (candidates.has(shape.id)) applyShape(target, shape, false);
-                        const labelBounds = getShapeLabelBounds(shape);
-                        if (labelBounds && isBoundsIntersecting(labelBounds, bounds)) applyShapeLabel(target, shape, configValues.camera.zoom);
-                    }
+                    if (shape.visible && shape.opacity && candidates.has(shape.id)) applyShape(target, shape, false);
                 }
 
                 if (!destroyed) {
                     if (arrowDraft) applyShape(target, arrowDraft, false);
                     applyOverlays(target);
-                    applyMeasurements(target);
+                    for (const shape of shapes) {
+                        const labelBounds = getShapeLabelBounds(shape, configValues.camera.zoom, layout);
+                        if (labelBounds && isBoundsIntersecting(labelBounds, bounds)) applyShapeLabel(target, shape, configValues.camera.zoom, layout);
+                    }
+                    applyMeasurements(target, layout, configValues.camera.zoom, bounds);
                 }
             } finally {
                 target.restore();
@@ -5633,10 +5733,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const visible = shapes.filter(function (shape) {
             return shape.visible && shape.opacity;
         });
+        const layout = getAnnotationLayout(true);
         const bounds = options.bounds ?? (visible.length ? getPointBounds(visible.flatMap(function (shape) {
-            const labelBounds = getShapeLabelBounds(shape, 1);
+            const labelBounds = getShapeLabelBounds(shape, 1, layout);
             return getBoundsCorners(getPaintBounds(shape)).concat(labelBounds ? getBoundsCorners(labelBounds) : []);
-        })) : {
+        }).concat(layout.measurements.flatMap(function (label) {return getBoundsCorners(getAnnotationBounds(label));}))) : {
             x: 0,
             y: 0,
             width: 1,
@@ -5678,9 +5779,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                     if (shape.visible && shape.opacity) {
                         applyShape(target, shape, true);
-                        applyShapeLabel(target, shape, 1);
                     }
                 }
+                for (const shape of visible) applyShapeLabel(target, shape, 1, layout);
+                applyMeasurements(target, layout, 1);
             } finally {
                 rendering = false;
             }
@@ -5821,6 +5923,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         indexedShapes.clear();
         boundsCache = new WeakMap();
         shapeLabelCache = new WeakMap();
+        annotationCache = null;
         shapeLabelIcons.clear();
         strokeCache = new WeakMap();
         polygonGeometryCache = new WeakMap();
@@ -6639,6 +6742,144 @@ function getPolygonSplit(points: CanvasPoint[], start: CanvasPoint, end: CanvasP
     }
 
     return output;
+}
+
+// endregion
+
+// region ----- Annotation Helpers -------------------------------------------------------------------------------------
+function getAnnotationBounds(annotation: CanvasAnnotation): CanvasBounds {
+    return {x: annotation.center.x - annotation.width / 2, y: annotation.center.y - annotation.height / 2, width: annotation.width, height: annotation.height};
+}
+
+function getAnnotationCellKeys(bounds: CanvasBounds): string[] | null {
+    const left = Math.floor(bounds.x / 128), right = Math.floor((bounds.x + bounds.width) / 128);
+    const top = Math.floor(bounds.y / 128), bottom = Math.floor((bounds.y + bounds.height) / 128);
+    if ((right - left + 1) * (bottom - top + 1) > 256) return null;
+    const keys: string[] = [];
+    for (let x = left; x <= right; x++) {
+        for (let y = top; y <= bottom; y++) keys.push(`${x}:${y}`);
+    }
+    return keys;
+}
+
+function addAnnotationObstacle(index: CanvasAnnotationIndex, obstacle: CanvasAnnotationObstacle) {
+    const id = index.entries.length;
+    index.entries.push(obstacle);
+    const keys = getAnnotationCellKeys(obstacle.bounds);
+    if (!keys) {
+        index.large.push(id);
+        return;
+    }
+    for (const key of keys) {
+        const bucket = index.cells.get(key);
+        if (!bucket) index.cells.set(key, [id]);
+        else if (bucket.length <= 512) bucket.push(id);
+    }
+}
+
+function getAnnotationCollisionScore(bounds: CanvasBounds, index: CanvasAnnotationIndex): number {
+    const expanded = getExpandedBounds(bounds, 4);
+    const keys = getAnnotationCellKeys(expanded);
+    const candidates = new Set<number>();
+    let saturated = false;
+    for (const id of index.large) {
+        if (candidates.size >= 512) {saturated = true; break;}
+        candidates.add(id);
+    }
+    if (keys) {
+        for (const key of keys) {
+            const bucket = index.cells.get(key);
+            if (!bucket) continue;
+            if (bucket.length > 512) saturated = true;
+            for (const id of bucket) {
+                if (candidates.size >= 512) {saturated = true; break;}
+                candidates.add(id);
+            }
+            if (candidates.size >= 512) break;
+        }
+    } else {
+        saturated = index.entries.length > 512;
+        for (let i = 0; i < Math.min(index.entries.length, 512); i++) candidates.add(i);
+    }
+    // Saturated searches are uncertain, never falsely declared collision-free.
+    let score = saturated ? bounds.width * bounds.height : 0;
+    for (const id of candidates) {
+        const obstacle = index.entries[id];
+        if (!isBoundsIntersecting(expanded, obstacle.bounds)) continue;
+        if (obstacle.start && obstacle.end) {
+            score += getAnnotationSegmentOverlap(expanded, obstacle.start, obstacle.end, obstacle.radius ?? 0);
+        } else {
+            const width = Math.max(0, Math.min(expanded.x + expanded.width, obstacle.bounds.x + obstacle.bounds.width) - Math.max(expanded.x, obstacle.bounds.x));
+            const height = Math.max(0, Math.min(expanded.y + expanded.height, obstacle.bounds.y + obstacle.bounds.height) - Math.max(expanded.y, obstacle.bounds.y));
+            score += width * height;
+        }
+    }
+    return score;
+}
+
+function getAnnotationSegmentOverlap(bounds: CanvasBounds, a: CanvasPoint, b: CanvasPoint, radius: number): number {
+    const box = getExpandedBounds(bounds, radius);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    let start = 0, end = 1;
+    const directions = [-dx, dx, -dy, dy];
+    const distances = [a.x - box.x, box.x + box.width - a.x, a.y - box.y, box.y + box.height - a.y];
+    for (let i = 0; i < 4; i++) {
+        if (Math.abs(directions[i]) < 1e-12) {
+            if (distances[i] < 0) return 0;
+            continue;
+        }
+        const ratio = distances[i] / directions[i];
+        if (directions[i] < 0) start = Math.max(start, ratio);
+        else end = Math.min(end, ratio);
+        if (start > end) return 0;
+    }
+    return Math.max(1, (end - start) * Math.hypot(dx, dy)) * Math.max(2, radius * 2);
+}
+
+function getAnnotationPlacements(annotations: CanvasAnnotation[], obstacles: CanvasAnnotationObstacle[], previous: Map<string, CanvasPoint>): CanvasAnnotationPlacement {
+    const geometry: CanvasAnnotationIndex = {cells: new Map(), large: [], entries: []};
+    const occupied: CanvasAnnotationIndex = {cells: new Map(), large: [], entries: []};
+    const result: CanvasAnnotationPlacement = {annotations: [], offsets: new Map()};
+    for (const obstacle of obstacles) addAnnotationObstacle(geometry, obstacle);
+    for (const annotation of annotations) {
+        const old = previous.get(annotation.key);
+        const candidates: CanvasPoint[] = old ? [old, {x: 0, y: 0}] : [{x: 0, y: 0}];
+        const normal = annotation.normal ?? {x: 0, y: -1};
+        for (const distance of [24, 48, 80]) {
+            const along = Math.min(160, Math.max(distance, annotation.width / 2 + 8));
+            candidates.push(
+                {x: normal.x * distance, y: normal.y * distance},
+                {x: -normal.y * along, y: normal.x * along},
+                {x: normal.y * along, y: -normal.x * along},
+                {x: -normal.x * distance, y: -normal.y * distance},
+                {x: normal.x * distance - normal.y * along, y: normal.y * distance + normal.x * along},
+                {x: normal.x * distance + normal.y * along, y: normal.y * distance - normal.x * along},
+                {x: -normal.x * distance - normal.y * along, y: -normal.y * distance + normal.x * along},
+                {x: -normal.x * distance + normal.y * along, y: -normal.y * distance - normal.x * along}
+            );
+        }
+        let best = annotation, bestOffset = {x: 0, y: 0}, bestScore = Infinity, bestCollision = Infinity;
+        for (const offset of candidates) {
+            const candidate = {...annotation, center: {x: annotation.center.x + offset.x, y: annotation.center.y + offset.y}};
+            const bounds = getAnnotationBounds(candidate);
+            const collision = getAnnotationCollisionScore(bounds, occupied) * 4 + getAnnotationCollisionScore(bounds, geometry);
+            const outside = annotation.interior && !isPointInBounds(candidate.center, annotation.interior) ? 2 : 0;
+            const score = collision * 1000 + outside + Math.hypot(offset.x, offset.y) * 0.01;
+            if (score < bestScore - 0.01) {
+                best = candidate;
+                bestOffset = offset;
+                bestScore = score;
+                bestCollision = collision;
+            }
+            // Retain a valid previous offset, even if a closer option has since opened up.
+            if (collision === 0 && (offset === old || offset.x === 0 && offset.y === 0)) break;
+        }
+        if (annotation.kind === "measurement" && bestCollision > 0 && !annotation.key.startsWith("draft:")) continue;
+        result.annotations.push(best);
+        result.offsets.set(annotation.key, bestOffset);
+        addAnnotationObstacle(occupied, {bounds: getAnnotationBounds(best)});
+    }
+    return result;
 }
 
 // endregion

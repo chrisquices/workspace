@@ -11,7 +11,7 @@ class Permission extends Model
 
     protected $guarded = ['id'];
 
-    protected $fillable = ['name'];
+    protected $fillable = ['module', 'name'];
 
     protected $hidden = [];
 
