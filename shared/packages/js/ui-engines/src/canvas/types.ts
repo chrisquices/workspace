@@ -1,4 +1,4 @@
-export type CanvasTool = "select" | "hand" | "draw" | "eraser" | "rectangle" | "ellipse" | "diamond" | "triangle" | "line" | "arrow" | "text" | "note";
+export type CanvasTool = "select" | "hand" | "draw" | "eraser" | "rectangle" | "ellipse" | "diamond" | "triangle" | "polygon" | "split" | "line" | "arrow" | "text" | "note";
 
 export type CanvasJson = null | boolean | number | string | CanvasJson[] | {
     [key: string]: CanvasJson;
@@ -6,7 +6,7 @@ export type CanvasJson = null | boolean | number | string | CanvasJson[] | {
 
 export type CanvasHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "start" | "end" | "rotate";
 
-export type CanvasInteraction = "idle" | "drawing" | "creating" | "dragging" | "resizing" | "rotating" | "selecting" | "erasing" | "panning" | "pinching";
+export type CanvasInteraction = "idle" | "drawing" | "creating" | "dragging" | "resizing" | "rotating" | "selecting" | "erasing" | "panning" | "pinching" | "polygon-drawing" | "vertex-editing" | "vertex-dragging" | "splitting";
 
 export interface CanvasPoint {
     x: number;
@@ -45,7 +45,7 @@ export interface CanvasBinding {
     anchorY: number;
 }
 
-/** Points are local to the shape. Rotation is clockwise in degrees around its center. */
+/** Points are local to the shape. Polygon points form a simple ring with implicit closure. Rotation is clockwise in degrees around its center. */
 export interface CanvasShape extends CanvasBounds {
     id: string;
     type: string;
@@ -105,6 +105,17 @@ export interface CanvasSnapLine {
     to: number;
 }
 
+export interface CanvasPolygonDraft {
+    points: CanvasPoint[];
+    preview: CanvasPoint | null;
+}
+
+export interface CanvasSplitPreview {
+    shapeId: string;
+    start: CanvasPoint;
+    end: CanvasPoint;
+}
+
 export interface CanvasState {
     shapes: CanvasShape[];
     selectedIds: string[];
@@ -117,11 +128,16 @@ export interface CanvasState {
         pixelRatio: number;
     };
     tool: CanvasTool;
+    readOnly: boolean;
     style: CanvasStyle;
     background: string;
     interaction: CanvasInteraction;
     hoveredId: string | null;
     editingId: string | null;
+    vertexEditingId: string | null;
+    selectedVertexIndex: number | null;
+    polygonDraft: CanvasPolygonDraft | null;
+    splitPreview: CanvasSplitPreview | null;
     marquee: CanvasBounds | null;
     snapLines: CanvasSnapLine[];
     grid: boolean;
@@ -142,6 +158,8 @@ export interface CanvasConfig {
     document?: CanvasSerializedDocument;
     camera?: Partial<CanvasCamera>;
     tool?: CanvasTool;
+    /** Blocks user editing, including editing sessions. Explicit host document mutation APIs remain available. */
+    readOnly?: boolean;
     style?: Partial<CanvasStyle>;
     backgroundColor?: string;
     minZoom?: number;
@@ -238,6 +256,15 @@ export interface CanvasEngine {
     startTextEditing(id: string): boolean;
     applyTextChanges(): boolean;
     resetTextEditing(): boolean;
+    /** Enter a polygon editing session. Double-click an edge to insert; select a vertex and press Delete to remove. */
+    startVertexEditing(id: string): boolean;
+    applyVertexChanges(): boolean;
+    resetVertexEditing(): boolean;
+    /** Insert after edgeIndex. An omitted point uses the edge midpoint; a supplied point is in document coordinates. */
+    addPolygonVertex(id: string, edgeIndex: number, point?: CanvasPoint): boolean;
+    removePolygonVertex(id: string, vertexIndex: number): boolean;
+    /** Replace one ungrouped straight-edge shape with two fresh-ID polygons. Opaque data is copied to both; application identities are not remapped. */
+    applyShapeSplit(id: string, start: CanvasPoint, end: CanvasPoint): [string, string] | false;
     resetInteraction(): boolean;
     startTransaction(): boolean;
     applyTransaction(): boolean;
@@ -277,4 +304,13 @@ export type CanvasGesture = {
     additive: boolean;
     moved: boolean;
     pinchDistance: number;
+    vertexIndex: number | null;
 };
+
+export type CanvasPolygonIntersection = {
+    point: CanvasPoint;
+    edgeIndex: number;
+    edgePosition: number;
+};
+
+export type CanvasPolygonSplit = [CanvasPoint[], CanvasPoint[]] | "incomplete" | "ambiguous" | "degenerate";

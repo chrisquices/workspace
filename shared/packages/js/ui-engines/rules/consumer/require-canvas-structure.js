@@ -20,6 +20,7 @@ export default createEngineStructureRule({
             ]
         },
         'tool',
+        'readOnly',
         {
             style: [
                 'stroke',

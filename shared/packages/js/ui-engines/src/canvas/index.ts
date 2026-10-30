@@ -1,7 +1,7 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type { CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture } from 'workspace-packages/ui-engines/canvas/types';
+import type { CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasPolygonDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
 
 export type {
     CanvasTool,
@@ -21,6 +21,8 @@ export type {
     CanvasShapeDefinition,
     CanvasError,
     CanvasSnapLine,
+    CanvasPolygonDraft,
+    CanvasSplitPreview,
     CanvasState,
     CanvasConfig,
     CanvasReactiveConfig,
@@ -36,7 +38,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     const {element: canvas, config: config} = options;
     const {
-        onChange: onChange, onError: onError, document: initialDocument, camera: initialCamera = {}, tool: initialTool = "select", style: initialStyle = {},
+        onChange: onChange, onError: onError, document: initialDocument, camera: initialCamera = {}, tool: initialTool = "select", readOnly: initialReadOnly = false, style: initialStyle = {},
         backgroundColor: initialBackgroundColor = "#ffffff", minZoom: minZoom = 0.05, maxZoom: maxZoom = 16, zoomStep: zoomStep = 1.25,
         wheelMode: wheelMode = "pan", wheelZoomEnabled: wheelZoomEnabled = true, dragPanEnabled: dragPanEnabled = true, pinchZoomEnabled: pinchZoomEnabled = true, keyboardShortcutsEnabled: initialKeyboardShortcutsEnabled = true,
         gridEnabled: initialGridEnabled = false, gridSize: gridSize = 20, snappingEnabled: initialSnappingEnabled = true, snapDistance: snapDistance = 6,
@@ -71,7 +73,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 }
             }
 
-            if (key === "wheelZoomEnabled" || key === "dragPanEnabled" || key === "pinchZoomEnabled" || key === "keyboardShortcutsEnabled" || key === "gridEnabled" || key === "snappingEnabled") {
+            if (key === "readOnly" || key === "wheelZoomEnabled" || key === "dragPanEnabled" || key === "pinchZoomEnabled" || key === "keyboardShortcutsEnabled" || key === "gridEnabled" || key === "snappingEnabled") {
                 if (typeof value !== "boolean") {
                     throw new TypeError(`createCanvas: ${key} must be a boolean.`);
                 }
@@ -106,11 +108,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     throw new TypeError(`createCanvas: maxShapes cannot exclude retained document or history shapes.`);
                 }
 
-                if (key === "maxPointsPerShape" && getRetainedShapes().some(function (entries) {
+                if (key === "maxPointsPerShape" && ((polygonDraft?.points.length ?? 0) > value || getRetainedShapes().some(function (entries) {
                     return entries.some(function (shape) {
                         return shape.points.length > value;
                     });
-                })) {
+                }))) {
                     throw new TypeError(`createCanvas: maxPointsPerShape cannot exclude retained shape points.`);
                 }
 
@@ -137,6 +139,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
             if (key === "tool") {
                 validateTool(value);
+
+                if (configValues.readOnly && value !== "select" && value !== "hand") {
+                    throw new TypeError(`createCanvas: tool must be 'select' or 'hand' while readOnly is enabled.`);
+                }
             }
 
             if (key === "backgroundColor") {
@@ -179,7 +185,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
             if (key === "shapeDefinitions") {
                 const next = validateShapeDefinitions(value as CanvasShapeDefinition[]);
-                const types = new Set(["draw", "rectangle", "ellipse", "diamond", "triangle", "line", "arrow", "text", "note", ...next.keys()]);
+                const types = new Set(["draw", "rectangle", "ellipse", "diamond", "triangle", "polygon", "line", "arrow", "text", "note", ...next.keys()]);
                 for (const entries of getRetainedShapes()) {
                     for (const shape of entries) {
                         if (!types.has(shape.type)) {
@@ -215,6 +221,15 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         // Wheel Zoom
         if (typeof wheelZoomEnabled !== "boolean") {
             throw new TypeError(`wheelZoomEnabled must be a boolean.`);
+        }
+
+        // Read Only
+        if (typeof initialReadOnly !== "boolean") {
+            throw new TypeError(`readOnly must be a boolean.`);
+        }
+
+        if (initialReadOnly && initialTool !== "select" && initialTool !== "hand") {
+            throw new TypeError(`tool must be 'select' or 'hand' while readOnly is enabled.`);
         }
 
         // Drag Pan
@@ -300,7 +315,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         // Initial Tool
-        if (!["select", "hand", "draw", "eraser", "rectangle", "ellipse", "diamond", "triangle", "line", "arrow", "text", "note"].includes(initialTool)) {
+        if (!["select", "hand", "draw", "eraser", "rectangle", "ellipse", "diamond", "triangle", "polygon", "split", "line", "arrow", "text", "note"].includes(initialTool)) {
             throw new TypeError(`tool must name a supported canvas tool.`);
         }
 
@@ -367,6 +382,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     const configValues: CanvasConfigValues = {
         camera: {x: initialCamera.x ?? 0, y: initialCamera.y ?? 0, zoom: Math.max(minZoom, Math.min(maxZoom, initialCamera.zoom ?? 1))},
         tool: initialTool,
+        readOnly: initialReadOnly,
         style: {...defaultStyle, ...getDefinedStyle(initialStyle)},
         backgroundColor: initialBackgroundColor,
         minZoom: minZoom,
@@ -413,6 +429,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     let nextId = 0;
     let spacePressed = false;
     let editingId: string | null = null;
+    let vertexEditingId: string | null = null;
+    let selectedVertexIndex: number | null = null;
+    let polygonDraft: CanvasPolygonDraft | null = null;
+    let polygonLastClickAdded = false;
+    let suppressDoubleClickUntil = 0;
     let textEditor: HTMLTextAreaElement | null = null;
     let textEditingOwnsTransaction = false;
     let colorCanvas: HTMLCanvasElement | null = null;
@@ -630,6 +651,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 selectionBounds: state.selectionBounds ? {...state.selectionBounds} : null,
                 documentBounds: state.documentBounds ? {...state.documentBounds} : null,
                 marquee: state.marquee ? {...state.marquee} : null,
+                polygonDraft: state.polygonDraft ? getCopy(state.polygonDraft) : null,
+                splitPreview: state.splitPreview ? getCopy(state.splitPreview) : null,
                 snapLines: state.snapLines.map(function (line) {
                     return ({...line});
                 })
@@ -676,6 +699,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             document: applyDocumentReplacement,
             camera: setCamera,
             tool: setTool,
+            readOnly: setReadOnly,
             style: setStyle,
             backgroundColor: setBackgroundColor,
             minZoom: setMinZoom,
@@ -696,7 +720,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             },
         },
         blocked: {
-            document: function () {return Boolean(gesture || editingId || transaction);},
+            document: function () {return Boolean(gesture || editingId || vertexEditingId || polygonDraft || transaction);},
         },
         notify: notify,
         reportFailure: function (update, error) {
@@ -776,11 +800,16 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             camera: {...configValues.camera},
             viewport: {...viewport},
             tool: configValues.tool,
+            readOnly: configValues.readOnly,
             style: {...configValues.style},
             background: configValues.backgroundColor,
-            interaction: gesture?.mode ?? "idle",
+            interaction: gesture?.mode ?? (vertexEditingId ? "vertex-editing" : polygonDraft ? "polygon-drawing" : "idle"),
             hoveredId: hoveredId,
             editingId: editingId,
+            vertexEditingId: vertexEditingId,
+            selectedVertexIndex: selectedVertexIndex,
+            polygonDraft: polygonDraft ? getCopy(polygonDraft) : null,
+            splitPreview: gesture?.mode === "splitting" && gesture.shapeId ? {shapeId: gesture.shapeId, start: {...gesture.start}, end: {...gesture.last}} : null,
             marquee: marquee ? {...marquee} : null,
             snapLines: snapLines.map(function (line) {
                 return ({...line});
@@ -788,8 +817,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             grid: configValues.gridEnabled,
             snapping: configValues.snappingEnabled,
             keyboardShortcuts: configValues.keyboardShortcutsEnabled,
-            canUndo: isUndoAvailable(),
-            canRedo: isRedoAvailable(),
+            canUndo: !configValues.readOnly && isUndoAvailable(),
+            canRedo: !configValues.readOnly && isRedoAvailable(),
             undoCount: undoStack.length,
             redoCount: redoStack.length,
             inTransaction: transaction !== null
@@ -805,7 +834,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function addShapes(inputs: CanvasShapeConfig[]): string[] | false {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
 
         if (!Array.isArray(inputs)) {
             throw new TypeError(`createCanvas: shapes must be an array.`);
@@ -848,7 +877,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         id: string;
         changes: CanvasShapeUpdate;
     }>): boolean {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
 
         if (!Array.isArray(updates)) {
             throw new TypeError(`createCanvas: updates must be an array.`);
@@ -886,7 +915,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function removeShapes(ids: string[]): boolean {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
         validateIds(ids);
         const removed = new Set(ids);
         return applyDocument(shapes.filter(function (shape) {
@@ -895,14 +924,14 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function clear(): boolean {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
         return applyDocument(shapes.filter(function (shape) {
             return shape.locked;
         }));
     }
 
     function setBackgroundColor(value: string): boolean {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
         return applyDocument(shapes, value);
     }
 
@@ -929,7 +958,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             validateStyle(input.style, canvas.ownerDocument);
         }
 
-        if (typeof input.type !== "string" || !["draw", "rectangle", "ellipse", "diamond", "triangle", "line", "arrow", "text", "note"].includes(input.type) && !definitions.has(input.type)) {
+        if (typeof input.type !== "string" || !["draw", "rectangle", "ellipse", "diamond", "triangle", "polygon", "line", "arrow", "text", "note"].includes(input.type) && !definitions.has(input.type)) {
             throw new TypeError(`createCanvas: a shape must have a registered type.`);
         }
 
@@ -1003,6 +1032,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return {x: point.x, y: point.y, pressure: pressure};
         });
 
+        if (shape.type === "polygon" && !isValidPolygon(shape.points)) {
+            throw new TypeError(`createCanvas: polygon points must form a simple, nondegenerate ring of at least three distinct vertices without a repeated closing point.`);
+        }
+
         if (!shape.bindings || typeof shape.bindings !== "object" || Array.isArray(shape.bindings)) {
             throw new TypeError(`createCanvas: arrow bindings must contain start and end anchors.`);
         }
@@ -1068,6 +1101,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         next = getBoundShapes(next);
 
         if (next.some(function (shape) {
+            return shape.type === "polygon" && shape.points !== shapesById.get(shape.id)?.points && !isValidPolygon(shape.points);
+        })) {
+            reportError("invalid-polygon", "The shape change would make a polygon cross, touch itself, or collapse.");
+            return false;
+        }
+
+        if (next.some(function (shape) {
             return shape !== shapesById.get(shape.id) && !hasValidGeometry(shape);
         })) {
             reportError("geometry-limit", "The shape geometry exceeds the canvas document limits.");
@@ -1128,7 +1168,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- History ------------------------------------------------------------------------------------------------
     function startTransaction(): boolean {
-        if (!isMutable() || transaction || gesture || editingId) {
+        if (!isMutable() || transaction || gesture || editingId || vertexEditingId || polygonDraft) {
             return false;
         }
 
@@ -1138,7 +1178,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyTransaction(): boolean {
-        if (!isMutable() || gesture || editingId || !applyHistoryCommit()) {
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft || !applyHistoryCommit()) {
             return false;
         }
 
@@ -1147,7 +1187,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function resetTransaction(): boolean {
-        if (!isMutable() || gesture || editingId || !transaction) {
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft || !transaction) {
             return false;
         }
 
@@ -1161,7 +1201,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyUndo(): boolean {
-        if (!isMutable() || !isUndoAvailable() || gesture || editingId) {
+        if (!isMutable() || !isUndoAvailable() || gesture || editingId || vertexEditingId || polygonDraft) {
             return false;
         }
 
@@ -1172,7 +1212,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyRedo(): boolean {
-        if (!isMutable() || !isRedoAvailable() || gesture || editingId) {
+        if (!isMutable() || !isRedoAvailable() || gesture || editingId || vertexEditingId || polygonDraft) {
             return false;
         }
 
@@ -1183,11 +1223,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function isUndoAvailable(): boolean {
-        return !destroyed && !transaction && undoStack.length > 0;
+        return !destroyed && !transaction && !polygonDraft && undoStack.length > 0;
     }
 
     function isRedoAvailable(): boolean {
-        return !destroyed && !transaction && redoStack.length > 0;
+        return !destroyed && !transaction && !polygonDraft && redoStack.length > 0;
     }
 
     function clearHistory(): boolean {
@@ -1245,7 +1285,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyDocumentReplacement(document: CanvasSerializedDocument): boolean {
-        if (!isMutable() || transaction || gesture || editingId) {
+        if (!isMutable() || transaction || gesture || editingId || vertexEditingId || polygonDraft) {
             return false;
         }
 
@@ -1609,6 +1649,23 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const radius = isColorVisible(shape.style.stroke) ? shape.style.strokeWidth / 2 : 0;
 
+        if (shape.type === "polygon") {
+            const polygon = getShapePolygon(shape);
+            const corners = getBoundsCorners(bounds);
+            const filled = isColorVisible(shape.style.fill) || !!shape.text && isColorVisible(shape.style.stroke);
+
+            if (filled && (polygon.some(function (point) {return isPointInBounds(point, bounds);}) || corners.some(function (point) {return isPointInPolygon(point, polygon);}))) {
+                return true;
+            }
+
+            return (filled || radius > 0) && polygon.some(function (point, index) {
+                if (isPointInBounds(point, bounds)) return true;
+                return corners.some(function (corner, cornerIndex) {
+                    return getSegmentSeparation(point, polygon[(index + 1) % polygon.length], corner, corners[(cornerIndex + 1) % corners.length]) <= radius;
+                });
+            });
+        }
+
         if (shape.type === "ellipse") {
             if (isPointInBounds({x: shape.x + shape.width / 2, y: shape.y + shape.height / 2}, bounds)) {
                 return true;
@@ -1698,6 +1755,32 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         for (const definition of value) {
             definitions.set(definition.type, definition);
         }
+        notify();
+    }
+
+    function setReadOnly(value: boolean) {
+        if (value === configValues.readOnly) return;
+        toolRevision++;
+        configValues.readOnly = value;
+
+        if (value) {
+            applyGestureCancellation();
+
+            if (editingId) {
+                resetTextEditing();
+            }
+
+            if (keyboardTransaction && transaction) {
+                resetTransaction();
+            }
+
+            if (configValues.tool !== "hand") {
+                configValues.tool = "select";
+            }
+
+            hoveredId = null;
+        }
+
         notify();
     }
 
@@ -1820,12 +1903,24 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     // region ----- Tools and Style ----------------------------------------------------------------------------------------
     function setTool(value: CanvasTool): boolean {
         if (!isMutable()) return false;
+        if (configValues.readOnly && value !== "select" && value !== "hand") return false;
         const revision = ++toolRevision;
         if (configValues.tool === value) return false;
+
+        if (vertexEditingId) {
+            if (gesture) {
+                gesture = null;
+                pointers.clear();
+                for (const id of Array.from(capturedPointers)) clearPointerCapture(id);
+            }
+            applyVertexChanges();
+        }
 
         if (gesture) {
             resetInteraction();
         }
+
+        polygonDraft = null;
 
         if (!isMutable() || revision !== toolRevision) return false;
 
@@ -1980,7 +2075,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Selection ----------------------------------------------------------------------------------------------
     function setSelection(ids: string[]): boolean {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
         validateIds(ids);
         const next = getExpandedSelection(ids);
         if (isEqual(next, selectedIds)) return false;
@@ -2006,7 +2101,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function addSelectionCopies(offset: CanvasPoint = {x: 20, y: 20}): string[] | false {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
         validatePoint(offset, "offset");
         return addClones(getSelectionShapes().filter(function (shape) {
             return !shape.locked;
@@ -2038,7 +2133,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function setSelectionOrder(order: "front" | "back" | "forward" | "backward"): boolean {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
 
         if (!["front", "back", "forward", "backward"].includes(order)) {
             throw new TypeError(`createCanvas: invalid selection order.`);
@@ -2313,7 +2408,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const selection = getSelectionFrame();
         const selected = getSelectionShapes();
 
-        if (!selection || selected.some(function (shape) {
+        if (configValues.readOnly || vertexEditingId || !selection || selected.some(function (shape) {
             return shape.locked;
         })) {
             return [];
@@ -2388,6 +2483,45 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             target.fillStyle = "#2563eb18";
             target.fillRect(marquee.x, marquee.y, marquee.width, marquee.height);
             target.strokeRect(marquee.x, marquee.y, marquee.width, marquee.height);
+        }
+
+        if (vertexEditingId) {
+            const shape = shapesById.get(vertexEditingId);
+
+            if (shape) {
+                for (let i = 0; i < shape.points.length; i++) {
+                    const point = getWorldPoint(shape, shape.points[i]);
+                    const radius = (selectedVertexIndex === i ? 5 : 4) / configValues.camera.zoom;
+                    target.fillStyle = selectedVertexIndex === i ? "#2563eb" : "#ffffff";
+                    target.beginPath();
+                    target.arc(point.x, point.y, radius, 0, Math.PI * 2);
+                    target.fill();
+                    target.stroke();
+                }
+            }
+        }
+
+        if (polygonDraft?.points.length) {
+            target.beginPath();
+            target.moveTo(polygonDraft.points[0].x, polygonDraft.points[0].y);
+            for (const point of polygonDraft.points.slice(1)) target.lineTo(point.x, point.y);
+            if (polygonDraft.preview) target.lineTo(polygonDraft.preview.x, polygonDraft.preview.y);
+            target.stroke();
+            target.fillStyle = "#ffffff";
+            for (const point of polygonDraft.points) {
+                target.beginPath();
+                target.arc(point.x, point.y, 4 / configValues.camera.zoom, 0, Math.PI * 2);
+                target.fill();
+                target.stroke();
+            }
+        }
+
+        if (gesture?.mode === "splitting") {
+            target.setLineDash([6 / configValues.camera.zoom, 4 / configValues.camera.zoom]);
+            target.beginPath();
+            target.moveTo(gesture.start.x, gesture.start.y);
+            target.lineTo(gesture.last.x, gesture.last.y);
+            target.stroke();
         }
 
         target.strokeStyle = "#e11d48";
@@ -2577,8 +2711,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (shape.type === "ellipse") {
             target.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-        } else if (shape.type === "diamond" || shape.type === "triangle") {
-            const points = shape.type === "diamond" ? [{x: w / 2, y: 0}, {x: w, y: h / 2}, {x: w / 2, y: h}, {x: 0, y: h / 2}] : [{x: w / 2, y: 0}, {x: w, y: h}, {x: 0, y: h}];
+        } else if (shape.type === "diamond" || shape.type === "triangle" || shape.type === "polygon") {
+            const points = getLocalShapePolygon(shape);
             target.moveTo(points[0].x, points[0].y);
             for (const point of points.slice(1)) {
                 target.lineTo(point.x, point.y);
@@ -2693,8 +2827,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 target.fillStyle = shape.style.stroke;
                 const x = shape.style.textAlign === "left" ? padding : shape.style.textAlign === "center" ? shape.width / 2 : shape.width - padding;
                 const lines = getTextLines(target, shape);
-                target.beginPath();
-                target.rect(0, 0, shape.width, shape.height);
+                if (shape.type === "polygon") {
+                    applyShapePath(target, shape);
+                } else {
+                    target.beginPath();
+                    target.rect(0, 0, shape.width, shape.height);
+                }
                 target.clip();
                 lines.forEach(function (line, index) {
                     return target.fillText(line, x, padding + index * shape.style.fontSize * shape.style.lineHeight);
@@ -2716,6 +2854,284 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         } else {
             applyRender();
         }
+    }
+
+    // endregion
+
+    // region ----- Polygon Editing ----------------------------------------------------------------------------------------
+    function getSnappedPoint(point: CanvasPoint, bypass: boolean): CanvasPoint {
+        if (!configValues.gridEnabled || !configValues.snappingEnabled || bypass) return {...point};
+        return {x: Math.round(point.x / configValues.gridSize) * configValues.gridSize, y: Math.round(point.y / configValues.gridSize) * configValues.gridSize};
+    }
+
+    function addPolygonDraftPoint(point: CanvasPoint, event: PointerEvent) {
+        const next = getSnappedPoint(point, event.altKey);
+        polygonLastClickAdded = false;
+
+        if (!isDocumentPoint(next)) {
+            reportError("geometry-limit", "The polygon vertex is outside the canvas document limits.");
+            return;
+        }
+
+        if (!polygonDraft) polygonDraft = {points: [], preview: null};
+        const points = polygonDraft.points;
+
+        if (points.length >= 3 && Math.hypot(point.x - points[0].x, point.y - points[0].y) <= 8 / configValues.camera.zoom) {
+            if (applyPolygonDraft()) suppressDoubleClickUntil = event.timeStamp + 400;
+            return;
+        }
+
+        if (points.length && Math.hypot(next.x - points[points.length - 1].x, next.y - points[points.length - 1].y) <= getGeometryTolerance(points.concat(next))) {
+            return;
+        }
+
+        if (points.length >= configValues.maxPointsPerShape) {
+            reportError("point-limit", "The polygon has reached its vertex limit. Finish or cancel the polygon.");
+            return;
+        }
+
+        points.push(next);
+        polygonDraft.preview = {...next};
+        polygonLastClickAdded = true;
+    }
+
+    function applyPolygonDraft(): boolean {
+        if (!isMutable() || configValues.readOnly || !polygonDraft || gesture || transaction) return false;
+        const points = polygonDraft.points;
+
+        if (!isValidPolygon(points)) {
+            reportError("invalid-polygon", "A polygon needs at least three vertices and cannot cross or touch itself.");
+            return false;
+        }
+
+        if (shapes.length >= configValues.maxShapes) {
+            reportError("shape-limit", "The canvas has reached its shape limit.");
+            return false;
+        }
+
+        const bounds = getPointBounds(points);
+
+        if (bounds.width > 1e9 || bounds.height > 1e9) {
+            reportError("geometry-limit", "The polygon exceeds the canvas document limits.");
+            return false;
+        }
+
+        const shape = parseShape({
+            type: "polygon",
+            ...bounds,
+            width: Math.max(0.01, bounds.width),
+            height: Math.max(0.01, bounds.height),
+            points: points.map(function (point) {return {x: point.x - bounds.x, y: point.y - bounds.y};})
+        });
+
+        if (!applyDocument(shapes.concat(shape), configValues.backgroundColor, false)) return false;
+        polygonDraft = null;
+        polygonLastClickAdded = false;
+        selectedIds = [shape.id];
+        configValues.tool = "select";
+        notify();
+        return true;
+    }
+
+    function startVertexEditing(id: string): boolean {
+        if (!isMutable() || configValues.readOnly || gesture || transaction || editingId || vertexEditingId || polygonDraft) return false;
+        const shape = shapesById.get(id);
+        if (!shape || shape.type !== "polygon" || !shape.visible || shape.locked) return false;
+        transaction = getSnapshot();
+        vertexEditingId = id;
+        selectedVertexIndex = null;
+        selectedIds = [id];
+        configValues.tool = "select";
+        notify();
+        return true;
+    }
+
+    function applyVertexChanges(): boolean {
+        if (!isMutable() || gesture || !vertexEditingId) return false;
+        vertexEditingId = null;
+        selectedVertexIndex = null;
+        applyHistoryCommit();
+        notify();
+        return true;
+    }
+
+    function resetVertexEditing(): boolean {
+        if (!isMutable() || !vertexEditingId) return false;
+        applyGestureCancellation();
+        notify();
+        return true;
+    }
+
+    function getVertexAtPoint(shape: CanvasShape, point: CanvasPoint): number | null {
+        const local = getLocalPoint(shape, point);
+        const threshold = 8 / configValues.camera.zoom;
+        let index: number | null = null;
+        let distance = threshold;
+        for (let i = 0; i < shape.points.length; i++) {
+            const next = Math.hypot(shape.points[i].x - local.x, shape.points[i].y - local.y);
+            if (next > distance) continue;
+            distance = next;
+            index = i;
+        }
+        return index;
+    }
+
+    function getPolygonEdgeAtPoint(shape: CanvasShape, point: CanvasPoint): number | null {
+        const local = getLocalPoint(shape, point);
+        let distance = 6 / configValues.camera.zoom;
+        let index: number | null = null;
+        for (let i = 0; i < shape.points.length; i++) {
+            const next = getSegmentDistance(local, shape.points[i], shape.points[(i + 1) % shape.points.length]);
+            if (next > distance) continue;
+            distance = next;
+            index = i;
+        }
+        return index;
+    }
+
+    function applyPolygonPoints(shape: CanvasShape, points: CanvasPoint[], reportFailure: boolean): boolean {
+        if (!isValidPolygon(points)) {
+            if (reportFailure) reportError("invalid-polygon", "The vertex change would make the polygon cross, touch itself, or collapse.");
+            return false;
+        }
+
+        const next = getRebasedPolygon(shape, points);
+
+        if (!hasValidGeometry(next)) {
+            if (reportFailure) reportError("geometry-limit", "The polygon exceeds the canvas document limits.");
+            return false;
+        }
+
+        return applyDocument(shapes.map(function (current) {
+            return current.id === shape.id ? next : current;
+        }), configValues.backgroundColor, false);
+    }
+
+    function addPolygonVertex(id: string, edgeIndex: number, point?: CanvasPoint): boolean {
+        if (!isMutable() || gesture || editingId || polygonDraft || vertexEditingId && vertexEditingId !== id) return false;
+        const shape = shapesById.get(id);
+        if (!shape || shape.type !== "polygon" || shape.locked) return false;
+        validateNumber(edgeIndex, "edgeIndex", 0, shape.points.length - 1);
+        if (!Number.isInteger(edgeIndex)) throw new TypeError(`createCanvas: edgeIndex must be an integer.`);
+        if (point !== undefined) validatePoint(point, "point");
+
+        if (shape.points.length >= configValues.maxPointsPerShape) {
+            reportError("point-limit", "The polygon has reached its vertex limit.");
+            return false;
+        }
+
+        const a = shape.points[edgeIndex], b = shape.points[(edgeIndex + 1) % shape.points.length];
+        const vertex = point ? getLocalPoint(shape, point) : {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+        const points = shape.points.slice();
+        points.splice(edgeIndex + 1, 0, {...vertex, pressure: 0.5});
+        if (!applyPolygonPoints(shape, points, true)) return false;
+        if (vertexEditingId === id) selectedVertexIndex = edgeIndex + 1;
+        notify();
+        return true;
+    }
+
+    function removePolygonVertex(id: string, vertexIndex: number): boolean {
+        if (!isMutable() || gesture || editingId || polygonDraft || vertexEditingId && vertexEditingId !== id) return false;
+        const shape = shapesById.get(id);
+        if (!shape || shape.type !== "polygon" || shape.locked) return false;
+        validateNumber(vertexIndex, "vertexIndex", 0, shape.points.length - 1);
+        if (!Number.isInteger(vertexIndex)) throw new TypeError(`createCanvas: vertexIndex must be an integer.`);
+
+        if (shape.points.length <= 3) {
+            reportError("polygon-vertex-limit", "A polygon must retain at least three vertices.");
+            return false;
+        }
+
+        const points = shape.points.filter(function (_, index) {return index !== vertexIndex;});
+        if (!applyPolygonPoints(shape, points, true)) return false;
+        if (vertexEditingId === id) selectedVertexIndex = null;
+        notify();
+        return true;
+    }
+
+    function applyVertexMovement(point: CanvasPoint, event: PointerEvent) {
+        const current = gesture!;
+        const shape = current.shapes[0];
+        const next = getSnappedPoint(point, event.altKey);
+        if (!isDocumentPoint(next) || current.vertexIndex === null) return;
+        const local = getLocalPoint(shape, next);
+        const points = shape.points.map(function (vertex, index) {
+            return index === current.vertexIndex ? local : vertex;
+        });
+        applyPolygonPoints(shape, points, false);
+    }
+
+    // endregion
+
+    // region ----- Shape Splitting ----------------------------------------------------------------------------------------
+    function validateSplitTarget(shape: CanvasShape | undefined): boolean {
+        if (!shape || !shape.visible || shape.locked) {
+            reportError("split-target-unavailable", "Select one visible, unlocked shape before drawing a cut.");
+            return false;
+        }
+
+        if (shape.groupId) {
+            reportError("split-grouped-shape", "Ungroup the selected shape before splitting it.");
+            return false;
+        }
+
+        if (!["polygon", "rectangle", "diamond", "triangle"].includes(shape.type)) {
+            reportError("split-unsupported-shape", "Only polygons, rectangles, diamonds, and triangles can be split.");
+            return false;
+        }
+
+        return true;
+    }
+
+    function applyShapeSplit(id: string, start: CanvasPoint, end: CanvasPoint): [string, string] | false {
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
+        validatePoint(start, "start");
+        validatePoint(end, "end");
+        const shape = shapesById.get(id);
+        if (!validateSplitTarget(shape) || !shape) return false;
+        const result = getPolygonSplit(getLocalShapePolygon(shape), getLocalPoint(shape, start), getLocalPoint(shape, end));
+
+        if (typeof result === "string") {
+            const message = result === "incomplete" ? "Draw the cut from one boundary or outside edge to another, crossing the shape twice." : result === "ambiguous" ? "This cut touches an edge or vertex ambiguously, overlaps the boundary, or crosses it more than twice. Choose a different cut." : "This cut would create a collapsed or too-small polygon. Choose a different cut.";
+            reportError("invalid-shape-split", message);
+            return false;
+        }
+
+        if (shapes.length + 1 > configValues.maxShapes) {
+            reportError("shape-limit", "Splitting this shape would exceed the canvas shape limit.");
+            return false;
+        }
+
+        if (result.some(function (points) {return points.length > configValues.maxPointsPerShape;})) {
+            reportError("point-limit", "A split result would exceed the polygon vertex limit.");
+            return false;
+        }
+
+        const output = result.map(function (points) {
+            return getRebasedPolygon({...shape, type: "polygon", id: createId(), groupId: null}, points);
+        });
+
+        if (output.some(function (polygon) {return !hasValidGeometry(polygon);})) {
+            reportError("geometry-limit", "A split result exceeds the canvas document limits.");
+            return false;
+        }
+
+        const copies = output.map(function (polygon) {return getCopy(polygon);});
+        const ids: [string, string] = [copies[0].id, copies[1].id];
+        const before = getSnapshot();
+        const ownsTransaction = !transaction;
+        if (ownsTransaction) transaction = before;
+        const next = shapes.flatMap(function (current) {return current.id === id ? copies : [current];});
+
+        if (!applyDocument(next, configValues.backgroundColor, false)) {
+            if (ownsTransaction && transaction === before) transaction = null;
+            return false;
+        }
+
+        selectedIds = ids.slice();
+        if (ownsTransaction) applyHistoryCommit();
+        notify();
+        return ids;
     }
 
     // endregion
@@ -3106,7 +3522,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Pointer Gestures ---------------------------------------------------------------------------------------
     function resetInteraction(): boolean {
-        if (!isMutable() || !gesture) return false;
+        if (!isMutable() || !gesture && !polygonDraft && !vertexEditingId) return false;
         applyGestureCancellation();
         notify();
         return true;
@@ -3144,18 +3560,22 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const current = gesture;
         gesture = null;
 
-        if (current) {
+        if (current || vertexEditingId) {
             if (transaction) {
                 const before = transaction;
                 transaction = null;
                 applySnapshot(before);
-            } else if (current.mode === "selecting") {
+            } else if (current?.mode === "selecting") {
                 selectedIds = current.selectedIds.slice();
-            } else if (current.mode === "panning" || current.mode === "pinching") {
+            } else if (current?.mode === "panning" || current?.mode === "pinching") {
                 configValues.camera = {...current.camera};
             }
         }
 
+        vertexEditingId = null;
+        selectedVertexIndex = null;
+        polygonDraft = null;
+        polygonLastClickAdded = false;
         marquee = null;
         snapLines = [];
 
@@ -3176,7 +3596,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             canvas.style.cursor = "grab";
         } else if (gesture?.mode === "dragging") {
             canvas.style.cursor = "move";
-        } else if (gesture?.mode === "rotating") {
+        } else if (gesture?.mode === "rotating" || gesture?.mode === "vertex-dragging" || vertexEditingId) {
             canvas.style.cursor = "crosshair";
         } else if (gesture?.mode === "resizing") {
             const handle = gesture.handle;
@@ -3184,7 +3604,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         } else if (configValues.tool === "text") {
             canvas.style.cursor = "text";
         } else if (configValues.tool === "select") {
-            canvas.style.cursor = hoveredId ? "move" : "default";
+            canvas.style.cursor = hoveredId ? configValues.readOnly ? "pointer" : "move" : "default";
         } else {
             canvas.style.cursor = "crosshair";
         }
@@ -3206,7 +3626,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             shapeId: null,
             additive: event.shiftKey,
             moved: false,
-            pinchDistance: 0
+            pinchDistance: 0,
+            vertexIndex: null
         };
     }
 
@@ -3234,7 +3655,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             applyHistoryCommit();
         }
 
-        if (transaction && !gesture) return;
+        if (transaction && !gesture && !vertexEditingId) return;
         const viewportPoint = getViewportPoint(event);
         const point = getCanvasPointFromViewport(viewportPoint.x, viewportPoint.y);
         pointers.set(event.pointerId, viewportPoint);
@@ -3267,6 +3688,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (configValues.dragPanEnabled && (configValues.tool === "hand" || spacePressed || event.button === 1)) {
+            if (vertexEditingId) applyVertexChanges();
+            if (!isMutable() || !pointers.has(event.pointerId)) return;
             event.preventDefault();
             gesture = createGesture("panning", event, point);
             notify();
@@ -3291,7 +3714,69 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        if (configValues.tool === "select" && event.button !== 5) {
+        if (event.button === 5 && (polygonDraft || vertexEditingId)) {
+            applyGestureCancellation(false);
+        }
+
+        if (vertexEditingId) {
+            const shape = shapesById.get(vertexEditingId)!;
+            const index = getVertexAtPoint(shape, point);
+
+            if (index !== null) {
+                selectedVertexIndex = index;
+                gesture = createGesture("vertex-dragging", event, point);
+                gesture.shapeId = shape.id;
+                gesture.shapes = [shape];
+                gesture.vertexIndex = index;
+                notify();
+                return;
+            }
+
+            if (getPolygonEdgeAtPoint(shape, point) !== null) {
+                selectedVertexIndex = null;
+                pointers.delete(event.pointerId);
+                clearPointerCapture(event.pointerId);
+                notify();
+                return;
+            }
+
+            applyVertexChanges();
+            if (!isMutable() || !pointers.has(event.pointerId)) return;
+        }
+
+        if (configValues.tool === "polygon" && !configValues.readOnly && event.button !== 5) {
+            addPolygonDraftPoint(point, event);
+            notify();
+            return;
+        }
+
+        if (configValues.tool === "split" && !configValues.readOnly && event.button !== 5) {
+            const selected = getSelectionShapes();
+            const shape = selected[0];
+
+            if (selected.length !== 1 || !validateSplitTarget(shape)) {
+                pointers.delete(event.pointerId);
+                clearPointerCapture(event.pointerId);
+                if (selected.length !== 1) reportError("split-target-unavailable", "Select exactly one ungrouped shape before drawing a cut.");
+                return;
+            }
+
+            const start = getSnappedPoint(point, event.altKey);
+
+            if (!isDocumentPoint(start)) {
+                pointers.delete(event.pointerId);
+                clearPointerCapture(event.pointerId);
+                reportError("geometry-limit", "The cut starts outside the canvas document limits.");
+                return;
+            }
+
+            gesture = createGesture("splitting", event, start);
+            gesture.shapeId = shape.id;
+            notify();
+            return;
+        }
+
+        if (configValues.tool === "select" && event.button !== 5 || configValues.readOnly) {
             const handle = getHandleAtPoint(point);
 
             if (handle) {
@@ -3322,6 +3807,15 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                 if (!selectedIds.includes(hit)) {
                     selectedIds = getExpandedSelection(event.shiftKey ? selectedIds.concat(hit) : [hit]);
+                }
+
+                if (configValues.readOnly) {
+                    if (event.pointerType !== "touch" || !configValues.pinchZoomEnabled) {
+                        pointers.delete(event.pointerId);
+                        clearPointerCapture(event.pointerId);
+                    }
+                    notify();
+                    return;
                 }
 
                 transaction = getSnapshot();
@@ -3423,6 +3917,17 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (!gesture) {
+            if (polygonDraft && event.target === canvas) {
+                const point = getSnappedPoint(getCanvasPointFromViewport(viewportPoint.x, viewportPoint.y), event.altKey);
+
+                if (isDocumentPoint(point) && !isEqual(point, polygonDraft.preview)) {
+                    polygonDraft.preview = point;
+                    notify();
+                }
+
+                return;
+            }
+
             if (event.target !== canvas || configValues.tool !== "select") {
                 return;
             }
@@ -3489,6 +3994,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             applyRotation(point, event);
         }
 
+        if (current.mode === "vertex-dragging" && current.moved) {
+            applyVertexMovement(point, event);
+        }
+
+        if (current.mode === "splitting") {
+            const end = getSnappedPoint(point, event.altKey);
+            if (!isDocumentPoint(end)) return;
+            current.last = end;
+            notify();
+            return;
+        }
+
         if (current.mode === "erasing") {
             applyEraser(current.last, point);
         }
@@ -3542,6 +4059,22 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         snapLines = [];
         const shape = current.shapeId ? shapesById.get(current.shapeId) : null;
 
+        if (current.mode === "vertex-dragging") {
+            notify();
+            return;
+        }
+
+        if (current.mode === "splitting") {
+            const revision = toolRevision;
+
+            if (current.shapeId && applyShapeSplit(current.shapeId, current.start, current.last) && !destroyed && revision === toolRevision) {
+                configValues.tool = "select";
+            }
+
+            notify();
+            return;
+        }
+
         if (shape && current.mode === "creating") {
             if (!current.moved && !["text", "note"].includes(shape.type)) {
                 const next = parseUpdate(shape, {width: 120, height: 80});
@@ -3586,7 +4119,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function handlePointerCancel(event: PointerEvent) {
         if (!isMutable() || !pointers.has(event.pointerId)) return;
 
-        if (gesture) {
+        if (gesture || polygonDraft || vertexEditingId) {
             resetInteraction();
         } else {
             pointers.delete(event.pointerId);
@@ -3619,13 +4152,48 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function handleDoubleClick(event: MouseEvent) {
-        if (!isMutable() || configValues.tool !== "select" || gesture || event.defaultPrevented) {
+        if (!isMutable() || configValues.readOnly || gesture || event.defaultPrevented || suppressDoubleClickUntil > 0 && event.timeStamp <= suppressDoubleClickUntil) {
             return;
         }
 
+        if (polygonDraft && configValues.tool === "polygon") {
+            event.preventDefault();
+            if (polygonLastClickAdded && polygonDraft.points.length > 1) polygonDraft.points.pop();
+            polygonLastClickAdded = false;
+            applyPolygonDraft();
+            notify();
+            return;
+        }
+
+        if (configValues.tool !== "select") return;
+
         const point = getCanvasPointFromClient(event.clientX, event.clientY);
         if (!isDocumentPoint(point)) return;
-        const id = getShapeAtPoint(point.x, point.y);
+        const id = vertexEditingId ?? getShapeAtPoint(point.x, point.y);
+
+        if (id && shapesById.get(id)?.type === "polygon") {
+            if (!vertexEditingId && !startVertexEditing(id)) return;
+            if (!isMutable() || !vertexEditingId) return;
+            const shape = shapesById.get(id)!;
+            const vertex = getVertexAtPoint(shape, point);
+            event.preventDefault();
+
+            if (vertex !== null) {
+                selectedVertexIndex = vertex;
+                notify();
+                return;
+            }
+
+            const edge = getPolygonEdgeAtPoint(shape, point);
+
+            if (edge !== null) {
+                const local = getLocalPoint(shape, point);
+                const projected = getClosestSegmentPoint(local, shape.points[edge], shape.points[(edge + 1) % shape.points.length]);
+                addPolygonVertex(id, edge, getWorldPoint(shape, projected));
+            }
+
+            return;
+        }
 
         if (id && ["text", "note"].includes(shapesById.get(id)!.type)) {
             if (startTextEditing(id)) {
@@ -3638,7 +4206,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Text Editing -------------------------------------------------------------------------------------------
     function startTextEditing(id: string): boolean {
-        if (!isMutable() || gesture || transaction || editingId) {
+        if (!isMutable() || configValues.readOnly || gesture || transaction || editingId || vertexEditingId || polygonDraft) {
             return false;
         }
 
@@ -3750,6 +4318,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyTextEditing(id: string, ownsTransaction: boolean): boolean {
+        if (configValues.readOnly) return false;
         const shape = shapesById.get(id);
 
         if (!shape || shape.locked || !shape.visible || !["text", "note"].includes(shape.type)) {
@@ -3835,7 +4404,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function handleTextInput() {
-        if (!isMutable() || !editingId || !textEditor) return;
+        if (!isMutable() || configValues.readOnly || !editingId || !textEditor) return;
         const shape = shapesById.get(editingId);
         if (!shape) return;
         const text = textEditor.value.slice(0, configValues.maxTextLength).replace(/\r\n?/g, "\n");
@@ -3847,7 +4416,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyTextCommit(restoreFocus: boolean): boolean {
-        if (!isMutable() || !editingId) return false;
+        if (!isMutable() || configValues.readOnly || !editingId) return false;
         handleTextInput();
         if (!isMutable() || !editingId) return false;
         const shape = shapesById.get(editingId);
@@ -3919,10 +4488,28 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         key: string;
         description: string;
     }> {
+        if (configValues.readOnly) {
+            return [
+                {key: "V / H", description: "Select or pan"},
+                {key: "Shift + click / Drag", description: "Toggle a shape or select with a marquee"},
+                {key: "Ctrl/Cmd + A / C", description: "Select all or copy"},
+                {key: "Space + drag / Middle drag", description: "Pan the canvas"},
+                {key: "Ctrl/Cmd + wheel / Pinch", description: "Zoom around the pointer"},
+                {key: "+ / - / 0 / 1 / 2", description: "Zoom in, zoom out, reset, fit all, or fit selection"},
+                {key: "Escape", description: "Cancel navigation or clear selection"}
+            ];
+        }
+
         return [
             {key: "V / H / B / E", description: "Select, pan, draw, or erase"},
             {key: "R / O / D / L / A", description: "Rectangle, ellipse, diamond, line, or arrow"},
             {key: "T / N", description: "Text or sticky note"},
+            {key: "G / S", description: "Draw a polygon or split the selected shape"},
+            {key: "Click / Enter / Double-click", description: "Place polygon vertices or finish the polygon"},
+            {key: "Double-click polygon / Enter", description: "Edit polygon vertices"},
+            {key: "Double-click polygon edge", description: "Insert a vertex"},
+            {key: "Delete / Backspace in vertex editing", description: "Remove the selected vertex"},
+            {key: "Enter / Escape in vertex editing", description: "Commit or cancel all vertex changes"},
             {key: "Space + drag / Middle drag", description: "Pan the canvas"},
             {key: "Ctrl/Cmd + wheel / Pinch", description: "Zoom around the pointer"},
             {key: "+ / - / 0 / 1 / 2", description: "Zoom in, zoom out, reset, fit all, or fit selection"},
@@ -3973,7 +4560,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (key === "escape") {
             event.preventDefault();
 
-            if (gesture) {
+            if (gesture || polygonDraft || vertexEditingId) {
                 resetInteraction();
             } else {
                 clearSelection();
@@ -3994,6 +4581,44 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (gesture) return;
+
+        if (configValues.readOnly && (command && key !== "a" && key !== "c" || !command && !["v", "h", "+", "=", "-", "0", "1", "2"].includes(key))) {
+            return;
+        }
+
+        if (polygonDraft) {
+            if (!command && !event.altKey && key === "enter") {
+                event.preventDefault();
+                applyPolygonDraft();
+                return;
+            }
+
+            if (!command && !event.altKey && key === "backspace") {
+                event.preventDefault();
+                polygonDraft.points.pop();
+                polygonLastClickAdded = false;
+                notify();
+                return;
+            }
+
+            if (command || ["delete", "arrowleft", "arrowright", "arrowup", "arrowdown", "[", "]", "{", "}"].includes(key)) return;
+        }
+
+        if (vertexEditingId) {
+            if (!command && !event.altKey && key === "enter") {
+                event.preventDefault();
+                applyVertexChanges();
+                return;
+            }
+
+            if (!command && !event.altKey && (key === "delete" || key === "backspace")) {
+                event.preventDefault();
+                if (selectedVertexIndex !== null) removePolygonVertex(vertexEditingId, selectedVertexIndex);
+                return;
+            }
+
+            if (command) return;
+        }
 
         if (command && !event.altKey) {
             if (key === "c" || key === "x") {
@@ -4075,7 +4700,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (key === "enter" && selectedIds.length === 1) {
-            if (startTextEditing(selectedIds[0])) {
+            if (shapesById.get(selectedIds[0])?.type === "polygon" ? startVertexEditing(selectedIds[0]) : startTextEditing(selectedIds[0])) {
                 event.preventDefault();
             }
 
@@ -4132,7 +4757,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             l: "line",
             a: "arrow",
             t: "text",
-            n: "note"
+            n: "note",
+            g: "polygon",
+            s: "split"
         };
 
         if (tools[key]) {
@@ -4182,7 +4809,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function addClipboardShapes(value: unknown, position?: CanvasPoint): string[] | false {
-        if (!isMutable() || gesture || editingId) return false;
+        if (!isMutable() || gesture || editingId || vertexEditingId || polygonDraft) return false;
 
         if (position !== undefined) {
             validatePoint(position, "position");
@@ -4206,7 +4833,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function handleCopy(event: ClipboardEvent, cut: boolean) {
-        if (!isMutable() || editingId || gesture || event.defaultPrevented || !event.clipboardData || !selectedIds.length) {
+        if (!isMutable() || cut && configValues.readOnly || editingId || vertexEditingId || polygonDraft || gesture || event.defaultPrevented || !event.clipboardData || !selectedIds.length) {
             return;
         }
 
@@ -4229,7 +4856,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function handlePaste(event: ClipboardEvent) {
-        if (!isMutable() || editingId || gesture || event.defaultPrevented || !event.clipboardData) {
+        if (!isMutable() || configValues.readOnly || editingId || vertexEditingId || polygonDraft || gesture || event.defaultPrevented || !event.clipboardData) {
             return;
         }
 
@@ -4426,6 +5053,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         destroyed = true;
         gesture = null;
         editingId = null;
+        vertexEditingId = null;
+        selectedVertexIndex = null;
+        polygonDraft = null;
         transaction = null;
         pointers.clear();
         notifier.destroy();
@@ -4543,6 +5173,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         startTextEditing: startTextEditing,
         applyTextChanges: applyTextChanges,
         resetTextEditing: resetTextEditing,
+        startVertexEditing: startVertexEditing,
+        applyVertexChanges: applyVertexChanges,
+        resetVertexEditing: resetVertexEditing,
+        addPolygonVertex: addPolygonVertex,
+        removePolygonVertex: removePolygonVertex,
+        applyShapeSplit: applyShapeSplit,
         resetInteraction: resetInteraction,
         startTransaction: startTransaction,
         applyTransaction: applyTransaction,
@@ -4589,7 +5225,7 @@ function getFrozenCopy<T>(value: T): T {
 }
 
 function validateTool(value: unknown) {
-    if (typeof value !== "string" || !["select", "hand", "draw", "eraser", "rectangle", "ellipse", "diamond", "triangle", "line", "arrow", "text", "note"].includes(value)) {
+    if (typeof value !== "string" || !["select", "hand", "draw", "eraser", "rectangle", "ellipse", "diamond", "triangle", "polygon", "split", "line", "arrow", "text", "note"].includes(value)) {
         throw new TypeError(`createCanvas: 'tool' must name a supported canvas tool.`);
     }
 }
@@ -4705,7 +5341,7 @@ function validateShapeDefinitions(value: CanvasShapeDefinition[]): Map<string, C
         throw new TypeError(`createCanvas: shapeDefinitions must be an array.`);
     }
 
-    const types = new Set(["draw", "rectangle", "ellipse", "diamond", "triangle", "line", "arrow", "text", "note"]);
+    const types = new Set(["draw", "rectangle", "ellipse", "diamond", "triangle", "polygon", "line", "arrow", "text", "note"]);
     const next = new Map<string, CanvasShapeDefinition>();
     for (const definition of value) {
         if (!definition || typeof definition.type !== "string" || !definition.type || types.has(definition.type) || typeof definition.render !== "function") {
@@ -4855,6 +5491,12 @@ function getSegmentDistance(point: CanvasPoint, a: CanvasPoint, b: CanvasPoint):
     return Math.hypot(point.x - a.x - ratio * dx, point.y - a.y - ratio * dy);
 }
 
+function getClosestSegmentPoint(point: CanvasPoint, a: CanvasPoint, b: CanvasPoint): CanvasPoint {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const ratio = dx || dy ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy))) : 0;
+    return {x: a.x + ratio * dx, y: a.y + ratio * dy};
+}
+
 function getEllipseDistance(point: CanvasPoint, width: number, height: number): number {
     const major = Math.max(width, height) / 2, minor = Math.min(width, height) / 2;
     const x = Math.abs(width >= height ? point.x - width / 2 : point.y - height / 2);
@@ -4961,10 +5603,18 @@ function getStrokeSegmentPolygon(a: CanvasPoint, b: CanvasPoint, radiusA: number
 }
 
 function getShapePolygon(shape: CanvasShape): CanvasPoint[] {
+    return getLocalShapePolygon(shape).map(function (point) {
+        return getWorldPoint(shape, point);
+    });
+}
+
+function getLocalShapePolygon(shape: CanvasShape): CanvasPoint[] {
     const w = shape.width, h = shape.height;
     let points: CanvasPoint[];
 
-    if (shape.type === "diamond") {
+    if (shape.type === "polygon") {
+        points = shape.points;
+    } else if (shape.type === "diamond") {
         points = [{x: w / 2, y: 0}, {x: w, y: h / 2}, {x: w / 2, y: h}, {x: 0, y: h / 2}];
     } else if (shape.type === "triangle") {
         points = [{x: w / 2, y: 0}, {x: w, y: h}, {x: 0, y: h}];
@@ -4981,9 +5631,187 @@ function getShapePolygon(shape: CanvasShape): CanvasPoint[] {
         });
     }
 
-    return points.map(function (point) {
-        return getWorldPoint(shape, point);
+    return points;
+}
+
+function getGeometryTolerance(points: CanvasPoint[]): number {
+    let scale = 1;
+    for (const point of points) {
+        scale = Math.max(scale, Math.abs(point.x), Math.abs(point.y));
+    }
+    return Math.max(1e-8, scale * Number.EPSILON * 64);
+}
+
+function getPolygonArea(points: CanvasPoint[]): number {
+    const origin = points[0];
+    let area = 0;
+    for (let i = 1; i + 1 < points.length; i++) {
+        area += (points[i].x - origin.x) * (points[i + 1].y - origin.y) - (points[i].y - origin.y) * (points[i + 1].x - origin.x);
+    }
+    return area / 2;
+}
+
+function getLineSide(point: CanvasPoint, start: CanvasPoint, end: CanvasPoint): number {
+    const length = Math.hypot(end.x - start.x, end.y - start.y);
+    return length ? ((end.x - start.x) * (point.y - start.y) - (end.y - start.y) * (point.x - start.x)) / length : 0;
+}
+
+function isPolygonEdgeIntersection(a: CanvasPoint, b: CanvasPoint, c: CanvasPoint, d: CanvasPoint, tolerance: number): boolean {
+    const sideC = getLineSide(c, a, b), sideD = getLineSide(d, a, b);
+    const sideA = getLineSide(a, c, d), sideB = getLineSide(b, c, d);
+
+    if ((sideC > tolerance && sideD < -tolerance || sideC < -tolerance && sideD > tolerance) && (sideA > tolerance && sideB < -tolerance || sideA < -tolerance && sideB > tolerance)) {
+        return true;
+    }
+
+    return getSegmentDistance(a, c, d) <= tolerance || getSegmentDistance(b, c, d) <= tolerance || getSegmentDistance(c, a, b) <= tolerance || getSegmentDistance(d, a, b) <= tolerance;
+}
+
+function isValidPolygon(points: CanvasPoint[], tolerance = getGeometryTolerance(points)): boolean {
+    if (points.length < 3) return false;
+    const bounds = getPointBounds(points);
+
+    if (Math.abs(getPolygonArea(points)) <= tolerance * Math.max(bounds.width, bounds.height, tolerance)) {
+        return false;
+    }
+
+    const edges = points.map(function (point, index) {
+        const end = points[(index + 1) % points.length];
+        return {start: point, end: end, index: index, left: Math.min(point.x, end.x), right: Math.max(point.x, end.x), top: Math.min(point.y, end.y), bottom: Math.max(point.y, end.y)};
+    }).sort(function (a, b) {
+        return a.left - b.left;
     });
+    let active: typeof edges = [];
+    for (const edge of edges) {
+        if (Math.hypot(edge.end.x - edge.start.x, edge.end.y - edge.start.y) <= tolerance) {
+            return false;
+        }
+
+        const previous = points[(edge.index + points.length - 1) % points.length];
+
+        if (Math.abs(getLineSide(previous, edge.start, edge.end)) <= tolerance && (previous.x - edge.start.x) * (edge.end.x - edge.start.x) + (previous.y - edge.start.y) * (edge.end.y - edge.start.y) > tolerance * tolerance) {
+            return false;
+        }
+
+        active = active.filter(function (candidate) {
+            return candidate.right >= edge.left - tolerance;
+        });
+        for (const candidate of active) {
+            if (Math.abs(candidate.index - edge.index) === 1 || Math.abs(candidate.index - edge.index) === points.length - 1 || candidate.bottom < edge.top - tolerance || candidate.top > edge.bottom + tolerance) {
+                continue;
+            }
+
+            if (isPolygonEdgeIntersection(edge.start, edge.end, candidate.start, candidate.end, tolerance)) {
+                return false;
+            }
+        }
+        active.push(edge);
+    }
+    return true;
+}
+
+function getRebasedPolygon(shape: CanvasShape, points: CanvasPoint[]): CanvasShape {
+    const bounds = getPointBounds(points);
+    const width = Math.max(0.01, bounds.width), height = Math.max(0.01, bounds.height);
+    const center = getWorldPoint(shape, {x: bounds.x + width / 2, y: bounds.y + height / 2});
+    return {
+        ...shape,
+        x: center.x - width / 2,
+        y: center.y - height / 2,
+        width: width,
+        height: height,
+        points: points.map(function (point) {
+            return {x: point.x - bounds.x, y: point.y - bounds.y, pressure: 0.5};
+        })
+    };
+}
+
+function getPolygonSplit(points: CanvasPoint[], start: CanvasPoint, end: CanvasPoint): CanvasPolygonSplit {
+    const tolerance = getGeometryTolerance(points.concat(start, end));
+    const dx = end.x - start.x, dy = end.y - start.y;
+    const length = Math.hypot(dx, dy);
+    if (length <= tolerance) return "incomplete";
+    const parameterTolerance = tolerance / length;
+    const intersections: CanvasPolygonIntersection[] = [];
+    const sides = points.map(function (point) {
+        const distance = getLineSide(point, start, end);
+        return Math.abs(distance) <= tolerance ? 0 : distance;
+    });
+
+    for (const point of [start, end]) {
+        if (isPointInPolygon(point, points) && points.every(function (vertex, index) {
+            return getSegmentDistance(point, vertex, points[(index + 1) % points.length]) > tolerance;
+        })) {
+            return "incomplete";
+        }
+    }
+
+    for (let i = 0; i < points.length; i++) {
+        const a = points[i], b = points[(i + 1) % points.length];
+        const sideA = sides[i], sideB = sides[(i + 1) % points.length];
+        const positionA = ((a.x - start.x) * dx + (a.y - start.y) * dy) / (length * length);
+
+        if (!sideA && !sideB) {
+            const positionB = ((b.x - start.x) * dx + (b.y - start.y) * dy) / (length * length);
+
+            if (Math.max(positionA, positionB) >= -parameterTolerance && Math.min(positionA, positionB) <= 1 + parameterTolerance) {
+                return "ambiguous";
+            }
+
+            continue;
+        }
+
+        if (!sideA && positionA >= -parameterTolerance && positionA <= 1 + parameterTolerance) {
+            const previousSide = sides[(i + points.length - 1) % points.length];
+            if (!previousSide || !sideB || previousSide * sideB >= 0) return "ambiguous";
+            intersections.push({point: {...a}, edgeIndex: i, edgePosition: 0});
+        }
+
+        if (sideA * sideB >= 0) continue;
+        const fraction = sideA / (sideA - sideB);
+        const point = {x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction};
+        const position = ((point.x - start.x) * dx + (point.y - start.y) * dy) / (length * length);
+
+        if (position >= -parameterTolerance && position <= 1 + parameterTolerance) {
+            intersections.push({point: point, edgeIndex: i, edgePosition: fraction});
+        }
+    }
+
+    if (intersections.length < 2) return "incomplete";
+    if (intersections.length !== 2) return "ambiguous";
+    const [first, second] = intersections;
+
+    if (Math.hypot(first.point.x - second.point.x, first.point.y - second.point.y) <= tolerance) {
+        return "degenerate";
+    }
+
+    for (const fraction of [0.25, 0.5, 0.75]) {
+        const point = {x: first.point.x + (second.point.x - first.point.x) * fraction, y: first.point.y + (second.point.y - first.point.y) * fraction};
+
+        if (!isPointInPolygon(point, points) || points.some(function (vertex, index) {
+            return getSegmentDistance(point, vertex, points[(index + 1) % points.length]) <= tolerance;
+        })) {
+            return "ambiguous";
+        }
+    }
+
+    const expanded: CanvasPoint[] = [];
+    const indices: number[] = [];
+    for (let i = 0; i < points.length; i++) {
+        expanded.push({...points[i]});
+        for (const intersection of intersections) {
+            if (intersection.edgeIndex !== i) continue;
+            if (intersection.edgePosition > 0) expanded.push(intersection.point);
+            indices.push(expanded.length - 1);
+        }
+    }
+    const output: [CanvasPoint[], CanvasPoint[]] = [expanded.slice(indices[0], indices[1] + 1), expanded.slice(indices[1]).concat(expanded.slice(0, indices[0] + 1))];
+
+    if (output.some(function (polygon) {return !isValidPolygon(polygon, tolerance);})) {
+        return "degenerate";
+    }
+
+    return output;
 }
 
 // endregion
