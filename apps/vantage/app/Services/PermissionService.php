@@ -18,7 +18,6 @@ class PermissionService
             ->exists();
     }
 
-
     /** @return Collection<int, Permission> */
     public function getPermissions(): Collection
     {

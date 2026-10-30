@@ -137,11 +137,11 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
             <!-- Search roles -->
             <Input
-                id="role-search"
-                type="search"
-                v-model="search"
-                placeholder="Search roles"
-                class="w-full sm:w-56"/>
+              id="role-search"
+              type="search"
+              v-model="search"
+              placeholder="Search roles"
+              class="w-full sm:w-56" />
           </CardAction>
         </CardHeader>
 
@@ -232,10 +232,10 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
   <!-- Add role -->
   <Dialog
-      :open="addRoleDialog.isOpen"
-      :dismissible="!addRoleDialog.processing"
-      :processing="addRoleDialog.processing"
-      @update:open="addRoleDialog.setOpen">
+    :open="addRoleDialog.isOpen"
+    :dismissible="!addRoleDialog.processing"
+    :processing="addRoleDialog.processing"
+    @update:open="addRoleDialog.setOpen">
     <DialogContent class="sm:max-w-5xl">
       <DialogHeader>
         <DialogTitle>Add role</DialogTitle>
@@ -255,10 +255,10 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
                 <!-- Name -->
                 <Input
-                    id="add-role-name"
-                    type="text"
-                    v-model="addRoleDialog.name"
-                    required/>
+                  id="add-role-name"
+                  type="text"
+                  v-model="addRoleDialog.name"
+                  required />
                 <FieldError v-if="addRoleDialog.errors.name" :errors="[addRoleDialog.errors.name]"/>
               </FieldContent>
             </Field>
@@ -270,8 +270,7 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
                 <!-- Permission -->
                 <Field v-for="permission in permissions" :key="permission.id" orientation="horizontal" :data-invalid="false">
-                  <Checkbox :id="`add-permission-${permission.id}`" :model-value="addRoleDialog.permission_ids.includes(permission.id)"
-                            @update:model-value="addRoleDialog.permission_ids = setPermission(addRoleDialog.permission_ids, permission.id, $event === true)"/>
+                  <Checkbox :id="`add-permission-${permission.id}`" :model-value="addRoleDialog.permission_ids.includes(permission.id)" @update:model-value="addRoleDialog.permission_ids = setPermission(addRoleDialog.permission_ids, permission.id, $event === true)" />
                   <FieldContent>
                     <FieldLabel :for="`add-permission-${permission.id}`">{{ permission.label }}</FieldLabel>
                   </FieldContent>
@@ -304,10 +303,10 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
   <!-- Edit role -->
   <Dialog
-      :open="editRoleDialog.isOpen"
-      :dismissible="!editRoleDialog.processing"
-      :processing="editRoleDialog.processing"
-      @update:open="editRoleDialog.setOpen">
+    :open="editRoleDialog.isOpen"
+    :dismissible="!editRoleDialog.processing"
+    :processing="editRoleDialog.processing"
+    @update:open="editRoleDialog.setOpen">
     <DialogContent class="sm:max-w-5xl">
       <DialogHeader>
         <DialogTitle>Edit role</DialogTitle>
@@ -327,10 +326,10 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
                 <!-- Name -->
                 <Input
-                    id="edit-role-name"
-                    type="text"
-                    v-model="editRoleDialog.name"
-                    required/>
+                  id="edit-role-name"
+                  type="text"
+                  v-model="editRoleDialog.name"
+                  required />
                 <FieldError v-if="editRoleDialog.errors.name" :errors="[editRoleDialog.errors.name]"/>
               </FieldContent>
             </Field>
@@ -339,10 +338,10 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
             <Field v-for="(permissions, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(editRoleDialog.errors.permission_ids)">
               <FieldTitle class="capitalize">{{ module }}</FieldTitle>
               <FieldContent class="gap-4!">
+
                 <!-- Permission -->
                 <Field v-for="permission in permissions" :key="permission.id" orientation="horizontal" :data-invalid="false">
-                  <Checkbox :id="`edit-permission-${permission.id}`" :model-value="editRoleDialog.permission_ids.includes(permission.id)"
-                            @update:model-value="editRoleDialog.permission_ids = setPermission(editRoleDialog.permission_ids, permission.id, $event === true)"/>
+                  <Checkbox :id="`edit-permission-${permission.id}`" :model-value="editRoleDialog.permission_ids.includes(permission.id)" @update:model-value="editRoleDialog.permission_ids = setPermission(editRoleDialog.permission_ids, permission.id, $event === true)" />
                   <FieldContent>
                     <FieldLabel :for="`edit-permission-${permission.id}`">{{ permission.label }}</FieldLabel>
                   </FieldContent>
@@ -375,10 +374,10 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
   <!-- Delete role? -->
   <AlertDialog
-      :open="deleteRoleAlertDialog.isOpen"
-      :dismissible="!deleteRoleAlertDialog.processing"
-      :processing="deleteRoleAlertDialog.processing"
-      @update:open="deleteRoleAlertDialog.setOpen">
+    :open="deleteRoleAlertDialog.isOpen"
+    :dismissible="!deleteRoleAlertDialog.processing"
+    :processing="deleteRoleAlertDialog.processing"
+    @update:open="deleteRoleAlertDialog.setOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>Delete role?</AlertDialogTitle>

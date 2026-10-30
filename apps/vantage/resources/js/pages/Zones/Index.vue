@@ -280,14 +280,7 @@ onBeforeUnmount(function () {
 
             <!-- Details -->
             <SidebarContent class="gap-2 p-2">
-                <Button
-                    v-for="shape in canvasState?.shapes ?? []"
-                    :key="shape.id"
-                    type="button"
-                    :variant="canvasState?.selectedIds.includes(shape.id) ? 'primary' : 'outline'"
-                    :aria-pressed="canvasState?.selectedIds.includes(shape.id) ?? false"
-                    class="w-full justify-start"
-                    @click="toggleShapeSelection(shape.id)">
+                <Button v-for="shape in canvasState?.shapes ?? []" :key="shape.id" type="button" :variant="canvasState?.selectedIds.includes(shape.id) ? 'primary' : 'outline'" class="w-full justify-start" @click="toggleShapeSelection(shape.id)">
                     {{ shape.label }}
                 </Button>
             </SidebarContent>

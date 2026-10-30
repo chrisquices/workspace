@@ -34,6 +34,7 @@ export interface CanvasMeasurementConfig {
     baseUnit: CanvasMeasurementUnit;
     unitsPerGridSpace: number;
     display: "auto" | CanvasMeasurementUnit;
+
     /** Defaults to true. Disabling labels retains measurement and conversion APIs. */
     labels?: boolean;
 }
@@ -81,6 +82,7 @@ export interface CanvasShape extends CanvasBounds {
     style: CanvasStyle;
     points: CanvasStrokePoint[];
     text: string;
+
     /** Required nonblank native centered name, separate from editable text content. Defaults to "Label". */
     label: string;
     data: CanvasJson;
@@ -244,8 +246,10 @@ export interface CanvasConfig {
     document?: CanvasDocumentInput;
     camera?: Partial<CanvasCamera>;
     tool?: CanvasTool;
+
     /** Blocks user editing, including editing sessions. Explicit host document mutation APIs remain available. */
     readOnly?: boolean;
+
     /** Defaults to true. When false, edits cannot introduce or increase polygon interior overlap. */
     overlapEnabled?: boolean;
     style?: Partial<CanvasStyle>;
@@ -268,6 +272,7 @@ export interface CanvasConfig {
     historyLimit?: number;
     maxShapes?: number;
     maxPointsPerShape?: number;
+
     /** Maximum text and label length; at least 5 to accommodate the default "Label". */
     maxTextLength?: number;
     pixelRatio?: number;
@@ -337,8 +342,10 @@ export interface CanvasEngine {
     getCanvasPointFromClient(x: number, y: number): CanvasPoint;
     getShapePointFromCanvas(id: string, x: number, y: number): CanvasPoint | null;
     getCanvasPointFromShape(id: string, x: number, y: number): CanvasPoint | null;
+
     /** Converts a nonnegative length expressed in the configured base unit. */
     formatMeasurement(value: number, unit?: CanvasMeasurementUnit): CanvasMeasurement | null;
+
     /** Measures two document-coordinate points, independent of camera zoom. */
     measureDistance(start: CanvasPoint, end: CanvasPoint, unit?: CanvasMeasurementUnit): CanvasMeasurement | null;
     zoomToPoint(zoom: number, viewportX: number, viewportY: number): boolean;
@@ -354,13 +361,16 @@ export interface CanvasEngine {
     startTextEditing(id: string): boolean;
     applyTextChanges(): boolean;
     resetTextEditing(): boolean;
+
     /** Enter a polygon editing session. Double-click an edge to insert; select a vertex and press Delete to remove. */
     startVertexEditing(id: string): boolean;
     applyVertexChanges(): boolean;
     resetVertexEditing(): boolean;
+
     /** Insert after edgeIndex. An omitted point uses the edge midpoint; a supplied point is in document coordinates. */
     addPolygonVertex(id: string, edgeIndex: number, point?: CanvasPoint): boolean;
     removePolygonVertex(id: string, vertexIndex: number): boolean;
+
     /** Replace one ungrouped straight-edge shape with two fresh-ID polygons. Opaque data is copied to both; application identities are not remapped. */
     applyShapeSplit(id: string, start: CanvasPoint, end: CanvasPoint): [string, string] | false;
     resetInteraction(): boolean;
