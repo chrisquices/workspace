@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Models\Staff;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,7 +16,7 @@ class StoreStaffRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null;
+        return $user !== null && $user->can('create', Staff::class);
     }
 
     /**

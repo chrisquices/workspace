@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Staff\StoreStaffRequest;
 use App\Http\Requests\Staff\UpdateStaffRequest;
+use App\Models\Staff;
 use App\Services\StaffService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,6 +16,8 @@ class StaffController extends Controller
 {
     public function index(StaffService $staffService): Response
     {
+        Gate::authorize(ability: 'viewAny', arguments: Staff::class);
+
         $staff = $staffService->getStaff();
 
         return Inertia::render(component: 'Staff/Index', props: [
@@ -39,6 +43,8 @@ class StaffController extends Controller
 
     public function delete(string $uid, StaffService $staffService): RedirectResponse
     {
+        Gate::authorize(ability: 'delete', arguments: Staff::class);
+
         $staffService->delete(uid: $uid);
 
         return to_route('staff.index');
