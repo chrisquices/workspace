@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\User;
 
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
@@ -16,7 +17,7 @@ class StoreUserRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null && $user->can('manage-system');
+        return $user !== null && $user->can('manage-system') && $user->can('create', User::class);
     }
 
     /**
