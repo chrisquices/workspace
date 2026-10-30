@@ -6,7 +6,6 @@ export default createEngineStructureRule({
     configOrder: [
         {
             document: [
-                'format',
                 'version',
                 'background',
                 'shapes'

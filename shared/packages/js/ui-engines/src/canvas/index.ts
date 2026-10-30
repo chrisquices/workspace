@@ -1277,7 +1277,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     // region ----- Document Serialization ---------------------------------------------------------------------------------
     function getSerializedDocument(): CanvasSerializedDocument {
         return {
-            format: "ui-interactions/canvas",
             version: 1,
             background: configValues.backgroundColor,
             shapes: getCopy(shapes)
@@ -1303,7 +1302,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function parseDocument(value: unknown): CanvasSerializedDocument {
         const input = typeof value === "string" ? JSON.parse(value) : value;
 
-        if (!input || typeof input !== "object" || input.format !== "ui-interactions/canvas" || input.version !== 1 || !Array.isArray(input.shapes) || input.shapes.length > configValues.maxShapes) {
+        if (!input || typeof input !== "object" || input.version !== 1 || !Array.isArray(input.shapes) || input.shapes.length > configValues.maxShapes) {
             throw new TypeError(`createCanvas: unsupported or malformed canvas document.`);
         }
 
@@ -1331,7 +1330,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         });
         validateBindings(next);
         return {
-            format: "ui-interactions/canvas",
             version: 1,
             background: input.background,
             shapes: next
@@ -1988,9 +1986,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return true;
     }
 
-    function getSnappedDelta(bounds: CanvasBounds, delta: CanvasPoint, excluded: Set<string>, bypass: boolean, axis: "x" | "y" | null): CanvasPoint {
+    function getSnappedDelta(bounds: CanvasBounds, delta: CanvasPoint, excluded: Set<string>, axis: "x" | "y" | null): CanvasPoint {
         snapLines = [];
-        if (!configValues.snappingEnabled || bypass) return delta;
+        if (!configValues.snappingEnabled) return delta;
         let x = delta.x, y = delta.y;
 
         if (configValues.gridEnabled) {
@@ -2859,13 +2857,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     // endregion
 
     // region ----- Polygon Editing ----------------------------------------------------------------------------------------
-    function getSnappedPoint(point: CanvasPoint, bypass: boolean): CanvasPoint {
-        if (!configValues.gridEnabled || !configValues.snappingEnabled || bypass) return {...point};
+    function getSnappedPoint(point: CanvasPoint): CanvasPoint {
+        if (!configValues.gridEnabled || !configValues.snappingEnabled) return {...point};
         return {x: Math.round(point.x / configValues.gridSize) * configValues.gridSize, y: Math.round(point.y / configValues.gridSize) * configValues.gridSize};
     }
 
     function addPolygonDraftPoint(point: CanvasPoint, event: PointerEvent) {
-        const next = getSnappedPoint(point, event.altKey);
+        const next = getSnappedPoint(point);
         polygonLastClickAdded = false;
 
         if (!isDocumentPoint(next)) {
@@ -3049,10 +3047,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return true;
     }
 
-    function applyVertexMovement(point: CanvasPoint, event: PointerEvent) {
+    function applyVertexMovement(point: CanvasPoint) {
         const current = gesture!;
         const shape = current.shapes[0];
-        const next = getSnappedPoint(point, event.altKey);
+        const next = getSnappedPoint(point);
         if (!isDocumentPoint(next) || current.vertexIndex === null) return;
         const local = getLocalPoint(shape, next);
         const points = shape.points.map(function (vertex, index) {
@@ -3190,7 +3188,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (shape.type === "text" || shape.type === "note") return;
         let x = point.x, y = point.y;
 
-        if (configValues.gridEnabled && configValues.snappingEnabled && !event.altKey) {
+        if (configValues.gridEnabled && configValues.snappingEnabled) {
             x = Math.round(x / configValues.gridSize) * configValues.gridSize;
             y = Math.round(y / configValues.gridSize) * configValues.gridSize;
         }
@@ -3294,7 +3292,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (current.bounds) {
             delta = getSnappedDelta(current.bounds, delta, new Set(movable.map(function (shape) {
                 return shape.id;
-            })), event.altKey, axis);
+            })), axis);
         }
 
         const transformed = new Set(movable.map(function (shape) {
@@ -3326,7 +3324,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const index = handle === "start" ? 0 : 1, anchor = points[1 - index];
             let endpoint = {...point};
 
-            if (configValues.gridEnabled && configValues.snappingEnabled && !event.altKey) {
+            if (configValues.gridEnabled && configValues.snappingEnabled) {
                 endpoint = {x: Math.round(point.x / configValues.gridSize) * configValues.gridSize, y: Math.round(point.y / configValues.gridSize) * configValues.gridSize};
             }
 
@@ -3761,7 +3759,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 return;
             }
 
-            const start = getSnappedPoint(point, event.altKey);
+            const start = getSnappedPoint(point);
 
             if (!isDocumentPoint(start)) {
                 pointers.delete(event.pointerId);
@@ -3858,7 +3856,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const type = configValues.tool;
-        const start = configValues.gridEnabled && configValues.snappingEnabled && !event.altKey && type !== "draw" ? {x: Math.round(point.x / configValues.gridSize) * configValues.gridSize, y: Math.round(point.y / configValues.gridSize) * configValues.gridSize} : point;
+        const start = configValues.gridEnabled && configValues.snappingEnabled && type !== "draw" ? {x: Math.round(point.x / configValues.gridSize) * configValues.gridSize, y: Math.round(point.y / configValues.gridSize) * configValues.gridSize} : point;
 
         if (!isDocumentPoint(start)) {
             transaction = null;
@@ -3918,7 +3916,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (!gesture) {
             if (polygonDraft && event.target === canvas) {
-                const point = getSnappedPoint(getCanvasPointFromViewport(viewportPoint.x, viewportPoint.y), event.altKey);
+                const point = getSnappedPoint(getCanvasPointFromViewport(viewportPoint.x, viewportPoint.y));
 
                 if (isDocumentPoint(point) && !isEqual(point, polygonDraft.preview)) {
                     polygonDraft.preview = point;
@@ -3995,11 +3993,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         if (current.mode === "vertex-dragging" && current.moved) {
-            applyVertexMovement(point, event);
+            applyVertexMovement(point);
         }
 
         if (current.mode === "splitting") {
-            const end = getSnappedPoint(point, event.altKey);
+            const end = getSnappedPoint(point);
             if (!isDocumentPoint(end)) return;
             current.last = end;
             notify();
@@ -4801,7 +4799,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
         }
         return {
-            format: "ui-interactions/canvas",
             version: 1,
             background: configValues.backgroundColor,
             shapes: selected
@@ -4870,7 +4867,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             data = null;
         }
 
-        if (custom || data && typeof data === "object" && (data as CanvasSerializedDocument).format === "ui-interactions/canvas") {
+        if (custom || data && typeof data === "object" && (data as CanvasSerializedDocument).version === 1 && typeof (data as CanvasSerializedDocument).background === "string" && Array.isArray((data as CanvasSerializedDocument).shapes)) {
             const same = clipboard && isEqual(clipboard, data);
             const bounds = clipboard && getCollectionBounds(clipboard.shapes);
             const position = same && bounds ? {x: bounds.x + 20 * (pasteCount + 1), y: bounds.y + 20 * (pasteCount + 1)} : undefined;

@@ -12,7 +12,7 @@ Polygons use the existing style, rotation, selection, transforms, clipboard, exp
 
 Set `canvas.config.tool = "polygon"` or use the `G` shortcut. Click or tap to place vertices. Click the first vertex, press Enter, or double-click to finish. Backspace removes the last draft vertex. Escape, a tool change, or cancellation discards the draft without modifying the document. Completed drawing creates one undo entry and selects the polygon.
 
-Double-click a polygon, or press Enter with one polygon selected, to edit its vertices. The engine displays circular vertex handles. Drag a handle to move it. Double-click an edge to insert a vertex at the closest point on that edge. Click a vertex and press Delete or Backspace to remove it. Removing a vertex must leave at least three vertices and a valid ring. Invalid drags retain the last valid geometry. Grid snapping applies to placed or dragged points; Alt bypasses snapping. Edge insertion stays on the chosen edge.
+Double-click a polygon, or press Enter with one polygon selected, to edit its vertices. The engine displays circular vertex handles. Drag a handle to move it. Double-click an edge to insert a vertex at the closest point on that edge. Click a vertex and press Delete or Backspace to remove it. Removing a vertex must leave at least three vertices and a valid ring. Invalid drags retain the last valid geometry. Grid snapping applies to placed or dragged points. Edge insertion stays on the chosen edge.
 
 Enter commits the vertex editing session as one undo entry. Escape cancels the entire session. Clicking elsewhere or changing tools commits valid changes before continuing. Pointer cancellation, loss of window focus, or enabling read-only cancels the active session.
 

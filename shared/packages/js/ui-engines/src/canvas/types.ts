@@ -78,7 +78,6 @@ export type CanvasShapeConfig = Pick<CanvasShape, "type"> & Partial<Omit<CanvasS
 export type CanvasShapeUpdate = Partial<Omit<CanvasShapeConfig, "id" | "type">>;
 
 export interface CanvasSerializedDocument {
-    format: "ui-interactions/canvas";
     version: 1;
     background: string;
     shapes: CanvasShape[];

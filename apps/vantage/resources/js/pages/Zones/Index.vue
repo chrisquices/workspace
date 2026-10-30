@@ -1,13 +1,48 @@
 <script setup lang="ts">
-import {Sidebar} from 'workspace-packages/ui/sidebar';
+import {Copy, Hand, MousePointer2, Pentagon, PencilRuler, Redo2, Scissors, Square, Trash2, Undo2, ZoomIn, ZoomOut} from '@lucide/vue';
+import {Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem} from 'workspace-packages/ui/sidebar';
+import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {createCanvas} from 'workspace-packages/ui-engines/canvas';
-import type {CanvasEngine, CanvasState} from 'workspace-packages/ui-engines/canvas';
+import type {CanvasEngine, CanvasState, CanvasTool} from 'workspace-packages/ui-engines/canvas';
+import type {Component} from 'vue';
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 
 const canvasElement = ref<HTMLCanvasElement | null>(null);
 const canvasEngine = shallowRef<CanvasEngine | null>(null);
 const canvasState = shallowRef<CanvasState | null>(null);
 const canvasErrors = ref<string[]>([]);
+
+const tools: {label: string; icon: Component; tool: CanvasTool}[] = [
+  {label: 'Select', icon: MousePointer2, tool: 'select'},
+  {label: 'Pan', icon: Hand, tool: 'hand'},
+  {label: 'Rectangle', icon: Square, tool: 'rectangle'},
+  {label: 'Polygon', icon: Pentagon, tool: 'polygon'},
+  {label: 'Split', icon: Scissors, tool: 'split'},
+];
+
+function selectTool(tool: CanvasTool) {
+  if (!canvasEngine.value) return;
+  if (canvasState.value?.vertexEditingId) canvasEngine.value.applyVertexChanges();
+  canvasEngine.value.config.tool = tool;
+  canvasElement.value?.focus();
+}
+
+function editVertices() {
+  const selected = canvasState.value?.selectedIds;
+  if (selected?.length === 1 && canvasEngine.value?.startVertexEditing(selected[0])) {
+    canvasElement.value?.focus();
+  }
+}
+
+const actions: {label: string; icon: Component; run: () => unknown; active?: () => boolean}[] = [
+  {label: 'Edit vertices', icon: PencilRuler, run: editVertices, active: () => Boolean(canvasState.value?.vertexEditingId)},
+  {label: 'Duplicate', icon: Copy, run: () => canvasEngine.value?.addSelectionCopies()},
+  {label: 'Delete', icon: Trash2, run: () => canvasEngine.value?.removeSelection()},
+  {label: 'Undo', icon: Undo2, run: () => canvasEngine.value?.applyUndo()},
+  {label: 'Redo', icon: Redo2, run: () => canvasEngine.value?.applyRedo()},
+  {label: 'Zoom in', icon: ZoomIn, run: () => canvasEngine.value?.zoomIn()},
+  {label: 'Zoom out', icon: ZoomOut, run: () => canvasEngine.value?.zoomOut()},
+];
 
 onMounted(function () {
   if (!canvasElement.value) return;
@@ -16,7 +51,6 @@ onMounted(function () {
     element: canvasElement.value,
     config: {
       document: {
-        format: 'ui-interactions/canvas',
         version: 1,
         background: 'transparent',
         shapes: []
@@ -28,7 +62,7 @@ onMounted(function () {
       },
       tool: 'select',
       style: {
-        stroke: '#1e293b',
+        stroke: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
         fill: 'transparent',
         strokeWidth: 2,
         dash: 'solid',
@@ -42,7 +76,7 @@ onMounted(function () {
       minZoom: 0.05,
       maxZoom: 16,
       zoomStep: 1.25,
-      wheelMode: 'pan',
+      wheelMode: 'zoom',
       wheelZoomEnabled: true,
       dragPanEnabled: true,
       pinchZoomEnabled: true,
@@ -81,6 +115,32 @@ function reportFailure(cause: unknown) {
 
 <template>
   <div class="flex min-h-svh w-full justify-end">
+    <Sidebar side="left" size="icon" collapsible="none" class="min-h-svh shrink-0 border-r border-sidebar-border">
+      <SidebarContent>
+        <SidebarMenu class="gap-2">
+          <SidebarMenuItem v-for="tool in tools" :key="tool.tool">
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <SidebarMenuButton size="icon" :aria-label="tool.label" :is-active="canvasState?.tool === tool.tool && !canvasState?.vertexEditingId" @click="selectTool(tool.tool)">
+                  <component :is="tool.icon"/>
+                </SidebarMenuButton>
+              </TooltipTrigger>
+              <TooltipContent side="right">{{ tool.label }}</TooltipContent>
+            </Tooltip>
+          </SidebarMenuItem>
+          <SidebarMenuItem v-for="action in actions" :key="action.label">
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <SidebarMenuButton size="icon" :aria-label="action.label" :is-active="action.active?.() ?? false" @click="action.run">
+                  <component :is="action.icon"/>
+                </SidebarMenuButton>
+              </TooltipTrigger>
+              <TooltipContent side="right">{{ action.label }}</TooltipContent>
+            </Tooltip>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarContent>
+    </Sidebar>
     <div class="relative min-w-0 flex-1">
       <canvas ref="canvasElement" class="absolute inset-0 block size-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
         Your browser needs Canvas 2D support.
