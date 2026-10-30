@@ -14,13 +14,14 @@ class UserSeeder extends Seeder
                 'name' => 'Default User',
                 'email' => 'user@email.com',
                 'password' => '$2y$12$RRNRvgEu6otXgxIDUt8IGeM6yCEaNub/0UZPGBDxmoUn8HO3sC04C',
+                'is_superadmin' => true,
             ],
         ];
 
         $userService = app(UserService::class);
 
         foreach ($users as $user) {
-            $userService->store($user['name'], $user['email'], $user['password']);
+            $userService->store($user['name'], $user['email'], $user['password'], $user['is_superadmin']);
         }
     }
 }

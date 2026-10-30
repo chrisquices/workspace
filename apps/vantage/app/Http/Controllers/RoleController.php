@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Role\StoreRoleRequest;
 use App\Http\Requests\Role\UpdateRoleRequest;
+use App\Models\Role;
 use App\Services\PermissionService;
 use App\Services\RoleService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -14,6 +16,7 @@ class RoleController extends Controller
 {
     public function index(RoleService $roleService, PermissionService $permissionService): Response
     {
+        Gate::authorize('viewAny', Role::class);
         $roles = $roleService->getRoles();
         $permissions = $permissionService->getPermissions();
 
@@ -41,6 +44,7 @@ class RoleController extends Controller
 
     public function delete(int $id, RoleService $roleService): RedirectResponse
     {
+        Gate::authorize('delete', Role::class);
         $roleService->delete(id: $id);
 
         return to_route('roles.index');

@@ -31,7 +31,7 @@ return static function (DeptracConfig $config, ContainerConfigurator $container)
         ->rulesets(// Shared building blocks
             Ruleset::forLayer($enums), Ruleset::forLayer($contracts), Ruleset::forLayer($exceptions), Ruleset::forLayer($concerns), Ruleset::forLayer($helpers),            // Domain and data
             Ruleset::forLayer($casts), Ruleset::forLayer($models),            // Application behavior
-            Ruleset::forLayer($services)->accesses($helpers, $integrations, $models, $exceptions, $jobs), Ruleset::forLayer($events), Ruleset::forLayer($jobs)->accesses($services), Ruleset::forLayer($listeners), Ruleset::forLayer($observers), Ruleset::forLayer($policies)->accesses($models),            // External integrations
+            Ruleset::forLayer($services)->accesses($helpers, $integrations, $models, $exceptions, $jobs), Ruleset::forLayer($events), Ruleset::forLayer($jobs)->accesses($services), Ruleset::forLayer($listeners), Ruleset::forLayer($observers), Ruleset::forLayer($policies)->accesses($models, $services),            // External integrations
             Ruleset::forLayer($integrations),            // HTTP interface
             Ruleset::forLayer($controllers)->accesses($requests, $services, $helpers, $models, $resources), Ruleset::forLayer($requests)->accesses($helpers, $rules), Ruleset::forLayer($resources)->accesses($helpers), Ruleset::forLayer($middleware)->accesses($services, $resources), Ruleset::forLayer($rules),            // Other application interfaces
             Ruleset::forLayer($console)->accesses($services), Ruleset::forLayer($broadcasting), Ruleset::forLayer($mail), Ruleset::forLayer($notifications),            // Framework bootstrapping

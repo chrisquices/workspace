@@ -130,13 +130,14 @@ class UserService
         }
     }
 
-    public function store(string $name, string $email, string $password): void
+    public function store(string $name, string $email, string $password, bool $isSuperadmin = false): void
     {
         User::query()
             ->insertOrIgnore([
                 'name' => $name,
                 'email' => $email,
                 'password' => $password,
+                'is_superadmin' => $isSuperadmin,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

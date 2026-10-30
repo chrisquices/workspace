@@ -3437,6 +3437,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function getGridTranslation(bounds: CanvasBounds, delta: CanvasPoint, axis: "x" | "y" | null): CanvasPoint {
+        if (!isGridSnappingEnabled()) return {...delta};
         const snapped = getSnappedPoint({x: bounds.x + delta.x, y: bounds.y + delta.y});
         return {x: axis === "y" ? delta.x : snapped.x - bounds.x, y: axis === "x" ? delta.y : snapped.y - bounds.y};
     }
@@ -4457,6 +4458,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
     }
 
+    function isSelectionModifierPressed(event: PointerEvent): boolean {
+        return event.shiftKey || event.ctrlKey || event.metaKey;
+    }
+
     function createGesture(mode: CanvasInteraction, event: PointerEvent, point: CanvasPoint): CanvasGesture {
         return {
             mode: mode,
@@ -4471,7 +4476,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             bounds: getSelectionBounds(),
             handle: null,
             shapeId: null,
-            additive: event.shiftKey,
+            additive: isSelectionModifierPressed(event),
             moved: false,
             pinchDistance: 0,
             vertexIndex: null,
@@ -4663,11 +4668,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const hit = labelIcon?.id ?? getShapeAtPoint(point.x, point.y);
             if (!isMutable()) return;
             const previous = selectedIds.slice();
+            const additive = isSelectionModifierPressed(event);
 
             if (hit) {
                 const group = getExpandedSelection([hit]);
 
-                if (event.shiftKey && selectedIds.includes(hit)) {
+                if (additive && selectedIds.includes(hit)) {
                     selectedIds = selectedIds.filter(function (id) {
                         return !group.includes(id);
                     });
@@ -4678,7 +4684,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 }
 
                 if (!selectedIds.includes(hit)) {
-                    selectedIds = getExpandedSelection(event.shiftKey ? selectedIds.concat(hit) : [hit]);
+                    selectedIds = getExpandedSelection(additive ? selectedIds.concat(hit) : [hit]);
                 }
 
                 if (labelIcon || configValues.readOnly || shapesById.get(hit)?.locked) {
@@ -4696,7 +4702,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 gesture = createGesture("selecting", event, point);
                 gesture.selectedIds = previous;
 
-                if (!event.shiftKey) {
+                if (!additive) {
                     selectedIds = [];
                 }
 
@@ -5386,7 +5392,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (configValues.readOnly) {
             return [
                 {key: "V / H", description: "Select or pan"},
-                {key: "Shift + click / Drag", description: "Toggle a shape or select with a marquee"},
+                {key: "Shift/Ctrl/Cmd + click / drag", description: "Toggle a shape or add a marquee selection"},
                 {key: "Ctrl/Cmd + A / C", description: "Select all or copy"},
                 {key: "Space + drag / Middle drag", description: "Pan the canvas"},
                 {key: "Ctrl/Cmd + wheel / Pinch", description: "Zoom around the pointer"},
@@ -5397,6 +5403,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         return [
             {key: "V / H / B / E", description: "Select, pan, draw, or erase"},
+            {key: "Shift/Ctrl/Cmd + click / drag", description: "Toggle a shape or add a marquee selection"},
             {key: "R / O / D / A", description: "Rectangle, ellipse, diamond, or arrow"},
             {key: "T / N", description: "Text or sticky note"},
             {key: "L / S", description: "Draw connected lines or use the legacy split tool"},

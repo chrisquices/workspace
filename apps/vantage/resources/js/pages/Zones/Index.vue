@@ -4,12 +4,13 @@ import { Button } from 'workspace-packages/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
 import { Input } from 'workspace-packages/ui/input';
-import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from 'workspace-packages/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from 'workspace-packages/ui/sidebar';
 import { createCanvas } from 'workspace-packages/ui-engines/canvas';
 import type { CanvasEngine, CanvasState, CanvasTool } from 'workspace-packages/ui-engines/canvas';
 import type { Component } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { toast } from 'vue-sonner';
+import CanvasOverview from '@/components/CanvasOverview.vue';
 
 // region --- Canvas -----------------------------------------------------------------------------------------------------------------------
 const canvasElement = ref<HTMLCanvasElement | null>(null);
@@ -47,6 +48,12 @@ function selectTool(tool: CanvasTool) {
 
     canvasEngine.value.config.tool = tool;
     canvasElement.value?.focus();
+}
+
+function toggleShapeSelection(id: string) {
+    if (!canvasEngine.value) return;
+    const selected = canvasState.value?.selectedIds ?? [];
+    canvasEngine.value.setSelection(selected.includes(id) ? selected.filter((selectedId) => selectedId !== id) : [...selected, id]);
 }
 
 function selectContextShape(event: MouseEvent) {
@@ -266,14 +273,29 @@ onBeforeUnmount(function () {
                 </ContextMenuContent>
             </ContextMenu>
 
-            <!--      <CanvasOverview :engine="canvasEngine" :state="canvasState"/>-->
         </div>
 
         <!-- Details -->
         <Sidebar side="right" collapsible="none" class="min-h-svh border-l border-sidebar-border">
 
             <!-- Details -->
-            <SidebarContent><div /></SidebarContent>
+            <SidebarContent class="gap-2 p-2">
+                <Button
+                    v-for="shape in canvasState?.shapes ?? []"
+                    :key="shape.id"
+                    type="button"
+                    :variant="canvasState?.selectedIds.includes(shape.id) ? 'primary' : 'outline'"
+                    :aria-pressed="canvasState?.selectedIds.includes(shape.id) ?? false"
+                    class="w-full justify-start"
+                    @click="toggleShapeSelection(shape.id)">
+                    {{ shape.label }}
+                </Button>
+            </SidebarContent>
+
+            <!-- Overview -->
+            <SidebarFooter>
+                <CanvasOverview :engine="canvasEngine" :state="canvasState" />
+            </SidebarFooter>
         </Sidebar>
     </div>
 

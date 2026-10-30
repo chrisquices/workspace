@@ -97,13 +97,15 @@ Insertion and removal outside a session each create one undo entry, or join an e
 
 ## Selectable read-only mode
 
-Set `canvas.config.readOnly = true` to prevent user edits while retaining selection, Shift-click, marquee selection, copy, pan, zoom, hit queries, and export. Edit handles and editing keyboard/clipboard paths are disabled. Enabling the mode cancels active edits and enters the select tool, except that an active hand tool remains available. Only select and hand tools can be assigned while read-only is enabled. Disabling the mode does not restore a previous editing tool.
+Set `canvas.config.readOnly = true` to prevent user edits while retaining selection, Shift/Ctrl/Cmd-click, marquee selection, copy, pan, zoom, hit queries, and export. Edit handles and editing keyboard/clipboard paths are disabled. Enabling the mode cancels active edits and enters the select tool, except that an active hand tool remains available. Only select and hand tools can be assigned while read-only is enabled. Disabling the mode does not restore a previous editing tool.
+
+Shift, Ctrl, and Cmd are interchangeable selection modifiers: click an unselected shape to add it, or a selected shape to remove it. Group members toggle together. This includes labels, lock icons, locked shapes, and read-only selection. Holding any of these modifiers when starting a marquee preserves the existing selection and adds its hits; an empty modified click preserves the selection. These aliases apply only to selection; Shift's drawing and transform constraints retain their existing behavior.
 
 Read-only governs user interactions and interactive editing entry points. Explicit host methods such as `addShape()`, `setShape()`, `removeShapes()`, `applyShapeSplit()`, vertex insertion/removal, undo/redo, and `config.document` remain available for programmatic updates. This setting is not an authorization boundary; applications retain responsibility for authorization and persistence.
 
 ## Locked shapes
 
-Locked shapes remain discoverable through `getShapeAtPoint()` and `getShapesInBounds()` under the usual visibility and painted-geometry rules. They support click, Shift-click, marquee, select-all, and programmatic selection, including normal group expansion. Point queries return the topmost hit, including a locked shape; they do not click through it. Applications can use that ID for their own context menu and unlock it with `canvas.setShape(id, {locked: false})`.
+Locked shapes remain discoverable through `getShapeAtPoint()` and `getShapesInBounds()` under the usual visibility and painted-geometry rules. They support click, Shift/Ctrl/Cmd-click, marquee, select-all, and programmatic selection, including normal group expansion. Point queries return the topmost hit, including a locked shape; they do not click through it. Applications can use that ID for their own context menu and unlock it with `canvas.setShape(id, {locked: false})`.
 
 Clicking a locked shape selects it without starting a drag. Locked shapes have no edit handles and cannot be moved, resized, rotated, edited, erased, deleted, split, restyled, or regrouped. Unlocking must be a separate update before other shape changes. A selection containing locked shapes hides resize/rotation handles and cannot be grouped; movement started on an unlocked member and other selection edits affect only unlocked members. Existing group expansion still applies, so selecting one group member can select both locked and unlocked members.
 
@@ -125,7 +127,7 @@ Both results are polygons with fresh IDs, placed together at the original z-orde
 
 Arrows bound to the removed source detach while retaining endpoint positions. Undo restores the original source ID, shape type, data, bindings, and selection; redo restores the same generated result IDs. Source removal, both insertions, selection, and binding cleanup form one atomic undo operation. Programmatic splitting may join a caller-owned transaction. Shape and point limits are checked before any replacement.
 
-Existing Shift-click, marquee, `setSelection()`, `selectAll()`, `groupId`, `setSelectionGroup()`, and `clearSelectionGroup()` continue to provide generic multi-selection and flat grouping.
+Shift/Ctrl/Cmd-click, marquee, `setSelection()`, `selectAll()`, `groupId`, `setSelectionGroup()`, and `clearSelectionGroup()` provide generic multi-selection and flat grouping.
 
 
 ## Native shape labels

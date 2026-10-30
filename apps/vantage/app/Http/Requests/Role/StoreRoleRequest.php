@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Role;
 
+use App\Models\Role;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,7 +16,7 @@ class StoreRoleRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null;
+        return $user !== null && $user->can('create', Role::class);
     }
 
     /**

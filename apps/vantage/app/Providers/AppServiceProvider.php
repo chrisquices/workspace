@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Services\UserService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        Gate::before(function (User $user): ?bool {
+            return $user->is_superadmin ? true : null;
+        });
         Gate::define('manage-system', function (Authenticatable $user): bool {
             return app(UserService::class)->isAdministrator((int) $user->getAuthIdentifier());
         });

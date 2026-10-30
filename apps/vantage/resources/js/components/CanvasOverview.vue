@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import { GripHorizontal } from '@lucide/vue';
 import { createCanvas } from 'workspace-packages/ui-engines/canvas';
 import type { CanvasEngine, CanvasState } from 'workspace-packages/ui-engines/canvas';
-import { createDraggable } from 'workspace-packages/ui-engines/draggable';
-import type { DraggableEngine, DraggableState } from 'workspace-packages/ui-engines/draggable';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 
 const props = defineProps<{
@@ -12,14 +9,10 @@ const props = defineProps<{
 }>();
 
 // region --- Overview ---------------------------------------------------------------------------------------------------------------------
-const windowElement = ref<HTMLElement | null>(null);
-const handleElement = ref<HTMLElement | null>(null);
 const mapElement = ref<HTMLElement | null>(null);
 const overviewElement = ref<HTMLCanvasElement | null>(null);
 const overviewEngine = shallowRef<CanvasEngine | null>(null);
 const overviewState = shallowRef<CanvasState | null>(null);
-const draggableEngine = shallowRef<DraggableEngine | null>(null);
-const draggableState = shallowRef<DraggableState | null>(null);
 let resizeObserver: ResizeObserver | null = null;
 let fitFrame: number | null = null;
 let navigatingPointer: number | null = null;
@@ -132,20 +125,6 @@ function stopNavigation(event: PointerEvent) {
     }
 }
 
-function moveWindow(event: KeyboardEvent) {
-    const current = draggableState.value;
-    if (!current || !draggableEngine.value) return;
-    const distance = event.shiftKey ? 48 : 12;
-    const x = event.key === 'ArrowLeft' ? -distance : event.key === 'ArrowRight' ? distance : 0;
-    const y = event.key === 'ArrowUp' ? -distance : event.key === 'ArrowDown' ? distance : 0;
-    if (!x && !y) return;
-    event.preventDefault();
-    draggableEngine.value.config.position = {
-        x: current.x + x,
-        y: current.y + y,
-    };
-}
-
 function moveViewport(event: KeyboardEvent) {
     const main = props.state;
     if (!main?.documentBounds || !props.engine) return;
@@ -161,21 +140,9 @@ function moveViewport(event: KeyboardEvent) {
 }
 
 onMounted(function () {
-    if (!windowElement.value || !handleElement.value || !overviewElement.value) {
+    if (!overviewElement.value) {
         return;
     }
-
-    draggableEngine.value = createDraggable({
-        element: windowElement.value,
-        config: {
-            handle: handleElement.value,
-            bounds: 'parent',
-            onChange(state) {
-                draggableState.value = state;
-            },
-        },
-    });
-    draggableState.value = draggableEngine.value.getState();
 
     overviewEngine.value = createCanvas({
         element: overviewElement.value,
@@ -230,33 +197,19 @@ onBeforeUnmount(function () {
     resizeObserver?.disconnect();
     overviewEngine.value?.destroy();
     overviewEngine.value = null;
-    draggableEngine.value?.destroy();
-    draggableEngine.value = null;
 });
 
 // endregion
 </script>
 
 <template>
-    <div
-        ref="windowElement"
-        class="absolute right-4 bottom-4 z-20 flex h-44 w-60 flex-col overflow-hidden rounded-xl border border-border bg-popover shadow-popover"
-        :style="{ transform: draggableState?.transform }">
-        <div
-            ref="handleElement"
-            role="group"
-            tabindex="0"
-            class="flex h-9 shrink-0 cursor-grab touch-none items-center justify-between border-b border-border px-3 text-xs font-medium select-none active:cursor-grabbing"
-            @keydown="moveWindow">
-            <span>Overview</span>
-            <GripHorizontal class="size-4 text-foreground-muted" />
-        </div>
+    <div class="aspect-[9/16] w-full overflow-hidden rounded-lg border border-border bg-popover">
         <div
             ref="mapElement"
             role="application"
             tabindex="0"
             :class="[
-                'relative min-h-0 flex-1 touch-none overflow-hidden',
+                'relative h-full w-full touch-none overflow-hidden',
                 { 'cursor-crosshair': state?.documentBounds },
             ]"
             @pointerdown="startNavigation"
