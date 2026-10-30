@@ -4,6 +4,7 @@
 @import "./escode.css";
 @import "./hologate.css";
 @import "./pragma.css";
+@import "./vantage.css";
 
 @source "../../";
 
@@ -48,7 +49,7 @@
   --sidebar-ring: var(--ring);
   --sidebar-width: 16rem;
   --sidebar-width-sm: 14rem;
-  --sidebar-width-compact: 3.5rem;
+  --sidebar-width-compact: 4rem;
 
   --surface-foreground: var(--foreground);
   --popover-foreground: var(--foreground);
@@ -667,58 +668,58 @@
     min-height: 100svh;
   }
 
-  html:has(.ambient-background)::before {
-    --ambient-star: url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 100 100%22%3E%3Cdefs%3E%3ClinearGradient id%3D%22v%22 x1%3D%220%22 y1%3D%220%22 x2%3D%220%22 y2%3D%221%22%3E%3Cstop offset%3D%220%22 stop-color%3D%22white%22 stop-opacity%3D%220%22%2F%3E%3Cstop offset%3D%22.5%22 stop-color%3D%22white%22%2F%3E%3Cstop offset%3D%221%22 stop-color%3D%22white%22 stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient id%3D%22h%22 x1%3D%220%22 y1%3D%220%22 x2%3D%221%22 y2%3D%220%22%3E%3Cstop offset%3D%220%22 stop-color%3D%22white%22 stop-opacity%3D%220%22%2F%3E%3Cstop offset%3D%22.5%22 stop-color%3D%22white%22%2F%3E%3Cstop offset%3D%221%22 stop-color%3D%22white%22 stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%3E%3CanimateTransform attributeName%3D%22transform%22 type%3D%22rotate%22 from%3D%220 50 50%22 to%3D%22360 50 50%22 dur%3D%22240s%22 repeatCount%3D%22indefinite%22%2F%3E%3Crect x%3D%2249%22 width%3D%222%22 height%3D%22100%22 fill%3D%22url(%23v)%22%2F%3E%3Crect y%3D%2249%22 width%3D%22100%22 height%3D%222%22 fill%3D%22url(%23h)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+/*  html:has(.ambient-background)::before {*/
+/*    --ambient-star: url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 100 100%22%3E%3Cdefs%3E%3ClinearGradient id%3D%22v%22 x1%3D%220%22 y1%3D%220%22 x2%3D%220%22 y2%3D%221%22%3E%3Cstop offset%3D%220%22 stop-color%3D%22white%22 stop-opacity%3D%220%22%2F%3E%3Cstop offset%3D%22.5%22 stop-color%3D%22white%22%2F%3E%3Cstop offset%3D%221%22 stop-color%3D%22white%22 stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient id%3D%22h%22 x1%3D%220%22 y1%3D%220%22 x2%3D%221%22 y2%3D%220%22%3E%3Cstop offset%3D%220%22 stop-color%3D%22white%22 stop-opacity%3D%220%22%2F%3E%3Cstop offset%3D%22.5%22 stop-color%3D%22white%22%2F%3E%3Cstop offset%3D%221%22 stop-color%3D%22white%22 stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%3E%3CanimateTransform attributeName%3D%22transform%22 type%3D%22rotate%22 from%3D%220 50 50%22 to%3D%22360 50 50%22 dur%3D%22240s%22 repeatCount%3D%22indefinite%22%2F%3E%3Crect x%3D%2249%22 width%3D%222%22 height%3D%22100%22 fill%3D%22url(%23v)%22%2F%3E%3Crect y%3D%2249%22 width%3D%22100%22 height%3D%222%22 fill%3D%22url(%23h)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");*/
 
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: oklch(100% 0 0 / 80%);
-    opacity: 0.05;
+/*    position: fixed;*/
+/*    inset: 0;*/
+/*    z-index: -1;*/
+/*    pointer-events: none;*/
+/*    background: oklch(100% 0 0 / 80%);*/
+/*    opacity: 0.05;*/
 
-    mask-image: var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star),
-    var(--ambient-star);
+/*    mask-image: var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star),*/
+/*    var(--ambient-star);*/
 
-    mask-position: 2% 22%,
-    21% 18%,
-    34% 95%,
-    68% 7%,
-    83% 22%,
-    92% 38%,
-    5% 62%,
-    18% 84%,
-    36% 70%,
-    66% 76%,
-    80% 60%,
-    91% 84%;
+/*    mask-position: 2% 22%,*/
+/*    21% 18%,*/
+/*    34% 95%,*/
+/*    68% 7%,*/
+/*    83% 22%,*/
+/*    92% 38%,*/
+/*    5% 62%,*/
+/*    18% 84%,*/
+/*    36% 70%,*/
+/*    66% 76%,*/
+/*    80% 60%,*/
+/*    91% 84%;*/
 
-    mask-size: 11vmin 11vmin,
-    7vmin 7vmin,
-    14vmin 14vmin,
-    9vmin 9vmin,
-    13vmin 13vmin,
-    6vmin 6vmin,
-    15vmin 15vmin,
-    9vmin 9vmin,
-    7vmin 7vmin,
-    12vmin 12vmin,
-    6vmin 6vmin,
-    14vmin 14vmin;
+/*    mask-size: 11vmin 11vmin,*/
+/*    7vmin 7vmin,*/
+/*    14vmin 14vmin,*/
+/*    9vmin 9vmin,*/
+/*    13vmin 13vmin,*/
+/*    6vmin 6vmin,*/
+/*    15vmin 15vmin,*/
+/*    9vmin 9vmin,*/
+/*    7vmin 7vmin,*/
+/*    12vmin 12vmin,*/
+/*    6vmin 6vmin,*/
+/*    14vmin 14vmin;*/
 
-    mask-repeat: no-repeat;
-    content: '';
-  }
+/*    mask-repeat: no-repeat;*/
+/*    content: '';*/
+/*  }*/
 }
 
 /* endregion */

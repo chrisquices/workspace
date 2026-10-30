@@ -61,14 +61,13 @@ export { default as SidebarTrigger } from "#ui/components/sidebar/SidebarTrigger
 export { useSidebar } from "#ui/components/sidebar/utils"
 
 const sidebarMenuButtonBase = [
-  "peer/menu-button relative mx-2 w-[calc(100%-1rem)] select-none justify-start overflow-hidden text-left",
+  "peer/menu-button relative mx-2 select-none justify-start overflow-hidden text-left",
   "motion-reduce:transition-none focus-visible:ring-inset",
   "aria-disabled:pointer-events-none aria-disabled:opacity-50",
   "group-has-data-[sidebar=menu-action]/menu-item:pr-8",
   "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge])>&:not([data-size=icon])]:pr-8",
   "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge]):has(>[data-slot=sidebar-menu-action])>&:not([data-size=icon])]:pr-16",
   "group-data-[collapsible=icon]:h-[calc(var(--control-height)-0.25rem)]!",
-  "group-data-[collapsible=icon]:w-[calc(100%-0.5rem)]!",
   "group-data-[collapsible=icon]:px-2.5!",
   "[&>span:last-child]:flex-1 [&>span:last-child]:truncate",
 ]
