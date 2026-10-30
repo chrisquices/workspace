@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StudentController;
 use App\Http\Controllers\ZoneController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -69,5 +71,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Zone routes
     Route::prefix('')->name('')->group(function () {
         Route::get('zones', [ZoneController::class, 'index'])->name('zones.index');
+    });
+
+    // Staff routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::post('staff', [StaffController::class, 'store'])->name('staff.store');
+        Route::put('staff/{uid}', [StaffController::class, 'update'])->name('staff.update');
+        Route::delete('staff/{uid}', [StaffController::class, 'delete'])->name('staff.delete');
+    });
+
+    // Student routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('students', [StudentController::class, 'index'])->name('students.index');
     });
 });

@@ -1,49 +1,74 @@
 <script setup lang="ts">
-import {Copy, Hand, MousePointer2, Pentagon, PencilRuler, Redo2, Scissors, Square, Trash2, Undo2, ZoomIn, ZoomOut} from '@lucide/vue';
+import {ArrowUpRight, Copy, Lock, LockOpen, MousePointer2, Slash, Trash2} from '@lucide/vue';
+import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
+import {Kbd} from 'workspace-packages/ui/kbd';
 import {Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem} from 'workspace-packages/ui/sidebar';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 import type {CanvasEngine, CanvasState, CanvasTool} from 'workspace-packages/ui-engines/canvas';
 import type {Component} from 'vue';
-import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import CanvasOverview from '@/components/CanvasOverview.vue';
 
 const canvasElement = ref<HTMLCanvasElement | null>(null);
 const canvasEngine = shallowRef<CanvasEngine | null>(null);
 const canvasState = shallowRef<CanvasState | null>(null);
 const canvasErrors = ref<string[]>([]);
+const contextShapeId = ref<string | null>(null);
+const contextShape = computed(() => canvasState.value?.shapes.find((shape) => shape.id === contextShapeId.value) ?? null);
 
-const tools: { label: string; icon: Component; tool: CanvasTool }[] = [
-  {label: 'Select', icon: MousePointer2, tool: 'select'},
-  {label: 'Pan', icon: Hand, tool: 'hand'},
-  {label: 'Rectangle', icon: Square, tool: 'rectangle'},
-  {label: 'Polygon', icon: Pentagon, tool: 'polygon'},
-  {label: 'Split', icon: Scissors, tool: 'split'},
+const tools: { label: string; shortcut: string; icon: Component; tool: CanvasTool }[] = [
+  {label: 'Select', shortcut: 'V', icon: MousePointer2, tool: 'select'},
+  {label: 'Line', shortcut: 'L', icon: Slash, tool: 'line'},
+  {label: 'Arrow', shortcut: 'A', icon: ArrowUpRight, tool: 'arrow'},
 ];
 
 function selectTool(tool: CanvasTool) {
   if (!canvasEngine.value) return;
-  if (canvasState.value?.vertexEditingId) canvasEngine.value.applyVertexChanges();
+
+  if (canvasState.value?.vertexEditingId) {
+    canvasEngine.value.applyVertexChanges();
+  }
+
   canvasEngine.value.config.tool = tool;
   canvasElement.value?.focus();
 }
 
-function editVertices() {
-  const selected = canvasState.value?.selectedIds;
-  if (selected?.length === 1 && canvasEngine.value?.startVertexEditing(selected[0])) {
-    canvasElement.value?.focus();
+function selectContextShape(event: MouseEvent) {
+  const engine = canvasEngine.value;
+  if (!engine) {
+    event.preventDefault();
+    return;
   }
+
+  const point = engine.getCanvasPointFromClient(event.clientX, event.clientY);
+  const id = engine.getShapeAtPoint(point.x, point.y);
+  if (!id) {
+    contextShapeId.value = null;
+    event.preventDefault();
+    return;
+  }
+
+  engine.setSelection([id]);
+  if (!engine.getState().selectedIds.includes(id)) {
+    contextShapeId.value = null;
+    event.preventDefault();
+    return;
+  }
+  contextShapeId.value = id;
 }
 
-const actions: { label: string; icon: Component; run: () => unknown; active?: () => boolean }[] = [
-  {label: 'Edit vertices', icon: PencilRuler, run: editVertices, active: () => Boolean(canvasState.value?.vertexEditingId)},
-  {label: 'Duplicate', icon: Copy, run: () => canvasEngine.value?.addSelectionCopies()},
-  {label: 'Delete', icon: Trash2, run: () => canvasEngine.value?.removeSelection()},
-  {label: 'Undo', icon: Undo2, run: () => canvasEngine.value?.applyUndo()},
-  {label: 'Redo', icon: Redo2, run: () => canvasEngine.value?.applyRedo()},
-  {label: 'Zoom in', icon: ZoomIn, run: () => canvasEngine.value?.zoomIn()},
-  {label: 'Zoom out', icon: ZoomOut, run: () => canvasEngine.value?.zoomOut()},
-];
+function toggleContextLock() {
+  if (contextShape.value) canvasEngine.value?.setShape(contextShape.value.id, {locked: !contextShape.value.locked});
+}
+
+function duplicateContextShape() {
+  if (contextShape.value && !contextShape.value.locked) canvasEngine.value?.addSelectionCopies();
+}
+
+function deleteContextShape() {
+  if (contextShape.value && !contextShape.value.locked) canvasEngine.value?.removeShapes([contextShape.value.id]);
+}
 
 onMounted(function () {
   if (!canvasElement.value) return;
@@ -72,6 +97,12 @@ onMounted(function () {
         fontWeight: 'normal',
         textAlign: 'left',
         lineHeight: 1.25
+      },
+      overlays: {
+        color: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+        handleFill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
+        marqueeFill: `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()} 10%, transparent)`,
+        snapGuide: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
       },
       backgroundColor: 'transparent',
       minZoom: 0.25,
@@ -130,30 +161,43 @@ function reportFailure(cause: unknown) {
           <SidebarMenuItem v-for="tool in tools" :key="tool.tool">
             <Tooltip>
               <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :aria-label="tool.label" :is-active="canvasState?.tool === tool.tool && !canvasState?.vertexEditingId" @click="selectTool(tool.tool)">
+                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === tool.tool && !canvasState?.vertexEditingId" @click="selectTool(tool.tool)">
                   <component :is="tool.icon"/>
                 </SidebarMenuButton>
               </TooltipTrigger>
-              <TooltipContent side="right">{{ tool.label }}</TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-          <SidebarMenuItem v-for="action in actions" :key="action.label">
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :aria-label="action.label" :is-active="action.active?.() ?? false" @click="action.run">
-                  <component :is="action.icon"/>
-                </SidebarMenuButton>
-              </TooltipTrigger>
-              <TooltipContent side="right">{{ action.label }}</TooltipContent>
+
+              <TooltipContent side="right"><Kbd class="bg-secondary! text-foreground! mr-1">{{ tool.shortcut }}</Kbd> {{ tool.label }}</TooltipContent>
             </Tooltip>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarContent>
     </Sidebar>
-    <div class="relative min-w-0 flex-1">
-      <canvas ref="canvasElement" class="absolute inset-0 block size-full touch-none outline-none">
-        Your browser needs Canvas 2D support.
-      </canvas>
+    <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
+      <ContextMenu>
+        <ContextMenuTrigger as-child>
+          <canvas ref="canvasElement" class="absolute inset-0 block size-full touch-none outline-none">
+            Your browser needs Canvas 2D support.
+          </canvas>
+        </ContextMenuTrigger>
+
+        <ContextMenuContent v-if="contextShape">
+          <ContextMenuItem @select="toggleContextLock">
+            <LockOpen v-if="contextShape.locked"/>
+            <Lock v-else/>
+            {{ contextShape.locked ? 'Unlock' : 'Lock' }}
+          </ContextMenuItem>
+          <ContextMenuItem :disabled="contextShape.locked" @select="duplicateContextShape">
+            <Copy/>
+            Duplicate
+          </ContextMenuItem>
+          <ContextMenuSeparator/>
+          <ContextMenuItem variant="destructive" :disabled="contextShape.locked" @select="deleteContextShape">
+            <Trash2/>
+            Delete
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+
 <!--      <CanvasOverview :engine="canvasEngine" :state="canvasState"/>-->
     </div>
     <Sidebar side="right" collapsible="none" class="min-h-svh border-l border-sidebar-border"/>

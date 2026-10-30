@@ -1,3 +1,8 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import ErrorPage from '@/components/ErrorPage.vue';
+defineProps<{status: number}>();
+</script>
 
-<template></template>
+<template>
+  <ErrorPage :status="status" title="Bad request" heading="We couldn’t process that request." description="Please check your request and try again."/>
+</template>

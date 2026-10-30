@@ -10,7 +10,7 @@ const props = defineProps<{
 <template>
   <thead
     data-slot="table-header"
-    :class="cn('[&_tr]:border-b border-border', props.class)"
+    :class="cn('[&_tr]:border-b border-border bg-surface', props.class)"
   >
     <slot />
   </thead>

@@ -8,15 +8,38 @@ Set `gridColor` to a CSS color to control the grid dots. It defaults to `#94a3b8
 
 Dots retain their configured spacing and fade with their screen distance (`gridSize × zoom`): full configured opacity at 12 CSS pixels or more, a linear fade between 12 and 4 pixels, and no dots drawn at 4 pixels or less. This multiplies any opacity already present in `gridColor`, does not depend on minimum/maximum zoom, and does not change snapping. Canvas drawing state is restored afterward so the fade does not affect shapes or labels.
 
+## Interaction colors
+
+Set any `overlays` colors independently. Omitted fields use the existing defaults:
+
+```ts
+overlays: {
+    color: '#2563eb',
+    handleFill: '#ffffff',
+    marqueeFill: '#2563eb18',
+    snapGuide: '#e11d48',
+},
+```
+
+`color` controls selection and marquee outlines, handle borders, selected vertices, and line/split previews. `handleFill` fills unselected handles and draft points. `marqueeFill` fills the drag-selection rectangle; `snapGuide` colors alignment guides. Shape strokes, measurement labels, and grid dots keep their separate settings.
+
+Values must be valid CSS colors; resolve application tokens with `getComputedStyle()` before passing them. Assign a field (`canvas.config.overlays.color = '#aabbcc'`) or a partial object (`canvas.config.overlays = {color: '#aabbcc'}`) to redraw immediately. Partial updates retain other colors; omitted or `undefined` values retain their current values. Unknown properties, invalid colors, and deletion of required fields are rejected. These colors are presentation settings, excluded from document serialization and image exports.
+
 ## Polygon shapes
+
+Rectangle, triangle, and diamond are creation presets, not separate stored geometry. Their tools and `addShape({type: "rectangle" | "triangle" | "diamond", ...})` produce ordinary `type: "polygon"` records. Existing documents and clipboard data containing these preset types are normalized on load, keeping their IDs, bounds, rotation, style, and data; subsequent serialization writes polygons with explicit vertices. All of them support the same vertex editing and division operations. Other shapes such as text, lines, and ellipses retain their existing types.
 
 Use `type: "polygon"` with the existing shape bounds and local `points` array. Points are ordered vertices; the closing edge is implicit, so do not repeat the first point at the end. At least three distinct vertices must form a simple ring with nonzero area. Concave polygons are supported. Self-intersections, overlapping edges, nonadjacent touching edges, and holes are unsupported. Point pressure is retained by the document format but does not affect polygon rendering.
 
 Polygons use the existing style, rotation, selection, transforms, clipboard, export, and version 1 serialization. Filled interiors and visible strokes are selectable; a transparent interior does not become a filled hit target. The built-in name `polygon` cannot also be registered as a custom shape definition.
 
+When both grid and snapping are enabled, box resizing snaps the dragged handle or edge in document coordinates, independent of zoom and where inside the handle it was grabbed. Ordinary corner handles snap to grid points. Side handles and proportional resizing snap along their constrained path to a grid-line crossing. Each resized polygon then snaps every vertex to its nearest document-grid point, including polygons within a group. The snapped result is previewed while dragging and committed on release as one undoable resize. Polygon IDs, rotation, and other properties are retained; snapping can slightly change angles, proportions, or an off-grid anchor, including with Shift or Alt resizing. If rounding would merge vertices, cross or overlap edges, collapse or reverse the polygon, or exceed geometry limits, the entire resize candidate is rejected and the last valid preview remains. Grouped resizing applies all candidates together, so a rejected polygon cannot leave part of the group resized. Non-polygon shapes retain their existing resize behavior. Disabling grid or snapping retains free resizing.
+
 ## Drawing and vertex editing
 
-Set `canvas.config.tool = "polygon"` or use the `G` shortcut. Click or tap to place vertices. Click the first vertex, press Enter, or double-click to finish. Clicking beyond an earlier edge also finishes the first enclosed loop along the new segment: the engine trims the edge to its intersection and discards any preceding tail and overshoot. Closure occurs on the click, not merely while moving the pointer. Overlapping or degenerate closure attempts leave the draft intact and report an error.
+Set `canvas.config.tool = "line"` or use the `L` shortcut. Click or tap to draw connected lines. Click the first point, press Enter, or double-click to close the outline as a polygon. Clicking beyond an earlier edge also finishes the first enclosed loop along the new segment: the engine trims the edge to its intersection and discards any preceding tail and overshoot. Closure occurs on the click, not merely while moving the pointer. Overlapping or degenerate closure attempts leave the draft intact and report an error. Line remains active after completion, ready for the next outline.
+
+There is no separate `polygon` tool or `G` drawing shortcut. The Line tool replaces the former single-segment drag tool; unclosed connected lines remain a draft rather than saved standalone segments. Existing saved `line` shapes and `addShape({type: "line", ...})` remain supported. Completed outlines are still stored as `polygon` shapes, and the draft state retains its existing `polygonDraft` name.
 
 Ctrl/Cmd+Z, Backspace, or `applyUndo()` removes the last draft vertex without undoing existing document content. An empty draft remains active until another point is placed or the tool is exited; draft redo is not supported. Escape cancels the draft and returns to Select. Tool changes and cancellation also discard the draft without modifying the document. Completed drawing creates one undo entry and selects the polygon. Escape likewise cancels active editing/navigation and returns to Select from the other tools.
 
@@ -40,11 +63,23 @@ Insertion and removal outside a session each create one undo entry, or join an e
 
 Set `canvas.config.readOnly = true` to prevent user edits while retaining selection, Shift-click, marquee selection, copy, pan, zoom, hit queries, and export. Edit handles and editing keyboard/clipboard paths are disabled. Enabling the mode cancels active edits and enters the select tool, except that an active hand tool remains available. Only select and hand tools can be assigned while read-only is enabled. Disabling the mode does not restore a previous editing tool.
 
-Read-only governs user interactions and interactive editing entry points. Explicit host methods such as `addShape()`, `setShape()`, `removeShapes()`, `applyShapeSplit()`, vertex insertion/removal, undo/redo, and `config.document` remain available for programmatic updates. This setting is not an authorization boundary; applications retain responsibility for authorization and persistence. Existing `locked` behavior is unchanged, including exclusion of locked shapes from pointer hit tests.
+Read-only governs user interactions and interactive editing entry points. Explicit host methods such as `addShape()`, `setShape()`, `removeShapes()`, `applyShapeSplit()`, vertex insertion/removal, undo/redo, and `config.document` remain available for programmatic updates. This setting is not an authorization boundary; applications retain responsibility for authorization and persistence.
 
-## Splitting shapes
+## Locked shapes
 
-Select one visible, unlocked, ungrouped polygon, rectangle, diamond, or triangle. Set the split tool (`canvas.config.tool = "split"`, or `S`) and drag a finite line across the shape. The line is a preview until release. Escape or pointer cancellation discards it. Unsupported targets and invalid cuts report clear messages through `onError` and leave the document unchanged.
+Locked shapes remain discoverable through `getShapeAtPoint()` and `getShapesInBounds()` under the usual visibility and painted-geometry rules. They support click, Shift-click, marquee, select-all, and programmatic selection, including normal group expansion. Point queries return the topmost hit, including a locked shape; they do not click through it. Applications can use that ID for their own context menu and unlock it with `canvas.setShape(id, {locked: false})`.
+
+Clicking a locked shape selects it without starting a drag. Locked shapes have no edit handles and cannot be moved, resized, rotated, edited, erased, deleted, split, restyled, or regrouped. Unlocking must be a separate update before other shape changes. A selection containing locked shapes hides resize/rotation handles and cannot be grouped; movement started on an unlocked member and other selection edits affect only unlocked members. Existing group expansion still applies, so selecting one group member can select both locked and unlocked members.
+
+Clipboard copy includes locked shapes, and paste creates new unlocked copies without changing the originals. The duplicate-selection action skips locked shapes. Locked arrows keep their geometry when bound targets move; their bindings remain and resume following targets after unlocking. Removing a bound target only clears its obsolete binding, leaving the locked arrow in place.
+
+Locking protects editing operations, not document ownership: undo/redo and whole-document replacement can restore a different lock state or geometry. Read-only mode retains these selection capabilities while continuing to block interactive edits.
+
+## Dividing polygons
+
+Select a polygon, activate the Line tool, then click its boundary and click another boundary (or beyond it) to draw a dividing line. The two resulting polygons are independently selectable, and Line remains active. Boundary picking takes precedence over grid snapping for these clicks, allowing diagonal edges to be targeted exactly. The pointer preview uses the same snapped point as the committed click. Invalid cuts retain the first point for another attempt; Ctrl/Cmd+Z removes it and Escape exits. Starting away from the selected polygon's boundary draws a new outline normally. This is one straight division at a time; a bent multi-segment divider is not supported.
+
+The legacy `split` tool and `applyShapeSplit()` API remain available for compatibility. Select one visible, unlocked, ungrouped polygon, rectangle, diamond, or triangle. Set the split tool (`canvas.config.tool = "split"`, or `S`) and drag a finite line across the shape. The line is a preview until release. Escape or pointer cancellation discards it. Unsupported targets and invalid cuts report clear messages through `onError` and leave the document unchanged.
 
 The public equivalent is `applyShapeSplit(id, start, end)`, with endpoints in document coordinates. It returns `[firstId, secondId]` on success and `false` when the cut cannot be applied. Malformed arguments follow the engine's existing validation-error contract.
 

@@ -1,3 +1,8 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import ErrorPage from '@/components/ErrorPage.vue';
+defineProps<{status: number}>();
+</script>
 
-<template></template>
+<template>
+  <ErrorPage :status="status" title="Page not found" heading="We couldn’t find that page." description="The link may have changed, or the page may have moved."/>
+</template>

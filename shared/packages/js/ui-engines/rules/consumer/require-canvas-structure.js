@@ -33,6 +33,7 @@ export default createEngineStructureRule({
                 'lineHeight'
             ]
         },
+        {overlays: ['color', 'handleFill', 'marqueeFill', 'snapGuide']},
         'backgroundColor',
         'minZoom',
         'maxZoom',

@@ -4,7 +4,7 @@
 
 Its defining feature is an **interactive 2D representation of an organization's physical environment**, allowing administrators to visualize buildings, floors, rooms, personnel, and activities in real time. Rather than navigating endless tables and spreadsheets, managers can interact directly with a visual representation of their organization.
 
-Vantage is designed for schools, universities, shopping centers, office complexes, warehouses, hospitals, and other institutions. It is not exclusively an educational platform, nor is it primarily intended for students or customers.
+Vantage targets institutions, with an initial focus on schools and colleges. Its features should reflect how these institutions manage their facilities, staff, schedules, and daily operations. This focus may remain Vantage's long-term direction; expansion to other types of organizations is not a requirement.
 
 **AI is a core component**, powering administrative automation, operational insights, intelligent reporting, visual monitoring, and a general-purpose assistant available to employees, students, or other authorized users.
 
@@ -84,7 +84,7 @@ The long-term vision is to become an organization's central operating platform, 
 
 ## Product Direction
 
-The **initial product** should focus on the interactive facility map, personnel management, scheduling, attendance, and useful AI-powered administrative capabilities.
+The **initial product** should focus on the interactive facility map, staff management, scheduling, attendance, and useful AI-powered administrative capabilities for schools and colleges.
 
 Camera integrations, advanced AI agents, knowledge management, and additional institutional features can expand the platform over time.
 

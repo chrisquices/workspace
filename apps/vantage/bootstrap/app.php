@@ -32,7 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 default => 'errors/ServerError',
             };
 
-            $errorResponse = Inertia::render($page, ['status' => $status])
+            $errorResponse = Inertia::render($page, [
+                'status' => $status,
+            ])
                 ->toResponse($request)
                 ->setStatusCode($status);
 

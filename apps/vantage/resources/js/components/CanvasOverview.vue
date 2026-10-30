@@ -31,6 +31,7 @@ const viewportStyle = computed(() => {
 
   const mainZoom = main.camera.zoom;
   const overviewZoom = overview.camera.zoom;
+
   return {
     left: `${(-main.camera.x / mainZoom) * overviewZoom + overview.camera.x}px`,
     top: `${(-main.camera.y / mainZoom) * overviewZoom + overview.camera.y}px`,
@@ -71,7 +72,10 @@ function navigate(event: PointerEvent) {
   const main = props.state;
   const element = mapElement.value;
   const overview = overviewEngine.value;
-  if (!main?.documentBounds || !props.engine || !element || !overview) return;
+
+  if (!main?.documentBounds || !props.engine || !element || !overview) {
+    return;
+  }
 
   const bounds = element.getBoundingClientRect();
   const point = overview.getCanvasPointFromViewport(event.clientX - bounds.left, event.clientY - bounds.top);
@@ -86,7 +90,11 @@ function startNavigation(event: PointerEvent) {
   const map = mapElement.value;
   const overview = overviewEngine.value;
   const preview = overviewState.value;
-  if (event.button !== 0 || !main?.documentBounds || !map || !overview || !preview) return;
+
+  if (event.button !== 0 || !main?.documentBounds || !map || !overview || !preview) {
+    return;
+  }
+
   event.preventDefault();
   const bounds = map.getBoundingClientRect();
   const point = overview.getCanvasPointFromViewport(event.clientX - bounds.left, event.clientY - bounds.top);
@@ -108,7 +116,10 @@ function moveNavigation(event: PointerEvent) {
 function stopNavigation(event: PointerEvent) {
   if (event.pointerId !== navigatingPointer) return;
   navigatingPointer = null;
-  if (mapElement.value?.hasPointerCapture(event.pointerId)) mapElement.value.releasePointerCapture(event.pointerId);
+
+  if (mapElement.value?.hasPointerCapture(event.pointerId)) {
+    mapElement.value.releasePointerCapture(event.pointerId);
+  }
 }
 
 function moveWindow(event: KeyboardEvent) {
@@ -136,7 +147,9 @@ function moveViewport(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  if (!windowElement.value || !handleElement.value || !overviewElement.value) return;
+  if (!windowElement.value || !handleElement.value || !overviewElement.value) {
+    return;
+  }
 
   draggableEngine.value = createDraggable({
     element: windowElement.value,
@@ -174,6 +187,7 @@ onMounted(() => {
     resizeObserver = new ResizeObserver(syncDocument);
     resizeObserver.observe(overviewElement.value);
   }
+
   syncDocument();
 });
 
@@ -196,12 +210,15 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="windowElement" class="absolute right-4 bottom-4 z-20 flex h-44 w-60 flex-col overflow-hidden rounded-xl border border-border bg-popover shadow-popover" :style="{transform: draggableState?.transform}">
-    <div ref="handleElement" role="group" tabindex="0" aria-label="Move overview window with arrow keys" class="flex h-9 shrink-0 cursor-grab touch-none items-center justify-between border-b border-border px-3 text-xs font-medium select-none active:cursor-grabbing" @keydown="moveWindow">
+    <div ref="handleElement" role="group" tabindex="0" class="flex h-9 shrink-0 cursor-grab touch-none items-center justify-between border-b border-border px-3 text-xs font-medium select-none active:cursor-grabbing" @keydown="moveWindow">
       <span>Overview</span>
       <GripHorizontal class="size-4 text-foreground-muted"/>
     </div>
-    <div ref="mapElement" role="application" tabindex="0" aria-label="Navigate overview with arrow keys or pointer" class="relative min-h-0 flex-1 touch-none overflow-hidden" :class="{'cursor-crosshair': state?.documentBounds}" @pointerdown="startNavigation" @pointermove="moveNavigation" @pointerup="stopNavigation" @pointercancel="stopNavigation" @keydown="moveViewport">
-      <canvas ref="overviewElement" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 block size-full"/>
+    <div ref="mapElement" role="application" tabindex="0" :class="[
+        'relative min-h-0 flex-1 touch-none overflow-hidden',
+        {'cursor-crosshair': state?.documentBounds},
+    ]" @pointerdown="startNavigation" @pointermove="moveNavigation" @pointerup="stopNavigation" @pointercancel="stopNavigation" @keydown="moveViewport">
+      <canvas ref="overviewElement" tabindex="-1" class="pointer-events-none absolute inset-0 block size-full"/>
       <div v-if="viewportStyle" class="pointer-events-none absolute border border-primary bg-primary/10" :style="viewportStyle"/>
       <div v-if="!state?.documentBounds" class="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-foreground-muted">Nothing drawn yet</div>
     </div>

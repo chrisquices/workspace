@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import {Link, usePage} from '@inertiajs/vue3';
-import {LayoutDashboard, Map} from '@lucide/vue';
+import {GraduationCap, LayoutDashboard, Map, UsersRound} from '@lucide/vue';
 import {Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger} from 'workspace-packages/ui/sidebar';
 import {dashboard} from '@/routes';
 import {index as zones} from '@/routes/zones';
+import {index as staff} from '@/routes/staff';
+import {index as students} from '@/routes/students';
 import SidebarLogoToggle from '@/components/SidebarLogoToggle.vue';
 
 const page = usePage();
@@ -27,7 +29,9 @@ const page = usePage();
 
         <!-- Workspace -->
         <SidebarGroup>
-          <SidebarGroupLabel>General</SidebarGroupLabel>
+          <SidebarGroupLabel>
+            General
+          </SidebarGroupLabel>
 
           <SidebarGroupContent>
             <SidebarMenu>
@@ -39,11 +43,52 @@ const page = usePage();
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+
               <SidebarMenuItem>
                 <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === zones.url()">
                   <Link :href="zones()">
                     <Map/>
                     <span class="group-data-[collapsible=icon]:hidden">Zones</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <!-- Staff -->
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            Staff
+          </SidebarGroupLabel>
+
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === staff.url()">
+                  <Link :href="staff()">
+                    <UsersRound/>
+                    <span class="group-data-[collapsible=icon]:hidden">Staff</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <!-- Students -->
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            Students
+          </SidebarGroupLabel>
+
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === students.url()">
+                  <Link :href="students()">
+                    <GraduationCap/>
+                    <span class="group-data-[collapsible=icon]:hidden">Students</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

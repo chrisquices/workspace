@@ -1,4 +1,4 @@
-export type CanvasTool = "select" | "hand" | "draw" | "eraser" | "rectangle" | "ellipse" | "diamond" | "triangle" | "polygon" | "split" | "line" | "arrow" | "text" | "note";
+export type CanvasTool = "select" | "hand" | "draw" | "eraser" | "rectangle" | "ellipse" | "diamond" | "triangle" | "split" | "line" | "arrow" | "text" | "note";
 
 export type CanvasJson = null | boolean | number | string | CanvasJson[] | {
     [key: string]: CanvasJson;
@@ -56,6 +56,13 @@ export interface CanvasStyle {
     lineHeight: number;
 }
 
+export interface CanvasOverlayStyle {
+    color: string;
+    handleFill: string;
+    marqueeFill: string;
+    snapGuide: string;
+}
+
 export interface CanvasBinding {
     shapeId: string;
     anchorX: number;
@@ -81,6 +88,7 @@ export interface CanvasShape extends CanvasBounds {
     };
 }
 
+/** Rectangle, diamond, and triangle inputs are presets normalized to polygon records. */
 export type CanvasShapeConfig = Pick<CanvasShape, "type"> & Partial<Omit<CanvasShape, "type" | "style" | "points" | "bindings">> & {
     style?: Partial<CanvasStyle>;
     points?: Array<CanvasPoint & {
@@ -178,6 +186,7 @@ export interface CanvasConfig {
     /** Blocks user editing, including editing sessions. Explicit host document mutation APIs remain available. */
     readOnly?: boolean;
     style?: Partial<CanvasStyle>;
+    overlays?: Partial<CanvasOverlayStyle>;
     backgroundColor?: string;
     minZoom?: number;
     maxZoom?: number;
@@ -210,13 +219,15 @@ export interface CanvasExportOptions {
     quality?: number;
 }
 
-export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'onChange' | 'onError' | 'pixelRatio'>> {
+export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'onChange' | 'onError' | 'pixelRatio'>> {
     get document(): CanvasSerializedDocument;
     set document(value: CanvasSerializedDocument | string);
     get camera(): CanvasCamera;
     set camera(value: Partial<CanvasCamera>);
     get style(): CanvasStyle;
     set style(value: Partial<CanvasStyle>);
+    get overlays(): CanvasOverlayStyle;
+    set overlays(value: Partial<CanvasOverlayStyle>);
     onChange: CanvasConfig['onChange'];
     onError: CanvasConfig['onError'];
     pixelRatio: number | undefined;
