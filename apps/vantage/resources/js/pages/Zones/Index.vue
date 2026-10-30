@@ -74,7 +74,7 @@ onMounted(function () {
       },
       backgroundColor: 'transparent',
       minZoom: 0.05,
-      maxZoom: 16,
+      maxZoom: 2,
       zoomStep: 1.25,
       wheelMode: 'zoom',
       wheelZoomEnabled: true,

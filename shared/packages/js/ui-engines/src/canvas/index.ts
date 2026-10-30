@@ -1961,9 +1961,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyGrid(target: CanvasRenderingContext2D) {
-        let spacing = configValues.gridSize * configValues.camera.zoom;
-        while (spacing < 12)
-            spacing *= 5;
+        const spacing = configValues.gridSize * configValues.camera.zoom;
         const x = ((configValues.camera.x % spacing) + spacing) % spacing, y = ((configValues.camera.y % spacing) + spacing) % spacing;
         target.fillStyle = "#94a3b866";
         for (let row = y; row <= viewport.height; row += spacing) {
