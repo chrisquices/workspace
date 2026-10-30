@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import {Link, usePage} from '@inertiajs/vue3';
-import {GraduationCap, LayoutDashboard, Map, UsersRound} from '@lucide/vue';
-import {Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger} from 'workspace-packages/ui/sidebar';
-import {dashboard} from '@/routes';
-import {index as zones} from '@/routes/zones';
-import {index as staff} from '@/routes/staff';
-import {index as students} from '@/routes/students';
+import { Link, usePage } from '@inertiajs/vue3';
+import { GraduationCap, LayoutDashboard, Map, UsersRound } from '@lucide/vue';
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger } from 'workspace-packages/ui/sidebar';
+import { dashboard } from '@/routes';
+import { index as zones } from '@/routes/zones';
+import { index as staff } from '@/routes/staff';
+import { index as students } from '@/routes/students';
 import SidebarLogoToggle from '@/components/SidebarLogoToggle.vue';
 
 // region --- Sidebar State ----------------------------------------------------------------------------------------------------------------
@@ -15,98 +15,98 @@ const page = usePage();
 </script>
 
 <template>
-  <SidebarProvider class="relative min-h-svh ambient-background">
+    <SidebarProvider class="ambient-background relative min-h-svh">
 
-    <!-- Sidebar -->
-    <Sidebar collapsible="icon">
-      <SidebarHeader class="px-0">
-        <SidebarLogoToggle/>
-      </SidebarHeader>
+        <!-- Sidebar -->
+        <Sidebar collapsible="icon">
+            <SidebarHeader class="px-0">
+                <SidebarLogoToggle />
+            </SidebarHeader>
 
-      <!-- Navigation -->
-      <SidebarContent>
+            <!-- Navigation -->
+            <SidebarContent>
 
-        <!-- General -->
-        <SidebarGroup>
-          <SidebarGroupLabel>
-            General
-          </SidebarGroupLabel>
+                <!-- General -->
+                <SidebarGroup>
+                    <SidebarGroupLabel>
+                        General
+                    </SidebarGroupLabel>
 
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === dashboard.url()">
-                  <Link :href="dashboard()">
-                    <LayoutDashboard/>
-                    <span class="group-data-[collapsible=icon]:hidden">Dashboard</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+                    <SidebarGroupContent>
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === dashboard.url()">
+                                    <Link :href="dashboard()">
+                                        <LayoutDashboard />
+                                        <span class="group-data-[collapsible=icon]:hidden">Dashboard</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
 
-              <SidebarMenuItem>
-                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === zones.url()">
-                  <Link :href="zones()">
-                    <Map/>
-                    <span class="group-data-[collapsible=icon]:hidden">Zones</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === zones.url()">
+                                    <Link :href="zones()">
+                                        <Map />
+                                        <span class="group-data-[collapsible=icon]:hidden">Zones</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </SidebarGroupContent>
+                </SidebarGroup>
 
-        <!-- Staff -->
-        <SidebarGroup>
-          <SidebarGroupLabel>
-            Staff
-          </SidebarGroupLabel>
+                <!-- Staff -->
+                <SidebarGroup>
+                    <SidebarGroupLabel>
+                        Staff
+                    </SidebarGroupLabel>
 
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === staff.url()">
-                  <Link :href="staff()">
-                    <UsersRound/>
-                    <span class="group-data-[collapsible=icon]:hidden">Staff</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                    <SidebarGroupContent>
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === staff.url()">
+                                    <Link :href="staff()">
+                                        <UsersRound />
+                                        <span class="group-data-[collapsible=icon]:hidden">Staff</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </SidebarGroupContent>
+                </SidebarGroup>
 
-        <!-- Students -->
-        <SidebarGroup>
-          <SidebarGroupLabel>
-            Students
-          </SidebarGroupLabel>
+                <!-- Students -->
+                <SidebarGroup>
+                    <SidebarGroupLabel>
+                        Students
+                    </SidebarGroupLabel>
 
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === students.url()">
-                  <Link :href="students()">
-                    <GraduationCap/>
-                    <span class="group-data-[collapsible=icon]:hidden">Students</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
+                    <SidebarGroupContent>
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === students.url()">
+                                    <Link :href="students()">
+                                        <GraduationCap />
+                                        <span class="group-data-[collapsible=icon]:hidden">Students</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </SidebarGroupContent>
+                </SidebarGroup>
+            </SidebarContent>
 
-      <!-- Sidebar rail -->
-      <SidebarRail/>
-    </Sidebar>
+            <!-- Sidebar rail -->
+            <SidebarRail />
+        </Sidebar>
 
-    <SidebarInset class="min-h-0 min-w-0 bg-transparent">
-      <div class="flex shrink-0 items-center px-4 pt-3 md:hidden">
-        <SidebarTrigger/>
-      </div>
-      <main class="flex min-h-0 flex-1">
-        <slot/>
-      </main>
-    </SidebarInset>
-  </SidebarProvider>
+        <SidebarInset class="min-h-0 min-w-0 bg-transparent">
+            <div class="flex shrink-0 items-center px-4 pt-3 md:hidden">
+                <SidebarTrigger />
+            </div>
+            <main class="flex min-h-0 flex-1">
+                <slot />
+            </main>
+        </SidebarInset>
+    </SidebarProvider>
 </template>

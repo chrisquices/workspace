@@ -3035,7 +3035,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (!shape || shape.type !== "polygon" || !shape.visible || shape.locked || shape.groupId) return false;
         const start = polygonDraft.points[0];
         const local = getLocalPoint(shape, start);
-        const tolerance = getGeometryTolerance(shape.points.concat(local));
+        const tolerance = getGeometryTolerance([...shape.points, local]);
         if (!shape.points.some(function (point, index) {
             return getSegmentDistance(local, point, shape.points[(index + 1) % shape.points.length]) <= tolerance;
         })) return false;

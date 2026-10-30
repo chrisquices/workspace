@@ -44,7 +44,7 @@ const effectiveSize = computed(() =>
     <TooltipContent
       side="right"
       align="center"
-      :hidden="state !== 'collapsed' || isMobile"
+      :hidden="(state !== 'collapsed' && size !== 'icon') || isMobile"
     >
       <template v-if="typeof tooltip === 'string'">
         {{ tooltip }}
