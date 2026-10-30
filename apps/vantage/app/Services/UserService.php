@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Role;
 use App\Models\Staff;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -11,16 +10,6 @@ use Illuminate\Validation\ValidationException;
 
 class UserService
 {
-    public function isAdministrator(int $id): bool
-    {
-        return User::query()
-            ->whereKey($id)
-            ->whereHas('roles', function ($query): void {
-                $query->where('name', 'Administrator');
-            })
-            ->exists();
-    }
-
     /** @return Collection<int, User> */
     public function getUsers(): Collection
     {
@@ -53,7 +42,6 @@ class UserService
                 ->whereKey($id)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $this->ensureAdministratorRemains($id, $roleIds);
             if ($user->email !== $email) {
                 $user->email_verified_at = null;
             }
@@ -73,32 +61,8 @@ class UserService
                 ->whereKey($id)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $this->ensureAdministratorRemains($id, [], 'id');
             $user->delete();
         });
-    }
-
-    /** @param list<int> $roleIds */
-    private function ensureAdministratorRemains(int $id, array $roleIds, string $errorKey = 'role_ids'): void
-    {
-        $administrator = Role::query()
-            ->where('name', 'Administrator')
-            ->lockForUpdate()
-            ->first();
-        if ($administrator === null || in_array($administrator->id, $roleIds, true) || ! $this->isAdministrator($id)) {
-            return;
-        }
-
-        $count = User::query()
-            ->whereHas('roles', function ($query): void {
-                $query->where('name', 'Administrator');
-            })
-            ->count();
-        if ($count <= 1) {
-            throw ValidationException::withMessages([
-                $errorKey => 'At least one administrator must remain.',
-            ]);
-        }
     }
 
     private function linkStaff(int $userId, ?string $staffUid): void

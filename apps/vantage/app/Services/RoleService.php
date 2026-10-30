@@ -6,7 +6,6 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class RoleService
 {
@@ -38,11 +37,6 @@ class RoleService
         DB::transaction(function () use ($id, $name, $permissionIds): void {
             $role = Role::query()
                 ->findOrFail($id);
-            if ($role->name === 'Administrator' && $name !== $role->name) {
-                throw ValidationException::withMessages([
-                    'name' => 'The Administrator role cannot be renamed.',
-                ]);
-            }
             $role->update([
                 'name' => $name,
             ]);
@@ -54,11 +48,6 @@ class RoleService
     {
         $role = Role::query()
             ->findOrFail($id);
-        if ($role->name === 'Administrator') {
-            throw ValidationException::withMessages([
-                'name' => 'The Administrator role cannot be deleted.',
-            ]);
-        }
         $role->delete();
     }
 

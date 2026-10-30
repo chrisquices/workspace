@@ -8,7 +8,6 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StaffController;
-use App\Http\Controllers\StudentController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ZoneController;
 use Illuminate\Support\Facades\Route;
@@ -82,11 +81,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('staff', [StaffController::class, 'store'])->name('staff.store');
         Route::put('staff/{uid}', [StaffController::class, 'update'])->name('staff.update');
         Route::delete('staff/{uid}', [StaffController::class, 'delete'])->name('staff.delete');
-    });
-
-    // Student routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('students', [StudentController::class, 'index'])->name('students.index');
     });
 
     // Department routes

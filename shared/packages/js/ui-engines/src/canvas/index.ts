@@ -1,7 +1,7 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type { CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasPolygonDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
+import type { CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasStrokePaintCache, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasPolygonDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
 
 export type {
     CanvasMeasurementConfig,
@@ -483,6 +483,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     const shapeLabelIconRise = 2;
     const shapeLabelIcons = new Map<boolean, Path2D>();
     let strokeCache = new WeakMap<CanvasShape, CanvasStrokePoint[]>();
+    let strokePaintCache: CanvasStrokePaintCache | null = null;
     let polygonGeometryCache = new WeakMap<CanvasShape, CanvasPolygonGeometry>();
     let polygonOverlapCache = new WeakMap<CanvasShape, WeakMap<CanvasShape, number>>();
     let shapeSnapshotCache = new WeakMap<CanvasShape, CanvasShape>();
@@ -3458,8 +3459,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyStroke(target: CanvasRenderingContext2D, shape: CanvasShape) {
-        const points = getStrokeSamples(shape);
         if (!shape.style.strokeWidth) return;
+        if (target === context && gesture?.mode === "drawing" && gesture.shapeId === shape.id && shape.style.dash === "solid" && shape.rotation === 0 && applyCachedStroke(target, shape)) return;
+        const points = getStrokeSamples(shape);
 
         if (shape.style.dash !== "solid" && points.length > 1) {
             target.beginPath();
@@ -3472,12 +3474,20 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         target.beginPath();
+        applyStrokeSamplePath(target, points, shape.style.strokeWidth);
+        target.fillStyle = shape.style.stroke;
+        target.fill();
+    }
+
+    function applyStrokeSamplePath(target: CanvasRenderingContext2D, points: CanvasStrokePoint[], width: number, skipFirst = false) {
         for (let i = 0; i < points.length; i++) {
-            const point = points[i], radius = shape.style.strokeWidth * (0.25 + point.pressure * 0.75);
-            target.moveTo(point.x + radius, point.y);
-            target.arc(point.x, point.y, radius, 0, Math.PI * 2);
+            const point = points[i], radius = width * (0.25 + point.pressure * 0.75);
+            if (i || !skipFirst) {
+                target.moveTo(point.x + radius, point.y);
+                target.arc(point.x, point.y, radius, 0, Math.PI * 2);
+            }
             if (!i) continue;
-            const previous = points[i - 1], oldRadius = shape.style.strokeWidth * (0.25 + previous.pressure * 0.75);
+            const previous = points[i - 1], oldRadius = width * (0.25 + previous.pressure * 0.75);
             const length = Math.hypot(point.x - previous.x, point.y - previous.y);
             if (!length) continue;
             const nx = (point.y - previous.y) / length, ny = (previous.x - point.x) / length;
@@ -3487,8 +3497,94 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             target.lineTo(previous.x - nx * oldRadius, previous.y - ny * oldRadius);
             target.closePath();
         }
-        target.fillStyle = shape.style.stroke;
-        target.fill();
+    }
+
+    function getStrokePaintSegment(shape: CanvasShape, index: number): CanvasStrokePoint[] {
+        const points = shape.points;
+        if (points.length < 3) return points;
+        const control = points[index - 1];
+        const start = index === 1 ? points[0] : {x: (points[index - 2].x + control.x) / 2, y: (points[index - 2].y + control.y) / 2, pressure: (points[index - 2].pressure + control.pressure) / 2};
+        const end = index === points.length - 1 ? points[index] : {x: (control.x + points[index].x) / 2, y: (control.y + points[index].y) / 2, pressure: (control.pressure + points[index].pressure) / 2};
+        const count = Math.max(1, Math.min(16, Math.ceil(Math.hypot(end.x - start.x, end.y - start.y) / Math.max(1, shape.style.strokeWidth / 2))));
+        const samples = [start];
+        for (let step = 1; step <= count; step++) {
+            const t = step / count, inverse = 1 - t;
+            samples.push({x: inverse * inverse * start.x + 2 * inverse * t * control.x + t * t * end.x, y: inverse * inverse * start.y + 2 * inverse * t * control.y + t * t * end.y, pressure: start.pressure + (end.pressure - start.pressure) * t});
+        }
+        return samples;
+    }
+
+    function applyCachedStroke(target: CanvasRenderingContext2D, shape: CanvasShape): boolean {
+        const camera = configValues.camera;
+        const ratio = viewport.pixelRatio;
+        const signature = [canvas.width, canvas.height, ratio, camera.x, camera.y, camera.zoom, shape.style.strokeWidth].join("|");
+        let cache = strokePaintCache;
+
+        if (!cache || cache.shapeId !== shape.id || cache.signature !== signature) {
+            clearStrokePaintCache();
+            const prefix = ownerDocument.createElement("canvas"), composite = ownerDocument.createElement("canvas");
+            try {
+                prefix.width = composite.width = canvas.width;
+                prefix.height = composite.height = canvas.height;
+                const prefixContext = prefix.getContext("2d"), compositeContext = composite.getContext("2d");
+                if (!prefixContext || !compositeContext) {
+                    prefix.width = prefix.height = composite.width = composite.height = 0;
+                    return false;
+                }
+                cache = {shapeId: shape.id, signature: signature, prefix: prefix, prefixContext: prefixContext, composite: composite, compositeContext: compositeContext, nextSegment: 1};
+                strokePaintCache = cache;
+                prefixContext.setTransform(ratio * camera.zoom, 0, 0, ratio * camera.zoom, ratio * (camera.x + shape.x * camera.zoom), ratio * (camera.y + shape.y * camera.zoom));
+                prefixContext.beginPath();
+                applyStrokeSamplePath(prefixContext, [shape.points[0]], shape.style.strokeWidth);
+                prefixContext.fill();
+            } catch {
+                prefix.width = prefix.height = composite.width = composite.height = 0;
+                strokePaintCache = null;
+                return false;
+            }
+        }
+
+        const prefix = cache.prefixContext;
+        prefix.setTransform(ratio * camera.zoom, 0, 0, ratio * camera.zoom, ratio * (camera.x + shape.x * camera.zoom), ratio * (camera.y + shape.y * camera.zoom));
+        prefix.beginPath();
+        while (cache.nextSegment < shape.points.length - 1) {
+            applyStrokeSamplePath(prefix, getStrokePaintSegment(shape, cache.nextSegment), shape.style.strokeWidth, true);
+            cache.nextSegment++;
+        }
+        prefix.fill();
+
+        // Accumulate opaque coverage, then apply the stroke color and opacity once to the combined mask.
+        const composite = cache.compositeContext;
+        composite.setTransform(1, 0, 0, 1, 0, 0);
+        composite.globalCompositeOperation = "source-over";
+        composite.clearRect(0, 0, cache.composite.width, cache.composite.height);
+        composite.drawImage(cache.prefix, 0, 0);
+        if (shape.points.length > 1) {
+            composite.setTransform(ratio * camera.zoom, 0, 0, ratio * camera.zoom, ratio * (camera.x + shape.x * camera.zoom), ratio * (camera.y + shape.y * camera.zoom));
+            composite.fillStyle = "#000000";
+            composite.beginPath();
+            applyStrokeSamplePath(composite, getStrokePaintSegment(shape, shape.points.length - 1), shape.style.strokeWidth, true);
+            composite.fill();
+        }
+        composite.setTransform(1, 0, 0, 1, 0, 0);
+        composite.globalCompositeOperation = "source-in";
+        composite.fillStyle = target.strokeStyle;
+        composite.fillRect(0, 0, cache.composite.width, cache.composite.height);
+        target.save();
+        try {
+            target.setTransform(1, 0, 0, 1, 0, 0);
+            target.drawImage(cache.composite, 0, 0);
+        } finally {
+            target.restore();
+        }
+        return true;
+    }
+
+    function clearStrokePaintCache() {
+        if (!strokePaintCache) return;
+        strokePaintCache.prefix.width = strokePaintCache.prefix.height = 0;
+        strokePaintCache.composite.width = strokePaintCache.composite.height = 0;
+        strokePaintCache = null;
     }
 
     function applyShape(target: CanvasRenderingContext2D, shape: CanvasShape, includeEditing: boolean) {
@@ -4707,6 +4803,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyGestureCancellation(releasePointers = true) {
+        clearStrokePaintCache();
         const current = gesture;
         gesture = null;
 
@@ -5216,6 +5313,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
+        clearStrokePaintCache();
         gesture = null;
         clearPointerCapture(event.pointerId);
         marquee = null;
@@ -6274,6 +6372,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function destroy(): void {
         if (destroyed) return;
         destroyed = true;
+        clearStrokePaintCache();
         gesture = null;
         editingId = null;
         vertexEditingId = null;

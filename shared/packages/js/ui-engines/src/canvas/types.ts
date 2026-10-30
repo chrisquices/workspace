@@ -393,6 +393,16 @@ export type CanvasSnapshot = {
     selectedIds: string[];
 };
 
+export type CanvasStrokePaintCache = {
+    shapeId: string;
+    signature: string;
+    prefix: HTMLCanvasElement;
+    prefixContext: CanvasRenderingContext2D;
+    composite: HTMLCanvasElement;
+    compositeContext: CanvasRenderingContext2D;
+    nextSegment: number;
+};
+
 export type CanvasGesture = {
     mode: CanvasInteraction;
     pointerId: number;

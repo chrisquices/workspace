@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Building2, GraduationCap, LayoutDashboard, Map, ShieldCheck, UserRoundCog, UsersRound } from '@lucide/vue';
+import { Building2, LayoutDashboard, Map, ShieldCheck, UserRoundCog, UsersRound } from '@lucide/vue';
 import { Toaster } from 'vue-sonner';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger } from 'workspace-packages/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as zones } from '@/routes/zones';
 import { index as staff } from '@/routes/staff';
 import { index as departments } from '@/routes/departments';
-import { index as students } from '@/routes/students';
 import { index as roles } from '@/routes/roles';
 import { index as users } from '@/routes/users';
 import SidebarLogoToggle from '@/components/SidebarLogoToggle.vue';
@@ -82,26 +81,6 @@ const page = usePage();
                                     <Link :href="departments()">
                                         <Building2 />
                                         <span class="group-data-[collapsible=icon]:hidden">Departments</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        </SidebarMenu>
-                    </SidebarGroupContent>
-                </SidebarGroup>
-
-                <!-- Students -->
-                <SidebarGroup>
-                    <SidebarGroupLabel>
-                        Students
-                    </SidebarGroupLabel>
-
-                    <SidebarGroupContent>
-                        <SidebarMenu>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton as-child :is-active="page.url.split(/[?#]/)[0] === students.url()">
-                                    <Link :href="students()">
-                                        <GraduationCap />
-                                        <span class="group-data-[collapsible=icon]:hidden">Students</span>
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>

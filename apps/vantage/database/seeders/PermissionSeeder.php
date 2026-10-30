@@ -38,12 +38,6 @@ class PermissionSeeder extends Seeder
                 'update_staff' => 'Update Staff',
                 'delete_staff' => 'Delete Staff',
             ],
-            'students' => [
-                'view_students' => 'View Students',
-                'create_students' => 'Create Students',
-                'update_students' => 'Update Students',
-                'delete_students' => 'Delete Students',
-            ],
             'zones' => [
                 'view_zones' => 'View Zones',
                 'manage_zones' => 'Manage Zones',

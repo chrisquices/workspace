@@ -67,7 +67,9 @@ function selectTool(tool: CanvasTool) {
 function toggleShapeSelection(id: string) {
   if (!canvasEngine.value) return;
   const selected = canvasState.value?.selectedIds ?? [];
-  canvasEngine.value.setSelection(selected.includes(id) ? selected.filter((selectedId) => selectedId !== id) : [...selected, id]);
+  canvasEngine.value.setSelection(selected.includes(id) ? selected.filter(function (selectedId) {
+    return selectedId !== id;
+  }) : [...selected, id]);
 }
 
 function selectContextShape(event: MouseEvent) {
