@@ -9,6 +9,7 @@ import {Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, 
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 import type {CanvasEngine, CanvasState, CanvasTool} from 'workspace-packages/ui-engines/canvas';
+import type {Component} from 'vue';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toast} from 'vue-sonner';
 import CanvasOverview from '@/components/CanvasOverview.vue';
@@ -28,6 +29,29 @@ const contextShape = computed(function () {
       }) ?? null
   );
 });
+
+const toolGroups: {label: string; shortcut?: string; icon: Component; tool: CanvasTool}[][] = [
+  [
+    {label: 'Select', shortcut: 'V', icon: MousePointer2, tool: 'select'},
+    {label: 'Hand', shortcut: 'H', icon: Hand, tool: 'hand'},
+    {label: 'Eraser', shortcut: 'E', icon: Eraser, tool: 'eraser'},
+  ],
+  [
+    {label: 'Draw', shortcut: 'B', icon: Pencil, tool: 'draw'},
+    {label: 'Line', shortcut: 'L', icon: Slash, tool: 'line'},
+    {label: 'Arrow', shortcut: 'A', icon: MoveUpRight, tool: 'arrow'},
+  ],
+  [
+    {label: 'Rectangle', shortcut: 'R', icon: Square, tool: 'rectangle'},
+    {label: 'Ellipse', shortcut: 'O', icon: Circle, tool: 'ellipse'},
+    {label: 'Diamond', shortcut: 'D', icon: Diamond, tool: 'diamond'},
+    {label: 'Triangle', icon: Triangle, tool: 'triangle'},
+  ],
+  [
+    {label: 'Text', shortcut: 'T', icon: Type, tool: 'text'},
+    {label: 'Note', shortcut: 'N', icon: StickyNote, tool: 'note'},
+  ],
+];
 
 function selectTool(tool: CanvasTool) {
   if (!canvasEngine.value) return;
@@ -212,217 +236,32 @@ onBeforeUnmount(function () {
 
     <!-- Tools -->
     <Sidebar side="left" size="icon" collapsible="none" class="min-h-svh shrink-0 border-r border-sidebar-border">
-
-      <!-- Tools -->
       <SidebarContent>
-        <SidebarMenu class="gap-2">
-          <SidebarMenuItem>
+        <template v-for="(group, index) in toolGroups" :key="index">
+          <SidebarSeparator v-if="index > 0" class="my-2" />
 
-            <!-- Select -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'select' && !canvasState?.vertexEditingId" @click="selectTool('select')">
-                  <MousePointer2 />
-                </SidebarMenuButton>
-              </TooltipTrigger>
+          <SidebarMenu class="gap-2">
+            <SidebarMenuItem v-for="tool in group" :key="tool.tool">
 
-              <!-- Select -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">V</Kbd> Select
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
+              <!-- Tool -->
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <SidebarMenuButton size="icon" :is-active="canvasState?.tool === tool.tool && !canvasState?.vertexEditingId" @click="selectTool(tool.tool)">
+                    <component :is="tool.icon" />
+                  </SidebarMenuButton>
+                </TooltipTrigger>
 
-          <SidebarMenuItem>
-
-            <!-- Hand -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'hand' && !canvasState?.vertexEditingId" @click="selectTool('hand')">
-                  <Hand />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Hand -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">H</Kbd> Hand
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-
-            <!-- Eraser -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'eraser' && !canvasState?.vertexEditingId" @click="selectTool('eraser')">
-                  <Eraser />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Eraser -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">E</Kbd> Eraser
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-        </SidebarMenu>
-
-        <SidebarSeparator class="my-2"/>
-
-        <SidebarMenu class="gap-2">
-          <SidebarMenuItem>
-
-            <!-- Draw -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'draw' && !canvasState?.vertexEditingId" @click="selectTool('draw')">
-                  <Pencil />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Draw -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">B</Kbd> Draw
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-
-            <!-- Line -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'line' && !canvasState?.vertexEditingId" @click="selectTool('line')">
-                  <Slash />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Line -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">L</Kbd> Line
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-
-            <!-- Arrow -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'arrow' && !canvasState?.vertexEditingId" @click="selectTool('arrow')">
-                  <MoveUpRight />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Arrow -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">A</Kbd> Arrow
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-        </SidebarMenu>
-
-        <SidebarSeparator class="my-2"/>
-
-        <SidebarMenu class="gap-2">
-          <SidebarMenuItem>
-
-            <!-- Rectangle -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'rectangle' && !canvasState?.vertexEditingId" @click="selectTool('rectangle')">
-                  <Square />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Rectangle -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">R</Kbd> Rectangle
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-
-            <!-- Ellipse -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'ellipse' && !canvasState?.vertexEditingId" @click="selectTool('ellipse')">
-                  <Circle />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Ellipse -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">O</Kbd> Ellipse
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-
-            <!-- Diamond -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'diamond' && !canvasState?.vertexEditingId" @click="selectTool('diamond')">
-                  <Diamond />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Diamond -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">D</Kbd> Diamond
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-            <SidebarMenuButton size="icon" tooltip="Triangle" :is-active="canvasState?.tool === 'triangle' && !canvasState?.vertexEditingId" @click="selectTool('triangle')">
-              <Triangle/>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-
-        <SidebarSeparator class="my-2"/>
-
-        <SidebarMenu class="gap-2">
-          <SidebarMenuItem>
-
-            <!-- Text -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'text' && !canvasState?.vertexEditingId" @click="selectTool('text')">
-                  <Type />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Text -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">T</Kbd> Text
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-
-            <!-- Note -->
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <SidebarMenuButton size="icon" :is-active="canvasState?.tool === 'note' && !canvasState?.vertexEditingId" @click="selectTool('note')">
-                  <StickyNote />
-                </SidebarMenuButton>
-              </TooltipTrigger>
-
-              <!-- Note -->
-              <TooltipContent side="right" align="center">
-                <Kbd class="bg-secondary! text-secondary-foreground!">N</Kbd> Note
-              </TooltipContent>
-            </Tooltip>
-          </SidebarMenuItem>
-        </SidebarMenu>
+                <!-- Tool name and shortcut -->
+                <TooltipContent side="right" align="center">
+                  <Kbd v-if="tool.shortcut" class="bg-secondary! text-secondary-foreground!">{{ tool.shortcut }}</Kbd> {{ tool.label }}
+                </TooltipContent>
+              </Tooltip>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </template>
       </SidebarContent>
     </Sidebar>
+
     <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
 
       <!-- Shape actions -->
@@ -479,7 +318,6 @@ onBeforeUnmount(function () {
 
       <!-- Overview -->
       <SidebarFooter>
-        <CanvasOverview :engine="canvasEngine" :state="canvasState"/>
       </SidebarFooter>
     </Sidebar>
   </div>

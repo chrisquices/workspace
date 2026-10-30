@@ -24,9 +24,39 @@ const props = defineProps<{users: User[]; roles: {id: number; name: string}[]; s
 
 // region --- User State -------------------------------------------------------------------------------------------------------------------
 const search = ref('');
+const sortColumn = ref<'name' | 'email' | 'roles' | null>(null);
+const sortDirection = ref<'ascending' | 'descending'>('ascending');
+
+function sortUsers(column: 'name' | 'email' | 'roles'): void {
+    if (sortColumn.value === column) {
+        sortDirection.value = sortDirection.value === 'ascending' ? 'descending' : 'ascending';
+
+        return;
+    }
+
+    sortColumn.value = column;
+    sortDirection.value = 'ascending';
+}
+
+function getRoleNames(user: User): string {
+    return user.roles.map(function (role) {
+        return role.name;
+    }).join(', ') || 'None';
+}
+
 const visibleUsers = computed(function () {
-    return props.users.filter(function (user) {
+    const users = props.users.filter(function (user) {
         return `${user.name} ${user.email}`.toLowerCase().includes(search.value.trim().toLowerCase());
+    });
+
+    if (sortColumn.value === null) return users;
+
+    return users.sort(function (first, second) {
+        const firstValue = sortColumn.value === 'roles' ? getRoleNames(first) : first[sortColumn.value as 'name' | 'email'];
+        const secondValue = sortColumn.value === 'roles' ? getRoleNames(second) : second[sortColumn.value as 'name' | 'email'];
+        const comparison = firstValue.localeCompare(secondValue);
+
+        return sortDirection.value === 'ascending' ? comparison : -comparison;
     });
 });
 
@@ -159,17 +189,17 @@ deleteUserAlertDialog.hide();
               <TableRow>
 
                 <!-- Name -->
-                <TableHead>
+                <TableHead sortable :sorted="sortColumn === 'name'" tabindex="0" @click="sortUsers('name')" @keydown.enter.prevent="sortUsers('name')" @keydown.space.prevent="sortUsers('name')">
                   Name
                 </TableHead>
 
                 <!-- Email -->
-                <TableHead>
+                <TableHead sortable :sorted="sortColumn === 'email'" tabindex="0" @click="sortUsers('email')" @keydown.enter.prevent="sortUsers('email')" @keydown.space.prevent="sortUsers('email')">
                   Email
                 </TableHead>
 
                 <!-- Roles -->
-                <TableHead>
+                <TableHead sortable :sorted="sortColumn === 'roles'" tabindex="0" @click="sortUsers('roles')" @keydown.enter.prevent="sortUsers('roles')" @keydown.space.prevent="sortUsers('roles')">
                   Roles
                 </TableHead>
               </TableRow>
@@ -194,7 +224,7 @@ deleteUserAlertDialog.hide();
 
                     <!-- Roles -->
                     <TableCell>
-                      {{ user.roles.map(function (role) {return role.name;}).join(', ') || 'None' }}
+                      {{ getRoleNames(user) }}
                     </TableCell>
                   </TableRow>
                 </ContextMenuTrigger>
