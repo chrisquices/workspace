@@ -37,6 +37,9 @@ export interface CanvasMeasurementConfig {
 
     /** Defaults to true. Disabling labels retains measurement and conversion APIs. */
     labels?: boolean;
+
+    /** Optional CSS color. Defaults to the measured shape's stroke. */
+    connectorColor?: string;
 }
 
 export interface CanvasMeasurement {
@@ -125,6 +128,7 @@ export interface CanvasAnnotation {
     height: number;
     color: string;
     opacity: number;
+    connectorAnchor?: CanvasPoint;
     normal?: CanvasPoint;
     interior?: CanvasBounds;
 }

@@ -4,7 +4,9 @@ namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Gate;
 use PhpParser\Node;
+use PhpParser\NodeFinder;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Clone_;
@@ -24,6 +26,7 @@ use PhpParser\Node\Stmt\GroupUse;
 use PhpParser\Node\Stmt\Use_;
 use PhpParser\Node\UnionType;
 use PHPStan\Analyser\Scope;
+use PHPStan\Parser\Parser;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -32,6 +35,8 @@ use PHPStan\Type\Type;
 /** @implements Rule<Node> */
 class NoModelUsage implements Rule
 {
+    public function __construct(private readonly Parser $parser) {}
+
     public function getNodeType(): string
     {
         return Node::class;
@@ -109,7 +114,8 @@ class NoModelUsage implements Rule
                 $references[] = $reference->type;
             } elseif ($reference instanceof UnionType || $reference instanceof IntersectionType) {
                 array_push($references, ...$reference->types);
-            } elseif ($reference instanceof Name && $this->isModelType($scope->resolveTypeByName($reference))) {
+            } elseif ($reference instanceof Name && $this->isModelType($scope->resolveTypeByName($reference))
+                && ! $this->isAuthorizationReference($node, $reference, $scope)) {
                 $errors[] = $this->modelUsageError($reference);
             }
         }
@@ -121,6 +127,56 @@ class NoModelUsage implements Rule
         }
 
         return $errors;
+    }
+
+    private function isAuthorizationReference(Node $node, Name $reference, Scope $scope): bool
+    {
+        if (! $node instanceof ClassConstFetch && ! $node instanceof Use_ && ! $node instanceof GroupUse) {
+            return false;
+        }
+
+        $targetClasses = $scope->resolveTypeByName($reference)->getObjectClassNames();
+        $calls = (new NodeFinder)->findInstanceOf($this->parser->parseFile($scope->getFile()), StaticCall::class);
+
+        foreach ($calls as $call) {
+            if (! $call->class instanceof Name || ! $call->name instanceof Node\Identifier
+                || strtolower($call->name->toString()) !== 'authorize') {
+                continue;
+            }
+
+            $gate = false;
+            foreach ($scope->resolveTypeByName($call->class)->getObjectClassReflections() as $class) {
+                if ($class->is(Gate::class)) {
+                    $gate = true;
+                    break;
+                }
+            }
+
+            if (! $gate) {
+                continue;
+            }
+
+            foreach ($call->getArgs() as $position => $argument) {
+                if (($argument->name?->toString() ?? ($position === 1 ? 'arguments' : '')) !== 'arguments'
+                    || ! $argument->value instanceof ClassConstFetch
+                    || ! $argument->value->name instanceof Node\Identifier
+                    || strtolower($argument->value->name->toString()) !== 'class'
+                    || ! $argument->value->class instanceof Name) {
+                    continue;
+                }
+
+                if ($node instanceof ClassConstFetch && $node->getStartFilePos() === $argument->value->getStartFilePos()) {
+                    return true;
+                }
+
+                if (($node instanceof Use_ || $node instanceof GroupUse)
+                    && array_intersect($targetClasses, $scope->resolveTypeByName($argument->value->class)->getObjectClassNames()) !== []) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function isControllerFile(Scope $scope): bool

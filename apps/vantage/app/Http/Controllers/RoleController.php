@@ -16,7 +16,7 @@ class RoleController extends Controller
 {
     public function index(RoleService $roleService, PermissionService $permissionService): Response
     {
-        Gate::authorize('viewAny', Role::class);
+        Gate::authorize(ability: 'viewAny', arguments: Role::class);
 
         $roles = $roleService->getRoles();
         $permissions = $permissionService->getPermissions();
@@ -45,7 +45,7 @@ class RoleController extends Controller
 
     public function delete(int $id, RoleService $roleService): RedirectResponse
     {
-        Gate::authorize('delete', Role::class);
+        Gate::authorize(ability: 'delete', arguments: Role::class);
 
         $roleService->delete(id: $id);
 

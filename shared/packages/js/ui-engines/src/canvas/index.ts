@@ -72,7 +72,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             if (!isMutable()) return false;
             const {key: key, value: value, path: path} = update;
 
-            if (key === "measurement") validateMeasurement(value);
+            if (key === "measurement") validateMeasurement(value, canvas.ownerDocument);
 
             if (key === "onChange" || key === "onError") {
                 if (value !== undefined && typeof value !== "function") {
@@ -216,7 +216,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return isMutable();
         }
 
-        validateMeasurement(initialMeasurement);
+        validateMeasurement(initialMeasurement, canvas.ownerDocument);
 
         // On Change
         if (onChange !== undefined && typeof onChange !== "function") {
@@ -2395,14 +2395,33 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             target.font = `${12 / zoom}px monospace`;
             target.textAlign = "center";
             target.textBaseline = "middle";
+            target.lineWidth = 1 / zoom;
+            target.lineCap = "butt";
+            target.setLineDash([]);
             for (const label of layout.measurements) {
                 const box = getAnnotationBounds(label);
+                const anchor = label.connectorAnchor;
+                const paintBounds = anchor ? getExpandedBounds(getPointBounds([...getBoundsCorners(box), anchor]), 0.5) : box;
 
-                if (bounds && !isBoundsIntersecting({x: box.x / zoom, y: box.y / zoom, width: box.width / zoom, height: box.height / zoom}, bounds)) {
+                if (bounds && !isBoundsIntersecting({x: paintBounds.x / zoom, y: paintBounds.y / zoom, width: paintBounds.width / zoom, height: paintBounds.height / zoom}, bounds)) {
                     continue;
                 }
 
                 target.globalAlpha = label.opacity;
+
+                if (anchor) {
+                    const dx = anchor.x - label.center.x, dy = anchor.y - label.center.y;
+                    const distance = Math.max(Math.abs(dx) / (label.width / 2), Math.abs(dy) / (label.height / 2));
+
+                    if (distance > 1) {
+                        target.strokeStyle = configValues.measurement?.connectorColor ?? label.color;
+                        target.beginPath();
+                        target.moveTo(anchor.x / zoom, anchor.y / zoom);
+                        target.lineTo((label.center.x + dx / distance) / zoom, (label.center.y + dy / distance) / zoom);
+                        target.stroke();
+                    }
+                }
+
                 target.fillStyle = label.color;
                 target.fillText(label.text, label.center.x / zoom, label.center.y / zoom);
             }
@@ -2523,6 +2542,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function addMeasurementAnnotations(annotations: CanvasAnnotation[], points: CanvasPoint[], closed: boolean, key: string, color: string, opacity: number, zoom: number, limit: number, bounds: CanvasBounds | null, draft: boolean) {
         if (!isColorVisible(color)) return;
+
+        if (closed && !draft) {
+            const tolerance = getGeometryTolerance(points);
+
+            // Collapse straight runs only for annotations, including across the ring's closing seam.
+            points = points.filter(function (point, index, ring) {
+                const previous = ring[(index + ring.length - 1) % ring.length], next = ring[(index + 1) % ring.length];
+                const forward = (point.x - previous.x) * (next.x - point.x) + (point.y - previous.y) * (next.y - point.y);
+                return forward <= 0 || getSegmentDistance(point, previous, next) > tolerance;
+            });
+        }
+
         const area = closed ? points.reduce(function (sum, point, index) {
             const next = points[(index + 1) % points.length];
             return sum + point.x * next.y - next.x * point.y;
@@ -2545,7 +2576,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             annotations.push({
                 key: `${key}:${i}`, shapeId: null, kind: "measurement", text: measurement.text,
                 center: {x: midpoint.x + normal.x * offset, y: midpoint.y + normal.y * offset},
-                width: width, height: 20, color: color, opacity: opacity, normal: normal
+                width: width, height: 20, color: color, opacity: opacity, connectorAnchor: midpoint, normal: normal
             });
         }
     }
@@ -7402,7 +7433,7 @@ function getMeasurementFactor(unit: CanvasMeasurementUnit): number {
     return {mm: 0.001, cm: 0.01, m: 1, km: 1000, in: 0.0254, ft: 0.3048, yd: 0.9144, mi: 1609.344}[unit];
 }
 
-function validateMeasurement(value: unknown): asserts value is CanvasMeasurementConfig | null {
+function validateMeasurement(value: unknown, ownerDocument: Document): asserts value is CanvasMeasurementConfig | null {
     if (value === null) return;
 
     if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -7425,6 +7456,10 @@ function validateMeasurement(value: unknown): asserts value is CanvasMeasurement
 
     if (measurement.labels !== undefined && typeof measurement.labels !== "boolean") {
         throw new TypeError(`createCanvas: measurement.labels must be a boolean.`);
+    }
+
+    if (measurement.connectorColor !== undefined) {
+        validateColor(measurement.connectorColor, "measurement.connectorColor", ownerDocument);
     }
 }
 

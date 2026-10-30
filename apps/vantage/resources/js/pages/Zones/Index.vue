@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRight, Copy, Lock, LockOpen, MousePointer2, Pencil, Slash, Trash2 } from '@lucide/vue';
+import { ArrowUpRight, Circle, Copy, Diamond, Eraser, Hand, Lock, LockOpen, MousePointer2, Pencil, Scissors, Slash, Square, StickyNote, Trash2, Triangle, Type } from '@lucide/vue';
 import { Button } from 'workspace-packages/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
@@ -30,13 +30,23 @@ const contextShape = computed(function () {
 
 const tools: {
     label: string;
-    shortcut: string;
+    shortcut?: string;
     icon: Component;
     tool: CanvasTool;
 }[] = [
     { label: 'Select', shortcut: 'V', icon: MousePointer2, tool: 'select' },
+    { label: 'Hand', shortcut: 'H', icon: Hand, tool: 'hand' },
+    { label: 'Draw', shortcut: 'B', icon: Pencil, tool: 'draw' },
+    { label: 'Eraser', shortcut: 'E', icon: Eraser, tool: 'eraser' },
     { label: 'Line', shortcut: 'L', icon: Slash, tool: 'line' },
     { label: 'Arrow', shortcut: 'A', icon: ArrowUpRight, tool: 'arrow' },
+    { label: 'Split', shortcut: 'S', icon: Scissors, tool: 'split' },
+    { label: 'Rectangle', shortcut: 'R', icon: Square, tool: 'rectangle' },
+    { label: 'Ellipse', shortcut: 'O', icon: Circle, tool: 'ellipse' },
+    { label: 'Diamond', shortcut: 'D', icon: Diamond, tool: 'diamond' },
+    { label: 'Triangle', icon: Triangle, tool: 'triangle' },
+    { label: 'Text', shortcut: 'T', icon: Type, tool: 'text' },
+    { label: 'Note', shortcut: 'N', icon: StickyNote, tool: 'note' },
 ];
 
 function selectTool(tool: CanvasTool) {
@@ -170,7 +180,7 @@ onMounted(function () {
                 snapGuide: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
             },
             backgroundColor: 'transparent',
-            minZoom: 0.25,
+            minZoom: 0.1,
             maxZoom: 5,
             zoomStep: 1.25,
             wheelMode: 'zoom',
@@ -179,7 +189,7 @@ onMounted(function () {
             pinchZoomEnabled: true,
             keyboardShortcutsEnabled: true,
             gridEnabled: true,
-            gridSize: 20,
+            gridSize: 15,
             gridColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
             measurement: {
                 system: 'metric',
@@ -187,6 +197,7 @@ onMounted(function () {
                 unitsPerGridSpace: 0.25,
                 display: 'auto',
                 labels: true,
+                connectorColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
             },
             snappingEnabled: true,
             snapDistance: 6,
@@ -226,7 +237,7 @@ onBeforeUnmount(function () {
             <SidebarContent>
                 <SidebarMenu class="gap-2">
                     <SidebarMenuItem v-for="tool in tools" :key="tool.tool">
-                        <SidebarMenuButton size="icon" :tooltip="tool.shortcut + ' · ' + tool.label" :is-active="canvasState?.tool === tool.tool && !canvasState?.vertexEditingId" @click="selectTool(tool.tool)">
+                        <SidebarMenuButton size="icon" :tooltip="tool.shortcut ? tool.shortcut + ' · ' + tool.label : tool.label" :is-active="canvasState?.tool === tool.tool && !canvasState?.vertexEditingId" @click="selectTool(tool.tool)">
                             <component :is="tool.icon" />
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -279,7 +290,9 @@ onBeforeUnmount(function () {
         <Sidebar side="right" collapsible="none" class="min-h-svh border-l border-sidebar-border">
 
             <!-- Details -->
-            <SidebarContent class="gap-2 p-2">
+            <SidebarContent class="gap-2 p-4">
+                <h2 class="text-sm font-semibold">Areas in Zone</h2>
+
                 <Button v-for="shape in canvasState?.shapes ?? []" :key="shape.id" type="button" :variant="canvasState?.selectedIds.includes(shape.id) ? 'primary' : 'outline'" class="w-full justify-start" @click="toggleShapeSelection(shape.id)">
                     {{ shape.label }}
                 </Button>

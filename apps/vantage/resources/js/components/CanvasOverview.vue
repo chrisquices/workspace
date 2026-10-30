@@ -13,6 +13,7 @@ const mapElement = ref<HTMLElement | null>(null);
 const overviewElement = ref<HTMLCanvasElement | null>(null);
 const overviewEngine = shallowRef<CanvasEngine | null>(null);
 const overviewState = shallowRef<CanvasState | null>(null);
+const overviewPadding = 36;
 let resizeObserver: ResizeObserver | null = null;
 let fitFrame: number | null = null;
 let navigatingPointer: number | null = null;
@@ -38,7 +39,7 @@ function scheduleFit() {
     if (fitFrame !== null) cancelAnimationFrame(fitFrame);
     fitFrame = requestAnimationFrame(function () {
         fitFrame = null;
-        overviewEngine.value?.zoomToFit(12);
+        overviewEngine.value?.zoomToFit(overviewPadding);
     });
 }
 
@@ -49,7 +50,7 @@ function syncDocument() {
 
     const size = overview.getState().viewport;
     const bounds = state.documentBounds;
-    const zoom = bounds ? Math.max(0.001, Math.min(1000, Math.max(1, size.width - 24) / Math.max(1, bounds.width), Math.max(1, size.height - 24) / Math.max(1, bounds.height))) : 1;
+    const zoom = bounds ? Math.max(0.001, Math.min(1000, Math.max(1, size.width - overviewPadding * 2) / Math.max(1, bounds.width), Math.max(1, size.height - overviewPadding * 2) / Math.max(1, bounds.height))) : 1;
     const minimumStrokeWidth = Math.min(1000, 1 / zoom);
 
     overview.config.document = {
