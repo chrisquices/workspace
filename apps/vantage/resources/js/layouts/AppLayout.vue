@@ -60,7 +60,7 @@ const page = usePage();
       <div class="flex shrink-0 items-center px-4 pt-3 md:hidden">
         <SidebarTrigger/>
       </div>
-      <main class="min-h-0 flex-1">
+      <main class="flex min-h-0 flex-1">
         <slot/>
       </main>
     </SidebarInset>

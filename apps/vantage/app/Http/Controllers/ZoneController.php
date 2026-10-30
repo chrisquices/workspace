@@ -9,6 +9,6 @@ class ZoneController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render(component: 'Zone/Index');
+        return Inertia::render(component: 'Zones/Index');
     }
 }
