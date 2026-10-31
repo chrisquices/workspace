@@ -2747,12 +2747,24 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function getSnappedDelta(bounds: CanvasBounds, delta: CanvasPoint, excluded: Set<string>, axis: "x" | "y" | null): CanvasPoint {
         snapLines = [];
         if (!configValues.snappingEnabled) return delta;
-        let {x: x, y: y} = getGridTranslation(bounds, delta, axis);
+        const {x: x, y: y} = getGridTranslation(bounds, delta, axis);
+        const moved = {...bounds, x: bounds.x + x, y: bounds.y + y};
+        const adjustment = getAlignmentDelta(moved,
+            axis === "y" ? [] : [moved.x, moved.x + moved.width / 2, moved.x + moved.width],
+            axis === "x" ? [] : [moved.y, moved.y + moved.height / 2, moved.y + moved.height],
+            excluded, {x: moved.x - bounds.x, y: moved.y - bounds.y}, function (direction, candidate) {
+                return !isGridSnappingEnabled() || isGridCoordinate(bounds[direction] + candidate);
+            });
+        return {x: adjustment.x ?? x, y: adjustment.y ?? y};
+    }
 
+    function getAlignmentDelta(bounds: CanvasBounds, sourcesX: number[], sourcesY: number[], excluded: Set<string>, delta: CanvasPoint = {x: 0, y: 0}, accepts: (axis: "x" | "y", candidate: number) => boolean = function () {return true;}): Partial<CanvasPoint> {
+        snapLines = [];
+        let x: number | undefined, y: number | undefined;
+        if (!configValues.snappingEnabled) return {x: x, y: y};
         const threshold = configValues.snapDistance / configValues.camera.zoom;
         let bestX = threshold + 1e-8, bestY = threshold + 1e-8;
         let guideX: CanvasSnapLine | null = null, guideY: CanvasSnapLine | null = null;
-        const moved = {...bounds, x: bounds.x + x, y: bounds.y + y};
         const visible = {
             x: -configValues.camera.x / configValues.camera.zoom,
             y: -configValues.camera.y / configValues.camera.zoom,
@@ -2767,13 +2779,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
             const box = getBounds(shape);
 
-            if (axis !== "y") {
-                for (const source of [moved.x, moved.x + moved.width / 2, moved.x + moved.width]) {
+            if (sourcesX.length) {
+                for (const source of sourcesX) {
                     for (const target of [box.x, box.x + box.width / 2, box.x + box.width]) {
                         const distance = Math.abs(target - source);
-                        const candidate = moved.x - bounds.x + target - source;
+                        const candidate = delta.x + target - source;
 
-                        if (isGridSnappingEnabled() && !isGridCoordinate(bounds.x + candidate)) {
+                        if (!accepts("x", candidate)) {
                             continue;
                         }
 
@@ -2783,21 +2795,21 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                             guideX = {
                                 axis: "x",
                                 value: target,
-                                from: Math.min(moved.y, box.y),
-                                to: Math.max(moved.y + moved.height, box.y + box.height)
+                                from: Math.min(bounds.y, box.y),
+                                to: Math.max(bounds.y + bounds.height, box.y + box.height)
                             };
                         }
                     }
                 }
             }
 
-            if (axis !== "x") {
-                for (const source of [moved.y, moved.y + moved.height / 2, moved.y + moved.height]) {
+            if (sourcesY.length) {
+                for (const source of sourcesY) {
                     for (const target of [box.y, box.y + box.height / 2, box.y + box.height]) {
                         const distance = Math.abs(target - source);
-                        const candidate = moved.y - bounds.y + target - source;
+                        const candidate = delta.y + target - source;
 
-                        if (isGridSnappingEnabled() && !isGridCoordinate(bounds.y + candidate)) {
+                        if (!accepts("y", candidate)) {
                             continue;
                         }
 
@@ -2807,8 +2819,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                             guideY = {
                                 axis: "y",
                                 value: target,
-                                from: Math.min(moved.x, box.x),
-                                to: Math.max(moved.x + moved.width, box.x + box.width)
+                                from: Math.min(bounds.x, box.x),
+                                to: Math.max(bounds.x + bounds.width, box.x + box.width)
                             };
                         }
                     }
@@ -4680,6 +4692,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function applyResize(point: CanvasPoint, event: PointerEvent) {
         const current = gesture!;
+        const previousSnapLines = snapLines;
+        snapLines = [];
         if (!current.bounds) return;
         const bounds = current.bounds, handle = current.handle!;
 
@@ -4716,9 +4730,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     return ({x: p.x - box.x, y: p.y - box.y, pressure: 0.5});
                 })
             };
-            applyDocument(shapes.map(function (old) {
+            const changed = applyDocument(shapes.map(function (old) {
                 return old.id === shape.id ? next : old;
             }), configValues.backgroundColor, false);
+            if (isMutable() && gesture === current) {
+                if (changed) applyResizeGuides(handle);
+                else if (configValues.snappingEnabled) snapLines = previousSnapLines;
+            }
             return;
         }
 
@@ -4910,9 +4928,43 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
             updates.set(shape.id, next);
         }
-        applyDocument(shapes.map(function (shape) {
+        const changed = applyDocument(shapes.map(function (shape) {
             return updates.get(shape.id) ?? shape;
         }), configValues.backgroundColor, false);
+        if (isMutable() && gesture === current) {
+            if (changed) applyResizeGuides(handle, scaleX < 0, scaleY < 0);
+            else if (configValues.snappingEnabled) snapLines = previousSnapLines;
+        }
+    }
+
+    function applyResizeGuides(handle: CanvasHandle, flipHorizontal = false, flipVertical = false) {
+        const selected = getSelectionShapes();
+        const selection = getSelectionFrame();
+        const bounds = getCollectionBounds(selected);
+        if (!selection || !bounds || !configValues.snappingEnabled) return;
+        const excluded = new Set(selected.map(function (shape) {return shape.id;}));
+        let point: CanvasPoint;
+        let changesX = true, changesY = true;
+
+        if (handle === "start" || handle === "end") {
+            const shape = selected[0];
+            point = getWorldPoint(shape, shape.points[handle === "start" ? 0 : 1]);
+        } else {
+            const horizontal = handle.includes("w") || handle.includes("e"), vertical = handle.includes("n") || handle.includes("s");
+            const frame = selection.bounds;
+            const center = {x: frame.x + frame.width / 2, y: frame.y + frame.height / 2};
+            const x = horizontal ? (handle.includes("w") !== flipHorizontal ? frame.x : frame.x + frame.width) : center.x;
+            const y = vertical ? (handle.includes("n") !== flipVertical ? frame.y : frame.y + frame.height) : center.y;
+            point = getRotatedPoint({x: x, y: y}, center, selection.rotation);
+            const radians = selection.rotation * Math.PI / 180;
+            changesX = horizontal && Math.abs(Math.cos(radians)) > 1e-10 || vertical && Math.abs(Math.sin(radians)) > 1e-10;
+            changesY = horizontal && Math.abs(Math.sin(radians)) > 1e-10 || vertical && Math.abs(Math.cos(radians)) > 1e-10;
+        }
+
+        // Resize guides require coincidence; alignment never changes resize geometry.
+        getAlignmentDelta(bounds, changesX ? [point.x] : [], changesY ? [point.y] : [], excluded, {x: 0, y: 0}, function (axis, offset) {
+            return Math.abs(offset) <= Math.max(1e-8, Math.abs(point[axis]) * Number.EPSILON * 64);
+        });
     }
 
     function applyRotation(point: CanvasPoint, event: PointerEvent) {
