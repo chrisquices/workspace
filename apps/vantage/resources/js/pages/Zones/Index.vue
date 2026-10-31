@@ -153,6 +153,8 @@ function saveShapeLabel() {
 onMounted(function () {
   if (!canvasElement.value) return;
 
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+
   canvasEngine.value = createCanvas({
     element: canvasElement.value,
     config: {
@@ -169,15 +171,20 @@ onMounted(function () {
       tool: 'select',
       overlapEnabled: false,
       style: {
-        stroke: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
-        fill: 'transparent',
+        stroke: accent,
+        fill: `color-mix(in srgb, ${accent} 10%, transparent)`,
         strokeWidth: 2,
         dash: 'solid',
         fontFamily: 'sans-serif',
-        fontSize: 24,
+        fontSize: 20,
         fontWeight: 'normal',
         textAlign: 'left',
         lineHeight: 1.25,
+      },
+      shapeStates: {
+        hoverFill: `color-mix(in srgb, ${accent} 25%, transparent)`,
+        selectedFill: `color-mix(in srgb, ${accent} 25%, transparent)`,
+        selectedPulse: true,
       },
       overlays: {
         color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
@@ -303,7 +310,6 @@ onBeforeUnmount(function () {
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-
     </div>
 
     <!-- Details -->

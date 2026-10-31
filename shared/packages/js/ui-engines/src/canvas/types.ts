@@ -67,6 +67,12 @@ export interface CanvasOverlayStyle {
     snapGuide: string;
 }
 
+export interface CanvasShapeStates {
+    hoverFill?: string;
+    selectedFill?: string;
+    selectedPulse: boolean;
+}
+
 export interface CanvasBinding {
     shapeId: string;
     anchorX: number;
@@ -84,6 +90,8 @@ export interface CanvasShape extends CanvasBounds {
     groupId: string | null;
     style: CanvasStyle;
     points: CanvasStrokePoint[];
+    /** Freehand interpolation; omitted values retain smooth legacy strokes. */
+    strokeSmoothing?: boolean;
     text: string;
 
     /** Required nonblank native centered name, separate from editable text content. Defaults to "Label". */
@@ -251,6 +259,7 @@ export interface CanvasConfig {
     overlapEnabled?: boolean;
     style?: Partial<CanvasStyle>;
     overlays?: Partial<CanvasOverlayStyle>;
+    shapeStates?: Partial<CanvasShapeStates>;
     backgroundColor?: string;
     minZoom?: number;
     maxZoom?: number;
@@ -285,7 +294,7 @@ export interface CanvasExportOptions {
     quality?: number;
 }
 
-export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'onChange' | 'onError' | 'pixelRatio'>> {
+export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'shapeStates' | 'onChange' | 'onError' | 'pixelRatio'>> {
     get document(): CanvasSerializedDocument;
     set document(value: CanvasDocumentInput | string);
     get camera(): CanvasCamera;
@@ -294,6 +303,8 @@ export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'docum
     set style(value: Partial<CanvasStyle>);
     get overlays(): CanvasOverlayStyle;
     set overlays(value: Partial<CanvasOverlayStyle>);
+    get shapeStates(): CanvasShapeStates;
+    set shapeStates(value: Partial<CanvasShapeStates>);
     onChange: CanvasConfig['onChange'];
     onError: CanvasConfig['onError'];
     pixelRatio: number | undefined;
@@ -416,6 +427,7 @@ export type CanvasGesture = {
     bounds: CanvasBounds | null;
     handle: CanvasHandle | null;
     shapeId: string | null;
+    drawGridSize?: number;
     additive: boolean;
     moved: boolean;
     pinchDistance: number;

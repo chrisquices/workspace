@@ -37,6 +37,26 @@ overlays: {
 
 Values must be valid CSS colors; resolve application tokens with `getComputedStyle()` before passing them. Assign a field (`canvas.config.overlays.color = '#aabbcc'`) or a partial object (`canvas.config.overlays = {color: '#aabbcc'}`) to redraw immediately. Partial updates retain other colors; omitted or `undefined` values retain their current values. Unknown properties, invalid colors, and deletion of required fields are rejected. These colors are presentation settings, excluded from document serialization and image exports.
 
+## Hover and selected fills
+
+Use `shapeStates` to change interactive fills without changing saved shape styles:
+
+```ts
+shapeStates: {
+    hoverFill: '#60a5fa33',
+    selectedFill: '#2563eb55',
+    selectedPulse: true,
+},
+```
+
+Both color overrides are omitted by default and `selectedPulse` defaults to `false`. An omitted override uses the shape's own `style.fill`. Selection takes precedence over hover, including when only `hoverFill` is configured. The fills apply to built-in polygons (including rectangle, diamond, and triangle presets), ellipses, and notes. Text, freehand, lines, arrowheads, and custom renderers retain their existing painting. Shape opacity still applies; outlines, labels, and text do not pulse.
+
+`selectedPulse` modulates each selected shape's resolved fill opacity between 82% and 100% over a synchronized 1.6-second cycle. It also works with the original fill when `selectedFill` is omitted. Frames are requested only while an eligible selected fill intersects the viewport; transparent fills, empty selection, hidden shapes/documents, and reduced-motion preferences do not keep an animation running. Destruction cancels the frame and removes listeners. Animation redraws the visible canvas but does not emit state notifications or create history entries.
+
+Colors must be valid CSS colors, and `selectedPulse` must be a boolean when supplied; unknown keys and invalid values are rejected. Resolve CSS tokens before passing them. Assigning `canvas.config.shapeStates = {...}` replaces these settings, with omitted fields reverting to their defaults. Nested assignments update one field, such as `canvas.config.shapeStates.selectedPulse = false`; setting a color to `undefined` or deleting it restores the original fill. Assign `{}` to clear all overrides and disable animation.
+
+Hover follows the existing Select-tool hit target and clears when the pointer leaves the canvas. These settings do not change hit testing: a shape with a transparent stored fill still requires its painted border or label to be hit. All state fills and pulsing are excluded from serialization, clipboard data, undo history, and image exports.
+
 ## Polygon shapes
 
 Rectangle, triangle, and diamond are creation presets, not separate stored geometry. Their tools and `addShape({type: "rectangle" | "triangle" | "diamond", ...})` produce ordinary `type: "polygon"` records. Existing documents and clipboard data containing these preset types are normalized on load, keeping their IDs, bounds, rotation, style, and data; subsequent serialization writes polygons with explicit vertices. All of them support the same vertex editing and division operations. Other shapes such as text, lines, and ellipses retain their existing types.
@@ -61,9 +81,15 @@ Creation, movement, resizing, rotation, vertex edits, duplication, paste, and ho
 
 Existing overlapping documents remain loadable, and changing this setting does not move existing shapes. An edit may retain or reduce each existing pair's intersection area but may not increase it or overlap a new polygon. Pointer edits compare against their transaction's starting geometry; other mutations compare against the current document. Splitting a polygon carries its existing overlap allowance into the two exact subdivisions. Whole-document replacement and undo/redo restore their supplied or recorded state without overlap enforcement.
 
-The engine measures intersection area by integrating vertical spans between polygon vertices and edge crossings. Bounds discard distant pairs; geometry and pair areas are cached. Numeric tolerance handles floating-point edge contact. A per-change calculation budget prevents unusually complex intersections from running indefinitely: the change is rejected with `overlap-check-limit` when its area cannot be determined within that budget. Simplify the involved polygons to proceed. Duplicate/paste offsets are not automatically relocated to find free space.
+The engine measures intersection area by integrating vertical spans between polygon vertices and edge crossings. Bounds discard distant pairs; geometry and pair areas are cached. Numeric tolerance handles floating-point edge contact. A per-change calculation budget prevents unusually complex intersections from running indefinitely: the change is rejected with `overlap-check-limit` when its area cannot be determined within that budget. Simplify the involved polygons to proceed.
+
+With overlap disabled, paste and duplicate try their requested/default position first, then search nearby positions by translating the entire copied set together. Search spacing follows the set's bounds, rounded up to whole grid intervals when snapping is enabled (20-document-unit intervals otherwise). The search checks at most 256 positions within eight rings and shares one overlap-calculation budget. It preserves relative positions, groups, and internal arrow bindings, and uses the usual polygon-only collision rules, including hidden/locked polygons and allowed boundary contact. A bounded search can miss other free positions: exhaustion reports `copy-placement-unavailable`, while computational exhaustion reports `overlap-check-limit`. Polygons that already overlap within the copied set report `shape-overlap`, since translation cannot separate them. A failed search changes neither selection nor history. With overlap enabled, paste and duplicate retain their requested/default offsets without searching.
 
 ## Drawing and vertex editing
+
+Hold either Ctrl or Cmd while creating a rectangle, ellipse, diamond, or triangle to draw a square, true circle, regular diamond (equal diagonals and sides), or equilateral triangle respectively. With grid snapping enabled, triangles approximate equilateral geometry while keeping every vertex on-grid. The preview responds to modifier presses/releases during a drag, including while the pointer is stationary. The same constraint applies to click-created defaults. Releasing the modifier restores the unconstrained drag; Shift alone retains its existing behavior, and Ctrl/Cmd takes precedence when combined with Shift. Completion keeps the current tool active and creates one undoable change. These are creation constraints, not permanent restrictions on later edits.
+
+With grid snapping enabled, constrained squares and circles use whole-grid sizes; diamonds and triangles use even-grid widths so their midpoint vertices remain on-grid. Unsnapped equilateral triangles use `height = width × √3 / 2`. **A nondegenerate equilateral triangle cannot have all three vertices on a square grid.** Grid snapping therefore remains authoritative: for the snapped base width, the triangle chooses the neighboring grid height whose equal sides are closest in length to its base, with a minimum height of one grid interval. Coarse grids can produce a visibly imperfect equilateral approximation. Turning either grid or snapping off allows the exact equilateral constraint; the modifier never bypasses snapping.
 
 Set `canvas.config.tool = "line"` or use the `L` shortcut. Click or tap to draw connected lines. Click the first point, press Enter, or double-click to close the outline as a polygon. Clicking beyond an earlier edge also finishes the first enclosed loop along the new segment: the engine trims the edge to its intersection and discards any preceding tail and overshoot. Closure occurs on the click, not merely while moving the pointer. Overlapping or degenerate closure attempts leave the draft intact and report an error. Line remains active after completion, ready for the next outline.
 
