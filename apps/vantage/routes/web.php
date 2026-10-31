@@ -3,9 +3,9 @@
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OverworldController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\UserController;
@@ -65,9 +65,9 @@ Route::middleware('auth')->group(function () {
 // Dashboard middleware
 Route::middleware(['auth', 'verified'])->group(function () {
 
-    // Dashboard routes
+    // Overworld routes
     Route::prefix('')->name('')->group(function () {
-        Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('overworld', [OverworldController::class, 'index'])->name('overworld.index');
     });
 
     // Zone routes

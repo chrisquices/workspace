@@ -42,8 +42,9 @@ class PermissionSeeder extends Seeder
                 'view_zones' => 'View Zones',
                 'manage_zones' => 'Manage Zones',
             ],
-            'dashboard' => [
-                'view_dashboard' => 'View Dashboard',
+            'overworld' => [
+                'view_overworld' => 'View Overworld',
+                'manage_overworld' => 'Manage Overworld',
             ],
         ];
 

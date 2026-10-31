@@ -14,7 +14,7 @@ class HomeController extends Controller
         $user = $request->user();
 
         if ($user) {
-            return to_route('dashboard');
+            return to_route('overworld.index');
         }
 
         return Inertia::render(component: 'Home/Index');
