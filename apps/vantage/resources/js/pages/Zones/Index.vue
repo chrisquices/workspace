@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {MoveUpRight, Check, Circle, Copy, Diamond, Eraser, Hand, LoaderCircle, Lock, LockOpen, MousePointer2, Pencil, Slash, Square, StickyNote, Trash2, Triangle, Type} from '@lucide/vue';
-import {useHttp} from '@inertiajs/vue3';
+import {http} from '@inertiajs/vue3';
 import {Button} from 'workspace-packages/ui/button';
 import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
@@ -29,8 +29,7 @@ const zoneUid = ref(activeZone?.uid ?? props.newZoneUid);
 const zoneExists = ref(!!activeZone);
 const syncStatus = ref<'synced' | 'saving' | 'error' | 'pending'>('synced');
 const zoneSettings: ZoneSettings = activeZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
-const saveZoneRequest = useHttp({uid: zoneUid.value, name: activeZone?.name ?? 'Zone', document: activeZone?.document ?? {version: 1, background: 'transparent', shapes: []}, settings: zoneSettings});
-let lastSavedDocument = JSON.stringify(saveZoneRequest.document);
+let lastSavedDocument = JSON.stringify(activeZone?.document ?? {version: 1, background: 'transparent', shapes: []});
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let saveInProgress = false;
 
@@ -58,13 +57,14 @@ async function saveZone() {
   if (snapshot === lastSavedDocument) return;
   saveInProgress = true;
   syncStatus.value = 'saving';
-  saveZoneRequest.document = document;
-
   try {
-    const response = zoneExists.value
-      ? await saveZoneRequest.put(update.url(zoneUid.value))
-      : await saveZoneRequest.post(store.url());
-    if (!response) throw new Error('Zone save failed');
+    const response = await http.getClient().request({
+      method: zoneExists.value ? 'put' : 'post',
+      url: zoneExists.value ? update.url(zoneUid.value) : store.url(),
+      headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+      data: JSON.stringify({uid: zoneUid.value, name: activeZone?.name ?? 'Zone', document, settings: zoneSettings}),
+    });
+    if (response.status < 200 || response.status >= 300) throw new Error('Zone save failed');
     zoneExists.value = true;
     lastSavedDocument = snapshot;
     syncStatus.value = 'synced';
@@ -280,7 +280,11 @@ onMounted(function () {
       gridSize: zoneSettings.gridSize,
       gridColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
       measurement: {
-        ...zoneSettings.measurement,
+        system: zoneSettings.measurement.system,
+        baseUnit: zoneSettings.measurement.baseUnit,
+        unitsPerGridSpace: zoneSettings.measurement.unitsPerGridSpace,
+        display: zoneSettings.measurement.display,
+        labels: zoneSettings.measurement.labels,
         connectorColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
       },
       snappingEnabled: true,

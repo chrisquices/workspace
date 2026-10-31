@@ -9,7 +9,7 @@ import {checkAttributes, checkProps} from './component-props.js';
 const trailingComponents = new WeakMap();
 
 // One definition produces independently configurable rules for each concern.
-export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}} = {}) {
+export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, allowAdditionalParent} = {}) {
     if (!['all', 'root', 'family'].includes(propsScope)) throw new TypeError('propsScope must be all, root, or family.');
     if (!commentMatchers || typeof commentMatchers !== 'object' || Array.isArray(commentMatchers)
         || Object.values(commentMatchers).some((matcher) => typeof matcher !== 'function')) {
@@ -48,6 +48,7 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
     }
 
     function misplacedParents(node) {
+        if (allowAdditionalParent?.(node)) return;
         for (const [name, parents] of allowedParents) {
             if (!matchesComponent(node, name)) continue;
             if (![...parents].some((parent) => matchesComponent(node.parent, parent))) return parents;

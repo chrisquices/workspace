@@ -1,4 +1,5 @@
 import createComponentRules from '../../../../../tooling/eslint/helpers/element-create-rules.js';
+import {matchesComponent} from '../../../../../tooling/eslint/helpers/element-structure.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -67,6 +68,22 @@ export const menuStructure = [
                                     children: [
                                         {SidebarMenuButton: {flags: ['required', 'non-empty', 'single-liner-attributes']}},
                                         {SidebarMenuSkeleton: {flags: ['required', 'single-liner']}},
+                                        {
+                                            Tooltip: {
+                                                flags: ['required'],
+                                                children: [
+                                                    {
+                                                        TooltipTrigger: {
+                                                            flags: ['required'],
+                                                            children: [
+                                                                {SidebarMenuButton: {flags: ['required', 'non-empty', 'single-liner-attributes']}},
+                                                            ],
+                                                        },
+                                                    },
+                                                    {TooltipContent: {flags: ['required', 'non-empty']}},
+                                                ],
+                                            },
+                                        },
                                     ],
                                 },
                             },
@@ -96,7 +113,16 @@ export const menuStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure),
+    ...createComponentRules(structure, {
+        allowAdditionalParent(node) {
+            if (!matchesComponent(node, 'SidebarSeparator')) return false;
+
+            let parent = node.parent;
+            while (parent?.type === 'VElement' && parent.rawName.toLowerCase() === 'template') parent = parent.parent;
+
+            return matchesComponent(parent, 'SidebarContent');
+        },
+    }),
     ...createComponentRules(providerStructure),
     ...createComponentRules(insetStructure),
     ...createComponentRules(triggerStructure),
