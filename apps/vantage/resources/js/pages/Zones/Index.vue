@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import {MoveUpRight, Circle, Copy, Diamond, Eraser, Hand, Lock, LockOpen, MousePointer2, Pencil, Slash, Square, StickyNote, Trash2, Triangle, Type} from '@lucide/vue';
+import {MoveUpRight, Check, Circle, Copy, Diamond, Eraser, Hand, LoaderCircle, Lock, LockOpen, MousePointer2, Pencil, Slash, Square, StickyNote, Trash2, Triangle, Type} from '@lucide/vue';
+import {useHttp} from '@inertiajs/vue3';
 import {Button} from 'workspace-packages/ui/button';
 import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
@@ -9,10 +10,77 @@ import {Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, 
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 import type {CanvasEngine, CanvasState, CanvasTool} from 'workspace-packages/ui-engines/canvas';
+import type {CanvasMeasurementConfig, CanvasSerializedDocument} from 'workspace-packages/ui-engines/canvas';
 import type {Component} from 'vue';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toast} from 'vue-sonner';
 import CanvasOverview from '@/components/CanvasOverview.vue';
+import {store, update} from '@/routes/zones';
+
+// region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
+type ZoneSettings = {gridSize: number; measurement: CanvasMeasurementConfig};
+
+// endregion
+
+const props = defineProps<{zones: {uid: string; name: string; document: CanvasSerializedDocument; settings: ZoneSettings}[]; canManageZones: boolean; newZoneUid: string}>();
+
+// region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
+const activeZone = props.zones[0] ?? null;
+const zoneUid = ref(activeZone?.uid ?? props.newZoneUid);
+const zoneExists = ref(!!activeZone);
+const syncStatus = ref<'synced' | 'saving' | 'error' | 'pending'>('synced');
+const zoneSettings: ZoneSettings = activeZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
+const saveZoneRequest = useHttp({uid: zoneUid.value, name: activeZone?.name ?? 'Zone', document: activeZone?.document ?? {version: 1, background: 'transparent', shapes: []}, settings: zoneSettings});
+let lastSavedDocument = JSON.stringify(saveZoneRequest.document);
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let saveInProgress = false;
+
+function warnUnsavedChanges(event: BeforeUnloadEvent) {
+  if (canvasEngine.value && JSON.stringify(canvasEngine.value.getSerializedDocument()) !== lastSavedDocument) {
+    event.preventDefault();
+  }
+}
+
+function scheduleSave() {
+  if (!props.canManageZones || !canvasEngine.value) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () {
+ void saveZone(); 
+}, 800);
+}
+
+async function saveZone() {
+  if (!props.canManageZones || !canvasEngine.value || saveInProgress) {
+    return;
+  }
+
+  const document = canvasEngine.value.getSerializedDocument();
+  const snapshot = JSON.stringify(document);
+  if (snapshot === lastSavedDocument) return;
+  saveInProgress = true;
+  syncStatus.value = 'saving';
+  saveZoneRequest.document = document;
+
+  try {
+    const response = zoneExists.value
+      ? await saveZoneRequest.put(update.url(zoneUid.value))
+      : await saveZoneRequest.post(store.url());
+    if (!response) throw new Error('Zone save failed');
+    zoneExists.value = true;
+    lastSavedDocument = snapshot;
+    syncStatus.value = 'synced';
+
+    if (JSON.stringify(canvasEngine.value?.getSerializedDocument()) !== snapshot) {
+      scheduleSave();
+    }
+  } catch {
+    syncStatus.value = 'error';
+  } finally {
+    saveInProgress = false;
+  }
+}
+
+// endregion
 
 // region --- Canvas -----------------------------------------------------------------------------------------------------------------------
 const canvasElement = ref<HTMLCanvasElement | null>(null);
@@ -73,6 +141,12 @@ function toggleShapeSelection(id: string) {
 }
 
 function selectContextShape(event: MouseEvent) {
+  if (!props.canManageZones) {
+    event.preventDefault();
+
+    return;
+  }
+
   const engine = canvasEngine.value;
 
   if (!engine) {
@@ -153,12 +227,13 @@ function saveShapeLabel() {
 onMounted(function () {
   if (!canvasElement.value) return;
 
+  window.addEventListener('beforeunload', warnUnsavedChanges);
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
 
   canvasEngine.value = createCanvas({
     element: canvasElement.value,
     config: {
-      document: {
+      document: activeZone?.document ?? {
         version: 1,
         background: 'transparent',
         shapes: [],
@@ -169,6 +244,7 @@ onMounted(function () {
         zoom: 1,
       },
       tool: 'select',
+      readOnly: !props.canManageZones,
       overlapEnabled: false,
       style: {
         stroke: accent,
@@ -202,14 +278,10 @@ onMounted(function () {
       pinchZoomEnabled: true,
       keyboardShortcutsEnabled: true,
       gridEnabled: true,
-      gridSize: 15,
+      gridSize: zoneSettings.gridSize,
       gridColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
       measurement: {
-        system: 'metric',
-        baseUnit: 'm',
-        unitsPerGridSpace: 0.25,
-        display: 'auto',
-        labels: true,
+        ...zoneSettings.measurement,
         connectorColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
       },
       snappingEnabled: true,
@@ -222,6 +294,7 @@ onMounted(function () {
       shapeDefinitions: [],
       onChange(next) {
         canvasState.value = next;
+        scheduleSave();
       },
       onError(failure) {
         toast.error(failure.message);
@@ -233,6 +306,8 @@ onMounted(function () {
 });
 
 onBeforeUnmount(function () {
+  window.removeEventListener('beforeunload', warnUnsavedChanges);
+  clearTimeout(saveTimer);
   canvasEngine.value?.destroy();
   canvasEngine.value = null;
 });
@@ -245,6 +320,8 @@ onBeforeUnmount(function () {
 
     <!-- Tools -->
     <Sidebar side="left" size="icon" collapsible="none" class="min-h-svh shrink-0 border-r border-sidebar-border">
+
+      <!-- Drawing tools -->
       <SidebarContent>
         <template v-for="(group, index) in toolGroups" :key="index">
           <SidebarSeparator v-if="index > 0" class="my-2" />
@@ -272,6 +349,18 @@ onBeforeUnmount(function () {
     </Sidebar>
 
     <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
+
+      <div v-if="canManageZones" class="absolute right-3 top-3 z-10 flex items-center gap-1 text-xs text-foreground-muted">
+        <LoaderCircle v-if="syncStatus === 'saving'" class="size-3 animate-spin" />
+        <Check v-else-if="syncStatus === 'synced'" class="size-3" />
+        <span v-if="syncStatus === 'saving'">Saving</span>
+        <span v-else-if="syncStatus === 'synced'">Synced</span>
+
+        <!-- Save -->
+        <Button v-else-if="syncStatus === 'error'" type="button" size="sm" variant="outline" @click="saveZone">
+          Save
+        </Button>
+      </div>
 
       <!-- Shape actions -->
       <ContextMenu>
@@ -319,7 +408,8 @@ onBeforeUnmount(function () {
       <SidebarContent class="gap-2 p-4">
         <h2 class="text-sm font-semibold">Areas in Zone</h2>
 
-        <Button v-for="shape in canvasState?.shapes ?? []" :key="shape.id" type="button" :variant="canvasState?.selectedIds.includes(shape.id) ? 'primary' : 'outline'" class="w-full justify-start" @click="toggleShapeSelection(shape.id)">
+        <!-- Select area -->
+        <Button v-for="shape in canvasState?.shapes ?? []" :key="shape.id" type="button" size="default" :variant="canvasState?.selectedIds.includes(shape.id) ? 'primary' : 'outline'" class="w-full justify-start" @click="toggleShapeSelection(shape.id)">
           {{ shape.label }}
         </Button>
       </SidebarContent>

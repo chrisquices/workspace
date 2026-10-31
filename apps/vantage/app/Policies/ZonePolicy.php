@@ -13,4 +13,9 @@ class ZonePolicy
     {
         return $this->permissionService->userHasPermission($user->id, 'view_zones');
     }
+
+    public function manage(User $user): bool
+    {
+        return $this->permissionService->userHasPermission($user->id, 'manage_zones');
+    }
 }

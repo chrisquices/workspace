@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Zone;
+use Illuminate\Database\Eloquent\Collection;
+
+class ZoneService
+{
+
+    /** @return Collection<int, Zone> */
+    public function getZones(int $userId): Collection
+    {
+        return Zone::query()
+            ->where('user_id', $userId)
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** @param array<string, mixed> $document
+     * @param  array<string, mixed>  $settings
+     */
+    public function store(int $userId, string $uid, string $name, array $document, array $settings): Zone
+    {
+        return Zone::query()
+            ->updateOrCreate([
+                'user_id' => $userId,
+                'uid' => $uid,
+            ], [
+                'name' => $name,
+                'document' => $document,
+                'settings' => $settings,
+            ]);
+    }
+
+    /** @param array<string, mixed> $document
+     * @param  array<string, mixed>  $settings
+     */
+    public function update(int $userId, string $uid, string $name, array $document, array $settings): Zone
+    {
+        $zone = Zone::query()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->firstOrFail();
+        $zone->update([
+            'name' => $name,
+            'document' => $document,
+            'settings' => $settings,
+        ]);
+
+        return $zone;
+    }
+
+    public function delete(int $userId, string $uid): void
+    {
+        Zone::query()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->firstOrFail()
+            ->delete();
+    }
+}

@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class UserService
 {
+
     /** @return Collection<int, User> */
     public function getUsers(): Collection
     {

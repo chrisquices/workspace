@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('view-dashboard', [DashboardPolicy::class, 'view']);
         Gate::define('view-zones', [ZonePolicy::class, 'view']);
+        Gate::define('manage-zones', [ZonePolicy::class, 'manage']);
         Gate::policy(Department::class, DepartmentPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(Staff::class, StaffPolicy::class);
