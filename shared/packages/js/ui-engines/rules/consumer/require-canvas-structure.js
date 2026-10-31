@@ -34,6 +34,7 @@ export default createEngineStructureRule({
                 'lineHeight'
             ]
         },
+        {shapeStates: ['hoverFill', 'selectedFill', 'selectedPulse']},
         {overlays: ['color', 'handleFill', 'marqueeFill', 'snapGuide']},
         'backgroundColor',
         'minZoom',
@@ -47,7 +48,7 @@ export default createEngineStructureRule({
         'gridEnabled',
         'gridSize',
         'gridColor',
-        {measurement: ['system', 'baseUnit', 'unitsPerGridSpace', 'display', 'labels']},
+        {measurement: ['system', 'baseUnit', 'unitsPerGridSpace', 'display', 'labels', 'connectorColor']},
         'snappingEnabled',
         'snapDistance',
         'historyLimit',

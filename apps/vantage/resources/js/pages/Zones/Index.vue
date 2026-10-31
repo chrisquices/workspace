@@ -14,7 +14,6 @@ import type {CanvasMeasurementConfig, CanvasSerializedDocument} from 'workspace-
 import type {Component} from 'vue';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toast} from 'vue-sonner';
-import CanvasOverview from '@/components/CanvasOverview.vue';
 import {store, update} from '@/routes/zones';
 
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
