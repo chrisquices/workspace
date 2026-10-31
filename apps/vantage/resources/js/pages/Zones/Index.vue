@@ -10,14 +10,14 @@ import {Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, 
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 import type {CanvasEngine, CanvasState, CanvasTool} from 'workspace-packages/ui-engines/canvas';
-import type {CanvasMeasurementConfig, CanvasSerializedDocument} from 'workspace-packages/ui-engines/canvas';
+import type {CanvasCamera, CanvasMeasurementConfig, CanvasSerializedDocument} from 'workspace-packages/ui-engines/canvas';
 import type {Component} from 'vue';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toast} from 'vue-sonner';
 import {store, update} from '@/routes/zones';
 
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
-type ZoneSettings = {gridSize: number; measurement: CanvasMeasurementConfig};
+type ZoneSettings = {gridSize: number; measurement: CanvasMeasurementConfig; camera?: CanvasCamera};
 
 // endregion
 
@@ -29,14 +29,19 @@ const zoneUid = ref(activeZone?.uid ?? props.newZoneUid);
 const zoneExists = ref(!!activeZone);
 const syncStatus = ref<'synced' | 'saving' | 'error' | 'pending'>('synced');
 const zoneSettings: ZoneSettings = activeZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
-let lastSavedDocument = JSON.stringify(activeZone?.document ?? {version: 1, background: 'transparent', shapes: []});
+const initialCamera: CanvasCamera = zoneSettings.camera ?? {x: 0, y: 0, zoom: 1};
+let lastSavedSnapshot = JSON.stringify({document: activeZone?.document ?? {version: 1, background: 'transparent', shapes: []}, camera: initialCamera});
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let saveInProgress = false;
 
 function warnUnsavedChanges(event: BeforeUnloadEvent) {
-  if (canvasEngine.value && JSON.stringify(canvasEngine.value.getSerializedDocument()) !== lastSavedDocument) {
+  if (canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== lastSavedSnapshot) {
     event.preventDefault();
   }
+}
+
+function getSaveSnapshot(engine: CanvasEngine): string {
+  return JSON.stringify({document: engine.getSerializedDocument(), camera: engine.getState().camera});
 }
 
 function scheduleSave() {
@@ -53,8 +58,9 @@ async function saveZone() {
   }
 
   const document = canvasEngine.value.getSerializedDocument();
-  const snapshot = JSON.stringify(document);
-  if (snapshot === lastSavedDocument) return;
+  const camera = canvasEngine.value.getState().camera;
+  const snapshot = JSON.stringify({document, camera});
+  if (snapshot === lastSavedSnapshot) return;
   saveInProgress = true;
   syncStatus.value = 'saving';
   try {
@@ -62,14 +68,14 @@ async function saveZone() {
       method: zoneExists.value ? 'put' : 'post',
       url: zoneExists.value ? update.url(zoneUid.value) : store.url(),
       headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
-      data: JSON.stringify({uid: zoneUid.value, name: activeZone?.name ?? 'Zone', document, settings: zoneSettings}),
+      data: JSON.stringify({uid: zoneUid.value, name: activeZone?.name ?? 'Zone', document, settings: {...zoneSettings, camera}}),
     });
     if (response.status < 200 || response.status >= 300) throw new Error('Zone save failed');
     zoneExists.value = true;
-    lastSavedDocument = snapshot;
+    lastSavedSnapshot = snapshot;
     syncStatus.value = 'synced';
 
-    if (JSON.stringify(canvasEngine.value?.getSerializedDocument()) !== snapshot) {
+    if (canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== snapshot) {
       scheduleSave();
     }
   } catch {
@@ -238,9 +244,9 @@ onMounted(function () {
         shapes: [],
       },
       camera: {
-        x: 0,
-        y: 0,
-        zoom: 1,
+        x: initialCamera.x,
+        y: initialCamera.y,
+        zoom: initialCamera.zoom,
       },
       tool: 'select',
       readOnly: !props.canManageZones,
@@ -353,7 +359,13 @@ onBeforeUnmount(function () {
 
     <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
 
-      <div v-if="canManageZones" class="absolute bottom-3 left-3 z-10 flex items-center gap-1 text-xs text-foreground-muted">
+      <div class="absolute top-3 left-3 z-10 flex gap-2">
+        <Button v-for="zone in zones" :key="zone.uid" type="button" size="default" :variant="zone.uid === zoneUid ? 'primary' : 'secondary'" class="w-44">
+          {{ zone.name }}
+        </Button>
+      </div>
+
+      <div v-if="canManageZones" class="absolute bottom-3 right-3 z-10 flex items-center gap-1 text-xs text-foreground-muted">
         <LoaderCircle v-if="syncStatus === 'saving'" class="size-3 animate-spin" />
         <Check v-else-if="syncStatus === 'synced'" class="size-3" />
         <span v-if="syncStatus === 'saving'">Saving</span>

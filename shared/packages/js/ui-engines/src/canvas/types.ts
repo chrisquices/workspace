@@ -141,6 +141,9 @@ export interface CanvasAnnotation {
     connectorAnchor?: CanvasPoint;
     normal?: CanvasPoint;
     interior?: CanvasBounds;
+    polygon?: CanvasPoint[];
+    edge?: [CanvasPoint, CanvasPoint];
+    edgeRadius?: number;
 }
 
 export interface CanvasAnnotationObstacle {
@@ -148,6 +151,8 @@ export interface CanvasAnnotationObstacle {
     start?: CanvasPoint;
     end?: CanvasPoint;
     radius?: number;
+    shapeId?: string;
+    normal?: CanvasPoint;
 }
 
 export interface CanvasAnnotationIndex {
@@ -434,7 +439,6 @@ export type CanvasGesture = {
     moved: boolean;
     pinchDistance: number;
     vertexIndex: number | null;
-    overlapFailure: CanvasOverlapFailure | null;
     gridFailure: boolean;
 };
 
