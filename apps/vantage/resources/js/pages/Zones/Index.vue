@@ -353,7 +353,7 @@ onBeforeUnmount(function () {
 
     <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
 
-      <div v-if="canManageZones" class="absolute right-3 top-3 z-10 flex items-center gap-1 text-xs text-foreground-muted">
+      <div v-if="canManageZones" class="absolute bottom-3 left-3 z-10 flex items-center gap-1 text-xs text-foreground-muted">
         <LoaderCircle v-if="syncStatus === 'saving'" class="size-3 animate-spin" />
         <Check v-else-if="syncStatus === 'synced'" class="size-3" />
         <span v-if="syncStatus === 'saving'">Saving</span>
