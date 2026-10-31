@@ -1022,7 +1022,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             throw new TypeError(`createCanvas: a shape must be an object.`);
         }
 
-        for (const name of ["id", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "style", "points", "text", "label", "bindings"] as const) {
+        for (const name of ["id", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "style", "points", "label", "bindings"] as const) {
             if (input[name] === null) {
                 throw new TypeError(`createCanvas: '${name}' must not be null.`);
             }
@@ -1522,7 +1522,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         validateColor(input.background, "background", canvas.ownerDocument);
         const ids = new Set<string>();
-        const next = input.shapes.map(function (shape: CanvasShape) {
+        const next = input.shapes.map(function (shape: CanvasDocumentInput["shapes"][number]) {
             for (const key of ["id", "type", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "groupId", "style", "points", "text", "data", "bindings"]) {
                 if (!shape || !Object.hasOwn(shape, key)) {
                     throw new TypeError(`createCanvas: serialized shapes must include '${key}'.`);

@@ -104,8 +104,10 @@ export interface CanvasShape extends CanvasBounds {
 }
 
 /** Rectangle, diamond, and triangle inputs are presets normalized to polygon records. */
-export type CanvasShapeConfig = Pick<CanvasShape, "type"> & Partial<Omit<CanvasShape, "type" | "style" | "points" | "bindings">> & {
+export type CanvasShapeConfig = Pick<CanvasShape, "type"> & Partial<Omit<CanvasShape, "type" | "style" | "points" | "text" | "bindings">> & {
     style?: Partial<CanvasStyle>;
+    /** Null text normalizes to an empty string. */
+    text?: string | null;
     points?: Array<CanvasPoint & {
         pressure?: number;
     }>;
@@ -177,9 +179,9 @@ export interface CanvasSerializedDocument {
     shapes: CanvasShape[];
 }
 
-/** Older version 1 documents may omit labels or contain blanks; both normalize to "Label". */
+/** Older version 1 documents may omit labels or contain blanks; both normalize to "Label". Null text normalizes to an empty string. */
 export type CanvasDocumentInput = Omit<CanvasSerializedDocument, "shapes"> & {
-    shapes: Array<Omit<CanvasShape, "label"> & {label?: string}>;
+    shapes: Array<Omit<CanvasShape, "label" | "text"> & {label?: string; text: string | null}>;
 };
 
 /** Extensions paint in shape-local coordinates. Engine-owned state is never passed to callbacks. */
