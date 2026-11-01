@@ -29,10 +29,11 @@ import {update as updateZoneShape} from '@/routes/zone-shapes';
 type ZoneSettings = { gridSize: number; measurement: Pick<CanvasMeasurementConfig, 'system' | 'baseUnit' | 'unitsPerGridSpace' | 'display'> & { labels?: boolean }; camera?: CanvasCamera; labelsEnabled?: boolean; groupLabelsEnabled?: boolean };
 type Zone = { uid: string; name: string; document: CanvasSerializedDocument; settings: ZoneSettings };
 type ZoneShape = { shape_uid: string; description: string | null; [key: string]: unknown };
+type OverworldPreferences = { overworld_camera: CanvasCamera | null; overworld_show_labels: boolean; overworld_show_group_labels: boolean; overworld_show_measurements: boolean };
 
 // endregion
 
-const props = defineProps<{ zones: Zone[]; selectedZone: (Zone & { shapes: ZoneShape[] }) | null; canManageZones: boolean; overworldCamera: CanvasCamera | null }>();
+const props = defineProps<{ zones: Zone[]; selectedZone: (Zone & { shapes: ZoneShape[] }) | null; canManageZones: boolean; overworldPreferences: OverworldPreferences }>();
 
 //
 //
@@ -68,14 +69,18 @@ const zoneConfig = reactive({
   settings: (props.selectedZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}}) as ZoneSettings,
 
   get initialCamera(): CanvasCamera {
-    return props.overworldCamera ?? {x: 0, y: 0, zoom: 1};
+    return props.overworldPreferences.overworld_camera ?? {x: 0, y: 0, zoom: 1};
   },
 
   get initialSettings(): ZoneSettings {
     const settings = {...zoneConfig.settings};
     delete settings.camera;
+    delete settings.labelsEnabled;
+    delete settings.groupLabelsEnabled;
+    settings.measurement = {...settings.measurement};
+    delete settings.measurement.labels;
 
-    return {...settings, labelsEnabled: settings.labelsEnabled ?? true, groupLabelsEnabled: settings.groupLabelsEnabled ?? true, measurement: {...settings.measurement, labels: settings.measurement.labels ?? true}};
+    return settings;
   },
 });
 
@@ -237,7 +242,7 @@ const CanvasEngine = shallowReactive({
             },
 
             label: {
-              enabled: zoneConfig.settings.labelsEnabled ?? true,
+              enabled: props.overworldPreferences.overworld_show_labels,
               text: {
                 fontFamily: 'monospace',
                 fontWeight: 'normal',
@@ -248,7 +253,7 @@ const CanvasEngine = shallowReactive({
             },
 
             groupLabel: {
-              enabled: zoneConfig.settings.groupLabelsEnabled ?? true,
+              enabled: props.overworldPreferences.overworld_show_group_labels,
               text: {
                 fontFamily: 'monospace',
                 fontWeight: 'normal',
@@ -260,7 +265,7 @@ const CanvasEngine = shallowReactive({
           },
 
           measurements: {
-            enabled: zoneConfig.settings.measurement.labels ?? true,
+            enabled: props.overworldPreferences.overworld_show_measurements,
             system: zoneConfig.settings.measurement.system,
             baseUnit: zoneConfig.settings.measurement.baseUnit,
             unitsPerGridSpace: zoneConfig.settings.measurement.unitsPerGridSpace,
@@ -306,6 +311,7 @@ const CanvasEngine = shallowReactive({
       window.removeEventListener('beforeunload', zoneSave.warnUnsavedChanges);
       clearTimeout(zoneSave.timer);
       clearTimeout(cameraPreference.timer);
+      clearTimeout(displayPreference.timer);
       CanvasEngine.engine?.destroy();
       CanvasEngine.engine = null;
     });
@@ -475,16 +481,16 @@ const canvasShape = reactive({
 // endregion
 // region --- Canvas Display ---------------------------------------------------------------------------------------------------------------
 const canvasDisplay = reactive({
-  showMeasurements: (!!props.selectedZone && props.zones.length > 0) && (zoneConfig.settings.measurement.labels ?? true),
-  showLabels: (!!props.selectedZone && props.zones.length > 0) && (zoneConfig.settings.labelsEnabled ?? true),
-  showGroupLabels: (!!props.selectedZone && props.zones.length > 0) && (zoneConfig.settings.groupLabelsEnabled ?? true),
+  showMeasurements: props.overworldPreferences.overworld_show_measurements,
+  showLabels: props.overworldPreferences.overworld_show_labels,
+  showGroupLabels: props.overworldPreferences.overworld_show_group_labels,
 
   toggleMeasurements(): void {
     if (!CanvasEngine.engine) return;
 
     canvasDisplay.showMeasurements = !canvasDisplay.showMeasurements;
     CanvasEngine.engine.config.measurements.enabled = canvasDisplay.showMeasurements;
-    zoneSave.schedule();
+    displayPreference.schedule();
   },
 
   toggleLabels(): void {
@@ -492,7 +498,7 @@ const canvasDisplay = reactive({
 
     canvasDisplay.showLabels = !canvasDisplay.showLabels;
     CanvasEngine.engine.config.shapes.label.enabled = canvasDisplay.showLabels;
-    zoneSave.schedule();
+    displayPreference.schedule();
   },
 
   toggleGroupLabels(): void {
@@ -500,7 +506,7 @@ const canvasDisplay = reactive({
 
     canvasDisplay.showGroupLabels = !canvasDisplay.showGroupLabels;
     CanvasEngine.engine.config.shapes.groupLabel.enabled = canvasDisplay.showGroupLabels;
-    zoneSave.schedule();
+    displayPreference.schedule();
   },
 });
 
@@ -789,6 +795,71 @@ const cameraPreference = shallowReactive({
   },
 });
 
+const displayPreference = shallowReactive({
+  saved: JSON.stringify({
+    overworld_show_labels: props.overworldPreferences.overworld_show_labels,
+    overworld_show_group_labels: props.overworldPreferences.overworld_show_group_labels,
+    overworld_show_measurements: props.overworldPreferences.overworld_show_measurements,
+  }),
+  timer: undefined as ReturnType<typeof setTimeout> | undefined,
+  pending: null as Promise<boolean> | null,
+
+  snapshot(): string {
+    return JSON.stringify({
+      overworld_show_labels: canvasDisplay.showLabels,
+      overworld_show_group_labels: canvasDisplay.showGroupLabels,
+      overworld_show_measurements: canvasDisplay.showMeasurements,
+    });
+  },
+
+  schedule(): void {
+    clearTimeout(displayPreference.timer);
+
+    if (displayPreference.snapshot() === displayPreference.saved) {
+      return;
+    }
+
+    displayPreference.timer = setTimeout(function () {
+      void displayPreference.save();
+    }, 500);
+  },
+
+  async save(): Promise<boolean> {
+    clearTimeout(displayPreference.timer);
+
+    if (displayPreference.pending) {
+      const success = await displayPreference.pending;
+      if (!success) return false;
+    }
+
+    while (displayPreference.snapshot() !== displayPreference.saved) {
+      const snapshot = displayPreference.snapshot();
+      displayPreference.pending = http.getClient().request({
+        method: 'put',
+        url: updatePreference.url(),
+        headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+        data: snapshot,
+      }).then(function (response) {
+        return response.status >= 200 && response.status < 300;
+      }).catch(function () {
+        return false;
+      });
+      const success = await displayPreference.pending;
+      displayPreference.pending = null;
+
+      if (!success) {
+        toast.error('Could not save display preferences.');
+
+        return false;
+      }
+
+      displayPreference.saved = snapshot;
+    }
+
+    return true;
+  },
+});
+
 const zoneSave = reactive({
   status: 'synced' as 'synced' | 'saving' | 'error',
   lastSavedSnapshot: JSON.stringify({document: props.selectedZone?.document ?? {version: 1, background: 'transparent', shapes: []}, settings: zoneConfig.initialSettings}),
@@ -796,22 +867,17 @@ const zoneSave = reactive({
   inProgress: false,
 
   warnUnsavedChanges(event: BeforeUnloadEvent): void {
-    if (JSON.stringify(cameraPreference.camera) !== cameraPreference.saved || (props.canManageZones && zones.selected && CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot)) {
+    if (JSON.stringify(cameraPreference.camera) !== cameraPreference.saved || displayPreference.snapshot() !== displayPreference.saved || (props.canManageZones && zones.selected && CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot)) {
       event.preventDefault();
     }
   },
 
   getSnapshot(engine: CanvasEngineInstance): string {
-    return JSON.stringify({document: engine.getSerializedDocument(), settings: zoneSave.getSettings(engine)});
+    return JSON.stringify({document: engine.getSerializedDocument(), settings: zoneSave.getSettings()});
   },
 
-  getSettings(engine: CanvasEngineInstance): ZoneSettings {
-    return {
-      ...zoneConfig.initialSettings,
-      labelsEnabled: engine.config.shapes.label.enabled,
-      groupLabelsEnabled: engine.config.shapes.groupLabel.enabled,
-      measurement: {...zoneConfig.settings.measurement, labels: engine.config.measurements.enabled}
-    };
+  getSettings(): ZoneSettings {
+    return zoneConfig.initialSettings;
   },
 
   schedule(): void {
@@ -839,7 +905,7 @@ const zoneSave = reactive({
     }
 
     const document = CanvasEngine.engine.getSerializedDocument();
-    const settings = zoneSave.getSettings(CanvasEngine.engine);
+    const settings = zoneSave.getSettings();
     const snapshot = JSON.stringify({document: document, settings: settings});
 
     if (snapshot === zoneSave.lastSavedSnapshot) {
@@ -901,7 +967,7 @@ const zones = shallowReactive({
     const uid = crypto.randomUUID();
     const name = 'Zone';
     const document: CanvasSerializedDocument = {version: 1, background: 'transparent', shapes: [], groups: []};
-    const settings: ZoneSettings = {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
+    const settings: ZoneSettings = {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto'}};
 
     try {
       const response = await http.getClient().request({
@@ -934,6 +1000,7 @@ const zones = shallowReactive({
     clearTimeout(zoneSave.timer);
 
     if (!await cameraPreference.save()) return;
+    if (!await displayPreference.save()) return;
 
     if (props.canManageZones && zones.selected && CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot) {
       await zoneSave.save();

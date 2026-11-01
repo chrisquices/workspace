@@ -21,13 +21,13 @@ class OverworldController extends Controller
         $zoneUid = $request->query(key: 'zone');
         $selectedZone = $canViewZones ? $zoneService->getZone(userId: $user->id, zoneUid: is_string($zoneUid) ? $zoneUid : null) : null;
         $canManageZones = $canViewZones && $user->can(abilities: 'manage-zones');
-        $overworldCamera = $preferenceService->getOverworldCamera(userId: $user->id);
+        $overworldPreferences = $preferenceService->getOverworldPreferences(userId: $user->id);
 
         return Inertia::render(component: 'Overworld/Index', props: [
             'zones' => $zones,
             'canManageZones' => $canManageZones,
             'selectedZone' => $selectedZone,
-            'overworldCamera' => $overworldCamera,
+            'overworldPreferences' => $overworldPreferences,
         ]);
     }
 }

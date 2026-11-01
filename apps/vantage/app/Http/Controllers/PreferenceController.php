@@ -12,7 +12,7 @@ class PreferenceController extends Controller
     {
         $data = $request->validated();
         $user = $request->user();
-        $preferenceService->update(userId: $user->id, overworldCamera: $data['overworld_camera']);
+        $preferenceService->update(userId: $user->id, data: $data);
 
         return response()->json(data: [
             'updated' => true,

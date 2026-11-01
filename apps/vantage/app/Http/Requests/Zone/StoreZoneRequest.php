@@ -32,7 +32,7 @@ class StoreZoneRequest extends FormRequest
         $settingsMeasurementBaseUnit = ['required', 'string', 'max:10'];
         $settingsMeasurementUnitsPerGridSpace = ['required', 'numeric', 'min:0.000001'];
         $settingsMeasurementDisplay = ['required', 'string', 'max:20'];
-        $settingsMeasurementLabels = ['required', 'boolean'];
+        $settingsMeasurementLabels = ['sometimes', 'boolean'];
         $documentGroups = ['sometimes', 'array', 'list', 'max:10000'];
         $documentGroupsItem = ['required', 'array:id,label,shapeIds'];
         $documentGroupsId = ['required', 'string', 'max:256', 'distinct:strict'];

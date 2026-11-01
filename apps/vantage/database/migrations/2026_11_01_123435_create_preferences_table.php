@@ -12,6 +12,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->json('overworld_camera')->nullable();
+            $table->boolean('overworld_show_labels')->default(true);
+            $table->boolean('overworld_show_group_labels')->default(true);
+            $table->boolean('overworld_show_measurements')->default(true);
             $table->timestamps();
         });
     }
