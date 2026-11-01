@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {MoveUpRight, Check, Circle, Combine, Copy, Diamond, Eraser, GripVertical, Group, Hand, LoaderCircle, Lock, LockOpen, MousePointer2, Pencil, Plus, Ruler, Slash, Square, StickyNote, Tag, Trash2, Triangle, Type, Wrench} from '@lucide/vue';
 import {http} from '@inertiajs/vue3';
+import {AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Button} from 'workspace-packages/ui/button';
 import {Card, CardContent, CardHeader, CardTitle} from 'workspace-packages/ui/card';
 import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
@@ -31,9 +32,12 @@ const props = defineProps<{zones: Zone[]; selectedZone: Zone | null; canManageZo
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
 const activeZone = props.selectedZone;
 const zones = shallowRef([...props.zones]);
+const hasZone = computed(function () {
+  return !!activeZone && zones.value.length > 0;
+});
 const creatingZone = ref(false);
 const zoneUid = ref(activeZone?.uid ?? '');
-const syncStatus = ref<'synced' | 'saving' | 'error' | 'pending'>('synced');
+const syncStatus = ref<'synced' | 'saving' | 'error'>('synced');
 const zoneSettings: ZoneSettings = activeZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
 const initialCamera: CanvasCamera = zoneSettings.camera ?? {x: 0, y: 0, zoom: 1};
 const initialSettings = {...zoneSettings, camera: initialCamera, labelsEnabled: zoneSettings.labelsEnabled ?? true, groupLabelsEnabled: zoneSettings.groupLabelsEnabled ?? true, measurement: {...zoneSettings.measurement, labels: zoneSettings.measurement.labels ?? true}};
@@ -70,6 +74,8 @@ async function createZone(): Promise<void> {
     creatingZone.value = false;
   }
 }
+
+function keepNewZonePromptOpen(): void {}
 
 async function selectZone(uid: string): Promise<void> {
   if (saveInProgress) {
@@ -113,6 +119,14 @@ function scheduleSave() {
   }
 
   clearTimeout(saveTimer);
+
+  if (!saveInProgress && getSaveSnapshot(canvasEngine.value) === lastSavedSnapshot) {
+    syncStatus.value = 'synced';
+
+    return;
+  }
+
+  syncStatus.value = 'saving';
   saveTimer = setTimeout(function () {
  void saveZone(); 
 }, 800);
@@ -126,7 +140,13 @@ async function saveZone() {
   const document = canvasEngine.value.getSerializedDocument();
   const settings = getZoneSettings(canvasEngine.value);
   const snapshot = JSON.stringify({document: document, settings: settings});
-  if (snapshot === lastSavedSnapshot) return;
+
+  if (snapshot === lastSavedSnapshot) {
+    syncStatus.value = 'synced';
+
+    return;
+  }
+
   saveInProgress = true;
   syncStatus.value = 'saving';
 
@@ -143,10 +163,11 @@ async function saveZone() {
     }
 
     lastSavedSnapshot = snapshot;
-    syncStatus.value = 'synced';
 
     if (canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== snapshot) {
       scheduleSave();
+    } else {
+      syncStatus.value = 'synced';
     }
   } catch {
     syncStatus.value = 'error';
@@ -391,7 +412,7 @@ onMounted(function () {
         zoom: initialCamera.zoom,
       },
       tool: 'select',
-      readOnly: !props.canManageZones || !activeZone,
+      readOnly: !props.canManageZones || !hasZone.value,
       overlapEnabled: false,
       labelsEnabled: zoneSettings.labelsEnabled ?? true,
       groupLabelsEnabled: zoneSettings.groupLabelsEnabled ?? true,
@@ -449,6 +470,9 @@ onMounted(function () {
         canvasState.value = next;
         scheduleSave();
       },
+      onShapeDoubleClick() {
+        toggleCard();
+      },
       onError(failure) {
         toast.error(failure.message);
       },
@@ -469,7 +493,7 @@ onBeforeUnmount(function () {
 // region --- Draggable Card ---------------------------------------------------------------------------------------------------------------
 const draggableCardElement = ref<HTMLElement | null>(null);
 const draggableCardTransform = ref('translate(0px, 0px)');
-const showEditorTools = ref(true);
+const showEditorTools = ref(hasZone.value);
 let draggableCard: DraggableEngine | null = null;
 
 function toggleEditorTools(): void {
@@ -498,9 +522,9 @@ onBeforeUnmount(function () {
 
 // endregion
 // region --- Measurements -----------------------------------------------------------------------------------------------------------------
-const showMeasurements = ref(zoneSettings.measurement.labels ?? true);
-const showLabels = ref(zoneSettings.labelsEnabled ?? true);
-const showGroupLabels = ref(zoneSettings.groupLabelsEnabled ?? true);
+const showMeasurements = ref(hasZone.value && (zoneSettings.measurement.labels ?? true));
+const showLabels = ref(hasZone.value && (zoneSettings.labelsEnabled ?? true));
+const showGroupLabels = ref(hasZone.value && (zoneSettings.groupLabelsEnabled ?? true));
 const isLocked = ref(false);
 const showCard = ref(false);
 
@@ -545,7 +569,7 @@ function toggleCard(): void {
 
     <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
 
-      <div v-show="showEditorTools" ref="draggableCardElement" class="absolute top-4 left-4 z-10" :style="{transform: draggableCardTransform}">
+      <div v-show="hasZone && showEditorTools" ref="draggableCardElement" class="absolute top-4 left-4 z-10" :style="{transform: draggableCardTransform}">
 
         <!-- Editor Tools -->
         <Card class="gap-2 py-3">
@@ -586,7 +610,7 @@ function toggleCard(): void {
       <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-200" leave-to-class="opacity-0">
 
         <!-- Card -->
-        <Card v-if="showCard" class="absolute inset-y-0 right-0 z-20 h-full w-full max-w-4xl">
+        <Card v-if="hasZone && showCard" class="absolute inset-y-0 right-0 z-20 h-full w-full max-w-4xl">
           <CardHeader class="sr-only">
             <CardTitle>Card</CardTitle>
           </CardHeader>
@@ -682,7 +706,7 @@ function toggleCard(): void {
       <div class="flex flex-col gap-2">
 
         <!-- New Zone -->
-        <Button type="button" size="sm" variant="secondary" :disabled="!canManageZones || creatingZone" @click="createZone">
+        <Button type="button" size="sm" variant="secondary" :disabled="!hasZone || !canManageZones || creatingZone" @click="createZone">
           <Plus/>
           New Zone
         </Button>
@@ -697,13 +721,13 @@ function toggleCard(): void {
       <Separator orientation="vertical" class="h-control-height-sm! bg-secondary"/>
 
       <!-- Editor Tools -->
-      <Button type="button" size="sm" variant="secondary" :class="[{'brightness-50': !showEditorTools}]" @click="toggleEditorTools">
+      <Button type="button" size="sm" variant="secondary" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !showEditorTools}]" @click="toggleEditorTools">
         <Wrench/>
         Editor Tools
       </Button>
 
       <!-- Lock Map -->
-      <Button type="button" size="sm" :variant="isLocked ? 'secondary' : 'secondary'" :class="[{'brightness-50': !isLocked}]" @click="toggleLock">
+      <Button type="button" size="sm" :variant="isLocked ? 'secondary' : 'secondary'" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !isLocked}]" @click="toggleLock">
         <Lock/>
         Lock Map
       </Button>
@@ -712,27 +736,23 @@ function toggleCard(): void {
       <Separator orientation="vertical" class="h-control-height-sm! bg-secondary"/>
 
       <!-- Labels -->
-      <Button type="button" size="sm" :variant="showLabels ? 'secondary' : 'secondary'" :class="[{'brightness-50': !showLabels}]" @click="toggleLabels">
+      <Button type="button" size="sm" :variant="showLabels ? 'secondary' : 'secondary'" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !showLabels}]" @click="toggleLabels">
         <Tag/>
         Labels
       </Button>
 
       <!-- Group Labels -->
-      <Button type="button" size="sm" :variant="showGroupLabels ? 'secondary' : 'secondary'" :class="[{'brightness-50': !showGroupLabels}]" @click="toggleGroupLabels">
+      <Button type="button" size="sm" :variant="showGroupLabels ? 'secondary' : 'secondary'" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !showGroupLabels}]" @click="toggleGroupLabels">
         <Group/>
         Group Labels
       </Button>
 
       <!-- Measurements -->
-      <Button type="button" size="sm" :variant="showMeasurements ? 'secondary' : 'secondary'" :class="[{'brightness-50': !showMeasurements}]" @click="toggleMeasurements">
+      <Button type="button" size="sm" :variant="showMeasurements ? 'secondary' : 'secondary'" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !showMeasurements}]" @click="toggleMeasurements">
         <Ruler/>
         Measurements
       </Button>
 
-      <!-- Toggle Card -->
-      <Button type="button" size="sm" variant="secondary" @click="toggleCard">
-        Toggle Card
-      </Button>
     </div>
   </div>
 
@@ -824,4 +844,24 @@ function toggleCard(): void {
       </DialogFooter>
     </DialogContent>
   </Dialog>
+
+  <!-- Create your first zone -->
+  <AlertDialog
+    :open="!activeZone && zones.length === 0"
+    :dismissible="false"
+    :processing="creatingZone"
+    @update:open="keepNewZonePromptOpen">
+    <AlertDialogContent :overlay="false">
+      <AlertDialogHeader>
+        <AlertDialogTitle>Create your first zone</AlertDialogTitle>
+        <AlertDialogDescription>{{ canManageZones ? 'There are no zones yet. Create one to start building your map.' : 'There are no zones yet. Ask someone with permission to create one.' }}</AlertDialogDescription>
+      </AlertDialogHeader>
+
+      <AlertDialogFooter>
+
+        <!-- New Zone -->
+        <AlertDialogAction variant="primary" :disabled="!canManageZones || creatingZone" @click.prevent="createZone">New Zone</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 </template>

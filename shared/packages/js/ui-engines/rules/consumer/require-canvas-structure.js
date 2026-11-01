@@ -66,6 +66,7 @@ export default createEngineStructureRule({
                 'validate'
             ]
         },
+        'onShapeDoubleClick',
         'onChange',
         'onError',
     ]

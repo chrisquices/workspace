@@ -273,6 +273,8 @@ export interface CanvasConfig {
 
     /** Notifications reuse immutable shape snapshots. Call getState() for an independent mutable copy. */
     onChange?: (state: CanvasState) => void;
+    /** Select-tool double-click inside a picked polygon or ellipse, including locked/read-only shapes. Receives only its ID. */
+    onShapeDoubleClick?: (id: string) => void;
     onError?: (error: CanvasError) => void;
     document?: CanvasDocumentInput;
     camera?: Partial<CanvasCamera>;
@@ -281,7 +283,7 @@ export interface CanvasConfig {
     /** Blocks user editing, including editing sessions. Explicit host document mutation APIs remain available. */
     readOnly?: boolean;
 
-    /** Defaults to true. When false, edits cannot introduce or increase polygon interior overlap. */
+    /** Defaults to true. When false, edits cannot introduce or increase polygon or ellipse interior overlap. */
     overlapEnabled?: boolean;
     /** Defaults to true. Shows native shape names and their lock icons. */
     labelsEnabled?: boolean;
@@ -324,7 +326,7 @@ export interface CanvasExportOptions {
     quality?: number;
 }
 
-export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'shapeStates' | 'onChange' | 'onError' | 'pixelRatio'>> {
+export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'shapeStates' | 'onChange' | 'onShapeDoubleClick' | 'onError' | 'pixelRatio'>> {
     get document(): CanvasSerializedDocument;
     set document(value: CanvasDocumentInput | string);
     get camera(): CanvasCamera;
@@ -336,6 +338,7 @@ export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'docum
     get shapeStates(): CanvasShapeStates;
     set shapeStates(value: Partial<CanvasShapeStates>);
     onChange: CanvasConfig['onChange'];
+    onShapeDoubleClick: CanvasConfig['onShapeDoubleClick'];
     onError: CanvasConfig['onError'];
     pixelRatio: number | undefined;
 }
@@ -515,6 +518,16 @@ export type CanvasLineTopology = {
 
 export type CanvasPolygonGeometry = {
     points: CanvasPoint[];
+    bounds: CanvasBounds;
+    tolerance: number;
+};
+
+export type CanvasEllipseGeometry = {
+    center: CanvasPoint;
+    axisX: CanvasPoint;
+    axisY: CanvasPoint;
+    radiusX: number;
+    radiusY: number;
     bounds: CanvasBounds;
     tolerance: number;
 };

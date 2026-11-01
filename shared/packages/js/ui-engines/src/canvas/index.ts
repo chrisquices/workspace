@@ -1,7 +1,7 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type { CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasPolygonMergeSegment, CanvasLineSegment, CanvasLineGraphEdge, CanvasLineGraphStep, CanvasLineFace, CanvasLineTopology, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasStrokePaintCache, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasShapeStates, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasGroup, CanvasDocumentInput, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasLineDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
+import type { CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasEllipseGeometry, CanvasPolygonMergeSegment, CanvasLineSegment, CanvasLineGraphEdge, CanvasLineGraphStep, CanvasLineFace, CanvasLineTopology, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasStrokePaintCache, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasShapeStates, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasGroup, CanvasDocumentInput, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasLineDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
 
 export type {
     CanvasMeasurementConfig,
@@ -44,7 +44,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     const {element: canvas, config: config} = options;
     const {
-        onChange: onChange, onError: onError, document: initialDocument, camera: initialCamera = {}, tool: initialTool = "select", readOnly: initialReadOnly = false, overlapEnabled: initialOverlapEnabled = true, style: initialStyle = {}, overlays: initialOverlays = {}, shapeStates: initialShapeStates = {},
+        onChange: onChange, onShapeDoubleClick: onShapeDoubleClick, onError: onError, document: initialDocument, camera: initialCamera = {}, tool: initialTool = "select", readOnly: initialReadOnly = false, overlapEnabled: initialOverlapEnabled = true, style: initialStyle = {}, overlays: initialOverlays = {}, shapeStates: initialShapeStates = {},
         labelsEnabled: initialLabelsEnabled = true, groupLabelsEnabled: initialGroupLabelsEnabled = true,
         backgroundColor: initialBackgroundColor = "#ffffff", minZoom: minZoom = 0.05, maxZoom: maxZoom = 16, zoomStep: zoomStep = 1.25,
         wheelMode: wheelMode = "pan", wheelZoomEnabled: wheelZoomEnabled = true, dragPanEnabled: dragPanEnabled = true, pinchZoomEnabled: pinchZoomEnabled = true, keyboardShortcutsEnabled: initialKeyboardShortcutsEnabled = true,
@@ -77,7 +77,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             if (key === "measurement") validateMeasurement(value, canvas.ownerDocument);
             if (key === "shapeStates") validateShapeStates(value as Partial<CanvasShapeStates>, canvas.ownerDocument);
 
-            if (key === "onChange" || key === "onError") {
+            if (key === "onChange" || key === "onShapeDoubleClick" || key === "onError") {
                 if (value !== undefined && typeof value !== "function") {
                     throw new TypeError(`createCanvas: ${key} must be a function when provided.`);
                 }
@@ -234,6 +234,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         // On Change
         if (onChange !== undefined && typeof onChange !== "function") {
             throw new TypeError(`onChange must be a function when provided.`);
+        }
+
+        if (onShapeDoubleClick !== undefined && typeof onShapeDoubleClick !== "function") {
+            throw new TypeError(`onShapeDoubleClick must be a function when provided.`);
         }
 
         // On Error
@@ -450,6 +454,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         pixelRatio: configuredPixelRatio,
         shapeDefinitions: Array.from(definitions.values()),
         onChange: onChange,
+        onShapeDoubleClick: onShapeDoubleClick,
         onError: onError,
     };
     const measurementFormatter = new Intl.NumberFormat("en", {maximumFractionDigits: 3});
@@ -519,7 +524,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     let strokeCache = new WeakMap<CanvasShape, CanvasStrokePoint[]>();
     let strokePaintCache: CanvasStrokePaintCache | null = null;
     let polygonGeometryCache = new WeakMap<CanvasShape, CanvasPolygonGeometry>();
-    let polygonOverlapCache = new WeakMap<CanvasShape, WeakMap<CanvasShape, number>>();
+    let ellipseGeometryCache = new WeakMap<CanvasShape, CanvasEllipseGeometry>();
+    let shapeOverlapCache = new WeakMap<CanvasShape, WeakMap<CanvasShape, number>>();
     let shapeSnapshotCache = new WeakMap<CanvasShape, CanvasShape>();
     let cachedShapesSource: CanvasShape[] | null = null;
     let cachedShapeSnapshots: CanvasShape[] = [];
@@ -809,6 +815,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             pixelRatio: setPixelRatio,
             shapeDefinitions: setShapeDefinitions,
             onChange: function (value) {configValues.onChange = value;},
+            onShapeDoubleClick: function (value) {configValues.onShapeDoubleClick = value;},
             onError: function (value) {
                 configValues.onError = value;
                 reportError = createErrorReporter(value);
@@ -1252,7 +1259,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const deferOverlap = preview && (overlapPreview !== null || !configValues.overlapEnabled && next.some(function (shape) {
-            return shape.type === "polygon" && !hasSamePolygonGeometry(shape, shapesById.get(shape.id));
+            return isOverlapShape(shape) && !hasSameOverlapGeometry(shape, shapesById.get(shape.id));
         }));
         const overlapFailure = configValues.overlapEnabled || deferOverlap ? null : getOverlapFailure(next, overlapOrigins);
 
@@ -1307,16 +1314,41 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return geometry;
     }
 
+    function getEllipseGeometry(shape: CanvasShape): CanvasEllipseGeometry {
+        const cached = ellipseGeometryCache.get(shape);
+        if (cached) return cached;
+        const angle = shape.rotation * Math.PI / 180;
+        const radiusX = shape.width / 2, radiusY = shape.height / 2;
+        const bounds = getBounds(shape);
+        const geometry = {
+            center: {x: shape.x + radiusX, y: shape.y + radiusY},
+            axisX: {x: radiusX * Math.cos(angle), y: radiusX * Math.sin(angle)},
+            axisY: {x: -radiusY * Math.sin(angle), y: radiusY * Math.cos(angle)},
+            radiusX: radiusX,
+            radiusY: radiusY,
+            bounds: bounds,
+            tolerance: getGeometryTolerance(getBoundsCorners(bounds))
+        };
+        ellipseGeometryCache.set(shape, geometry);
+        return geometry;
+    }
+
+    function getOverlapGeometry(shape: CanvasShape): CanvasPolygonGeometry | CanvasEllipseGeometry {
+        return shape.type === "ellipse" ? getEllipseGeometry(shape) : getPolygonGeometry(shape);
+    }
+
     function getShapeOverlapArea(first: CanvasShape, second: CanvasShape, budget: CanvasOverlapBudget): number | null {
-        const cached = polygonOverlapCache.get(first)?.get(second) ?? polygonOverlapCache.get(second)?.get(first);
+        const cached = shapeOverlapCache.get(first)?.get(second) ?? shapeOverlapCache.get(second)?.get(first);
         if (cached !== undefined) return cached;
-        const area = getPolygonOverlapArea(getPolygonGeometry(first), getPolygonGeometry(second), budget);
+        const area = first.type === "ellipse"
+            ? second.type === "ellipse" ? getEllipseOverlapArea(getEllipseGeometry(first), getEllipseGeometry(second), budget) : getEllipsePolygonOverlapArea(getEllipseGeometry(first), getPolygonGeometry(second), budget)
+            : second.type === "ellipse" ? getEllipsePolygonOverlapArea(getEllipseGeometry(second), getPolygonGeometry(first), budget) : getPolygonOverlapArea(getPolygonGeometry(first), getPolygonGeometry(second), budget);
         if (area === null) return null;
-        let entries = polygonOverlapCache.get(first);
+        let entries = shapeOverlapCache.get(first);
 
         if (!entries) {
             entries = new WeakMap();
-            polygonOverlapCache.set(first, entries);
+            shapeOverlapCache.set(first, entries);
         }
 
         entries.set(second, area);
@@ -1325,16 +1357,16 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function getOverlapFailure(next: CanvasShape[], origins?: ReadonlyMap<string, string | readonly string[]>, budget: CanvasOverlapBudget = {remaining: 1000000}, baseline = shapes): CanvasOverlapFailure | null {
         const previous = new Map(baseline.map(function (shape) {return [shape.id, shape];}));
-        const polygons = next.filter(function (shape) {return shape.type === "polygon";});
-        const changed = new Set(polygons.filter(function (shape) {
-            return !hasSamePolygonGeometry(shape, previous.get(shape.id));
+        const overlapShapes = next.filter(isOverlapShape);
+        const changed = new Set(overlapShapes.filter(function (shape) {
+            return !hasSameOverlapGeometry(shape, previous.get(shape.id));
         }).map(function (shape) {return shape.id;}));
         if (!changed.size) return null;
-        const polygonsById = new Map(polygons.map(function (shape) {return [shape.id, shape];}));
+        const overlapShapesById = new Map(overlapShapes.map(function (shape) {return [shape.id, shape];}));
         const changedCells = new Map<string, string[]>();
         const largeChanged: string[] = [];
         for (const id of changed) {
-            const keys = getCellKeys(getPolygonGeometry(polygonsById.get(id)!).bounds);
+            const keys = getCellKeys(getOverlapGeometry(overlapShapesById.get(id)!).bounds);
 
             if (!keys) {
                 largeChanged.push(id);
@@ -1348,9 +1380,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 else changedCells.set(key, [id]);
             }
         }
-        for (const first of polygons) {
+        for (const first of overlapShapes) {
             if (!changed.has(first.id)) continue;
-            const firstGeometry = getPolygonGeometry(first);
+            const firstGeometry = getOverlapGeometry(first);
             const candidates = getCandidates(firstGeometry.bounds);
             const keys = getCellKeys(firstGeometry.bounds);
             for (const id of keys ? largeChanged : changed) candidates.add(id);
@@ -1358,14 +1390,14 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 for (const id of changedCells.get(key) ?? []) candidates.add(id);
             }
             for (const id of candidates) {
-                const second = polygonsById.get(id);
+                const second = overlapShapesById.get(id);
                 if (!second) continue;
 
                 if (first === second || changed.has(second.id) && first.id > second.id) {
                     continue;
                 }
 
-                const secondGeometry = getPolygonGeometry(second);
+                const secondGeometry = getOverlapGeometry(second);
                 const tolerance = Math.max(firstGeometry.tolerance, secondGeometry.tolerance);
                 const width = Math.min(firstGeometry.bounds.x + firstGeometry.bounds.width, secondGeometry.bounds.x + secondGeometry.bounds.width) - Math.max(firstGeometry.bounds.x, secondGeometry.bounds.x);
                 const height = Math.min(firstGeometry.bounds.y + firstGeometry.bounds.height, secondGeometry.bounds.y + secondGeometry.bounds.height) - Math.max(firstGeometry.bounds.y, secondGeometry.bounds.y);
@@ -1386,7 +1418,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     for (const secondId of typeof secondOrigin === "string" ? [secondOrigin] : secondOrigin) {
                         if (--budget.remaining < 0) return {id: "overlap-check-limit", shapeIds: shapeIds};
                         const beforeFirst = previous.get(firstId), beforeSecond = previous.get(secondId);
-                        const previousArea = beforeFirst?.type === "polygon" && beforeSecond?.type === "polygon" && beforeFirst !== beforeSecond ? getShapeOverlapArea(beforeFirst, beforeSecond, budget) : 0;
+                        const previousArea = isOverlapShape(beforeFirst) && isOverlapShape(beforeSecond) && beforeFirst !== beforeSecond ? getShapeOverlapArea(beforeFirst, beforeSecond, budget) : 0;
 
                         if (previousArea === null) {
                             return {id: "overlap-check-limit", shapeIds: shapeIds};
@@ -1420,7 +1452,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function reportOverlapFailure(failure: CanvasOverlapFailure) {
         if (!isMutable()) return;
-        reportError(failure.id, failure.id === "shape-overlap" ? "This change would overlap another polygon. Move it to an empty area or align its edges." : "This change is too complex to check for polygon overlap. Simplify the polygons before trying again.", {shapeIds: failure.shapeIds.slice()});
+        reportError(failure.id, failure.id === "shape-overlap" ? "This change would overlap another polygon or ellipse. Move it to an empty area or align its boundary." : "This change is too complex to check for shape overlap. Simplify the shapes before trying again.", {shapeIds: failure.shapeIds.slice()});
     }
 
     function syncDocument() {
@@ -3291,7 +3323,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         });
         if (!isMutable()) return false;
 
-        if (!configValues.overlapEnabled && copies.some(function (shape) {return shape.type === "polygon";})) {
+        if (!configValues.overlapEnabled && copies.some(isOverlapShape)) {
             const placed = getAvailableClonePlacement(copies);
             if (!placed) return false;
             copies = placed;
@@ -3338,7 +3370,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const internalFailure = getOverlapFailure(copies, undefined, budget);
         if (internalFailure) {
             if (internalFailure.id === "overlap-check-limit") reportOverlapFailure(internalFailure);
-            else reportError("shape-overlap", "The copied polygons overlap each other. Adjust them before copying; moving the copies together cannot remove their overlap.", {shapeIds: internalFailure.shapeIds.slice()});
+            else reportError("shape-overlap", "The copied polygons or ellipses overlap each other. Adjust them before copying; moving the copies together cannot remove their overlap.", {shapeIds: internalFailure.shapeIds.slice()});
             return null;
         }
 
@@ -4199,17 +4231,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
         const budget = {remaining: 1000000};
         const selected = selectedIds.length === 1 ? shapesById.get(selectedIds[0]) : undefined;
-        if (selected?.type === "polygon") {
-            const crosses = hasLinePolygonInterior(start, end, getPolygonGeometry(selected).points, budget);
-            if (crosses === null) return reportLineCheckLimit();
-            if (crosses) return !!applyShapeSplit(selected.id, start, end, true, true);
-        }
         const candidates = getCandidates(getExpandedBounds(bounds, tolerance));
         const splitTargets: CanvasShape[] = [];
         for (const id of candidates) {
             if (--budget.remaining < 0) return reportLineCheckLimit();
             const shape = shapesById.get(id)!;
-            if (shape.type !== "polygon" || !shape.visible || shape === selected) continue;
+            if (shape.type !== "polygon" || !shape.visible || shape.locked || shape.groupId) continue;
             const geometry = getPolygonGeometry(shape);
             if (!isBoundsIntersecting(getExpandedBounds(geometry.bounds, geometry.tolerance), bounds)) continue;
             const crosses = hasLinePolygonInterior(start, end, geometry.points, budget);
@@ -4219,35 +4246,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const split = getPolygonSplit(shape.points, getLocalPoint(shape, start), getLocalPoint(shape, end));
             if (typeof split !== "string") splitTargets.push(shape);
         }
-        if (splitTargets.length > 1) {
-            reportError("split-ambiguous-target", "This line can divide more than one polygon. Select the polygon to divide or shorten the line to cross only one.", {shapeIds: splitTargets.map(function (shape) {return shape.id;})});
-            return false;
-        }
-        if (splitTargets.length === 1) return !!applyShapeSplit(splitTargets[0].id, start, end, true, true);
+        const splitTarget = splitTargets.find(function (shape) {return shape === selected;}) ?? (splitTargets.length === 1 ? splitTargets[0] : undefined);
+        if (splitTarget) return !!applyShapeSplit(splitTarget.id, start, end, true, true);
         const line = parseShape({type: "line", ...bounds, width: Math.max(0.01, bounds.width), height: Math.max(0.01, bounds.height), points: [start, end].map(function (point) {return {x: point.x - bounds.x, y: point.y - bounds.y};})});
-        for (const id of candidates) {
-            if (--budget.remaining < 0) return reportLineCheckLimit();
-            const shape = shapesById.get(id)!;
-            if (shape.type !== "polygon" && shape.type !== "line") continue;
-            if (!isBoundsIntersecting(getExpandedBounds(getBounds(shape), tolerance), bounds)) continue;
-            if ((budget.remaining -= shape.points.length) < 0) return reportLineCheckLimit();
-            const points = shape.type === "polygon" ? getPolygonGeometry(shape).points : shape.points.map(function (point) {return getWorldPoint(shape, point);});
-            const shapeTolerance = Math.max(tolerance, getGeometryTolerance(points));
-            for (let index = 0; index < (shape.type === "line" ? 1 : points.length); index++) {
-                const contacts = getSegmentIntersectionPoints(start, end, points[index], points[(index + 1) % points.length], shapeTolerance);
-                if (contacts.length > 1) {
-                    reportError("line-overlap", "This line retraces an existing edge. Use the existing edge as part of the boundary instead.", {shapeIds: [shape.id]});
-                    return false;
-                }
-            }
-            if (shape.type !== "polygon" || configValues.overlapEnabled) continue;
-            const crosses = hasLinePolygonInterior(start, end, points, budget);
-            if (crosses === null) return reportLineCheckLimit();
-            if (crosses) {
-                reportOverlapFailure({id: "shape-overlap", shapeIds: [line.id, shape.id]});
-                return false;
-            }
-        }
         const segments = getConnectedLineSegments(line, budget);
         const topology = segments && getLineTopology(segments, line.id, budget);
         if (!topology) return reportLineCheckLimit();
@@ -5992,7 +5993,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         labelIconClickId = null;
         labelIconDoubleClickId = null;
 
-        if (!isMutable() || configValues.readOnly || gesture || event.defaultPrevented) {
+        if (!isMutable() || gesture || event.defaultPrevented || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) {
             return;
         }
 
@@ -6001,10 +6002,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const point = getCanvasPointFromClient(event.clientX, event.clientY);
         if (!isDocumentPoint(point)) return;
         const labelIcon = event.button === 0 && !spacePressed ? getShapeLabelIconAtPoint(point) : null;
+        if (!isMutable()) return;
 
         if (labelIcon) {
             event.preventDefault();
-            if (labelIcon.id !== iconId) return;
+            if (configValues.readOnly || labelIcon.id !== iconId) return;
             if (vertexEditingId) applyVertexChanges();
 
             if (!isMutable() || configValues.readOnly || configValues.tool !== "select") {
@@ -6016,13 +6018,37 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        const id = vertexEditingId ?? getShapeAtPoint(point.x, point.y);
+        let id = getShapeAtPoint(point.x, point.y);
+        if (!isMutable()) return;
 
-        if (id && shapesById.get(id)?.type === "polygon") {
+        if (!id && vertexEditingId) {
+            const editingShape = shapesById.get(vertexEditingId);
+
+            if (editingShape && (getVertexAtPoint(editingShape, point) !== null || getPolygonEdgeAtPoint(editingShape, point) !== null)) {
+                id = editingShape.id;
+            }
+        }
+
+        if (!id) return;
+        const shape = shapesById.get(id);
+        if (!shape) return;
+
+        if (shape.type === "polygon") {
+            const vertex = getVertexAtPoint(shape, point);
+            const edge = getPolygonEdgeAtPoint(shape, point);
+
+            if (vertex === null && edge === null) {
+                if (isPointInPolygon(getLocalPoint(shape, point), shape.points)) {
+                    event.preventDefault();
+                    if (configValues.onShapeDoubleClick) callConsumer(configValues.onShapeDoubleClick, id);
+                }
+
+                return;
+            }
+
+            if (configValues.readOnly || shape.locked || vertexEditingId && vertexEditingId !== id) return;
             if (!vertexEditingId && !startVertexEditing(id)) return;
             if (!isMutable() || !vertexEditingId) return;
-            const shape = shapesById.get(id)!;
-            const vertex = getVertexAtPoint(shape, point);
             event.preventDefault();
 
             if (vertex !== null) {
@@ -6030,8 +6056,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 notify();
                 return;
             }
-
-            const edge = getPolygonEdgeAtPoint(shape, point);
 
             if (edge !== null) {
                 const vertex = getGridEdgePoint(shape, edge, point);
@@ -6046,7 +6070,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        if (id && ["text", "note"].includes(shapesById.get(id)!.type)) {
+        if (shape.type === "ellipse") {
+            const local = getLocalPoint(shape, point);
+
+            if (Math.hypot((local.x - shape.width / 2) / (shape.width / 2), (local.y - shape.height / 2) / (shape.height / 2)) < 1) {
+                event.preventDefault();
+                if (configValues.onShapeDoubleClick) callConsumer(configValues.onShapeDoubleClick, id);
+            }
+
+            return;
+        }
+
+        if (!configValues.readOnly && ["text", "note"].includes(shape.type)) {
             if (startTextEditing(id)) {
                 event.preventDefault();
             }
@@ -7020,7 +7055,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         shapeLabelIcons.clear();
         strokeCache = new WeakMap();
         polygonGeometryCache = new WeakMap();
-        polygonOverlapCache = new WeakMap();
+        ellipseGeometryCache = new WeakMap();
+        shapeOverlapCache = new WeakMap();
         shapeSnapshotCache = new WeakMap();
         cachedShapesSource = null;
         cachedShapeSnapshots = [];
@@ -7776,10 +7812,169 @@ function getGeometryTolerance(points: CanvasPoint[]): number {
     return Math.max(1e-8, scale * Number.EPSILON * 64);
 }
 
-function hasSamePolygonGeometry(shape: CanvasShape, previous: CanvasShape | undefined): boolean {
-    return previous?.type === "polygon" && shape.x === previous.x && shape.y === previous.y && shape.width === previous.width && shape.height === previous.height && shape.rotation === previous.rotation && (shape.points === previous.points || shape.points.length === previous.points.length && shape.points.every(function (point, index) {
+function isOverlapShape(shape: CanvasShape | undefined): shape is CanvasShape {
+    return shape?.type === "polygon" || shape?.type === "ellipse";
+}
+
+function hasSameOverlapGeometry(shape: CanvasShape, previous: CanvasShape | undefined): boolean {
+    return previous?.type === shape.type && shape.x === previous.x && shape.y === previous.y && shape.width === previous.width && shape.height === previous.height && shape.rotation === previous.rotation && (shape.type === "ellipse" || shape.points === previous.points || shape.points.length === previous.points.length && shape.points.every(function (point, index) {
         return point.x === previous.points[index].x && point.y === previous.points[index].y;
     }));
+}
+
+function getEllipseUnitVector(ellipse: CanvasEllipseGeometry, point: CanvasPoint): CanvasPoint {
+    return {
+        x: (point.x * ellipse.axisX.x + point.y * ellipse.axisX.y) / (ellipse.radiusX * ellipse.radiusX),
+        y: (point.x * ellipse.axisY.x + point.y * ellipse.axisY.y) / (ellipse.radiusY * ellipse.radiusY)
+    };
+}
+
+function getEllipseVector(ellipse: CanvasEllipseGeometry, angle: number): CanvasPoint {
+    return {
+        x: ellipse.axisX.x * Math.cos(angle) + ellipse.axisY.x * Math.sin(angle),
+        y: ellipse.axisX.y * Math.cos(angle) + ellipse.axisY.y * Math.sin(angle)
+    };
+}
+
+function getPolynomialValue(coefficients: number[], value: number): number {
+    let result = 0;
+    for (let index = coefficients.length - 1; index >= 0; index--) result = result * value + coefficients[index];
+    return result;
+}
+
+function getPolynomialRoots(coefficients: number[], start: number, end: number, budget: CanvasOverlapBudget): number[] | null {
+    const scale = Math.max(...coefficients.map(Math.abs));
+    if (!Number.isFinite(scale)) return null;
+    if (!scale) return [];
+    coefficients = coefficients.map(function (value) {return value / scale;});
+    while (coefficients.length > 1 && coefficients.at(-1) === 0) coefficients.pop();
+    if (coefficients.length === 1) return [];
+    const critical = getPolynomialRoots(coefficients.slice(1).map(function (value, index) {return value * (index + 1);}), start, end, budget);
+    if (!critical) return null;
+    const positions = [start, ...critical, end];
+    const roots: number[] = [];
+    // Derivative roots partition a polynomial into monotone intervals, including tangent contacts.
+    for (const position of positions) {
+        if (--budget.remaining < 0) return null;
+        if (Math.abs(getPolynomialValue(coefficients, position)) <= Number.EPSILON * 64) roots.push(position);
+    }
+    for (let index = 1; index < positions.length; index++) {
+        let left = positions[index - 1], right = positions[index];
+        let leftValue = getPolynomialValue(coefficients, left);
+        const rightValue = getPolynomialValue(coefficients, right);
+        if (!leftValue || !rightValue || (leftValue > 0) === (rightValue > 0)) continue;
+        for (let iteration = 0; iteration < 56; iteration++) {
+            if (--budget.remaining < 0) return null;
+            const middle = left + (right - left) / 2;
+            if (middle === left || middle === right) break;
+            const value = getPolynomialValue(coefficients, middle);
+            if (!value) {
+                left = middle;
+                right = middle;
+                break;
+            }
+            if ((value > 0) === (leftValue > 0)) {
+                left = middle;
+                leftValue = value;
+            } else right = middle;
+        }
+        roots.push(left + (right - left) / 2);
+    }
+    return roots.sort(function (a, b) {return a - b;});
+}
+
+function getOverlapAreaSum(parts: number[], maximum: number): number | null {
+    let area = 0, correction = 0;
+    for (const part of parts) {
+        const value = part - correction;
+        const sum = area + value;
+        correction = (sum - area) - value;
+        area = sum;
+    }
+    return Number.isFinite(area) ? Math.max(0, Math.min(maximum, area)) : null;
+}
+
+function getEllipsePolygonOverlapArea(ellipse: CanvasEllipseGeometry, polygon: CanvasPolygonGeometry, budget: CanvasOverlapBudget): number | null {
+    if ((budget.remaining -= polygon.points.length) < 0) return null;
+    const points = polygon.points.map(function (point) {return {x: point.x - ellipse.center.x, y: point.y - ellipse.center.y};});
+    const polygonArea = getPolygonArea(points);
+    if (polygonArea < 0) points.reverse();
+    const angles = [0, Math.PI * 2];
+    const parts: number[] = [];
+    for (let index = 0; index < points.length; index++) {
+        const start = points[index], end = points[(index + 1) % points.length];
+        const a = getEllipseUnitVector(ellipse, start);
+        const d = getEllipseUnitVector(ellipse, {x: end.x - start.x, y: end.y - start.y});
+        const length = Math.hypot(d.x, d.y);
+        const distance = (a.x * d.y - a.y * d.x) / length;
+        const nearest = -(a.x * (d.x / length) + a.y * (d.y / length)) / length;
+        const half = Math.sqrt(Math.max(0, 1 - distance * distance)) / length;
+        const roots = Math.abs(distance) <= 1 ? [nearest - half, nearest + half].filter(function (position) {return position >= 0 && position <= 1;}) : [];
+        for (const root of roots) {
+            const angle = Math.atan2(a.y + root * d.y, a.x + root * d.x);
+            angles.push(angle < 0 ? angle + Math.PI * 2 : angle);
+        }
+        const positions = [0, ...roots, 1];
+        for (let part = 1; part < positions.length; part++) {
+            if (--budget.remaining < 0) return null;
+            const middle = (positions[part - 1] + positions[part]) / 2;
+            if (Math.hypot(a.x + middle * d.x, a.y + middle * d.y) >= 1) continue;
+            parts.push((start.x * end.y - start.y * end.x) * (positions[part] - positions[part - 1]) / 2);
+        }
+    }
+    angles.sort(function (a, b) {return a - b;});
+    // Green's theorem integrates the retained straight edges and true ellipse arcs, including concave rings.
+    for (let index = 1; index < angles.length; index++) {
+        if (angles[index] <= angles[index - 1]) continue;
+        if ((budget.remaining -= points.length) < 0) return null;
+        if (isPointInPolygon(getEllipseVector(ellipse, (angles[index - 1] + angles[index]) / 2), points)) {
+            parts.push(ellipse.radiusX * ellipse.radiusY * (angles[index] - angles[index - 1]) / 2);
+        }
+    }
+    return getOverlapAreaSum(parts, Math.min(Math.abs(polygonArea), Math.PI * ellipse.radiusX * ellipse.radiusY));
+}
+
+function getEllipseOverlapArea(first: CanvasEllipseGeometry, second: CanvasEllipseGeometry, budget: CanvasOverlapBudget): number | null {
+    if (first.radiusX * first.radiusY > second.radiusX * second.radiusY) return getEllipseOverlapArea(second, first, budget);
+    const center = getEllipseUnitVector(second, {x: first.center.x - second.center.x, y: first.center.y - second.center.y});
+    const axisX = getEllipseUnitVector(second, first.axisX), axisY = getEllipseUnitVector(second, first.axisY);
+    const maximum = Math.PI * Math.min(first.radiusX * first.radiusY, second.radiusX * second.radiusY);
+    if (Math.hypot(center.x, center.y) <= Number.EPSILON * 64 && Math.abs(Math.hypot(axisX.x, axisX.y) - 1) <= Number.EPSILON * 64 && Math.abs(Math.hypot(axisY.x, axisY.y) - 1) <= Number.EPSILON * 64 && Math.abs(axisX.x * axisY.x + axisX.y * axisY.y) <= Number.EPSILON * 64) return maximum;
+    const firstAngles = [0, Math.PI * 2], secondAngles = [0, Math.PI * 2];
+    // Two bounded tangent-half-angle charts avoid infinite roots at the ellipse's parameter seam.
+    for (const sign of [1, -1]) {
+        const x = [center.x + sign * axisX.x, 2 * sign * axisY.x, center.x - sign * axisX.x];
+        const y = [center.y + sign * axisX.y, 2 * sign * axisY.y, center.y - sign * axisX.y];
+        const coefficients = [-1, 0, -2, 0, -1];
+        for (let a = 0; a < 3; a++) {
+            for (let b = 0; b < 3; b++) coefficients[a + b] += x[a] * x[b] + y[a] * y[b];
+        }
+        const roots = getPolynomialRoots(coefficients, -1, 1, budget);
+        if (!roots) return null;
+        for (const root of roots) {
+            const angle = 2 * Math.atan(root) + (sign < 0 ? Math.PI : 0);
+            firstAngles.push(angle < 0 ? angle + Math.PI * 2 : angle);
+            const other = Math.atan2(center.y + axisX.y * Math.cos(angle) + axisY.y * Math.sin(angle), center.x + axisX.x * Math.cos(angle) + axisY.x * Math.sin(angle));
+            secondAngles.push(other < 0 ? other + Math.PI * 2 : other);
+        }
+    }
+    const parts: number[] = [];
+    for (const [ellipse, other, angles] of [[first, second, firstAngles], [second, first, secondAngles]] as const) {
+        angles.sort(function (a, b) {return a - b;});
+        const offset = {x: ellipse.center.x - first.center.x, y: ellipse.center.y - first.center.y};
+        for (let index = 1; index < angles.length; index++) {
+            if (--budget.remaining < 0) return null;
+            const start = angles[index - 1], end = angles[index];
+            if (end <= start) continue;
+            const middle = (start + end) / 2;
+            const vector = getEllipseVector(ellipse, middle);
+            const point = getEllipseUnitVector(other, {x: ellipse.center.x - other.center.x + vector.x, y: ellipse.center.y - other.center.y + vector.y});
+            if (Math.hypot(point.x, point.y) >= 1) continue;
+            const sine = Math.sin((end - start) / 2);
+            parts.push(ellipse.radiusX * ellipse.radiusY * (end - start) / 2 - (offset.x * ellipse.axisX.y - offset.y * ellipse.axisX.x) * Math.sin(middle) * sine + (offset.x * ellipse.axisY.y - offset.y * ellipse.axisY.x) * Math.cos(middle) * sine);
+        }
+    }
+    return getOverlapAreaSum(parts, maximum);
 }
 
 function getPolygonOverlapArea(first: CanvasPolygonGeometry, second: CanvasPolygonGeometry, budget: CanvasOverlapBudget): number | null {

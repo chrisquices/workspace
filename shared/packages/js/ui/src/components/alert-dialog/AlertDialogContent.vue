@@ -9,10 +9,10 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<AlertDialogContentProps & { class?: HTMLAttributes["class"] }>()
+const props = withDefaults(defineProps<AlertDialogContentProps & { class?: HTMLAttributes["class"], overlay?: boolean }>(), { overlay: true })
 const emits = defineEmits<AlertDialogContentEmits>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class", "overlay")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -20,6 +20,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 <template>
   <AlertDialogPortal>
     <AlertDialogOverlay
+      v-if="overlay"
       data-slot="alert-dialog-overlay"
       class="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-overlay"
     />
