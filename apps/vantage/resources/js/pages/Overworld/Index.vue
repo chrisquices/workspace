@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {MoveUpRight, Check, Circle, Combine, Copy, Diamond, Eraser, GripVertical, Group, Hand, LoaderCircle, Lock, LockOpen, MousePointer2, Pencil, Plus, Ruler, Slash, Square, StickyNote, Tag, Trash2, Triangle, Type} from '@lucide/vue';
+import {MoveUpRight, Check, Circle, Combine, Copy, Diamond, Eraser, GripVertical, Group, Hand, LoaderCircle, Lock, LockOpen, MousePointer2, Pencil, Plus, Ruler, Slash, Square, StickyNote, Tag, Trash2, Triangle, Type, Wrench} from '@lucide/vue';
 import {http} from '@inertiajs/vue3';
 import {Button} from 'workspace-packages/ui/button';
 import {Card, CardContent, CardHeader, CardTitle} from 'workspace-packages/ui/card';
@@ -129,6 +129,7 @@ async function saveZone() {
   if (snapshot === lastSavedSnapshot) return;
   saveInProgress = true;
   syncStatus.value = 'saving';
+
   try {
     const response = await http.getClient().request({
       method: 'put',
@@ -136,7 +137,11 @@ async function saveZone() {
       headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
       data: JSON.stringify({uid: zoneUid.value, name: activeZone?.name ?? 'Zone', document: document, settings: settings}),
     });
-    if (response.status < 200 || response.status >= 300) throw new Error('Zone save failed');
+
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error('Zone save failed');
+    }
+
     lastSavedSnapshot = snapshot;
     syncStatus.value = 'synced';
 
@@ -269,6 +274,7 @@ function mergeSelectedShapes() {
   const engine = canvasEngine.value;
   if (!engine || !props.canManageZones) return;
   const mergedId = engine.applyShapeMerge(engine.getState().selectedIds);
+
   if (mergedId) {
     contextShapeId.value = mergedId;
     canvasElement.value?.focus();
@@ -309,7 +315,10 @@ function saveShapeLabel() {
 }
 
 function openGroupDialog() {
-  if (!props.canManageZones || !canGroupSelection.value) return;
+  if (!props.canManageZones || !canGroupSelection.value) {
+    return;
+  }
+
   groupShapeIds.value = canvasEngine.value?.getState().selectedIds ?? [];
   groupLabel.value = '';
   groupDialogOpen.value = true;
@@ -341,10 +350,21 @@ function saveGroup() {
 
 function addSelectionToGroup(id: string) {
   const engine = canvasEngine.value;
-  if (!engine || !props.canManageZones || !canGroupSelection.value) return;
+
+  if (!engine || !props.canManageZones || !canGroupSelection.value) {
+    return;
+  }
+
   const state = engine.getState();
-  const group = state.groups.find(function (group) {return group.id === id;});
-  if (group && state.selectedIds.every(function (shapeId) {return group.shapeIds.includes(shapeId);})) return;
+  const group = state.groups.find(function (group) {
+return group.id === id;
+});
+
+  if (group && state.selectedIds.every(function (shapeId) {
+return group.shapeIds.includes(shapeId);
+})) {
+    return;
+  }
 
   if (!engine.addShapesToGroup(id, state.selectedIds)) {
     toast.error('The selected shapes could not be added to this group.');
@@ -449,7 +469,12 @@ onBeforeUnmount(function () {
 // region --- Draggable Card ---------------------------------------------------------------------------------------------------------------
 const draggableCardElement = ref<HTMLElement | null>(null);
 const draggableCardTransform = ref('translate(0px, 0px)');
+const showEditorTools = ref(true);
 let draggableCard: DraggableEngine | null = null;
+
+function toggleEditorTools(): void {
+  showEditorTools.value = !showEditorTools.value;
+}
 
 onMounted(function () {
   if (!draggableCardElement.value) return;
@@ -520,7 +545,7 @@ function toggleCard(): void {
 
     <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
 
-      <div ref="draggableCardElement" class="absolute top-4 left-4 z-10" :style="{transform: draggableCardTransform}">
+      <div v-show="showEditorTools" ref="draggableCardElement" class="absolute top-4 left-4 z-10" :style="{transform: draggableCardTransform}">
 
         <!-- Editor Tools -->
         <Card class="gap-2 py-3">
@@ -623,7 +648,7 @@ function toggleCard(): void {
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
 
-              <!-- New group -->
+              <!-- New Group -->
               <ContextMenuItem @select="openGroupDialog">
                 New Group
               </ContextMenuItem>
@@ -670,6 +695,12 @@ function toggleCard(): void {
 
       <!-- Separator -->
       <Separator orientation="vertical" class="h-control-height-sm! bg-secondary"/>
+
+      <!-- Editor Tools -->
+      <Button type="button" size="sm" variant="secondary" :class="[{'brightness-50': !showEditorTools}]" @click="toggleEditorTools">
+        <Wrench/>
+        Editor Tools
+      </Button>
 
       <!-- Lock Map -->
       <Button type="button" size="sm" :variant="isLocked ? 'secondary' : 'secondary'" :class="[{'brightness-50': !isLocked}]" @click="toggleLock">
@@ -786,7 +817,7 @@ function toggleCard(): void {
           </Button>
         </DialogClose>
 
-        <!-- Create group -->
+        <!-- Create Group -->
         <Button type="submit" size="default" variant="primary" form="canvas-group-form">
           Create Group
         </Button>

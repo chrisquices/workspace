@@ -9,7 +9,8 @@ class ZoneService
 {
     public function getZone(int $userId, ?string $zoneUid): ?Zone
     {
-        $query = Zone::query()->where('user_id', $userId);
+        $query = Zone::query()
+            ->where('user_id', $userId);
 
         if ($zoneUid !== null) {
             return $query->where('uid', $zoneUid)->firstOrFail();

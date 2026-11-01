@@ -14,5 +14,7 @@ class Preference extends Model
 
     protected $hidden = [];
 
-    protected $casts = ['overworld_camera' => 'array'];
+    protected $casts = [
+        'overworld_camera' => 'array',
+    ];
 }
