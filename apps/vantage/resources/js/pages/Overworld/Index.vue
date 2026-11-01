@@ -100,19 +100,23 @@ const CanvasEngine = shallowReactive({
         element: CanvasEngine.element,
         config: {
           readOnly: !props.canManageZones || !zones.hasSelection,
+
           document: zones.selected?.document ?? {
             version: 1,
             background: 'transparent',
             shapes: [],
             groups: [],
           },
+
           viewport: {
             camera: {
               x: zoneConfig.initialCamera.x,
               y: zoneConfig.initialCamera.y,
               zoom: zoneConfig.initialCamera.zoom,
             },
+
             wheel: {mode: 'zoom'},
+
             zoom: {
               enabled: true,
               min: 0.1,
@@ -120,9 +124,16 @@ const CanvasEngine = shallowReactive({
               step: 1.25,
               pinch: {enabled: true},
             },
-            pan: {enabled: true, dragPan: {enabled: true}},
-            rendering: {pixelRatio: Math.max(0.1, Math.min(8, CanvasEngine.element.ownerDocument.defaultView?.devicePixelRatio || 1))},
+
+            pan: {
+              enabled: true,
+            },
+
+            rendering: {
+              pixelRatio: Math.max(0.1, Math.min(8, CanvasEngine.element.ownerDocument.defaultView?.devicePixelRatio || 1))
+            },
           },
+
           tools: {
             activeTool: 'select',
             select: {enabled: true},
@@ -138,28 +149,103 @@ const CanvasEngine = shallowReactive({
             text: {enabled: true},
             note: {enabled: true},
           },
+
           grid: {
             enabled: true,
             size: zoneConfig.settings.gridSize,
             color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
-            snapping: {enabled: true},
+            dotSize: 1,
+            fade: {start: 12, end: 4},
+            snapping: {
+              enabled: true
+            },
           },
-          alignment: {snapping: {enabled: true, distance: 6, guide: accent}},
+
+          alignment: {
+            enabled: true,
+            guide: {
+              color: accent,
+              width: 1,
+              dash: 'dashed',
+              pulse: {
+                duration: 1000,
+                minOpacity: 0.75,
+              },
+            },
+            snapping: {
+              enabled: true,
+              distance: 6,
+            },
+          },
+
           selection: {
             outline: '#fb542b',
             handle: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
+            handleSize: 6,
+            handleBorder: '#b8c0cc',
             marquee: `color-mix(in srgb, ${accent} 10%, transparent)`,
           },
+
           shapes: {
             overlap: {enabled: false},
-            label: {enabled: zoneConfig.settings.labelsEnabled ?? true},
-            groupLabel: {enabled: zoneConfig.settings.groupLabelsEnabled ?? true},
-            stroke: {color: accent, width: 2, dash: 'solid'},
+
+            text: {
+              fontFamily: 'sans-serif',
+              fontWeight: 'normal',
+              fontSize: 14,
+              color: '#b8c0cc',
+              lineHeight: 1.25,
+              align: 'left',
+            },
+
             fill: `color-mix(in srgb, ${accent} 10%, transparent)`,
-            hover: {fill: `color-mix(in srgb, ${accent} 25%, transparent)`, pulsate: false},
-            selected: {fill: `color-mix(in srgb, ${accent} 25%, transparent)`, pulsate: true},
-            text: {fontFamily: 'sans-serif', fontSize: 20, fontWeight: 'normal', align: 'left', lineHeight: 1.25},
+
+            stroke: {
+              color: accent,
+              width: 2,
+              dash: 'solid'
+            },
+
+            hover: {
+              fill: `color-mix(in srgb, ${accent} 25%, transparent)`,
+              pulse: {
+                duration: 1000,
+                minOpacity: 0.75,
+              },
+            },
+
+            selected: {
+              fill: `color-mix(in srgb, ${accent} 25%, transparent)`,
+              pulse: {
+                duration: 1000,
+                minOpacity: 0.75
+              }
+            },
+
+            lock: {
+              enabled: true,
+              icon: {enabled: true},
+            },
+
+            label: {
+              enabled: zoneConfig.settings.labelsEnabled ?? true,
+              fontFamily: 'monospace',
+              fontWeight: 'normal',
+              fontSize: 12,
+              color: '#b8c0cc',
+              lineHeight: 1.25,
+            },
+
+            groupLabel: {
+              enabled: zoneConfig.settings.groupLabelsEnabled ?? true,
+              fontFamily: 'monospace',
+              fontWeight: 'normal',
+              fontSize: 12,
+              color: '#b8c0cc',
+              lineHeight: 1.25
+            },
           },
+
           measurements: {
             enabled: zoneConfig.settings.measurement.labels ?? true,
             system: zoneConfig.settings.measurement.system,
@@ -167,10 +253,18 @@ const CanvasEngine = shallowReactive({
             unitsPerGridSpace: zoneConfig.settings.measurement.unitsPerGridSpace,
             display: zoneConfig.settings.measurement.display,
             connector: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+            fontFamily: 'monospace',
+            fontSize: 12,
+            color: '#b8c0cc',
+            precision: 2,
           },
+
           shortcuts: {enabled: true},
+
           history: {enabled: true, limit: 100},
+
           limits: {maxShapes: 10000, maxPointsPerShape: 100000, maxTextLength: 100000},
+
           events: {
             onChange(next) {
               CanvasEngine.state = next;
@@ -182,6 +276,9 @@ const CanvasEngine = shallowReactive({
             onShapeDoubleClick(id) {
               void canvasShape.open(id);
             },
+            onLabelDoubleClick: undefined,
+            onGroupLabelDoubleClick: undefined,
+            onLockDoubleClick: undefined,
           },
         },
       });
