@@ -37,6 +37,8 @@ export interface CanvasMeasurementConfig {
     display: "auto" | CanvasMeasurementUnit;
     /** Optional connector color; omitted values use the shape stroke. */
     connector?: string;
+    precision: number;
+    text: Pick<CanvasAnnotationTextConfig, "fontFamily" | "fontSize" | "color">;
 }
 
 export interface CanvasMeasurement {
@@ -47,6 +49,7 @@ export interface CanvasMeasurement {
 
 export interface CanvasStyle {
     stroke: string;
+    textColor: string;
     fill: string;
     strokeWidth: number;
     dash: "solid" | "dashed" | "dotted";
@@ -110,7 +113,13 @@ export interface CanvasShapeLabel {
     /** Width of the native name and lock icon, independent of a wider group name. */
     nameWidth: number;
     groupWidth: number;
-    /** Anchors the first visible row; a group row follows when both names are enabled. */
+    nameHeight: number;
+    groupHeight: number;
+    firstHeight: number;
+    groupOffset: number;
+    iconWidth: number;
+    iconRise: number;
+    /** Anchors the first visible row; a group row follows a visible native name or lock icon. */
     center: CanvasPoint;
     width: number;
     height: number;
@@ -128,6 +137,7 @@ export interface CanvasAnnotation {
     color: string;
     opacity: number;
     connectorAnchor?: CanvasPoint;
+    connectorColor?: string;
     normal?: CanvasPoint;
     interior?: CanvasBounds;
     polygon?: CanvasPoint[];
@@ -183,9 +193,9 @@ export interface CanvasSerializedDocument {
     groups: CanvasGroup[];
 }
 
-/** Older version 1 documents may omit labels or contain blanks; both normalize to "Label". Null text normalizes to an empty string. */
+/** Older version 1 documents may omit labels or contain blanks; both normalize to "Label". Null text becomes empty; missing textColor inherits the saved stroke. */
 export type CanvasDocumentInput = Omit<CanvasSerializedDocument, "shapes" | "groups"> & {
-    shapes: Array<Omit<CanvasShape, "label" | "text"> & {label?: string; text: string | null}>;
+    shapes: Array<Omit<CanvasShape, "label" | "text" | "style"> & {label?: string; text: string | null; style: Omit<CanvasStyle, "textColor"> & {textColor?: string}}>;
     /** Omission migrates legacy shape.groupId values into named groups. */
     groups?: CanvasGroup[];
 };
@@ -263,15 +273,29 @@ export interface CanvasViewportConfig {
 
 export type CanvasToolsConfig = {activeTool: CanvasTool | null} & Record<CanvasTool, {enabled: boolean}>;
 
+export interface CanvasPulseConfig {
+    duration: number;
+    minOpacity: number;
+}
+
+export interface CanvasAnnotationTextConfig {
+    fontFamily: string;
+    fontWeight: CanvasStyle['fontWeight'];
+    fontSize: number;
+    color: string;
+    lineHeight: number;
+}
+
 export interface CanvasShapesConfig {
     overlap: {enabled: boolean};
-    label: {enabled: boolean};
-    groupLabel: {enabled: boolean};
-    stroke: {color: string; width: number; dash: CanvasStyle['dash']};
+    text: CanvasAnnotationTextConfig & {align: CanvasStyle['textAlign']};
     fill: string;
-    hover: {fill?: string; pulsate: boolean};
-    selected: {fill?: string; pulsate: boolean};
-    text: {fontFamily: string; fontSize: number; fontWeight: CanvasStyle['fontWeight']; align: CanvasStyle['textAlign']; lineHeight: number};
+    stroke: {color: string; width: number; dash: CanvasStyle['dash']};
+    hover: {fill?: string; pulse: CanvasPulseConfig};
+    selected: {fill?: string; pulse: CanvasPulseConfig};
+    lock: {enabled: boolean; icon: {enabled: boolean}};
+    label: {enabled: boolean; text: CanvasAnnotationTextConfig};
+    groupLabel: {enabled: boolean; text: CanvasAnnotationTextConfig};
 }
 
 export interface CanvasEventsConfig {
@@ -287,9 +311,9 @@ export interface CanvasConfigValues {
     readOnly: boolean;
     viewport: CanvasViewportConfig;
     tools: CanvasToolsConfig;
-    grid: {enabled: boolean; size: number; color: string; snapping: {enabled: boolean}};
-    alignment: {snapping: {enabled: boolean; distance: number; guide: string}};
-    selection: {outline: string; handle: string; marquee: string};
+    grid: {enabled: boolean; size: number; dot: {color: string; size: number}; fade: {start: number; end: number}; snapping: {enabled: boolean}};
+    alignment: {enabled: boolean; guide: {color: string; width: number; dash: CanvasStyle["dash"]; pulse: CanvasPulseConfig}; snapping: {enabled: boolean; distance: number}};
+    selection: {marquee: string; outline: string; handle: {fill: string; border: string; size: number}};
     shapes: CanvasShapesConfig;
     measurements: CanvasMeasurementConfig;
     shortcuts: {enabled: boolean};
@@ -337,31 +361,69 @@ export interface CanvasReactivePan extends Omit<CanvasViewportConfig['pan'], 'dr
     set dragPan(value: {enabled?: boolean});
 }
 
-export interface CanvasReactiveShapes extends Omit<CanvasShapesConfig, 'overlap' | 'label' | 'groupLabel' | 'stroke' | 'hover' | 'selected' | 'text'> {
-    get overlap(): CanvasShapesConfig['overlap'];
-    set overlap(value: Partial<CanvasShapesConfig['overlap']>);
-    get label(): CanvasShapesConfig['label'];
-    set label(value: Partial<CanvasShapesConfig['label']>);
-    get groupLabel(): CanvasShapesConfig['groupLabel'];
-    set groupLabel(value: Partial<CanvasShapesConfig['groupLabel']>);
-    get stroke(): CanvasShapesConfig['stroke'];
-    set stroke(value: Partial<CanvasShapesConfig['stroke']>);
-    get hover(): CanvasShapesConfig['hover'];
-    set hover(value: Partial<CanvasShapesConfig['hover']>);
-    get selected(): CanvasShapesConfig['selected'];
-    set selected(value: Partial<CanvasShapesConfig['selected']>);
-    get text(): CanvasShapesConfig['text'];
-    set text(value: Partial<CanvasShapesConfig['text']>);
+export interface CanvasReactiveHighlight extends Omit<CanvasShapesConfig['hover'], 'pulse'> {
+    get pulse(): CanvasPulseConfig;
+    set pulse(value: Partial<CanvasPulseConfig>);
 }
 
-export interface CanvasReactiveGrid extends Omit<CanvasConfigValues['grid'], 'snapping'> {
+export interface CanvasReactiveLabel extends Omit<CanvasShapesConfig['label'], 'text'> {
+    get text(): CanvasAnnotationTextConfig;
+    set text(value: Partial<CanvasAnnotationTextConfig>);
+}
+
+export interface CanvasReactiveLock extends Omit<CanvasShapesConfig['lock'], 'icon'> {
+    get icon(): {enabled: boolean};
+    set icon(value: {enabled?: boolean});
+}
+
+export interface CanvasReactiveShapes extends Omit<CanvasShapesConfig, 'overlap' | 'label' | 'groupLabel' | 'stroke' | 'hover' | 'selected' | 'text' | 'lock'> {
+    get overlap(): CanvasShapesConfig['overlap'];
+    set overlap(value: Partial<CanvasShapesConfig['overlap']>);
+    get text(): CanvasShapesConfig['text'];
+    set text(value: Partial<CanvasShapesConfig['text']>);
+    get stroke(): CanvasShapesConfig['stroke'];
+    set stroke(value: Partial<CanvasShapesConfig['stroke']>);
+    get hover(): CanvasReactiveHighlight;
+    set hover(value: CanvasPartialConfig<CanvasShapesConfig['hover']>);
+    get selected(): CanvasReactiveHighlight;
+    set selected(value: CanvasPartialConfig<CanvasShapesConfig['selected']>);
+    get lock(): CanvasReactiveLock;
+    set lock(value: CanvasPartialConfig<CanvasShapesConfig['lock']>);
+    get label(): CanvasReactiveLabel;
+    set label(value: CanvasPartialConfig<CanvasShapesConfig['label']>);
+    get groupLabel(): CanvasReactiveLabel;
+    set groupLabel(value: CanvasPartialConfig<CanvasShapesConfig['groupLabel']>);
+}
+
+export interface CanvasReactiveGrid extends Omit<CanvasConfigValues['grid'], 'dot' | 'fade' | 'snapping'> {
+    get dot(): CanvasConfigValues['grid']['dot'];
+    set dot(value: Partial<CanvasConfigValues['grid']['dot']>);
+    get fade(): CanvasConfigValues['grid']['fade'];
+    set fade(value: Partial<CanvasConfigValues['grid']['fade']>);
     get snapping(): {enabled: boolean};
     set snapping(value: {enabled?: boolean});
 }
 
-export interface CanvasReactiveAlignment {
+export interface CanvasReactiveGuide extends Omit<CanvasConfigValues['alignment']['guide'], 'pulse'> {
+    get pulse(): CanvasPulseConfig;
+    set pulse(value: Partial<CanvasPulseConfig>);
+}
+
+export interface CanvasReactiveAlignment extends Omit<CanvasConfigValues['alignment'], 'guide' | 'snapping'> {
+    get guide(): CanvasReactiveGuide;
+    set guide(value: CanvasPartialConfig<CanvasConfigValues['alignment']['guide']>);
     get snapping(): CanvasConfigValues['alignment']['snapping'];
     set snapping(value: Partial<CanvasConfigValues['alignment']['snapping']>);
+}
+
+export interface CanvasReactiveSelection extends Omit<CanvasConfigValues['selection'], 'handle'> {
+    get handle(): CanvasConfigValues['selection']['handle'];
+    set handle(value: Partial<CanvasConfigValues['selection']['handle']>);
+}
+
+export interface CanvasReactiveMeasurement extends Omit<CanvasMeasurementConfig, 'text'> {
+    get text(): CanvasMeasurementConfig['text'];
+    set text(value: Partial<CanvasMeasurementConfig['text']>);
 }
 
 export interface CanvasReactiveTools {
@@ -404,12 +466,12 @@ export interface CanvasReactiveConfig {
     set grid(value: CanvasPartialConfig<CanvasConfigValues['grid']>);
     get alignment(): CanvasReactiveAlignment;
     set alignment(value: CanvasPartialConfig<CanvasConfigValues['alignment']>);
-    get selection(): CanvasConfigValues['selection'];
-    set selection(value: Partial<CanvasConfigValues['selection']>);
+    get selection(): CanvasReactiveSelection;
+    set selection(value: CanvasPartialConfig<CanvasConfigValues['selection']>);
     get shapes(): CanvasReactiveShapes;
     set shapes(value: CanvasPartialConfig<CanvasShapesConfig>);
-    get measurements(): CanvasMeasurementConfig;
-    set measurements(value: Partial<CanvasMeasurementConfig>);
+    get measurements(): CanvasReactiveMeasurement;
+    set measurements(value: CanvasPartialConfig<CanvasMeasurementConfig>);
     get shortcuts(): CanvasConfigValues['shortcuts'];
     set shortcuts(value: Partial<CanvasConfigValues['shortcuts']>);
     get history(): CanvasConfigValues['history'];

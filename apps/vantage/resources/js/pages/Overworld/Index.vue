@@ -130,7 +130,7 @@ const CanvasEngine = shallowReactive({
             },
 
             rendering: {
-              pixelRatio: Math.max(0.1, Math.min(8, CanvasEngine.element.ownerDocument.defaultView?.devicePixelRatio || 1))
+              pixelRatio: Math.max(0.1, Math.min(8, CanvasEngine.element.ownerDocument.defaultView?.devicePixelRatio || 1)),
             },
           },
 
@@ -153,11 +153,16 @@ const CanvasEngine = shallowReactive({
           grid: {
             enabled: true,
             size: zoneConfig.settings.gridSize,
-            color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
-            dotSize: 1,
-            fade: {start: 12, end: 4},
+            dot: {
+              color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+              size: 1,
+            },
+            fade: {
+              start: 12,
+              end: 4,
+            },
             snapping: {
-              enabled: true
+              enabled: true,
             },
           },
 
@@ -179,11 +184,13 @@ const CanvasEngine = shallowReactive({
           },
 
           selection: {
-            outline: '#fb542b',
-            handle: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
-            handleSize: 6,
-            handleBorder: '#b8c0cc',
             marquee: `color-mix(in srgb, ${accent} 10%, transparent)`,
+            outline: '#fb542b',
+            handle: {
+              fill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
+              border: '#b8c0cc',
+              size: 6,
+            },
           },
 
           shapes: {
@@ -203,7 +210,7 @@ const CanvasEngine = shallowReactive({
             stroke: {
               color: accent,
               width: 2,
-              dash: 'solid'
+              dash: 'solid',
             },
 
             hover: {
@@ -218,8 +225,8 @@ const CanvasEngine = shallowReactive({
               fill: `color-mix(in srgb, ${accent} 25%, transparent)`,
               pulse: {
                 duration: 1000,
-                minOpacity: 0.75
-              }
+                minOpacity: 0.75,
+              },
             },
 
             lock: {
@@ -229,20 +236,24 @@ const CanvasEngine = shallowReactive({
 
             label: {
               enabled: zoneConfig.settings.labelsEnabled ?? true,
-              fontFamily: 'monospace',
-              fontWeight: 'normal',
-              fontSize: 12,
-              color: '#b8c0cc',
-              lineHeight: 1.25,
+              text: {
+                fontFamily: 'monospace',
+                fontWeight: 'normal',
+                fontSize: 12,
+                color: '#b8c0cc',
+                lineHeight: 1.25,
+              },
             },
 
             groupLabel: {
               enabled: zoneConfig.settings.groupLabelsEnabled ?? true,
-              fontFamily: 'monospace',
-              fontWeight: 'normal',
-              fontSize: 12,
-              color: '#b8c0cc',
-              lineHeight: 1.25
+              text: {
+                fontFamily: 'monospace',
+                fontWeight: 'normal',
+                fontSize: 12,
+                color: '#b8c0cc',
+                lineHeight: 1.25,
+              },
             },
           },
 
@@ -253,10 +264,12 @@ const CanvasEngine = shallowReactive({
             unitsPerGridSpace: zoneConfig.settings.measurement.unitsPerGridSpace,
             display: zoneConfig.settings.measurement.display,
             connector: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
-            fontFamily: 'monospace',
-            fontSize: 12,
-            color: '#b8c0cc',
             precision: 2,
+            text: {
+              fontFamily: 'monospace',
+              fontSize: 12,
+              color: '#b8c0cc',
+            },
           },
 
           shortcuts: {enabled: true},
@@ -538,7 +551,7 @@ const canvasContextMenu = reactive({
   },
 
   toggleLock(): void {
-    if (canvasContextMenu.shape) {
+    if (canvasContextMenu.shape && CanvasEngine.engine?.config.shapes.lock.enabled) {
       CanvasEngine.engine?.setShape(canvasContextMenu.shape.id, {
         locked: !canvasContextMenu.shape.locked,
       });
@@ -985,7 +998,7 @@ const canvasLock = reactive({
             </ContextMenuItem>
 
             <!-- Lock -->
-            <ContextMenuItem @select="canvasContextMenu.toggleLock">
+            <ContextMenuItem v-if="CanvasEngine.engine?.config.shapes.lock.enabled" @select="canvasContextMenu.toggleLock">
               <LockOpen v-if="canvasContextMenu.shape.locked"/>
               <Lock v-else/>
               {{ canvasContextMenu.shape.locked ? 'Unlock' : 'Lock' }}
