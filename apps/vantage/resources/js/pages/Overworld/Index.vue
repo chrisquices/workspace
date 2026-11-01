@@ -14,200 +14,561 @@ import {Textarea} from 'workspace-packages/ui/textarea';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 import {createDraggable} from 'workspace-packages/ui-engines/draggable';
-import type {CanvasEngine, CanvasState, CanvasTool} from 'workspace-packages/ui-engines/canvas';
+import type {CanvasEngine as CanvasEngineInstance, CanvasState, CanvasTool} from 'workspace-packages/ui-engines/canvas';
 import type {CanvasCamera, CanvasMeasurementConfig, CanvasSerializedDocument} from 'workspace-packages/ui-engines/canvas';
 import type {DraggableEngine} from 'workspace-packages/ui-engines/draggable';
-import type {Component} from 'vue';
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import type {Component, ComponentPublicInstance} from 'vue';
+import {onBeforeUnmount, onMounted, reactive, shallowReactive} from 'vue';
 import {toast} from 'vue-sonner';
 import {store, update} from '@/routes/zones';
 import {index as overworldIndex} from '@/routes/overworld';
-import {show as showZoneShape, update as updateZoneShape} from '@/routes/zone-shapes';
+import {update as updateZoneShape} from '@/routes/zone-shapes';
 
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
 type ZoneSettings = {gridSize: number; measurement: CanvasMeasurementConfig; camera?: CanvasCamera; labelsEnabled?: boolean; groupLabelsEnabled?: boolean};
 type Zone = {uid: string; name: string; document: CanvasSerializedDocument; settings: ZoneSettings};
+type ZoneShape = {shape_uid: string; description: string | null; [key: string]: unknown};
 
 // endregion
 
-const props = defineProps<{zones: Zone[]; selectedZone: Zone | null; canManageZones: boolean}>();
+const props = defineProps<{zones: Zone[]; selectedZone: (Zone & {shapes: ZoneShape[]}) | null; canManageZones: boolean}>();
 
-// region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
-const activeZone = props.selectedZone;
-const zones = shallowRef([...props.zones]);
-const hasZone = computed(function () {
-  return !!activeZone && zones.value.length > 0;
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+// region --- Zone Config ------------------------------------------------------------------------------------------------------------------
+const zoneConfig = reactive({
+  settings: (props.selectedZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}}) as ZoneSettings,
+
+  get initialCamera(): CanvasCamera {
+    return zoneConfig.settings.camera ?? {x: 0, y: 0, zoom: 1};
+  },
+
+  get initialSettings(): ZoneSettings {
+    const settings = zoneConfig.settings;
+
+    return {...settings, camera: zoneConfig.initialCamera, labelsEnabled: settings.labelsEnabled ?? true, groupLabelsEnabled: settings.groupLabelsEnabled ?? true, measurement: {...settings.measurement, labels: settings.measurement.labels ?? true}};
+  },
 });
-const creatingZone = ref(false);
-const zoneUid = ref(activeZone?.uid ?? '');
-const syncStatus = ref<'synced' | 'saving' | 'error'>('synced');
-const zoneSettings: ZoneSettings = activeZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
-const initialCamera: CanvasCamera = zoneSettings.camera ?? {x: 0, y: 0, zoom: 1};
-const initialSettings = {...zoneSettings, camera: initialCamera, labelsEnabled: zoneSettings.labelsEnabled ?? true, groupLabelsEnabled: zoneSettings.groupLabelsEnabled ?? true, measurement: {...zoneSettings.measurement, labels: zoneSettings.measurement.labels ?? true}};
-let lastSavedSnapshot = JSON.stringify({document: activeZone?.document ?? {version: 1, background: 'transparent', shapes: []}, settings: initialSettings});
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
-let saveInProgress = false;
 
-async function createZone(): Promise<void> {
-  if (!props.canManageZones || creatingZone.value) return;
+// endregion
 
-  creatingZone.value = true;
-  const uid = crypto.randomUUID();
-  const name = 'Zone';
-  const document: CanvasSerializedDocument = {version: 1, background: 'transparent', shapes: [], groups: []};
-  const settings: ZoneSettings = {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
+// region --- Canvas Engine ----------------------------------------------------------------------------------------------------------------
+const CanvasEngine = shallowReactive({
+  element: null as HTMLCanvasElement | null,
+  engine: null as CanvasEngineInstance | null,
+  state: null as CanvasState | null,
 
-  try {
-    const response = await http.getClient().request({
-      method: 'post',
-      url: store.url(),
-      headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
-      data: JSON.stringify({uid: uid, name: name, document: document, settings: settings}),
+  setElement(element: Element | ComponentPublicInstance | null): void {
+    CanvasEngine.element = element instanceof HTMLCanvasElement ? element : null;
+  },
+
+  setup(): void {
+    onMounted(function () {
+      if (!CanvasEngine.element) return;
+
+      window.addEventListener('beforeunload', zoneSave.warnUnsavedChanges);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+
+      CanvasEngine.engine = createCanvas({
+        element: CanvasEngine.element,
+        config: {
+          viewport: {
+            
+          }
+        },
+      });
+
+      CanvasEngine.engine = createCanvas({
+        element: CanvasEngine.element,
+        config: {
+          document: zones.selected?.document ?? {
+            version: 1,
+            background: 'transparent',
+            shapes: [],
+          },
+          camera: {
+            x: zoneConfig.initialCamera.x,
+            y: zoneConfig.initialCamera.y,
+            zoom: zoneConfig.initialCamera.zoom,
+          },
+          tool: 'select',
+          readOnly: !props.canManageZones || !zones.hasSelection,
+          overlapEnabled: false,
+          labelsEnabled: zoneConfig.settings.labelsEnabled ?? true,
+          groupLabelsEnabled: zoneConfig.settings.groupLabelsEnabled ?? true,
+          style: {
+            stroke: accent,
+            fill: `color-mix(in srgb, ${accent} 10%, transparent)`,
+            strokeWidth: 2,
+            dash: 'solid',
+            fontFamily: 'sans-serif',
+            fontSize: 20,
+            fontWeight: 'normal',
+            textAlign: 'left',
+            lineHeight: 1.25,
+          },
+          shapeStates: {
+            hoverFill: `color-mix(in srgb, ${accent} 25%, transparent)`,
+            selectedFill: `color-mix(in srgb, ${accent} 25%, transparent)`,
+            selectedPulse: true,
+          },
+          overlays: {
+            color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+            handleFill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
+            marqueeFill: `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()} 10%, transparent)`,
+            snapGuide: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+          },
+          minZoom: 0.1,
+          maxZoom: 5,
+          zoomStep: 1.25,
+          wheelMode: 'zoom',
+          wheelZoomEnabled: true,
+          dragPanEnabled: true,
+          pinchZoomEnabled: true,
+          keyboardShortcutsEnabled: true,
+          gridEnabled: true,
+          gridSize: zoneConfig.settings.gridSize,
+          gridColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+          measurement: {
+            system: zoneConfig.settings.measurement.system,
+            baseUnit: zoneConfig.settings.measurement.baseUnit,
+            unitsPerGridSpace: zoneConfig.settings.measurement.unitsPerGridSpace,
+            display: zoneConfig.settings.measurement.display,
+            labels: zoneConfig.settings.measurement.labels,
+            connectorColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+          },
+          snappingEnabled: true,
+          snapDistance: 6,
+          historyLimit: 100,
+          maxShapes: 10000,
+          maxPointsPerShape: 100000,
+          maxTextLength: 100000,
+          pixelRatio: Math.max(0.1, Math.min(8, CanvasEngine.element.ownerDocument.defaultView?.devicePixelRatio || 1)),
+          shapeDefinitions: [],
+          onShapeDoubleClick(id) {
+            void canvasShape.open(id);
+          },
+          onChange(next) {
+            CanvasEngine.state = next;
+            zoneSave.schedule();
+          },
+          onError(failure) {
+            toast.error(failure.message);
+          },
+        },
+      });
+
+      CanvasEngine.state = CanvasEngine.engine.getState();
     });
 
-    if (response.status < 200 || response.status >= 300) {
-      throw new Error('Zone creation failed');
-    }
+    onBeforeUnmount(function () {
+      window.removeEventListener('beforeunload', zoneSave.warnUnsavedChanges);
+      clearTimeout(zoneSave.timer);
+      CanvasEngine.engine?.destroy();
+      CanvasEngine.engine = null;
+    });
+  },
+});
 
-    zones.value = [...zones.value, {uid: uid, name: name, document: document, settings: settings}];
-    await selectZone(uid);
-  } catch {
-    toast.error('Could not create zone.');
-  } finally {
-    creatingZone.value = false;
-  }
-}
+CanvasEngine.setup();
 
-function keepNewZonePromptOpen(): void {}
+// endregion
 
-async function selectZone(uid: string): Promise<void> {
-  if (saveInProgress) {
-    toast.error('Wait for the current zone to finish saving.');
+// region --- Canvas Selection -------------------------------------------------------------------------------------------------------------
+const canvasSelection = reactive({
+  get canGroup(): boolean {
+    const state = CanvasEngine.state;
 
-    return;
-  }
+    return !!state?.selectedIds.length && !state.shapes.some(function (shape) {
+      return state.selectedIds.includes(shape.id) && shape.locked;
+    });
+  },
+});
 
-  clearTimeout(saveTimer);
+// endregion
 
-  if (props.canManageZones && activeZone && canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== lastSavedSnapshot) {
-    await saveZone();
+// region --- Canvas Editor Tools ----------------------------------------------------------------------------------------------------------
+const canvasEditorTools = shallowReactive({
+  element: null as HTMLElement | null,
+  engine: null as DraggableEngine | null,
+  isOpen: !!props.selectedZone && props.zones.length > 0,
+  transform: 'translate(0px, 0px)',
 
-    if (getSaveSnapshot(canvasEngine.value) !== lastSavedSnapshot) {
-      toast.error('Save the current zone before switching.');
+  setElement(element: Element | ComponentPublicInstance | null): void {
+    canvasEditorTools.element = element instanceof HTMLElement ? element : null;
+  },
+
+  toggle(): void {
+    canvasEditorTools.isOpen = !canvasEditorTools.isOpen;
+  },
+
+  setup(): void {
+    onMounted(function () {
+      if (!canvasEditorTools.element) return;
+
+      canvasEditorTools.engine = createDraggable({
+        element: canvasEditorTools.element,
+        config: {
+          handle: '[data-drag-handle]',
+          bounds: 'parent',
+          onChange(state) {
+            canvasEditorTools.transform = state.transform;
+          },
+        },
+      });
+    });
+
+    onBeforeUnmount(function () {
+      canvasEditorTools.engine?.destroy();
+      canvasEditorTools.engine = null;
+    });
+  },
+});
+
+canvasEditorTools.setup();
+
+// endregion
+
+// region --- Canvas Shape -----------------------------------------------------------------------------------------------------------------
+const canvasShape = reactive({
+  isOpen: false,
+  shapeUid: null as string | null,
+  records: [...(props.selectedZone?.shapes ?? [])] as ZoneShape[],
+  description: '',
+  saving: false,
+
+  get name(): string {
+    return this.shapeUid ? CanvasEngine.engine?.getShape(this.shapeUid)?.label ?? 'Shape' : 'Shape';
+  },
+
+  open(id: string): void {
+    if (canvasShape.isOpen && canvasShape.shapeUid === id) {
+      canvasShape.isOpen = false;
 
       return;
     }
-  }
 
-  window.location.assign(overworldIndex.url({query: {zone: uid}}));
-}
+    canvasShape.shapeUid = id;
+    canvasShape.description = canvasShape.records.find(function (shape) {
+      return shape.shape_uid === id;
+    })?.description ?? '';
+    canvasShape.isOpen = true;
+  },
 
-function warnUnsavedChanges(event: BeforeUnloadEvent) {
-  if (props.canManageZones && activeZone && canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== lastSavedSnapshot) {
-    event.preventDefault();
-  }
-}
-
-function getSaveSnapshot(engine: CanvasEngine): string {
-  return JSON.stringify({document: engine.getSerializedDocument(), settings: getZoneSettings(engine)});
-}
-
-function getZoneSettings(engine: CanvasEngine): ZoneSettings {
-  return {...zoneSettings, camera: engine.getState().camera, labelsEnabled: engine.config.labelsEnabled, groupLabelsEnabled: engine.config.groupLabelsEnabled, measurement: {...zoneSettings.measurement, labels: engine.config.measurement?.labels ?? true}};
-}
-
-function scheduleSave() {
-  if (!props.canManageZones || !activeZone || !canvasEngine.value) {
-    return;
-  }
-
-  clearTimeout(saveTimer);
-
-  if (!saveInProgress && getSaveSnapshot(canvasEngine.value) === lastSavedSnapshot) {
-    syncStatus.value = 'synced';
-
-    return;
-  }
-
-  syncStatus.value = 'saving';
-  saveTimer = setTimeout(function () {
- void saveZone(); 
-}, 500);
-}
-
-async function saveZone() {
-  if (!props.canManageZones || !activeZone || !canvasEngine.value || saveInProgress) {
-    return;
-  }
-
-  const document = canvasEngine.value.getSerializedDocument();
-  const settings = getZoneSettings(canvasEngine.value);
-  const snapshot = JSON.stringify({document: document, settings: settings});
-
-  if (snapshot === lastSavedSnapshot) {
-    syncStatus.value = 'synced';
-
-    return;
-  }
-
-  saveInProgress = true;
-  syncStatus.value = 'saving';
-
-  try {
-    const response = await http.getClient().request({
-      method: 'put',
-      url: update.url(zoneUid.value),
-      headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
-      data: JSON.stringify({uid: zoneUid.value, name: activeZone?.name ?? 'Zone', document: document, settings: settings}),
-    });
-
-    if (response.status < 200 || response.status >= 300) {
-      throw new Error('Zone save failed');
+  async save(): Promise<void> {
+    if (!canvasShape.shapeUid || canvasShape.saving) {
+      return;
     }
 
-    lastSavedSnapshot = snapshot;
+    canvasShape.saving = true;
+    const shapeUid = canvasShape.shapeUid;
+    const description = canvasShape.description;
 
-    if (canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== snapshot) {
-      scheduleSave();
-    } else {
-      syncStatus.value = 'synced';
+    try {
+      const response = await http.getClient().request({method: 'put', url: updateZoneShape.url({zoneUid: (zones.selected?.uid ?? ''), shapeUid: shapeUid}), headers: {Accept: 'application/json', 'Content-Type': 'application/json'}, data: JSON.stringify({description: description})});
+
+      if (response.status < 200 || response.status >= 300) {
+        throw new Error('Unable to save details');
+      }
+
+      const existing = canvasShape.records.find(function (shape) {
+        return shape.shape_uid === shapeUid;
+      });
+
+      if (existing) {
+        existing.description = description;
+      } else {
+        canvasShape.records.push({shape_uid: shapeUid, description: description});
+      }
+
+      toast.success('Details Saved');
+    } catch {
+      toast.error('Could not save details.');
+    } finally {
+      canvasShape.saving = false;
     }
-  } catch {
-    syncStatus.value = 'error';
-  } finally {
-    saveInProgress = false;
-  }
-}
+  },
+
+  close(): void {
+    canvasShape.isOpen = false;
+  },
+
+  animate(element: Element, done: () => void, opening: boolean): void {
+    const engine = CanvasEngine.engine;
+    const canvas = CanvasEngine.element;
+    const bounds = canvasShape.shapeUid ? engine?.getShapeBounds(canvasShape.shapeUid) : null;
+
+    if (!engine || !canvas || !bounds || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      done();
+
+      return;
+    }
+
+    const center = engine.getViewportPointFromCanvas(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    const canvasRect = canvas.getBoundingClientRect();
+    const cardRect = element.getBoundingClientRect();
+    const x = canvasRect.left + center.x - cardRect.left;
+    const y = canvasRect.top + center.y - cardRect.top;
+    const small = {opacity: 0, transform: `translate(${x}px, ${y}px) scale(0.04)`, transformOrigin: 'top left'};
+    const full = {opacity: 1, transform: 'translate(0, 0) scale(1)', transformOrigin: 'top left'};
+    const animation = element.animate(opening ? [small, full] : [full, small], {duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'});
+    animation.onfinish = done;
+    animation.oncancel = done;
+  },
+
+  animateEnter(element: Element, done: () => void): void {
+    canvasShape.animate(element, done, true);
+  },
+
+  animateLeave(element: Element, done: () => void): void {
+    canvasShape.animate(element, done, false);
+  },
+});
 
 // endregion
+// region --- Canvas Display ---------------------------------------------------------------------------------------------------------------
+const canvasDisplay = reactive({
+  showMeasurements: (!!props.selectedZone && props.zones.length > 0) && (zoneConfig.settings.measurement.labels ?? true),
+  showLabels: (!!props.selectedZone && props.zones.length > 0) && (zoneConfig.settings.labelsEnabled ?? true),
+  showGroupLabels: (!!props.selectedZone && props.zones.length > 0) && (zoneConfig.settings.groupLabelsEnabled ?? true),
 
-// region --- Canvas -----------------------------------------------------------------------------------------------------------------------
-const canvasElement = ref<HTMLCanvasElement | null>(null);
-const canvasEngine = shallowRef<CanvasEngine | null>(null);
-const canvasState = shallowRef<CanvasState | null>(null);
-const contextShapeId = ref<string | null>(null);
-const labelDialogOpen = ref(false);
-const labelShapeId = ref<string | null>(null);
-const shapeLabel = ref('');
-const groupDialogOpen = ref(false);
-const groupLabel = ref('');
-const groupShapeIds = ref<string[]>([]);
-const canGroupSelection = computed(function () {
-  const state = canvasState.value;
+  toggleMeasurements(): void {
+    if (!CanvasEngine.engine?.config.measurement) return;
 
-  return !!state?.selectedIds.length && !state.shapes.some(function (shape) {
-    return state.selectedIds.includes(shape.id) && shape.locked;
+    canvasDisplay.showMeasurements = !canvasDisplay.showMeasurements;
+    CanvasEngine.engine.config.measurement.labels = canvasDisplay.showMeasurements;
+    zoneSave.schedule();
+  },
+
+  toggleLabels(): void {
+    if (!CanvasEngine.engine) return;
+
+    canvasDisplay.showLabels = !canvasDisplay.showLabels;
+    CanvasEngine.engine.config.labelsEnabled = canvasDisplay.showLabels;
+    zoneSave.schedule();
+  },
+
+  toggleGroupLabels(): void {
+    if (!CanvasEngine.engine) return;
+
+    canvasDisplay.showGroupLabels = !canvasDisplay.showGroupLabels;
+    CanvasEngine.engine.config.groupLabelsEnabled = canvasDisplay.showGroupLabels;
+    zoneSave.schedule();
+  },
+});
+
+// endregion
+// region --- Canvas Context Menu ----------------------------------------------------------------------------------------------------------
+const canvasContextMenu = reactive({
+  shapeUid: null as string | null,
+
+  get shape(): CanvasState['shapes'][number] | null {
+    return CanvasEngine.state?.shapes.find(function (shape) {
+      return shape.id === canvasContextMenu.shapeUid;
+    }) ?? null;
+  },
+
+  select(event: MouseEvent): void {
+    if (!props.canManageZones) {
+      event.preventDefault();
+
+      return;
+    }
+
+    const engine = CanvasEngine.engine;
+
+    if (!engine) {
+      event.preventDefault();
+
+      return;
+    }
+
+    const point = engine.getCanvasPointFromClient(event.clientX, event.clientY);
+    const id = engine.getShapeAtPoint(point.x, point.y);
+
+    if (!id) {
+      canvasContextMenu.shapeUid = null;
+      event.preventDefault();
+
+      return;
+    }
+
+    if (!engine.getState().selectedIds.includes(id)) {
+      engine.setSelection([id]);
+    }
+
+    if (!engine.getState().selectedIds.includes(id)) {
+      canvasContextMenu.shapeUid = null;
+      event.preventDefault();
+
+      return;
+    }
+
+    canvasContextMenu.shapeUid = id;
+  },
+
+  toggleLock(): void {
+    if (canvasContextMenu.shape) {
+      CanvasEngine.engine?.setShape(canvasContextMenu.shape.id, {
+        locked: !canvasContextMenu.shape.locked,
+      });
+    }
+  },
+
+  merge(): void {
+    const engine = CanvasEngine.engine;
+    if (!engine || !props.canManageZones) return;
+    const mergedId = engine.applyShapeMerge(engine.getState().selectedIds);
+
+    if (mergedId) {
+      canvasContextMenu.shapeUid = mergedId;
+      CanvasEngine.element?.focus();
+    }
+  },
+
+  addSelectionToGroup(id: string): void {
+    const engine = CanvasEngine.engine;
+
+    if (!engine || !props.canManageZones || !canvasSelection.canGroup) {
+      return;
+    }
+
+    const state = engine.getState();
+    const group = state.groups.find(function (group) {
+  return group.id === id;
   });
-});
-const contextShape = computed(function () {
-  return (
-      canvasState.value?.shapes.find(function (shape) {
-        return shape.id === contextShapeId.value;
-      }) ?? null
-  );
+
+    if (group && state.selectedIds.every(function (shapeId) {
+  return group.shapeIds.includes(shapeId);
+  })) {
+      return;
+    }
+
+    if (!engine.addShapesToGroup(id, state.selectedIds)) {
+      toast.error('The selected shapes could not be added to this group.');
+    }
+  },
 });
 
-const toolGroups: {label: string; shortcut?: string; icon: Component; tool: CanvasTool}[][] = [
+// endregion
+// region --- Edit Shape Label Dialog ------------------------------------------------------------------------------------------------------
+const editShapeLabelDialog = reactive({
+  isOpen: false,
+  shapeUid: null as string | null,
+  label: '',
+
+  setOpen(open: boolean): void {
+    editShapeLabelDialog.isOpen = open;
+  },
+
+  show(): void {
+    if (!canvasContextMenu.shape || canvasContextMenu.shape.locked) {
+      return;
+    }
+
+    editShapeLabelDialog.shapeUid = canvasContextMenu.shape.id;
+    editShapeLabelDialog.label = canvasContextMenu.shape.label;
+    editShapeLabelDialog.isOpen = true;
+  },
+
+  handleSubmit(): void {
+    if (!editShapeLabelDialog.shapeUid || !CanvasEngine.engine) {
+      return;
+    }
+
+    const shape = CanvasEngine.engine.getShape(editShapeLabelDialog.shapeUid);
+    if (!shape || shape.locked) return;
+    const label = editShapeLabelDialog.label.trim();
+
+    if (!label) {
+      toast.error('Label is required.');
+
+      return;
+    }
+
+    if (label === shape.label || CanvasEngine.engine.setShape(shape.id, {label: label})) {
+      editShapeLabelDialog.isOpen = false;
+    }
+  },
+});
+
+// endregion
+// region --- Create Shape Group Dialog ----------------------------------------------------------------------------------------------------
+const createShapeGroupDialog = reactive({
+  isOpen: false,
+  label: '',
+  shapeUids: [] as string[],
+
+  setOpen(open: boolean): void {
+    createShapeGroupDialog.isOpen = open;
+  },
+
+  show(): void {
+    if (!props.canManageZones || !canvasSelection.canGroup) {
+      return;
+    }
+
+    createShapeGroupDialog.shapeUids = CanvasEngine.engine?.getState().selectedIds ?? [];
+    createShapeGroupDialog.label = '';
+    createShapeGroupDialog.isOpen = true;
+  },
+
+  handleSubmit(): void {
+    const engine = CanvasEngine.engine;
+    const label = createShapeGroupDialog.label.trim();
+    if (!engine || !props.canManageZones) return;
+
+    if (!label) {
+      toast.error('Group name is required.');
+
+      return;
+    }
+
+    if (label.length > engine.config.maxTextLength) {
+      toast.error('Group name is too long.');
+
+      return;
+    }
+
+    if (createShapeGroupDialog.shapeUids.length && engine.createGroup(label, createShapeGroupDialog.shapeUids)) {
+      createShapeGroupDialog.isOpen = false;
+    } else {
+      toast.error('The selected shapes could not be grouped.');
+    }
+  },
+});
+
+// endregion
+// region --- Canvas Tools -----------------------------------------------------------------------------------------------------------------
+const canvasTools = shallowReactive({
+  groups: [
   [
     {label: 'Select', shortcut: 'V', icon: MousePointer2, tool: 'select'},
     {label: 'Hand', shortcut: 'H', icon: Hand, tool: 'hand'},
@@ -228,428 +589,184 @@ const toolGroups: {label: string; shortcut?: string; icon: Component; tool: Canv
     {label: 'Text', shortcut: 'T', icon: Type, tool: 'text'},
     {label: 'Note', shortcut: 'N', icon: StickyNote, tool: 'note'},
   ],
-];
+] as {label: string; shortcut?: string; icon: Component; tool: CanvasTool}[][],
 
-function selectTool(tool: CanvasTool) {
-  if (!canvasEngine.value) return;
+  select(tool: CanvasTool): void {
+    if (!CanvasEngine.engine) return;
 
-  if (canvasState.value?.vertexEditingId) {
-    canvasEngine.value.applyVertexChanges();
+    if (CanvasEngine.state?.vertexEditingId) {
+      CanvasEngine.engine.applyVertexChanges();
+    }
+
+    CanvasEngine.engine.config.tool = tool;
+    CanvasEngine.element?.focus();
   }
-
-  canvasEngine.value.config.tool = tool;
-  canvasElement.value?.focus();
-}
-
-function selectContextShape(event: MouseEvent) {
-  if (!props.canManageZones) {
-    event.preventDefault();
-
-    return;
-  }
-
-  const engine = canvasEngine.value;
-
-  if (!engine) {
-    event.preventDefault();
-
-    return;
-  }
-
-  const point = engine.getCanvasPointFromClient(event.clientX, event.clientY);
-  const id = engine.getShapeAtPoint(point.x, point.y);
-
-  if (!id) {
-    contextShapeId.value = null;
-    event.preventDefault();
-
-    return;
-  }
-
-  if (!engine.getState().selectedIds.includes(id)) {
-    engine.setSelection([id]);
-  }
-
-  if (!engine.getState().selectedIds.includes(id)) {
-    contextShapeId.value = null;
-    event.preventDefault();
-
-    return;
-  }
-
-  contextShapeId.value = id;
-}
-
-function toggleContextLock() {
-  if (contextShape.value) {
-    canvasEngine.value?.setShape(contextShape.value.id, {
-      locked: !contextShape.value.locked,
-    });
-  }
-}
-
-function duplicateContextShape() {
-  if (contextShape.value && !contextShape.value.locked) {
-    canvasEngine.value?.addSelectionCopies();
-  }
-}
-
-function mergeSelectedShapes() {
-  const engine = canvasEngine.value;
-  if (!engine || !props.canManageZones) return;
-  const mergedId = engine.applyShapeMerge(engine.getState().selectedIds);
-
-  if (mergedId) {
-    contextShapeId.value = mergedId;
-    canvasElement.value?.focus();
-  }
-}
-
-function editContextLabel() {
-  if (!contextShape.value || contextShape.value.locked) {
-    return;
-  }
-
-  labelShapeId.value = contextShape.value.id;
-  shapeLabel.value = contextShape.value.label;
-  labelDialogOpen.value = true;
-}
-
-function saveShapeLabel() {
-  if (!labelShapeId.value || !canvasEngine.value) return;
-  const shape = canvasEngine.value.getShape(labelShapeId.value);
-  if (!shape || shape.locked) return;
-  const label = shapeLabel.value.trim();
-
-  if (!label) {
-    toast.error('Label is required.');
-
-    return;
-  }
-
-  if (label === shape.label || canvasEngine.value.setShape(shape.id, {label: label})) {
-    labelDialogOpen.value = false;
-  }
-}
-
-function openGroupDialog() {
-  if (!props.canManageZones || !canGroupSelection.value) {
-    return;
-  }
-
-  groupShapeIds.value = canvasEngine.value?.getState().selectedIds ?? [];
-  groupLabel.value = '';
-  groupDialogOpen.value = true;
-}
-
-function saveGroup() {
-  const engine = canvasEngine.value;
-  const label = groupLabel.value.trim();
-  if (!engine || !props.canManageZones) return;
-
-  if (!label) {
-    toast.error('Group name is required.');
-
-    return;
-  }
-
-  if (label.length > engine.config.maxTextLength) {
-    toast.error('Group name is too long.');
-
-    return;
-  }
-
-  if (groupShapeIds.value.length && engine.createGroup(label, groupShapeIds.value)) {
-    groupDialogOpen.value = false;
-  } else {
-    toast.error('The selected shapes could not be grouped.');
-  }
-}
-
-function addSelectionToGroup(id: string) {
-  const engine = canvasEngine.value;
-
-  if (!engine || !props.canManageZones || !canGroupSelection.value) {
-    return;
-  }
-
-  const state = engine.getState();
-  const group = state.groups.find(function (group) {
-return group.id === id;
-});
-
-  if (group && state.selectedIds.every(function (shapeId) {
-return group.shapeIds.includes(shapeId);
-})) {
-    return;
-  }
-
-  if (!engine.addShapesToGroup(id, state.selectedIds)) {
-    toast.error('The selected shapes could not be added to this group.');
-  }
-}
-
-onMounted(function () {
-  if (!canvasElement.value) return;
-
-  window.addEventListener('beforeunload', warnUnsavedChanges);
-  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-
-  canvasEngine.value = createCanvas({
-    element: canvasElement.value,
-    config: {
-      document: activeZone?.document ?? {
-        version: 1,
-        background: 'transparent',
-        shapes: [],
-      },
-      camera: {
-        x: initialCamera.x,
-        y: initialCamera.y,
-        zoom: initialCamera.zoom,
-      },
-      tool: 'select',
-      readOnly: !props.canManageZones || !hasZone.value,
-      overlapEnabled: false,
-      labelsEnabled: zoneSettings.labelsEnabled ?? true,
-      groupLabelsEnabled: zoneSettings.groupLabelsEnabled ?? true,
-      style: {
-        stroke: accent,
-        fill: `color-mix(in srgb, ${accent} 10%, transparent)`,
-        strokeWidth: 2,
-        dash: 'solid',
-        fontFamily: 'sans-serif',
-        fontSize: 20,
-        fontWeight: 'normal',
-        textAlign: 'left',
-        lineHeight: 1.25,
-      },
-      shapeStates: {
-        hoverFill: `color-mix(in srgb, ${accent} 25%, transparent)`,
-        selectedFill: `color-mix(in srgb, ${accent} 25%, transparent)`,
-        selectedPulse: true,
-      },
-      overlays: {
-        color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
-        handleFill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
-        marqueeFill: `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()} 10%, transparent)`,
-        snapGuide: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
-      },
-      backgroundColor: 'transparent',
-      minZoom: 0.1,
-      maxZoom: 5,
-      zoomStep: 1.25,
-      wheelMode: 'zoom',
-      wheelZoomEnabled: true,
-      dragPanEnabled: true,
-      pinchZoomEnabled: true,
-      keyboardShortcutsEnabled: true,
-      gridEnabled: true,
-      gridSize: zoneSettings.gridSize,
-      gridColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
-      measurement: {
-        system: zoneSettings.measurement.system,
-        baseUnit: zoneSettings.measurement.baseUnit,
-        unitsPerGridSpace: zoneSettings.measurement.unitsPerGridSpace,
-        display: zoneSettings.measurement.display,
-        labels: zoneSettings.measurement.labels,
-        connectorColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
-      },
-      snappingEnabled: true,
-      snapDistance: 6,
-      historyLimit: 100,
-      maxShapes: 10000,
-      maxPointsPerShape: 100000,
-      maxTextLength: 100000,
-      pixelRatio: Math.max(0.1, Math.min(8, canvasElement.value.ownerDocument.defaultView?.devicePixelRatio || 1)),
-      shapeDefinitions: [],
-      onShapeDoubleClick(id) {
-        void openShapeDetails(id);
-      },
-      onChange(next) {
-        canvasState.value = next;
-        scheduleSave();
-      },
-      onError(failure) {
-        toast.error(failure.message);
-      },
-    },
-  });
-
-  canvasState.value = canvasEngine.value.getState();
-});
-
-onBeforeUnmount(function () {
-  window.removeEventListener('beforeunload', warnUnsavedChanges);
-  clearTimeout(saveTimer);
-  canvasEngine.value?.destroy();
-  canvasEngine.value = null;
 });
 
 // endregion
-// region --- Draggable Card ---------------------------------------------------------------------------------------------------------------
-const draggableCardElement = ref<HTMLElement | null>(null);
-const draggableCardTransform = ref('translate(0px, 0px)');
-const showEditorTools = ref(hasZone.value);
-let draggableCard: DraggableEngine | null = null;
+// region --- Zone Save --------------------------------------------------------------------------------------------------------------------
+const zoneSave = reactive({
+  status: 'synced' as 'synced' | 'saving' | 'error',
+  lastSavedSnapshot: JSON.stringify({document: props.selectedZone?.document ?? {version: 1, background: 'transparent', shapes: []}, settings: zoneConfig.initialSettings}),
+  timer: undefined as ReturnType<typeof setTimeout> | undefined,
+  inProgress: false,
 
-function toggleEditorTools(): void {
-  showEditorTools.value = !showEditorTools.value;
-}
+  warnUnsavedChanges(event: BeforeUnloadEvent): void {
+    if (props.canManageZones && zones.selected && CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot) {
+      event.preventDefault();
+    }
+  },
 
-onMounted(function () {
-  if (!draggableCardElement.value) return;
+  getSnapshot(engine: CanvasEngineInstance): string {
+    return JSON.stringify({document: engine.getSerializedDocument(), settings: zoneSave.getSettings(engine)});
+  },
 
-  draggableCard = createDraggable({
-    element: draggableCardElement.value,
-    config: {
-      handle: '[data-drag-handle]',
-      bounds: 'parent',
-      onChange(state) {
-        draggableCardTransform.value = state.transform;
-      },
-    },
-  });
-});
+  getSettings(engine: CanvasEngineInstance): ZoneSettings {
+    return {...zoneSettings, camera: engine.getState().camera, labelsEnabled: engine.config.labelsEnabled, groupLabelsEnabled: engine.config.groupLabelsEnabled, measurement: {...zoneSettings.measurement, labels: engine.config.measurement?.labels ?? true}};
+  },
 
-onBeforeUnmount(function () {
-  draggableCard?.destroy();
-  draggableCard = null;
+  schedule(): void {
+    if (!props.canManageZones || !zones.selected || !CanvasEngine.engine) {
+      return;
+    }
+
+    clearTimeout(zoneSave.timer);
+
+    if (!zoneSave.inProgress && zoneSave.getSnapshot(CanvasEngine.engine) === zoneSave.lastSavedSnapshot) {
+      zoneSave.status = 'synced';
+
+      return;
+    }
+
+    zoneSave.status = 'saving';
+    zoneSave.timer = setTimeout(function () {
+   void zoneSave.save(); 
+  }, 500);
+  },
+
+  async save(): Promise<void> {
+    if (!props.canManageZones || !zones.selected || !CanvasEngine.engine || zoneSave.inProgress) {
+      return;
+    }
+
+    const document = CanvasEngine.engine.getSerializedDocument();
+    const settings = zoneSave.getSettings(CanvasEngine.engine);
+    const snapshot = JSON.stringify({document: document, settings: settings});
+
+    if (snapshot === zoneSave.lastSavedSnapshot) {
+      zoneSave.status = 'synced';
+
+      return;
+    }
+
+    zoneSave.inProgress = true;
+    zoneSave.status = 'saving';
+
+    try {
+      const response = await http.getClient().request({
+        method: 'put',
+        url: update.url((zones.selected?.uid ?? '')),
+        headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+        data: JSON.stringify({uid: (zones.selected?.uid ?? ''), name: zones.selected?.name ?? 'Zone', document: document, settings: settings}),
+      });
+
+      if (response.status < 200 || response.status >= 300) {
+        throw new Error('Zone save failed');
+      }
+
+      zoneSave.lastSavedSnapshot = snapshot;
+
+      if (CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== snapshot) {
+        zoneSave.schedule();
+      } else {
+        zoneSave.status = 'synced';
+      }
+    } catch {
+      zoneSave.status = 'error';
+    } finally {
+      zoneSave.inProgress = false;
+    }
+  },
 });
 
 // endregion
-// region --- Measurements -----------------------------------------------------------------------------------------------------------------
-const showMeasurements = ref(hasZone.value && (zoneSettings.measurement.labels ?? true));
-const showLabels = ref(hasZone.value && (zoneSettings.labelsEnabled ?? true));
-const showGroupLabels = ref(hasZone.value && (zoneSettings.groupLabelsEnabled ?? true));
-const isLocked = ref(false);
-const showCard = ref(false);
-const selectedShapeUid = ref<string | null>(null);
-const shapeDescription = ref('');
-const shapeDetailsLoading = ref(false);
-const shapeDetailsSaving = ref(false);
-const selectedShapeName = computed(function () {
-  return selectedShapeUid.value ? canvasEngine.value?.getShape(selectedShapeUid.value)?.label ?? 'Shape' : 'Shape';
+// region --- Zones ------------------------------------------------------------------------------------------------------------------------
+const zones = shallowReactive({
+  items: [...props.zones] as Zone[],
+  selected: props.selectedZone,
+  creating: false,
+  promptOpen: !props.selectedZone && props.zones.length === 0,
+
+  setPromptOpen(open: boolean): void {
+    zones.promptOpen = open;
+  },
+
+  get hasSelection(): boolean {
+    return !!zones.selected && zones.items.length > 0;
+  },
+
+  async create(): Promise<void> {
+    if (!props.canManageZones || zones.creating) return;
+
+    zones.creating = true;
+    const uid = crypto.randomUUID();
+    const name = 'Zone';
+    const document: CanvasSerializedDocument = {version: 1, background: 'transparent', shapes: [], groups: []};
+    const settings: ZoneSettings = {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
+
+    try {
+      const response = await http.getClient().request({
+        method: 'post',
+        url: store.url(),
+        headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+        data: JSON.stringify({uid: uid, name: name, document: document, settings: settings}),
+      });
+
+      if (response.status < 200 || response.status >= 300) {
+        throw new Error('Zone creation failed');
+      }
+
+      zones.items = [...zones.items, {uid: uid, name: name, document: document, settings: settings}];
+      await zones.select(uid);
+    } catch {
+      toast.error('Could not create zone.');
+    } finally {
+      zones.creating = false;
+    }
+  },
+
+  async select(uid: string): Promise<void> {
+    if (zoneSave.inProgress) {
+      toast.error('Wait for the current zone to finish saving.');
+
+      return;
+    }
+
+    clearTimeout(zoneSave.timer);
+
+    if (props.canManageZones && zones.selected && CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot) {
+      await zoneSave.save();
+
+      if (zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot) {
+        toast.error('Save the current zone before switching.');
+
+        return;
+      }
+    }
+
+    window.location.assign(overworldIndex.url({query: {zone: uid}}));
+  },
 });
 
-async function openShapeDetails(id: string): Promise<void> {
-  if (showCard.value && selectedShapeUid.value === id) {
-    showCard.value = false;
+// endregion
+// region --- Canvas Lock ------------------------------------------------------------------------------------------------------------------
+const canvasLock = reactive({
+  isLocked: false,
 
-    return;
-  }
-
-  selectedShapeUid.value = id;
-  shapeDescription.value = '';
-  showCard.value = true;
-  shapeDetailsLoading.value = true;
-
-  try {
-    const response = await http.getClient().request({method: 'get', url: showZoneShape.url({zoneUid: zoneUid.value, shapeUid: id}), headers: {Accept: 'application/json'}});
-
-    if (response.status < 200 || response.status >= 300) {
-      throw new Error('Unable to load shape details');
-    }
-
-    const data: {description: string | null} = JSON.parse(response.data);
-
-    if (selectedShapeUid.value === id) {
-      shapeDescription.value = data.description ?? '';
-    }
-  } catch {
-    toast.error('Could not load shape details.');
-    if (selectedShapeUid.value === id) showCard.value = false;
-  } finally {
-    if (selectedShapeUid.value === id) {
-      shapeDetailsLoading.value = false;
-    }
-  }
-}
-
-async function saveShapeDetails(): Promise<void> {
-  if (!selectedShapeUid.value || shapeDetailsSaving.value) {
-    return;
-  }
-
-  shapeDetailsSaving.value = true;
-
-  try {
-    const response = await http.getClient().request({method: 'put', url: updateZoneShape.url({zoneUid: zoneUid.value, shapeUid: selectedShapeUid.value}), headers: {Accept: 'application/json', 'Content-Type': 'application/json'}, data: JSON.stringify({description: shapeDescription.value})});
-
-    if (response.status < 200 || response.status >= 300) {
-      throw new Error('Unable to save shape details');
-    }
-
-    toast.success('Description saved.');
-  } catch {
-    toast.error('Could not save shape details.');
-  } finally {
-    shapeDetailsSaving.value = false;
-  }
-}
-
-function toggleMeasurements(): void {
-  if (!canvasEngine.value?.config.measurement) return;
-
-  showMeasurements.value = !showMeasurements.value;
-  canvasEngine.value.config.measurement.labels = showMeasurements.value;
-  scheduleSave();
-}
-
-function toggleLabels(): void {
-  if (!canvasEngine.value) return;
-
-  showLabels.value = !showLabels.value;
-  canvasEngine.value.config.labelsEnabled = showLabels.value;
-  scheduleSave();
-}
-
-function toggleGroupLabels(): void {
-  if (!canvasEngine.value) return;
-
-  showGroupLabels.value = !showGroupLabels.value;
-  canvasEngine.value.config.groupLabelsEnabled = showGroupLabels.value;
-  scheduleSave();
-}
-
-function toggleLock(): void {
-  isLocked.value = !isLocked.value;
-}
-
-function toggleCard(): void {
-  showCard.value = !showCard.value;
-}
-
-function animateShapeCard(element: Element, done: () => void, opening: boolean): void {
-  const engine = canvasEngine.value;
-  const canvas = canvasElement.value;
-  const bounds = selectedShapeUid.value ? engine?.getShapeBounds(selectedShapeUid.value) : null;
-
-  if (!engine || !canvas || !bounds || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    done();
-
-    return;
-  }
-
-  const center = engine.getViewportPointFromCanvas(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-  const canvasRect = canvas.getBoundingClientRect();
-  const cardRect = element.getBoundingClientRect();
-  const x = canvasRect.left + center.x - cardRect.left;
-  const y = canvasRect.top + center.y - cardRect.top;
-  const small = {opacity: 0, transform: `translate(${x}px, ${y}px) scale(0.04)`, transformOrigin: 'top left'};
-  const full = {opacity: 1, transform: 'translate(0, 0) scale(1)', transformOrigin: 'top left'};
-  const animation = element.animate(opening ? [small, full] : [full, small], {duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'});
-  animation.onfinish = done;
-  animation.oncancel = done;
-}
-
-function animateShapeCardEnter(element: Element, done: () => void): void {
-  animateShapeCard(element, done, true);
-}
-
-function animateShapeCardLeave(element: Element, done: () => void): void {
-  animateShapeCard(element, done, false);
-}
+  toggle(): void {
+    canvasLock.isLocked = !canvasLock.isLocked;
+  },
+});
 
 // endregion
 </script>
@@ -658,9 +775,9 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   <div class="flex min-h-0 w-full flex-1 justify-end">
 
-    <div class="relative min-w-0 flex-1" @contextmenu.capture="selectContextShape">
+    <div class="relative min-w-0 flex-1" @contextmenu.capture="canvasContextMenu.select">
 
-      <div v-show="hasZone && showEditorTools" ref="draggableCardElement" class="absolute top-4 left-4 z-10" :style="{transform: draggableCardTransform}">
+      <div v-show="zones.hasSelection && canvasEditorTools.isOpen" :ref="canvasEditorTools.setElement" class="absolute top-4 left-4 z-10" :style="{transform: canvasEditorTools.transform}">
 
         <!-- Editor Tools -->
         <Card class="gap-2 py-3">
@@ -669,7 +786,7 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
           </CardHeader>
 
           <CardContent class="gap-1 px-3">
-            <template v-for="(group, index) in toolGroups" :key="index">
+            <template v-for="(group, index) in canvasTools.groups" :key="index">
 
               <!-- Separator -->
               <Separator v-if="index > 0"/>
@@ -681,7 +798,7 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
                 <TooltipTrigger as-child>
 
                   <!-- Tool -->
-                  <Button type="button" size="icon" :variant="canvasState?.tool === tool.tool && !canvasState?.vertexEditingId ? 'primary' : 'ghost'" @click="selectTool(tool.tool)">
+                  <Button type="button" size="icon" :variant="CanvasEngine.state?.tool === tool.tool && !CanvasEngine.state?.vertexEditingId ? 'primary' : 'ghost'" @click="canvasTools.select(tool.tool)">
                     <component :is="tool.icon"/>
                     <span class="sr-only">{{ tool.label }}</span>
                   </Button>
@@ -698,28 +815,28 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
         </Card>
       </div>
 
-      <Transition :css="false" @enter="animateShapeCardEnter" @leave="animateShapeCardLeave">
+      <Transition :css="false" @enter="canvasShape.animateEnter" @leave="canvasShape.animateLeave">
 
         <!-- Shape details -->
-        <Card v-if="hasZone && showCard" class="absolute top-8 right-8 bottom-8 z-20 w-full max-w-4xl">
+        <Card v-if="zones.hasSelection && canvasShape.isOpen" class="absolute top-8 right-8 bottom-8 z-20 w-full max-w-4xl">
           <CardHeader>
-            <CardTitle>{{ selectedShapeName }}</CardTitle>
+            <CardTitle>{{ canvasShape.name }}</CardTitle>
           </CardHeader>
 
           <CardContent>
 
             <!-- Close -->
-            <Button type="button" size="sm" variant="ghost" @click="toggleCard">
+            <Button type="button" size="sm" variant="ghost" @click="canvasShape.close">
               Close
             </Button>
 
             <Label for="shape-description">Description</Label>
 
             <!-- Description -->
-            <Textarea id="shape-description" v-model="shapeDescription" :disabled="shapeDetailsLoading || !canManageZones"/>
+            <Textarea id="shape-description" v-model="canvasShape.description" :disabled="!canManageZones"/>
 
             <!-- Save -->
-            <Button type="button" size="sm" variant="primary" :disabled="shapeDetailsLoading || shapeDetailsSaving || !canManageZones" @click="saveShapeDetails">
+            <Button type="button" size="sm" variant="primary" :disabled="canvasShape.saving || !canManageZones" @click="canvasShape.save">
               Save
             </Button>
           </CardContent>
@@ -727,13 +844,13 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
       </Transition>
 
       <div v-if="canManageZones" class="absolute bottom-3 right-3 z-10 flex items-center gap-1 text-xs text-foreground-muted">
-        <LoaderCircle v-if="syncStatus === 'saving'" class="size-3 animate-spin" />
-        <Check v-else-if="syncStatus === 'synced'" class="size-3" />
-        <span v-if="syncStatus === 'saving'">Saving</span>
-        <span v-else-if="syncStatus === 'synced'">Synced</span>
+        <LoaderCircle v-if="zoneSave.status === 'saving'" class="size-3 animate-spin" />
+        <Check v-else-if="zoneSave.status === 'synced'" class="size-3" />
+        <span v-if="zoneSave.status === 'saving'">Saving</span>
+        <span v-else-if="zoneSave.status === 'synced'">Synced</span>
 
         <!-- Save -->
-        <Button v-else-if="syncStatus === 'error'" type="button" size="sm" variant="outline" @click="saveZone">
+        <Button v-else-if="zoneSave.status === 'error'" type="button" size="sm" variant="outline" @click="zoneSave.save">
           Save
         </Button>
       </div>
@@ -741,48 +858,48 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
       <!-- Shape actions -->
       <ContextMenu>
         <ContextMenuTrigger as-child>
-          <canvas ref="canvasElement" class="absolute inset-0 block size-full touch-none outline-none"> Your browser needs Canvas 2D support.</canvas>
+          <canvas :ref="CanvasEngine.setElement" class="absolute inset-0 block size-full touch-none outline-none"> Your browser needs Canvas 2D support.</canvas>
         </ContextMenuTrigger>
 
-        <ContextMenuContent v-if="contextShape">
+        <ContextMenuContent v-if="canvasContextMenu.shape">
 
           <!-- Edit label -->
-          <ContextMenuItem :disabled="contextShape.locked" @select="editContextLabel">
+          <ContextMenuItem :disabled="canvasContextMenu.shape.locked" @select="editShapeLabelDialog.show">
             <Pencil/>
             Edit Label
           </ContextMenuItem>
 
           <!-- Lock -->
-          <ContextMenuItem @select="toggleContextLock">
-            <LockOpen v-if="contextShape.locked"/>
+          <ContextMenuItem @select="canvasContextMenu.toggleLock">
+            <LockOpen v-if="canvasContextMenu.shape.locked"/>
             <Lock v-else/>
-            {{ contextShape.locked ? 'Unlock' : 'Lock' }}
+            {{ canvasContextMenu.shape.locked ? 'Unlock' : 'Lock' }}
           </ContextMenuItem>
 
           <!-- Merge shapes -->
-          <ContextMenuItem v-if="(canvasState?.selectedIds.length ?? 0) > 1" :disabled="!canGroupSelection" @select="mergeSelectedShapes">
+          <ContextMenuItem v-if="(CanvasEngine.state?.selectedIds.length ?? 0) > 1" :disabled="!canvasSelection.canGroup" @select="canvasContextMenu.merge">
             <Combine/>
             Merge shapes
           </ContextMenuItem>
 
           <!-- Group -->
           <ContextMenuSub>
-            <ContextMenuSubTrigger :disabled="!canGroupSelection">
+            <ContextMenuSubTrigger :disabled="!canvasSelection.canGroup">
               <Group />
               Group
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
 
               <!-- New Group -->
-              <ContextMenuItem @select="openGroupDialog">
+              <ContextMenuItem @select="createShapeGroupDialog.show">
                 New Group
               </ContextMenuItem>
 
               <!-- Separator -->
-              <ContextMenuSeparator v-if="canvasState?.groups.length"/>
+              <ContextMenuSeparator v-if="CanvasEngine.state?.groups.length"/>
 
               <!-- Add selection to group -->
-              <ContextMenuItem v-for="group in canvasState?.groups ?? []" :key="group.id" @select="addSelectionToGroup(group.id)">
+              <ContextMenuItem v-for="group in CanvasEngine.state?.groups ?? []" :key="group.id" @select="canvasContextMenu.addSelectionToGroup(group.id)">
                 {{ group.label }}
               </ContextMenuItem>
             </ContextMenuSubContent>
@@ -799,13 +916,13 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
       <div class="flex flex-col gap-2">
 
         <!-- New Zone -->
-        <Button type="button" size="sm" variant="secondary" :disabled="!hasZone || !canManageZones || creatingZone" @click="createZone">
+        <Button type="button" size="sm" variant="secondary" :disabled="!zones.hasSelection || !canManageZones || zones.creating" @click="zones.create">
           <Plus/>
           New Zone
         </Button>
 
         <!-- Zone -->
-        <Button v-for="zone in zones" :key="zone.uid" type="button" size="sm" :variant="zone.uid === zoneUid ? 'primary' : 'secondary'" class="w-32" @click="selectZone(zone.uid)">
+        <Button v-for="zone in zones.items" :key="zone.uid" type="button" size="sm" :variant="zone.uid === zones.selected?.uid ? 'primary' : 'secondary'" class="w-32" @click="zones.select(zone.uid)">
           {{ zone.name }}
         </Button>
       </div>
@@ -814,13 +931,13 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
       <Separator orientation="vertical" class="h-control-height-sm! bg-secondary"/>
 
       <!-- Editor Tools -->
-      <Button type="button" size="sm" variant="secondary" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !showEditorTools}]" @click="toggleEditorTools">
+      <Button type="button" size="sm" variant="secondary" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasEditorTools.isOpen}]" @click="canvasEditorTools.toggle">
         <Wrench/>
         Editor Tools
       </Button>
 
       <!-- Lock Map -->
-      <Button type="button" size="sm" :variant="isLocked ? 'secondary' : 'secondary'" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !isLocked}]" @click="toggleLock">
+      <Button type="button" size="sm" :variant="canvasLock.isLocked ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasLock.isLocked}]" @click="canvasLock.toggle">
         <Lock/>
         Lock Map
       </Button>
@@ -829,19 +946,19 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
       <Separator orientation="vertical" class="h-control-height-sm! bg-secondary"/>
 
       <!-- Labels -->
-      <Button type="button" size="sm" :variant="showLabels ? 'secondary' : 'secondary'" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !showLabels}]" @click="toggleLabels">
+      <Button type="button" size="sm" :variant="canvasDisplay.showLabels ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showLabels}]" @click="canvasDisplay.toggleLabels">
         <Tag/>
         Labels
       </Button>
 
       <!-- Group Labels -->
-      <Button type="button" size="sm" :variant="showGroupLabels ? 'secondary' : 'secondary'" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !showGroupLabels}]" @click="toggleGroupLabels">
+      <Button type="button" size="sm" :variant="canvasDisplay.showGroupLabels ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showGroupLabels}]" @click="canvasDisplay.toggleGroupLabels">
         <Group/>
         Group Labels
       </Button>
 
       <!-- Measurements -->
-      <Button type="button" size="sm" :variant="showMeasurements ? 'secondary' : 'secondary'" :disabled="!hasZone" :class="[{'brightness-50': !hasZone || !showMeasurements}]" @click="toggleMeasurements">
+      <Button type="button" size="sm" :variant="canvasDisplay.showMeasurements ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showMeasurements}]" @click="canvasDisplay.toggleMeasurements">
         <Ruler/>
         Measurements
       </Button>
@@ -851,10 +968,10 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
 
   <!-- Edit Label -->
   <Dialog
-    :open="labelDialogOpen"
+    :open="editShapeLabelDialog.isOpen"
     :dismissible="true"
     :processing="false"
-    @update:open="labelDialogOpen = $event">
+    @update:open="editShapeLabelDialog.setOpen">
     <DialogContent>
       <DialogHeader>
         <DialogTitle>Edit Label</DialogTitle>
@@ -862,13 +979,13 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
       </DialogHeader>
 
       <div>
-        <form id="shape-label-form" @submit.prevent="saveShapeLabel">
+        <form id="shape-label-form" @submit.prevent="editShapeLabelDialog.handleSubmit">
 
           <!-- Shape Label -->
           <Input
             id="shape-label"
             type="text"
-            v-model="shapeLabel"
+            v-model="editShapeLabelDialog.label"
             placeholder="Class A-2"
             required
             autofocus />
@@ -896,10 +1013,10 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
 
   <!-- New Group -->
   <Dialog
-    :open="groupDialogOpen"
+    :open="createShapeGroupDialog.isOpen"
     :dismissible="true"
     :processing="false"
-    @update:open="groupDialogOpen = $event">
+    @update:open="createShapeGroupDialog.setOpen">
     <DialogContent>
       <DialogHeader>
         <DialogTitle>New Group</DialogTitle>
@@ -907,16 +1024,16 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
       </DialogHeader>
 
       <div>
-        <form id="canvas-group-form" @submit.prevent="saveGroup">
+        <form id="canvas-group-form" @submit.prevent="createShapeGroupDialog.handleSubmit">
 
           <!-- Group name -->
           <Input
             id="canvas-group-name"
             type="text"
-            v-model="groupLabel"
+            v-model="createShapeGroupDialog.label"
             placeholder="Group name"
             required
-            :maxlength="canvasEngine?.config.maxTextLength"
+            :maxlength="CanvasEngine.engine?.config.maxTextLength"
             autofocus />
         </form>
       </div>
@@ -940,10 +1057,10 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
 
   <!-- Create your first zone -->
   <AlertDialog
-    :open="!activeZone && zones.length === 0"
+    :open="zones.promptOpen && !zones.selected && zones.items.length === 0"
     :dismissible="false"
-    :processing="creatingZone"
-    @update:open="keepNewZonePromptOpen">
+    :processing="zones.creating"
+    @update:open="zones.setPromptOpen">
     <AlertDialogContent :overlay="false">
       <AlertDialogHeader>
         <AlertDialogTitle>Create your first zone</AlertDialogTitle>
@@ -953,7 +1070,7 @@ function animateShapeCardLeave(element: Element, done: () => void): void {
       <AlertDialogFooter>
 
         <!-- New Zone -->
-        <AlertDialogAction variant="primary" :disabled="!canManageZones || creatingZone" @click.prevent="createZone">New Zone</AlertDialogAction>
+        <AlertDialogAction variant="primary" :disabled="!canManageZones || zones.creating" @click.prevent="zones.create">New Zone</AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
