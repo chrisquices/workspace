@@ -7,6 +7,16 @@ use Illuminate\Database\Eloquent\Collection;
 
 class ZoneService
 {
+    public function getZone(int $userId, ?string $zoneUid): ?Zone
+    {
+        $query = Zone::query()->where('user_id', $userId);
+
+        if ($zoneUid !== null) {
+            return $query->where('uid', $zoneUid)->firstOrFail();
+        }
+
+        return $query->orderBy('id')->first();
+    }
 
     /** @return Collection<int, Zone> */
     public function getZones(int $userId): Collection
@@ -23,10 +33,9 @@ class ZoneService
     public function store(int $userId, string $uid, string $name, array $document, array $settings): Zone
     {
         return Zone::query()
-            ->updateOrCreate([
+            ->create([
                 'user_id' => $userId,
                 'uid' => $uid,
-            ], [
                 'name' => $name,
                 'document' => $document,
                 'settings' => $settings,

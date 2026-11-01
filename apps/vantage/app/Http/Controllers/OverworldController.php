@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Services\ZoneService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,13 +17,14 @@ class OverworldController extends Controller
         $user = $request->user();
         $canViewZones = $user->can(abilities: 'view-zones');
         $zones = $canViewZones ? $zoneService->getZones(userId: $user->id) : [];
+        $zoneUid = $request->query(key: 'zone');
+        $selectedZone = $canViewZones ? $zoneService->getZone(userId: $user->id, zoneUid: is_string($zoneUid) ? $zoneUid : null) : null;
         $canManageZones = $canViewZones && $user->can(abilities: 'manage-zones');
-        $newZoneUid = (string) Str::uuid();
 
         return Inertia::render(component: 'Overworld/Index', props: [
             'zones' => $zones,
             'canManageZones' => $canManageZones,
-            'newZoneUid' => $newZoneUid,
+            'selectedZone' => $selectedZone,
         ]);
     }
 }

@@ -18,18 +18,21 @@ import type {Component} from 'vue';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toast} from 'vue-sonner';
 import {store, update} from '@/routes/zones';
+import {index as overworldIndex} from '@/routes/overworld';
 
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
 type ZoneSettings = {gridSize: number; measurement: CanvasMeasurementConfig; camera?: CanvasCamera; labelsEnabled?: boolean; groupLabelsEnabled?: boolean};
+type Zone = {uid: string; name: string; document: CanvasSerializedDocument; settings: ZoneSettings};
 
 // endregion
 
-const props = defineProps<{zones: {uid: string; name: string; document: CanvasSerializedDocument; settings: ZoneSettings}[]; canManageZones: boolean; newZoneUid: string}>();
+const props = defineProps<{zones: Zone[]; selectedZone: Zone | null; canManageZones: boolean}>();
 
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
-const activeZone = props.zones[0] ?? null;
-const zoneUid = ref(activeZone?.uid ?? props.newZoneUid);
-const zoneExists = ref(!!activeZone);
+const activeZone = props.selectedZone;
+const zones = shallowRef([...props.zones]);
+const creatingZone = ref(false);
+const zoneUid = ref(activeZone?.uid ?? '');
 const syncStatus = ref<'synced' | 'saving' | 'error' | 'pending'>('synced');
 const zoneSettings: ZoneSettings = activeZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
 const initialCamera: CanvasCamera = zoneSettings.camera ?? {x: 0, y: 0, zoom: 1};
@@ -38,8 +41,60 @@ let lastSavedSnapshot = JSON.stringify({document: activeZone?.document ?? {versi
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let saveInProgress = false;
 
+async function createZone(): Promise<void> {
+  if (!props.canManageZones || creatingZone.value) return;
+
+  creatingZone.value = true;
+  const uid = crypto.randomUUID();
+  const name = 'Zone';
+  const document: CanvasSerializedDocument = {version: 1, background: 'transparent', shapes: [], groups: []};
+  const settings: ZoneSettings = {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}};
+
+  try {
+    const response = await http.getClient().request({
+      method: 'post',
+      url: store.url(),
+      headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+      data: JSON.stringify({uid: uid, name: name, document: document, settings: settings}),
+    });
+
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error('Zone creation failed');
+    }
+
+    zones.value = [...zones.value, {uid: uid, name: name, document: document, settings: settings}];
+    await selectZone(uid);
+  } catch {
+    toast.error('Could not create zone.');
+  } finally {
+    creatingZone.value = false;
+  }
+}
+
+async function selectZone(uid: string): Promise<void> {
+  if (saveInProgress) {
+    toast.error('Wait for the current zone to finish saving.');
+
+    return;
+  }
+
+  clearTimeout(saveTimer);
+
+  if (props.canManageZones && activeZone && canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== lastSavedSnapshot) {
+    await saveZone();
+
+    if (getSaveSnapshot(canvasEngine.value) !== lastSavedSnapshot) {
+      toast.error('Save the current zone before switching.');
+
+      return;
+    }
+  }
+
+  window.location.assign(overworldIndex.url({query: {zone: uid}}));
+}
+
 function warnUnsavedChanges(event: BeforeUnloadEvent) {
-  if (canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== lastSavedSnapshot) {
+  if (props.canManageZones && activeZone && canvasEngine.value && getSaveSnapshot(canvasEngine.value) !== lastSavedSnapshot) {
     event.preventDefault();
   }
 }
@@ -53,7 +108,10 @@ function getZoneSettings(engine: CanvasEngine): ZoneSettings {
 }
 
 function scheduleSave() {
-  if (!props.canManageZones || !canvasEngine.value) return;
+  if (!props.canManageZones || !activeZone || !canvasEngine.value) {
+    return;
+  }
+
   clearTimeout(saveTimer);
   saveTimer = setTimeout(function () {
  void saveZone(); 
@@ -61,7 +119,7 @@ function scheduleSave() {
 }
 
 async function saveZone() {
-  if (!props.canManageZones || !canvasEngine.value || saveInProgress) {
+  if (!props.canManageZones || !activeZone || !canvasEngine.value || saveInProgress) {
     return;
   }
 
@@ -73,13 +131,12 @@ async function saveZone() {
   syncStatus.value = 'saving';
   try {
     const response = await http.getClient().request({
-      method: zoneExists.value ? 'put' : 'post',
-      url: zoneExists.value ? update.url(zoneUid.value) : store.url(),
+      method: 'put',
+      url: update.url(zoneUid.value),
       headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
       data: JSON.stringify({uid: zoneUid.value, name: activeZone?.name ?? 'Zone', document: document, settings: settings}),
     });
     if (response.status < 200 || response.status >= 300) throw new Error('Zone save failed');
-    zoneExists.value = true;
     lastSavedSnapshot = snapshot;
     syncStatus.value = 'synced';
 
@@ -314,7 +371,7 @@ onMounted(function () {
         zoom: initialCamera.zoom,
       },
       tool: 'select',
-      readOnly: !props.canManageZones,
+      readOnly: !props.canManageZones || !activeZone,
       overlapEnabled: false,
       labelsEnabled: zoneSettings.labelsEnabled ?? true,
       groupLabelsEnabled: zoneSettings.groupLabelsEnabled ?? true,
@@ -600,13 +657,13 @@ function toggleCard(): void {
       <div class="flex flex-col gap-2">
 
         <!-- New Zone -->
-        <Button type="button" size="sm" variant="secondary">
+        <Button type="button" size="sm" variant="secondary" :disabled="!canManageZones || creatingZone" @click="createZone">
           <Plus/>
           New Zone
         </Button>
 
         <!-- Zone -->
-        <Button v-for="zone in zones" :key="zone.uid" type="button" size="sm" :variant="zone.uid === zoneUid ? 'primary' : 'secondary'" class="w-32">
+        <Button v-for="zone in zones" :key="zone.uid" type="button" size="sm" :variant="zone.uid === zoneUid ? 'primary' : 'secondary'" class="w-32" @click="selectZone(zone.uid)">
           {{ zone.name }}
         </Button>
       </div>

@@ -72,7 +72,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Zone routes
     Route::prefix('')->name('')->group(function () {
-        Route::get('zones', [ZoneController::class, 'index'])->name('zones.index');
         Route::post('zones', [ZoneController::class, 'store'])->name('zones.store');
         Route::put('zones/{uid}', [ZoneController::class, 'update'])->name('zones.update');
         Route::delete('zones/{uid}', [ZoneController::class, 'delete'])->name('zones.delete');
