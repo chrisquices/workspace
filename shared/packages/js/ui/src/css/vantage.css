@@ -6,7 +6,11 @@
     --theme-chroma: 0.012;
     --theme-hue: 255;
 
-    --topbar: transparent;
+    --topbar-height-xs: 2rem;
+    --topbar-height-sm: 3rem;
+    --topbar-height: 4rem;
+
+    --topbar: oklch(15% var(--theme-chroma) var(--theme-hue) / 100%);;
     --sidebar: transparent;
 
     /* Base */

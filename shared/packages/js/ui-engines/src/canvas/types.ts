@@ -6,7 +6,7 @@ export type CanvasJson = null | boolean | number | string | CanvasJson[] | {
 
 export type CanvasHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "start" | "end" | "rotate";
 
-export type CanvasInteraction = "idle" | "drawing" | "creating" | "dragging" | "resizing" | "rotating" | "selecting" | "erasing" | "panning" | "pinching" | "arrow-drawing" | "polygon-drawing" | "vertex-editing" | "vertex-dragging";
+export type CanvasInteraction = "idle" | "drawing" | "creating" | "dragging" | "resizing" | "rotating" | "selecting" | "erasing" | "panning" | "pinching" | "arrow-drawing" | "line-drawing" | "vertex-editing" | "vertex-dragging";
 
 export interface CanvasPoint {
     x: number;
@@ -122,6 +122,10 @@ export type CanvasShapeUpdate = Partial<Omit<CanvasShapeConfig, "id" | "type">>;
 /** Cached label geometry at a screen scale of one. */
 export interface CanvasShapeLabel {
     text: string;
+    groupText: string | null;
+    /** Width of the native name and lock icon, independent of a wider group name. */
+    nameWidth: number;
+    /** Anchors the first visible row; a group row follows when both names are enabled. */
     center: CanvasPoint;
     width: number;
     height: number;
@@ -174,19 +178,30 @@ export interface CanvasAnnotationLayout {
 
 export interface CanvasAnnotationCache {
     shapes: CanvasShape[];
+    groups: CanvasGroup[];
     signature: string;
     layout: CanvasAnnotationLayout;
+}
+
+/** Flat, named selection group. A shape belongs to at most one group. */
+export interface CanvasGroup {
+    id: string;
+    label: string;
+    shapeIds: string[];
 }
 
 export interface CanvasSerializedDocument {
     version: 1;
     background: string;
     shapes: CanvasShape[];
+    groups: CanvasGroup[];
 }
 
 /** Older version 1 documents may omit labels or contain blanks; both normalize to "Label". Null text normalizes to an empty string. */
-export type CanvasDocumentInput = Omit<CanvasSerializedDocument, "shapes"> & {
+export type CanvasDocumentInput = Omit<CanvasSerializedDocument, "shapes" | "groups"> & {
     shapes: Array<Omit<CanvasShape, "label" | "text"> & {label?: string; text: string | null}>;
+    /** Omission migrates legacy shape.groupId values into named groups. */
+    groups?: CanvasGroup[];
 };
 
 /** Extensions paint in shape-local coordinates. Engine-owned state is never passed to callbacks. */
@@ -210,13 +225,15 @@ export interface CanvasSnapLine {
     to: number;
 }
 
-export interface CanvasPolygonDraft {
-    points: CanvasPoint[];
-    preview: CanvasPoint | null;
+/** Only the pending segment is transient; completed lines are ordinary document shapes. */
+export interface CanvasLineDraft {
+    start: CanvasPoint;
+    preview: CanvasPoint;
 }
 
 export interface CanvasState {
     shapes: CanvasShape[];
+    groups: CanvasGroup[];
     selectedIds: string[];
     selectionBounds: CanvasBounds | null;
     documentBounds: CanvasBounds | null;
@@ -228,6 +245,8 @@ export interface CanvasState {
     };
     tool: CanvasTool;
     readOnly: boolean;
+    labelsEnabled: boolean;
+    groupLabelsEnabled: boolean;
     measurement: CanvasMeasurementConfig | null;
     style: CanvasStyle;
     background: string;
@@ -236,7 +255,7 @@ export interface CanvasState {
     editingId: string | null;
     vertexEditingId: string | null;
     selectedVertexIndex: number | null;
-    polygonDraft: CanvasPolygonDraft | null;
+    lineDraft: CanvasLineDraft | null;
     arrowDraft: CanvasShape | null;
     marquee: CanvasBounds | null;
     snapLines: CanvasSnapLine[];
@@ -264,6 +283,10 @@ export interface CanvasConfig {
 
     /** Defaults to true. When false, edits cannot introduce or increase polygon interior overlap. */
     overlapEnabled?: boolean;
+    /** Defaults to true. Shows native shape names and their lock icons. */
+    labelsEnabled?: boolean;
+    /** Defaults to true. Shows each grouped shape's group name independently of native names. */
+    groupLabelsEnabled?: boolean;
     style?: Partial<CanvasStyle>;
     overlays?: Partial<CanvasOverlayStyle>;
     shapeStates?: Partial<CanvasShapeStates>;
@@ -345,6 +368,13 @@ export interface CanvasEngine {
     addSelectionCopies(offset?: CanvasPoint): string[] | false;
     setSelectionGroup(): string | false;
     clearSelectionGroup(): boolean;
+    /** Empty groups are retained for reuse; labels use maxTextLength and group count uses maxShapes. */
+    createGroup(label: string, shapeIds?: string[]): string | false;
+    renameGroup(id: string, label: string): boolean;
+    removeGroup(id: string): boolean;
+    setGroupShapes(id: string, shapeIds: string[]): boolean;
+    addShapesToGroup(id: string, shapeIds: string[]): boolean;
+    removeShapesFromGroup(id: string, shapeIds: string[]): boolean;
     setSelectionOrder(order: "front" | "back" | "forward" | "backward"): boolean;
     setSelectionAlignment(alignment: "left" | "center" | "right" | "top" | "middle" | "bottom"): boolean;
     setSelectionDistribution(axis: "x" | "y"): boolean;
@@ -388,6 +418,8 @@ export interface CanvasEngine {
 
     /** Replace one ungrouped straight-edge shape with two fresh-ID polygons. Opaque data is copied to both; application identities are not remapped. */
     applyShapeSplit(id: string, start: CanvasPoint, end: CanvasPoint): [string, string] | false;
+    /** Merge edge-connected polygons into one fresh default shape; failures report onError without changing the document. */
+    applyShapeMerge(ids: string[]): string | false;
     resetInteraction(): boolean;
     startTransaction(): boolean;
     applyTransaction(): boolean;
@@ -407,8 +439,10 @@ export interface CanvasEngine {
 
 export type CanvasSnapshot = {
     shapes: CanvasShape[];
+    groups: CanvasGroup[];
     background: string;
     selectedIds: string[];
+    lineStart: CanvasPoint | null;
 };
 
 export type CanvasStrokePaintCache = {
@@ -448,6 +482,36 @@ export type CanvasOverlapFailure = {
 };
 
 export type CanvasOverlapBudget = {remaining: number};
+
+export type CanvasPolygonMergeSegment = {start: number; end: number; count: number};
+
+export type CanvasLineSegment = {
+    shapeId: string;
+    start: CanvasPoint;
+    end: CanvasPoint;
+    boundary: boolean;
+};
+
+export type CanvasLineGraphEdge = {
+    start: number;
+    end: number;
+    sources: Set<string>;
+    boundaries: Set<string>;
+};
+
+export type CanvasLineGraphStep = {edge: number; start: number; end: number};
+
+export type CanvasLineFace = {
+    points: CanvasPoint[];
+    edges: number[];
+    boundaries: Set<string>;
+};
+
+export type CanvasLineTopology = {
+    vertices: CanvasPoint[];
+    edges: CanvasLineGraphEdge[];
+    faces: CanvasLineFace[];
+};
 
 export type CanvasPolygonGeometry = {
     points: CanvasPoint[];

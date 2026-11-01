@@ -18,12 +18,14 @@ class ZoneController extends Controller
     {
         Gate::authorize(ability: 'view-zones');
 
+        Gate::authorize(ability: 'view-overworld');
+
         $user = $request->user();
         $zones = $zoneService->getZones(userId: $user->id);
         $canManageZones = $user->can(abilities: 'manage-zones');
         $newZoneUid = (string) Str::uuid();
 
-        return Inertia::render(component: 'Zones/Index', props: [
+        return Inertia::render(component: 'Overworld/Index', props: [
             'zones' => $zones,
             'canManageZones' => $canManageZones,
             'newZoneUid' => $newZoneUid,

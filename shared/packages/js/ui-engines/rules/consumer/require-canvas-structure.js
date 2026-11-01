@@ -21,6 +21,8 @@ export default createEngineStructureRule({
         'tool',
         'readOnly',
         'overlapEnabled',
+        'labelsEnabled',
+        'groupLabelsEnabled',
         {
             style: [
                 'stroke',
