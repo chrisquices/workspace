@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OverworldController;
+use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\UserController;
@@ -75,6 +76,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('zones', [ZoneController::class, 'store'])->name('zones.store');
         Route::put('zones/{uid}', [ZoneController::class, 'update'])->name('zones.update');
         Route::delete('zones/{uid}', [ZoneController::class, 'delete'])->name('zones.delete');
+    });
+
+    // Preference routes
+    Route::prefix('')->name('')->group(function () {
+        Route::put('preferences', [PreferenceController::class, 'update'])->name('preferences.update');
     });
 
     // Staff routes
