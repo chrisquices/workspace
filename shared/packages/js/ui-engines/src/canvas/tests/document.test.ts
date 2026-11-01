@@ -10,9 +10,9 @@ test('canvas starts with a readable empty document and silent subscriptions', fu
     assert.deepEqual(state.viewport, {width: 800, height: 600, pixelRatio: 1});
     assert.equal(state.canUndo, false);
     assert.equal(f.events.length, 0);
-    f.engine.config.camera = {x: 0};
-    f.engine.config.style = {strokeWidth: 2};
-    f.engine.config.gridEnabled = false;
+    f.engine.config.viewport.camera = {x: 0};
+    f.engine.config.shapes.stroke = {width: 2};
+    f.engine.config.grid.enabled = false;
     assert.equal(f.events.length, 0);
 });
 
@@ -39,8 +39,8 @@ test('undo and redo track document edits while preserving viewport and tool sett
     const f = createFixture(t);
     const id = addRectangle(f);
     f.engine.setShape(id, {x: 250});
-    f.engine.config.camera = {x: 21, y: 32, zoom: 2};
-    f.engine.config.tool = 'draw';
+    f.engine.config.viewport.camera = {x: 21, y: 32, zoom: 2};
+    f.engine.config.tools.activeTool = 'draw';
 
     assert.equal(f.engine.applyUndo(), true);
     assert.equal(f.engine.getShape(id).x, 100);
@@ -54,7 +54,7 @@ test('undo and redo track document edits while preserving viewport and tool sett
 });
 
 test('transactions group edits, cancel exactly, preserve redo and enforce the history limit', function (t) {
-    const f = createFixture(t, {historyLimit: 2});
+    const f = createFixture(t, {history: {limit: 2}});
     const id = addRectangle(f);
     f.engine.clearHistory();
     f.engine.startTransaction();
@@ -68,7 +68,7 @@ test('transactions group edits, cancel exactly, preserve redo and enforce the hi
     const before = f.engine.getSerializedDocument();
     f.engine.startTransaction();
     f.engine.removeShapes([id]);
-    f.engine.config.backgroundColor = 'black';
+    addRectangle(f, {x: 400});
     f.engine.resetTransaction();
     assert.deepEqual(f.engine.getSerializedDocument(), before);
     assert.equal(f.engine.isRedoAvailable(), true);
@@ -133,10 +133,10 @@ test('serialization round trips all shape types without view, selection, or hist
     const f = createFixture(t);
     for (const type of ['rectangle', 'ellipse', 'diamond', 'triangle', 'line', 'arrow', 'text', 'note']) f.engine.addShape({type, text: '<hello>\n世界', data: {type}});
     f.engine.addShape({type: 'draw', points: [{x: 0, y: 0, pressure: 0.2}, {x: 12, y: 24, pressure: 0.8}]});
-    f.engine.config.camera = {x: 200, zoom: 2};
+    f.engine.config.viewport.camera = {x: 200, zoom: 2};
     f.engine.selectAll();
     const serialized = JSON.parse(JSON.stringify(f.engine.getSerializedDocument()));
-    assert.deepEqual(Object.keys(serialized), ['format', 'version', 'background', 'shapes']);
+    assert.deepEqual(Object.keys(serialized), ['version', 'background', 'groups', 'shapes']);
     const other = createFixture(t);
     other.engine.config.document = serialized;
     assert.deepEqual(other.engine.getSerializedDocument(), serialized);
@@ -175,7 +175,7 @@ test('locked and hidden objects obey selection and edit boundaries', function (t
     const hidden = addRectangle(f, {visible: false});
     const normal = addRectangle(f, {x: 300});
     f.engine.selectAll();
-    assert.deepEqual(f.engine.getState().selectedIds, [normal]);
+    assert.deepEqual(f.engine.getState().selectedIds, [locked, normal]);
     assert.equal(f.engine.setShape(locked, {x: 400}), false);
     f.engine.removeShapes([locked, hidden, normal]);
     assert.deepEqual(f.engine.getState().shapes.map(shape => shape.id), [locked]);
@@ -183,14 +183,15 @@ test('locked and hidden objects obey selection and edit boundaries', function (t
     assert.equal(f.engine.clear(), true);
 });
 
-test('groups select together, duplicate with fresh identities and undo as one operation', function (t) {
+test('explicit group selection duplicates with fresh identities and undoes as one operation', function (t) {
     const f = createFixture(t);
     const a = addRectangle(f), b = addRectangle(f, {x: 250});
     f.engine.setSelection([a, b]);
     const group = f.engine.setSelectionGroup();
     f.engine.clearSelection();
     f.engine.setSelection([a]);
-    assert.deepEqual(f.engine.getState().selectedIds, [a, b]);
+    assert.deepEqual(f.engine.getState().selectedIds, [a]);
+    f.engine.setSelection(f.engine.getState().groups.find(entry => entry.id === group).shapeIds);
     const count = f.engine.getState().undoCount;
     const copies = f.engine.addSelectionCopies({x: 50, y: 20});
     assert.equal(copies.length, 2);
@@ -264,7 +265,7 @@ test('automatic text height stays within serializable limits for large valid typ
 });
 
 test('bound documents survive repeated transforms, undo, redo and exact save-load cycles', function (t) {
-    const f = createFixture(t, {onChange() {}}), loaded = createFixture(t, {onChange() {}});
+    const f = createFixture(t, {events: {onChange: function () {}}}), loaded = createFixture(t, {events: {onChange: function () {}}});
     const target = addRectangle(f, {x: 100.3, y: -123.7, rotation: 37});
     const arrow = f.engine.addShape({type: 'arrow', x: -51.3, y: 72.8, width: 200.7, height: 100.3, rotation: 23});
     f.engine.setArrowBinding(arrow, 'end', {shapeId: target, anchorX: 0.37, anchorY: 0.73});
@@ -312,19 +313,16 @@ test('clipboard remaps internal arrow references and strips external bindings', 
     assert.notEqual(pasted[0], target);
 });
 
-test('custom shapes validate data, render, hit test and retain their serializable contract', function (t) {
-    let rendered = 0;
-    const definition = {type: 'counter', validate: data => typeof data?.count === 'number', render(context, shape) { rendered++; shape.data.count = -1; context.fillRect(0, 0, 10, 10); }, hitTest(point) { return point.x < 20; }};
-    const f = createFixture(t, {shapeDefinitions: [definition]});
-    const id = f.engine.addShape({type: 'counter', x: 100, y: 100, data: {count: 3}});
-    f.engine.applyRender();
-    assert.equal(rendered, 1);
-    assert.equal(f.engine.getShapeAtPoint(110, 110), id);
-    assert.equal(f.engine.getShapeAtPoint(160, 110), null);
-    assert.equal(f.engine.getShape(id).data.count, 3);
-    assert.throws(() => f.engine.setShape(id, {data: {count: 'invalid'}}), /invalid data/);
-    const other = createFixture(t, {shapeDefinitions: [definition], document: f.engine.getSerializedDocument()});
-    assert.deepEqual(other.engine.getSerializedDocument(), f.engine.getSerializedDocument());
+test('unsupported shape records are rejected while built-in shapes retain opaque data on reload', function (t) {
+    const f = createFixture(t);
+    const id = addRectangle(f, {data: {count: 3}});
+    const original = f.engine.getSerializedDocument();
+    assert.throws(() => f.engine.addShape({type: 'counter', data: {count: 4}}), /unsupported shape type/);
+    f.engine.config.document = {...original, shapes: [{...original.shapes[0], type: 'counter'}]};
+    assert.equal(f.errors.at(-1).id, 'invalid-document');
+    assert.deepEqual(f.engine.getSerializedDocument(), original);
+    const other = createFixture(t, {document: original});
+    assert.deepEqual(other.engine.getShape(id).data, {count: 3});
 });
 
 test('text API updates reflow the document without clipping new lines', function (t) {

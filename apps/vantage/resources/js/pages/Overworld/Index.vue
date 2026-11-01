@@ -25,13 +25,13 @@ import {index as overworldIndex} from '@/routes/overworld';
 import {update as updateZoneShape} from '@/routes/zone-shapes';
 
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
-type ZoneSettings = {gridSize: number; measurement: CanvasMeasurementConfig; camera?: CanvasCamera; labelsEnabled?: boolean; groupLabelsEnabled?: boolean};
-type Zone = {uid: string; name: string; document: CanvasSerializedDocument; settings: ZoneSettings};
-type ZoneShape = {shape_uid: string; description: string | null; [key: string]: unknown};
+type ZoneSettings = { gridSize: number; measurement: Pick<CanvasMeasurementConfig, 'system' | 'baseUnit' | 'unitsPerGridSpace' | 'display'> & { labels?: boolean }; camera?: CanvasCamera; labelsEnabled?: boolean; groupLabelsEnabled?: boolean };
+type Zone = { uid: string; name: string; document: CanvasSerializedDocument; settings: ZoneSettings };
+type ZoneShape = { shape_uid: string; description: string | null; [key: string]: unknown };
 
 // endregion
 
-const props = defineProps<{zones: Zone[]; selectedZone: (Zone & {shapes: ZoneShape[]}) | null; canManageZones: boolean}>();
+const props = defineProps<{ zones: Zone[]; selectedZone: (Zone & { shapes: ZoneShape[] }) | null; canManageZones: boolean }>();
 
 //
 //
@@ -99,78 +99,89 @@ const CanvasEngine = shallowReactive({
       CanvasEngine.engine = createCanvas({
         element: CanvasEngine.element,
         config: {
+          readOnly: !props.canManageZones || !zones.hasSelection,
           document: zones.selected?.document ?? {
             version: 1,
             background: 'transparent',
             shapes: [],
+            groups: [],
           },
-          camera: {
-            x: zoneConfig.initialCamera.x,
-            y: zoneConfig.initialCamera.y,
-            zoom: zoneConfig.initialCamera.zoom,
+          viewport: {
+            camera: {
+              x: zoneConfig.initialCamera.x,
+              y: zoneConfig.initialCamera.y,
+              zoom: zoneConfig.initialCamera.zoom,
+            },
+            wheel: {mode: 'zoom'},
+            zoom: {
+              enabled: true,
+              min: 0.1,
+              max: 5,
+              step: 1.25,
+              pinch: {enabled: true},
+            },
+            pan: {enabled: true, dragPan: {enabled: true}},
+            rendering: {pixelRatio: Math.max(0.1, Math.min(8, CanvasEngine.element.ownerDocument.defaultView?.devicePixelRatio || 1))},
           },
-          tool: 'select',
-          readOnly: !props.canManageZones || !zones.hasSelection,
-          overlapEnabled: false,
-          labelsEnabled: zoneConfig.settings.labelsEnabled ?? true,
-          groupLabelsEnabled: zoneConfig.settings.groupLabelsEnabled ?? true,
-          style: {
-            stroke: accent,
+          tools: {
+            activeTool: 'select',
+            select: {enabled: true},
+            hand: {enabled: true},
+            draw: {enabled: true},
+            eraser: {enabled: true},
+            rectangle: {enabled: true},
+            ellipse: {enabled: true},
+            diamond: {enabled: true},
+            triangle: {enabled: true},
+            line: {enabled: true},
+            arrow: {enabled: true},
+            text: {enabled: true},
+            note: {enabled: true},
+          },
+          grid: {
+            enabled: true,
+            size: zoneConfig.settings.gridSize,
+            color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+            snapping: {enabled: true},
+          },
+          alignment: {snapping: {enabled: true, distance: 6, guide: accent}},
+          selection: {
+            outline: '#fb542b',
+            handle: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
+            marquee: `color-mix(in srgb, ${accent} 10%, transparent)`,
+          },
+          shapes: {
+            overlap: {enabled: false},
+            label: {enabled: zoneConfig.settings.labelsEnabled ?? true},
+            groupLabel: {enabled: zoneConfig.settings.groupLabelsEnabled ?? true},
+            stroke: {color: accent, width: 2, dash: 'solid'},
             fill: `color-mix(in srgb, ${accent} 10%, transparent)`,
-            strokeWidth: 2,
-            dash: 'solid',
-            fontFamily: 'sans-serif',
-            fontSize: 20,
-            fontWeight: 'normal',
-            textAlign: 'left',
-            lineHeight: 1.25,
+            hover: {fill: `color-mix(in srgb, ${accent} 25%, transparent)`, pulsate: false},
+            selected: {fill: `color-mix(in srgb, ${accent} 25%, transparent)`, pulsate: true},
+            text: {fontFamily: 'sans-serif', fontSize: 20, fontWeight: 'normal', align: 'left', lineHeight: 1.25},
           },
-          shapeStates: {
-            hoverFill: `color-mix(in srgb, ${accent} 25%, transparent)`,
-            selectedFill: `color-mix(in srgb, ${accent} 25%, transparent)`,
-            selectedPulse: true,
-          },
-          overlays: {
-            color: '#fb542b',
-            handleFill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
-            marqueeFill: `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()} 10%, transparent)`,
-            snapGuide: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
-          },
-          minZoom: 0.1,
-          maxZoom: 5,
-          zoomStep: 1.25,
-          wheelMode: 'zoom',
-          wheelZoomEnabled: true,
-          dragPanEnabled: true,
-          pinchZoomEnabled: true,
-          keyboardShortcutsEnabled: true,
-          gridEnabled: true,
-          gridSize: zoneConfig.settings.gridSize,
-          gridColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
-          measurement: {
+          measurements: {
+            enabled: zoneConfig.settings.measurement.labels ?? true,
             system: zoneConfig.settings.measurement.system,
             baseUnit: zoneConfig.settings.measurement.baseUnit,
             unitsPerGridSpace: zoneConfig.settings.measurement.unitsPerGridSpace,
             display: zoneConfig.settings.measurement.display,
-            labels: zoneConfig.settings.measurement.labels,
-            connectorColor: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+            connector: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
           },
-          snappingEnabled: true,
-          snapDistance: 6,
-          historyLimit: 100,
-          maxShapes: 10000,
-          maxPointsPerShape: 100000,
-          maxTextLength: 100000,
-          pixelRatio: Math.max(0.1, Math.min(8, CanvasEngine.element.ownerDocument.defaultView?.devicePixelRatio || 1)),
-          onShapeDoubleClick(id) {
-            void canvasShape.open(id);
-          },
-          onChange(next) {
-            CanvasEngine.state = next;
-            zoneSave.schedule();
-          },
-          onError(failure) {
-            toast.error(failure.message);
+          shortcuts: {enabled: true},
+          history: {enabled: true, limit: 100},
+          limits: {maxShapes: 10000, maxPointsPerShape: 100000, maxTextLength: 100000},
+          events: {
+            onChange(next) {
+              CanvasEngine.state = next;
+              zoneSave.schedule();
+            },
+            onError(failure) {
+              toast.error(failure.message);
+            },
+            onShapeDoubleClick(id) {
+              void canvasShape.open(id);
+            },
           },
         },
       });
@@ -282,7 +293,12 @@ const canvasShape = reactive({
     const description = canvasShape.description;
 
     try {
-      const response = await http.getClient().request({method: 'put', url: updateZoneShape.url({zoneUid: (zones.selected?.uid ?? ''), shapeUid: shapeUid}), headers: {Accept: 'application/json', 'Content-Type': 'application/json'}, data: JSON.stringify({description: description})});
+      const response = await http.getClient().request({
+        method: 'put',
+        url: updateZoneShape.url({zoneUid: (zones.selected?.uid ?? ''), shapeUid: shapeUid}),
+        headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+        data: JSON.stringify({description: description})
+      });
 
       if (response.status < 200 || response.status >= 300) {
         throw new Error('Unable to save details');
@@ -350,10 +366,10 @@ const canvasDisplay = reactive({
   showGroupLabels: (!!props.selectedZone && props.zones.length > 0) && (zoneConfig.settings.groupLabelsEnabled ?? true),
 
   toggleMeasurements(): void {
-    if (!CanvasEngine.engine?.config.measurement) return;
+    if (!CanvasEngine.engine) return;
 
     canvasDisplay.showMeasurements = !canvasDisplay.showMeasurements;
-    CanvasEngine.engine.config.measurement.labels = canvasDisplay.showMeasurements;
+    CanvasEngine.engine.config.measurements.enabled = canvasDisplay.showMeasurements;
     zoneSave.schedule();
   },
 
@@ -361,7 +377,7 @@ const canvasDisplay = reactive({
     if (!CanvasEngine.engine) return;
 
     canvasDisplay.showLabels = !canvasDisplay.showLabels;
-    CanvasEngine.engine.config.labelsEnabled = canvasDisplay.showLabels;
+    CanvasEngine.engine.config.shapes.label.enabled = canvasDisplay.showLabels;
     zoneSave.schedule();
   },
 
@@ -369,7 +385,7 @@ const canvasDisplay = reactive({
     if (!CanvasEngine.engine) return;
 
     canvasDisplay.showGroupLabels = !canvasDisplay.showGroupLabels;
-    CanvasEngine.engine.config.groupLabelsEnabled = canvasDisplay.showGroupLabels;
+    CanvasEngine.engine.config.shapes.groupLabel.enabled = canvasDisplay.showGroupLabels;
     zoneSave.schedule();
   },
 });
@@ -452,12 +468,12 @@ const canvasContextMenu = reactive({
 
     const state = engine.getState();
     const group = state.groups.find(function (group) {
-  return group.id === id;
-  });
+      return group.id === id;
+    });
 
     if (group && state.selectedIds.every(function (shapeId) {
-  return group.shapeIds.includes(shapeId);
-  })) {
+      return group.shapeIds.includes(shapeId);
+    })) {
       return;
     }
 
@@ -541,7 +557,7 @@ const createShapeGroupDialog = reactive({
       return;
     }
 
-    if (label.length > engine.config.maxTextLength) {
+    if (label.length > engine.config.limits.maxTextLength) {
       toast.error('Group name is too long.');
 
       return;
@@ -559,36 +575,38 @@ const createShapeGroupDialog = reactive({
 // region --- Canvas Tools -----------------------------------------------------------------------------------------------------------------
 const canvasTools = shallowReactive({
   groups: [
-  [
-    {label: 'Select', shortcut: 'V', icon: MousePointer2, tool: 'select'},
-    {label: 'Hand', shortcut: 'H', icon: Hand, tool: 'hand'},
-    {label: 'Eraser', shortcut: 'E', icon: Eraser, tool: 'eraser'},
-  ],
-  [
-    {label: 'Draw', shortcut: 'B', icon: Pencil, tool: 'draw'},
-    {label: 'Line', shortcut: 'L', icon: Slash, tool: 'line'},
-    {label: 'Arrow', shortcut: 'A', icon: MoveUpRight, tool: 'arrow'},
-  ],
-  [
-    {label: 'Rectangle', shortcut: 'R', icon: Square, tool: 'rectangle'},
-    {label: 'Ellipse', shortcut: 'O', icon: Circle, tool: 'ellipse'},
-    {label: 'Diamond', shortcut: 'D', icon: Diamond, tool: 'diamond'},
-    {label: 'Triangle', icon: Triangle, tool: 'triangle'},
-  ],
-  [
-    {label: 'Text', shortcut: 'T', icon: Type, tool: 'text'},
-    {label: 'Note', shortcut: 'N', icon: StickyNote, tool: 'note'},
-  ],
-] as {label: string; shortcut?: string; icon: Component; tool: CanvasTool}[][],
+    [
+      {label: 'Select', shortcut: 'V', icon: MousePointer2, tool: 'select'},
+      {label: 'Hand', shortcut: 'H', icon: Hand, tool: 'hand'},
+      {label: 'Eraser', shortcut: 'E', icon: Eraser, tool: 'eraser'},
+    ],
+    [
+      {label: 'Draw', shortcut: 'B', icon: Pencil, tool: 'draw'},
+      {label: 'Line', shortcut: 'L', icon: Slash, tool: 'line'},
+      {label: 'Arrow', shortcut: 'A', icon: MoveUpRight, tool: 'arrow'},
+    ],
+    [
+      {label: 'Rectangle', shortcut: 'R', icon: Square, tool: 'rectangle'},
+      {label: 'Ellipse', shortcut: 'O', icon: Circle, tool: 'ellipse'},
+      {label: 'Diamond', shortcut: 'D', icon: Diamond, tool: 'diamond'},
+      {label: 'Triangle', icon: Triangle, tool: 'triangle'},
+    ],
+    [
+      {label: 'Text', shortcut: 'T', icon: Type, tool: 'text'},
+      {label: 'Note', shortcut: 'N', icon: StickyNote, tool: 'note'},
+    ],
+  ] as { label: string; shortcut?: string; icon: Component; tool: CanvasTool }[][],
 
   select(tool: CanvasTool): void {
-    if (!CanvasEngine.engine) return;
+    if (!CanvasEngine.engine || !CanvasEngine.state?.config.tools[tool].enabled) {
+      return;
+    }
 
     if (CanvasEngine.state?.vertexEditingId) {
       CanvasEngine.engine.applyVertexChanges();
     }
 
-    CanvasEngine.engine.config.tool = tool;
+    CanvasEngine.engine.config.tools.activeTool = tool;
     CanvasEngine.element?.focus();
   }
 });
@@ -612,7 +630,13 @@ const zoneSave = reactive({
   },
 
   getSettings(engine: CanvasEngineInstance): ZoneSettings {
-    return {...zoneSettings, camera: engine.getState().camera, labelsEnabled: engine.config.labelsEnabled, groupLabelsEnabled: engine.config.groupLabelsEnabled, measurement: {...zoneSettings.measurement, labels: engine.config.measurement?.labels ?? true}};
+    return {
+      ...zoneConfig.settings,
+      camera: engine.getState().camera,
+      labelsEnabled: engine.config.shapes.label.enabled,
+      groupLabelsEnabled: engine.config.shapes.groupLabel.enabled,
+      measurement: {...zoneConfig.settings.measurement, labels: engine.config.measurements.enabled}
+    };
   },
 
   schedule(): void {
@@ -630,8 +654,8 @@ const zoneSave = reactive({
 
     zoneSave.status = 'saving';
     zoneSave.timer = setTimeout(function () {
-   void zoneSave.save(); 
-  }, 500);
+      void zoneSave.save();
+    }, 500);
   },
 
   async save(): Promise<void> {
@@ -763,143 +787,147 @@ const canvasLock = reactive({
 
 <template>
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-  <div class="flex min-h-0 w-full flex-1 justify-end">
+    <div class="flex min-h-0 w-full flex-1 justify-end">
 
-    <div class="relative min-w-0 flex-1" @contextmenu.capture="canvasContextMenu.select">
+      <div class="relative min-w-0 flex-1" @contextmenu.capture="canvasContextMenu.select">
 
-      <div v-show="zones.hasSelection && canvasEditorTools.isOpen" :ref="canvasEditorTools.setElement" class="absolute top-4 left-4 z-10" :style="{transform: canvasEditorTools.transform}">
+        <div v-show="zones.hasSelection && canvasEditorTools.isOpen" :ref="canvasEditorTools.setElement" class="absolute top-4 left-4 z-10" :style="{transform: canvasEditorTools.transform}">
 
-        <!-- Editor Tools -->
-        <Card class="gap-2 py-3">
-          <CardHeader data-drag-handle class="cursor-grab touch-none px-3 active:cursor-grabbing">
-            <CardTitle class="flex items-center gap-2 text-sm"><GripVertical class="size-4"/> Editor Tools</CardTitle>
-          </CardHeader>
+          <!-- Editor Tools -->
+          <Card class="gap-2 py-3">
+            <CardHeader data-drag-handle class="cursor-grab touch-none px-3 active:cursor-grabbing">
+              <CardTitle class="flex items-center gap-2 text-sm">
+                <GripVertical class="size-4"/>
+                Editor Tools
+              </CardTitle>
+            </CardHeader>
 
-          <CardContent class="gap-1 px-3">
-            <template v-for="(group, index) in canvasTools.groups" :key="index">
+            <CardContent class="gap-1 px-3">
+              <template v-for="(group, index) in canvasTools.groups" :key="index">
 
-              <!-- Separator -->
-              <Separator v-if="index > 0"/>
+                <!-- Separator -->
+                <Separator v-if="index > 0"/>
 
-              <div class="flex gap-1">
-
-              <!-- Tool -->
-              <Tooltip v-for="tool in group" :key="tool.tool">
-                <TooltipTrigger as-child>
+                <div class="flex gap-1">
 
                   <!-- Tool -->
-                  <Button type="button" size="icon" :variant="CanvasEngine.state?.tool === tool.tool && !CanvasEngine.state?.vertexEditingId ? 'primary' : 'ghost'" @click="canvasTools.select(tool.tool)">
-                    <component :is="tool.icon"/>
-                    <span class="sr-only">{{ tool.label }}</span>
-                  </Button>
-                </TooltipTrigger>
+                  <Tooltip v-for="tool in group" :key="tool.tool">
+                    <TooltipTrigger as-child>
 
-                <!-- Tool name and shortcut -->
-                <TooltipContent side="right" align="center">
-                  <Kbd v-if="tool.shortcut" class="bg-secondary! text-secondary-foreground!">{{ tool.shortcut }}</Kbd> {{ tool.label }}
-                </TooltipContent>
-              </Tooltip>
-              </div>
-            </template>
-          </CardContent>
-        </Card>
+                      <!-- Tool -->
+                      <Button type="button" size="icon" :disabled="!CanvasEngine.state?.config.tools[tool.tool].enabled || (CanvasEngine.state.readOnly && tool.tool !== 'select' && tool.tool !== 'hand')"
+                              :variant="CanvasEngine.state?.tool === tool.tool && !CanvasEngine.state?.vertexEditingId ? 'primary' : 'ghost'" @click="canvasTools.select(tool.tool)">
+                        <component :is="tool.icon"/>
+                        <span class="sr-only">{{ tool.label }}</span>
+                      </Button>
+                    </TooltipTrigger>
+
+                    <!-- Tool name and shortcut -->
+                    <TooltipContent side="right" align="center">
+                      <Kbd v-if="tool.shortcut" class="bg-secondary! text-secondary-foreground!">{{ tool.shortcut }}</Kbd> {{ tool.label }}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </template>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Transition :css="false" @enter="canvasShape.animateEnter" @leave="canvasShape.animateLeave">
+
+          <!-- Shape details -->
+          <Card v-if="zones.hasSelection && canvasShape.isOpen" class="absolute top-8 right-8 bottom-8 z-20 w-full max-w-4xl">
+            <CardHeader>
+              <CardTitle>{{ canvasShape.name }}</CardTitle>
+            </CardHeader>
+
+            <CardContent>
+
+              <!-- Close -->
+              <Button type="button" size="sm" variant="ghost" @click="canvasShape.close">
+                Close
+              </Button>
+
+              <Label for="shape-description">Description</Label>
+
+              <!-- Description -->
+              <Textarea id="shape-description" v-model="canvasShape.description" :disabled="!canManageZones"/>
+
+              <!-- Save -->
+              <Button type="button" size="sm" variant="primary" :disabled="canvasShape.saving || !canManageZones" @click="canvasShape.save">
+                Save
+              </Button>
+            </CardContent>
+          </Card>
+        </Transition>
+
+        <div v-if="canManageZones" class="absolute bottom-3 right-3 z-10 flex items-center gap-1 text-xs text-foreground-muted">
+          <LoaderCircle v-if="zoneSave.status === 'saving'" class="size-3 animate-spin"/>
+          <Check v-else-if="zoneSave.status === 'synced'" class="size-3"/>
+          <span v-if="zoneSave.status === 'saving'">Saving</span>
+          <span v-else-if="zoneSave.status === 'synced'">Synced</span>
+
+          <!-- Save -->
+          <Button v-else-if="zoneSave.status === 'error'" type="button" size="sm" variant="outline" @click="zoneSave.save">
+            Save
+          </Button>
+        </div>
+
+        <!-- Shape actions -->
+        <ContextMenu>
+          <ContextMenuTrigger as-child>
+            <canvas :ref="CanvasEngine.setElement" class="absolute inset-0 block size-full touch-none outline-none"> Your browser needs Canvas 2D support.</canvas>
+          </ContextMenuTrigger>
+
+          <ContextMenuContent v-if="canvasContextMenu.shape">
+
+            <!-- Edit label -->
+            <ContextMenuItem :disabled="canvasContextMenu.shape.locked" @select="editShapeLabelDialog.show">
+              <Pencil/>
+              Edit Label
+            </ContextMenuItem>
+
+            <!-- Lock -->
+            <ContextMenuItem @select="canvasContextMenu.toggleLock">
+              <LockOpen v-if="canvasContextMenu.shape.locked"/>
+              <Lock v-else/>
+              {{ canvasContextMenu.shape.locked ? 'Unlock' : 'Lock' }}
+            </ContextMenuItem>
+
+            <!-- Merge shapes -->
+            <ContextMenuItem v-if="(CanvasEngine.state?.selectedIds.length ?? 0) > 1" :disabled="!canvasSelection.canGroup" @select="canvasContextMenu.merge">
+              <Combine/>
+              Merge shapes
+            </ContextMenuItem>
+
+            <!-- Group -->
+            <ContextMenuSub>
+              <ContextMenuSubTrigger :disabled="!canvasSelection.canGroup">
+                <Group/>
+                Group
+              </ContextMenuSubTrigger>
+              <ContextMenuSubContent>
+
+                <!-- New Group -->
+                <ContextMenuItem @select="createShapeGroupDialog.show">
+                  New Group
+                </ContextMenuItem>
+
+                <!-- Separator -->
+                <ContextMenuSeparator v-if="CanvasEngine.state?.groups.length"/>
+
+                <!-- Add selection to group -->
+                <ContextMenuItem v-for="group in CanvasEngine.state?.groups ?? []" :key="group.id" @select="canvasContextMenu.addSelectionToGroup(group.id)">
+                  {{ group.label }}
+                </ContextMenuItem>
+              </ContextMenuSubContent>
+            </ContextMenuSub>
+
+          </ContextMenuContent>
+        </ContextMenu>
       </div>
 
-      <Transition :css="false" @enter="canvasShape.animateEnter" @leave="canvasShape.animateLeave">
-
-        <!-- Shape details -->
-        <Card v-if="zones.hasSelection && canvasShape.isOpen" class="absolute top-8 right-8 bottom-8 z-20 w-full max-w-4xl">
-          <CardHeader>
-            <CardTitle>{{ canvasShape.name }}</CardTitle>
-          </CardHeader>
-
-          <CardContent>
-
-            <!-- Close -->
-            <Button type="button" size="sm" variant="ghost" @click="canvasShape.close">
-              Close
-            </Button>
-
-            <Label for="shape-description">Description</Label>
-
-            <!-- Description -->
-            <Textarea id="shape-description" v-model="canvasShape.description" :disabled="!canManageZones"/>
-
-            <!-- Save -->
-            <Button type="button" size="sm" variant="primary" :disabled="canvasShape.saving || !canManageZones" @click="canvasShape.save">
-              Save
-            </Button>
-          </CardContent>
-        </Card>
-      </Transition>
-
-      <div v-if="canManageZones" class="absolute bottom-3 right-3 z-10 flex items-center gap-1 text-xs text-foreground-muted">
-        <LoaderCircle v-if="zoneSave.status === 'saving'" class="size-3 animate-spin" />
-        <Check v-else-if="zoneSave.status === 'synced'" class="size-3" />
-        <span v-if="zoneSave.status === 'saving'">Saving</span>
-        <span v-else-if="zoneSave.status === 'synced'">Synced</span>
-
-        <!-- Save -->
-        <Button v-else-if="zoneSave.status === 'error'" type="button" size="sm" variant="outline" @click="zoneSave.save">
-          Save
-        </Button>
-      </div>
-
-      <!-- Shape actions -->
-      <ContextMenu>
-        <ContextMenuTrigger as-child>
-          <canvas :ref="CanvasEngine.setElement" class="absolute inset-0 block size-full touch-none outline-none"> Your browser needs Canvas 2D support.</canvas>
-        </ContextMenuTrigger>
-
-        <ContextMenuContent v-if="canvasContextMenu.shape">
-
-          <!-- Edit label -->
-          <ContextMenuItem :disabled="canvasContextMenu.shape.locked" @select="editShapeLabelDialog.show">
-            <Pencil/>
-            Edit Label
-          </ContextMenuItem>
-
-          <!-- Lock -->
-          <ContextMenuItem @select="canvasContextMenu.toggleLock">
-            <LockOpen v-if="canvasContextMenu.shape.locked"/>
-            <Lock v-else/>
-            {{ canvasContextMenu.shape.locked ? 'Unlock' : 'Lock' }}
-          </ContextMenuItem>
-
-          <!-- Merge shapes -->
-          <ContextMenuItem v-if="(CanvasEngine.state?.selectedIds.length ?? 0) > 1" :disabled="!canvasSelection.canGroup" @select="canvasContextMenu.merge">
-            <Combine/>
-            Merge shapes
-          </ContextMenuItem>
-
-          <!-- Group -->
-          <ContextMenuSub>
-            <ContextMenuSubTrigger :disabled="!canvasSelection.canGroup">
-              <Group />
-              Group
-            </ContextMenuSubTrigger>
-            <ContextMenuSubContent>
-
-              <!-- New Group -->
-              <ContextMenuItem @select="createShapeGroupDialog.show">
-                New Group
-              </ContextMenuItem>
-
-              <!-- Separator -->
-              <ContextMenuSeparator v-if="CanvasEngine.state?.groups.length"/>
-
-              <!-- Add selection to group -->
-              <ContextMenuItem v-for="group in CanvasEngine.state?.groups ?? []" :key="group.id" @select="canvasContextMenu.addSelectionToGroup(group.id)">
-                {{ group.label }}
-              </ContextMenuItem>
-            </ContextMenuSubContent>
-          </ContextMenuSub>
-
-        </ContextMenuContent>
-      </ContextMenu>
     </div>
-
-  </div>
 
     <div class="fixed left-sidebar-width-compact right-0 bottom-0 z-40 flex items-end gap-4 p-4">
 
@@ -942,13 +970,15 @@ const canvasLock = reactive({
       </Button>
 
       <!-- Group Labels -->
-      <Button type="button" size="sm" :variant="canvasDisplay.showGroupLabels ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showGroupLabels}]" @click="canvasDisplay.toggleGroupLabels">
+      <Button type="button" size="sm" :variant="canvasDisplay.showGroupLabels ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showGroupLabels}]"
+              @click="canvasDisplay.toggleGroupLabels">
         <Group/>
         Group Labels
       </Button>
 
       <!-- Measurements -->
-      <Button type="button" size="sm" :variant="canvasDisplay.showMeasurements ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showMeasurements}]" @click="canvasDisplay.toggleMeasurements">
+      <Button type="button" size="sm" :variant="canvasDisplay.showMeasurements ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showMeasurements}]"
+              @click="canvasDisplay.toggleMeasurements">
         <Ruler/>
         Measurements
       </Button>
@@ -958,10 +988,10 @@ const canvasLock = reactive({
 
   <!-- Edit Label -->
   <Dialog
-    :open="editShapeLabelDialog.isOpen"
-    :dismissible="true"
-    :processing="false"
-    @update:open="editShapeLabelDialog.setOpen">
+      :open="editShapeLabelDialog.isOpen"
+      :dismissible="true"
+      :processing="false"
+      @update:open="editShapeLabelDialog.setOpen">
     <DialogContent>
       <DialogHeader>
         <DialogTitle>Edit Label</DialogTitle>
@@ -973,12 +1003,12 @@ const canvasLock = reactive({
 
           <!-- Shape Label -->
           <Input
-            id="shape-label"
-            type="text"
-            v-model="editShapeLabelDialog.label"
-            placeholder="Class A-2"
-            required
-            autofocus />
+              id="shape-label"
+              type="text"
+              v-model="editShapeLabelDialog.label"
+              placeholder="Class A-2"
+              required
+              autofocus/>
         </form>
       </div>
 
@@ -1003,10 +1033,10 @@ const canvasLock = reactive({
 
   <!-- New Group -->
   <Dialog
-    :open="createShapeGroupDialog.isOpen"
-    :dismissible="true"
-    :processing="false"
-    @update:open="createShapeGroupDialog.setOpen">
+      :open="createShapeGroupDialog.isOpen"
+      :dismissible="true"
+      :processing="false"
+      @update:open="createShapeGroupDialog.setOpen">
     <DialogContent>
       <DialogHeader>
         <DialogTitle>New Group</DialogTitle>
@@ -1018,13 +1048,13 @@ const canvasLock = reactive({
 
           <!-- Group name -->
           <Input
-            id="canvas-group-name"
-            type="text"
-            v-model="createShapeGroupDialog.label"
-            placeholder="Group name"
-            required
-            :maxlength="CanvasEngine.engine?.config.maxTextLength"
-            autofocus />
+              id="canvas-group-name"
+              type="text"
+              v-model="createShapeGroupDialog.label"
+              placeholder="Group name"
+              required
+              :maxlength="CanvasEngine.engine?.config.limits.maxTextLength"
+              autofocus/>
         </form>
       </div>
 
@@ -1047,10 +1077,10 @@ const canvasLock = reactive({
 
   <!-- Create your first zone -->
   <AlertDialog
-    :open="zones.promptOpen && !zones.selected && zones.items.length === 0"
-    :dismissible="false"
-    :processing="zones.creating"
-    @update:open="zones.setPromptOpen">
+      :open="zones.promptOpen && !zones.selected && zones.items.length === 0"
+      :dismissible="false"
+      :processing="zones.creating"
+      @update:open="zones.setPromptOpen">
     <AlertDialogContent :overlay="false">
       <AlertDialogHeader>
         <AlertDialogTitle>Create your first zone</AlertDialogTitle>

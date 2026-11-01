@@ -67,6 +67,7 @@ function syncDocument() {
                   }
                 : shape;
         }),
+        groups: state.groups,
     };
     scheduleFit();
 }
@@ -76,14 +77,14 @@ function navigate(event: PointerEvent) {
     const element = mapElement.value;
     const overview = overviewEngine.value;
 
-    if (!main?.documentBounds || !props.engine || !element || !overview) {
+    if (!main?.documentBounds || !main.config.viewport.pan.enabled || !main.config.viewport.pan.dragPan.enabled || !props.engine || !element || !overview) {
         return;
     }
 
     const bounds = element.getBoundingClientRect();
     const point = overview.getCanvasPointFromViewport(event.clientX - bounds.left, event.clientY - bounds.top);
     const engine = props.engine;
-    engine.config.camera = {
+    engine.config.viewport.camera = {
         x: main.viewport.width / 2 - (point.x - navigationOffset.x) * main.camera.zoom,
         y: main.viewport.height / 2 - (point.y - navigationOffset.y) * main.camera.zoom,
     };
@@ -95,7 +96,7 @@ function startNavigation(event: PointerEvent) {
     const overview = overviewEngine.value;
     const preview = overviewState.value;
 
-    if (event.button !== 0 || !main?.documentBounds || !map || !overview || !preview) {
+    if (event.button !== 0 || !main?.documentBounds || !main.config.viewport.pan.enabled || !main.config.viewport.pan.dragPan.enabled || !map || !overview || !preview) {
         return;
     }
 
@@ -128,13 +129,17 @@ function stopNavigation(event: PointerEvent) {
 
 function moveViewport(event: KeyboardEvent) {
     const main = props.state;
-    if (!main?.documentBounds || !props.engine) return;
+
+    if (!main?.documentBounds || !main.config.viewport.pan.enabled || !main.config.shortcuts.enabled || !props.engine) {
+        return;
+    }
+
     const x = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
     const y = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
     if (!x && !y) return;
     event.preventDefault();
     const engine = props.engine;
-    engine.config.camera = {
+    engine.config.viewport.camera = {
         x: main.camera.x - (x * main.viewport.width) / 4,
         y: main.camera.y - (y * main.viewport.height) / 4,
     };
@@ -148,21 +153,26 @@ onMounted(function () {
     overviewEngine.value = createCanvas({
         element: overviewElement.value,
         config: {
+            readOnly: true,
             document: {
                 version: 1,
                 background: 'transparent',
                 shapes: [],
+                groups: [],
             },
-            readOnly: true,
-            minZoom: 0.001,
-            maxZoom: 1000,
-            wheelZoomEnabled: false,
-            dragPanEnabled: false,
-            pinchZoomEnabled: false,
-            keyboardShortcutsEnabled: false,
-            gridEnabled: false,
-            onChange(state) {
-                overviewState.value = state;
+            viewport: {
+                wheel: {mode: 'none'},
+                zoom: {enabled: false, min: 0.001, max: 1000, pinch: {enabled: false}},
+                pan: {enabled: false, dragPan: {enabled: false}},
+            },
+            tools: {activeTool: null},
+            grid: {enabled: false},
+            shortcuts: {enabled: false},
+            history: {enabled: false},
+            events: {
+                onChange(state) {
+                    overviewState.value = state;
+                },
             },
         },
     });
@@ -177,9 +187,11 @@ onMounted(function () {
 });
 
 watch(
-    function () {
-        return props.state?.shapes;
-    },
+    [function () {
+ return props.state?.shapes; 
+}, function () {
+ return props.state?.groups; 
+}],
     syncDocument,
     { flush: 'post' },
 );
@@ -213,7 +225,7 @@ onBeforeUnmount(function () {
             tabindex="0"
             :class="[
                 'relative h-full w-full touch-none overflow-hidden',
-                { 'cursor-crosshair': state?.documentBounds },
+                { 'cursor-crosshair': state?.documentBounds && state.config.viewport.pan.enabled && state.config.viewport.pan.dragPan.enabled },
             ]"
             @pointerdown="startNavigation"
             @pointermove="moveNavigation"

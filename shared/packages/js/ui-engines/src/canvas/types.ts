@@ -30,16 +30,13 @@ export interface CanvasCamera extends CanvasPoint {
 export type CanvasMeasurementUnit = "mm" | "cm" | "m" | "km" | "in" | "ft" | "yd" | "mi";
 
 export interface CanvasMeasurementConfig {
+    enabled: boolean;
     system: "metric" | "imperial";
     baseUnit: CanvasMeasurementUnit;
     unitsPerGridSpace: number;
     display: "auto" | CanvasMeasurementUnit;
-
-    /** Defaults to true. Disabling labels retains measurement and conversion APIs. */
-    labels?: boolean;
-
-    /** Optional CSS color. Defaults to the measured shape's stroke. */
-    connectorColor?: string;
+    /** Optional connector color; omitted values use the shape stroke. */
+    connector?: string;
 }
 
 export interface CanvasMeasurement {
@@ -58,19 +55,6 @@ export interface CanvasStyle {
     fontWeight: "normal" | "bold";
     textAlign: "left" | "center" | "right";
     lineHeight: number;
-}
-
-export interface CanvasOverlayStyle {
-    color: string;
-    handleFill: string;
-    marqueeFill: string;
-    snapGuide: string;
-}
-
-export interface CanvasShapeStates {
-    hoverFill?: string;
-    selectedFill?: string;
-    selectedPulse: boolean;
 }
 
 export interface CanvasBinding {
@@ -153,6 +137,7 @@ export interface CanvasAnnotation {
 
 export interface CanvasAnnotationObstacle {
     bounds: CanvasBounds;
+    polygon?: CanvasPoint[];
     start?: CanvasPoint;
     end?: CanvasPoint;
     radius?: number;
@@ -236,11 +221,12 @@ export interface CanvasState {
         height: number;
         pixelRatio: number;
     };
-    tool: CanvasTool;
+    config: CanvasConfigSnapshot;
+    tool: CanvasTool | null;
     readOnly: boolean;
     labelsEnabled: boolean;
     groupLabelsEnabled: boolean;
-    measurement: CanvasMeasurementConfig | null;
+    measurement: CanvasMeasurementConfig;
     style: CanvasStyle;
     background: string;
     interaction: CanvasInteraction;
@@ -262,57 +248,62 @@ export interface CanvasState {
     inTransaction: boolean;
 }
 
-export interface CanvasConfig {
+export type CanvasPartialConfig<T> = {
+    [Key in keyof T]?: T[Key] extends (...args: never[]) => unknown ? T[Key]
+        : T[Key] extends object ? CanvasPartialConfig<T[Key]> : T[Key];
+};
 
-    /** Notifications reuse immutable shape snapshots. Call getState() for an independent mutable copy. */
-    onChange?: (state: CanvasState) => void;
-    /** Select-tool double-click inside a picked polygon or ellipse, including locked/read-only shapes. Receives only its ID. */
-    onShapeDoubleClick?: (id: string) => void;
-    /** Overrides native name editing, including for locked/read-only shapes. */
-    onLabelDoubleClick?: (shapeId: string) => void;
-    /** Overrides native group-name editing, including for locked/read-only shapes. */
-    onGroupLabelDoubleClick?: (groupId: string) => void;
-    /** Overrides the native lock toggle, including for read-only shapes. */
-    onLockDoubleClick?: (shapeId: string) => void;
-    onError?: (error: CanvasError) => void;
-    document?: CanvasDocumentInput;
-    camera?: Partial<CanvasCamera>;
-    tool?: CanvasTool;
-
-    /** Blocks user editing, including editing sessions. Explicit host document mutation APIs remain available. */
-    readOnly?: boolean;
-
-    /** Defaults to true. When false, edits cannot introduce or increase polygon or ellipse interior overlap. */
-    overlapEnabled?: boolean;
-    /** Defaults to true. Shows native shape names and their lock icons. */
-    labelsEnabled?: boolean;
-    /** Defaults to true. Shows each grouped shape's group name independently of native names. */
-    groupLabelsEnabled?: boolean;
-    style?: Partial<CanvasStyle>;
-    overlays?: Partial<CanvasOverlayStyle>;
-    shapeStates?: Partial<CanvasShapeStates>;
-    minZoom?: number;
-    maxZoom?: number;
-    zoomStep?: number;
-    wheelMode?: "pan" | "zoom";
-    wheelZoomEnabled?: boolean;
-    dragPanEnabled?: boolean;
-    pinchZoomEnabled?: boolean;
-    keyboardShortcutsEnabled?: boolean;
-    gridEnabled?: boolean;
-    gridSize?: number;
-    gridColor?: string;
-    measurement?: CanvasMeasurementConfig | null;
-    snappingEnabled?: boolean;
-    snapDistance?: number;
-    historyLimit?: number;
-    maxShapes?: number;
-    maxPointsPerShape?: number;
-
-    /** Maximum text and label length; at least 5 to accommodate the default "Label". */
-    maxTextLength?: number;
-    pixelRatio?: number;
+export interface CanvasViewportConfig {
+    camera: CanvasCamera;
+    wheel: {mode: "zoom" | "pan" | "none"};
+    zoom: {enabled: boolean; min: number; max: number; step: number; pinch: {enabled: boolean}};
+    pan: {enabled: boolean; dragPan: {enabled: boolean}};
+    rendering: {pixelRatio?: number};
 }
+
+export type CanvasToolsConfig = {activeTool: CanvasTool | null} & Record<CanvasTool, {enabled: boolean}>;
+
+export interface CanvasShapesConfig {
+    overlap: {enabled: boolean};
+    label: {enabled: boolean};
+    groupLabel: {enabled: boolean};
+    stroke: {color: string; width: number; dash: CanvasStyle['dash']};
+    fill: string;
+    hover: {fill?: string; pulsate: boolean};
+    selected: {fill?: string; pulsate: boolean};
+    text: {fontFamily: string; fontSize: number; fontWeight: CanvasStyle['fontWeight']; align: CanvasStyle['textAlign']; lineHeight: number};
+}
+
+export interface CanvasEventsConfig {
+    onChange?: (state: CanvasState) => void;
+    onError?: (error: CanvasError) => void;
+    onShapeDoubleClick?: (id: string) => void;
+    onLabelDoubleClick?: (shapeId: string) => void;
+    onGroupLabelDoubleClick?: (groupId: string) => void;
+    onLockDoubleClick?: (shapeId: string) => void;
+}
+
+export interface CanvasConfigValues {
+    readOnly: boolean;
+    viewport: CanvasViewportConfig;
+    tools: CanvasToolsConfig;
+    grid: {enabled: boolean; size: number; color: string; snapping: {enabled: boolean}};
+    alignment: {snapping: {enabled: boolean; distance: number; guide: string}};
+    selection: {outline: string; handle: string; marquee: string};
+    shapes: CanvasShapesConfig;
+    measurements: CanvasMeasurementConfig;
+    shortcuts: {enabled: boolean};
+    history: {enabled: boolean; limit: number};
+    limits: {maxShapes: number; maxPointsPerShape: number; maxTextLength: number};
+    events: CanvasEventsConfig;
+}
+
+export type CanvasConfigSnapshot = Omit<CanvasConfigValues, 'events'>;
+
+export type CanvasConfig = CanvasPartialConfig<Omit<CanvasConfigValues, 'events'>> & {
+    document?: CanvasDocumentInput;
+    events?: CanvasEventsConfig;
+};
 
 export interface CanvasExportOptions {
     bounds?: CanvasBounds;
@@ -323,27 +314,111 @@ export interface CanvasExportOptions {
     quality?: number;
 }
 
-export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'shapeStates' | 'onChange' | 'onShapeDoubleClick' | 'onLabelDoubleClick' | 'onGroupLabelDoubleClick' | 'onLockDoubleClick' | 'onError' | 'pixelRatio'>> {
-    get document(): CanvasSerializedDocument;
-    set document(value: CanvasDocumentInput | string);
+export interface CanvasReactiveViewport {
     get camera(): CanvasCamera;
     set camera(value: Partial<CanvasCamera>);
-    get style(): CanvasStyle;
-    set style(value: Partial<CanvasStyle>);
-    get overlays(): CanvasOverlayStyle;
-    set overlays(value: Partial<CanvasOverlayStyle>);
-    get shapeStates(): CanvasShapeStates;
-    set shapeStates(value: Partial<CanvasShapeStates>);
-    onChange: CanvasConfig['onChange'];
-    onShapeDoubleClick: CanvasConfig['onShapeDoubleClick'];
-    onLabelDoubleClick: CanvasConfig['onLabelDoubleClick'];
-    onGroupLabelDoubleClick: CanvasConfig['onGroupLabelDoubleClick'];
-    onLockDoubleClick: CanvasConfig['onLockDoubleClick'];
-    onError: CanvasConfig['onError'];
-    pixelRatio: number | undefined;
+    get wheel(): CanvasViewportConfig['wheel'];
+    set wheel(value: Partial<CanvasViewportConfig['wheel']>);
+    get zoom(): CanvasReactiveZoom;
+    set zoom(value: CanvasPartialConfig<CanvasViewportConfig['zoom']>);
+    get pan(): CanvasReactivePan;
+    set pan(value: CanvasPartialConfig<CanvasViewportConfig['pan']>);
+    get rendering(): CanvasViewportConfig['rendering'];
+    set rendering(value: Partial<CanvasViewportConfig['rendering']>);
 }
 
-export type CanvasConfigValues = Omit<CanvasReactiveConfig, 'document'>;
+export interface CanvasReactiveZoom extends Omit<CanvasViewportConfig['zoom'], 'pinch'> {
+    get pinch(): {enabled: boolean};
+    set pinch(value: {enabled?: boolean});
+}
+
+export interface CanvasReactivePan extends Omit<CanvasViewportConfig['pan'], 'dragPan'> {
+    get dragPan(): {enabled: boolean};
+    set dragPan(value: {enabled?: boolean});
+}
+
+export interface CanvasReactiveShapes extends Omit<CanvasShapesConfig, 'overlap' | 'label' | 'groupLabel' | 'stroke' | 'hover' | 'selected' | 'text'> {
+    get overlap(): CanvasShapesConfig['overlap'];
+    set overlap(value: Partial<CanvasShapesConfig['overlap']>);
+    get label(): CanvasShapesConfig['label'];
+    set label(value: Partial<CanvasShapesConfig['label']>);
+    get groupLabel(): CanvasShapesConfig['groupLabel'];
+    set groupLabel(value: Partial<CanvasShapesConfig['groupLabel']>);
+    get stroke(): CanvasShapesConfig['stroke'];
+    set stroke(value: Partial<CanvasShapesConfig['stroke']>);
+    get hover(): CanvasShapesConfig['hover'];
+    set hover(value: Partial<CanvasShapesConfig['hover']>);
+    get selected(): CanvasShapesConfig['selected'];
+    set selected(value: Partial<CanvasShapesConfig['selected']>);
+    get text(): CanvasShapesConfig['text'];
+    set text(value: Partial<CanvasShapesConfig['text']>);
+}
+
+export interface CanvasReactiveGrid extends Omit<CanvasConfigValues['grid'], 'snapping'> {
+    get snapping(): {enabled: boolean};
+    set snapping(value: {enabled?: boolean});
+}
+
+export interface CanvasReactiveAlignment {
+    get snapping(): CanvasConfigValues['alignment']['snapping'];
+    set snapping(value: Partial<CanvasConfigValues['alignment']['snapping']>);
+}
+
+export interface CanvasReactiveTools {
+    activeTool: CanvasTool | null;
+    get select(): {enabled: boolean};
+    set select(value: {enabled?: boolean});
+    get hand(): {enabled: boolean};
+    set hand(value: {enabled?: boolean});
+    get draw(): {enabled: boolean};
+    set draw(value: {enabled?: boolean});
+    get eraser(): {enabled: boolean};
+    set eraser(value: {enabled?: boolean});
+    get rectangle(): {enabled: boolean};
+    set rectangle(value: {enabled?: boolean});
+    get ellipse(): {enabled: boolean};
+    set ellipse(value: {enabled?: boolean});
+    get diamond(): {enabled: boolean};
+    set diamond(value: {enabled?: boolean});
+    get triangle(): {enabled: boolean};
+    set triangle(value: {enabled?: boolean});
+    get line(): {enabled: boolean};
+    set line(value: {enabled?: boolean});
+    get arrow(): {enabled: boolean};
+    set arrow(value: {enabled?: boolean});
+    get text(): {enabled: boolean};
+    set text(value: {enabled?: boolean});
+    get note(): {enabled: boolean};
+    set note(value: {enabled?: boolean});
+}
+
+export interface CanvasReactiveConfig {
+    readOnly: boolean;
+    get document(): CanvasSerializedDocument;
+    set document(value: CanvasDocumentInput | string);
+    get viewport(): CanvasReactiveViewport;
+    set viewport(value: CanvasPartialConfig<CanvasViewportConfig>);
+    get tools(): CanvasReactiveTools;
+    set tools(value: CanvasPartialConfig<CanvasToolsConfig>);
+    get grid(): CanvasReactiveGrid;
+    set grid(value: CanvasPartialConfig<CanvasConfigValues['grid']>);
+    get alignment(): CanvasReactiveAlignment;
+    set alignment(value: CanvasPartialConfig<CanvasConfigValues['alignment']>);
+    get selection(): CanvasConfigValues['selection'];
+    set selection(value: Partial<CanvasConfigValues['selection']>);
+    get shapes(): CanvasReactiveShapes;
+    set shapes(value: CanvasPartialConfig<CanvasShapesConfig>);
+    get measurements(): CanvasMeasurementConfig;
+    set measurements(value: Partial<CanvasMeasurementConfig>);
+    get shortcuts(): CanvasConfigValues['shortcuts'];
+    set shortcuts(value: Partial<CanvasConfigValues['shortcuts']>);
+    get history(): CanvasConfigValues['history'];
+    set history(value: Partial<CanvasConfigValues['history']>);
+    get limits(): CanvasConfigValues['limits'];
+    set limits(value: Partial<CanvasConfigValues['limits']>);
+    get events(): CanvasEventsConfig;
+    set events(value: CanvasEventsConfig);
+}
 
 export interface CanvasOptions {
     element: HTMLCanvasElement;
@@ -442,6 +517,7 @@ export interface CanvasEngine {
 }
 
 export type CanvasSnapshot = {
+    recordHistory: boolean;
     shapes: CanvasShape[];
     groups: CanvasGroup[];
     background: string;

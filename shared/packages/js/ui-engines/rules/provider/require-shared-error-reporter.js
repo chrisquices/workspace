@@ -1,5 +1,6 @@
 import {isEngineFactory} from '../shared/engine.js';
-import {createErrorReporterHelpers, unwrap, propertyName} from '../shared/error-reporter.js';
+import {createConfigReferences} from '../shared/config-references.js';
+import {createErrorReporterHelpers, unwrap} from '../shared/error-reporter.js';
 
 export default {
     meta: {
@@ -13,7 +14,7 @@ export default {
 
     create(context) {
         const source = context.sourceCode;
-        const {binding, isSharedFactory} = createErrorReporterHelpers(context);
+        const {isSharedFactory} = createErrorReporterHelpers(context);
 
         function validateEngine(engine) {
             if (!isEngineFactory(engine)) return;
@@ -21,23 +22,17 @@ export default {
             if (!config) return;
             const declarations = engine.body.body.filter(statement => statement.type === 'VariableDeclaration')
                 .flatMap(statement => statement.declarations);
-            const callbacks = new Set();
-            let hasOnError = false;
-            for (const declaration of declarations) {
-                const init = unwrap(declaration.init);
-                if (declaration.id.type !== 'ObjectPattern' || init?.type !== 'Identifier' || binding(init) !== config) continue;
-                const services = source.parserServices;
-                if (services.program && services.esTreeNodeToTSNodeMap) {
+            const {getPath, nodes, paths} = createConfigReferences(context, engine);
+            let hasOnError = [...paths.values(), ...nodes.map(getPath)].some(path => ['onError', 'events.onError'].includes(path?.join('.')));
+            const services = source.parserServices;
+            if (services.program && services.esTreeNodeToTSNodeMap) {
+                const declaration = declarations.find(entry => entry.id.type === 'ObjectPattern' && getPath(entry.init)?.length === 0);
+                if (declaration) {
                     const checker = services.program.getTypeChecker();
-                    hasOnError ||= Boolean(checker.getPropertyOfType(checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(init)), 'onError'));
-                }
-                for (const property of declaration.id.properties) {
-                    if (property.type !== 'Property') continue;
-                    const name = property.computed ? property.key.value : property.key.name ?? property.key.value;
-                    if (name !== 'onError') continue;
-                    hasOnError = true;
-                    const value = property.value.type === 'AssignmentPattern' ? property.value.left : property.value;
-                    if (value.type === 'Identifier') callbacks.add(binding(value));
+                    const type = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(declaration.init));
+                    const events = checker.getPropertyOfType(type, 'events');
+                    const eventType = events && checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(events, services.esTreeNodeToTSNodeMap.get(declaration.init)));
+                    hasOnError ||= Boolean(checker.getPropertyOfType(type, 'onError') || eventType && checker.getPropertyOfType(eventType, 'onError'));
                 }
             }
             if (!hasOnError) return;
@@ -45,10 +40,7 @@ export default {
                 const call = unwrap(declaration.init);
                 if (declaration.id.type !== 'Identifier' || call?.type !== 'CallExpression' || call.optional
                     || call.arguments.length !== 1 || !isSharedFactory(call.callee)) return false;
-                const argument = unwrap(call.arguments[0]);
-                if (argument.type === 'Identifier') return callbacks.has(binding(argument));
-                return argument.type === 'MemberExpression' && propertyName(argument) === 'onError'
-                    && unwrap(argument.object).type === 'Identifier' && binding(unwrap(argument.object)) === config;
+                return ['onError', 'events.onError'].includes(getPath(call.arguments[0])?.join('.'));
             });
             if (!found) context.report({node: engine, messageId: 'reporter'});
         }

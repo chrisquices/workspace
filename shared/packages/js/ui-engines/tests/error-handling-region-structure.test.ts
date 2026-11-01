@@ -36,6 +36,8 @@ function createEngine(contents: string) {
 tester.run('require-error-handling-region-structure', rule, {
     valid: [
         createEngine(errorHandling),
+        createEngine(errorHandling.replace('createErrorReporter(onError)', 'createErrorReporter(initialEvents.onError)')).replace('const {onError} = config;', 'const {events: initialEvents = {}} = config;'),
+        createEngine(errorHandling.replace('createErrorReporter(onError)', 'createErrorReporter(failure)')).replace('const {onError} = config;', 'const {events: {onError: failure}} = config;'),
         createEngine(errorHandling.replace('const reportError', 'let reportError')),
         createEngine(errorHandling).replace('{createErrorReporter}', '{createErrorReporter as createReporter}')
             .replace('= createErrorReporter(', '= createReporter('),
@@ -45,6 +47,10 @@ tester.run('require-error-handling-region-structure', rule, {
         'function createWidget() {}',
     ],
     invalid: [
+        {
+            code: createEngine(errorHandling.replace('createErrorReporter(onError)', 'createErrorReporter(unrelated.onError)')).replace('const {onError} = config;', 'const {events} = config; const unrelated = {};'),
+            errors: [reporterError],
+        },
         {code: createEngine(''), errors: [{messageId: 'structure'}]},
         {
             code: createEngine(`// region ----- Other -----

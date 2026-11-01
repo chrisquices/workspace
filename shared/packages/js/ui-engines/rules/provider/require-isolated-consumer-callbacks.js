@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import {createConfigReferences} from '../shared/config-references.js';
 import {isEngineFactory} from '../shared/engine.js';
 
 function unwrap(node) {
@@ -22,16 +23,6 @@ export default {
         if (!services.program || !services.esTreeNodeToTSNodeMap) throw new Error('require-isolated-consumer-callbacks requires TypeScript parserOptions.project.');
         const checker = services.program.getTypeChecker();
 
-        function binding(identifier) {
-            let scope = source.getScope(identifier);
-            while (scope) {
-                const variable = scope.set.get(identifier.name);
-                if (variable) return variable;
-                scope = scope.upper;
-            }
-            return null;
-        }
-
         function callable(node) {
             const tsNode = services.esTreeNodeToTSNodeMap.get(node);
             if (!tsNode) return false;
@@ -53,54 +44,13 @@ export default {
             if (!isEngineFactory(engine)) return;
             const config = source.getScope(engine).set.get('config');
             if (!config) return;
-            const callbacks = new Set();
-            const nodes = [];
-            function collect(node) {
-                nodes.push(node);
-                for (const key of source.visitorKeys[node.type] ?? []) {
-                    const children = node[key];
-                    if (Array.isArray(children)) {
-                        for (const child of children) if (child?.type) collect(child);
-                    } else if (children?.type) collect(children);
-                }
-            }
-            collect(engine.body);
-
-            for (const node of nodes) {
-                if (node.type !== 'VariableDeclarator' || node.id.type !== 'ObjectPattern') continue;
-                const init = unwrap(node.init);
-                if (init?.type !== 'Identifier' || binding(init) !== config) continue;
-                for (const variable of source.getDeclaredVariables(node)) {
-                    if (variable.identifiers.some(callable)) callbacks.add(variable);
-                }
-            }
+            const {getPath, nodes} = createConfigReferences(context, engine);
 
             function isCallback(expression) {
                 expression = unwrap(expression);
-                if (expression?.type === 'Identifier') return callbacks.has(binding(expression));
-                if (expression?.type === 'MemberExpression') {
-                    const object = unwrap(expression.object);
-                    return object.type === 'Identifier' && binding(object) === config && callable(expression);
-                }
-                return false;
+                const path = getPath(expression);
+                return path?.length > 0 && callable(expression);
             }
-
-            // Follow simple aliases without treating unrelated same-name bindings as callbacks.
-            let changed;
-            do {
-                changed = false;
-                for (const node of nodes) {
-                    const target = node.type === 'VariableDeclarator' ? node.id
-                        : node.type === 'AssignmentExpression' && node.operator === '=' ? node.left : null;
-                    const value = node.type === 'VariableDeclarator' ? node.init : node.right;
-                    if (target?.type !== 'Identifier' || !isCallback(value)) continue;
-                    const variable = binding(target);
-                    if (variable && !callbacks.has(variable)) {
-                        callbacks.add(variable);
-                        changed = true;
-                    }
-                }
-            } while (changed);
 
             for (const node of nodes) {
                 if (node.type !== 'CallExpression') continue;

@@ -3,7 +3,8 @@ import {createRequire} from 'node:module';
 import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 
 const require = createRequire(import.meta.url);
-const {createCanvas: createRaster} = require('@napi-rs/canvas');
+const {createCanvas: createRaster, Path2D} = require('@napi-rs/canvas');
+globalThis.Path2D = Path2D;
 
 export function createFixture(test, config = {}, options = {}) {
     const document = new EventTarget();
@@ -57,6 +58,7 @@ export function createFixture(test, config = {}, options = {}) {
         } else {
             target.value = '';
             target.setSelectionRange = () => {};
+            target.select = () => {};
             editors.push(target);
         }
         return target;
@@ -75,7 +77,7 @@ export function createFixture(test, config = {}, options = {}) {
     window.requestAnimationFrame = function (callback) { assert.equal(this, window); const id = ++nextFrame; frames.set(id, callback); return id; };
     window.cancelAnimationFrame = function (id) { assert.equal(this, window); frames.delete(id); };
     const canvas = createElement('canvas');
-    const engine = createCanvas({element: canvas, config: {onChange: state => events.push(state), onError: error => errors.push(error), ...config}});
+    const engine = createCanvas({element: canvas, config: {...config, events: {onChange: state => events.push(state), onError: error => errors.push(error), ...config.events}}});
 
     function dispatch(target, type, values = {}) {
         const event = new Event(type, {cancelable: true});

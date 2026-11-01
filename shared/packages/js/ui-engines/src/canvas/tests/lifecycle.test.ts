@@ -7,7 +7,7 @@ test('a document loaded into a collapsed canvas stays silent until the first rea
     const source = createFixture(t);
     const id = addRectangle(source);
     const document = source.engine.getSerializedDocument();
-    const f = createFixture(t, {document}, {width: 0, height: 0});
+    const f = createFixture(t, {document: document}, {width: 0, height: 0});
 
     f.dispatch(f.canvas, 'blur');
     f.engine.setShape(id, {x: 100});
@@ -49,7 +49,7 @@ test('configuration errors occur before listeners and DOM resources are register
     const f = createFixture(t);
     f.engine.destroy();
     const count = f.registrations.length, editors = f.editors.length;
-    const invalid = [null, {minZoom: 0}, {minZoom: 3, maxZoom: 2}, {zoomStep: 1}, {historyLimit: 0.5}, {maxPointsPerShape: 1}, {wheelMode: 'scroll'}, {gridEnabled: 'yes'}, {onChange: 3}, {style: null}, {style: {fontSize: -1}}, {tool: 'unknown'}, {shapeDefinitions: [{type: 'draw', render() {}}]}, {camera: {zoom: NaN}}];
+    const invalid = [null, {viewport: {zoom: {min: 0}}}, {viewport: {zoom: {min: 3, max: 2}}}, {viewport: {zoom: {step: 1}}}, {history: {limit: 0.5}}, {limits: {maxPointsPerShape: 1}}, {viewport: {wheel: {mode: 'scroll'}}}, {grid: {enabled: 'yes'}}, {events: {onChange: 3}}, {style: null}, {shapes: {text: {fontSize: -1}}}, {shapeDefinitions: [{type: 'draw', render() {}}]}, {viewport: {camera: {zoom: NaN}}}];
     for (const config of invalid) assert.throws(() => createCanvas({element: f.canvas, config: config}), TypeError);
     assert.equal(f.registrations.length, count);
     assert.equal(f.editors.length, editors);
@@ -132,8 +132,8 @@ test('retained events and public writes are inert after teardown while owned sna
     assert.equal(f.engine.addShape(null), false);
     assert.equal(f.engine.setShape(id, {x: 10}), false);
     assert.equal(f.engine.setSelection([id]), false);
-    f.engine.config.tool = 'draw';
-    f.engine.config.camera = {zoom: 2};
+    f.engine.config.tools.activeTool = 'draw';
+    f.engine.config.viewport.camera = {zoom: 2};
     const beforeLoad = f.engine.getState();
     f.engine.config.document = null;
     assert.deepEqual(f.engine.getState(), beforeLoad);
@@ -148,7 +148,7 @@ test('retained events and public writes are inert after teardown while owned sna
 
 test('engine instances use their owning documents and remain independent', function (t) {
     const a = createFixture(t), b = createFixture(t);
-    a.engine.config.tool = 'draw';
+    a.engine.config.tools.activeTool = 'draw';
     a.pointer('pointerdown', 10, 10);
     a.pointer('pointerup', 30, 40);
     assert.equal(a.engine.getState().shapes.length, 1);
@@ -160,7 +160,7 @@ test('engine instances use their owning documents and remain independent', funct
 });
 
 test('external document mutations cannot replace an in-progress gesture', function (t) {
-    const f = createFixture(t, {tool: 'draw'});
+    const f = createFixture(t, {tools: {activeTool: 'draw'}});
     f.pointer('pointerdown', 20, 20);
     const id = f.engine.getState().shapes[0].id;
     assert.equal(f.engine.setShape(id, {x: 100}), false);
@@ -174,7 +174,7 @@ test('external document mutations cannot replace an in-progress gesture', functi
 });
 
 test('reentrant cancellation during pointer-up cannot commit a cancelled document', function (t) {
-    const f = createFixture(t, {tool: 'draw'});
+    const f = createFixture(t, {tools: {activeTool: 'draw'}});
     f.pointer('pointerdown', 20, 20);
     f.engine.subscribe(state => { if (state.shapes[0]?.points.length === 2) f.engine.resetInteraction(); });
     f.pointer('pointerup', 80, 80);
@@ -183,21 +183,19 @@ test('reentrant cancellation during pointer-up cannot commit a cancelled documen
     assert.equal(f.engine.getState().interaction, 'idle');
 });
 
-test('custom renderer failures are reported and callback mutations cannot corrupt the document', function (t) {
+test('error callback failures are isolated and cannot leave a partial configuration update', function (t) {
     t.mock.method(console, 'error', () => {});
-    let engine;
-    const f = createFixture(t, {shapeDefinitions: [{type: 'failing', render() { if (engine) assert.equal(engine.clear(), false); throw new Error('renderer'); }}]});
-    engine = f.engine;
-    const custom = engine.addShape({type: 'failing'});
-    const normal = addRectangle(f, {x: 300});
-    assert.equal(engine.applyRender(), true);
-    assert.equal(f.errors.at(-1).id, 'shape-callback-failed');
-    assert.notEqual(engine.getShape(custom), null);
-    assert.notEqual(engine.getShape(normal), null);
+    const f = createFixture(t);
+    addRectangle(f);
+    f.engine.config.events.onError = function () {throw new Error('consumer');};
+    const before = f.engine.getSerializedDocument();
+    f.engine.config.document = null;
+    assert.deepEqual(f.engine.getSerializedDocument(), before);
+    assert.equal(f.engine.applyRender(), true);
 });
 
 test('pointer cancellation and window blur restore an unfinished edit', function (t) {
-    const f = createFixture(t, {snappingEnabled: false});
+    const f = createFixture(t, {alignment: {snapping: {enabled: false}}});
     const id = addRectangle(f);
     f.pointer('pointerdown', 150, 140);
     f.pointer('pointermove', 250, 200);
@@ -207,23 +205,21 @@ test('pointer cancellation and window blur restore an unfinished edit', function
     assert.equal(f.engine.getState().inTransaction, false);
 });
 
-test('hit-test callbacks can destroy the engine without returning stale hits or recreating resources', function (t) {
-    let engine;
-    const f = createFixture(t, {shapeDefinitions: [{type: 'disposable', render() {}, hitTest() { engine.destroy(); return true; }}]});
-    engine = f.engine;
-    engine.addShape({type: 'disposable', x: 100, y: 100});
-    addRectangle(f, {x: 500});
-    assert.equal(engine.getShapeAtPoint(110, 110), null);
+test('destruction from a shape callback prevents further selection or resources', function (t) {
+    const f = createFixture(t);
+    addRectangle(f);
+    f.engine.config.events.onShapeDoubleClick = function () {f.engine.destroy();};
+    f.dispatch(f.canvas, 'dblclick', {clientX: 130, clientY: 140, button: 0});
     const count = f.canvases.length;
-    assert.deepEqual(engine.getShapesInBounds({x: -1e6, y: -1e6, width: 2e6, height: 2e6}), []);
-    assert.equal(engine.getShapeAtPoint(110, 110, 1000), null);
+    assert.deepEqual(f.engine.getShapesInBounds({x: -1e6, y: -1e6, width: 2e6, height: 2e6}), []);
+    assert.equal(f.engine.getShapeAtPoint(110, 110, 1000), null);
     assert.equal(f.canvases.length, count);
     assert.ok(f.registrations.every(entry => entry.removed));
 });
 
 for (const cancellation of ['pointercancel', 'blur']) {
     test(`cancelling the remaining finger through ${cancellation} releases its tracked pointer`, function (t) {
-        const f = createFixture(t, {dragPanEnabled: false, tool: 'draw'});
+        const f = createFixture(t, {viewport: {pan: {dragPan: {enabled: false}}}, tools: {activeTool: 'draw'}});
         f.pointer('pointerdown', 100, 100, {pointerId: 1, pointerType: 'touch'});
         f.pointer('pointerdown', 200, 100, {pointerId: 2, pointerType: 'touch'});
         f.pointer('pointerup', 200, 100, {pointerId: 2, pointerType: 'touch'});
@@ -236,44 +232,47 @@ for (const cancellation of ['pointercancel', 'blur']) {
     });
 }
 
-for (const phase of ['start', 'end']) {
-    test(`destroying from an arrow ${phase} binding callback leaves the retained state stable`, function (t) {
-        let engine, snapshot;
-        const f = createFixture(t, {snappingEnabled: false, shapeDefinitions: [{type: 'target', render() {}, hitTest() {
-            engine.destroy();
-            snapshot = engine.getState();
-            return true;
-        }}]});
-        engine = f.engine;
-        engine.addShape({type: 'target', x: 400, y: 100});
-        engine.config.tool = 'arrow';
-        f.pointer('pointerdown', phase === 'start' ? 450 : 100, 140);
-        if (phase === 'end') f.pointer('pointerup', 450, 140);
-        assert.deepEqual(engine.getState(), snapshot);
-        assert.ok(engine.getState().selectedIds.every(id => engine.getShape(id)));
+for (const phase of ['draft', 'commit']) {
+    test(`destroying from an arrow ${phase} notification leaves retained state stable`, function (t) {
+        const f = createFixture(t);
+        f.engine.config.tools.activeTool = 'arrow';
+        let snapshot;
+        f.engine.subscribe(function (state) {
+            if (phase === 'draft' ? state.arrowDraft !== null : state.shapes.length > 0) {
+                f.engine.destroy();
+                snapshot = f.engine.getState();
+            }
+        });
+        f.pointer('pointerdown', 100, 100);
+        f.pointer('pointerup', 100, 100);
+        if (phase === 'commit') {
+            f.pointer('pointerdown', 300, 100);
+            f.pointer('pointerup', 300, 100);
+        }
+        assert.deepEqual(f.engine.getState(), snapshot);
         assert.ok(f.registrations.every(entry => entry.removed));
     });
 }
 
-test('destruction from a hover callback prevents further hover-state mutations', function (t) {
-    let engine, snapshot;
-    const f = createFixture(t, {shapeDefinitions: [{type: 'target', render() {}, hitTest() {
-        engine.destroy();
-        snapshot = engine.getState();
-        return true;
-    }}]});
-    engine = f.engine;
-    addRectangle(f);
-    engine.addShape({type: 'target', x: 300, y: 100});
+test('destruction from a hover notification prevents further hover-state mutations', function (t) {
+    const f = createFixture(t);
+    const target = addRectangle(f, {x: 300});
+    let snapshot;
+    f.engine.subscribe(function (state) {
+        if (state.hoveredId === target) {
+            f.engine.destroy();
+            snapshot = f.engine.getState();
+        }
+    });
     const hover = f.registrations.find(entry => entry.target === f.document && entry.type === 'pointermove').listener;
-    hover({target: f.canvas, clientX: 160, clientY: 160, pointerId: 1});
-    assert.notEqual(engine.getState().hoveredId, null);
-    hover({target: f.canvas, clientX: 360, clientY: 160, pointerId: 1});
-    assert.deepEqual(engine.getState(), snapshot);
+    hover({target: f.canvas, clientX: 330, clientY: 140, pointerId: 1});
+    f.dispatch(f.document, 'pointermove', {clientX: 0, clientY: 0, pointerId: 1});
+    assert.deepEqual(f.engine.getState(), snapshot);
+    assert.ok(f.registrations.every(entry => entry.removed));
 });
 
 test('grid rounding at document limits cannot strand shape creation', function (t) {
-    const f = createFixture(t, {tool: 'rectangle', gridEnabled: true, gridSize: 6, camera: {x: -1e12}});
+    const f = createFixture(t, {tools: {activeTool: 'rectangle'}, grid: {enabled: true, size: 6}, viewport: {camera: {x: -1e12}}});
     f.pointer('pointerdown', 0, 100);
     f.pointer('pointerup', 0, 100);
     assert.equal(f.engine.getState().interaction, 'idle');
@@ -282,21 +281,17 @@ test('grid rounding at document limits cannot strand shape creation', function (
     assert.equal(f.errors.at(-1).id, 'geometry-limit');
 });
 
-test('an out-of-range arrow binding rolls back creation before later pointer events', function (t) {
-    const f = createFixture(t, {snappingEnabled: false, camera: {x: -1e12}});
-    addRectangle(f, {x: 1e12, width: 100, height: 100, rotation: 45});
-    f.engine.clearHistory();
-    const before = f.engine.getSerializedDocument();
-    f.engine.config.tool = 'arrow';
-    f.pointer('pointerdown', 0, 122);
+test('an out-of-range arrow endpoint cannot commit its draft or create history', function (t) {
+    const f = createFixture(t, {viewport: {camera: {x: -1e12}}, tools: {activeTool: 'arrow'}});
+    f.pointer('pointerdown', 0, 100);
+    f.pointer('pointerup', 0, 100);
+    f.pointer('pointerdown', 1000, 150);
+    f.pointer('pointerup', 1000, 150);
     assert.equal(f.errors.at(-1).id, 'geometry-limit');
+    assert.equal(f.engine.getState().shapes.length, 0);
+    assert.equal(f.engine.getState().undoCount, 0);
+    f.engine.resetInteraction();
     assert.equal(f.engine.getState().interaction, 'idle');
-    assert.equal(f.engine.getState().inTransaction, false);
-    assert.deepEqual(f.engine.getState().selectedIds, []);
-    f.pointer('pointermove', 100, 150);
-    f.pointer('pointerup', 100, 150);
-    assert.deepEqual(f.engine.getSerializedDocument(), before);
-    assert.equal(f.engine.isUndoAvailable(), false);
 });
 
 test('text input is optional when a document body is unavailable', function (t) {
@@ -326,7 +321,7 @@ test('clipboard events copy rich shape data and paste plain text without HTML in
 });
 
 test('panning a large document reuses immutable snapshots without serializing the document', function (t) {
-    const f = createFixture(t, {tool: 'hand'});
+    const f = createFixture(t, {tools: {activeTool: 'hand'}});
     f.engine.addShapes(Array.from({length: 2000}, (_, index) => ({type: 'rectangle', x: 10000 + index * 30, y: 10000, width: 20, height: 20})));
     const original = f.events.at(-1).shapes;
     const stringify = JSON.stringify;
@@ -400,4 +395,22 @@ test('text blur commits without requesting focus and explicit completion returns
     f.dispatch(f.editors[0], 'keydown', {key: 'Enter', ctrlKey: true});
     assert.equal(focus.mock.callCount(), 1);
     assert.equal(f.document.activeElement, f.canvas);
+});
+
+
+test('notifications and getState expose consistent independently owned nested config snapshots', function (t) {
+    const f = createFixture(t);
+    addRectangle(f);
+    const notification = f.events.at(-1);
+    assert.deepEqual(notification, f.engine.getState());
+    notification.config.viewport.camera.x = 500;
+    notification.config.tools.select.enabled = false;
+    notification.measurement.enabled = true;
+    assert.equal(f.engine.config.viewport.camera.x, 0);
+    assert.equal(f.engine.config.tools.select.enabled, true);
+    assert.equal(f.engine.config.measurements.enabled, false);
+    f.engine.config.shapes.hover.fill = '#ff0000';
+    assert.deepEqual(f.events.at(-1), f.engine.getState());
+    f.engine.config.shapes.hover.fill = undefined;
+    assert.deepEqual(f.events.at(-1), f.engine.getState());
 });

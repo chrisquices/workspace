@@ -18,13 +18,13 @@ test('rendering paints ordered geometry and high-DPI backing pixels in document 
     assert.equal(f.canvas.height, 1200);
     assert.deepEqual(getPixel(f.canvas, 300, 280), [239, 68, 68, 255]);
     assert.deepEqual(getPixel(f.canvas, 10, 10), [255, 255, 255, 255]);
-    f.engine.config.camera = {x: 100, y: 0, zoom: 2};
+    f.engine.config.viewport.camera = {x: 100, y: 0, zoom: 2};
     f.engine.applyRender();
     assert.deepEqual(getPixel(f.canvas, 800, 560), [239, 68, 68, 255]);
 });
 
 test('pressure strokes blend once across overlapping samples and remain hittable to their visible edge', function (t) {
-    const f = createFixture(t, {backgroundColor: 'transparent'});
+    const f = createFixture(t, {document: {version: 1, shapes: [], groups: [], background: 'transparent'}, shapes: {label: {enabled: false}}});
     const id = f.engine.addShape({type: 'draw', x: 100, y: 100, width: 100, height: 50, opacity: 0.5, style: {stroke: 'red', strokeWidth: 10}, points: [{x: 0, y: 20, pressure: 1}, {x: 50, y: 20, pressure: 1}, {x: 100, y: 20, pressure: 1}]});
     f.engine.applyRender();
     const pixel = getPixel(f.canvas, 150, 120);
@@ -34,21 +34,20 @@ test('pressure strokes blend once across overlapping samples and remain hittable
 });
 
 test('spatial culling updates after movement, undo and removal without painting hidden objects', function (t) {
-    let calls = 0;
-    const f = createFixture(t, {shapeDefinitions: [{type: 'marker', render() { calls++; }}]});
-    const id = f.engine.addShape({type: 'marker', x: 10000, y: 10000});
+    const f = createFixture(t, {shapes: {label: {enabled: false}}});
+    const id = addRectangle(f, {x: 10000, y: 10000});
     f.engine.applyRender();
-    assert.equal(calls, 0);
+    assert.deepEqual(getPixel(f.canvas, 120, 120), [255, 255, 255, 255]);
     f.engine.setShape(id, {x: 100, y: 100});
     f.engine.applyRender();
-    assert.equal(calls, 1);
+    assert.deepEqual(getPixel(f.canvas, 120, 120), [239, 68, 68, 255]);
     f.engine.applyUndo();
     f.engine.applyRender();
-    assert.equal(calls, 1);
+    assert.deepEqual(getPixel(f.canvas, 120, 120), [255, 255, 255, 255]);
     f.engine.applyRedo();
     f.engine.setShape(id, {visible: false});
     f.engine.applyRender();
-    assert.equal(calls, 1);
+    assert.deepEqual(getPixel(f.canvas, 120, 120), [255, 255, 255, 255]);
     f.engine.removeShapes([id]);
     assert.equal(f.engine.getShapeAtPoint(120, 120), null);
 });
@@ -57,7 +56,7 @@ test('image export includes shapes but excludes editor overlays and camera trans
     const f = createFixture(t);
     const id = addRectangle(f);
     f.engine.setSelection([id]);
-    f.engine.config.camera = {x: -500, y: 100, zoom: 4};
+    f.engine.config.viewport.camera = {x: -500, y: 100, zoom: 4};
     const blob = await f.engine.createImageExport({padding: 0, scale: 2});
     assert.equal(blob.type, 'image/png');
     const image = await loadImage(Buffer.from(await blob.arrayBuffer()));
@@ -97,12 +96,12 @@ test('export limits and late asynchronous completion return neutral results and 
 
 test('viewport resize keeps camera coordinates stable and coalesces rendering', function (t) {
     const f = createFixture(t);
-    f.engine.config.camera = {x: 11, y: 22, zoom: 3};
+    f.engine.config.viewport.camera = {x: 11, y: 22, zoom: 3};
     f.resize(1000, 700);
     assert.deepEqual(f.engine.getState().camera, {x: 11, y: 22, zoom: 3});
     assert.equal(f.canvas.width, 1000);
-    f.engine.config.gridEnabled = true;
-    f.engine.config.backgroundColor = '#eeeeee';
+    f.engine.config.grid.enabled = true;
+    f.engine.config.document.background = '#eeeeee';
     assert.equal(f.frames.size, 1);
     f.flushFrames();
     assert.equal(f.frames.size, 0);
@@ -124,14 +123,16 @@ test('every built-in primitive paints real pixels and text remains plain text', 
     assert.ok(Array.from(text).filter((value, index) => index % 4 !== 3 && value < 200).length > 100);
 });
 
-test('a large offscreen document only invokes renderers for visible index cells', function (t) {
-    let rendered = 0;
-    const f = createFixture(t, {shapeDefinitions: [{type: 'tile', render() { rendered++; }}]});
-    const shapes = Array.from({length: 1000}, (_, index) => ({type: 'tile', x: 10000 + index * 500, y: 10000, width: 100, height: 100}));
-    shapes.push({type: 'tile', x: 100, y: 100, width: 100, height: 100});
+test('a large offscreen document paints only visible indexed geometry', function (t) {
+    const f = createFixture(t, {shapes: {label: {enabled: false}}});
+    const context = f.canvas.getContext('2d');
+    const fill = t.mock.method(context, 'fill');
+    const shapes = Array.from({length: 1000}, (_, index) => ({type: 'rectangle', x: 10000 + index * 500, y: 10000, width: 100, height: 100}));
+    shapes.push({type: 'rectangle', x: 100, y: 100, width: 100, height: 100, style: {fill: 'red'}});
     assert.equal(f.engine.addShapes(shapes).length, 1001);
     f.engine.applyRender();
-    assert.equal(rendered, 1);
+    assert.equal(fill.mock.callCount(), 1);
+    assert.deepEqual(getPixel(f.canvas, 120, 120), [255, 0, 0, 255]);
 });
 
 test('automatic export bounds handle strokes at document limits and reject oversized spans cleanly', async function (t) {
@@ -141,4 +142,55 @@ test('automatic export bounds handle strokes at document limits and reject overs
     addRectangle(f, {x: 1e12});
     assert.equal(await f.engine.createImageExport(), null);
     assert.equal(f.errors.at(-1).id, 'export-too-large');
+});
+
+test('hover pulsation uses the selected-fill cadence without changing stored styles or exports', async function (t) {
+    t.mock.method(Date, 'now', () => 800);
+    const f = createFixture(t, {shapes: {label: {enabled: false}, hover: {fill: '#00ff00', pulsate: true}, selected: {fill: '#ff0000', pulsate: false}}});
+    const id = addRectangle(f, {style: {fill: '#0000ff', strokeWidth: 0}});
+    const hover = f.registrations.find(entry => entry.target === f.document && entry.type === 'pointermove').listener;
+    hover({target: f.canvas, clientX: 130, clientY: 140, pointerId: 1});
+    const history = f.engine.getState().undoCount;
+    const notifications = f.events.length;
+    f.engine.applyRender();
+    const green = getPixel(f.canvas, 120, 120);
+    assert.ok(green[0] >= 45 && green[0] <= 47);
+    assert.equal(green[1], 255);
+    assert.equal(f.frames.size, 1);
+    f.flushFrames();
+    assert.equal(f.events.length, notifications);
+    assert.equal(f.engine.getState().undoCount, history);
+    assert.equal(f.engine.getShape(id).style.fill, '#0000ff');
+    f.engine.setSelection([id]);
+    f.engine.applyRender();
+    assert.deepEqual(getPixel(f.canvas, 120, 120), [255, 0, 0, 255]);
+    assert.equal(f.frames.size, 0);
+    const blob = await f.engine.createImageExport({bounds: {x: 100, y: 100, width: 100, height: 80}, padding: 0});
+    const output = createRaster(100, 80);
+    output.getContext('2d').drawImage(await loadImage(Buffer.from(await blob.arrayBuffer())), 0, 0);
+    assert.deepEqual(getPixel(output, 20, 20), [0, 0, 255, 255]);
+    output.width = 0;
+    output.height = 0;
+    f.engine.clearSelection();
+    f.engine.config.shapes.hover.pulsate = false;
+    f.engine.applyRender();
+    assert.deepEqual(getPixel(f.canvas, 120, 120), [0, 255, 0, 255]);
+    assert.equal(f.frames.size, 0);
+});
+
+test('measurements visibility controls label rendering while disabled calculations remain available', function (t) {
+    const f = createFixture(t, {shapes: {label: {enabled: false}}});
+    f.engine.addShape({type: 'line', x: 100, y: 100, width: 400, height: 0.01, points: [{x: 0, y: 0}, {x: 400, y: 0}]});
+    const context = f.canvas.getContext('2d');
+    const text = t.mock.method(context, 'fillText');
+    f.engine.applyRender();
+    assert.equal(text.mock.callCount(), 0);
+    f.engine.config.measurements.enabled = true;
+    f.engine.applyRender();
+    assert.ok(text.mock.calls.some(call => call.arguments[0] === '20 m'));
+    text.mock.resetCalls();
+    f.engine.config.measurements.enabled = false;
+    f.engine.applyRender();
+    assert.equal(text.mock.callCount(), 0);
+    assert.equal(f.engine.measureDistance({x: 100, y: 100}, {x: 500, y: 100}).text, '20 m');
 });
