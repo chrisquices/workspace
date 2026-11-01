@@ -22,6 +22,7 @@ import {onBeforeUnmount, onMounted, reactive, shallowReactive} from 'vue';
 import {toast} from 'vue-sonner';
 import {store, update} from '@/routes/zones';
 import {index as overworldIndex} from '@/routes/overworld';
+import {update as updatePreference} from '@/routes/preferences';
 import {update as updateZoneShape} from '@/routes/zone-shapes';
 
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
@@ -31,7 +32,7 @@ type ZoneShape = { shape_uid: string; description: string | null; [key: string]:
 
 // endregion
 
-const props = defineProps<{ zones: Zone[]; selectedZone: (Zone & { shapes: ZoneShape[] }) | null; canManageZones: boolean }>();
+const props = defineProps<{ zones: Zone[]; selectedZone: (Zone & { shapes: ZoneShape[] }) | null; canManageZones: boolean; overworldCamera: CanvasCamera | null }>();
 
 //
 //
@@ -67,13 +68,14 @@ const zoneConfig = reactive({
   settings: (props.selectedZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}}) as ZoneSettings,
 
   get initialCamera(): CanvasCamera {
-    return zoneConfig.settings.camera ?? {x: 0, y: 0, zoom: 1};
+    return props.overworldCamera ?? {x: 0, y: 0, zoom: 1};
   },
 
   get initialSettings(): ZoneSettings {
-    const settings = zoneConfig.settings;
+    const settings = {...zoneConfig.settings};
+    delete settings.camera;
 
-    return {...settings, camera: zoneConfig.initialCamera, labelsEnabled: settings.labelsEnabled ?? true, groupLabelsEnabled: settings.groupLabelsEnabled ?? true, measurement: {...settings.measurement, labels: settings.measurement.labels ?? true}};
+    return {...settings, labelsEnabled: settings.labelsEnabled ?? true, groupLabelsEnabled: settings.groupLabelsEnabled ?? true, measurement: {...settings.measurement, labels: settings.measurement.labels ?? true}};
   },
 });
 
@@ -281,6 +283,7 @@ const CanvasEngine = shallowReactive({
           events: {
             onChange(next) {
               CanvasEngine.state = next;
+              cameraPreference.schedule(next.camera);
               zoneSave.schedule();
             },
             onError(failure) {
@@ -302,6 +305,7 @@ const CanvasEngine = shallowReactive({
     onBeforeUnmount(function () {
       window.removeEventListener('beforeunload', zoneSave.warnUnsavedChanges);
       clearTimeout(zoneSave.timer);
+      clearTimeout(cameraPreference.timer);
       CanvasEngine.engine?.destroy();
       CanvasEngine.engine = null;
     });
@@ -394,7 +398,7 @@ const canvasShape = reactive({
   },
 
   async save(): Promise<void> {
-    if (!canvasShape.shapeUid || canvasShape.saving) {
+    if (!canvasShape.shapeUid || canvasShape.saving || canvasLock.isLocked || !props.canManageZones) {
       return;
     }
 
@@ -512,7 +516,7 @@ const canvasContextMenu = reactive({
   },
 
   select(event: MouseEvent): void {
-    if (!props.canManageZones) {
+    if (!props.canManageZones || canvasLock.isLocked) {
       event.preventDefault();
 
       return;
@@ -551,7 +555,7 @@ const canvasContextMenu = reactive({
   },
 
   toggleLock(): void {
-    if (canvasContextMenu.shape && CanvasEngine.engine?.config.shapes.lock.enabled) {
+    if (!canvasLock.isLocked && canvasContextMenu.shape && CanvasEngine.engine?.config.shapes.lock.enabled) {
       CanvasEngine.engine?.setShape(canvasContextMenu.shape.id, {
         locked: !canvasContextMenu.shape.locked,
       });
@@ -560,7 +564,11 @@ const canvasContextMenu = reactive({
 
   merge(): void {
     const engine = CanvasEngine.engine;
-    if (!engine || !props.canManageZones) return;
+
+    if (!engine || !props.canManageZones || canvasLock.isLocked) {
+      return;
+    }
+
     const mergedId = engine.applyShapeMerge(engine.getState().selectedIds);
 
     if (mergedId) {
@@ -572,7 +580,7 @@ const canvasContextMenu = reactive({
   addSelectionToGroup(id: string): void {
     const engine = CanvasEngine.engine;
 
-    if (!engine || !props.canManageZones || !canvasSelection.canGroup) {
+    if (!engine || !props.canManageZones || canvasLock.isLocked || !canvasSelection.canGroup) {
       return;
     }
 
@@ -605,7 +613,7 @@ const editShapeLabelDialog = reactive({
   },
 
   show(): void {
-    if (!canvasContextMenu.shape || canvasContextMenu.shape.locked) {
+    if (canvasLock.isLocked || !canvasContextMenu.shape || canvasContextMenu.shape.locked) {
       return;
     }
 
@@ -615,7 +623,7 @@ const editShapeLabelDialog = reactive({
   },
 
   handleSubmit(): void {
-    if (!editShapeLabelDialog.shapeUid || !CanvasEngine.engine) {
+    if (canvasLock.isLocked || !editShapeLabelDialog.shapeUid || !CanvasEngine.engine) {
       return;
     }
 
@@ -647,7 +655,7 @@ const createShapeGroupDialog = reactive({
   },
 
   show(): void {
-    if (!props.canManageZones || !canvasSelection.canGroup) {
+    if (!props.canManageZones || canvasLock.isLocked || !canvasSelection.canGroup) {
       return;
     }
 
@@ -659,7 +667,10 @@ const createShapeGroupDialog = reactive({
   handleSubmit(): void {
     const engine = CanvasEngine.engine;
     const label = createShapeGroupDialog.label.trim();
-    if (!engine || !props.canManageZones) return;
+
+    if (!engine || !props.canManageZones || canvasLock.isLocked) {
+      return;
+    }
 
     if (!label) {
       toast.error('Group name is required.');
@@ -723,6 +734,61 @@ const canvasTools = shallowReactive({
 
 // endregion
 // region --- Zone Save --------------------------------------------------------------------------------------------------------------------
+const cameraPreference = shallowReactive({
+  camera: {...zoneConfig.initialCamera} as CanvasCamera,
+  saved: JSON.stringify(zoneConfig.initialCamera),
+  timer: undefined as ReturnType<typeof setTimeout> | undefined,
+  pending: null as Promise<boolean> | null,
+
+  schedule(camera: CanvasCamera): void {
+    cameraPreference.camera = {...camera};
+    clearTimeout(cameraPreference.timer);
+
+    if (JSON.stringify(cameraPreference.camera) === cameraPreference.saved) {
+      return;
+    }
+
+    cameraPreference.timer = setTimeout(function () {
+      void cameraPreference.save();
+    }, 500);
+  },
+
+  async save(): Promise<boolean> {
+    clearTimeout(cameraPreference.timer);
+
+    if (cameraPreference.pending) {
+      const success = await cameraPreference.pending;
+      if (!success) return false;
+    }
+
+    while (JSON.stringify(cameraPreference.camera) !== cameraPreference.saved) {
+      const camera = {...cameraPreference.camera};
+      cameraPreference.pending = http.getClient().request({
+        method: 'put',
+        url: updatePreference.url(),
+        headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+        data: JSON.stringify({overworld_camera: camera}),
+      }).then(function (response) {
+        return response.status >= 200 && response.status < 300;
+      }).catch(function () {
+        return false;
+      });
+      const success = await cameraPreference.pending;
+      cameraPreference.pending = null;
+
+      if (!success) {
+        toast.error('Could not save camera position.');
+
+        return false;
+      }
+
+      cameraPreference.saved = JSON.stringify(camera);
+    }
+
+    return true;
+  },
+});
+
 const zoneSave = reactive({
   status: 'synced' as 'synced' | 'saving' | 'error',
   lastSavedSnapshot: JSON.stringify({document: props.selectedZone?.document ?? {version: 1, background: 'transparent', shapes: []}, settings: zoneConfig.initialSettings}),
@@ -730,7 +796,7 @@ const zoneSave = reactive({
   inProgress: false,
 
   warnUnsavedChanges(event: BeforeUnloadEvent): void {
-    if (props.canManageZones && zones.selected && CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot) {
+    if (JSON.stringify(cameraPreference.camera) !== cameraPreference.saved || (props.canManageZones && zones.selected && CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot)) {
       event.preventDefault();
     }
   },
@@ -741,8 +807,7 @@ const zoneSave = reactive({
 
   getSettings(engine: CanvasEngineInstance): ZoneSettings {
     return {
-      ...zoneConfig.settings,
-      camera: engine.getState().camera,
+      ...zoneConfig.initialSettings,
       labelsEnabled: engine.config.shapes.label.enabled,
       groupLabelsEnabled: engine.config.shapes.groupLabel.enabled,
       measurement: {...zoneConfig.settings.measurement, labels: engine.config.measurements.enabled}
@@ -868,6 +933,8 @@ const zones = shallowReactive({
 
     clearTimeout(zoneSave.timer);
 
+    if (!await cameraPreference.save()) return;
+
     if (props.canManageZones && zones.selected && CanvasEngine.engine && zoneSave.getSnapshot(CanvasEngine.engine) !== zoneSave.lastSavedSnapshot) {
       await zoneSave.save();
 
@@ -888,7 +955,12 @@ const canvasLock = reactive({
   isLocked: false,
 
   toggle(): void {
+    if (!CanvasEngine.engine || !props.canManageZones || !zones.hasSelection) {
+      return;
+    }
+
     canvasLock.isLocked = !canvasLock.isLocked;
+    CanvasEngine.engine.config.readOnly = canvasLock.isLocked;
   },
 });
 
@@ -961,10 +1033,10 @@ const canvasLock = reactive({
               <Label for="shape-description">Description</Label>
 
               <!-- Description -->
-              <Textarea id="shape-description" v-model="canvasShape.description" :disabled="!canManageZones"/>
+              <Textarea id="shape-description" v-model="canvasShape.description" :disabled="!canManageZones || canvasLock.isLocked"/>
 
               <!-- Save -->
-              <Button type="button" size="sm" variant="primary" :disabled="canvasShape.saving || !canManageZones" @click="canvasShape.save">
+              <Button type="button" size="sm" variant="primary" :disabled="canvasShape.saving || !canManageZones || canvasLock.isLocked" @click="canvasShape.save">
                 Save
               </Button>
             </CardContent>
@@ -1065,7 +1137,7 @@ const canvasLock = reactive({
       </Button>
 
       <!-- Lock Map -->
-      <Button type="button" size="sm" :variant="canvasLock.isLocked ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasLock.isLocked}]" @click="canvasLock.toggle">
+      <Button type="button" size="sm" :variant="canvasLock.isLocked ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection || !canManageZones" :class="[{'brightness-50': !zones.hasSelection || !canvasLock.isLocked}]" @click="canvasLock.toggle">
         <Lock/>
         Lock Map
       </Button>
