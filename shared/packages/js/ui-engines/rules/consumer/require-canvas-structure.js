@@ -38,7 +38,6 @@ export default createEngineStructureRule({
         },
         {shapeStates: ['hoverFill', 'selectedFill', 'selectedPulse']},
         {overlays: ['color', 'handleFill', 'marqueeFill', 'snapGuide']},
-        'backgroundColor',
         'minZoom',
         'maxZoom',
         'zoomStep',
@@ -67,6 +66,9 @@ export default createEngineStructureRule({
             ]
         },
         'onShapeDoubleClick',
+        'onLabelDoubleClick',
+        'onGroupLabelDoubleClick',
+        'onLockDoubleClick',
         'onChange',
         'onError',
     ]

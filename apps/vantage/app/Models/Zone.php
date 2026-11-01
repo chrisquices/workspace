@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Zone extends Model
 {
@@ -18,4 +19,10 @@ class Zone extends Model
         'document' => 'array',
         'settings' => 'array',
     ];
+
+    /** @return HasMany<ZoneShape, $this> */
+    public function shapes(): HasMany
+    {
+        return $this->hasMany(ZoneShape::class);
+    }
 }

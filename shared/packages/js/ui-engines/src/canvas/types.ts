@@ -125,6 +125,7 @@ export interface CanvasShapeLabel {
     groupText: string | null;
     /** Width of the native name and lock icon, independent of a wider group name. */
     nameWidth: number;
+    groupWidth: number;
     /** Anchors the first visible row; a group row follows when both names are enabled. */
     center: CanvasPoint;
     width: number;
@@ -275,6 +276,12 @@ export interface CanvasConfig {
     onChange?: (state: CanvasState) => void;
     /** Select-tool double-click inside a picked polygon or ellipse, including locked/read-only shapes. Receives only its ID. */
     onShapeDoubleClick?: (id: string) => void;
+    /** Overrides native name editing, including for locked/read-only shapes. */
+    onLabelDoubleClick?: (shapeId: string) => void;
+    /** Overrides native group-name editing, including for locked/read-only shapes. */
+    onGroupLabelDoubleClick?: (groupId: string) => void;
+    /** Overrides the native lock toggle, including for read-only shapes. */
+    onLockDoubleClick?: (shapeId: string) => void;
     onError?: (error: CanvasError) => void;
     document?: CanvasDocumentInput;
     camera?: Partial<CanvasCamera>;
@@ -292,7 +299,6 @@ export interface CanvasConfig {
     style?: Partial<CanvasStyle>;
     overlays?: Partial<CanvasOverlayStyle>;
     shapeStates?: Partial<CanvasShapeStates>;
-    backgroundColor?: string;
     minZoom?: number;
     maxZoom?: number;
     zoomStep?: number;
@@ -326,7 +332,7 @@ export interface CanvasExportOptions {
     quality?: number;
 }
 
-export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'shapeStates' | 'onChange' | 'onShapeDoubleClick' | 'onError' | 'pixelRatio'>> {
+export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'document' | 'camera' | 'style' | 'overlays' | 'shapeStates' | 'onChange' | 'onShapeDoubleClick' | 'onLabelDoubleClick' | 'onGroupLabelDoubleClick' | 'onLockDoubleClick' | 'onError' | 'pixelRatio'>> {
     get document(): CanvasSerializedDocument;
     set document(value: CanvasDocumentInput | string);
     get camera(): CanvasCamera;
@@ -339,6 +345,9 @@ export interface CanvasReactiveConfig extends Required<Omit<CanvasConfig, 'docum
     set shapeStates(value: Partial<CanvasShapeStates>);
     onChange: CanvasConfig['onChange'];
     onShapeDoubleClick: CanvasConfig['onShapeDoubleClick'];
+    onLabelDoubleClick: CanvasConfig['onLabelDoubleClick'];
+    onGroupLabelDoubleClick: CanvasConfig['onGroupLabelDoubleClick'];
+    onLockDoubleClick: CanvasConfig['onLockDoubleClick'];
     onError: CanvasConfig['onError'];
     pixelRatio: number | undefined;
 }
@@ -540,3 +549,9 @@ export type CanvasPolygonIntersection = {
 };
 
 export type CanvasPolygonSplit = [CanvasPoint[], CanvasPoint[]] | "incomplete" | "ambiguous" | "degenerate";
+
+export interface CanvasLabelEditing {
+    shapeId: string;
+    groupId: string | null;
+    value: string;
+}

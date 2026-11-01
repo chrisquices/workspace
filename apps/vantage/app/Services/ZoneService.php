@@ -10,6 +10,7 @@ class ZoneService
     public function getZone(int $userId, ?string $zoneUid): ?Zone
     {
         $query = Zone::query()
+            ->with('shapes:id,zone_id,shape_uid,description,created_at,updated_at')
             ->where('user_id', $userId);
 
         if ($zoneUid !== null) {

@@ -57,7 +57,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
         const handler = options.apply && Object.hasOwn(options.apply, update.key) ? options.apply[update.key] : undefined;
 
         if (handler) {
-            handler(update.value as T[typeof update.key]);
+            handler(update.value as T[typeof update.key], {...update, path: update.applyPath ?? update.path});
         } else if (!Object.is(options.values[update.key], update.value)) {
             Reflect.set(options.values, update.key, update.value);
             options.notify();
@@ -68,7 +68,18 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
         if (destroyed || options.canApply?.() === false) return;
         syncProtection();
         if (destroyed || options.canApply?.() === false) return;
-        updates.apply({key: key as Extract<keyof T, string>, value: value, path: path});
+        const name = key as Extract<keyof T, string>;
+        const pending = updates.getPending(name);
+        const pendingPath = pending?.applyPath ?? pending?.path;
+        let applyPath = path;
+
+        if (pendingPath) {
+            let length = 0;
+            while (length < path.length && length < pendingPath.length && path[length] === pendingPath[length]) length++;
+            applyPath = path.slice(0, length);
+        }
+
+        updates.apply({key: name, value: value, path: path, applyPath: applyPath});
     }
 
     function readValue(key: string): unknown {

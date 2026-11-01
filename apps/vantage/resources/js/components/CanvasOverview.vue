@@ -148,8 +148,12 @@ onMounted(function () {
     overviewEngine.value = createCanvas({
         element: overviewElement.value,
         config: {
+            document: {
+                version: 1,
+                background: 'transparent',
+                shapes: [],
+            },
             readOnly: true,
-            backgroundColor: 'transparent',
             minZoom: 0.001,
             maxZoom: 1000,
             wheelZoomEnabled: false,
