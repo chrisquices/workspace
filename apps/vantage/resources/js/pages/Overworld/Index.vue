@@ -237,7 +237,7 @@ const CanvasEngine = shallowReactive({
             },
 
             lock: {
-              enabled: true,
+              enabled: false,
               icon: {enabled: true},
             },
 
@@ -297,8 +297,12 @@ const CanvasEngine = shallowReactive({
             onShapeDoubleClick(id) {
               void canvasShape.open(id);
             },
-            onLabelDoubleClick: undefined,
-            onGroupLabelDoubleClick: undefined,
+            onLabelDoubleClick(id) {
+              editShapeLabelDialog.show(id);
+            },
+            onGroupLabelDoubleClick(id) {
+              editGroupLabelDialog.show(id);
+            },
             onLockDoubleClick: undefined,
           },
         },
@@ -618,13 +622,15 @@ const editShapeLabelDialog = reactive({
     editShapeLabelDialog.isOpen = open;
   },
 
-  show(): void {
-    if (canvasLock.isLocked || !canvasContextMenu.shape || canvasContextMenu.shape.locked) {
+  show(shapeUid: string): void {
+    const shape = CanvasEngine.engine?.getShape(shapeUid);
+
+    if (!props.canManageZones || canvasLock.isLocked || !shape || shape.locked) {
       return;
     }
 
-    editShapeLabelDialog.shapeUid = canvasContextMenu.shape.id;
-    editShapeLabelDialog.label = canvasContextMenu.shape.label;
+    editShapeLabelDialog.shapeUid = shape.id;
+    editShapeLabelDialog.label = shape.label;
     editShapeLabelDialog.isOpen = true;
   },
 
@@ -645,6 +651,63 @@ const editShapeLabelDialog = reactive({
 
     if (label === shape.label || CanvasEngine.engine.setShape(shape.id, {label: label})) {
       editShapeLabelDialog.isOpen = false;
+    }
+  },
+});
+
+// endregion
+// region --- Edit Group Label Dialog ------------------------------------------------------------------------------------------------------
+const editGroupLabelDialog = reactive({
+  isOpen: false,
+  groupUid: null as string | null,
+  label: '',
+
+  setOpen(open: boolean): void {
+    editGroupLabelDialog.isOpen = open;
+  },
+
+  show(groupUid: string): void {
+    const group = CanvasEngine.engine?.getState().groups.find(function (item) {
+      return item.id === groupUid;
+    });
+
+    if (!props.canManageZones || canvasLock.isLocked || !group) {
+      return;
+    }
+
+    editGroupLabelDialog.groupUid = group.id;
+    editGroupLabelDialog.label = group.label;
+    editGroupLabelDialog.isOpen = true;
+  },
+
+  handleSubmit(): void {
+    const engine = CanvasEngine.engine;
+    const label = editGroupLabelDialog.label.trim();
+
+    if (!engine || !props.canManageZones || canvasLock.isLocked || !editGroupLabelDialog.groupUid) {
+      return;
+    }
+
+    if (!label) {
+      toast.error('Group name is required.');
+
+      return;
+    }
+
+    if (label.length > engine.config.limits.maxTextLength) {
+      toast.error('Group name is too long.');
+
+      return;
+    }
+
+    const group = engine.getState().groups.find(function (item) {
+      return item.id === editGroupLabelDialog.groupUid;
+    });
+
+    if (group && (group.label === label || engine.renameGroup(group.id, label))) {
+      editGroupLabelDialog.isOpen = false;
+    } else {
+      toast.error('The group could not be renamed.');
     }
   },
 });
@@ -1131,7 +1194,7 @@ const canvasLock = reactive({
           <ContextMenuContent v-if="canvasContextMenu.shape">
 
             <!-- Edit label -->
-            <ContextMenuItem :disabled="canvasContextMenu.shape.locked" @select="editShapeLabelDialog.show">
+            <ContextMenuItem :disabled="canvasContextMenu.shape.locked" @select="editShapeLabelDialog.show(canvasContextMenu.shape.id)">
               <Pencil/>
               Edit Label
             </ContextMenuItem>
@@ -1274,6 +1337,50 @@ const canvasLock = reactive({
 
         <!-- Save -->
         <Button type="submit" size="default" variant="primary" form="shape-label-form">
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
+  <!-- Edit Group Label -->
+  <Dialog
+    :open="editGroupLabelDialog.isOpen"
+    :dismissible="true"
+    :processing="false"
+    @update:open="editGroupLabelDialog.setOpen">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Edit Group Label</DialogTitle>
+        <DialogDescription>Enter a name for this group.</DialogDescription>
+      </DialogHeader>
+
+      <div>
+        <form id="edit-group-label-form" @submit.prevent="editGroupLabelDialog.handleSubmit">
+
+          <!-- Group label -->
+          <Input
+            id="edit-group-label"
+            type="text"
+            v-model="editGroupLabelDialog.label"
+            placeholder="Group name"
+            required
+            :maxlength="CanvasEngine.engine?.config.limits.maxTextLength"
+            autofocus />
+        </form>
+      </div>
+
+      <DialogFooter>
+
+        <!-- Cancel -->
+        <DialogClose as-child>
+          <Button type="button" size="default" variant="outline">
+            Cancel
+          </Button>
+        </DialogClose>
+
+        <!-- Save -->
+        <Button type="submit" size="default" variant="primary" form="edit-group-label-form">
           Save
         </Button>
       </DialogFooter>
