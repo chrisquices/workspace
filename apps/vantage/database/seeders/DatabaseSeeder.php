@@ -16,6 +16,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(PermissionSeeder::class);
         $this->call(UserSeeder::class);
+        $this->call(ZoneSeeder::class);
+        $this->call(ZoneShapeSeeder::class);
         $this->call(SystemRoleSeeder::class);
         $this->call(RoleSeeder::class);
         $this->call(StaffSeeder::class);

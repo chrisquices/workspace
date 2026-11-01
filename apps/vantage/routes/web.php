@@ -11,6 +11,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ZoneController;
+use App\Http\Controllers\ZoneShapeController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
@@ -81,6 +82,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Preference routes
     Route::prefix('')->name('')->group(function () {
         Route::put('preferences', [PreferenceController::class, 'update'])->name('preferences.update');
+    });
+
+    // Staff routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('zones/{zoneUid}/shapes/{shapeUid}', [ZoneShapeController::class, 'show'])->name('zone-shapes.show');
+        Route::put('zones/{zoneUid}/shapes/{shapeUid}', [ZoneShapeController::class, 'update'])->name('zone-shapes.update');
     });
 
     // Staff routes

@@ -8,7 +8,9 @@ import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, 
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {Input} from 'workspace-packages/ui/input';
 import {Kbd} from 'workspace-packages/ui/kbd';
+import {Label} from 'workspace-packages/ui/label';
 import {Separator} from 'workspace-packages/ui/separator';
+import {Textarea} from 'workspace-packages/ui/textarea';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {createCanvas} from 'workspace-packages/ui-engines/canvas';
 import {createDraggable} from 'workspace-packages/ui-engines/draggable';
@@ -20,6 +22,7 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toast} from 'vue-sonner';
 import {store, update} from '@/routes/zones';
 import {index as overworldIndex} from '@/routes/overworld';
+import {show as showZoneShape, update as updateZoneShape} from '@/routes/zone-shapes';
 
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
 type ZoneSettings = {gridSize: number; measurement: CanvasMeasurementConfig; camera?: CanvasCamera; labelsEnabled?: boolean; groupLabelsEnabled?: boolean};
@@ -466,12 +469,12 @@ onMounted(function () {
       maxTextLength: 100000,
       pixelRatio: Math.max(0.1, Math.min(8, canvasElement.value.ownerDocument.defaultView?.devicePixelRatio || 1)),
       shapeDefinitions: [],
+      onShapeDoubleClick(id) {
+        void openShapeDetails(id);
+      },
       onChange(next) {
         canvasState.value = next;
         scheduleSave();
-      },
-      onShapeDoubleClick() {
-        toggleCard();
       },
       onError(failure) {
         toast.error(failure.message);
@@ -527,6 +530,63 @@ const showLabels = ref(hasZone.value && (zoneSettings.labelsEnabled ?? true));
 const showGroupLabels = ref(hasZone.value && (zoneSettings.groupLabelsEnabled ?? true));
 const isLocked = ref(false);
 const showCard = ref(false);
+const selectedShapeUid = ref<string | null>(null);
+const shapeDescription = ref('');
+const shapeDetailsLoading = ref(false);
+const shapeDetailsSaving = ref(false);
+const selectedShapeName = computed(function () {
+  return selectedShapeUid.value ? canvasEngine.value?.getShape(selectedShapeUid.value)?.label ?? 'Shape' : 'Shape';
+});
+
+async function openShapeDetails(id: string): Promise<void> {
+  selectedShapeUid.value = id;
+  shapeDescription.value = '';
+  showCard.value = true;
+  shapeDetailsLoading.value = true;
+
+  try {
+    const response = await http.getClient().request({method: 'get', url: showZoneShape.url({zoneUid: zoneUid.value, shapeUid: id}), headers: {Accept: 'application/json'}});
+
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error('Unable to load shape details');
+    }
+
+    const data: {description: string | null} = JSON.parse(response.data);
+
+    if (selectedShapeUid.value === id) {
+      shapeDescription.value = data.description ?? '';
+    }
+  } catch {
+    toast.error('Could not load shape details.');
+    if (selectedShapeUid.value === id) showCard.value = false;
+  } finally {
+    if (selectedShapeUid.value === id) {
+      shapeDetailsLoading.value = false;
+    }
+  }
+}
+
+async function saveShapeDetails(): Promise<void> {
+  if (!selectedShapeUid.value || shapeDetailsSaving.value) {
+    return;
+  }
+
+  shapeDetailsSaving.value = true;
+
+  try {
+    const response = await http.getClient().request({method: 'put', url: updateZoneShape.url({zoneUid: zoneUid.value, shapeUid: selectedShapeUid.value}), headers: {Accept: 'application/json', 'Content-Type': 'application/json'}, data: JSON.stringify({description: shapeDescription.value})});
+
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error('Unable to save shape details');
+    }
+
+    toast.success('Description saved.');
+  } catch {
+    toast.error('Could not save shape details.');
+  } finally {
+    shapeDetailsSaving.value = false;
+  }
+}
 
 function toggleMeasurements(): void {
   if (!canvasEngine.value?.config.measurement) return;
@@ -609,13 +669,29 @@ function toggleCard(): void {
 
       <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-200" leave-to-class="opacity-0">
 
-        <!-- Card -->
+        <!-- Shape details -->
         <Card v-if="hasZone && showCard" class="absolute inset-y-0 right-0 z-20 h-full w-full max-w-4xl">
-          <CardHeader class="sr-only">
-            <CardTitle>Card</CardTitle>
+          <CardHeader>
+            <CardTitle>{{ selectedShapeName }}</CardTitle>
           </CardHeader>
 
-          <CardContent class="sr-only">Empty</CardContent>
+          <CardContent>
+
+            <!-- Close -->
+            <Button type="button" size="sm" variant="ghost" @click="toggleCard">
+              Close
+            </Button>
+
+            <Label for="shape-description">Description</Label>
+
+            <!-- Description -->
+            <Textarea id="shape-description" v-model="shapeDescription" :disabled="shapeDetailsLoading || !canManageZones"/>
+
+            <!-- Save -->
+            <Button type="button" size="sm" variant="primary" :disabled="shapeDetailsLoading || shapeDetailsSaving || !canManageZones" @click="saveShapeDetails">
+              Save
+            </Button>
+          </CardContent>
         </Card>
       </Transition>
 
