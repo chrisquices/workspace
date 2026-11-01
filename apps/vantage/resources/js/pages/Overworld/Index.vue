@@ -91,9 +91,39 @@ const CanvasEngine = shallowReactive({
   element: null as HTMLCanvasElement | null,
   engine: null as CanvasEngineInstance | null,
   state: null as CanvasState | null,
+  themeObserver: null as MutationObserver | null,
+  colorScheme: null as MediaQueryList | null,
 
   setElement(element: Element | ComponentPublicInstance | null): void {
     CanvasEngine.element = element instanceof HTMLCanvasElement ? element : null;
+  },
+
+  applyTheme(): void {
+    const engine = CanvasEngine.engine;
+    if (!engine) return;
+
+    const styles = getComputedStyle(document.documentElement);
+    const accent = styles.getPropertyValue('--accent').trim();
+    const foreground = styles.getPropertyValue('--foreground').trim();
+    const subtle = styles.getPropertyValue('--foreground-subtle').trim();
+    const fill = `color-mix(in srgb, ${accent} 10%, transparent)`;
+    const activeFill = `color-mix(in srgb, ${accent} 25%, transparent)`;
+
+    engine.config.grid.dot.color = subtle;
+    engine.config.alignment.guide.color = accent;
+    engine.config.selection.outline = accent;
+    engine.config.selection.handle.fill = foreground;
+    engine.config.selection.handle.border = accent;
+    engine.config.selection.marquee = fill;
+    engine.config.shapes.text.color = foreground;
+    engine.config.shapes.fill = fill;
+    engine.config.shapes.stroke.color = accent;
+    engine.config.shapes.hover.fill = activeFill;
+    engine.config.shapes.selected.fill = activeFill;
+    engine.config.shapes.label.text.color = foreground;
+    engine.config.shapes.groupLabel.text.color = foreground;
+    engine.config.measurements.connector = subtle;
+    engine.config.measurements.text.color = foreground;
   },
 
   setup(): void {
@@ -101,7 +131,10 @@ const CanvasEngine = shallowReactive({
       if (!CanvasEngine.element) return;
 
       window.addEventListener('beforeunload', zoneSave.warnUnsavedChanges);
-      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      const styles = getComputedStyle(document.documentElement);
+      const accent = styles.getPropertyValue('--accent').trim();
+      const foreground = styles.getPropertyValue('--foreground').trim();
+      const subtle = styles.getPropertyValue('--foreground-subtle').trim();
 
       CanvasEngine.engine = createCanvas({
         element: CanvasEngine.element,
@@ -161,7 +194,7 @@ const CanvasEngine = shallowReactive({
             enabled: true,
             size: zoneConfig.settings.gridSize,
             dot: {
-              color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+              color: subtle,
               size: 1,
             },
             fade: {
@@ -192,10 +225,10 @@ const CanvasEngine = shallowReactive({
 
           selection: {
             marquee: `color-mix(in srgb, ${accent} 10%, transparent)`,
-            outline: '#fb542b',
+            outline: accent,
             handle: {
-              fill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
-              border: '#b8c0cc',
+              fill: foreground,
+              border: accent,
               size: 6,
             },
           },
@@ -207,7 +240,7 @@ const CanvasEngine = shallowReactive({
               fontFamily: 'sans-serif',
               fontWeight: 'normal',
               fontSize: 14,
-              color: '#b8c0cc',
+              color: foreground,
               lineHeight: 1.25,
               align: 'left',
             },
@@ -247,7 +280,7 @@ const CanvasEngine = shallowReactive({
                 fontFamily: 'monospace',
                 fontWeight: 'normal',
                 fontSize: 12,
-                color: '#b8c0cc',
+                color: foreground,
                 lineHeight: 1.25,
               },
             },
@@ -258,7 +291,7 @@ const CanvasEngine = shallowReactive({
                 fontFamily: 'monospace',
                 fontWeight: 'normal',
                 fontSize: 12,
-                color: '#b8c0cc',
+                color: foreground,
                 lineHeight: 1.25,
               },
             },
@@ -270,12 +303,12 @@ const CanvasEngine = shallowReactive({
             baseUnit: zoneConfig.settings.measurement.baseUnit,
             unitsPerGridSpace: zoneConfig.settings.measurement.unitsPerGridSpace,
             display: zoneConfig.settings.measurement.display,
-            connector: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+            connector: subtle,
             precision: 2,
             text: {
               fontFamily: 'monospace',
               fontSize: 12,
-              color: '#b8c0cc',
+              color: foreground,
             },
           },
 
@@ -309,6 +342,11 @@ const CanvasEngine = shallowReactive({
       });
 
       CanvasEngine.state = CanvasEngine.engine.getState();
+      CanvasEngine.applyTheme();
+      CanvasEngine.themeObserver = new MutationObserver(CanvasEngine.applyTheme);
+      CanvasEngine.themeObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'class', 'style']});
+      CanvasEngine.colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+      CanvasEngine.colorScheme.addEventListener('change', CanvasEngine.applyTheme);
     });
 
     onBeforeUnmount(function () {
@@ -316,6 +354,10 @@ const CanvasEngine = shallowReactive({
       clearTimeout(zoneSave.timer);
       clearTimeout(cameraPreference.timer);
       clearTimeout(displayPreference.timer);
+      CanvasEngine.themeObserver?.disconnect();
+      CanvasEngine.themeObserver = null;
+      CanvasEngine.colorScheme?.removeEventListener('change', CanvasEngine.applyTheme);
+      CanvasEngine.colorScheme = null;
       CanvasEngine.engine?.destroy();
       CanvasEngine.engine = null;
     });
