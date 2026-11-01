@@ -57,14 +57,6 @@ export default createEngineStructureRule({
         'maxPointsPerShape',
         'maxTextLength',
         'pixelRatio',
-        {
-            shapeDefinitions: [
-                'type',
-                'render',
-                'hitTest',
-                'validate'
-            ]
-        },
         'onShapeDoubleClick',
         'onLabelDoubleClick',
         'onGroupLabelDoubleClick',

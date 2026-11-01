@@ -161,7 +161,6 @@ onMounted(function () {
             pinchZoomEnabled: false,
             keyboardShortcutsEnabled: false,
             gridEnabled: false,
-            shapeDefinitions: props.engine?.config.shapeDefinitions ?? [],
             onChange(state) {
                 overviewState.value = state;
             },
@@ -191,7 +190,6 @@ watch(
     },
     function (engine) {
         if (engine && overviewEngine.value) {
-            overviewEngine.value.config.shapeDefinitions = engine.config.shapeDefinitions;
             syncDocument();
         }
     },

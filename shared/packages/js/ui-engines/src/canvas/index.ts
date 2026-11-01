@@ -1,7 +1,7 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type { CanvasLabelEditing, CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasEllipseGeometry, CanvasPolygonMergeSegment, CanvasLineSegment, CanvasLineGraphEdge, CanvasLineGraphStep, CanvasLineFace, CanvasLineTopology, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasStrokePaintCache, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasShapeStates, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasGroup, CanvasDocumentInput, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasShapeDefinition, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasLineDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
+import type { CanvasLabelEditing, CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasEllipseGeometry, CanvasPolygonMergeSegment, CanvasLineSegment, CanvasLineGraphEdge, CanvasLineGraphStep, CanvasLineFace, CanvasLineTopology, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasStrokePaintCache, CanvasBounds, CanvasCamera, CanvasStyle, CanvasOverlayStyle, CanvasShapeStates, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasGroup, CanvasDocumentInput, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasLineDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from 'workspace-packages/ui-engines/canvas/types';
 
 export type {
     CanvasMeasurementConfig,
@@ -25,7 +25,6 @@ export type {
     CanvasGroup,
     CanvasSerializedDocument,
     CanvasDocumentInput,
-    CanvasShapeDefinition,
     CanvasError,
     CanvasSnapLine,
     CanvasLineDraft,
@@ -50,7 +49,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         wheelMode: wheelMode = "pan", wheelZoomEnabled: wheelZoomEnabled = true, dragPanEnabled: dragPanEnabled = true, pinchZoomEnabled: pinchZoomEnabled = true, keyboardShortcutsEnabled: initialKeyboardShortcutsEnabled = true,
         gridEnabled: initialGridEnabled = false, gridSize: gridSize = 20, gridColor: initialGridColor = "#94a3b866", measurement: initialMeasurement = null, snappingEnabled: initialSnappingEnabled = true, snapDistance: snapDistance = 6,
         historyLimit: historyLimit = 100, maxShapes: maxShapes = 10000, maxPointsPerShape: maxPointsPerShape = 100000, maxTextLength: maxTextLength = 100000,
-        pixelRatio: configuredPixelRatio, shapeDefinitions: shapeDefinitions = []
+        pixelRatio: configuredPixelRatio
     } = config;
 
     validateConfig();
@@ -197,32 +196,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     if (initializing) throw error;
 
                     if (!destroyed) {
-                        reportError("invalid-document", "The canvas document is invalid or uses an unsupported version.");
+                        reportError("invalid-document", error instanceof Error ? error.message : "The canvas document is invalid or uses an unsupported version.");
                     }
 
                     return false;
-                }
-            }
-
-            if (key === "shapeDefinitions") {
-                const next = validateShapeDefinitions(value as CanvasShapeDefinition[]);
-                const types = new Set(["draw", "rectangle", "ellipse", "diamond", "triangle", "polygon", "line", "arrow", "text", "note", ...next.keys()]);
-                for (const entries of getRetainedShapes()) {
-                    for (const shape of entries) {
-                        if (!types.has(shape.type)) {
-                            throw new TypeError(`createCanvas: a retained shape still requires the '${shape.type}' definition.`);
-                        }
-
-                        const definition = next.get(shape.type);
-
-                        if (definition?.validate && !callDefinition(function () {
-                            return definition.validate!(getCopy(shape.data));
-                        }, false)) {
-                            throw new TypeError(`createCanvas: the '${shape.type}' definition rejects retained shape data.`);
-                        }
-
-                        if (!isMutable()) return false;
-                    }
                 }
             }
 
@@ -374,11 +351,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             throw new TypeError(`camera must be an object.`);
         }
 
-        // Custom Shapes
-        if (!Array.isArray(shapeDefinitions)) {
-            throw new TypeError(`shapeDefinitions must be an array.`);
-        }
-
         // Zoom Range
         if (maxZoom < minZoom) {
             throw new TypeError(`maxZoom must be greater than or equal to 'minZoom'.`);
@@ -389,8 +361,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         validateOverlays(initialOverlays, canvas.ownerDocument);
         validateShapeStates(initialShapeStates, canvas.ownerDocument);
         validateCamera(initialCamera);
-
-        validateShapeDefinitions(shapeDefinitions);
     }
 
     // endregion
@@ -400,9 +370,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     const ownerWindow = ownerDocument.defaultView;
     const reducedMotion = ownerWindow?.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null;
     const context = getRenderingContext();
-    const definitions = new Map(shapeDefinitions.map(function (definition) {
-        return [definition.type, {...definition}];
-    }));
     const originalStyles = {
         touchAction: canvas.style?.touchAction ?? "",
         cursor: canvas.style?.cursor ?? "",
@@ -451,7 +418,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         maxPointsPerShape: maxPointsPerShape,
         maxTextLength: maxTextLength,
         pixelRatio: configuredPixelRatio,
-        shapeDefinitions: Array.from(definitions.values()),
         onChange: onChange,
         onShapeDoubleClick: onShapeDoubleClick,
         onLabelDoubleClick: onLabelDoubleClick,
@@ -464,7 +430,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     let destroyed = false;
     let initializing = true;
     let rendering = false;
-    let callbackDepth = 0;
     let documentBackground = "#ffffff";
     let shapes: CanvasShape[] = [];
     let shapeGroups: CanvasGroup[] = [];
@@ -602,7 +567,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function isMutable() {
-        return !destroyed && !rendering && !callbackDepth;
+        return !destroyed && !rendering;
     }
 
     // endregion
@@ -836,7 +801,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             historyLimit: setHistoryLimit,
             maxTextLength: setMaxTextLength,
             pixelRatio: setPixelRatio,
-            shapeDefinitions: setShapeDefinitions,
             onChange: function (value) {configValues.onChange = value;},
             onShapeDoubleClick: function (value) {configValues.onShapeDoubleClick = value;},
             onLabelDoubleClick: function (value) {configValues.onLabelDoubleClick = value;},
@@ -863,23 +827,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // region ----- Error Handling -----------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
-
-    function callDefinition<T>(callback: () => T, fallback: T): T {
-        callbackDepth++;
-        try {
-            return callback();
-        } catch (error) {
-            console.error("createCanvas: a shape callback threw:", error);
-
-            if (!destroyed) {
-                reportError("shape-callback-failed", "A custom shape could not be processed.");
-            }
-
-            return fallback;
-        } finally {
-            callbackDepth--;
-        }
-    }
 
     // endregion
 
@@ -1113,8 +1060,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             validateStyle(input.style, canvas.ownerDocument);
         }
 
-        if (typeof input.type !== "string" || !["draw", "rectangle", "ellipse", "diamond", "triangle", "polygon", "line", "arrow", "text", "note"].includes(input.type) && !definitions.has(input.type)) {
-            throw new TypeError(`createCanvas: a shape must have a registered type.`);
+        if (typeof input.type !== "string" || !["draw", "rectangle", "ellipse", "diamond", "triangle", "polygon", "line", "arrow", "text", "note"].includes(input.type)) {
+            throw new TypeError(`createCanvas: unsupported shape type '${String(input.type)}'; use a built-in shape type.`);
         }
 
         const shape: CanvasShape = {
@@ -1221,14 +1168,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             validateNumber(binding.anchorY, "anchorY", 0, 1);
         }
         validateJson(shape.data);
-        const definition = definitions.get(shape.type);
-
-        if (definition?.validate && !callDefinition(function () {
-            return definition.validate!(getCopy(shape.data));
-        }, false)) {
-            throw new TypeError(`createCanvas: invalid data for '${shape.type}'.`);
-        }
-
         return getCopy(shape);
     }
 
@@ -2169,7 +2108,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function hasShapePaint(shape: CanvasShape): boolean {
-        if (definitions.has(shape.type) || getShapeLabel(shape)) {
+        if (getShapeLabel(shape)) {
             return true;
         }
 
@@ -2192,14 +2131,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (!isPointInBounds(point, getExpandedBounds(getBounds(shape), margin + (shape.type === "arrow" ? 20 : 0)))) {
             return false;
-        }
-
-        const definition = definitions.get(shape.type);
-
-        if (definition?.hitTest) {
-            return callDefinition(function () {
-                return definition.hitTest!(local, getCopy(shape), tolerance);
-            }, false);
         }
 
         const strokeVisible = isColorVisible(shape.style.stroke);
@@ -2229,7 +2160,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return false;
         }
 
-        const filled = (shape.type !== "text" && isColorVisible(shape.style.fill)) || (shape.type === "text" || !!shape.text) && strokeVisible || !!definition;
+        const filled = (shape.type !== "text" && isColorVisible(shape.style.fill)) || (shape.type === "text" || !!shape.text) && strokeVisible;
         const edgeMargin = tolerance + (hasStroke ? shape.style.strokeWidth / 2 : 0);
 
         if (shape.type === "ellipse") {
@@ -2366,15 +2297,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     // endregion
 
     // region ----- Settings -----------------------------------------------------------------------------------------------
-    function setShapeDefinitions(value: CanvasShapeDefinition[]) {
-        configValues.shapeDefinitions = value;
-        definitions.clear();
-        for (const definition of value) {
-            definitions.set(definition.type, definition);
-        }
-        notify();
-    }
-
     function setReadOnly(value: boolean) {
         if (value === configValues.readOnly) return;
         toolRevision++;
@@ -2842,12 +2764,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const open = ["draw", "line", "arrow"].includes(shape.type);
         const text = !!shape.text && stroke && !open;
 
-        if (!definitions.has(shape.type) && !text && (!stroke || shape.style.strokeWidth <= 0) && (open || !fill) && !(shape.type === "arrow" && stroke)) {
+        if (!text && (!stroke || shape.style.strokeWidth <= 0) && (open || !fill) && !(shape.type === "arrow" && stroke)) {
             return;
         }
 
-        // Custom renderers and text content have no public path geometry. Reserve their bounds conservatively.
-        if (definitions.has(shape.type) || text || shape.points.length > 512 || obstacles.length >= 20000) {
+        // Text content has no path geometry. Reserve its bounds conservatively.
+        if (text || shape.points.length > 512 || obstacles.length >= 20000) {
             const bounds = getPaintBounds(shape);
             obstacles.push({bounds: {x: bounds.x * zoom, y: bounds.y * zoom, width: bounds.width * zoom, height: bounds.height * zoom}});
             return;
@@ -3991,15 +3913,6 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             target.lineCap = "round";
             target.lineJoin = "round";
             target.setLineDash(shape.style.dash === "dashed" ? [shape.style.strokeWidth * 4, shape.style.strokeWidth * 3] : shape.style.dash === "dotted" ? [0, shape.style.strokeWidth * 2] : []);
-            const definition = definitions.get(shape.type);
-
-            if (definition) {
-                callDefinition(function () {
-                    return definition.render(target, getCopy(shape));
-                }, undefined);
-                return;
-            }
-
             if (shape.type === "draw") {
                 applyStroke(target, shape);
                 return;
@@ -5761,7 +5674,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        const input: CanvasShapeConfig = {type: type, x: start.x, y: start.y};
+        const input: CanvasShapeConfig = {type: type as CanvasShape["type"], x: start.x, y: start.y};
 
         if (type === "draw") {
             input.width = 0.01;
@@ -6940,9 +6853,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         let document: CanvasSerializedDocument;
         try {
             document = parseDocument(value);
-        } catch {
+        } catch (error) {
             if (!destroyed) {
-                reportError("invalid-clipboard", "The clipboard does not contain a valid canvas document.");
+                reportError("invalid-clipboard", error instanceof Error ? error.message : "The clipboard does not contain a valid canvas document.");
             }
 
             return false;
@@ -7520,32 +7433,6 @@ function validateBindings(next: CanvasShape[]) {
             }
         }
     }
-}
-
-function validateShapeDefinitions(value: CanvasShapeDefinition[]): Map<string, CanvasShapeDefinition> {
-    if (!Array.isArray(value)) {
-        throw new TypeError(`createCanvas: shapeDefinitions must be an array.`);
-    }
-
-    const types = new Set(["draw", "rectangle", "ellipse", "diamond", "triangle", "polygon", "line", "arrow", "text", "note"]);
-    const next = new Map<string, CanvasShapeDefinition>();
-    for (const definition of value) {
-        if (!definition || typeof definition.type !== "string" || !definition.type || types.has(definition.type) || typeof definition.render !== "function") {
-            throw new TypeError(`createCanvas: shape definitions require a unique custom type and a render function.`);
-        }
-
-        if (definition.hitTest !== undefined && typeof definition.hitTest !== "function") {
-            throw new TypeError(`createCanvas: a shape definition's 'hitTest' must be a function.`);
-        }
-
-        if (definition.validate !== undefined && typeof definition.validate !== "function") {
-            throw new TypeError(`createCanvas: a shape definition's 'validate' must be a function.`);
-        }
-
-        types.add(definition.type);
-        next.set(definition.type, {...definition});
-    }
-    return next;
 }
 
 function validateNumber(value: unknown, name: string, minimum = -Infinity, maximum = Infinity): asserts value is number {

@@ -99,15 +99,6 @@ const CanvasEngine = shallowReactive({
       CanvasEngine.engine = createCanvas({
         element: CanvasEngine.element,
         config: {
-          viewport: {
-            
-          }
-        },
-      });
-
-      CanvasEngine.engine = createCanvas({
-        element: CanvasEngine.element,
-        config: {
           document: zones.selected?.document ?? {
             version: 1,
             background: 'transparent',
@@ -140,7 +131,7 @@ const CanvasEngine = shallowReactive({
             selectedPulse: true,
           },
           overlays: {
-            color: getComputedStyle(document.documentElement).getPropertyValue('--foreground-subtle').trim(),
+            color: '#fb542b',
             handleFill: getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim(),
             marqueeFill: `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()} 10%, transparent)`,
             snapGuide: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
@@ -171,7 +162,6 @@ const CanvasEngine = shallowReactive({
           maxPointsPerShape: 100000,
           maxTextLength: 100000,
           pixelRatio: Math.max(0.1, Math.min(8, CanvasEngine.element.ownerDocument.defaultView?.devicePixelRatio || 1)),
-          shapeDefinitions: [],
           onShapeDoubleClick(id) {
             void canvasShape.open(id);
           },

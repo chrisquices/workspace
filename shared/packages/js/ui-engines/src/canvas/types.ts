@@ -82,7 +82,7 @@ export interface CanvasBinding {
 /** Points are local to the shape. Polygon points form a simple ring with implicit closure. Rotation is clockwise in degrees around its center. */
 export interface CanvasShape extends CanvasBounds {
     id: string;
-    type: string;
+    type: "draw" | "rectangle" | "ellipse" | "diamond" | "triangle" | "polygon" | "line" | "arrow" | "text" | "note";
     rotation: number;
     opacity: number;
     visible: boolean;
@@ -205,14 +205,6 @@ export type CanvasDocumentInput = Omit<CanvasSerializedDocument, "shapes" | "gro
     groups?: CanvasGroup[];
 };
 
-/** Extensions paint in shape-local coordinates. Engine-owned state is never passed to callbacks. */
-export interface CanvasShapeDefinition {
-    type: string;
-    render: (context: CanvasRenderingContext2D, shape: CanvasShape) => void;
-    hitTest?: (point: CanvasPoint, shape: CanvasShape, tolerance: number) => boolean;
-    validate?: (data: CanvasJson) => boolean;
-}
-
 export interface CanvasError {
     id: string;
     message: string;
@@ -320,7 +312,6 @@ export interface CanvasConfig {
     /** Maximum text and label length; at least 5 to accommodate the default "Label". */
     maxTextLength?: number;
     pixelRatio?: number;
-    shapeDefinitions?: CanvasShapeDefinition[];
 }
 
 export interface CanvasExportOptions {

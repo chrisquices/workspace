@@ -11,17 +11,48 @@ createCanvas({
   element: canvasElement,
 
   config: {
+    readOnly: false,
+
     document: {
-      document: {
-        version: 1,
-        background: 'transparent',
-        shapes: [],
-        groups: [],
+      version: 1,
+      background: 'transparent',
+      shapes: [],
+      groups: [],
+    },
+
+    viewport: {
+      camera: {
+        x: 0,
+        y: 0,
+        zoom: 1,
+      },
+
+      wheel: {
+        mode: 'zoom', // 'zoom', 'pan', or 'none'
+      },
+
+      zoom: {
+        enabled: true,
+        min: 0.1,
+        max: 5,
+        step: 1.25,
+
+        pinch: {
+          enabled: true,
+        },
+      },
+
+      pan: {
+        enabled: true,
+        dragPan: {enabled: true},
+      },
+
+      rendering: {
+        pixelRatio: window.devicePixelRatio,
       },
     },
 
     tools: {
-      enabled: true,
       activeTool: 'select',
       select: {enabled: true},
       hand: {enabled: true},
@@ -37,86 +68,80 @@ createCanvas({
       note: {enabled: true},
     },
 
-    viewport: {
-      camera: {
-        x: 0,
-        y: 0,
-        zoom: 1,
-      },
-      zoom: {
-        min: 0.1,
-        max: 5,
-        step: 1.25,
-        wheelZoom: {enabled: true},
-        pinchZoom: {enabled: true},
-      },
-      pan: {
-        wheelMode: 'zoom',
-        dragPan: {enabled: true},
-      },
-      rendering: {
-        pixelRatio: window.devicePixelRatio,
-      },
-    },
-
     grid: {
       enabled: true,
       size: 15,
       color: '#94a3b8',
+
+      snapping: {
+        enabled: true,
+      },
     },
 
-    snapping: {enabled: true, distance: 6},
+    alignment: {
+      snapping: {
+        enabled: true,
+        distance: 6,
+        guide: '#b8c0cc',
+      },
+    },
+
+    selection: {
+      outline: '#b8c0cc',
+      handle: '#ffffff',
+      marquee: '#b8c0cc1a',
+    },
 
     shapes: {
-      enabled: false,
-      shapeDefinitions: [],
+      overlap: {
+        enabled: false,
+      },
 
-      style: {
-        stroke: '#b8c0cc',
-        fill: 'transparent',
-        strokeWidth: 2,
+      label: {enabled: true},
+
+      groupLabel: {enabled: true},
+
+      stroke: {
+        color: '#b8c0cc',
+        width: 2,
         dash: 'solid',
+      },
+
+      fill: 'transparent',
+
+      hover: {
+        fill: '#b8c0cc40',
+        pulsate: true,
+      },
+
+      selected: {
+        fill: '#b8c0cc40',
+        pulsate: true,
+      },
+
+      text: {
         fontFamily: 'sans-serif',
         fontSize: 20,
         fontWeight: 'normal',
-        textAlign: 'left',
+        align: 'left',
         lineHeight: 1.25,
       },
-
-      shapeStates: {
-        hoverFill: '#b8c0cc40',
-        selectedFill: '#b8c0cc40',
-        selectedPulse: true,
-      },
-    },
-
-    overlays: {
-      color: '#b8c0cc',
-      handleFill: '#ffffff',
-      marqueeFill: '#b8c0cc1a',
-      snapGuide: '#b8c0cc',
-    },
-
-    labels: {
-      labelsEnabled: true,
-      groupLabelsEnabled: true,
     },
 
     measurements: {
+      enabled: true,
       system: 'metric',
       baseUnit: 'm',
       unitsPerGridSpace: 0.25,
       display: 'auto',
-      labelsEnabled: true,
-      connectorColor: '#b8c0cc',
+      connector: '#b8c0cc',
     },
 
-    input: {
-      keyboardShortcutsEnabled: true,
-    },
+    shortcuts: {enabled: true},
 
     history: {
-      historyLimit: 100,
+      enabled: true,
+      limit: 100,
     },
 
     limits: {
