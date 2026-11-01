@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {MoveUpRight, Check, Circle, Combine, Copy, Diamond, Eraser, GripVertical, Group, Hand, LoaderCircle, Lock, LockOpen, MousePointer2, Pencil, Plus, Ruler, Slash, Square, StickyNote, Tag, Trash2, Triangle, Type, Wrench} from '@lucide/vue';
+import {MoveUpRight, Check, Circle, Combine, Diamond, Eraser, GripVertical, Group, Hand, LoaderCircle, Lock, LockOpen, MousePointer2, Pencil, Plus, Ruler, Slash, Square, StickyNote, Tag, Triangle, Type, Wrench} from '@lucide/vue';
 import {http} from '@inertiajs/vue3';
 import {AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Button} from 'workspace-packages/ui/button';
@@ -305,12 +305,6 @@ function mergeSelectedShapes() {
   }
 }
 
-function deleteContextShape() {
-  if (contextShape.value && !contextShape.value.locked) {
-    canvasEngine.value?.removeShapes([contextShape.value.id]);
-  }
-}
-
 function editContextLabel() {
   if (!contextShape.value || contextShape.value.locked) {
     return;
@@ -539,6 +533,12 @@ const selectedShapeName = computed(function () {
 });
 
 async function openShapeDetails(id: string): Promise<void> {
+  if (showCard.value && selectedShapeUid.value === id) {
+    showCard.value = false;
+
+    return;
+  }
+
   selectedShapeUid.value = id;
   shapeDescription.value = '';
   showCard.value = true;
@@ -620,6 +620,37 @@ function toggleCard(): void {
   showCard.value = !showCard.value;
 }
 
+function animateShapeCard(element: Element, done: () => void, opening: boolean): void {
+  const engine = canvasEngine.value;
+  const canvas = canvasElement.value;
+  const bounds = selectedShapeUid.value ? engine?.getShapeBounds(selectedShapeUid.value) : null;
+
+  if (!engine || !canvas || !bounds || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    done();
+
+    return;
+  }
+
+  const center = engine.getViewportPointFromCanvas(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  const canvasRect = canvas.getBoundingClientRect();
+  const cardRect = element.getBoundingClientRect();
+  const x = canvasRect.left + center.x - cardRect.left;
+  const y = canvasRect.top + center.y - cardRect.top;
+  const small = {opacity: 0, transform: `translate(${x}px, ${y}px) scale(0.04)`, transformOrigin: 'top left'};
+  const full = {opacity: 1, transform: 'translate(0, 0) scale(1)', transformOrigin: 'top left'};
+  const animation = element.animate(opening ? [small, full] : [full, small], {duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'});
+  animation.onfinish = done;
+  animation.oncancel = done;
+}
+
+function animateShapeCardEnter(element: Element, done: () => void): void {
+  animateShapeCard(element, done, true);
+}
+
+function animateShapeCardLeave(element: Element, done: () => void): void {
+  animateShapeCard(element, done, false);
+}
+
 // endregion
 </script>
 
@@ -667,10 +698,10 @@ function toggleCard(): void {
         </Card>
       </div>
 
-      <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-200" leave-to-class="opacity-0">
+      <Transition :css="false" @enter="animateShapeCardEnter" @leave="animateShapeCardLeave">
 
         <!-- Shape details -->
-        <Card v-if="hasZone && showCard" class="absolute inset-y-0 right-0 z-20 h-full w-full max-w-4xl">
+        <Card v-if="hasZone && showCard" class="absolute top-8 right-8 bottom-8 z-20 w-full max-w-4xl">
           <CardHeader>
             <CardTitle>{{ selectedShapeName }}</CardTitle>
           </CardHeader>
@@ -728,12 +759,6 @@ function toggleCard(): void {
             {{ contextShape.locked ? 'Unlock' : 'Lock' }}
           </ContextMenuItem>
 
-          <!-- Duplicate -->
-          <ContextMenuItem :disabled="contextShape.locked" @select="duplicateContextShape">
-            <Copy/>
-            Duplicate
-          </ContextMenuItem>
-
           <!-- Merge shapes -->
           <ContextMenuItem v-if="(canvasState?.selectedIds.length ?? 0) > 1" :disabled="!canGroupSelection" @select="mergeSelectedShapes">
             <Combine/>
@@ -763,14 +788,6 @@ function toggleCard(): void {
             </ContextMenuSubContent>
           </ContextMenuSub>
 
-          <!-- Separator -->
-          <ContextMenuSeparator/>
-
-          <!-- Delete -->
-          <ContextMenuItem variant="destructive" :disabled="contextShape.locked" @select="deleteContextShape">
-            <Trash2/>
-            Delete
-          </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
     </div>

@@ -184,7 +184,7 @@ Arrows bound to the removed source detach while retaining endpoint positions. Un
 
 Groups organize shapes through `groupId` and named `CanvasGroup` records. Membership does not expand selection. Clicking an unselected member selects that shape; Shift/Ctrl/Cmd-click toggles only that member, and marquee selection includes only its hits. `setSelection(ids)` selects only the supplied existing, visible IDs, deduplicated and ordered by document stacking order. `selectAll()` selects all visible shapes. Clicking an already selected shape retains the current multi-selection so it can be dragged together.
 
-Movement, resizing, rotation, vertex/text editing, locking, and deletion operate on the selected or explicitly targeted shapes under their usual lock rules. Moving or editing an individual member retains its membership and leaves its unselected siblings unchanged. Multiple selected unlocked shapes move together, whether they share a group or not. Document changes and undo/redo preserve the actual selection instead of adding other group members.
+Movement, resizing, rotation, vertex/text editing, locking, and deletion operate on the selected or explicitly targeted shapes under their usual lock rules. Moving or editing an individual member retains its membership without transforming unselected siblings merely because they share a group; existing arrow bindings still follow their targets. Multiple selected unlocked shapes move together, whether they share a group or not. Document changes and undo/redo preserve the actual selection instead of adding other group members.
 
 Consumers can explicitly select an entire group using its state record:
 
