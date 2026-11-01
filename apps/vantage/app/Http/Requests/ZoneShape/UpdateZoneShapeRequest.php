@@ -18,6 +18,8 @@ class UpdateZoneShapeRequest extends FormRequest
     {
         $description = ['present', 'nullable', 'string'];
 
-        return ['description' => $description];
+        return [
+            'description' => $description,
+        ];
     }
 }

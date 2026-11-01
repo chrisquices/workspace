@@ -183,7 +183,7 @@ export interface CanvasAnnotationCache {
     layout: CanvasAnnotationLayout;
 }
 
-/** Flat, named selection group. A shape belongs to at most one group. */
+/** Flat, named organization group. Membership does not expand selection; a shape belongs to at most one group. */
 export interface CanvasGroup {
     id: string;
     label: string;
@@ -364,6 +364,7 @@ export interface CanvasEngine {
     }>): boolean;
     removeShapes(ids: string[]): boolean;
     clear(): boolean;
+    /** Select only the supplied visible shape IDs. Pass a group's shapeIds to select its visible members. */
     setSelection(ids: string[]): boolean;
     selectAll(): boolean;
     clearSelection(): boolean;

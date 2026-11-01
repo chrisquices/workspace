@@ -132,7 +132,7 @@ function scheduleSave() {
   syncStatus.value = 'saving';
   saveTimer = setTimeout(function () {
  void saveZone(); 
-}, 800);
+}, 500);
 }
 
 async function saveZone() {

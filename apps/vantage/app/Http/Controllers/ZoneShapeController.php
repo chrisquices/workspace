@@ -17,7 +17,9 @@ class ZoneShapeController extends Controller
         $user = $request->user();
         $description = $zoneShapeService->show(userId: $user->id, zoneUid: $zoneUid, shapeUid: $shapeUid);
 
-        return response()->json(data: ['description' => $description]);
+        return response()->json(data: [
+            'description' => $description,
+        ]);
     }
 
     public function update(UpdateZoneShapeRequest $request, string $zoneUid, string $shapeUid, ZoneShapeService $zoneShapeService): JsonResponse
@@ -26,6 +28,8 @@ class ZoneShapeController extends Controller
         $user = $request->user();
         $zoneShapeService->update(userId: $user->id, zoneUid: $zoneUid, shapeUid: $shapeUid, description: $data['description']);
 
-        return response()->json(data: ['description' => $data['description']]);
+        return response()->json(data: [
+            'description' => $data['description'],
+        ]);
     }
 }

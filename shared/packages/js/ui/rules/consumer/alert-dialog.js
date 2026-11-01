@@ -31,8 +31,8 @@ export const structure = [
                                 AlertDialogFooter: {
                                     flags: ['required'],
                                     children: [
-                                        {Comment: {flags: ['required']}},
-                                        {AlertDialogCancel: {flags: ['required', 'comment-source'], attributes: {'as-child': ['required-if-descendant:Button']}}},
+                                        {Comment: {flags: ['optional']}},
+                                        {AlertDialogCancel: {flags: ['optional', 'comment-source'], attributes: {'as-child': ['required-if-descendant:Button']}}},
                                         {Comment: {flags: ['required']}},
                                         {AlertDialogAction: {flags: ['required', 'comment-source']}},
                                     ],

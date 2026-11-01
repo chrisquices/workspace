@@ -1460,7 +1460,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         shapesById = new Map(shapes.map(function (shape) {
             return [shape.id, shape];
         }));
-        selectedIds = getExpandedSelection(selectedIds);
+        selectedIds = getNormalizedSelection(selectedIds);
 
         if (hoveredId && !shapesById.has(hoveredId)) {
             hoveredId = null;
@@ -2974,7 +2974,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         validateIds(ids);
-        const next = getExpandedSelection(ids);
+        const next = getNormalizedSelection(ids);
         if (isEqual(next, selectedIds)) return false;
         selectedIds = next;
         notify();
@@ -3236,20 +3236,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }));
     }
 
-    function getExpandedSelection(ids: string[]): string[] {
-        const selected = new Set(ids.filter(function (id) {
-            return shapesById.get(id)?.visible;
-        }));
-        const groups = new Set(Array.from(selected, function (id) {
-            return shapesById.get(id)?.groupId;
-        }).filter(Boolean));
-        for (const shape of shapes) {
-            if (shape.visible && shape.groupId && groups.has(shape.groupId)) {
-                selected.add(shape.id);
-            }
-        }
+    function getNormalizedSelection(ids: string[]): string[] {
+        const selected = new Set(ids);
         return shapes.filter(function (shape) {
-            return selected.has(shape.id);
+            return shape.visible && selected.has(shape.id);
         }).map(function (shape) {
             return shape.id;
         });
@@ -5632,11 +5622,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const additive = isSelectionModifierPressed(event);
 
             if (hit) {
-                const group = getExpandedSelection([hit]);
-
                 if (additive && selectedIds.includes(hit)) {
                     selectedIds = selectedIds.filter(function (id) {
-                        return !group.includes(id);
+                        return id !== hit;
                     });
                     pointers.delete(event.pointerId);
                     clearPointerCapture(event.pointerId);
@@ -5645,7 +5633,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 }
 
                 if (!selectedIds.includes(hit)) {
-                    selectedIds = getExpandedSelection(additive ? selectedIds.concat(hit) : [hit]);
+                    selectedIds = getNormalizedSelection(additive ? selectedIds.concat(hit) : [hit]);
                 }
 
                 if (labelIcon || configValues.readOnly || shapesById.get(hit)?.locked) {
@@ -5855,7 +5843,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const bounds = getPointBounds([current.start, point]);
             if (bounds.width > 1e12 || bounds.height > 1e12) return;
             marquee = bounds;
-            selectedIds = getExpandedSelection((current.additive ? current.selectedIds : []).concat(getShapesInBounds(marquee)));
+            selectedIds = getNormalizedSelection((current.additive ? current.selectedIds : []).concat(getShapesInBounds(marquee)));
         }
 
         if (!isMutable() || gesture !== current) return;
