@@ -17,6 +17,6 @@ class HomeController extends Controller
             return to_route('overworld.index');
         }
 
-        return Inertia::render(component: 'Home/Index');
+        return Inertia::render(component: 'Home/Index', props: []);
     }
 }
