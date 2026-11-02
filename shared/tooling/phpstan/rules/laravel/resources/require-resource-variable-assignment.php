@@ -53,12 +53,18 @@ class RequireResourceVariableAssignment implements Rule
         }
 
         foreach ($node->stmts as $index => $statement) {
-            if ($index === 0) {
-                continue;
-            }
+            foreach ($this->findDirectPropertyAccesses($statement) as $access) {
+                $isResourceProperty = $this->isResourceProperty($access);
 
-            foreach ($this->findDirectResourceAccesses($statement) as $access) {
-                $errors[] = RuleErrorBuilder::message('Use the local resource variable instead of accessing $this->resource directly.')
+                if ($index === 0 && $isResourceProperty) {
+                    continue;
+                }
+
+                $message = $isResourceProperty
+                    ? 'Use the local resource variable instead of accessing $this->resource directly.'
+                    : 'Do not access properties through $this in a resource toArray(). Use the local resource variable instead.';
+
+                $errors[] = RuleErrorBuilder::message($message)
                     ->identifier('workspace.resource.requireResourceVariableAssignment')
                     ->line($access->getStartLine())
                     ->build();
@@ -78,7 +84,7 @@ class RequireResourceVariableAssignment implements Rule
     }
 
     /** @return list<Node> */
-    private function findDirectResourceAccesses(Node $node): array
+    private function findDirectPropertyAccesses(Node $node): array
     {
         if ($node instanceof ClassLike) {
             return [];
@@ -86,7 +92,9 @@ class RequireResourceVariableAssignment implements Rule
 
         $accesses = [];
 
-        if ($this->isResourceProperty($node)) {
+        if (($node instanceof PropertyFetch || $node instanceof NullsafePropertyFetch)
+            && $node->var instanceof Variable
+            && $node->var->name === 'this') {
             $accesses[] = $node;
         }
 
@@ -96,7 +104,7 @@ class RequireResourceVariableAssignment implements Rule
 
             foreach ($children as $child) {
                 if ($child instanceof Node) {
-                    array_push($accesses, ...$this->findDirectResourceAccesses($child));
+                    array_push($accesses, ...$this->findDirectPropertyAccesses($child));
                 }
             }
         }

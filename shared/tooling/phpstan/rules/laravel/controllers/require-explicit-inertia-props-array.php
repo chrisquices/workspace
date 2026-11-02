@@ -1,6 +1,6 @@
 <?php
 
-namespace Workspace\PHPStan\Inertia;
+namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
