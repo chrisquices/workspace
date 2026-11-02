@@ -20,7 +20,7 @@ class ZoneResource extends JsonResource
         $name = $resource->name;
         $document = $resource->document;
         $settings = $resource->settings;
-        $shapes = ZoneShapeResource::collection($this->whenLoaded('shapes'));
+        $shapes = $this->whenLoaded('shapes', fn () => ZoneShapeResource::collection($resource->shapes)->resolve($request));
 
         return [
             'uid' => $uid,
