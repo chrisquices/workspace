@@ -1,11 +1,12 @@
 <?php
 
-namespace Workspace\PHPStan\Controllers;
+namespace Workspace\PHPStan\Laravel;
 
-use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use PhpParser\Node;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
@@ -14,31 +15,26 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
 
-/** @implements Rule<StaticCall> */
-class NoDatabaseFacade implements Rule
+/** @implements Rule<Node> */
+class NoDatabaseFacadeOutsideServices implements Rule
 {
     public function getNodeType(): string
     {
-        return StaticCall::class;
+        return Node::class;
     }
 
-    /**
-     * @param StaticCall $node
-     * @return list<RuleError>
-     */
+    /** @return list<RuleError> */
     public function processNode(Node $node, Scope $scope): array
     {
-        $controller = $scope->getClassReflection();
-        $namespace = $scope->getNamespace() ?? '';
-
-        if ($controller === null || $node->isFirstClassCallable()) {
+        if (! $node instanceof StaticCall && ! $node instanceof StaticPropertyFetch && ! $node instanceof ClassConstFetch) {
             return [];
         }
 
-        if (! $controller->is('App\\Http\\Controllers\\Controller')
-            && ! $controller->is(Controller::class)
-            && $namespace !== 'App\\Http\\Controllers'
-            && ! str_starts_with($namespace, 'App\\Http\\Controllers\\')) {
+        $namespace = $scope->getNamespace() ?? '';
+        $class = $scope->getClassReflection();
+
+        if (($namespace === 'App\\Services' || str_starts_with($namespace, 'App\\Services\\'))
+            && $class !== null && str_starts_with(strtolower($class->getName()), 'app\\services\\')) {
             return [];
         }
 
@@ -51,8 +47,8 @@ class NoDatabaseFacade implements Rule
         }
 
         return [
-            RuleErrorBuilder::message('Controllers must not call the DB facade. Move the database operation into a service.')
-                ->identifier('workspace.controller.noDatabaseFacade')
+            RuleErrorBuilder::message('The DB facade may only be used in services. Move this usage into a service.')
+                ->identifier('workspace.service.noDatabaseFacadeOutsideServices')
                 ->line($node->getStartLine())
                 ->build(),
         ];

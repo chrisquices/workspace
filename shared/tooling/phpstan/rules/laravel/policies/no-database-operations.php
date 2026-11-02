@@ -4,7 +4,6 @@ namespace Workspace\PHPStan\Policies;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\DB;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
@@ -41,8 +40,7 @@ class NoDatabaseOperations implements Rule
         $receiver = $node instanceof StaticCall ? $node->class : $node->var;
         $type = $receiver instanceof Name ? $scope->resolveTypeByName($receiver) : $scope->getType($receiver);
         $type = TypeCombinator::removeNull($node instanceof StaticCall ? $type->getObjectTypeOrClassStringObjectType() : $type);
-        $databaseCall = (new ObjectType(DB::class))->isSuperTypeOf($type)->yes()
-            || (new ObjectType(Builder::class))->isSuperTypeOf($type)->yes();
+        $databaseCall = (new ObjectType(Builder::class))->isSuperTypeOf($type)->yes();
         $modelWrite = (new ObjectType(Model::class))->isSuperTypeOf($type)->yes()
             && in_array(strtolower($node->name->toString()), [
                 'create', 'forcecreate', 'update', 'delete', 'forcedelete', 'save', 'savequietly',
