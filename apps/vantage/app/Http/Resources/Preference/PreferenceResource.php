@@ -13,10 +13,12 @@ class PreferenceResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $overworldCamera = $this->resource?->overworld_camera;
-        $overworldShowLabels = $this->resource->overworld_show_labels ?? true;
-        $overworldShowGroupLabels = $this->resource->overworld_show_group_labels ?? true;
-        $overworldShowMeasurements = $this->resource->overworld_show_measurements ?? true;
+        $resource = $this->resource;
+
+        $overworldCamera = $resource?->overworld_camera;
+        $overworldShowLabels = $resource->overworld_show_labels ?? true;
+        $overworldShowGroupLabels = $resource->overworld_show_group_labels ?? true;
+        $overworldShowMeasurements = $resource->overworld_show_measurements ?? true;
 
         return [
             'overworldCamera' => $overworldCamera,

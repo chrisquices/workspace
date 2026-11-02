@@ -13,10 +13,12 @@ class PermissionResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $id = $this->resource->id;
-        $name = $this->resource->name;
-        $module = $this->resource->module;
-        $label = $this->resource->label;
+        $resource = $this->resource;
+
+        $id = $resource->id;
+        $name = $resource->name;
+        $module = $resource->module;
+        $label = $resource->label;
 
         return [
             'id' => $id,

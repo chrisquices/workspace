@@ -15,9 +15,9 @@ class PreferenceService
     }
 
     /** @param array<string, mixed> $data */
-    public function update(int $userId, array $data): Preference
+    public function update(int $userId, array $data): void
     {
-        return Preference::query()
+        Preference::query()
             ->updateOrCreate([
                 'user_id' => $userId,
             ], $data);

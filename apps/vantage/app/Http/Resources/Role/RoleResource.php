@@ -14,8 +14,10 @@ class RoleResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $id = $this->resource->id;
-        $name = $this->resource->name;
+        $resource = $this->resource;
+
+        $id = $resource->id;
+        $name = $resource->name;
         $permissions = PermissionResource::collection($this->whenLoaded('permissions'));
 
         return [

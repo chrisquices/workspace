@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 
 class RoleSeeder extends Seeder
 {
+    public function __construct(private readonly RoleService $roleService) {}
 
     /**
      * Run the database seeds.
@@ -14,10 +15,9 @@ class RoleSeeder extends Seeder
     public function run(): void
     {
         $roles = ['Principal', 'Teacher', 'Registrar', 'Librarian', 'Counselor'];
-        $roleService = app(RoleService::class);
 
         foreach ($roles as $role) {
-            $roleService->store($role, []);
+            $this->roleService->store($role, []);
         }
     }
 }

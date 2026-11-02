@@ -20,15 +20,19 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
-    public function index(UserService $userService, RoleService $roleService, StaffService $staffService): Response
+    public function __construct(private readonly RoleService $roleService, private readonly StaffService $staffService, private readonly UserService $userService) {}
+
+    public function index(): Response
     {
         Gate::authorize(ability: 'viewAny', arguments: User::class);
 
-        $usersRaw = $userService->getUsers();
-        $rolesRaw = $roleService->getRoles();
-        $staffRaw = $staffService->getStaff();
+        $usersRaw = $this->userService->getUsers();
         $users = UserResource::collection(resource: $usersRaw)->resolve();
+
+        $rolesRaw = $this->roleService->getRoles();
         $roles = RoleResource::collection(resource: $rolesRaw)->resolve();
+
+        $staffRaw = $this->staffService->getStaff();
         $staff = StaffResource::collection(resource: $staffRaw)->resolve();
 
         return Inertia::render(component: 'Users/Index', props: [
@@ -38,23 +42,23 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(StoreUserRequest $request, UserService $userService): RedirectResponse
+    public function store(StoreUserRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $userService->createUser(name: $data['name'], email: $data['email'], password: $data['password'], roleIds: $data['roleIds'], staffUid: $data['staffUid'] ?? null);
+        $this->userService->createUser(name: $data['name'], email: $data['email'], password: $data['password'], roleIds: $data['roleIds'], staffUid: $data['staffUid'] ?? null);
 
         return to_route('users.index');
     }
 
-    public function update(UpdateUserRequest $request, int $id, UserService $userService): RedirectResponse
+    public function update(UpdateUserRequest $request, int $id): RedirectResponse
     {
         $data = $request->validated();
-        $userService->updateUser(id: $id, name: $data['name'], email: $data['email'], roleIds: $data['roleIds'], staffUid: $data['staffUid'] ?? null);
+        $this->userService->updateUser(id: $id, name: $data['name'], email: $data['email'], roleIds: $data['roleIds'], staffUid: $data['staffUid'] ?? null);
 
         return to_route('users.index');
     }
 
-    public function delete(int $id, UserService $userService): RedirectResponse
+    public function delete(int $id): RedirectResponse
     {
         Gate::authorize(ability: 'delete', arguments: User::class);
 
@@ -64,7 +68,7 @@ class UserController extends Controller
                 'id' => 'You cannot delete your own account.',
             ]);
         }
-        $userService->deleteUser(id: $id);
+        $this->userService->deleteUser(id: $id);
 
         return to_route('users.index');
     }

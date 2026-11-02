@@ -11,7 +11,9 @@ class ForgotPasswordResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $status = $this->resource->session()->get('status');
+        $resource = $this->resource;
+
+        $status = $resource->session()->get('status');
 
         return [
             'status' => $status,

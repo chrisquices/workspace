@@ -15,11 +15,13 @@ use Inertia\Response;
 
 class DepartmentController extends Controller
 {
-    public function index(DepartmentService $departmentService): Response
+    public function __construct(private readonly DepartmentService $departmentService) {}
+
+    public function index(): Response
     {
         Gate::authorize(ability: 'viewAny', arguments: Department::class);
 
-        $departmentsRaw = $departmentService->getDepartments();
+        $departmentsRaw = $this->departmentService->getDepartments();
         $departments = DepartmentResource::collection(resource: $departmentsRaw)->resolve();
 
         return Inertia::render(component: 'Departments/Index', props: [
@@ -27,27 +29,27 @@ class DepartmentController extends Controller
         ]);
     }
 
-    public function store(StoreDepartmentRequest $request, DepartmentService $departmentService): RedirectResponse
+    public function store(StoreDepartmentRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $departmentService->store(uid: (string) Str::uuid(), name: $data['name']);
+        $this->departmentService->store(uid: (string) Str::uuid(), name: $data['name']);
 
         return to_route('departments.index');
     }
 
-    public function update(UpdateDepartmentRequest $request, string $uid, DepartmentService $departmentService): RedirectResponse
+    public function update(UpdateDepartmentRequest $request, string $uid): RedirectResponse
     {
         $data = $request->validated();
-        $departmentService->update(uid: $uid, name: $data['name']);
+        $this->departmentService->update(uid: $uid, name: $data['name']);
 
         return to_route('departments.index');
     }
 
-    public function delete(string $uid, DepartmentService $departmentService): RedirectResponse
+    public function delete(string $uid): RedirectResponse
     {
         Gate::authorize(ability: 'delete', arguments: Department::class);
 
-        $departmentService->delete(uid: $uid);
+        $this->departmentService->delete(uid: $uid);
 
         return to_route('departments.index');
     }

@@ -7,6 +7,8 @@ use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
 {
+    public function __construct(private readonly UserService $userService) {}
+
     public function run(): void
     {
         $users = [
@@ -18,10 +20,8 @@ class UserSeeder extends Seeder
             ],
         ];
 
-        $userService = app(UserService::class);
-
         foreach ($users as $user) {
-            $userService->store($user['name'], $user['email'], $user['password'], $user['is_superadmin']);
+            $this->userService->store($user['name'], $user['email'], $user['password'], $user['is_superadmin']);
         }
     }
 }

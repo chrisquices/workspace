@@ -13,8 +13,10 @@ class DepartmentResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $uid = $this->resource->uid;
-        $name = $this->resource->name;
+        $resource = $this->resource;
+
+        $uid = $resource->uid;
+        $name = $resource->name;
 
         return [
             'uid' => $uid,

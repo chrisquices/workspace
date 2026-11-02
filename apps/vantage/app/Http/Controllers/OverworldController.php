@@ -13,19 +13,26 @@ use Inertia\Response;
 
 class OverworldController extends Controller
 {
-    public function index(Request $request, ZoneService $zoneService, PreferenceService $preferenceService): Response
+    public function __construct(private readonly PreferenceService $preferenceService, private readonly ZoneService $zoneService) {}
+
+    public function index(Request $request): Response
     {
         Gate::authorize(ability: 'view-overworld');
 
         $user = $request->user();
         $canViewZones = $user->can(abilities: 'view-zones');
-        $zonesRaw = $canViewZones ? $zoneService->getZones(userId: $user->id) : [];
-        $zoneUid = $request->query(key: 'zone');
-        $selectedZoneRaw = $canViewZones ? $zoneService->getZone(userId: $user->id, zoneUid: is_string($zoneUid) ? $zoneUid : null) : null;
-        $canManageZones = $canViewZones && $user->can(abilities: 'manage-zones');
-        $overworldPreferencesRaw = $preferenceService->getOverworldPreferences(userId: $user->id);
+
+        $zonesRaw = $canViewZones ? $this->zoneService->getZones(userId: $user->id) : [];
         $zones = ZoneResource::collection(resource: $zonesRaw)->resolve();
+
+        $zoneUid = $request->query(key: 'zone');
+
+        $selectedZoneRaw = $canViewZones ? $this->zoneService->getZone(userId: $user->id, zoneUid: is_string($zoneUid) ? $zoneUid : null) : null;
         $selectedZone = $selectedZoneRaw === null ? null : ZoneResource::make(resource: $selectedZoneRaw)->resolve();
+
+        $canManageZones = $canViewZones && $user->can(abilities: 'manage-zones');
+
+        $overworldPreferencesRaw = $this->preferenceService->getOverworldPreferences(userId: $user->id);
         $overworldPreferences = PreferenceResource::make(resource: $overworldPreferencesRaw)->resolve();
 
         return Inertia::render(component: 'Overworld/Index', props: [

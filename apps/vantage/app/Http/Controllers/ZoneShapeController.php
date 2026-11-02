@@ -11,22 +11,27 @@ use Illuminate\Support\Facades\Gate;
 
 class ZoneShapeController extends Controller
 {
-    public function show(Request $request, string $zoneUid, string $shapeUid, ZoneShapeService $zoneShapeService): JsonResponse
+    public function __construct(private readonly ZoneShapeService $zoneShapeService) {}
+
+    public function show(Request $request, string $zoneUid, string $shapeUid): JsonResponse
     {
         Gate::authorize(ability: 'view-zones');
 
         $user = $request->user();
-        $zoneShapeRaw = $zoneShapeService->show(userId: $user->id, zoneUid: $zoneUid, shapeUid: $shapeUid);
+
+        $zoneShapeRaw = $this->zoneShapeService->show(userId: $user->id, zoneUid: $zoneUid, shapeUid: $shapeUid);
         $zoneShape = ZoneShapeResource::make(resource: $zoneShapeRaw)->resolve(request: $request);
 
         return response()->json(data: $zoneShape);
     }
 
-    public function update(UpdateZoneShapeRequest $request, string $zoneUid, string $shapeUid, ZoneShapeService $zoneShapeService): JsonResponse
+    public function update(UpdateZoneShapeRequest $request, string $zoneUid, string $shapeUid): JsonResponse
     {
         $data = $request->validated();
         $user = $request->user();
-        $zoneShapeRaw = $zoneShapeService->update(userId: $user->id, zoneUid: $zoneUid, shapeUid: $shapeUid, description: $data['description']);
+        $this->zoneShapeService->update(userId: $user->id, zoneUid: $zoneUid, shapeUid: $shapeUid, description: $data['description']);
+
+        $zoneShapeRaw = $this->zoneShapeService->show(userId: $user->id, zoneUid: $zoneUid, shapeUid: $shapeUid);
         $zoneShape = ZoneShapeResource::make(resource: $zoneShapeRaw)->resolve(request: $request);
 
         return response()->json(data: $zoneShape);

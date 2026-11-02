@@ -295,7 +295,9 @@ export function checkLayout(context, instance) {
     }
     if (instance.entry.layout === 'multi-liner') {
         checkMultiLine(context, instance.node);
-    } else if (instance.entry.layout === 'single-liner'
+    } else if ((instance.entry.layout === 'single-liner'
+        || (instance.entry.layout === 'single-liner:unless-child-elements'
+            && !instance.node.children.some((child) => child.type === 'VElement')))
         && instance.node.loc.end.line - instance.node.loc.start.line > classArrayLines(instance.node)) {
         context.report({
             loc: instance.node.loc,

@@ -13,32 +13,39 @@ use Illuminate\Support\Facades\Gate;
 
 class ZoneController extends Controller
 {
-    public function store(StoreZoneRequest $request, ZoneService $zoneService): JsonResponse
+    public function __construct(private readonly ZoneService $zoneService) {}
+
+    public function store(StoreZoneRequest $request): JsonResponse
     {
         $data = $request->validated();
         $user = $request->user();
-        $zoneRaw = $zoneService->store(userId: $user->id, uid: $data['uid'], name: $data['name'], document: $data['document'], settings: $data['settings']);
+        $this->zoneService->store(userId: $user->id, uid: $data['uid'], name: $data['name'], document: $data['document'], settings: $data['settings']);
+
+        $zoneRaw = $this->zoneService->getZone(userId: $user->id, zoneUid: $data['uid']);
         $zone = ZoneResource::make(resource: $zoneRaw)->resolve(request: $request);
 
         return response()->json(data: $zone, status: 201);
     }
 
-    public function update(UpdateZoneRequest $request, string $uid, ZoneService $zoneService): JsonResponse
+    public function update(UpdateZoneRequest $request, string $uid): JsonResponse
     {
         $data = $request->validated();
         $user = $request->user();
-        $zoneRaw = $zoneService->update(userId: $user->id, uid: $uid, name: $data['name'], document: $data['document'], settings: $data['settings']);
+        $this->zoneService->update(userId: $user->id, uid: $uid, name: $data['name'], document: $data['document'], settings: $data['settings']);
+
+        $zoneRaw = $this->zoneService->getZone(userId: $user->id, zoneUid: $uid);
         $zone = ZoneResource::make(resource: $zoneRaw)->resolve(request: $request);
 
         return response()->json(data: $zone);
     }
 
-    public function delete(Request $request, string $uid, ZoneService $zoneService): JsonResponse
+    public function delete(Request $request, string $uid): JsonResponse
     {
         Gate::authorize(ability: 'manage-zones');
 
         $user = $request->user();
-        $zoneRaw = $zoneService->delete(userId: $user->id, uid: $uid);
+        $zoneRaw = $this->zoneService->getZone(userId: $user->id, zoneUid: $uid);
+        $this->zoneService->delete(userId: $user->id, uid: $uid);
         $result = ZoneDeletionResource::make(resource: $zoneRaw)->resolve(request: $request);
 
         return response()->json(data: $result);

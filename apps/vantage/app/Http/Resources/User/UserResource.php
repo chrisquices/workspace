@@ -15,15 +15,17 @@ class UserResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $id = $this->resource->id;
-        $name = $this->resource->name;
-        $email = $this->resource->email;
-        $emailVerifiedAt = $this->resource->email_verified_at;
-        $createdAt = $this->resource->created_at;
-        $updatedAt = $this->resource->updated_at;
+        $resource = $this->resource;
+
+        $id = $resource->id;
+        $name = $resource->name;
+        $email = $resource->email;
+        $emailVerifiedAt = $resource->email_verified_at;
+        $createdAt = $resource->created_at;
+        $updatedAt = $resource->updated_at;
         $roles = RoleResource::collection($this->whenLoaded('roles'));
-        $staff = $this->whenLoaded('staff', function () {
-            return $this->resource->staff === null ? null : StaffResource::make($this->resource->staff);
+        $staff = $this->whenLoaded('staff', function () use ($resource) {
+            return $resource->staff === null ? null : StaffResource::make($resource->staff);
         });
 
         return [

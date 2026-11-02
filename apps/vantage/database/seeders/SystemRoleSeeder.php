@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 
 class SystemRoleSeeder extends Seeder
 {
+    public function __construct(private readonly RoleService $roleService) {}
 
     /**
      * Run the database seeds.
@@ -17,7 +18,6 @@ class SystemRoleSeeder extends Seeder
             return;
         }
 
-        $roleService = app(RoleService::class);
-        $roleService->seedAdministrator('user@email.com');
+        $this->roleService->seedAdministrator('user@email.com');
     }
 }

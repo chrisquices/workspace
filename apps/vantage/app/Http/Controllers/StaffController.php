@@ -15,11 +15,13 @@ use Inertia\Response;
 
 class StaffController extends Controller
 {
-    public function index(StaffService $staffService): Response
+    public function __construct(private readonly StaffService $staffService) {}
+
+    public function index(): Response
     {
         Gate::authorize(ability: 'viewAny', arguments: Staff::class);
 
-        $staffRaw = $staffService->getStaff();
+        $staffRaw = $this->staffService->getStaff();
         $staff = StaffResource::collection(resource: $staffRaw)->resolve();
 
         return Inertia::render(component: 'Staff/Index', props: [
@@ -27,27 +29,27 @@ class StaffController extends Controller
         ]);
     }
 
-    public function store(StoreStaffRequest $request, StaffService $staffService): RedirectResponse
+    public function store(StoreStaffRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $staffService->store(uid: (string) Str::uuid(), name: $data['name'], lastName: $data['lastName'], status: $data['status']);
+        $this->staffService->store(uid: (string) Str::uuid(), name: $data['name'], lastName: $data['lastName'], status: $data['status']);
 
         return to_route('staff.index');
     }
 
-    public function update(UpdateStaffRequest $request, string $uid, StaffService $staffService): RedirectResponse
+    public function update(UpdateStaffRequest $request, string $uid): RedirectResponse
     {
         $data = $request->validated();
-        $staffService->update(uid: $uid, name: $data['name'], lastName: $data['lastName'], status: $data['status']);
+        $this->staffService->update(uid: $uid, name: $data['name'], lastName: $data['lastName'], status: $data['status']);
 
         return to_route('staff.index');
     }
 
-    public function delete(string $uid, StaffService $staffService): RedirectResponse
+    public function delete(string $uid): RedirectResponse
     {
         Gate::authorize(ability: 'delete', arguments: Staff::class);
 
-        $staffService->delete(uid: $uid);
+        $this->staffService->delete(uid: $uid);
 
         return to_route('staff.index');
     }

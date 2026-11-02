@@ -11,7 +11,9 @@ class ErrorStatusResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $status = $this->resource;
+        $resource = $this->resource;
+
+        $status = $resource;
 
         return [
             'status' => $status,

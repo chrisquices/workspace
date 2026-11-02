@@ -12,8 +12,10 @@ class ResetPasswordResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $email = $this->resource->email;
-        $token = $this->resource->route('token');
+        $resource = $this->resource;
+
+        $email = $resource->email;
+        $token = $resource->route('token');
         $passwordRules = Password::defaults()->toPasswordRulesString();
 
         return [

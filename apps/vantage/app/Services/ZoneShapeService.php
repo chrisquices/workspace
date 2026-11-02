@@ -6,23 +6,25 @@ use App\Models\ZoneShape;
 
 class ZoneShapeService
 {
+    public function __construct(private readonly ZoneService $zoneService) {}
+
     public function show(int $userId, string $zoneUid, string $shapeUid): ?ZoneShape
     {
-        $zone = app(ZoneService::class)->getZone($userId, $zoneUid);
+        $zoneRaw = $this->zoneService->getZone($userId, $zoneUid);
 
         return ZoneShape::query()
-            ->where('zone_id', $zone->id)
+            ->where('zone_id', $zoneRaw->id)
             ->where('shape_uid', $shapeUid)
             ->first();
     }
 
-    public function update(int $userId, string $zoneUid, string $shapeUid, ?string $description): ZoneShape
+    public function update(int $userId, string $zoneUid, string $shapeUid, ?string $description): void
     {
-        $zone = app(ZoneService::class)->getZone($userId, $zoneUid);
+        $zoneRaw = $this->zoneService->getZone($userId, $zoneUid);
 
-        return ZoneShape::query()
+        ZoneShape::query()
             ->updateOrCreate([
-                'zone_id' => $zone->id,
+                'zone_id' => $zoneRaw->id,
                 'shape_uid' => $shapeUid,
             ], [
                 'description' => $description,

@@ -13,8 +13,10 @@ class ZoneShapeResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $shapeUid = $this->resource?->shape_uid;
-        $description = $this->resource?->description;
+        $resource = $this->resource;
+
+        $shapeUid = $resource?->shape_uid;
+        $description = $resource?->description;
 
         return [
             'shapeUid' => $shapeUid,

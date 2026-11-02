@@ -11,6 +11,8 @@ class ZoneDeletionResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        $resource = $this->resource;
+
         $deleted = true;
 
         return [

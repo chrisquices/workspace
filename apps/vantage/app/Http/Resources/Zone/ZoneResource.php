@@ -14,10 +14,12 @@ class ZoneResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $uid = $this->resource->uid;
-        $name = $this->resource->name;
-        $document = $this->resource->document;
-        $settings = $this->resource->settings;
+        $resource = $this->resource;
+
+        $uid = $resource->uid;
+        $name = $resource->name;
+        $document = $resource->document;
+        $settings = $resource->settings;
         $shapes = ZoneShapeResource::collection($this->whenLoaded('shapes'));
 
         return [

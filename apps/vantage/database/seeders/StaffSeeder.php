@@ -8,6 +8,7 @@ use Illuminate\Database\Seeder;
 
 class StaffSeeder extends Seeder
 {
+    public function __construct(private readonly StaffService $staffService) {}
 
     /**
      * Run the database seeds.
@@ -16,10 +17,9 @@ class StaffSeeder extends Seeder
     {
         $faker = Factory::create();
         $faker->seed(42);
-        $staffService = app(StaffService::class);
 
         for ($index = 0; $index < 100; $index++) {
-            $staffService->store($faker->uuid(), $faker->firstName(), $faker->lastName(), $faker->randomElement(['active', 'inactive']));
+            $this->staffService->store($faker->uuid(), $faker->firstName(), $faker->lastName(), $faker->randomElement(['active', 'inactive']));
         }
     }
 }

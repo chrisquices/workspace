@@ -32,9 +32,9 @@ class ZoneService
     /** @param array<string, mixed> $document
      * @param  array<string, mixed>  $settings
      */
-    public function store(int $userId, string $uid, string $name, array $document, array $settings): Zone
+    public function store(int $userId, string $uid, string $name, array $document, array $settings): void
     {
-        return Zone::query()
+        Zone::query()
             ->create([
                 'user_id' => $userId,
                 'uid' => $uid,
@@ -47,7 +47,7 @@ class ZoneService
     /** @param array<string, mixed> $document
      * @param  array<string, mixed>  $settings
      */
-    public function update(int $userId, string $uid, string $name, array $document, array $settings): Zone
+    public function update(int $userId, string $uid, string $name, array $document, array $settings): void
     {
         $zone = Zone::query()
             ->where('user_id', $userId)
@@ -59,10 +59,9 @@ class ZoneService
             'settings' => $settings,
         ]);
 
-        return $zone;
     }
 
-    public function delete(int $userId, string $uid): Zone
+    public function delete(int $userId, string $uid): void
     {
         $zone = Zone::query()
             ->where('user_id', $userId)
@@ -70,6 +69,5 @@ class ZoneService
             ->firstOrFail();
         $zone->delete();
 
-        return $zone;
     }
 }

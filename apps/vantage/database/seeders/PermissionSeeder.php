@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 
 class PermissionSeeder extends Seeder
 {
+    public function __construct(private readonly PermissionService $permissionService) {}
 
     /**
      * Run the database seeds.
@@ -48,11 +49,9 @@ class PermissionSeeder extends Seeder
             ],
         ];
 
-        $permissionService = app(PermissionService::class);
-
         foreach ($permissions as $module => $names) {
             foreach ($names as $name => $label) {
-                $permissionService->store($module, $name, $label);
+                $this->permissionService->store($module, $name, $label);
             }
         }
     }

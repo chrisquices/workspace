@@ -9,13 +9,17 @@ use Illuminate\Http\JsonResponse;
 
 class PreferenceController extends Controller
 {
-    public function update(UpdatePreferenceRequest $request, PreferenceService $preferenceService): JsonResponse
+    public function __construct(private readonly PreferenceService $preferenceService) {}
+
+    public function update(UpdatePreferenceRequest $request): JsonResponse
     {
         $data = $request->databaseValues();
         $user = $request->user();
-        $preferenceRaw = $preferenceService->update(userId: $user->id, data: $data);
-        $preference = PreferenceResource::make(resource: $preferenceRaw)->resolve(request: $request);
+        $this->preferenceService->update(userId: $user->id, data: $data);
 
-        return response()->json(data: $preference);
+        $overworldPreferencesRaw = $this->preferenceService->getOverworldPreferences(userId: $user->id);
+        $overworldPreferences = PreferenceResource::make(resource: $overworldPreferencesRaw)->resolve(request: $request);
+
+        return response()->json(data: $overworldPreferences);
     }
 }
