@@ -62,12 +62,14 @@ class ZoneService
         return $zone;
     }
 
-    public function delete(int $userId, string $uid): void
+    public function delete(int $userId, string $uid): Zone
     {
-        Zone::query()
+        $zone = Zone::query()
             ->where('user_id', $userId)
             ->where('uid', $uid)
-            ->firstOrFail()
-            ->delete();
+            ->firstOrFail();
+        $zone->delete();
+
+        return $zone;
     }
 }

@@ -28,8 +28,8 @@ import {update as updateZoneShape} from '@/routes/zone-shapes';
 // region --- Zone Saving ------------------------------------------------------------------------------------------------------------------
 type ZoneSettings = { gridSize: number; measurement: Pick<CanvasMeasurementConfig, 'system' | 'baseUnit' | 'unitsPerGridSpace' | 'display'> & { labels?: boolean }; camera?: CanvasCamera; labelsEnabled?: boolean; groupLabelsEnabled?: boolean };
 type Zone = { uid: string; name: string; document: CanvasSerializedDocument; settings: ZoneSettings };
-type ZoneShape = { shape_uid: string; description: string | null; [key: string]: unknown };
-type OverworldPreferences = { overworld_camera: CanvasCamera | null; overworld_show_labels: boolean; overworld_show_group_labels: boolean; overworld_show_measurements: boolean };
+type ZoneShape = { shapeUid: string; description: string | null; [key: string]: unknown };
+type OverworldPreferences = { overworldCamera: CanvasCamera | null; overworldShowLabels: boolean; overworldShowGroupLabels: boolean; overworldShowMeasurements: boolean };
 
 // endregion
 
@@ -69,7 +69,7 @@ const zoneConfig = reactive({
   settings: (props.selectedZone?.settings ?? {gridSize: 15, measurement: {system: 'metric', baseUnit: 'm', unitsPerGridSpace: 0.25, display: 'auto', labels: true}}) as ZoneSettings,
 
   get initialCamera(): CanvasCamera {
-    return props.overworldPreferences.overworld_camera ?? {x: 0, y: 0, zoom: 1};
+    return props.overworldPreferences.overworldCamera ?? {x: 0, y: 0, zoom: 1};
   },
 
   get initialSettings(): ZoneSettings {
@@ -275,7 +275,7 @@ const CanvasEngine = shallowReactive({
             },
 
             label: {
-              enabled: props.overworldPreferences.overworld_show_labels,
+              enabled: props.overworldPreferences.overworldShowLabels,
               text: {
                 fontFamily: 'monospace',
                 fontWeight: 'normal',
@@ -286,7 +286,7 @@ const CanvasEngine = shallowReactive({
             },
 
             groupLabel: {
-              enabled: props.overworldPreferences.overworld_show_group_labels,
+              enabled: props.overworldPreferences.overworldShowGroupLabels,
               text: {
                 fontFamily: 'monospace',
                 fontWeight: 'normal',
@@ -298,7 +298,7 @@ const CanvasEngine = shallowReactive({
           },
 
           measurements: {
-            enabled: props.overworldPreferences.overworld_show_measurements,
+            enabled: props.overworldPreferences.overworldShowMeasurements,
             system: zoneConfig.settings.measurement.system,
             baseUnit: zoneConfig.settings.measurement.baseUnit,
             unitsPerGridSpace: zoneConfig.settings.measurement.unitsPerGridSpace,
@@ -444,7 +444,7 @@ const canvasShape = reactive({
 
     canvasShape.shapeUid = id;
     canvasShape.description = canvasShape.records.find(function (shape) {
-      return shape.shape_uid === id;
+      return shape.shapeUid === id;
     })?.description ?? '';
     canvasShape.isOpen = true;
   },
@@ -471,13 +471,13 @@ const canvasShape = reactive({
       }
 
       const existing = canvasShape.records.find(function (shape) {
-        return shape.shape_uid === shapeUid;
+        return shape.shapeUid === shapeUid;
       });
 
       if (existing) {
         existing.description = description;
       } else {
-        canvasShape.records.push({shape_uid: shapeUid, description: description});
+        canvasShape.records.push({shapeUid: shapeUid, description: description});
       }
 
       toast.success('Details Saved');
@@ -527,9 +527,9 @@ const canvasShape = reactive({
 // endregion
 // region --- Canvas Display ---------------------------------------------------------------------------------------------------------------
 const canvasDisplay = reactive({
-  showMeasurements: props.overworldPreferences.overworld_show_measurements,
-  showLabels: props.overworldPreferences.overworld_show_labels,
-  showGroupLabels: props.overworldPreferences.overworld_show_group_labels,
+  showMeasurements: props.overworldPreferences.overworldShowMeasurements,
+  showLabels: props.overworldPreferences.overworldShowLabels,
+  showGroupLabels: props.overworldPreferences.overworldShowGroupLabels,
 
   toggleMeasurements(): void {
     if (!CanvasEngine.engine) return;
@@ -878,7 +878,7 @@ const cameraPreference = shallowReactive({
         method: 'put',
         url: updatePreference.url(),
         headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
-        data: JSON.stringify({overworld_camera: camera}),
+        data: JSON.stringify({overworldCamera: camera}),
       }).then(function (response) {
         return response.status >= 200 && response.status < 300;
       }).catch(function () {
@@ -902,18 +902,18 @@ const cameraPreference = shallowReactive({
 
 const displayPreference = shallowReactive({
   saved: JSON.stringify({
-    overworld_show_labels: props.overworldPreferences.overworld_show_labels,
-    overworld_show_group_labels: props.overworldPreferences.overworld_show_group_labels,
-    overworld_show_measurements: props.overworldPreferences.overworld_show_measurements,
+    overworldShowLabels: props.overworldPreferences.overworldShowLabels,
+    overworldShowGroupLabels: props.overworldPreferences.overworldShowGroupLabels,
+    overworldShowMeasurements: props.overworldPreferences.overworldShowMeasurements,
   }),
   timer: undefined as ReturnType<typeof setTimeout> | undefined,
   pending: null as Promise<boolean> | null,
 
   snapshot(): string {
     return JSON.stringify({
-      overworld_show_labels: canvasDisplay.showLabels,
-      overworld_show_group_labels: canvasDisplay.showGroupLabels,
-      overworld_show_measurements: canvasDisplay.showMeasurements,
+      overworldShowLabels: canvasDisplay.showLabels,
+      overworldShowGroupLabels: canvasDisplay.showGroupLabels,
+      overworldShowMeasurements: canvasDisplay.showMeasurements,
     });
   },
 

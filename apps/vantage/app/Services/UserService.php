@@ -15,7 +15,7 @@ class UserService
     public function getUsers(): Collection
     {
         return User::query()
-            ->with(['roles:id,name', 'staff:id,uid,user_id'])
+            ->with(['roles:id,name', 'staff:id,uid,user_id,name,last_name,status'])
             ->orderBy('name')
             ->get();
     }
@@ -75,7 +75,7 @@ class UserService
 
         if ($staff !== null && $staff->user_id !== null && $staff->user_id !== $userId) {
             throw ValidationException::withMessages([
-                'staff_uid' => 'This staff member is already linked to another user.',
+                'staffUid' => 'This staff member is already linked to another user.',
             ]);
         }
 

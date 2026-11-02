@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Resources\Error\ErrorStatusResource;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 default => 'Errors/ServerError',
             };
 
+            $errorStatus = ErrorStatusResource::make($status)->resolve($request);
+            $status = $errorStatus['status'];
             $errorResponse = Inertia::render($page, [
                 'status' => $status,
             ])

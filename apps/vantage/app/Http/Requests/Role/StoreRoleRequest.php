@@ -27,13 +27,13 @@ class StoreRoleRequest extends FormRequest
     public function rules(): array
     {
         $name = ['required', 'string', 'max:255', 'unique:roles,name'];
-        $permission_ids = ['present', 'array'];
-        $permission_id = ['integer', 'distinct', 'exists:permissions,id'];
+        $permissionIds = ['present', 'array'];
+        $permissionId = ['integer', 'distinct', 'exists:permissions,id'];
 
         return [
             'name' => $name,
-            'permission_ids' => $permission_ids,
-            'permission_ids.*' => $permission_id,
+            'permissionIds' => $permissionIds,
+            'permissionIds.*' => $permissionId,
         ];
     }
 }

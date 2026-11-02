@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPassword\SubmitForgotPasswordRequest;
+use App\Http\Resources\Auth\ForgotPassword\ForgotPasswordResource;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Inertia\Inertia;
@@ -15,7 +16,9 @@ class ForgotPasswordController extends Controller
 {
     public function index(Request $request): Response
     {
-        $status = $request->session()->get(key: 'status');
+
+        $forgotPassword = ForgotPasswordResource::make(resource: $request)->resolve(request: $request);
+        $status = $forgotPassword['status'];
 
         return Inertia::render(component: 'Auth/ForgotPassword', props: [
             'status' => $status,

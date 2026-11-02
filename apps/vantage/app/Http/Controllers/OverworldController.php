@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\Preference\PreferenceResource;
+use App\Http\Resources\Zone\ZoneResource;
 use App\Services\PreferenceService;
 use App\Services\ZoneService;
 use Illuminate\Http\Request;
@@ -17,11 +19,14 @@ class OverworldController extends Controller
 
         $user = $request->user();
         $canViewZones = $user->can(abilities: 'view-zones');
-        $zones = $canViewZones ? $zoneService->getZones(userId: $user->id) : [];
+        $zonesRaw = $canViewZones ? $zoneService->getZones(userId: $user->id) : [];
         $zoneUid = $request->query(key: 'zone');
-        $selectedZone = $canViewZones ? $zoneService->getZone(userId: $user->id, zoneUid: is_string($zoneUid) ? $zoneUid : null) : null;
+        $selectedZoneRaw = $canViewZones ? $zoneService->getZone(userId: $user->id, zoneUid: is_string($zoneUid) ? $zoneUid : null) : null;
         $canManageZones = $canViewZones && $user->can(abilities: 'manage-zones');
-        $overworldPreferences = $preferenceService->getOverworldPreferences(userId: $user->id);
+        $overworldPreferencesRaw = $preferenceService->getOverworldPreferences(userId: $user->id);
+        $zones = ZoneResource::collection(resource: $zonesRaw)->resolve();
+        $selectedZone = $selectedZoneRaw === null ? null : ZoneResource::make(resource: $selectedZoneRaw)->resolve();
+        $overworldPreferences = PreferenceResource::make(resource: $overworldPreferencesRaw)->resolve();
 
         return Inertia::render(component: 'Overworld/Index', props: [
             'zones' => $zones,

@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ResetPassword\SubmitResetPasswordRequest;
+use App\Http\Resources\Auth\ResetPassword\ResetPasswordResource;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
-use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
@@ -16,9 +16,11 @@ class ResetPasswordController extends Controller
 {
     public function index(Request $request): Response
     {
-        $email = $request->email;
-        $token = $request->route(param: 'token');
-        $passwordRules = Password::defaults()->toPasswordRulesString();
+
+        $resetPassword = ResetPasswordResource::make(resource: $request)->resolve(request: $request);
+        $email = $resetPassword['email'];
+        $token = $resetPassword['token'];
+        $passwordRules = $resetPassword['passwordRules'];
 
         return Inertia::render(component: 'Auth/ResetPassword', props: [
             'email' => $email,

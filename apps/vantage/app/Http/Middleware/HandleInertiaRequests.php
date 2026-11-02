@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Resources\User\UserResource;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,6 +38,8 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $userRaw = $user;
+        $user = $userRaw === null ? null : UserResource::make($userRaw)->resolve($request);
         $name = config('app.name');
         $auth = [
             'user' => $user,

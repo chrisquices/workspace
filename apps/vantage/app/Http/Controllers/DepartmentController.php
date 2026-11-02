@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Department\StoreDepartmentRequest;
 use App\Http\Requests\Department\UpdateDepartmentRequest;
+use App\Http\Resources\Department\DepartmentResource;
 use App\Models\Department;
 use App\Services\DepartmentService;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,8 @@ class DepartmentController extends Controller
     {
         Gate::authorize(ability: 'viewAny', arguments: Department::class);
 
-        $departments = $departmentService->getDepartments();
+        $departmentsRaw = $departmentService->getDepartments();
+        $departments = DepartmentResource::collection(resource: $departmentsRaw)->resolve();
 
         return Inertia::render(component: 'Departments/Index', props: [
             'departments' => $departments,

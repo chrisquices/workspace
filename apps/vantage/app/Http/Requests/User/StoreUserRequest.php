@@ -30,17 +30,17 @@ class StoreUserRequest extends FormRequest
         $name = ['required', 'string', 'max:255'];
         $email = ['required', 'email', 'max:255', 'unique:users,email'];
         $password = ['required', 'string', Password::defaults()];
-        $role_ids = ['present', 'array'];
-        $role_id = ['integer', 'distinct', 'exists:roles,id'];
-        $staff_uid = ['nullable', 'uuid', 'exists:staffs,uid'];
+        $roleIds = ['present', 'array'];
+        $roleId = ['integer', 'distinct', 'exists:roles,id'];
+        $staffUid = ['nullable', 'uuid', 'exists:staffs,uid'];
 
         return [
             'name' => $name,
             'email' => $email,
             'password' => $password,
-            'role_ids' => $role_ids,
-            'role_ids.*' => $role_id,
-            'staff_uid' => $staff_uid,
+            'roleIds' => $roleIds,
+            'roleIds.*' => $roleId,
+            'staffUid' => $staffUid,
         ];
     }
 }

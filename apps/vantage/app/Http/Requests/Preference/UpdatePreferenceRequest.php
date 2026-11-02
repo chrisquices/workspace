@@ -6,6 +6,27 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePreferenceRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
+    public function databaseValues(): array
+    {
+        $data = $this->validated();
+        $columns = [
+            'overworldCamera' => 'overworld_camera',
+            'overworldShowLabels' => 'overworld_show_labels',
+            'overworldShowGroupLabels' => 'overworld_show_group_labels',
+            'overworldShowMeasurements' => 'overworld_show_measurements',
+        ];
+        $values = [];
+
+        foreach ($columns as $key => $column) {
+            if (array_key_exists($key, $data)) {
+                $values[$column] = $data[$key];
+            }
+        }
+
+        return $values;
+    }
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -17,21 +38,21 @@ class UpdatePreferenceRequest extends FormRequest
     public function rules(): array
     {
         $overworldCamera = ['sometimes', 'nullable', 'array:x,y,zoom', 'required_array_keys:x,y,zoom'];
-        $overworldCameraX = ['required_with:overworld_camera', 'numeric', 'between:-1000000000000000,1000000000000000'];
-        $overworldCameraY = ['required_with:overworld_camera', 'numeric', 'between:-1000000000000000,1000000000000000'];
-        $overworldCameraZoom = ['required_with:overworld_camera', 'numeric', 'between:0.1,5'];
+        $overworldCameraX = ['required_with:overworldCamera', 'numeric', 'between:-1000000000000000,1000000000000000'];
+        $overworldCameraY = ['required_with:overworldCamera', 'numeric', 'between:-1000000000000000,1000000000000000'];
+        $overworldCameraZoom = ['required_with:overworldCamera', 'numeric', 'between:0.1,5'];
         $overworldShowLabels = ['sometimes', 'boolean'];
         $overworldShowGroupLabels = ['sometimes', 'boolean'];
         $overworldShowMeasurements = ['sometimes', 'boolean'];
 
         return [
-            'overworld_camera' => $overworldCamera,
-            'overworld_camera.x' => $overworldCameraX,
-            'overworld_camera.y' => $overworldCameraY,
-            'overworld_camera.zoom' => $overworldCameraZoom,
-            'overworld_show_labels' => $overworldShowLabels,
-            'overworld_show_group_labels' => $overworldShowGroupLabels,
-            'overworld_show_measurements' => $overworldShowMeasurements,
+            'overworldCamera' => $overworldCamera,
+            'overworldCamera.x' => $overworldCameraX,
+            'overworldCamera.y' => $overworldCameraY,
+            'overworldCamera.zoom' => $overworldCameraZoom,
+            'overworldShowLabels' => $overworldShowLabels,
+            'overworldShowGroupLabels' => $overworldShowGroupLabels,
+            'overworldShowMeasurements' => $overworldShowMeasurements,
         ];
     }
 }

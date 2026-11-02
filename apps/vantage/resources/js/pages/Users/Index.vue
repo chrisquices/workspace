@@ -20,7 +20,7 @@ type User = {id: number; name: string; email: string; roles: {id: number; name: 
 
 // endregion
 
-const props = defineProps<{users: User[]; roles: {id: number; name: string}[]; staff: {uid: string; name: string; last_name: string; user_id: number | null}[]}>();
+const props = defineProps<{users: User[]; roles: {id: number; name: string}[]; staff: {uid: string; name: string; lastName: string; userId: number | null}[]}>();
 
 // region --- User State -------------------------------------------------------------------------------------------------------------------
 const search = ref('');
@@ -69,9 +69,9 @@ return value !== id;
 }
 
 function editUser(user: User): void {
-    editUserDialog.show({id: user.id, name: user.name, email: user.email, role_ids: user.roles.map(function (role) {
+    editUserDialog.show({id: user.id, name: user.name, email: user.email, roleIds: user.roles.map(function (role) {
 return role.id;
-}), staff_uid: user.staff?.uid ?? ''});
+}), staffUid: user.staff?.uid ?? ''});
 }
 
 const addUserDialog = useInertiaHelperForm({
@@ -80,13 +80,13 @@ const addUserDialog = useInertiaHelperForm({
         name: '',
         email: '',
         password: '',
-        role_ids: [] as number[],
-        staff_uid: '',
+        roleIds: [] as number[],
+        staffUid: '',
 
         handleSubmit(): void {
             if (this.processing) return;
             this.transform(function (data) {
-return {...data, name: data.name.trim(), email: data.email.trim(), staff_uid: data.staff_uid || null};
+return {...data, name: data.name.trim(), email: data.email.trim(), staffUid: data.staffUid || null};
 });
             this.submit();
         },
@@ -107,13 +107,13 @@ const editUserDialog = useInertiaHelperForm({
         id: 0,
         name: '',
         email: '',
-        role_ids: [] as number[],
-        staff_uid: '',
+        roleIds: [] as number[],
+        staffUid: '',
 
         handleSubmit(): void {
             if (this.processing) return;
             this.transform(function (data) {
-return {name: data.name.trim(), email: data.email.trim(), role_ids: data.role_ids, staff_uid: data.staff_uid || null};
+return {name: data.name.trim(), email: data.email.trim(), roleIds: data.roleIds, staffUid: data.staffUid || null};
 });
             this.submit();
         },
@@ -326,25 +326,25 @@ deleteUserAlertDialog.hide();
         <!-- Staff -->
 
         <!-- Staff member (optional) -->
-        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.staff_uid)">
+        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.staffUid)">
           <FieldLabel for="add-user-staff">Staff member (optional)</FieldLabel>
           <FieldContent>
             <div>
 
               <!-- Staff member -->
-              <NativeSelect id="add-user-staff" v-model="addUserDialog.staff_uid">
+              <NativeSelect id="add-user-staff" v-model="addUserDialog.staffUid">
                 <NativeSelectOption value="">None</NativeSelectOption>
-                <NativeSelectOption v-for="person in props.staff.filter(function (person) {return person.user_id === null;})" :key="person.uid" :value="person.uid">{{ person.name }} {{ person.last_name }}</NativeSelectOption>
+                <NativeSelectOption v-for="person in props.staff.filter(function (person) {return person.userId === null;})" :key="person.uid" :value="person.uid">{{ person.name }} {{ person.lastName }}</NativeSelectOption>
               </NativeSelect>
             </div>
-            <FieldError v-if="addUserDialog.errors.staff_uid" :errors="[addUserDialog.errors.staff_uid]"/>
+            <FieldError v-if="addUserDialog.errors.staffUid" :errors="[addUserDialog.errors.staffUid]"/>
           </FieldContent>
         </Field>
 
         <!-- Roles -->
 
         <!-- Roles -->
-        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.role_ids)">
+        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.roleIds)">
           <FieldTitle>Roles</FieldTitle>
           <FieldContent>
             <div>
@@ -353,12 +353,12 @@ deleteUserAlertDialog.hide();
               <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
 
                 <!-- Role -->
-                <Checkbox :id="`add-role-${role.id}`" :model-value="addUserDialog.role_ids.includes(role.id)" @update:model-value="addUserDialog.role_ids = updateRoles(addUserDialog.role_ids, role.id, $event === true)"/>
+                <Checkbox :id="`add-role-${role.id}`" :model-value="addUserDialog.roleIds.includes(role.id)" @update:model-value="addUserDialog.roleIds = updateRoles(addUserDialog.roleIds, role.id, $event === true)"/>
                 <FieldContent><FieldLabel :for="`add-role-${role.id}`">{{ role.name }}</FieldLabel></FieldContent>
               </Field>
               <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
             </div>
-            <FieldError v-if="addUserDialog.errors.role_ids" :errors="[addUserDialog.errors.role_ids]"/>
+            <FieldError v-if="addUserDialog.errors.roleIds" :errors="[addUserDialog.errors.roleIds]"/>
           </FieldContent>
         </Field>
       </FieldGroup>
@@ -424,25 +424,25 @@ deleteUserAlertDialog.hide();
         <!-- Staff -->
 
         <!-- Staff member (optional) -->
-        <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.staff_uid)">
+        <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.staffUid)">
           <FieldLabel for="edit-user-staff">Staff member (optional)</FieldLabel>
           <FieldContent>
             <div>
 
               <!-- Staff member -->
-              <NativeSelect id="edit-user-staff" v-model="editUserDialog.staff_uid">
+              <NativeSelect id="edit-user-staff" v-model="editUserDialog.staffUid">
                 <NativeSelectOption value="">None</NativeSelectOption>
-                <NativeSelectOption v-for="person in props.staff.filter(function (person) {return person.user_id === null || person.user_id === editUserDialog.id;})" :key="person.uid" :value="person.uid">{{ person.name }} {{ person.last_name }}</NativeSelectOption>
+                <NativeSelectOption v-for="person in props.staff.filter(function (person) {return person.userId === null || person.userId === editUserDialog.id;})" :key="person.uid" :value="person.uid">{{ person.name }} {{ person.lastName }}</NativeSelectOption>
               </NativeSelect>
             </div>
-            <FieldError v-if="editUserDialog.errors.staff_uid" :errors="[editUserDialog.errors.staff_uid]"/>
+            <FieldError v-if="editUserDialog.errors.staffUid" :errors="[editUserDialog.errors.staffUid]"/>
           </FieldContent>
         </Field>
 
         <!-- Roles -->
 
         <!-- Roles -->
-        <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.role_ids)">
+        <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.roleIds)">
           <FieldTitle>Roles</FieldTitle>
           <FieldContent>
             <div>
@@ -451,12 +451,12 @@ deleteUserAlertDialog.hide();
               <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
 
                 <!-- Role -->
-                <Checkbox :id="`edit-role-${role.id}`" :model-value="editUserDialog.role_ids.includes(role.id)" @update:model-value="editUserDialog.role_ids = updateRoles(editUserDialog.role_ids, role.id, $event === true)"/>
+                <Checkbox :id="`edit-role-${role.id}`" :model-value="editUserDialog.roleIds.includes(role.id)" @update:model-value="editUserDialog.roleIds = updateRoles(editUserDialog.roleIds, role.id, $event === true)"/>
                 <FieldContent><FieldLabel :for="`edit-role-${role.id}`">{{ role.name }}</FieldLabel></FieldContent>
               </Field>
               <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
             </div>
-            <FieldError v-if="editUserDialog.errors.role_ids" :errors="[editUserDialog.errors.role_ids]"/>
+            <FieldError v-if="editUserDialog.errors.roleIds" :errors="[editUserDialog.errors.roleIds]"/>
           </FieldContent>
         </Field>
       </FieldGroup>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Staff\StoreStaffRequest;
 use App\Http\Requests\Staff\UpdateStaffRequest;
+use App\Http\Resources\Staff\StaffResource;
 use App\Models\Staff;
 use App\Services\StaffService;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,8 @@ class StaffController extends Controller
     {
         Gate::authorize(ability: 'viewAny', arguments: Staff::class);
 
-        $staff = $staffService->getStaff();
+        $staffRaw = $staffService->getStaff();
+        $staff = StaffResource::collection(resource: $staffRaw)->resolve();
 
         return Inertia::render(component: 'Staff/Index', props: [
             'staff' => $staff,
@@ -28,7 +30,7 @@ class StaffController extends Controller
     public function store(StoreStaffRequest $request, StaffService $staffService): RedirectResponse
     {
         $data = $request->validated();
-        $staffService->store(uid: (string) Str::uuid(), name: $data['name'], lastName: $data['last_name'], status: $data['status']);
+        $staffService->store(uid: (string) Str::uuid(), name: $data['name'], lastName: $data['lastName'], status: $data['status']);
 
         return to_route('staff.index');
     }
@@ -36,7 +38,7 @@ class StaffController extends Controller
     public function update(UpdateStaffRequest $request, string $uid, StaffService $staffService): RedirectResponse
     {
         $data = $request->validated();
-        $staffService->update(uid: $uid, name: $data['name'], lastName: $data['last_name'], status: $data['status']);
+        $staffService->update(uid: $uid, name: $data['name'], lastName: $data['lastName'], status: $data['status']);
 
         return to_route('staff.index');
     }

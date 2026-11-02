@@ -15,14 +15,14 @@ import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableR
 import { deleteMethod, store, update } from '@/routes/staff';
 
 const props = defineProps<{
-    staff: { uid: string; name: string; last_name: string; status: string }[];
+    staff: { uid: string; name: string; lastName: string; status: string }[];
 }>();
 
 // region --- Staff State ------------------------------------------------------------------------------------------------------------------
 const search = ref('');
 const visibleStaff = computed(function () {
     return props.staff.filter(function (person) {
-        return `${person.name} ${person.last_name}`.toLowerCase().includes(search.value.toLowerCase().trim());
+        return `${person.name} ${person.lastName}`.toLowerCase().includes(search.value.toLowerCase().trim());
     });
 });
 
@@ -30,7 +30,7 @@ const addStaffDialog = useInertiaHelperForm({
     config: { openable: true, minimumLoading: true },
     form: {
         name: '',
-        last_name: '',
+        lastName: '',
         status: 'active',
 
         handleSubmit(): void {
@@ -38,7 +38,7 @@ const addStaffDialog = useInertiaHelperForm({
             this.transform(function (data) {
                 return {
                     name: data.name.trim(),
-                    last_name: data.last_name.trim(),
+                    lastName: data.lastName.trim(),
                     status: data.status,
                 };
             });
@@ -60,13 +60,13 @@ const editStaffDialog = useInertiaHelperForm({
     form: {
         uid: '',
         name: '',
-        last_name: '',
+        lastName: '',
         status: 'active',
 
         handleSubmit(): void {
             if (this.processing) return;
             this.transform(function (data) {
-                return { name: data.name.trim(), last_name: data.last_name.trim(), status: data.status };
+                return { name: data.name.trim(), lastName: data.lastName.trim(), status: data.status };
             });
             this.submit();
         },
@@ -182,7 +182,7 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
 
                                         <!-- Last name -->
                                         <TableCell>
-                                            {{ person.last_name }}
+                                            {{ person.lastName }}
                                         </TableCell>
 
                                         <!-- Status -->
@@ -196,19 +196,19 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
 
                                     <!-- Label -->
                                     <ContextMenuLabel>
-                                        <UserRound /> {{ person.name }} {{ person.last_name }}
+                                        <UserRound /> {{ person.name }} {{ person.lastName }}
                                     </ContextMenuLabel>
 
                                     <!-- Separator -->
                                     <ContextMenuSeparator />
 
                                     <!-- Edit -->
-                                    <ContextMenuItem @select="editStaffDialog.show(person)">
+                                    <ContextMenuItem @select="editStaffDialog.show({uid: person.uid, name: person.name, lastName: person.lastName, status: person.status})">
                                         <Pencil /> Edit
                                     </ContextMenuItem>
 
                                     <!-- Delete -->
-                                    <ContextMenuItem variant="destructive" @select="deleteStaffAlertDialog.show({ uid: person.uid, name: `${person.name} ${person.last_name}` })">
+                                    <ContextMenuItem variant="destructive" @select="deleteStaffAlertDialog.show({ uid: person.uid, name: `${person.name} ${person.lastName}` })">
                                         <Trash2 /> Delete
                                     </ContextMenuItem>
                                 </ContextMenuContent>
@@ -267,7 +267,7 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                         </Field>
 
                         <!-- Last name -->
-                        <Field orientation="vertical" :data-invalid="Boolean(addStaffDialog.errors.last_name)">
+                        <Field orientation="vertical" :data-invalid="Boolean(addStaffDialog.errors.lastName)">
                             <FieldLabel for="add-staff-last-name">Last name</FieldLabel>
                             <FieldContent>
 
@@ -275,9 +275,9 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                                 <Input
                                     id="add-staff-last-name"
                                     type="text"
-                                    v-model="addStaffDialog.last_name"
+                                    v-model="addStaffDialog.lastName"
                                     required />
-                                <FieldError v-if="addStaffDialog.errors.last_name" :errors="[addStaffDialog.errors.last_name]" />
+                                <FieldError v-if="addStaffDialog.errors.lastName" :errors="[addStaffDialog.errors.lastName]" />
                             </FieldContent>
                         </Field>
 
@@ -363,7 +363,7 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                         </Field>
 
                         <!-- Last name -->
-                        <Field orientation="vertical" :data-invalid="Boolean(editStaffDialog.errors.last_name)">
+                        <Field orientation="vertical" :data-invalid="Boolean(editStaffDialog.errors.lastName)">
                             <FieldLabel for="edit-staff-last-name">Last name</FieldLabel>
                             <FieldContent>
 
@@ -371,9 +371,9 @@ const deleteStaffAlertDialog = useInertiaHelperForm({
                                 <Input
                                     id="edit-staff-last-name"
                                     type="text"
-                                    v-model="editStaffDialog.last_name"
+                                    v-model="editStaffDialog.lastName"
                                     required />
-                                <FieldError v-if="editStaffDialog.errors.last_name" :errors="[editStaffDialog.errors.last_name]" />
+                                <FieldError v-if="editStaffDialog.errors.lastName" :errors="[editStaffDialog.errors.lastName]" />
                             </FieldContent>
                         </Field>
 

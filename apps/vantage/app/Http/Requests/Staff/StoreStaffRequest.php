@@ -27,12 +27,12 @@ class StoreStaffRequest extends FormRequest
     public function rules(): array
     {
         $name = ['required', 'string', 'max:255'];
-        $last_name = ['required', 'string', 'max:255'];
+        $lastName = ['required', 'string', 'max:255'];
         $status = ['required', 'in:active,inactive'];
 
         return [
             'name' => $name,
-            'last_name' => $last_name,
+            'lastName' => $lastName,
             'status' => $status,
         ];
     }
