@@ -1169,8 +1169,7 @@ const canvasLock = reactive({
                     <TooltipTrigger as-child>
 
                       <!-- Tool -->
-                      <Button type="button" size="icon" :disabled="!CanvasEngine.state?.config.tools[tool.tool].enabled || (CanvasEngine.state.readOnly && tool.tool !== 'select' && tool.tool !== 'hand')"
-                              :variant="CanvasEngine.state?.tool === tool.tool && !CanvasEngine.state?.vertexEditingId ? 'primary' : 'ghost'" @click="canvasTools.select(tool.tool)">
+                      <Button type="button" size="icon" :disabled="!CanvasEngine.state?.config.tools[tool.tool].enabled || (CanvasEngine.state.readOnly && tool.tool !== 'select' && tool.tool !== 'hand')" :variant="CanvasEngine.state?.tool === tool.tool && !CanvasEngine.state?.vertexEditingId ? 'primary' : 'ghost'" @click="canvasTools.select(tool.tool)">
                         <component :is="tool.icon"/>
                         <span class="sr-only">{{ tool.label }}</span>
                       </Button>
@@ -1324,15 +1323,13 @@ const canvasLock = reactive({
       </Button>
 
       <!-- Group Labels -->
-      <Button type="button" size="sm" :variant="canvasDisplay.showGroupLabels ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showGroupLabels}]"
-              @click="canvasDisplay.toggleGroupLabels">
+      <Button type="button" size="sm" :variant="canvasDisplay.showGroupLabels ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showGroupLabels}]" @click="canvasDisplay.toggleGroupLabels">
         <Group/>
         Group Labels
       </Button>
 
       <!-- Measurements -->
-      <Button type="button" size="sm" :variant="canvasDisplay.showMeasurements ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showMeasurements}]"
-              @click="canvasDisplay.toggleMeasurements">
+      <Button type="button" size="sm" :variant="canvasDisplay.showMeasurements ? 'secondary' : 'secondary'" :disabled="!zones.hasSelection" :class="[{'brightness-50': !zones.hasSelection || !canvasDisplay.showMeasurements}]" @click="canvasDisplay.toggleMeasurements">
         <Ruler/>
         Measurements
       </Button>
@@ -1342,10 +1339,10 @@ const canvasLock = reactive({
 
   <!-- Edit Label -->
   <Dialog
-      :open="editShapeLabelDialog.isOpen"
-      :dismissible="true"
-      :processing="false"
-      @update:open="editShapeLabelDialog.setOpen">
+    :open="editShapeLabelDialog.isOpen"
+    :dismissible="true"
+    :processing="false"
+    @update:open="editShapeLabelDialog.setOpen">
     <DialogContent>
       <DialogHeader>
         <DialogTitle>Edit Label</DialogTitle>
@@ -1357,12 +1354,12 @@ const canvasLock = reactive({
 
           <!-- Shape Label -->
           <Input
-              id="shape-label"
-              type="text"
-              v-model="editShapeLabelDialog.label"
-              placeholder="Class A-2"
-              required
-              autofocus/>
+            id="shape-label"
+            type="text"
+            v-model="editShapeLabelDialog.label"
+            placeholder="Class A-2"
+            required
+            autofocus />
         </form>
       </div>
 
@@ -1431,10 +1428,10 @@ const canvasLock = reactive({
 
   <!-- New Group -->
   <Dialog
-      :open="createShapeGroupDialog.isOpen"
-      :dismissible="true"
-      :processing="false"
-      @update:open="createShapeGroupDialog.setOpen">
+    :open="createShapeGroupDialog.isOpen"
+    :dismissible="true"
+    :processing="false"
+    @update:open="createShapeGroupDialog.setOpen">
     <DialogContent>
       <DialogHeader>
         <DialogTitle>New Group</DialogTitle>
@@ -1446,13 +1443,13 @@ const canvasLock = reactive({
 
           <!-- Group name -->
           <Input
-              id="canvas-group-name"
-              type="text"
-              v-model="createShapeGroupDialog.label"
-              placeholder="Group name"
-              required
-              :maxlength="CanvasEngine.engine?.config.limits.maxTextLength"
-              autofocus/>
+            id="canvas-group-name"
+            type="text"
+            v-model="createShapeGroupDialog.label"
+            placeholder="Group name"
+            required
+            :maxlength="CanvasEngine.engine?.config.limits.maxTextLength"
+            autofocus />
         </form>
       </div>
 
@@ -1475,10 +1472,10 @@ const canvasLock = reactive({
 
   <!-- Create your first zone -->
   <AlertDialog
-      :open="zones.promptOpen && !zones.selected && zones.items.length === 0"
-      :dismissible="false"
-      :processing="zones.creating"
-      @update:open="zones.setPromptOpen">
+    :open="zones.promptOpen && !zones.selected && zones.items.length === 0"
+    :dismissible="false"
+    :processing="zones.creating"
+    @update:open="zones.setPromptOpen">
     <AlertDialogContent :overlay="false">
       <AlertDialogHeader>
         <AlertDialogTitle>Create your first zone</AlertDialogTitle>

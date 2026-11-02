@@ -7,6 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class ForgotPasswordResource extends JsonResource
 {
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {

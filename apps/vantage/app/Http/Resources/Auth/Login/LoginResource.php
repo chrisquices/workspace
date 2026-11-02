@@ -8,6 +8,7 @@ use Laravel\Fortify\Features;
 
 class LoginResource extends JsonResource
 {
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {

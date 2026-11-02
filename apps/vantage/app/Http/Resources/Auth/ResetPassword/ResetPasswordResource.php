@@ -8,6 +8,7 @@ use Illuminate\Validation\Rules\Password;
 
 class ResetPasswordResource extends JsonResource
 {
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
