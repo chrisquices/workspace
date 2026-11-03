@@ -574,6 +574,9 @@ export interface CanvasEngine {
     getClipboard(): CanvasSerializedDocument;
     addClipboardShapes(document: unknown, position?: CanvasPoint): string[] | false;
     applyRender(): boolean;
+
+    /** Re-resolve CSS color variables after the canvas theme changes, without changing the document or history. */
+    syncColors(): boolean;
     createImageExport(options?: CanvasExportOptions): Promise<Blob | null>;
     destroy(): void;
 }

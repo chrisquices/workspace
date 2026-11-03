@@ -241,6 +241,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     let labelEditing: CanvasLabelEditing | null = null;
     let textEditingOwnsTransaction = false;
     let colorCanvas: HTMLCanvasElement | null = null;
+    const resolvedColors = new Map<string, string>();
     const colorVisibility = new Map<string, boolean>();
     let clipboard: CanvasSerializedDocument | null = null;
     let pasteCount = 0;
@@ -1708,19 +1709,19 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             target.textAlign = "left";
             target.textBaseline = "middle";
             target.globalAlpha = shape.opacity;
-            target.fillStyle = configValues.shapes.label.text.color;
+            target.fillStyle = resolveColor(configValues.shapes.label.text.color);
             const editing = !exporting && labelEditing?.shapeId === shape.id;
             if (label.text && !(editing && !labelEditing?.groupId)) target.fillText(label.text, -label.nameWidth / 2 + label.iconWidth, 0);
             if (label.groupText && !(editing && labelEditing?.groupId)) {
                 target.textAlign = "center";
                 target.font = getAnnotationFont(configValues.shapes.groupLabel.text);
-                target.fillStyle = configValues.shapes.groupLabel.text.color;
+                target.fillStyle = resolveColor(configValues.shapes.groupLabel.text.color);
                 target.fillText(label.groupText, 0, label.groupOffset);
             }
             if (label.iconWidth && icon) {
                 target.translate(-label.nameWidth / 2, -shapeLabelIconSize / 2 - shapeLabelIconRise);
                 target.scale(shapeLabelIconSize / 24, shapeLabelIconSize / 24);
-                target.strokeStyle = shape.style.stroke;
+                target.strokeStyle = resolveColor(shape.style.stroke);
                 target.lineWidth = 2;
                 target.lineCap = "round";
                 target.lineJoin = "round";
@@ -1855,9 +1856,74 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         });
     }
 
+    function resolveColorVariables(value: string, styles: CSSStyleDeclaration, active: Set<string>): string | null {
+        const start = value.search(/var\(/iu);
+        if (start < 0) return value;
+
+        let depth = 1, comma = -1, end = start + 4;
+        for (; end < value.length; end++) {
+            const character = value[end];
+
+            if (character === "\\") {
+                end++;
+                continue;
+            }
+
+            if (character === "(") {
+                depth++;
+            } else if (character === ")") {
+                depth--;
+                if (depth === 0) break;
+            } else if (character === "," && depth === 1 && comma < 0) {
+                comma = end;
+            }
+        }
+        if (depth !== 0) return null;
+
+        const name = value.slice(start + 4, comma < 0 ? end : comma).trim();
+        if (!name.startsWith("--")) return null;
+        const current = active.has(name) ? "" : styles.getPropertyValue(name).trim();
+        const replacement = current || (comma < 0 ? null : value.slice(comma + 1, end).trim());
+        if (replacement === null) return null;
+
+        const nextActive = new Set(active);
+        nextActive.add(name);
+        const resolved = resolveColorVariables(replacement, styles, nextActive);
+        if (resolved === null) return null;
+        return resolveColorVariables(value.slice(0, start) + resolved + value.slice(end + 1), styles, active);
+    }
+
+    function resolveColor(color: string): string {
+        if (!/var\(/iu.test(color) || !ownerWindow?.getComputedStyle) {
+            return color;
+        }
+
+        const cached = resolvedColors.get(color);
+        if (cached !== undefined) return cached;
+
+        const value = resolveColorVariables(color, ownerWindow.getComputedStyle(canvas), new Set()) ?? "transparent";
+        const resolved = ownerWindow.CSS?.supports && !ownerWindow.CSS.supports("color", value) ? "transparent" : value;
+        if (resolvedColors.size >= 256) resolvedColors.clear();
+        resolvedColors.set(color, resolved);
+        return resolved;
+    }
+
+    function syncColors(): boolean {
+        if (destroyed || rendering) return false;
+        resolvedColors.clear();
+        colorVisibility.clear();
+        shapeLabelCache = new WeakMap();
+        annotationCache = null;
+        syncTextEditor();
+        syncLabelEditor();
+        startRender();
+        return true;
+    }
+
     function isColorVisible(color: string): boolean {
-        if (color === "transparent") return false;
-        const cached = colorVisibility.get(color);
+        const resolved = resolveColor(color);
+        if (resolved === "transparent") return false;
+        const cached = colorVisibility.get(resolved);
         if (cached !== undefined) return cached;
 
         if (!colorCanvas) {
@@ -1869,7 +1935,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const target = colorCanvas.getContext("2d")!;
         target.clearRect(0, 0, 1, 1);
         target.fillStyle = "#000000";
-        target.fillStyle = color;
+        target.fillStyle = resolved;
         target.fillRect(0, 0, 1, 1);
         const visible = target.getImageData(0, 0, 1, 1).data[3] > 0;
 
@@ -1877,7 +1943,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             colorVisibility.clear();
         }
 
-        colorVisibility.set(color, visible);
+        colorVisibility.set(resolved, visible);
         return visible;
     }
 
@@ -2364,7 +2430,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     const distance = Math.max(Math.abs(dx) / (label.width / 2), Math.abs(dy) / (label.height / 2));
 
                     if (distance > 1) {
-                        target.strokeStyle = configValues.measurements.connector ?? label.connectorColor ?? label.color;
+                        target.strokeStyle = resolveColor(configValues.measurements.connector ?? label.connectorColor ?? label.color);
                         target.beginPath();
                         target.moveTo(anchor.x / zoom, anchor.y / zoom);
                         target.lineTo((label.center.x + dx / distance) / zoom, (label.center.y + dy / distance) / zoom);
@@ -2372,7 +2438,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     }
                 }
 
-                target.fillStyle = label.color;
+                target.fillStyle = resolveColor(label.color);
                 target.fillText(label.text, label.center.x / zoom, label.center.y / zoom);
             }
         } finally {
@@ -2600,7 +2666,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         target.save();
         try {
             target.globalAlpha *= opacity;
-            target.fillStyle = configValues.grid.dot.color;
+            target.fillStyle = resolveColor(configValues.grid.dot.color);
             for (let row = y; row <= viewport.height; row += spacing) {
                 for (let column = x; column <= viewport.width; column += spacing) {
                     target.fillRect(column - size / 2, row - size / 2, size, size);
@@ -3206,8 +3272,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     function applyOverlays(target: CanvasRenderingContext2D) {
         target.save();
-        target.strokeStyle = configValues.selection.outline;
-        target.fillStyle = configValues.selection.handle.fill;
+        target.strokeStyle = resolveColor(configValues.selection.outline);
+        target.fillStyle = resolveColor(configValues.selection.handle.fill);
         target.lineWidth = 1 / configValues.viewport.camera.zoom;
         target.setLineDash([]);
         const selection = getSelectionFrame();
@@ -3229,7 +3295,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             if (configValues.tools.activeTool === "select") {
                 for (const entry of getHandles()) {
                     const size = configValues.selection.handle.size / configValues.viewport.camera.zoom;
-                    target.strokeStyle = configValues.selection.handle.border;
+                    target.strokeStyle = resolveColor(configValues.selection.handle.border);
 
                     if (entry.handle === "rotate") {
                         target.beginPath();
@@ -3244,9 +3310,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
         }
 
-        target.strokeStyle = configValues.selection.outline;
+        target.strokeStyle = resolveColor(configValues.selection.outline);
         if (marquee) {
-            target.fillStyle = configValues.selection.marquee;
+            target.fillStyle = resolveColor(configValues.selection.marquee);
             target.fillRect(marquee.x, marquee.y, marquee.width, marquee.height);
             target.strokeRect(marquee.x, marquee.y, marquee.width, marquee.height);
         }
@@ -3258,8 +3324,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 for (let i = 0; i < shape.points.length; i++) {
                     const point = getWorldPoint(shape, shape.points[i]);
                     const radius = (configValues.selection.handle.size / 2 + (selectedVertexIndex === i ? 1 : 0)) / configValues.viewport.camera.zoom;
-                    target.strokeStyle = configValues.selection.handle.border;
-                    target.fillStyle = selectedVertexIndex === i ? configValues.selection.outline : configValues.selection.handle.fill;
+                    target.strokeStyle = resolveColor(configValues.selection.handle.border);
+                    target.fillStyle = resolveColor(selectedVertexIndex === i ? configValues.selection.outline : configValues.selection.handle.fill);
                     target.beginPath();
                     target.arc(point.x, point.y, radius, 0, Math.PI * 2);
                     target.fill();
@@ -3272,28 +3338,28 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const start = getWorldPoint(arrowDraft, arrowDraft.points[0]);
             target.beginPath();
             target.arc(start.x, start.y, configValues.selection.handle.size / (2 * configValues.viewport.camera.zoom), 0, Math.PI * 2);
-            target.strokeStyle = configValues.selection.handle.border;
-            target.fillStyle = configValues.selection.handle.fill;
+            target.strokeStyle = resolveColor(configValues.selection.handle.border);
+            target.fillStyle = resolveColor(configValues.selection.handle.fill);
             target.fill();
             target.stroke();
         }
 
         if (lineDraft) {
-            target.strokeStyle = configValues.selection.outline;
+            target.strokeStyle = resolveColor(configValues.selection.outline);
             target.beginPath();
             target.moveTo(lineDraft.start.x, lineDraft.start.y);
             target.lineTo(lineDraft.preview.x, lineDraft.preview.y);
             target.stroke();
-            target.fillStyle = configValues.selection.handle.fill;
+            target.fillStyle = resolveColor(configValues.selection.handle.fill);
             target.beginPath();
             target.arc(lineDraft.start.x, lineDraft.start.y, configValues.selection.handle.size / (2 * configValues.viewport.camera.zoom), 0, Math.PI * 2);
-            target.strokeStyle = configValues.selection.handle.border;
+            target.strokeStyle = resolveColor(configValues.selection.handle.border);
             target.fill();
             target.stroke();
         }
 
         const guide = configValues.alignment.guide;
-        target.strokeStyle = guide.color;
+        target.strokeStyle = resolveColor(guide.color);
         target.lineWidth = guide.width / configValues.viewport.camera.zoom;
         target.setLineDash((guide.dash === "dashed" ? [4, 3] : guide.dash === "dotted" ? [1, 3] : []).map(function (value) {return value / configValues.viewport.camera.zoom;}));
         target.lineCap = guide.dash === "dotted" ? "round" : "butt";
@@ -3450,7 +3516,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 target.setTransform(1, 0, 0, 1, 0, 0);
                 target.clearRect(0, 0, canvas.width, canvas.height);
                 target.setTransform(viewport.pixelRatio, 0, 0, viewport.pixelRatio, 0, 0);
-                target.fillStyle = documentBackground;
+                target.fillStyle = resolveColor(documentBackground);
                 target.fillRect(0, 0, viewport.width, viewport.height);
 
                 if (configValues.grid.enabled) {
@@ -3568,7 +3634,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         target.beginPath();
         applyStrokeSamplePath(target, points, shape.style.strokeWidth);
-        target.fillStyle = shape.style.stroke;
+        target.fillStyle = resolveColor(shape.style.stroke);
         target.fill();
     }
 
@@ -3688,8 +3754,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             target.rotate(shape.rotation * Math.PI / 180);
             target.translate(-shape.width / 2, -shape.height / 2);
             target.globalAlpha = shape.opacity;
-            target.strokeStyle = shape.style.stroke;
-            target.fillStyle = shape.style.fill;
+            target.strokeStyle = resolveColor(shape.style.stroke);
+            target.fillStyle = resolveColor(shape.style.fill);
             target.lineWidth = shape.style.strokeWidth;
             target.lineCap = "round";
             target.lineJoin = "round";
@@ -3715,7 +3781,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     target.lineTo(head[1].x, head[1].y);
                     target.lineTo(head[2].x, head[2].y);
                     target.closePath();
-                    target.fillStyle = shape.style.stroke;
+                    target.fillStyle = resolveColor(shape.style.stroke);
                     target.fill();
                 }
 
@@ -3727,7 +3793,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 const interactive = target === context;
                 const selected = interactive && selectedPaintIds.has(shape.id);
                 const fill = selected ? configValues.shapes.selected.fill ?? shape.style.fill : interactive && hoveredId === shape.id ? configValues.shapes.hover.fill ?? shape.style.fill : shape.style.fill;
-                target.fillStyle = fill;
+                target.fillStyle = resolveColor(fill);
 
                 if (fill !== "transparent") {
                     if ((selected || interactive && hoveredId === shape.id) && isColorVisible(fill)) {
@@ -3752,7 +3818,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 target.font = `${shape.style.fontWeight} ${shape.style.fontSize}px ${shape.style.fontFamily}`;
                 target.textBaseline = "top";
                 target.textAlign = shape.style.textAlign;
-                target.fillStyle = shape.style.textColor;
+                target.fillStyle = resolveColor(shape.style.textColor);
                 const x = shape.style.textAlign === "left" ? padding : shape.style.textAlign === "center" ? shape.width / 2 : shape.width - padding;
                 const lines = getTextLines(target, shape);
 
@@ -5137,7 +5203,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 applySnapshot(before);
             } else if (current?.mode === "selecting") {
                 selectedIds = current.selectedIds.slice();
-            } else if (current?.mode === "panning" || current?.mode === "pinching") {
+            } else if (current?.mode === "pinching") {
                 configValues.viewport.camera = {...current.camera};
             }
         }
@@ -5928,7 +5994,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             height: `${bounds.height * zoom}px`,
             font: getAnnotationFont(text),
             lineHeight: `${bounds.height * zoom}px`,
-            color: text.color,
+            color: resolveColor(text.color),
             opacity: String(shape.opacity),
             clipPath: getTextEditorClip({...shape, ...bounds, rotation: 0}, rect)
         });
@@ -6140,7 +6206,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             fontWeight: shape.style.fontWeight,
             lineHeight: String(shape.style.lineHeight),
             textAlign: shape.style.textAlign,
-            color: shape.style.textColor,
+            color: resolveColor(shape.style.textColor),
             opacity: String(shape.opacity),
             padding: shape.type === "note" ? `${12 * configValues.viewport.camera.zoom}px` : "0px",
             clipPath: getTextEditorClip(shape, rect)
@@ -6784,7 +6850,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 return null;
             }
 
-            target.fillStyle = exportBackground;
+            target.fillStyle = resolveColor(exportBackground);
             target.fillRect(0, 0, width, height);
             target.scale(scale, scale);
             target.translate(-expanded.x, -expanded.y);
@@ -6914,6 +6980,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         colorVisibility.clear();
+        resolvedColors.clear();
         pressedArrowKeys.clear();
 
         if (canvas.style) {
@@ -7035,6 +7102,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         getClipboard: getClipboard,
         addClipboardShapes: addClipboardShapes,
         applyRender: applyRender,
+        syncColors: syncColors,
         createImageExport: createImageExport,
         destroy: destroy
     };

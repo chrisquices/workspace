@@ -115,15 +115,13 @@ const CanvasEngine = shallowReactive({
     engine.config.selection.handle.fill = foreground;
     engine.config.selection.handle.border = accent;
     engine.config.selection.marquee = fill;
-    engine.config.shapes.text.color = foreground;
-    engine.config.shapes.fill = fill;
-    engine.config.shapes.stroke.color = accent;
     engine.config.shapes.hover.fill = activeFill;
     engine.config.shapes.selected.fill = activeFill;
     engine.config.shapes.label.text.color = foreground;
     engine.config.shapes.groupLabel.text.color = foreground;
     engine.config.measurements.connector = subtle;
     engine.config.measurements.text.color = foreground;
+    engine.syncColors();
   },
 
   setup(): void {
@@ -240,15 +238,15 @@ const CanvasEngine = shallowReactive({
               fontFamily: 'sans-serif',
               fontWeight: 'normal',
               fontSize: 14,
-              color: foreground,
+              color: 'var(--foreground)',
               lineHeight: 1.25,
               align: 'left',
             },
 
-            fill: `color-mix(in srgb, ${accent} 10%, transparent)`,
+            fill: 'color-mix(in srgb, var(--accent) 10%, transparent)',
 
             stroke: {
-              color: accent,
+              color: 'var(--accent)',
               width: 2,
               dash: 'solid',
             },
