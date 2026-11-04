@@ -1,8 +1,9 @@
 import {createApp, markRaw} from 'vue';
 import Playground from '#lumi/Playground.vue';
+import {characters} from '#lumi/characters';
 import {createLumi} from 'workspace-packages/ui-engines/lumi';
 import {loadLumiPixiRenderer} from 'workspace-packages/ui-engines/lumi/pixi';
-import type {LumiError} from 'workspace-packages/ui-engines/lumi';
+import type {LumiError, LumiState} from 'workspace-packages/ui-engines/lumi';
 
 const element = document.querySelector<HTMLElement>('#lumi');
 const status = document.querySelector<HTMLElement>('#status');
@@ -14,6 +15,7 @@ if (!element || !status || !playground) {
 
 status.hidden = true;
 const colors = getComputedStyle(document.documentElement);
+let initializedCharacter = false;
 const lumi = createLumi({
     element: element,
     config: {
@@ -21,10 +23,30 @@ const lumi = createLumi({
         backgroundColor: colors.getPropertyValue('--lumi-background').trim(),
         characterColor: colors.getPropertyValue('--lumi-character').trim(),
         onError: handleError,
+        onChange: initializeCharacter,
     },
 });
-const playgroundApp = createApp(Playground, {engine: markRaw(lumi), reportError: handleError});
+const playgroundApp = createApp(Playground, {engine: markRaw(lumi), characters: markRaw(characters), reportError: handleError});
 playgroundApp.mount(playground);
+
+function initializeCharacter(state: LumiState): void {
+    if (initializedCharacter || state.status !== 'ready' || state.width === 0 || state.height === 0) {
+        return;
+    }
+
+    initializedCharacter = true;
+    try {
+        const character = characters.find(function (entry) {return entry.id === 'lumi';});
+
+        if (!character) {
+            throw new Error(`The default Lumi character is missing.`);
+        }
+
+        lumi.applyShape(character.instruction);
+    } catch (error) {
+        handleError({id: 'character-load-failed', message: error instanceof Error ? error.message : 'The default character could not load.', metadata: error});
+    }
+}
 
 function handleError(error: LumiError): void {
     status!.textContent = error.message;

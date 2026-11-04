@@ -8,6 +8,14 @@ export type LumiState = {
     animating: boolean;
     bouncing: boolean;
     moving: boolean;
+    morphing: boolean;
+    shape: 'body' | 'custom';
+    size: LumiShapeSize;
+    particleCount: number;
+    partCount: number;
+    playback: 'none' | 'playing' | 'paused' | 'finished';
+    fitsViewport: boolean;
+    movementFitsViewport: boolean;
 
     /** Current resting center along the path, in host CSS pixels; excludes hop lift and breathing. */
     x: number;
@@ -17,9 +25,15 @@ export type LumiState = {
     attentionX: number | null;
     attentionY: number | null;
     expression: LumiExpression;
+    expressing: boolean;
+    blinking: boolean;
+    character: {id: string; label: string} | null;
+    expressions: {id: string; label: string}[];
+    abilities: {move: boolean; bounce: boolean; blink: boolean; attention: boolean};
 };
 
-export type LumiExpression = 'neutral' | 'curious' | 'happy';
+/** null restores the authored base pose; expression identifiers belong to the character. */
+export type LumiExpression = string | null;
 
 export type LumiError = {
     id: string;
@@ -92,8 +106,26 @@ export type LumiEngine = {
     /** Ease back to neutral; immediate with reduced motion. Safe to repeat and after destruction. */
     clearAttention: () => void;
 
-    /** Blend to a named expression while retaining gaze, blinking, and movement. Immediate with reduced motion. */
+    /** Blend to a character-declared pose; null restores its base. Retains supported gaze, blink, and movement. */
     setExpression: (expression: LumiExpression) => boolean;
+
+    /** Play the character's declared blink, when available. */
+    blink: () => boolean;
+
+    /**
+     * Validate and apply a lumi-character/1, lumi-shape/1, or lumi-shape/2 definition. Invalid input throws before mutation.
+     * Returns false when unavailable, moving, bouncing, or already morphing. Hidden/zero-sized hosts pause
+     * active morphs. Reduced motion completes immediately. Completion retains the generated silhouette.
+     */
+    applyShape: (instruction: unknown) => boolean;
+
+    /** Cancel motion and restore the active character's base pose, or the original body for a standalone shape. */
+    resetShape: () => boolean;
+
+    /** Control the generated timeline; pauses while hidden and finishes under reduced motion. */
+    replayAnimation: () => boolean;
+    pauseAnimation: () => boolean;
+    resumeAnimation: () => boolean;
 
     /** Idempotently release listeners, animation frames, particles, textures, and renderer. */
     destroy: () => void;
@@ -120,6 +152,157 @@ export type LumiPoint = {
     y: number;
 };
 
+export type LumiShapeCommand = ['M' | 'L', number, number] | ['C', number, number, number, number, number, number] | ['Z'];
+
+export type LumiShapeTransition = {
+    durationMs: number;
+    easing: 'linear' | 'smoothstep';
+    dispersion: number;
+    dissolveEnd: number;
+    assembleEnd: number;
+};
+
+export type LumiShapeInstruction = {
+    schema: 'lumi-shape/1';
+    action: 'morph';
+    target: {commands: LumiShapeCommand[]};
+    transition: LumiShapeTransition;
+};
+
+export type LumiShapeSize = 'small' | 'base' | 'large';
+
+export type LumiPartTransform = {x: number; y: number; rotation: number; scaleX: number; scaleY: number};
+
+export type LumiShapePart = {
+    id: string;
+    parent?: string;
+    pivot?: [number, number];
+    transform?: LumiPartTransform;
+    paths: {paint: 'body' | 'cutout'; commands: LumiShapeCommand[]}[];
+};
+
+export type LumiKeyframe = LumiPartTransform & {at: number};
+
+export type LumiShapeAnimation = {
+    durationMs: number;
+    iterations: number;
+    easing: 'linear' | 'smoothstep';
+    tracks: {part: string; keyframes: LumiKeyframe[]}[];
+};
+
+export type LumiSceneInstruction = {
+    schema: 'lumi-shape/2';
+    action: 'morph';
+    size?: LumiShapeSize;
+    target: {parts: LumiShapePart[]};
+    transition: LumiShapeTransition;
+    animation?: LumiShapeAnimation;
+};
+
+/** Affine matrices map author coordinates into renderer-neutral body coordinates. */
+export type LumiMatrix = [number, number, number, number, number, number];
+
+export type LumiSurfacePath = {paint: 'body' | 'cutout'; points: readonly LumiPoint[]};
+
+export type LumiRenderPart = {paths: readonly LumiSurfacePath[]; matrix: LumiMatrix};
+
+export type LumiPreparedPart = {
+    id: string;
+    parent: number;
+    pivot: LumiPoint;
+    transform: LumiPartTransform;
+    paths: LumiSurfacePath[];
+    keyframes: LumiKeyframe[];
+};
+
+export type LumiBounds = {left: number; top: number; right: number; bottom: number};
+
+export type LumiInterval = [number, number];
+
+export type LumiIntervalMatrix = [LumiInterval, LumiInterval, LumiInterval, LumiInterval, LumiInterval, LumiInterval];
+
+export type LumiPreparedScene = {
+    parts: LumiPreparedPart[];
+    size: LumiShapeSize;
+    factor: number;
+    transition: LumiShapeTransition;
+    animation: LumiShapeAnimation | null;
+    bounds: LumiBounds;
+    character?: LumiPreparedCharacter;
+};
+
+export type LumiCharacterAbilities = {
+    move: boolean;
+    bounce: boolean;
+    blink?: {parts: string[]; durationMs: number; automatic: boolean; intervalMs: [number, number]};
+    attention?: {parts: string[]; range: [number, number]};
+    breathing?: {periodMs: number; amplitude: number};
+};
+
+export type LumiCharacterInstruction = {
+    schema: 'lumi-character/1';
+    id: string;
+    label: string;
+    model: Omit<LumiSceneInstruction, 'animation'>;
+    expressions: {
+        id: string;
+        label: string;
+        durationMs: number;
+        easing: 'linear' | 'smoothstep';
+        parts: {part: string; paths?: LumiShapePart['paths']; transform?: LumiPartTransform}[];
+    }[];
+    abilities: LumiCharacterAbilities;
+};
+
+export type LumiPreparedCharacter = {
+    id: string;
+    label: string;
+    base: LumiRenderPart[];
+    expressions: {id: string; label: string; durationMs: number; easing: 'linear' | 'smoothstep'; frame: LumiRenderPart[]}[];
+    abilities: LumiCharacterAbilities;
+};
+
+export type LumiSampleTriangle = LumiTriangle & {part: number; path: number};
+
+export type LumiSamplePart = {paths: {paint: 'body' | 'cutout'; points: LumiPoint[]; bounds: LumiBounds}[]};
+
+/** Prepared geometry and animation state are private to the core. */
+export type LumiPreparedShape = {
+    outline: number[];
+    points: LumiPoint[];
+    transition: LumiShapeTransition;
+};
+
+export type LumiTriangle = {
+    a: LumiPoint;
+    b: LumiPoint;
+    c: LumiPoint;
+    cumulativeArea: number;
+};
+
+export type LumiMorph = {
+    started: number;
+    sourceScale: number;
+    transition: LumiShapeTransition;
+    scene: LumiPreparedScene;
+    parts: LumiRenderPart[];
+    targetCount: number;
+    from: LumiPoint[];
+    to: LumiPoint[];
+    motion: LumiParticleMotion;
+};
+
+/** Private fixed-step simulation, owned by one morph and released with it. */
+export type LumiParticleMotion = {
+    positions: Float64Array;
+    previousPositions: Float64Array;
+    velocities: Float64Array;
+    variation: Float32Array;
+    phase: number;
+    step: number;
+    steps: number;
+};
+
 export type LumiEllipse = {
     x: number;
     y: number;
@@ -141,6 +324,10 @@ export type LumiRenderFrame = {
 
     /** Immutable closed contour of alternating x/y coordinates; replace to change the silhouette. */
     outline: readonly number[];
+
+    /** Ordered paint operations; cutouts erase previously painted foreground. Matrices may change each frame. */
+    parts: readonly LumiRenderPart[];
+    surfaceBounds: LumiBounds;
 
     /** Closed local contours of alternating x/y coordinates, including expression, gaze, and blink deformation. */
     eyes: readonly (readonly number[])[];

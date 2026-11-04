@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "characters:check": "node scripts/validate-characters.ts",
+    "predev": "npm run characters:check",
+    "prebuild": "npm run characters:check",
     "types:check": "vue-tsc --noEmit -p tsconfig.json",
     "quality:check": "npm run types:check && npm run build",
     "dev": "vite --host 127.0.0.1",
@@ -10,6 +13,7 @@
     "preview": "vite preview --host 127.0.0.1"
   },
   "imports": {
+    "#lumi/characters": "./characters.ts",
     "#lumi/*": "./*"
   },
   "dependencies": {
