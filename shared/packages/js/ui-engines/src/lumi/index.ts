@@ -1,9 +1,9 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {LumiEllipse, LumiEngine, LumiFailureId, LumiGrain, LumiOptions, LumiParticle, LumiReactiveConfig, LumiRenderer, LumiRenderFrame, LumiState} from 'workspace-packages/ui-engines/lumi/types';
+import type {LumiEllipse, LumiEngine, LumiExpression, LumiFailureId, LumiGrain, LumiOptions, LumiParticle, LumiPoint, LumiReactiveConfig, LumiRenderer, LumiRenderFrame, LumiState} from 'workspace-packages/ui-engines/lumi/types';
 
-export type {LumiConfig, LumiEllipse, LumiEngine, LumiError, LumiOptions, LumiParticle, LumiReactiveConfig, LumiRenderer, LumiRendererFactory, LumiRendererOptions, LumiRenderFrame, LumiState} from 'workspace-packages/ui-engines/lumi/types';
+export type {LumiConfig, LumiEllipse, LumiEngine, LumiError, LumiExpression, LumiOptions, LumiParticle, LumiReactiveConfig, LumiRenderer, LumiRendererFactory, LumiRendererOptions, LumiRenderFrame, LumiState} from 'workspace-packages/ui-engines/lumi/types';
 
 export function createLumi(options: LumiOptions): LumiEngine {
 
@@ -194,7 +194,11 @@ export function createLumi(options: LumiOptions): LumiEngine {
         if (previous && state.status === previous.status && state.width === previous.width
             && state.height === previous.height && state.backgroundColor === previous.backgroundColor
             && state.characterColor === previous.characterColor && state.reducedMotion === previous.reducedMotion
-            && state.animating === previous.animating) return;
+            && state.animating === previous.animating && state.bouncing === previous.bouncing
+            && state.moving === previous.moving && state.x === previous.x && state.y === previous.y
+            && state.targetX === previous.targetX && state.targetY === previous.targetY
+            && state.attentionX === previous.attentionX && state.attentionY === previous.attentionY
+            && state.expression === previous.expression) return;
 
         lastEmittedState = state;
         notifier.notify();
@@ -209,6 +213,15 @@ export function createLumi(options: LumiOptions): LumiEngine {
             characterColor: characterColor,
             reducedMotion: reducedMotion,
             animating: animating,
+            bouncing: bounceStarted !== null,
+            moving: targetRatio !== null,
+            x: positionRatio.x * width,
+            y: positionRatio.y * height,
+            targetX: targetRatio === null ? null : targetRatio.x * width,
+            targetY: targetRatio === null ? null : targetRatio.y * height,
+            attentionX: attentionTarget?.x ?? null,
+            attentionY: attentionTarget?.y ?? null,
+            expression: expression,
         };
     }
 
@@ -268,6 +281,8 @@ export function createLumi(options: LumiOptions): LumiEngine {
 
     function handleFailure(id: LumiFailureId, message: string, error: unknown): void {
         if (destroyed) return;
+        clearMovement();
+        resetAttention();
         stop();
         status = 'error';
         clearRenderer();
@@ -330,6 +345,7 @@ export function createLumi(options: LumiOptions): LumiEngine {
         height = nextHeight;
         resolution = nextResolution;
         scale = Math.min(1, Math.min(width, height) / 280);
+        syncMovementBounds();
 
         if (renderer && changed) {
             try {
@@ -377,6 +393,7 @@ export function createLumi(options: LumiOptions): LumiEngine {
         {x: -19, y: -10, radiusX: 5.5, radiusY: 9},
         {x: 19, y: -10, radiusX: 5.5, radiusY: 9},
     ];
+    const eyeContours: number[][] = [[], []];
     const pose: LumiRenderFrame = {
         backgroundColor: backgroundColor,
         characterColor: characterColor,
@@ -384,8 +401,9 @@ export function createLumi(options: LumiOptions): LumiEngine {
         y: 0,
         scaleX: 1,
         scaleY: 1,
+        rotation: 0,
         outline: outline,
-        eyes: eyes,
+        eyes: eyeContours,
         particles: particles,
         solidity: 1,
     };
@@ -436,6 +454,7 @@ export function createLumi(options: LumiOptions): LumiEngine {
     function handleMotionChange(): void {
         if (destroyed) return;
         reducedMotion = motionQuery?.matches ?? false;
+        if (reducedMotion) clearMovement();
         blinkStarted = null;
         followupBlink = false;
         nextBlink = elapsed + 2 + Math.random() * 3;
@@ -466,6 +485,8 @@ export function createLumi(options: LumiOptions): LumiEngine {
     function handleFrame(time: number): void {
         frame = null;
         if (destroyed || !animating) return;
+        const wasBouncing = bounceStarted !== null;
+        const wasMoving = targetRatio !== null;
 
         if (previousTime !== null) {
             elapsed += Math.min(Math.max(0, time - previousTime) / 1000, 0.05);
@@ -475,17 +496,26 @@ export function createLumi(options: LumiOptions): LumiEngine {
         applyPose();
         if (!syncFrame()) return;
         frame = defaultView.requestAnimationFrame(handleFrame);
+
+        if (wasBouncing !== (bounceStarted !== null) || wasMoving !== (targetRatio !== null)) {
+            notify();
+        }
     }
 
     function applyPose(): void {
         const time = reducedMotion ? 0 : elapsed;
         const breath = Math.sin(time * Math.PI * 2 / 4.6) * 0.025;
-        pose.x = width / 2;
-        pose.y = height / 2 - 60 * breath * scale;
+        syncMovement();
+        pose.x = positionRatio.x * width;
+        pose.y = positionRatio.y * height - 60 * breath * scale;
         pose.scaleX = scale * (1 + breath * 0.55);
         pose.scaleY = scale * (1 + breath);
+        pose.rotation = 0;
+        applyBounce();
         const openness = reducedMotion ? 1 : syncBlink();
-        for (const eye of eyes) eye.radiusY = 9 * openness;
+        applyExpression(openness);
+        applyAttention();
+        applyEyeContours(openness);
 
         for (const grain of grains) {
             const drift = reducedMotion ? 0 : grain.drift;
@@ -533,11 +563,342 @@ export function createLumi(options: LumiOptions): LumiEngine {
 
     // endregion
 
+    // region ----- Bounce -------------------------------------------------------------------------------------------------
+    let bounceStarted: number | null = null;
+    const anticipationDuration = 0.18;
+    const takeoffDuration = 0.1;
+    const flightDuration = 0.54;
+    const landingDuration = 0.1;
+    const settlingDuration = 0.38;
+
+    function startBounce(): boolean {
+        if (destroyed || status !== 'ready' || reducedMotion || ownerDocument.hidden
+            || width === 0 || height === 0 || bounceStarted !== null || targetRatio !== null) {
+            return false;
+        }
+
+        bounceStarted = elapsed;
+        notify();
+        return true;
+    }
+
+    function applyBounce(): void {
+        if (bounceStarted === null) return;
+        const time = elapsed - bounceStarted;
+        const flightStart = anticipationDuration + takeoffDuration;
+        const landingStart = flightStart + flightDuration;
+        const settlingStart = landingStart + landingDuration;
+        let stretch = 1;
+        let lift = 0;
+
+        if (targetRatio !== null && time >= flightStart) {
+            const progress = Math.min(1, (time - flightStart) / flightDuration);
+            const easedProgress = progress * progress * (3 - 2 * progress);
+            positionRatio.x = hopFromRatio.x + (hopToRatio.x - hopFromRatio.x) * easedProgress;
+            positionRatio.y = hopFromRatio.y + (hopToRatio.y - hopFromRatio.y) * easedProgress;
+            pose.x = positionRatio.x * width;
+            pose.y = positionRatio.y * height + 60 * scale - 60 * pose.scaleY;
+        }
+
+        if (time < anticipationDuration) {
+            const progress = time / anticipationDuration;
+            stretch = 1 - 0.2 * progress * progress * (3 - 2 * progress);
+        } else if (time < flightStart) {
+            const progress = (time - anticipationDuration) / takeoffDuration;
+            stretch = 0.8 + 0.36 * progress * progress * (3 - 2 * progress);
+        } else if (time < landingStart) {
+            const progress = (time - flightStart) / flightDuration;
+
+            // Limit the arc to the available headroom, including the stretched body.
+            const highestPosition = targetRatio === null ? positionRatio.y : Math.min(hopFromRatio.y, hopToRatio.y);
+            const headroom = Math.max(0, highestPosition * height - 100 * scale - 12);
+            const jumpHeight = Math.min(52 * scale, headroom);
+            lift = 4 * jumpHeight * progress * (1 - progress);
+            stretch = 1 + 0.16 * (1 - progress) ** 2 + 0.06 * progress ** 4;
+        } else if (time < settlingStart) {
+            const progress = (time - landingStart) / landingDuration;
+            stretch = 1.06 - 0.28 * Math.sin(progress * Math.PI / 2);
+        } else if (time < settlingStart + settlingDuration) {
+            const progress = (time - settlingStart) / settlingDuration;
+            stretch = 1 - 0.22 * (1 - progress) ** 2 * Math.cos(progress * Math.PI * 3);
+        } else {
+            bounceStarted = null;
+            settleMovement();
+            return;
+        }
+
+        pose.scaleX /= Math.sqrt(stretch);
+        pose.scaleY *= stretch;
+
+        // Keep the bottom of the body on the same baseline during squash and stretch.
+        pose.y = positionRatio.y * height + 60 * scale - 60 * pose.scaleY - lift;
+    }
+
+    // endregion
+
+    // region ----- Movement -----------------------------------------------------------------------------------------------
+    let positionRatio: LumiPoint = {x: 0.5, y: 0.5};
+    let targetRatio: LumiPoint | null = null;
+    let hopFromRatio: LumiPoint = {x: 0.5, y: 0.5};
+    let hopToRatio: LumiPoint = {x: 0.5, y: 0.5};
+    let nextHopAt = 0;
+    const hopDistance = 120;
+    const hopPause = 0.24;
+
+    function startMovement(x: number, y: number): boolean {
+        if (destroyed) return false;
+
+        if (typeof x !== 'number' || !Number.isFinite(x)) {
+            throw new TypeError(`moveTo: 'x' must be a finite number in host CSS pixels.`);
+        }
+
+        if (typeof y !== 'number' || !Number.isFinite(y)) {
+            throw new TypeError(`moveTo: 'y' must be a finite number in host CSS pixels.`);
+        }
+
+        if (status !== 'ready' || reducedMotion || ownerDocument.hidden || width === 0 || height === 0
+            || (bounceStarted !== null && targetRatio === null)) {
+            return false;
+        }
+
+        const destination = clampPositionRatio({x: x / width, y: y / height});
+
+        if ((targetRatio !== null && getPositionDistance(destination, targetRatio) < 0.001)
+            || (targetRatio === null && getPositionDistance(destination, positionRatio) < 0.001)) {
+            return false;
+        }
+
+        const wasMoving = targetRatio !== null;
+        targetRatio = destination;
+
+        if (!wasMoving) {
+            nextHopAt = elapsed;
+            syncMovement();
+        }
+
+        notify();
+        return true;
+    }
+
+    function syncMovement(): void {
+        if (targetRatio === null || bounceStarted !== null || elapsed < nextHopAt
+            || reducedMotion || ownerDocument.hidden || width === 0 || height === 0) return;
+
+        const remaining = getPositionDistance(targetRatio, positionRatio);
+
+        if (remaining < 0.001) {
+            positionRatio = {...targetRatio};
+            targetRatio = null;
+            return;
+        }
+
+        const fraction = Math.min(1, hopDistance * scale / remaining);
+        hopFromRatio = {...positionRatio};
+        hopToRatio = {
+            x: positionRatio.x + (targetRatio.x - positionRatio.x) * fraction,
+            y: positionRatio.y + (targetRatio.y - positionRatio.y) * fraction,
+        };
+        bounceStarted = elapsed;
+    }
+
+    function settleMovement(): void {
+        if (targetRatio === null) return;
+
+        if (getPositionDistance(targetRatio, positionRatio) < 0.001) {
+            positionRatio = {...targetRatio};
+            targetRatio = null;
+        } else {
+            nextHopAt = elapsed + hopPause;
+        }
+    }
+
+    function getPositionDistance(first: LumiPoint, second: LumiPoint): number {
+        return Math.hypot((first.x - second.x) * width, (first.y - second.y) * height);
+    }
+
+    function clampPositionRatio(value: LumiPoint): LumiPoint {
+        const horizontalMargin = Math.min(0.5, (88 * scale + 8) / width);
+        const topMargin = Math.min(0.5, (100 * scale + 12) / height);
+        const bottomMargin = Math.min(0.5, (60 * scale + 12) / height);
+        return {
+            x: Math.max(horizontalMargin, Math.min(1 - horizontalMargin, value.x)),
+            y: Math.max(topMargin, Math.min(1 - bottomMargin, value.y)),
+        };
+    }
+
+    function syncMovementBounds(): void {
+        if (width === 0 || height === 0) return;
+        positionRatio = clampPositionRatio(positionRatio);
+        hopFromRatio = clampPositionRatio(hopFromRatio);
+        hopToRatio = clampPositionRatio(hopToRatio);
+
+        if (targetRatio !== null) {
+            targetRatio = clampPositionRatio(targetRatio);
+        }
+    }
+
+    function clearMovement(): void {
+        bounceStarted = null;
+        targetRatio = null;
+        nextHopAt = 0;
+    }
+
+    // endregion
+
+    // region ----- Expressions --------------------------------------------------------------------------------------------
+    let expression: LumiExpression = 'neutral';
+    let curiosity = 0;
+    let happiness = 0;
+    let expressionTime = 0;
+
+    function setExpression(value: LumiExpression): boolean {
+        if (destroyed) return false;
+
+        if (value !== 'neutral' && value !== 'curious' && value !== 'happy') {
+            throw new TypeError(`setExpression: 'expression' must be neutral, curious, or happy.`);
+        }
+
+        if (status !== 'ready' || expression === value) {
+            return false;
+        }
+
+        expression = value;
+        if (reducedMotion) syncAnimation();
+        notify();
+        return true;
+    }
+
+    function applyExpression(openness: number): void {
+        const delta = Math.max(0, elapsed - expressionTime);
+        expressionTime = elapsed;
+        const blend = reducedMotion ? 1 : 1 - Math.exp(-delta / 0.16);
+        curiosity += ((expression === 'curious' ? 1 : 0) - curiosity) * blend;
+        happiness += ((expression === 'happy' ? 1 : 0) - happiness) * blend;
+
+        for (const eye of eyes) {
+            eye.radiusX = 5.5 + curiosity * 1.2 + happiness * 1.5;
+            eye.radiusY = (9 + curiosity * 2.7 - happiness * 7.5) * openness;
+        }
+
+        if (!reducedMotion) {
+            const baseline = pose.y + 60 * pose.scaleY;
+            pose.scaleX *= 1 - happiness * 0.015;
+            pose.scaleY *= 1 + happiness * 0.045;
+            pose.y = baseline - 60 * pose.scaleY;
+            pose.rotation = curiosity * 0.055 * (bounceStarted === null ? 1 : 0.35);
+        }
+    }
+
+    function applyEyeContours(openness: number): void {
+        for (let index = 0; index < eyes.length; index++) {
+            const eye = eyes[index];
+            const contour = eyeContours[index];
+            contour.length = 0;
+
+            for (let step = 0; step < 48; step++) {
+                const angle = step / 48 * Math.PI * 2;
+                const horizontal = Math.cos(angle);
+                const curve = happiness * 5 * openness * (horizontal * horizontal - 1);
+                contour.push(eye.x + horizontal * eye.radiusX, eye.y + Math.sin(angle) * eye.radiusY + curve);
+            }
+        }
+    }
+
+    // endregion
+
+    // region ----- Attention ----------------------------------------------------------------------------------------------
+    let attentionTarget: LumiPoint | null = null;
+    let gazeX = 0;
+    let gazeY = 0;
+    let lean = 0;
+    let attentionTime = 0;
+
+    function setAttention(x: number, y: number): boolean {
+        if (destroyed) return false;
+
+        if (typeof x !== 'number' || !Number.isFinite(x)) {
+            throw new TypeError(`lookAt: 'x' must be a finite number in host CSS pixels.`);
+        }
+
+        if (typeof y !== 'number' || !Number.isFinite(y)) {
+            throw new TypeError(`lookAt: 'y' must be a finite number in host CSS pixels.`);
+        }
+
+        if (status !== 'ready' || ownerDocument.hidden || width === 0 || height === 0) {
+            return false;
+        }
+
+        if (attentionTarget?.x === x && attentionTarget.y === y) {
+            return false;
+        }
+
+        attentionTarget = {x: x, y: y};
+        if (reducedMotion) syncAnimation();
+        notify();
+        return true;
+    }
+
+    function clearAttention(): void {
+        if (destroyed || attentionTarget === null) return;
+        attentionTarget = null;
+        if (reducedMotion) syncAnimation();
+        notify();
+    }
+
+    function applyAttention(): void {
+        let desiredX = 0;
+        let desiredY = 0;
+        let desiredLean = 0;
+
+        if (attentionTarget) {
+            const dx = attentionTarget.x - pose.x;
+            const dy = attentionTarget.y - (pose.y - 10 * pose.scaleY);
+            const distance = Math.hypot(dx, dy);
+            const angle = Math.atan2(dy, dx);
+            const strength = Math.min(1, distance / Math.max(100 * scale, 1));
+            const proximity = Math.max(0, 1 - distance / Math.max(300 * scale, 1));
+            const hopInfluence = bounceStarted === null ? 1 : 0.25;
+            desiredX = Math.cos(angle) * strength * 7 * hopInfluence;
+            desiredY = Math.sin(angle) * strength * 5 * hopInfluence;
+            desiredLean = Math.cos(angle) * strength * proximity * 0.07 * hopInfluence;
+        }
+
+        const delta = Math.max(0, elapsed - attentionTime);
+        attentionTime = elapsed;
+        const blend = reducedMotion ? 1 : 1 - Math.exp(-delta / 0.12);
+        gazeX += (desiredX - gazeX) * blend;
+        gazeY += (desiredY - gazeY) * blend;
+        lean = reducedMotion ? 0 : lean + (desiredLean - lean) * blend;
+        if (Math.abs(gazeX) < 0.0001) gazeX = 0;
+        if (Math.abs(gazeY) < 0.0001) gazeY = 0;
+        if (Math.abs(lean) < 0.0001) lean = 0;
+        eyes[0].x = -19 + gazeX;
+        eyes[1].x = 19 + gazeX;
+        for (const eye of eyes) eye.y = -10 + gazeY;
+        pose.rotation += lean;
+
+        // Rotate around the feet so attention does not slide the character along its path.
+        pose.x += 60 * pose.scaleY * Math.sin(pose.rotation);
+        pose.y += 60 * pose.scaleY * (1 - Math.cos(pose.rotation));
+    }
+
+    function resetAttention(): void {
+        attentionTarget = null;
+        gazeX = 0;
+        gazeY = 0;
+        lean = 0;
+        attentionTime = elapsed;
+    }
+
+    // endregion
+
     // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
         destroyed = true;
         status = 'destroyed';
+        clearMovement();
+        resetAttention();
         stop();
         for (const cleanup of cleanups.splice(0)) cleanup();
         notifier.destroy();
@@ -561,6 +922,11 @@ export function createLumi(options: LumiOptions): LumiEngine {
         config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
+        bounce: startBounce,
+        moveTo: startMovement,
+        lookAt: setAttention,
+        clearAttention: clearAttention,
+        setExpression: setExpression,
         destroy: destroy,
     };
 }

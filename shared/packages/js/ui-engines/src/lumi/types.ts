@@ -6,7 +6,20 @@ export type LumiState = {
     characterColor: string;
     reducedMotion: boolean;
     animating: boolean;
+    bouncing: boolean;
+    moving: boolean;
+
+    /** Current resting center along the path, in host CSS pixels; excludes hop lift and breathing. */
+    x: number;
+    y: number;
+    targetX: number | null;
+    targetY: number | null;
+    attentionX: number | null;
+    attentionY: number | null;
+    expression: LumiExpression;
 };
+
+export type LumiExpression = 'neutral' | 'curious' | 'happy';
 
 export type LumiError = {
     id: string;
@@ -27,7 +40,7 @@ export type LumiConfig = {
     /** Opaque six-digit hex color. Defaults to #ffffff. */
     characterColor?: string;
 
-    /** Initial snapshot, then meaningful changes; animation frames do not emit state. */
+    /** Initial snapshot, then meaningful changes and hop boundaries; no per-frame position notifications. */
     onChange?: (state: LumiState) => void;
     onError?: (error: LumiError) => void;
 };
@@ -53,6 +66,35 @@ export type LumiEngine = {
     /** Change-only subscription; duplicate listener identities share an unsubscribe. */
     subscribe: (listener: (state: LumiState) => void) => () => void;
 
+    /**
+     * Start one bounce in place. Returns true when admitted; requests during a journey or bounce are ignored.
+     * Returns false before readiness, after destruction, in hidden/zero-sized hosts, or with reduced motion.
+     * An active bounce pauses while hidden and is cancelled if reduced motion becomes enabled.
+     */
+    bounce: () => boolean;
+
+    /**
+     * Move in any direction by short hops and pauses. x and y are finite host-local CSS-pixel coordinates.
+     * The target is the body's resting center; the hop arc is applied above the path to that point.
+     * Destinations are clamped to keep the whole body inside the host. New targets take effect after
+     * the current hop. Returns false when unavailable, unchanged, or bouncing in place.
+     * Positions scale with host dimensions on resize. Hidden/zero-sized hosts pause the journey;
+     * reduced motion cancels it at the current path position. No implicit wandering.
+     */
+    moveTo: (x: number, y: number) => boolean;
+
+    /**
+     * Look toward finite host-local CSS-pixel coordinates. Gaze is bounded; nearby targets add a small lean.
+     * Returns false when unavailable or unchanged. Reduced motion positions eyes immediately without leaning.
+     */
+    lookAt: (x: number, y: number) => boolean;
+
+    /** Ease back to neutral; immediate with reduced motion. Safe to repeat and after destruction. */
+    clearAttention: () => void;
+
+    /** Blend to a named expression while retaining gaze, blinking, and movement. Immediate with reduced motion. */
+    setExpression: (expression: LumiExpression) => boolean;
+
     /** Idempotently release listeners, animation frames, particles, textures, and renderer. */
     destroy: () => void;
 };
@@ -73,6 +115,11 @@ export type LumiParticle = {
     alpha: number;
 };
 
+export type LumiPoint = {
+    x: number;
+    y: number;
+};
+
 export type LumiEllipse = {
     x: number;
     y: number;
@@ -89,9 +136,14 @@ export type LumiRenderFrame = {
     scaleX: number;
     scaleY: number;
 
+    /** Clockwise rotation in radians, calculated by the core. */
+    rotation: number;
+
     /** Immutable closed contour of alternating x/y coordinates; replace to change the silhouette. */
     outline: readonly number[];
-    eyes: readonly Readonly<LumiEllipse>[];
+
+    /** Closed local contours of alternating x/y coordinates, including expression, gaze, and blink deformation. */
+    eyes: readonly (readonly number[])[];
 
     /** Persistent particle identities are their indices, independent of the rendering backend. */
     particles: readonly Readonly<LumiParticle>[];

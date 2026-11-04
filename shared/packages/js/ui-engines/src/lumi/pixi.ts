@@ -31,6 +31,7 @@ export async function loadLumiPixiRenderer(options: LumiRendererOptions): Promis
         renderer.background.color = frame.backgroundColor;
         character.position.set(frame.x, frame.y);
         character.scale.set(frame.scaleX, frame.scaleY);
+        character.rotation = frame.rotation;
 
         if (outline !== frame.outline) {
             surface.clear().poly([...frame.outline], true).fill(0xffffff);
@@ -50,7 +51,7 @@ export async function loadLumiPixiRenderer(options: LumiRendererOptions): Promis
         face.clear();
 
         for (const eye of frame.eyes) {
-            face.ellipse(eye.x, eye.y, eye.radiusX, eye.radiusY);
+            face.poly([...eye], true);
         }
 
         face.fill(frame.backgroundColor);
