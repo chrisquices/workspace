@@ -1,0 +1,18 @@
+{
+  "name": "lumi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "types:check": "node ../../shared/packages/js/node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
+    "quality:check": "npm run types:check && npm run build",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "workspace-packages": "file:../../shared/packages/js"
+  },
+  "devDependencies": {
+    "vite": "8.3.5"
+  }
+}
