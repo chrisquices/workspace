@@ -1280,7 +1280,7 @@ const canvasLock = reactive({
 
     </div>
 
-    <div class="fixed left-sidebar-width-compact right-0 bottom-0 z-40 flex items-end gap-4 p-4">
+    <div class="pointer-events-none fixed left-sidebar-width-compact right-0 bottom-0 z-40 flex items-end gap-4 p-4 [&_button:not(:disabled)]:pointer-events-auto">
 
       <div class="flex flex-col gap-2">
 
