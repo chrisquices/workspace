@@ -21,6 +21,9 @@ body {
 }
 
 #lumi {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
     display: block;
     width: 100%;
     height: 100%;
@@ -32,6 +35,18 @@ body {
     touch-action: manipulation;
 }
 
+html[data-lumi-mode='companion'] #lumi {
+    background: transparent;
+    pointer-events: none;
+    cursor: default;
+}
+
+#companion-demo {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+}
+
 #lumi:focus-visible {
     outline: 1px solid var(--lumi-character);
     outline-offset: -8px;
@@ -39,6 +54,8 @@ body {
 
 #status,
 noscript {
+    z-index: 30;
+    pointer-events: none;
     position: fixed;
     inset: auto 24px 32px;
     margin: 0;

@@ -1,4 +1,12 @@
+export type LumiMode = 'void' | 'companion';
+
 export type LumiState = {
+    id: string;
+    label: string;
+    layer: number;
+
+    /** Conservative rendered bounds in scene CSS pixels, including dispersed particles. */
+    bounds: LumiBounds;
     status: 'loading' | 'ready' | 'error' | 'destroyed';
     width: number;
     height: number;
@@ -8,6 +16,9 @@ export type LumiState = {
     animating: boolean;
     bouncing: boolean;
     moving: boolean;
+    mode: LumiMode;
+    ground: boolean;
+    locomotion: 'free' | 'grounded' | 'floating' | 'landing';
     morphing: boolean;
     shape: 'body' | 'custom';
     size: LumiShapeSize;
@@ -48,18 +59,29 @@ export type LumiConfig = {
     /** Selected by the host application at construction; cannot be replaced through reactive config. */
     renderer: LumiRendererFactory;
 
-    /** Opaque six-digit hex color. Defaults to #000000; also colors the eye cutouts. */
+    /** Void preserves free hopping and an opaque backdrop. Companion uses transparent rendering. */
+    mode?: LumiMode;
+
+    /** Optional viewport floor in companion mode. Ignored in void; defaults to false. */
+    ground?: boolean;
+
+    /** Six-digit hex backdrop color in void mode. Defaults to #000000. Companion backdrop is transparent. */
     backgroundColor?: string;
 
     /** Opaque six-digit hex color. Defaults to #ffffff. */
     characterColor?: string;
 
+    /** Construction-only limit on simultaneously live objects. Defaults to 8. */
+    maxObjects?: number;
+
     /** Initial snapshot, then meaningful changes and hop boundaries; no per-frame position notifications. */
-    onChange?: (state: LumiState) => void;
+    onChange?: (state: LumiSceneState) => void;
     onError?: (error: LumiError) => void;
 };
 
 export type LumiReactiveConfig = {
+    mode: LumiMode;
+    ground: boolean;
     backgroundColor: string;
     characterColor: string;
     onChange: LumiConfig['onChange'];
@@ -73,8 +95,8 @@ export type LumiOptions = {
     config: LumiConfig;
 };
 
-export type LumiEngine = {
-    readonly config: LumiReactiveConfig;
+export type LumiObjectEngine = {
+    readonly id: string;
     getState: () => LumiState;
 
     /** Change-only subscription; duplicate listener identities share an unsubscribe. */
@@ -94,8 +116,18 @@ export type LumiEngine = {
      * the current hop. Returns false when unavailable, unchanged, or bouncing in place.
      * Positions scale with host dimensions on resize. Hidden/zero-sized hosts pause the journey;
      * reduced motion cancels it at the current path position. No implicit wandering.
+     * In companion mode, grounded movement stays on the floor (y is ignored); airborne movement floats.
      */
     moveTo: (x: number, y: number) => boolean;
+
+    /** Companion only: float to a resting center in host CSS pixels. Retargets immediately; clamps to fit.
+     * Uses the character's move capability. Hidden hosts pause; reduced motion places immediately.
+     * Coordinates follow the viewport proportionally on resize. Ground is not required.
+     */
+    floatTo: (x: number, y: number) => boolean;
+
+    /** Companion only: float down to the enabled viewport floor at the current horizontal position. */
+    land: () => boolean;
 
     /**
      * Look toward finite host-local CSS-pixel coordinates. Gaze is bounded; nearby targets add a small lean.
@@ -127,7 +159,74 @@ export type LumiEngine = {
     pauseAnimation: () => boolean;
     resumeAnimation: () => boolean;
 
-    /** Idempotently release listeners, animation frames, particles, textures, and renderer. */
+    /** Change drawing order. Equal layers retain insertion order. */
+    setLayer: (layer: number) => boolean;
+};
+
+export type LumiObjectOptions = {
+    id: string;
+    definition: unknown;
+    x: number;
+    y: number;
+    layer?: number;
+};
+
+export type LumiSceneState = {
+    mode: LumiMode;
+    ground: boolean;
+    status: LumiState['status'];
+    width: number;
+    height: number;
+    hidden: boolean;
+    backgroundColor: string;
+    characterColor: string;
+    reducedMotion: boolean;
+    animating: boolean;
+    maxObjects: number;
+    objects: LumiState[];
+};
+
+export type LumiEngine = {
+    readonly config: LumiReactiveConfig;
+    getState: () => LumiSceneState;
+    subscribe: (listener: (state: LumiSceneState) => void) => () => void;
+
+    /** Validate and mount in its base pose. Returns null when the scene cannot admit an object. */
+    addObject: (options: LumiObjectOptions) => LumiObjectEngine | null;
+    getObject: (id: string) => LumiObjectEngine | null;
+    removeObject: (id: string) => boolean;
+    destroy: () => void;
+};
+
+/** Shared environment owned by the scene, never by an individual object. */
+export type LumiEnvironment = {
+    mode: LumiMode;
+    ground: boolean;
+    width: number;
+    height: number;
+    hidden: boolean;
+    reducedMotion: boolean;
+    backgroundColor: string;
+    characterColor: string;
+};
+
+export type LumiObjectRuntimeOptions = {
+    id: string;
+    layer: number;
+    x: number;
+    y: number;
+    definition: LumiPreparedScene;
+    environment: LumiEnvironment;
+    onChange: () => void;
+    invalidate: () => void;
+};
+
+export type LumiObjectRuntime = {
+    engine: LumiObjectEngine;
+    advance: (delta: number) => void;
+    syncEnvironment: () => void;
+    getFrame: () => LumiRenderFrame;
+    isAnimating: () => boolean;
     destroy: () => void;
 };
 
@@ -150,6 +249,15 @@ export type LumiParticle = {
 export type LumiPoint = {
     x: number;
     y: number;
+};
+
+/** Internal floating path, expressed in viewport proportions. */
+export type LumiFlight = {
+    from: LumiPoint;
+    to: LumiPoint;
+    started: number;
+    duration: number;
+    landing: boolean;
 };
 
 export type LumiShapeCommand = ['M' | 'L', number, number] | ['C', number, number, number, number, number, number] | ['Z'];
@@ -339,6 +447,12 @@ export type LumiRenderFrame = {
     solidity: number;
 };
 
+export type LumiSceneFrame = {
+    backgroundColor: string;
+    backgroundAlpha: number;
+    objects: readonly {id: string; frame: Readonly<LumiRenderFrame>}[];
+};
+
 export type LumiRendererOptions = {
     canvas: HTMLCanvasElement;
     width: number;
@@ -350,7 +464,10 @@ export type LumiRenderer = {
     resize: (width: number, height: number, resolution: number) => void;
 
     /** Borrowed frame: read synchronously, never mutate or retain its mutable records. */
-    render: (frame: Readonly<LumiRenderFrame>) => void;
+    render: (frame: Readonly<LumiSceneFrame>) => void;
+
+    /** Immediately release this object's drawing resources, even while the scene is hidden. */
+    removeObject: (id: string) => void;
 
     /** Release owned resources only. May be called immediately after a late initialization. */
     destroy: () => void;

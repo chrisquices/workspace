@@ -12,8 +12,10 @@
     </head>
     <body>
         <main aria-label="Lumi's world">
-            <button id="lumi" type="button" aria-label="Lumi. Click a position to move. Arrow keys move in any direction. Enter or Space bounces."></button>
+            <div id="companion-demo"></div>
+            <button id="lumi" type="button" aria-label="Lumi scene. Click a position to move the selected object. Arrow keys move it in any direction. Enter or Space bounces."></button>
         </main>
+        <div id="lumi-markers" class="pointer-events-none fixed inset-0 z-2" aria-hidden="true"></div>
         <div id="playground" class="pointer-events-none fixed inset-0 z-10"></div>
         <p id="status" role="status" hidden></p>
         <noscript>Lumi needs JavaScript to come alive.</noscript>

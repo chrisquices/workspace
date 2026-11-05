@@ -14,7 +14,8 @@
   },
   "imports": {
     "#lumi/characters": "./characters.ts",
-    "#lumi/*": "./*"
+    "#lumi/*": "./*",
+    "#lumi/sections": "./sections.ts"
   },
   "dependencies": {
     "tailwindcss": "4.3.3",

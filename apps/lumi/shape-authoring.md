@@ -2,7 +2,7 @@
 
 **Implemented: `lumi-character/1` for reusable characters, and `lumi-shape/2` for standalone drawings.** Version 1 shapes remain supported for existing single-silhouette instructions. This file is self-contained context for the sidechat that generates Lumi's instructions.
 
-Your output is a JSON payload. It is executed only when a user pastes it into the playground's Shape section and presses Apply. Do not claim that generating a payload rendered it or visually verified it.
+Your output is a JSON payload. A user can paste it into an individual object's Shape section and press Apply to transform that object, or into the Scene card's Add from JSON section to create a separate object. Do not claim that generating a payload rendered it or visually verified it.
 
 ## Your role
 
@@ -228,13 +228,13 @@ Use version 2 for new work rather than rejecting a request because version 1 can
 ## Manual workflow
 
 1. Give the sidechat this file and the user's request.
-2. Paste its JSON into Shape and press Apply while Lumi is stationary.
+2. Paste its JSON into the intended object's Shape section and press Apply while that object is stationary. To create independent content alongside Lumi, use Scene → Add from JSON → Add object instead.
 3. Review the chosen size, part count, particle count, and appearance. Errors leave the previous appearance intact.
 4. Use Animation's Replay/Pause/Resume controls when the payload includes a timeline.
 5. Send the previous payload and concrete feedback to the sidechat for revisions.
-6. Reset restores Lumi's original body, base size, and default behavior immediately.
+6. Restore returns the chosen character to its base pose. Restoring a standalone shape returns that object to Lumi in the playground. Other objects remain unchanged.
 
-The engine provides `applyShape(instruction)`, `resetShape()`, `replayAnimation()`, `pauseAnimation()`, and `resumeAnimation()`. This file does not connect chats or call an AI provider. An API can later replace the manual exchange using this same format.
+`createLumi({element, config})` creates the scene. `scene.addObject({id, definition, x, y, layer?})` creates an independent instance from an existing payload; `scene.getObject(id)` retrieves it and `scene.removeObject(id)` removes it. Each object provides `applyShape(instruction)`, `resetShape()`, `replayAnimation()`, `pauseAnimation()`, and `resumeAnimation()`, plus its declared expression/movement controls. Creation displays the base drawing immediately and starts any authored timeline; applying to an existing object uses the payload's particle transition first. Placement and instance IDs are host concerns: do not add them to shape or character JSON. This file does not connect chats or call an AI provider.
 
 ## Reusable characters — `lumi-character/1`
 

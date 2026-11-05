@@ -3,7 +3,7 @@ import Playground from '#lumi/Playground.vue';
 import {characters} from '#lumi/characters';
 import {createLumi} from 'workspace-packages/ui-engines/lumi';
 import {loadLumiPixiRenderer} from 'workspace-packages/ui-engines/lumi/pixi';
-import type {LumiError, LumiState} from 'workspace-packages/ui-engines/lumi';
+import type {LumiError, LumiSceneState} from 'workspace-packages/ui-engines/lumi';
 
 const element = document.querySelector<HTMLElement>('#lumi');
 const status = document.querySelector<HTMLElement>('#status');
@@ -15,37 +15,61 @@ if (!element || !status || !playground) {
 
 status.hidden = true;
 const colors = getComputedStyle(document.documentElement);
-let initializedCharacter = false;
+let initializedCharacters = false;
+let selectedObjectId: string | null = null;
 const lumi = createLumi({
     element: element,
     config: {
         renderer: loadLumiPixiRenderer,
         backgroundColor: colors.getPropertyValue('--lumi-background').trim(),
         characterColor: colors.getPropertyValue('--lumi-character').trim(),
+        ground: true,
         onError: handleError,
-        onChange: initializeCharacter,
+        onChange: initializeCharacters,
     },
 });
-const playgroundApp = createApp(Playground, {engine: markRaw(lumi), characters: markRaw(characters), reportError: handleError});
+const playgroundApp = createApp(Playground, {engine: markRaw(lumi), characters: markRaw(characters), reportError: handleError, onSelectObject: selectObject});
 playgroundApp.mount(playground);
 
-function initializeCharacter(state: LumiState): void {
-    if (initializedCharacter || state.status !== 'ready' || state.width === 0 || state.height === 0) {
+function initializeCharacters(state: LumiSceneState): void {
+    document.documentElement.dataset.lumiMode = state.mode;
+    element!.setAttribute('aria-label', state.mode === 'void'
+        ? 'Lumi scene. Click to move the selected object. Arrow keys move; Enter or Space bounces.'
+        : 'Lumi companion overlay. Use the character cards to control movement.');
+    element!.toggleAttribute('disabled', state.mode === 'companion');
+
+    if (initializedCharacters || state.status !== 'ready' || state.hidden || state.width === 0 || state.height === 0) {
         return;
     }
 
-    initializedCharacter = true;
-    try {
-        const character = characters.find(function (entry) {return entry.id === 'lumi';});
+    initializedCharacters = true;
 
-        if (!character) {
-            throw new Error(`The default Lumi character is missing.`);
+    for (const [index, id] of ['lumi', 'kitdy'].entries()) {
+        try {
+            const character = characters.find(function (entry) {return entry.id === id;});
+
+            if (!character) {
+                throw new Error(`The ${id} character is missing.`);
+            }
+
+            lumi.addObject({id: `object-${index + 1}`, definition: character.instruction,
+                x: state.width * (index === 0 ? 0.34 : 0.66), y: state.height * 0.64, layer: index});
+        } catch (error) {
+            handleError({id: 'character-load-failed', message: error instanceof Error ? error.message : 'The default character could not load.', metadata: error});
         }
-
-        lumi.applyShape(character.instruction);
-    } catch (error) {
-        handleError({id: 'character-load-failed', message: error instanceof Error ? error.message : 'The default character could not load.', metadata: error});
     }
+}
+
+function selectObject(id: string | null): void {
+    if (selectedObjectId !== id && selectedObjectId) {
+        lumi.getObject(selectedObjectId)?.clearAttention();
+    }
+
+    selectedObjectId = id;
+}
+
+function getSelectedObject() {
+    return selectedObjectId ? lumi.getObject(selectedObjectId) : null;
 }
 
 function handleError(error: LumiError): void {
@@ -59,44 +83,49 @@ function handlePageHide(event: PageTransitionEvent): void {
 }
 
 function handleInteraction(event: MouseEvent): void {
+    if (lumi.getState().mode !== 'void') return;
+
     if (event.detail === 0) {
-        lumi.bounce();
+        getSelectedObject()?.bounce();
         return;
     }
 
     const bounds = element!.getBoundingClientRect();
     if (bounds.width === 0 || bounds.height === 0) return;
-    lumi.moveTo(
+    getSelectedObject()?.moveTo(
         (event.clientX - bounds.left) * element!.clientWidth / bounds.width,
         (event.clientY - bounds.top) * element!.clientHeight / bounds.height,
     );
 }
 
 function handleKeyboard(event: KeyboardEvent): void {
+    if (lumi.getState().mode !== 'void') return;
+
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
         return;
     }
 
     event.preventDefault();
     if (event.repeat) return;
-    const state = lumi.getState();
+    const state = getSelectedObject()?.getState();
+    if (!state) return;
     const horizontal = event.key === 'ArrowLeft' ? -120 : event.key === 'ArrowRight' ? 120 : 0;
     const vertical = event.key === 'ArrowUp' ? -120 : event.key === 'ArrowDown' ? 120 : 0;
-    lumi.moveTo(state.x + horizontal, state.y + vertical);
+    getSelectedObject()?.moveTo(state.x + horizontal, state.y + vertical);
 }
 
 function handlePointer(event: PointerEvent): void {
     if (!event.isPrimary) return;
     const bounds = element!.getBoundingClientRect();
     if (bounds.width === 0 || bounds.height === 0) return;
-    lumi.lookAt(
+    getSelectedObject()?.lookAt(
         (event.clientX - bounds.left) * element!.clientWidth / bounds.width,
         (event.clientY - bounds.top) * element!.clientHeight / bounds.height,
     );
 }
 
 function clearAttention(): void {
-    lumi.clearAttention();
+    getSelectedObject()?.clearAttention();
 }
 
 function handlePointerUp(event: PointerEvent): void {

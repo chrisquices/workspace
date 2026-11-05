@@ -1,79 +1,104 @@
-import {autoDetectRenderer, CanvasSource, Container, Graphics, Particle, ParticleContainer, Sprite, Texture} from 'pixi.js';
-import type {LumiRenderer, LumiRendererOptions, LumiRenderFrame} from 'workspace-packages/ui-engines/lumi/types';
+import {autoDetectRenderer, CanvasSource, Container, Particle, ParticleContainer, Sprite, Texture} from 'pixi.js';
+import type {LumiRenderer, LumiRendererOptions, LumiRenderFrame, LumiSceneFrame} from 'workspace-packages/ui-engines/lumi/types';
 
-/** Pixi owns drawing resources only; geometry, expressions, timing, and motion belong to Lumi. */
+/** One GPU renderer; each object owns an isolated surface and particle layer. */
 export async function loadLumiPixiRenderer(options: LumiRendererOptions): Promise<LumiRenderer> {
     const renderer = await autoDetectRenderer({
-        canvas: options.canvas,
-        preference: ['webgl'],
-        width: options.width,
-        height: options.height,
-        resolution: options.resolution,
-        antialias: true,
-        autoDensity: false,
+        canvas: options.canvas, preference: ['webgl'], width: options.width, height: options.height,
+        resolution: options.resolution, antialias: true, autoDensity: false, backgroundAlpha: 0,
     });
-    const scene = new Container();
+    const stage = new Container();
+    const objects = new Map<string, ReturnType<typeof getPixiObject>>();
+    let resolution = options.resolution;
+    let destroyed = false;
+
+    function syncSize(width: number, height: number, density: number): void {
+        if (destroyed) return;
+        resolution = density;
+        renderer.resize(width, height, density);
+    }
+
+    function applyFrame(frame: Readonly<LumiSceneFrame>): void {
+        if (destroyed) return;
+        renderer.background.color = frame.backgroundColor;
+        renderer.background.alpha = frame.backgroundAlpha;
+        const present = new Set(frame.objects.map(function (object) {return object.id;}));
+        for (const id of objects.keys()) if (!present.has(id)) removeObject(id);
+
+        for (let index = 0; index < frame.objects.length; index++) {
+            const entry = frame.objects[index];
+            let object = objects.get(entry.id);
+
+            if (!object) {
+                object = getPixiObject(options.canvas, resolution);
+                objects.set(entry.id, object);
+                stage.addChild(object.container);
+            }
+
+            stage.setChildIndex(object.container, index);
+            object.render(entry.frame, resolution);
+        }
+
+        renderer.render(stage);
+    }
+
+    function removeObject(id: string): void {
+        if (destroyed) return;
+        const object = objects.get(id);
+        if (!object) return;
+        objects.delete(id);
+        stage.removeChild(object.container);
+        object.destroy();
+    }
+
+    function destroy(): void {
+        if (destroyed) return;
+        for (const id of objects.keys()) removeObject(id);
+        destroyed = true;
+        stage.destroy({children: true});
+        renderer.destroy();
+    }
+
+    return {resize: syncSize, render: applyFrame, removeObject: removeObject, destroy: destroy};
+}
+
+function getPixiObject(canvas: HTMLCanvasElement, resolution: number) {
     const character = new Container();
-    const surface = new Graphics();
     const composite = new Sprite();
-    const compositeCanvas = options.canvas.ownerDocument.createElement('canvas');
+    const compositeCanvas = canvas.ownerDocument.createElement('canvas');
     const compositeContext = compositeCanvas.getContext('2d');
     const dust = new ParticleContainer({dynamicProperties: {position: true, vertex: true, color: true, rotation: false}});
-    const face = new Graphics();
     let texture: Texture | null = null;
-    let outline: readonly number[] | null = null;
+    let previousOutline: readonly number[] | null = null;
     let compositeTexture: Texture | null = null;
     let previousParts: LumiRenderFrame['parts'] | null = null;
     let previousMatrices: number[] = [];
-    let compositeResolution = options.resolution;
+    let compositeResolution = resolution;
     let destroyed = false;
 
-    function syncSize(width: number, height: number, resolution: number): void {
+    function applyFrame(frame: Readonly<LumiRenderFrame>, density: number): void {
         if (destroyed) return;
-        compositeResolution = resolution;
-        renderer.resize(width, height, resolution);
-    }
-
-    function applyFrame(frame: Readonly<LumiRenderFrame>): void {
-        if (destroyed) return;
-        renderer.background.color = frame.backgroundColor;
+        compositeResolution = density;
         character.position.set(frame.x, frame.y);
         character.scale.set(frame.scaleX, frame.scaleY);
         character.rotation = frame.rotation;
-
-        if (outline !== frame.outline && frame.parts.length === 0) {
-            surface.clear().poly([...frame.outline], true).fill(0xffffff);
-            outline = frame.outline;
-        }
-
-        surface.tint = frame.characterColor;
-        surface.alpha = frame.solidity;
-        surface.visible = frame.parts.length === 0;
-        composite.visible = frame.parts.length > 0 && frame.solidity > 0;
+        composite.visible = frame.solidity > 0;
         composite.tint = frame.characterColor;
         composite.alpha = frame.solidity;
-
-        if (composite.visible) {
-            syncComposite(frame);
-        }
-
+        if (composite.visible) syncComposite(frame);
         dust.tint = frame.characterColor;
         dust.alpha = 1 - frame.solidity;
         dust.visible = frame.solidity < 1;
+        if (dust.visible) syncParticles(frame);
+    }
 
-        if (dust.visible) {
-            syncParticles(frame);
-        }
-
-        face.clear();
-
-        for (const eye of frame.eyes) {
-            face.poly([...eye], true);
-        }
-
-        face.fill(frame.backgroundColor);
-        face.alpha = frame.solidity;
-        renderer.render(scene);
+    function applyContour(contour: readonly number[]): void {
+        if (!compositeContext || contour.length < 6) return;
+        compositeContext.beginPath();
+        compositeContext.moveTo(contour[0], contour[1]);
+        for (let index = 2; index < contour.length; index += 2) compositeContext.lineTo(contour[index], contour[index + 1]);
+        compositeContext.closePath();
+        compositeContext.fill();
     }
 
     function syncComposite(frame: Readonly<LumiRenderFrame>): void {
@@ -89,8 +114,9 @@ export async function loadLumiPixiRenderer(options: LumiRendererOptions): Promis
         const pixelHeight = Math.max(1, Math.min(2048, 2 ** Math.ceil(Math.log2(Math.max(1, logicalHeight * density)))));
         const matrices = [bounds.left, bounds.top, bounds.right, bounds.bottom];
         for (const part of frame.parts) matrices.push(...part.matrix);
+        for (const eye of frame.eyes) matrices.push(...eye);
         const resized = compositeCanvas.width !== pixelWidth || compositeCanvas.height !== pixelHeight;
-        const changed = resized || !compositeTexture || previousParts !== frame.parts
+        const changed = resized || !compositeTexture || previousOutline !== frame.outline || previousParts !== frame.parts
             || matrices.length !== previousMatrices.length || matrices.some(function (value, index) {return value !== previousMatrices[index];});
 
         if (!changed) return;
@@ -124,17 +150,26 @@ export async function loadLumiPixiRenderer(options: LumiRendererOptions): Promis
             }
         }
 
+        if (frame.parts.length === 0) {
+            compositeContext.setTransform(dx, 0, 0, dy, (1 - bounds.left) * dx, (1 - bounds.top) * dy);
+            compositeContext.globalCompositeOperation = 'source-over';
+            applyContour(frame.outline);
+            compositeContext.globalCompositeOperation = 'destination-out';
+            for (const eye of frame.eyes) applyContour(eye);
+        }
+
         compositeTexture!.source.update();
         composite.position.set(bounds.left - 1, bounds.top - 1);
         composite.width = logicalWidth;
         composite.height = logicalHeight;
+        previousOutline = frame.outline;
         previousParts = frame.parts;
         previousMatrices = matrices;
     }
 
     function syncParticles(frame: Readonly<LumiRenderFrame>): void {
         if (!texture) {
-            const source = options.canvas.ownerDocument.createElement('canvas');
+            const source = canvas.ownerDocument.createElement('canvas');
             source.width = 16;
             source.height = 16;
             const context = source.getContext('2d');
@@ -172,25 +207,18 @@ export async function loadLumiPixiRenderer(options: LumiRendererOptions): Promis
     function destroy(): void {
         if (destroyed) return;
         destroyed = true;
-        outline = null;
         previousParts = null;
+        previousOutline = null;
         previousMatrices = [];
-        scene.destroy({children: true});
+        character.destroy({children: true});
         compositeTexture?.destroy(true);
         compositeTexture = null;
         compositeCanvas.width = 1;
         compositeCanvas.height = 1;
         texture?.destroy(true);
         texture = null;
-        renderer.destroy();
     }
 
-    try {
-        scene.addChild(character);
-        character.addChild(surface, composite, dust, face);
-        return {resize: syncSize, render: applyFrame, destroy: destroy};
-    } catch (error) {
-        destroy();
-        throw error;
-    }
+    character.addChild(composite, dust);
+    return {container: character, render: applyFrame, destroy: destroy};
 }

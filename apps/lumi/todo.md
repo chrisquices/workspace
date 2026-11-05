@@ -25,7 +25,29 @@ Pointer brushing was discussed but is not the prioritized next milestone. Editab
 - [ ] Start with click -> model-authored blink -> resting pose, referencing generated parts without assuming their names, coordinates, or appearance.
 - [ ] Keep reactions local to the existing drawing; a reaction should not require another particle transformation.
 
-Architectural requirement: Lumi can remain visible beside independently generated content, such as a full-screen Earth globe, with dialogue bubbles anchored to the companion. Transforming Lumi and displaying a separate object are distinct actions. Scope future behaviors and input to individual objects. Multi-object presentation, full-screen layout, and dialogue are future work, not implemented capabilities.
+## Independent scene objects
+
+- [x] One scene owns the canvas, renderer, clock, palette, and viewport listeners; objects own independent state.
+- [x] Add/find/remove instances by stable ID; reuse character and shape definitions without changing their schemas.
+- [x] Keep expressions, motion, morphs, playback, and cutouts isolated; expose object bounds and drawing layers.
+- [x] Start with Lumi and Kitdy together. Give every object a draggable, named control card, numbered for duplicate characters.
+- [x] Add a Scene card for spawning characters or JSON content; support per-object layer changes and removal.
+- [x] Preserve caption-only accordions, per-panel localStorage, three-column text-only small buttons, and the two global colors.
+- [ ] Review live canvas/card input, overlap/cutouts, simultaneous motion, and removing an animating object in the user's browser.
+- [ ] Optional later slice: host-supplied app-element targets. These must never become a requirement for the void or extension host.
+
+Lumi can now remain visible beside independent 2D content. Full-screen content layouts, a 3D globe, dialogue, rigs, direct object hit testing, and authored event/action sequencing remain future work. Canvas input currently controls the object selected through its card or Scene list.
+
+## Companion environment
+
+- [x] Preserve the default void, its controls, and two-color palette.
+- [x] Add companion mode with a transparent, click-through canvas over a scrollable mock workspace.
+- [x] Add optional viewport ground, horizontal ground hops, floating travel/hover, and return-to-ground.
+- [x] Add per-character coordinate controls and a target marker; no HTML registration or page inspection.
+- [x] Keep mode/ground in reactive scene configuration and locomotion in object snapshots; reuse authored movement capabilities.
+- [x] Preserve independent objects, hidden/zero-size pauses, reduced-motion handling, and restore saved void positions when switching back.
+- [ ] Review click-through, scrolling, mode switches, ground toggle, coordinate travel, and landing in the user's browser.
+- [ ] Future: Chrome extension host using coordinates only, with optional vision later. No element registration in extension mode.
 
 ## Later: idle personality
 
