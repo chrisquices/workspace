@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, Link, router, usePoll} from '@inertiajs/vue3';
-import {ChevronDown, Download, Files, Folder, Grid2X2, Image, Library, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ChevronDown, Download, Files, Folder, Grid2X2, Table2, Image, Library, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
@@ -12,11 +12,12 @@ import {Badge} from 'workspace-packages/ui/badge';
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from 'workspace-packages/ui/breadcrumb';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
+import {Caption} from 'workspace-packages/ui/caption';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {DotLoader} from 'workspace-packages/ui/dot-loader';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
 import {Input} from 'workspace-packages/ui/input';
@@ -24,6 +25,8 @@ import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'w
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from 'workspace-packages/ui/table';
+import {ToggleGroup, ToggleGroupItem} from 'workspace-packages/ui/toggle-group';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Tree} from 'workspace-packages/ui/tree';
@@ -170,6 +173,15 @@ pendingThumbnails.startPolling();
 
 // region --- Selection --------------------------------------------------------------------------------------------------------------------
 const selection = shallowRef<ReturnType<typeof createSelection<string>> | null>(null);
+const libraryView = ref<'grid' | 'table'>('grid');
+const selectionTable = shallowRef<InstanceType<typeof TableBody> | null>(null);
+
+function setLibraryView(value: unknown): void {
+  if (value === 'grid' || value === 'table') {
+    libraryView.value = value;
+  }
+}
+
 const selectionGrid = shallowRef<InstanceType<typeof Grid> | null>(null);
 const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
@@ -184,7 +196,7 @@ const allSelected = computed(function () {
 });
 
 const selectionElement = computed(function () {
-  return selectionGrid.value?.$el as HTMLElement | undefined;
+  return (libraryView.value === 'grid' ? selectionGrid.value?.$el : selectionTable.value?.$el) as HTMLElement | undefined;
 });
 
 function mountSelection(): void {
@@ -202,12 +214,13 @@ function mountSelection(): void {
         return uids[index];
       },
       mode: 'multi',
-      itemSelector: '[data-slot="grid-item"]',
+      marqueeEnabled: libraryView.value === 'grid',
+      itemSelector: '[data-library-item]',
       onEnter: function ({state}) {
         if (state.focused !== null) activateItem(state.focused);
       },
       onFocusRequest: function ({index}) {
-        return selectionElement.value?.querySelectorAll<HTMLElement>('[data-slot="grid-item"]')[index]?.focus();
+        return selectionElement.value?.querySelectorAll<HTMLElement>('[data-library-item]')[index]?.focus();
       },
       onChange: function (state) {
         selectedUids.value = state.selected;
@@ -598,6 +611,61 @@ function downloadSelectedFiles(): void {
           <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-6 py-4 sm:flex-wrap h-auto!">
             <PageSectionHeadingTitle class="h-auto">Library</PageSectionHeadingTitle>
             <PageSectionHeadingActions class="min-w-0">
+
+              <!-- Grid size -->
+              <Tooltip v-if="libraryView === 'grid'">
+                <TooltipTrigger as-child>
+                      <span class="inline-flex">
+
+                        <!-- Grid size -->
+                        <DropdownMenu>
+                          <DropdownMenuTrigger as-child>
+
+                            <!-- Grid size -->
+                            <Button type="button" variant="secondary" size="icon">
+                              <Grid2X2/>
+                              <span class="sr-only">Grid size</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+
+                          <DropdownMenuContent align="start" class="w-48">
+
+                            <!-- Label -->
+                            <DropdownMenuLabel class="">Grid size</DropdownMenuLabel>
+
+                            <!-- Grid size -->
+                            <div class="py-2">
+                              <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" @keydown.left.stop @keydown.right.stop @keydown.up.stop @keydown.down.stop @keydown.home.stop @keydown.end.stop/>
+                            </div>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </span>
+                </TooltipTrigger>
+
+                <TooltipContent>Grid size</TooltipContent>
+              </Tooltip>
+
+              <!-- View Mode -->
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <ToggleGroup type="single" variant="secondary" :model-value="libraryView" size="icon" @update:model-value="setLibraryView">
+
+                <!-- Grid view -->
+                <ToggleGroupItem value="grid">
+                  <Grid2X2/>
+                  <span class="sr-only">Grid view</span>
+                </ToggleGroupItem>
+
+                <!-- Table view -->
+                <ToggleGroupItem value="table">
+                  <Table2/>
+                  <span class="sr-only">Table view</span>
+                </ToggleGroupItem>
+              </ToggleGroup>
+                </TooltipTrigger>
+
+                <TooltipContent>View Mode</TooltipContent>
+              </Tooltip>
               <Transition
                   mode="out-in"
                   enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
@@ -637,31 +705,7 @@ function downloadSelectedFiles(): void {
                 </div>
                 <div v-else key="library-actions" class="flex items-center gap-4" :inert="selectedUids.length > 0">
 
-                  <!-- Grid size -->
-                  <DropdownMenu>
 
-                    <!-- Grid size -->
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <DropdownMenuTrigger as-child>
-
-                          <!-- Grid size -->
-                          <Button type="button" variant="secondary" size="icon">
-                            <Grid2X2/>
-                            <span class="sr-only">Grid size</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                      </TooltipTrigger>
-
-                      <TooltipContent>Grid size</TooltipContent>
-                    </Tooltip>
-
-                    <DropdownMenuContent align="start" class="w-48 p-4">
-
-                      <!-- Grid size -->
-                      <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" @keydown.left.stop @keydown.right.stop @keydown.up.stop @keydown.down.stop @keydown.home.stop @keydown.end.stop/>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
 
                   <!-- Search files -->
                   <InputGroup class="w-64">
@@ -738,8 +782,8 @@ function downloadSelectedFiles(): void {
                   </Empty>
 
                   <!-- Library files -->
-                  <Grid v-if="libraryItems.length" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
-                    <GridItem v-for="(item, index) in libraryItems" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" interactive
+                  <Grid v-if="libraryItems.length && libraryView === 'grid'" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
+                    <GridItem v-for="(item, index) in libraryItems" data-library-item :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" interactive
                               :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
                               @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
                               @click="activateItem(index, $event)" @dblclick="showPreview(item)">
@@ -806,6 +850,78 @@ function downloadSelectedFiles(): void {
                     </GridItem>
 
                   </Grid>
+
+                  <!-- Library table -->
+                  <Table v-if="libraryItems.length && libraryView === 'table'">
+                    <TableHeader>
+                      <TableRow>
+
+                        <!-- Selection -->
+                        <TableHead class="w-10">
+
+                          <!-- Select all -->
+                          <Checkbox :model-value="allSelected" @update:model-value="allSelected ? selection?.clear() : selection?.selectAll()"/>
+                        </TableHead>
+
+                        <!-- Name -->
+                        <TableHead>
+                          Name
+                        </TableHead>
+
+                        <!-- Type -->
+                        <TableHead>
+                          Type
+                        </TableHead>
+
+                        <!-- Size -->
+                        <TableHead>
+                          Size
+                        </TableHead>
+
+                        <!-- Created -->
+                        <TableHead>
+                          Created
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+
+                    <TableBody ref="selectionTable" tabindex="0">
+
+                      <!-- Files -->
+                      <TableRow v-for="(item, index) in libraryItems" :key="item.uid" data-library-item tabindex="0" :data-state="selectedUids.includes(item.uid) || detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" @click="activateItem(index, $event)" @dblclick="showPreview(item)">
+
+                        <!-- Selection -->
+                        <TableCell>
+
+                          <!-- Select file -->
+                          <Checkbox :model-value="selectedUids.includes(item.uid)" @click.stop="stopSelectionClick" @dblclick.stop="stopSelectionClick" @update:model-value="selection?.toggle(index)"/>
+                        </TableCell>
+
+                        <!-- Name -->
+                        <TableCell class="max-w-80">
+                          <div class="flex min-w-0 items-center gap-2">
+                            <component :is="mediaIcons[item.type]" class="size-4 shrink-0 text-foreground-muted"/>
+                            <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
+                          </div>
+                        </TableCell>
+
+                        <!-- Type -->
+                        <TableCell class="capitalize">
+                          {{ item.type }}
+                        </TableCell>
+
+                        <!-- Size -->
+                        <TableCell class="whitespace-nowrap">
+                          {{ item.type === 'folder' ? '—' : item.sizeFormatted }}
+                        </TableCell>
+
+                        <!-- Created -->
+                        <TableCell class="whitespace-nowrap">
+                          {{ item.createdAtFormatted }}
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
 
                   <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
                        :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
@@ -936,9 +1052,10 @@ function downloadSelectedFiles(): void {
       <!-- Library status bar -->
       <footer class="absolute inset-x-0 bottom-0 z-10 flex h-topbar-height-xs items-center justify-between gap-4 bg-linear-to-t from-sidebar/50 to-transparent px-2">
 
-        <span role="status" class="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-xs text-foreground-muted font-semibold text-shadow-lg">
+        <!-- Item count -->
+        <Badge role="status" size="sm" variant="secondary" class="pointer-events-none absolute left-1/2 -translate-x-1/2 py-1 px-2">
           {{ selectedUids.length ? `${selectedUids.length} of ${libraryItems.length} selected` : `${libraryItems.length} items` }}
-        </span>
+        </Badge>
       </footer>
     </div>
 

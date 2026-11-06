@@ -4,6 +4,7 @@ import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { DropdownMenuLabel, useForwardProps } from "reka-ui"
 import { cn } from "workspace-packages/ui/utils"
+import { Caption } from "workspace-packages/ui/caption"
 
 const props = defineProps<DropdownMenuLabelProps & { class?: HTMLAttributes["class"], inset?: boolean }>()
 
@@ -16,8 +17,10 @@ const forwardedProps = useForwardProps(delegatedProps)
     data-slot="dropdown-menu-label"
     :data-inset="inset ? '' : undefined"
     v-bind="forwardedProps"
-    :class="cn('text-foreground-muted px-2 py-1.5 text-sm font-medium data-[inset]:pl-8', props.class)"
+    :class="cn('', props.class)"
   >
-    <slot />
+    <Caption>
+      <slot />
+    </Caption>
   </DropdownMenuLabel>
 </template>
