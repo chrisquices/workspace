@@ -8,7 +8,7 @@ export const structure = [
             children: [
                 {
                     CardHeader: {
-                        flags: ['required'],
+                        flags: ['required', 'multi-liner'],
                         children: [
                             {CardTitle: {flags: ['required', 'comment-source', 'single-liner:unless-child-elements', 'non-empty']}},
                             {CardDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},

@@ -7,7 +7,7 @@ const props = defineProps<ContextMenuGroupProps>()
 
 <template>
   <ContextMenuGroup
-    data-slot="context-menu-group space-y-2"
+    data-slot="context-menu-group"
     v-bind="props"
   >
     <slot />

@@ -15,11 +15,11 @@ import {Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRo
 import {deleteMethod, store, update} from '@/routes/users';
 
 // region --- User Types -------------------------------------------------------------------------------------------------------------------
-type User = {id: number; name: string; email: string; roles: {id: number; name: string}[]};
+type User = { id: number; name: string; email: string; roles: { id: number; name: string }[] };
 
 // endregion
 
-const props = defineProps<{users: User[]; roles: {id: number; name: string}[]}>();
+const props = defineProps<{ users: User[]; roles: { id: number; name: string }[] }>();
 
 // region --- User State -------------------------------------------------------------------------------------------------------------------
 const search = ref('');
@@ -27,123 +27,125 @@ const sortColumn = ref<'name' | 'email' | 'roles' | null>(null);
 const sortDirection = ref<'ascending' | 'descending'>('ascending');
 
 function sortUsers(column: 'name' | 'email' | 'roles'): void {
-    if (sortColumn.value === column) {
-        sortDirection.value = sortDirection.value === 'ascending' ? 'descending' : 'ascending';
+  if (sortColumn.value === column) {
+    sortDirection.value = sortDirection.value === 'ascending' ? 'descending' : 'ascending';
 
-        return;
-    }
+    return;
+  }
 
-    sortColumn.value = column;
-    sortDirection.value = 'ascending';
+  sortColumn.value = column;
+  sortDirection.value = 'ascending';
 }
 
 function getRoleNames(user: User): string {
-    return user.roles.map(function (role) {
-        return role.name;
-    }).join(', ') || 'None';
+  return user.roles.map(function (role) {
+    return role.name;
+  }).join(', ') || 'None';
 }
 
 const visibleUsers = computed(function () {
-    const users = props.users.filter(function (user) {
-        return `${user.name} ${user.email}`.toLowerCase().includes(search.value.trim().toLowerCase());
-    });
+  const users = props.users.filter(function (user) {
+    return `${user.name} ${user.email}`.toLowerCase().includes(search.value.trim().toLowerCase());
+  });
 
-    if (sortColumn.value === null) return users;
+  if (sortColumn.value === null) return users;
 
-    return users.sort(function (first, second) {
-        const firstValue = sortColumn.value === 'roles' ? getRoleNames(first) : first[sortColumn.value as 'name' | 'email'];
-        const secondValue = sortColumn.value === 'roles' ? getRoleNames(second) : second[sortColumn.value as 'name' | 'email'];
-        const comparison = firstValue.localeCompare(secondValue);
+  return users.sort(function (first, second) {
+    const firstValue = sortColumn.value === 'roles' ? getRoleNames(first) : first[sortColumn.value as 'name' | 'email'];
+    const secondValue = sortColumn.value === 'roles' ? getRoleNames(second) : second[sortColumn.value as 'name' | 'email'];
+    const comparison = firstValue.localeCompare(secondValue);
 
-        return sortDirection.value === 'ascending' ? comparison : -comparison;
-    });
+    return sortDirection.value === 'ascending' ? comparison : -comparison;
+  });
 });
 
 function updateRoles(ids: number[], id: number, checked: boolean): number[] {
-    return checked ? [...ids.filter(function (value) {
-return value !== id;
-}), id] : ids.filter(function (value) {
-return value !== id;
-});
+  return checked ? [...ids.filter(function (value) {
+    return value !== id;
+  }), id] : ids.filter(function (value) {
+    return value !== id;
+  });
 }
 
 function editUser(user: User): void {
-    editUserDialog.show({id: user.id, name: user.name, email: user.email, roleIds: user.roles.map(function (role) {
-return role.id;
-})});
+  editUserDialog.show({
+    id: user.id, name: user.name, email: user.email, roleIds: user.roles.map(function (role) {
+      return role.id;
+    })
+  });
 }
 
 const addUserDialog = useInertiaHelperForm({
-    config: {openable: true, minimumLoading: true},
-    form: {
-        name: '',
-        email: '',
-        password: '',
-        roleIds: [] as number[],
+  config: {openable: true, minimumLoading: true},
+  form: {
+    name: '',
+    email: '',
+    password: '',
+    roleIds: [] as number[],
 
-        handleSubmit(): void {
-            if (this.processing) return;
-            this.transform(function (data) {
-return {...data, name: data.name.trim(), email: data.email.trim()};
-});
-            this.submit();
-        },
-
-        submit(): void {
-            this.post(store.url(), {
-                onSuccess() {
-addUserDialog.hide();
-}
-            });
-        },
+    handleSubmit(): void {
+      if (this.processing) return;
+      this.transform(function (data) {
+        return {...data, name: data.name.trim(), email: data.email.trim()};
+      });
+      this.submit();
     },
+
+    submit(): void {
+      this.post(store.url(), {
+        onSuccess() {
+          addUserDialog.hide();
+        }
+      });
+    },
+  },
 });
 
 const editUserDialog = useInertiaHelperForm({
-    config: {openable: true, minimumLoading: true},
-    form: {
-        id: 0,
-        name: '',
-        email: '',
-        roleIds: [] as number[],
+  config: {openable: true, minimumLoading: true},
+  form: {
+    id: 0,
+    name: '',
+    email: '',
+    roleIds: [] as number[],
 
-        handleSubmit(): void {
-            if (this.processing) return;
-            this.transform(function (data) {
-return {name: data.name.trim(), email: data.email.trim(), roleIds: data.roleIds};
-});
-            this.submit();
-        },
-
-        submit(): void {
-            this.put(update.url(this.id), {
-                onSuccess() {
-editUserDialog.hide();
-}
-            });
-        },
+    handleSubmit(): void {
+      if (this.processing) return;
+      this.transform(function (data) {
+        return {name: data.name.trim(), email: data.email.trim(), roleIds: data.roleIds};
+      });
+      this.submit();
     },
+
+    submit(): void {
+      this.put(update.url(this.id), {
+        onSuccess() {
+          editUserDialog.hide();
+        }
+      });
+    },
+  },
 });
 
 const deleteUserAlertDialog = useInertiaHelperForm({
-    config: {openable: true, minimumLoading: true},
-    form: {
-        id: 0,
-        name: '',
+  config: {openable: true, minimumLoading: true},
+  form: {
+    id: 0,
+    name: '',
 
-        handleSubmit(): void {
-            if (this.processing) return;
-            this.submit();
-        },
-
-        submit(): void {
-            this.delete(deleteMethod.url(this.id), {
-                onSuccess() {
-deleteUserAlertDialog.hide();
-}
-            });
-        },
+    handleSubmit(): void {
+      if (this.processing) return;
+      this.submit();
     },
+
+    submit(): void {
+      this.delete(deleteMethod.url(this.id), {
+        onSuccess() {
+          deleteUserAlertDialog.hide();
+        }
+      });
+    },
+  },
 });
 
 // endregion
@@ -157,7 +159,8 @@ deleteUserAlertDialog.hide();
 
         <!-- Add user -->
         <Button type="button" variant="primary" size="default" @click="addUserDialog.show()">
-          <Plus/> Add user
+          <Plus/>
+          Add user
         </Button>
       </header>
 
@@ -230,7 +233,8 @@ deleteUserAlertDialog.hide();
 
                   <!-- Label -->
                   <ContextMenuLabel>
-                    <UserRound/> {{ user.name }}
+                    <UserRound/>
+                    {{ user.name }}
                   </ContextMenuLabel>
 
                   <!-- Separator -->
@@ -238,12 +242,14 @@ deleteUserAlertDialog.hide();
 
                   <!-- Edit -->
                   <ContextMenuItem @select="editUser(user)">
-                    <Pencil/> Edit
+                    <Pencil/>
+                    Edit
                   </ContextMenuItem>
 
                   <!-- Delete -->
                   <ContextMenuItem variant="destructive" @select="deleteUserAlertDialog.show({id: user.id, name: user.name})">
-                    <Trash2/> Delete
+                    <Trash2/>
+                    Delete
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
@@ -255,8 +261,10 @@ deleteUserAlertDialog.hide();
                 <Empty>
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
-                  <UsersRound/>
-              </EmptyMedia><EmptyTitle>{{ search ? 'No matching users' : 'No users yet' }}</EmptyTitle><EmptyDescription>{{ search ? 'Try a different search.' : 'Users will appear here once added.' }}</EmptyDescription>
+                      <UsersRound/>
+                    </EmptyMedia>
+                    <EmptyTitle>{{ search ? 'No matching users' : 'No users yet' }}</EmptyTitle>
+                    <EmptyDescription>{{ search ? 'Try a different search.' : 'Users will appear here once added.' }}</EmptyDescription>
                   </EmptyHeader>
                 </Empty>
               </TableEmpty>
@@ -274,73 +282,84 @@ deleteUserAlertDialog.hide();
     :processing="addUserDialog.processing"
     @update:open="addUserDialog.setOpen">
     <DialogContent>
-      <DialogHeader><DialogTitle>Add user</DialogTitle><DialogDescription>Enter the account details and select its access.</DialogDescription></DialogHeader>
+      <DialogHeader>
+        <DialogTitle>Add user</DialogTitle>
+        <DialogDescription>Enter the account details and select its access.</DialogDescription>
+      </DialogHeader>
 
       <div>
         <form id="add-user-form" @submit.prevent="addUserDialog.handleSubmit()">
           <FieldGroup>
 
-        <!-- Name -->
+            <!-- Name -->
 
-        <!-- Name -->
-        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.name)">
-            <FieldLabel for="add-user-name">Name</FieldLabel><FieldContent>
+            <!-- Name -->
+            <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.name)">
+              <FieldLabel for="add-user-name">Name</FieldLabel>
+              <FieldContent>
                 <Input
-                    id="add-user-name"
-                    type="text"
-                    v-model="addUserDialog.name"
-                    required /><FieldError v-if="addUserDialog.errors.name" :errors="[addUserDialog.errors.name]"/>
-            </FieldContent>
-        </Field>
+                  id="add-user-name"
+                  type="text"
+                  v-model="addUserDialog.name"
+                  required />
+                <FieldError v-if="addUserDialog.errors.name" :errors="[addUserDialog.errors.name]"/>
+              </FieldContent>
+            </Field>
 
-        <!-- Email -->
+            <!-- Email -->
 
-        <!-- Email -->
-        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.email)">
-            <FieldLabel for="add-user-email">Email</FieldLabel><FieldContent>
+            <!-- Email -->
+            <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.email)">
+              <FieldLabel for="add-user-email">Email</FieldLabel>
+              <FieldContent>
                 <Input
-                    id="add-user-email"
-                    type="email"
-                    v-model="addUserDialog.email"
-                    required /><FieldError v-if="addUserDialog.errors.email" :errors="[addUserDialog.errors.email]"/>
-            </FieldContent>
-        </Field>
+                  id="add-user-email"
+                  type="email"
+                  v-model="addUserDialog.email"
+                  required />
+                <FieldError v-if="addUserDialog.errors.email" :errors="[addUserDialog.errors.email]"/>
+              </FieldContent>
+            </Field>
 
-        <!-- Password -->
+            <!-- Password -->
 
-        <!-- Password -->
-        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.password)">
-            <FieldLabel for="add-user-password">Password</FieldLabel><FieldContent>
+            <!-- Password -->
+            <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.password)">
+              <FieldLabel for="add-user-password">Password</FieldLabel>
+              <FieldContent>
                 <Input
-                    id="add-user-password"
-                    type="password"
-                    v-model="addUserDialog.password"
-                    required
-                    autocomplete="new-password" /><FieldError v-if="addUserDialog.errors.password" :errors="[addUserDialog.errors.password]"/>
-            </FieldContent>
-        </Field>
+                  id="add-user-password"
+                  type="password"
+                  v-model="addUserDialog.password"
+                  required
+                  autocomplete="new-password" />
+                <FieldError v-if="addUserDialog.errors.password" :errors="[addUserDialog.errors.password]"/>
+              </FieldContent>
+            </Field>
 
-        <!-- Roles -->
+            <!-- Roles -->
 
-        <!-- Roles -->
-        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.roleIds)">
-          <FieldTitle>Roles</FieldTitle>
-          <FieldContent>
-            <div>
+            <!-- Roles -->
+            <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.roleIds)">
+              <FieldTitle>Roles</FieldTitle>
+              <FieldContent>
+                <div>
 
-              <!-- Role -->
-              <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
+                  <!-- Role -->
+                  <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
 
-                <!-- Role -->
-                <Checkbox :id="`add-role-${role.id}`" :model-value="addUserDialog.roleIds.includes(role.id)" @update:model-value="addUserDialog.roleIds = updateRoles(addUserDialog.roleIds, role.id, $event === true)"/>
-                <FieldContent><FieldLabel :for="`add-role-${role.id}`">{{ role.name }}</FieldLabel></FieldContent>
-              </Field>
-              <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
-            </div>
-            <FieldError v-if="addUserDialog.errors.roleIds" :errors="[addUserDialog.errors.roleIds]"/>
-          </FieldContent>
-        </Field>
-      </FieldGroup>
+                    <!-- Role -->
+                    <Checkbox :id="`add-role-${role.id}`" :model-value="addUserDialog.roleIds.includes(role.id)" @update:model-value="addUserDialog.roleIds = updateRoles(addUserDialog.roleIds, role.id, $event === true)"/>
+                    <FieldContent>
+                      <FieldLabel :for="`add-role-${role.id}`">{{ role.name }}</FieldLabel>
+                    </FieldContent>
+                  </Field>
+                  <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
+                </div>
+                <FieldError v-if="addUserDialog.errors.roleIds" :errors="[addUserDialog.errors.roleIds]"/>
+              </FieldContent>
+            </Field>
+          </FieldGroup>
         </form>
       </div>
 
@@ -349,14 +368,14 @@ deleteUserAlertDialog.hide();
         <!-- Cancel -->
         <DialogClose as-child>
           <Button type="button" variant="outline" size="default">
-          Cancel
-      </Button>
+            Cancel
+          </Button>
         </DialogClose><!-- Save -->
 
-      <!-- Save -->
-      <Button type="submit" form="add-user-form" variant="primary" size="default" :disabled="addUserDialog.processing">
+        <!-- Save -->
+        <Button type="submit" form="add-user-form" variant="primary" size="default" :disabled="addUserDialog.processing">
           Save
-      </Button>
+        </Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
@@ -368,59 +387,68 @@ deleteUserAlertDialog.hide();
     :processing="editUserDialog.processing"
     @update:open="editUserDialog.setOpen">
     <DialogContent>
-      <DialogHeader><DialogTitle>Edit user</DialogTitle><DialogDescription>Update the account details and access.</DialogDescription></DialogHeader>
+      <DialogHeader>
+        <DialogTitle>Edit user</DialogTitle>
+        <DialogDescription>Update the account details and access.</DialogDescription>
+      </DialogHeader>
 
       <div>
         <form id="edit-user-form" @submit.prevent="editUserDialog.handleSubmit()">
           <FieldGroup>
 
-        <!-- Name -->
+            <!-- Name -->
 
-        <!-- Name -->
-        <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.name)">
-            <FieldLabel for="edit-user-name">Name</FieldLabel><FieldContent>
+            <!-- Name -->
+            <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.name)">
+              <FieldLabel for="edit-user-name">Name</FieldLabel>
+              <FieldContent>
                 <Input
-                    id="edit-user-name"
-                    type="text"
-                    v-model="editUserDialog.name"
-                    required /><FieldError v-if="editUserDialog.errors.name" :errors="[editUserDialog.errors.name]"/>
-            </FieldContent>
-        </Field>
+                  id="edit-user-name"
+                  type="text"
+                  v-model="editUserDialog.name"
+                  required />
+                <FieldError v-if="editUserDialog.errors.name" :errors="[editUserDialog.errors.name]"/>
+              </FieldContent>
+            </Field>
 
-        <!-- Email -->
+            <!-- Email -->
 
-        <!-- Email -->
-        <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.email)">
-            <FieldLabel for="edit-user-email">Email</FieldLabel><FieldContent>
+            <!-- Email -->
+            <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.email)">
+              <FieldLabel for="edit-user-email">Email</FieldLabel>
+              <FieldContent>
                 <Input
-                    id="edit-user-email"
-                    type="email"
-                    v-model="editUserDialog.email"
-                    required /><FieldError v-if="editUserDialog.errors.email" :errors="[editUserDialog.errors.email]"/>
-            </FieldContent>
-        </Field>
+                  id="edit-user-email"
+                  type="email"
+                  v-model="editUserDialog.email"
+                  required />
+                <FieldError v-if="editUserDialog.errors.email" :errors="[editUserDialog.errors.email]"/>
+              </FieldContent>
+            </Field>
 
-        <!-- Roles -->
+            <!-- Roles -->
 
-        <!-- Roles -->
-        <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.roleIds)">
-          <FieldTitle>Roles</FieldTitle>
-          <FieldContent>
-            <div>
+            <!-- Roles -->
+            <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.roleIds)">
+              <FieldTitle>Roles</FieldTitle>
+              <FieldContent>
+                <div>
 
-              <!-- Role -->
-              <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
+                  <!-- Role -->
+                  <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
 
-                <!-- Role -->
-                <Checkbox :id="`edit-role-${role.id}`" :model-value="editUserDialog.roleIds.includes(role.id)" @update:model-value="editUserDialog.roleIds = updateRoles(editUserDialog.roleIds, role.id, $event === true)"/>
-                <FieldContent><FieldLabel :for="`edit-role-${role.id}`">{{ role.name }}</FieldLabel></FieldContent>
-              </Field>
-              <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
-            </div>
-            <FieldError v-if="editUserDialog.errors.roleIds" :errors="[editUserDialog.errors.roleIds]"/>
-          </FieldContent>
-        </Field>
-      </FieldGroup>
+                    <!-- Role -->
+                    <Checkbox :id="`edit-role-${role.id}`" :model-value="editUserDialog.roleIds.includes(role.id)" @update:model-value="editUserDialog.roleIds = updateRoles(editUserDialog.roleIds, role.id, $event === true)"/>
+                    <FieldContent>
+                      <FieldLabel :for="`edit-role-${role.id}`">{{ role.name }}</FieldLabel>
+                    </FieldContent>
+                  </Field>
+                  <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
+                </div>
+                <FieldError v-if="editUserDialog.errors.roleIds" :errors="[editUserDialog.errors.roleIds]"/>
+              </FieldContent>
+            </Field>
+          </FieldGroup>
         </form>
       </div>
 
@@ -429,14 +457,14 @@ deleteUserAlertDialog.hide();
         <!-- Cancel -->
         <DialogClose as-child>
           <Button type="button" variant="outline" size="default">
-          Cancel
-      </Button>
+            Cancel
+          </Button>
         </DialogClose><!-- Save -->
 
-      <!-- Save -->
-      <Button type="submit" form="edit-user-form" variant="primary" size="default" :disabled="editUserDialog.processing">
+        <!-- Save -->
+        <Button type="submit" form="edit-user-form" variant="primary" size="default" :disabled="editUserDialog.processing">
           Save
-      </Button>
+        </Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
@@ -448,17 +476,20 @@ deleteUserAlertDialog.hide();
     :processing="deleteUserAlertDialog.processing"
     @update:open="deleteUserAlertDialog.setOpen">
     <AlertDialogContent>
-      <AlertDialogHeader><AlertDialogTitle>Delete user?</AlertDialogTitle><AlertDialogDescription>Delete {{ deleteUserAlertDialog.name }}? This cannot be undone. <span v-if="deleteUserAlertDialog.errors.id" class="text-destructive">{{ deleteUserAlertDialog.errors.id }}</span></AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Delete user?</AlertDialogTitle>
+        <AlertDialogDescription>Delete {{ deleteUserAlertDialog.name }}? This cannot be undone. <span v-if="deleteUserAlertDialog.errors.id" class="text-destructive">{{ deleteUserAlertDialog.errors.id }}</span></AlertDialogDescription>
+      </AlertDialogHeader>
 
       <AlertDialogFooter>
 
+        <!-- Delete -->
+        <AlertDialogAction variant="destructive" :disabled="deleteUserAlertDialog.processing" @click.prevent="deleteUserAlertDialog.handleSubmit()">
+          Delete
+        </AlertDialogAction>
+
         <!-- Cancel -->
-
-      <!-- Cancel -->
-      <AlertDialogCancel>Cancel</AlertDialogCancel><!-- Delete -->
-
-      <!-- Delete -->
-      <AlertDialogAction variant="destructive" :disabled="deleteUserAlertDialog.processing" @click.prevent="deleteUserAlertDialog.handleSubmit()">Delete</AlertDialogAction>
+        <AlertDialogCancel>Cancel</AlertDialogCancel><!-- Delete -->
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

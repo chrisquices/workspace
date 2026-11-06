@@ -41,35 +41,35 @@ const filterCounts = computed(function () {
 });
 const filterLabel = computed(function () {
  return filters.find(function (option) {
- return option.value === filter.value; 
-})?.label ?? 'All'; 
+ return option.value === filter.value;
+})?.label ?? 'All';
 });
 const filteredFiles = computed(function () {
  return filter.value === 'all' ? props.files : props.files.filter(function (file) {
- return file.state === filter.value; 
-}); 
+ return file.state === filter.value;
+});
 });
 const totalCount = computed(function () {
- return props.files.length; 
+ return props.files.length;
 });
 const completedCount = computed(function () {
  return props.files.filter(function (file) {
- return file.state === 'completed'; 
-}).length; 
+ return file.state === 'completed';
+}).length;
 });
 const uploadingFiles = computed(function () {
  return props.files.filter(function (file) {
- return file.state === 'uploading'; 
-}); 
+ return file.state === 'uploading';
+});
 });
 const summary = computed(function () {
- return `${uploadingFiles.value.length ? 'Uploading' : 'Uploaded'} ${completedCount.value}/${totalCount.value}`; 
+ return `${uploadingFiles.value.length ? 'Uploading' : 'Uploaded'} ${completedCount.value}/${totalCount.value}`;
 });
 const hasPendingUploads = computed(function () {
- return filterCounts.value.queued + filterCounts.value.uploading > 0; 
+ return filterCounts.value.queued + filterCounts.value.uploading > 0;
 });
 const hasFailedUploads = computed(function () {
- return !hasPendingUploads.value && filterCounts.value.failed > 0; 
+ return !hasPendingUploads.value && filterCounts.value.failed > 0;
 });
 const statusText = computed(function () {
   if (hasPendingUploads.value) {
@@ -85,7 +85,7 @@ const statusText = computed(function () {
   return totalCount.value ? 'All files uploaded successfully' : 'No uploads to show';
 });
 function expandPanel(): void {
- sheetOpen.value = true; 
+ sheetOpen.value = true;
 }
 
 // endregion
@@ -94,7 +94,7 @@ function expandPanel(): void {
 <template>
 
   <!-- Uploads -->
-  <Card data-slot="upload-panel" role="region" class="fixed inset-x-4 bottom-4 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96">
+  <Card data-slot="upload-panel" role="region" class="fixed inset-x-4 bottom-4 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl sm:left-auto sm:w-96">
     <CardHeader class="sr-only"><CardTitle>Uploads</CardTitle></CardHeader>
 
     <CardContent class="p-0">

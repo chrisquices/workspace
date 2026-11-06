@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\File\DeleteMultipleFileRequest;
 use App\Http\Requests\File\DownloadFileRequest;
+use App\Http\Requests\File\DownloadMultipleFileRequest;
 use App\Services\FileService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -86,6 +87,27 @@ class FileController extends Controller
             ...$headers,
             'Content-Length' => strlen($contents),
         ])->setPrivate();
+    }
+
+    public function downloadMultiple(DownloadMultipleFileRequest $request): BinaryFileResponse
+    {
+        $user = $request->user();
+
+        try {
+            $path = $this->fileService->prepareMultipleDownload(userId: $user->id, uids: $request->validated(key: 'uids'));
+        } catch (FileNotFoundException|ModelNotFoundException) {
+            abort(404);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            abort(422, 'Unable to prepare the selected files for download.');
+        }
+
+        return response()->download(file: $path, name: 'files.zip', headers: [
+            'Content-Type' => 'application/zip',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ])->setPrivate()->deleteFileAfterSend(shouldDelete: true);
     }
 
     public function delete(Request $request, string $uid): RedirectResponse

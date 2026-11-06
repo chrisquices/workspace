@@ -21,7 +21,7 @@ export const structure = [
                                     flags: ['required'],
                                     children: [
                                         {AlertDialogIcon: {flags: ['optional']}},
-                                        {AlertDialogTitle: {flags: ['required', 'comment-source', 'single-liner']}},
+                                        {AlertDialogTitle: {flags: ['required', 'comment-source', 'single-liner:unless-child-elements']}},
                                         {AlertDialogDescription: {flags: ['required', 'comment-source', 'single-liner']}},
                                     ],
                                 },
@@ -31,10 +31,10 @@ export const structure = [
                                 AlertDialogFooter: {
                                     flags: ['required'],
                                     children: [
-                                        {Comment: {flags: ['optional']}},
-                                        {AlertDialogCancel: {flags: ['optional', 'comment-source'], attributes: {'as-child': ['required-if-descendant:Button']}}},
                                         {Comment: {flags: ['required']}},
                                         {AlertDialogAction: {flags: ['required', 'comment-source']}},
+                                        {Comment: {flags: ['optional']}},
+                                        {AlertDialogCancel: {flags: ['optional', 'comment-source'], attributes: {'as-child': ['required-if-descendant:Button']}}},
                                     ],
                                 },
                             },

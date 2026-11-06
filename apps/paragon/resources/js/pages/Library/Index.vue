@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, usePoll} from '@inertiajs/vue3';
-import {Download, Image, Info, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {Download, Image, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
@@ -12,23 +12,10 @@ import {Badge} from 'workspace-packages/ui/badge';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuLabelContainer,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger
-} from 'workspace-packages/ui/context-menu';
+import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
-import {Slider} from 'workspace-packages/ui/slider';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Spinner} from 'workspace-packages/ui/spinner';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
@@ -476,6 +463,12 @@ const downloadFile = reactive({
   },
 });
 
+function downloadSelectedFiles(): void {
+  if (!selectedUids.value.length) return;
+
+  window.location.assign(FileController.downloadMultiple({query: {uids: [...selectedUids.value]}}).url);
+}
+
 // endregion
 
 // endregion
@@ -510,7 +503,7 @@ const downloadFile = reactive({
     </DropzoneProvider>
 
     <!-- Upload Panel -->
-    <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
+    <UploadPanel v-if="true" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
 
     <!-- Library browser -->
     <Page class="relative flex flex-1 flex-col px-8 py-4">
@@ -560,6 +553,7 @@ const downloadFile = reactive({
               <div v-else key="library-actions" class="flex items-center gap-4" :inert="selectedUids.length > 0">
 
                 <!-- Thumbnail Size -->
+
                 <!--                <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32 min-w-16"/>-->
 
                 <!-- Search files -->
@@ -572,7 +566,7 @@ const downloadFile = reactive({
                 </InputGroup>
 
                 <!-- Upload File -->
-                <Button type="button" variant="primary" @click="dropzone?.openFilePicker()">
+                <Button type="button" variant="primary" size="default" @click="dropzone?.openFilePicker()">
                   <Upload/>
                   Upload File
                 </Button>
@@ -671,155 +665,150 @@ const downloadFile = reactive({
 
               <ContextMenuContent v-if="contextItem" class="w-56">
 
-                <ContextMenuGroup>
+                <!-- Labels -->
+                <ContextMenuLabelContainer>
 
-                  <!-- Labels -->
-                  <ContextMenuLabelContainer v-if="!selectedUids.length">
+                  <!-- Label -->
+                  <ContextMenuLabel v-if="!selectedUids.length">
+                    <component :is="mediaIcons[contextItem.type]"/>
 
-                    <!-- Label -->
-                    <ContextMenuLabel v-if="!selectedUids.length">
+                    <!-- File name -->
+                    <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
+                  </ContextMenuLabel>
+
+                  <!-- Label -->
+                  <ContextMenuLabel v-else>
+                    Selected ({{ selectedUids.length }}) files
+                  </ContextMenuLabel>
+
+                </ContextMenuLabelContainer>
+
+                <!-- Download -->
+                <ContextMenuSub v-if="!selectedUids.length">
+                  <ContextMenuSubTrigger>
+                    <Download/>
+                    Download
+                  </ContextMenuSubTrigger>
+
+                  <!-- Download Menu -->
+                  <ContextMenuSubContent class="w-80">
+
+                    <!-- Download Menu - Source -->
+                    <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
                       <component :is="mediaIcons[contextItem.type]"/>
-
-                      <!-- File name -->
-                      <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
-                    </ContextMenuLabel>
-
-                    <!-- Label -->
-                    <ContextMenuLabel v-if="selectedUids.length">
-                      Selected ({{ selectedUids.length }}) files
-                    </ContextMenuLabel>
-
-                  </ContextMenuLabelContainer>
-
-                  <!-- Download -->
-                  <ContextMenuSub>
-                    <ContextMenuSubTrigger>
-                      <Download/>
-                      Download
-                    </ContextMenuSubTrigger>
-
-                    <!-- Download Menu -->
-                    <ContextMenuSubContent class="w-80">
-
-                      <!-- Download Menu - Source -->
-                      <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
-                        <component :is="mediaIcons[contextItem.type]"/>
-                        Source
-                        <template v-if="contextItem.dimensions">
-                          &nbsp; · &nbsp;
-                          {{ contextItem.dimensions }}
-                        </template>
+                      Source
+                      <template v-if="contextItem.dimensions">
                         &nbsp; · &nbsp;
-                        {{ contextItem.extension.toUpperCase() }}
-                      </ContextMenuItem>
+                        {{ contextItem.dimensions }}
+                      </template>
+                      &nbsp; · &nbsp;
+                      {{ contextItem.extension.toUpperCase() }}
+                    </ContextMenuItem>
+
+                    <!-- Separator -->
+                    <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
+
+                    <!-- Download Menu - Variants -->
+                    <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
+                                     @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
+                      <Image/>
+                      {{ resolution.value.toUpperCase() }}
+                      &nbsp; · &nbsp;
+                      {{ resolution.width }} × {{ resolution.height }}
+                      &nbsp; · &nbsp;
+                      {{ contextItem.extension.toUpperCase() }}
+                    </ContextMenuItem>
+
+                    <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
 
                       <!-- Separator -->
-                      <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
+                      <ContextMenuSeparator/>
 
-                      <!-- Download Menu - Variants -->
-                      <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
-                                       @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
+                      <!-- Label -->
+                      <ContextMenuLabel>JPG variants for max compatibility</ContextMenuLabel>
+
+                      <!-- Context Menu Item -->
+                      <ContextMenuItem v-for="resolution in contextItem.resolutions"
+                                       :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
                         <Image/>
                         {{ resolution.value.toUpperCase() }}
                         &nbsp; · &nbsp;
                         {{ resolution.width }} × {{ resolution.height }}
                         &nbsp; · &nbsp;
-                        {{ contextItem.extension.toUpperCase() }}
+                        JPG
                       </ContextMenuItem>
+                    </ContextMenuGroup>
+                  </ContextMenuSubContent>
+                </ContextMenuSub>
 
-                      <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
+                <!-- Download ZIP -->
+                <ContextMenuItem v-if="selectedUids.length" @select="downloadSelectedFiles">
+                  <Download/>
+                  Download ({{ selectedUids.length }}) files
+                </ContextMenuItem>
 
-                        <!-- Separator -->
-                        <ContextMenuSeparator/>
+                <!-- Delete -->
+                <ContextMenuItem v-if="!selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
+                  <Trash2/>
+                  Delete
+                </ContextMenuItem>
 
-                        <!-- Label -->
-                        <ContextMenuLabel>JPG variants for max compatibility</ContextMenuLabel>
+                <!-- Delete -->
+                <ContextMenuItem v-if="selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
+                  <Trash2/>
+                  Delete ({{ selectedUids.length }}) files
+                </ContextMenuItem>
 
-                        <!-- Context Menu Item -->
-                        <ContextMenuItem v-for="resolution in contextItem.resolutions"
-                                         :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
-                          <Image/>
-                          {{ resolution.value.toUpperCase() }}
-                          &nbsp; · &nbsp;
-                          {{ resolution.width }} × {{ resolution.height }}
-                          &nbsp; · &nbsp;
-                          JPG
-                        </ContextMenuItem>
-                      </ContextMenuGroup>
-                    </ContextMenuSubContent>
-                  </ContextMenuSub>
-
-                  <!-- Download ZIP -->
-                  <ContextMenuItem v-if="selectedUids.length">
-                    <Download/>
-                    Download ({{ selectedUids.length }}) files
-                  </ContextMenuItem>
-
-                  <!-- Delete -->
-                  <ContextMenuItem v-if="!selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
-                    <Trash2/>
-                    Delete
-                  </ContextMenuItem>
-
-                  <!-- Delete -->
-                  <ContextMenuItem v-if="selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
-                    <Trash2/>
-                    Delete ({{ selectedUids.length }}) files
-                  </ContextMenuItem>
-                </ContextMenuGroup>
               </ContextMenuContent>
             </ContextMenu>
+
             <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
                  :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
           </div>
         </PageSectionContent>
       </PageSection>
-
     </Page>
-
   </div>
 
   <!-- This will permanently delete the file. This action cannot be undone. -->
   <AlertDialog
-      :open="deleteFileAlertDialog.isOpen"
-      :dismissible="!deleteFileAlertDialog.processing"
-      :processing="deleteFileAlertDialog.processing"
-      @update:open="open => { if (!deleteFileAlertDialog.processing) deleteFileAlertDialog.setOpen(open); }">
+    :open="deleteFileAlertDialog.isOpen"
+    :dismissible="!deleteFileAlertDialog.processing"
+    :processing="deleteFileAlertDialog.processing"
+    @update:open="open => { if (!deleteFileAlertDialog.processing) deleteFileAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader class="min-w-0">
         <AlertDialogTitle class="flex min-w-0 items-center justify-center"><span class="shrink-0">Delete&nbsp;</span>
-          <FileName optimize class="max-w-56">"{{ deleteFileAlertDialog.name }}"</FileName>
-          <span class="shrink-0">?</span></AlertDialogTitle>
+          <FileName optimize class="max-w-56">"{{ deleteFileAlertDialog.name }}"?</FileName>
+        </AlertDialogTitle>
         <AlertDialogDescription> This will permanently delete the file. <br> This action cannot be undone.</AlertDialogDescription>
       </AlertDialogHeader>
 
       <AlertDialogFooter>
 
-        <!-- Cancel -->
-        <AlertDialogCancel type="button" variant="outline" :disabled="deleteFileAlertDialog.processing">
-          <X/>
-          Cancel
-        </AlertDialogCancel>
-
         <!-- Delete -->
         <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
 
-          <!-- Filter uploads -->
+          <!-- Delete -->
           <Button size="default" type="button" variant="destructive" :loading="deleteFileAlertDialog.processing">
-            <Trash2/>
             Delete
           </Button>
         </AlertDialogAction>
+
+        <!-- Cancel -->
+        <AlertDialogCancel type="button" variant="primary" :disabled="deleteFileAlertDialog.processing">
+          Cancel
+        </AlertDialogCancel>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
 
   <!-- This will permanently delete the selected files. This action cannot be undone. -->
   <AlertDialog
-      :open="deleteMultipleFilesAlertDialog.isOpen"
-      :dismissible="!deleteMultipleFilesAlertDialog.processing"
-      :processing="deleteMultipleFilesAlertDialog.processing"
-      @update:open="open => { if (!deleteMultipleFilesAlertDialog.processing) deleteMultipleFilesAlertDialog.setOpen(open); }">
+    :open="deleteMultipleFilesAlertDialog.isOpen"
+    :dismissible="!deleteMultipleFilesAlertDialog.processing"
+    :processing="deleteMultipleFilesAlertDialog.processing"
+    @update:open="open => { if (!deleteMultipleFilesAlertDialog.processing) deleteMultipleFilesAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>Delete {{ deleteMultipleCount }} selected {{ deleteMultipleCount === 1 ? 'file' : 'files' }}?</AlertDialogTitle>
@@ -827,12 +816,6 @@ const downloadFile = reactive({
       </AlertDialogHeader>
 
       <AlertDialogFooter>
-
-        <!-- Cancel -->
-        <AlertDialogCancel type="button" variant="outline" :disabled="deleteMultipleFilesAlertDialog.processing">
-          <X/>
-          Cancel
-        </AlertDialogCancel>
 
         <!-- Delete -->
         <AlertDialogAction as-child variant="destructive" @click.prevent="deleteMultipleFilesAlertDialog.handleSubmit()">
@@ -843,6 +826,12 @@ const downloadFile = reactive({
             Delete
           </Button>
         </AlertDialogAction>
+
+        <!-- Cancel -->
+        <AlertDialogCancel type="button" variant="outline" :disabled="deleteMultipleFilesAlertDialog.processing">
+          <X/>
+          Cancel
+        </AlertDialogCancel>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

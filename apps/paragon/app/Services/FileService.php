@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
+use ZipArchive;
 
 class FileService
 {
@@ -109,6 +110,76 @@ class FileService
             'name' => $name,
             'mimeType' => $mimeType,
         ];
+    }
+
+    /** @param list<string> $uids */
+    public function prepareMultipleDownload(int $userId, array $uids): string
+    {
+        $files = File::query()
+            ->where('user_id', $userId)
+            ->whereIn('uid', $uids)
+            ->get();
+
+        if ($files->count() !== count($uids)) {
+            throw (new ModelNotFoundException)->setModel(File::class);
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'paragon-files-');
+
+        if ($path === false) {
+            throw new RuntimeException('Unable to create the download archive.');
+        }
+
+        try {
+            $archive = new ZipArchive;
+
+            if ($archive->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new RuntimeException('Unable to open the download archive.');
+            }
+
+            try {
+                $names = [];
+
+                foreach ($files as $file) {
+                    $disk = Storage::disk($file->disk);
+
+                    if (! $disk->exists($file->path)) {
+                        throw new FileNotFoundException;
+                    }
+
+                    $name = basename(str_replace(['\\', "\0"], ['/', ''], $file->name));
+
+                    if (in_array($name, ['', '.', '..'], true)) {
+                        $name = $file->uid;
+                    }
+
+                    $originalName = $name;
+                    $suffix = 1;
+
+                    while (isset($names[strtolower($name)])) {
+                        $name = $suffix++.'-'.$originalName;
+                    }
+
+                    $names[strtolower($name)] = true;
+
+                    if (! $archive->addFile($disk->path($file->path), $name)) {
+                        throw new RuntimeException('Unable to add a file to the download archive.');
+                    }
+                }
+            } finally {
+                if (! $archive->close()) {
+                    throw new RuntimeException('Unable to finish the download archive.');
+                }
+            }
+
+            clearstatcache(true, $path);
+
+            return $path;
+        } catch (Throwable $exception) {
+            unlink($path);
+
+            throw $exception;
+        }
     }
 
     public function storeImageDimensions(int $fileId): void

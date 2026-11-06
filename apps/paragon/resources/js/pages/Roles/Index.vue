@@ -416,13 +416,11 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
       <AlertDialogFooter>
 
-        <!-- Cancel -->
+        <!-- Delete -->
+        <AlertDialogAction variant="destructive" :disabled="deleteRoleAlertDialog.processing" @click.prevent="deleteRoleAlertDialog.handleSubmit()">Delete</AlertDialogAction>
 
         <!-- Cancel -->
         <AlertDialogCancel>Cancel</AlertDialogCancel><!-- Delete -->
-
-        <!-- Delete -->
-        <AlertDialogAction variant="destructive" :disabled="deleteRoleAlertDialog.processing" @click.prevent="deleteRoleAlertDialog.handleSubmit()">Delete</AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

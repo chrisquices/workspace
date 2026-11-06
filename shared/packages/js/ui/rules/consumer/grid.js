@@ -15,7 +15,7 @@ export const structure = [
                             {Comment: {flags: ['required']}},
                             {GridItemOverlay: {flags: ['optional']}},
                             {Comment: {flags: ['required']}},
-                            {GridItemLabel: {flags: ['optional', 'comment-source', 'comment-source:name', 'single-liner']}},
+                            {GridItemLabel: {flags: ['optional', 'comment-source', 'comment-source:name', 'single-liner:unless-child-elements']}},
                             {Comment: {flags: ['required']}},
                             {
                                 GridItemAction: {
