@@ -167,6 +167,11 @@ watch(function () {
 });
 
 providePreviewContext(preview);
+defineExpose({
+  open(source: PreviewSource, uid: string): void {
+    preview.open(source, uid);
+  },
+});
 
 // endregion
 // endregion
