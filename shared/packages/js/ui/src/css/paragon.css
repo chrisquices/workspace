@@ -81,7 +81,7 @@
 
     /* Misc */
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 100%);
-    --input: oklch(17% var(--theme-chroma) var(--theme-hue) / 100%);
+    --input: var(--secondary);
     --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
     --border: oklch(16% var(--theme-chroma) var(--theme-hue) / 50%);
     --border-faint: oklch(15% var(--theme-chroma) var(--theme-hue) / 80%);

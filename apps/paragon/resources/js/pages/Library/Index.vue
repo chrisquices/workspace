@@ -24,6 +24,7 @@ import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'w
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
+import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Tree} from 'workspace-packages/ui/tree';
 import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
@@ -587,14 +588,14 @@ function downloadSelectedFiles(): void {
     <!-- Upload Panel -->
     <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
 
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
 
       <!-- Library browser -->
       <Page class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 
         <!-- Library -->
         <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
-          <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-8 py-4 sm:flex-wrap h-auto!">
+          <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-6 py-4 sm:flex-wrap h-auto!">
             <PageSectionHeadingTitle class="h-auto">Library</PageSectionHeadingTitle>
             <PageSectionHeadingActions class="min-w-0">
               <Transition
@@ -636,12 +637,34 @@ function downloadSelectedFiles(): void {
                 </div>
                 <div v-else key="library-actions" class="flex items-center gap-4" :inert="selectedUids.length > 0">
 
-                  <!-- Thumbnail Size -->
+                  <!-- Grid size -->
+                  <DropdownMenu>
 
-                  <!--                <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32 min-w-16"/>-->
+                    <!-- Grid size -->
+                    <Tooltip>
+                      <TooltipTrigger as-child>
+                        <DropdownMenuTrigger as-child>
+
+                          <!-- Grid size -->
+                          <Button type="button" variant="secondary" size="icon">
+                            <Grid2X2/>
+                            <span class="sr-only">Grid size</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                      </TooltipTrigger>
+
+                      <TooltipContent>Grid size</TooltipContent>
+                    </Tooltip>
+
+                    <DropdownMenuContent align="start" class="w-48 p-4">
+
+                      <!-- Grid size -->
+                      <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" @keydown.left.stop @keydown.right.stop @keydown.up.stop @keydown.down.stop @keydown.home.stop @keydown.end.stop/>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
 
                   <!-- Search files -->
-                  <InputGroup class="w-64 rounded-full">
+                  <InputGroup class="w-64">
                     <InputGroupAddon align="inline-start">
                       <Search/>
                     </InputGroupAddon>
@@ -681,7 +704,7 @@ function downloadSelectedFiles(): void {
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pl-8 pr-5">
+          <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pl-6 pr-3 pb-topbar-height-xs">
 
             <!-- Library area actions -->
             <ContextMenu>
@@ -911,13 +934,11 @@ function downloadSelectedFiles(): void {
       </Page>
 
       <!-- Library status bar -->
-      <footer class="relative flex h-topbar-height-xs shrink-0 items-center justify-between gap-4 border-t border-border-faint bg-sidebar solid-surface noise-texture px-2">
-        <div class="flex shrink-0 items-center gap-3">
-          <Grid2X2 class="size-4 text-foreground-muted"/>
+      <footer class="absolute inset-x-0 bottom-0 z-10 flex h-topbar-height-xs items-center justify-between gap-4 bg-linear-to-t from-sidebar/50 to-transparent px-2">
 
-          <!-- Grid size -->
-          <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32" />
-        </div>
+        <span role="status" class="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-xs text-foreground-muted font-semibold text-shadow-lg">
+          {{ selectedUids.length ? `${selectedUids.length} of ${libraryItems.length} selected` : `${libraryItems.length} items` }}
+        </span>
       </footer>
     </div>
 

@@ -24,7 +24,7 @@ providePreview();
     <!-- Navigation -->
     <Sidebar collapsible="none" size="icon" class=" bg-transparent py-2">
       <SidebarHeader>
-        <img :src="paragonLogo" alt="Paragon" class="h-topbar-height-xs w-full object-contain py-0.5"/>
+        <img :src="paragonLogo" alt="Paragon" class="h-topbar-height-xs w-full object-contain py-1.25"/>
       </SidebarHeader>
 
       <!-- Main navigation -->

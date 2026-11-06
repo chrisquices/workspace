@@ -6,7 +6,31 @@ export const structure = [
         DropdownMenu: {
             flags: ['required'],
             children: [
-                {DropdownMenuTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
+                {
+                    Group: {
+                        flags: ['required', 'one-of'],
+                        children: [
+                            {DropdownMenuTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
+                            {
+                                Tooltip: {
+                                    flags: ['required'],
+                                    children: [
+                                        {
+                                            TooltipTrigger: {
+                                                flags: ['required'],
+                                                children: [
+                                                    {DropdownMenuTrigger: {flags: ['required', 'non-empty']}},
+                                                ],
+                                            },
+                                        },
+                                        {BlankLine: {flags: ['required']}},
+                                        {TooltipContent: {flags: ['required', 'non-empty']}},
+                                    ],
+                                },
+                            },
+                        ],
+                    },
+                },
                 {BlankLine: {flags: ['required']}},
                 {
                     DropdownMenuContent: {
@@ -14,6 +38,8 @@ export const structure = [
                         children: [
                             {Comment: {flags: ['required', 'text:Label']}},
                             {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
+                            {Comment: {flags: ['required']}},
+                            {Slider: {flags: ['optional', 'single-liner']}},
                             {Comment: {flags: ['required']}},
                             {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
