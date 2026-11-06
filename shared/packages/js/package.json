@@ -41,9 +41,9 @@
       "types": "./ui-engines/src/image/index.ts",
       "default": "./ui-engines/src/image/index.ts"
     },
-    "./ui-engines/lumi": {
-      "types": "./ui-engines/src/lumi/index.ts",
-      "default": "./ui-engines/src/lumi/index.ts"
+    "./ui-engines/partigen": {
+      "types": "./ui-engines/src/partigen/index.ts",
+      "default": "./ui-engines/src/partigen/index.ts"
     },
     "./ui-engines/pdf": {
       "types": "./ui-engines/src/pdf/index.ts",
