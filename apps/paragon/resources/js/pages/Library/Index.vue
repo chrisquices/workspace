@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {Head, Link, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Copy, Download, Files, Folder, Grid2X2, Maximize2, List, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
-import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Copy, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useMediaQuery} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
@@ -20,8 +20,8 @@ import {Checkbox} from 'workspace-packages/ui/checkbox';
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {DotLoader} from 'workspace-packages/ui/dot-loader';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
+import {Editable, EditableArea, EditableInput, EditablePreview} from 'workspace-packages/ui/editable';
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
 import {Input} from 'workspace-packages/ui/input';
@@ -312,6 +312,52 @@ watch([function () {
   selection.value.setElement(container ?? null);
   selection.value.config.marqueeEnabled = libraryView.value === 'grid';
 }, {flush: 'post'});
+
+const renamingFile = ref(false);
+
+function renameFile(uid: string, name: string | null | undefined): void {
+  const file = sortedLibraryItems.value.find(item => item.uid === uid);
+  if (!file || name === file.name || renamingFile.value) return;
+
+  renamingFile.value = true;
+  router.patch(FileController.update(uid).url, {name}, {
+    preserveScroll: true,
+    preserveState: true,
+    onError: toastFirstValidationError,
+    onFinish: function () { renamingFile.value = false; },
+  });
+}
+
+const renameDialog = reactive({open: false, uid: '', name: '', processing: false, error: ''});
+
+function openRenameDialog(item: LibraryItem): void {
+  Object.assign(renameDialog, {open: true, uid: item.uid, name: item.name, error: ''});
+}
+
+async function focusRenameFileName(event: Event): Promise<void> {
+  event.preventDefault();
+  await nextTick();
+  const input = document.getElementById('rename-file-name');
+  if (!(input instanceof HTMLInputElement)) return;
+
+  input.focus();
+  const file = sortedLibraryItems.value.find(item => item.uid === renameDialog.uid);
+  const extensionStart = file?.type === 'folder' ? -1 : input.value.lastIndexOf('.');
+  input.setSelectionRange(0, extensionStart > 0 ? extensionStart : input.value.length);
+}
+
+function submitRenameDialog(): void {
+  if (renameDialog.processing) return;
+  renameDialog.processing = true;
+  renameDialog.error = '';
+  router.patch(FileController.update(renameDialog.uid).url, {name: renameDialog.name}, {
+    preserveScroll: true,
+    preserveState: true,
+    onSuccess: function () { renameDialog.open = false; },
+    onError: function (errors) { renameDialog.error = errors.name ?? Object.values(errors)[0] ?? 'Unable to rename file.'; },
+    onFinish: function () { renameDialog.processing = false; },
+  });
+}
 
 async function copyFileName(name: string): Promise<void> {
   try {
@@ -1148,7 +1194,7 @@ function downloadSelectedFiles(): void {
                 </div>
               </ContextMenuTrigger>
 
-              <ContextMenuContent class="w-56">
+              <ContextMenuContent class="w-56" @close-auto-focus="event => { if (renameDialog.open) event.preventDefault(); }">
 
                 <!-- Labels -->
                 <ContextMenuLabelContainer v-if="contextItem">
@@ -1178,6 +1224,12 @@ function downloadSelectedFiles(): void {
                     Library Actions
                   </ContextMenuLabel>
                 </ContextMenuLabelContainer>
+
+                <!-- Rename -->
+                <ContextMenuItem v-if="contextItem" @select="openRenameDialog(contextItem)">
+                  <Pencil/>
+                  Rename
+                </ContextMenuItem>
 
                 <!-- Download -->
                 <ContextMenuSub v-if="contextItem && contextItem.type !== 'folder' && !selectedUids.length">
@@ -1326,7 +1378,15 @@ function downloadSelectedFiles(): void {
 
           <!-- File name -->
           <div class="flex min-w-0 items-center gap-2">
-            <TruncateMiddle as="h3" optimize class="min-w-0 flex-1 text-sm font-semibold">{{ selectedFile.name }}</TruncateMiddle>
+            <!-- Editable file name -->
+            <Editable :key="selectedFile.uid + selectedFile.name" :default-value="selectedFile.name" activation-mode="focus" :disabled="renamingFile" class="min-w-0 flex-1" @submit="renameFile(selectedFile.uid, $event)">
+              <EditableArea>
+                <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
+                  <TruncateMiddle optimize>{{ selectedFile.name }}</TruncateMiddle>
+                </EditablePreview>
+                <EditableInput aria-label="File name" class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!"/>
+              </EditableArea>
+            </Editable>
             <Tooltip>
               <TooltipTrigger as-child>
                 <!-- Copy file name -->
@@ -1421,6 +1481,37 @@ function downloadSelectedFiles(): void {
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
+
+  <!-- Rename file -->
+  <Dialog :open="renameDialog.open" :dismissible="!renameDialog.processing" :processing="renameDialog.processing" @update:open="open => { if (!renameDialog.processing) renameDialog.open = open; }">
+    <DialogContent @open-auto-focus="focusRenameFileName">
+      <DialogHeader>
+        <DialogTitle>Rename</DialogTitle>
+      </DialogHeader>
+      <form id="rename-file-form" @submit.prevent="submitRenameDialog()">
+        <FieldGroup>
+          <!-- File name -->
+          <Field orientation="vertical" :data-invalid="Boolean(renameDialog.error)">
+            <FieldLabel for="rename-file-name">File name</FieldLabel>
+            <FieldContent>
+              <!-- File name -->
+              <Input id="rename-file-name" v-model="renameDialog.name" type="text" required maxlength="255" :disabled="renameDialog.processing"/>
+              <FieldError v-if="renameDialog.error" :errors="[renameDialog.error]"/>
+            </FieldContent>
+          </Field>
+        </FieldGroup>
+      </form>
+      <DialogFooter>
+        <!-- Cancel -->
+        <DialogClose as-child>
+          <!-- Cancel -->
+          <Button type="button" variant="outline" :disabled="renameDialog.processing">Cancel</Button>
+        </DialogClose>
+        <!-- Save -->
+        <Button type="submit" form="rename-file-form" variant="primary" :loading="renameDialog.processing" :disabled="renameDialog.processing">Save</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 
   <!-- New Folder -->
   <Dialog
