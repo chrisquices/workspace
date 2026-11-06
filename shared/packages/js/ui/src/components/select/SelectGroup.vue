@@ -8,6 +8,7 @@ const props = defineProps<SelectGroupProps>()
 <template>
   <SelectGroup
     data-slot="select-group"
+    class="space-y-2"
     v-bind="props"
   >
     <slot />

@@ -8,6 +8,7 @@ const props = defineProps<MenubarGroupProps>()
 <template>
   <MenubarGroup
     data-slot="menubar-group"
+    class="space-y-2"
     v-bind="props"
   >
     <slot />

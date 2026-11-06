@@ -11,6 +11,7 @@ const forwarded = useForwardPropsEmits(props, emits)
 <template>
   <MenubarRadioGroup
     data-slot="menubar-radio-group"
+    class="space-y-2"
     v-bind="forwarded"
   >
     <slot />

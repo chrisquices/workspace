@@ -8,6 +8,7 @@ const props = defineProps<DropdownMenuGroupProps>()
 <template>
   <DropdownMenuGroup
     data-slot="dropdown-menu-group"
+    class="space-y-2"
     v-bind="props"
   >
     <slot />
