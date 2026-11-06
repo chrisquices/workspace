@@ -3,14 +3,23 @@ import {Link} from '@inertiajs/vue3';
 import {LayoutDashboard, Library} from '@lucide/vue';
 import {Toaster} from 'vue-sonner';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
+import {PreviewProvider} from '@/components/Preview';
+import {providePreview} from '@/components/Preview/utils';
 import {index as dashboard} from '@/routes/dashboard';
 import {index as library} from '@/routes/library';
 import paragonLogo from '@/../img/paragon.png';
+
+// region --- Preview ----------------------------------------------------------------------------------------------------------------------
+providePreview();
+
+// endregion
 </script>
 
 <template>
   <SidebarProvider class="bg-transparent solid-surface noise-texture relative h-svh">
     <Toaster/>
+
+    <PreviewProvider/>
 
     <!-- Navigation -->
     <Sidebar collapsible="none" size="icon" class=" bg-transparent py-2">
@@ -44,7 +53,7 @@ import paragonLogo from '@/../img/paragon.png';
 
     <div class="flex min-h-0 min-w-0 flex-1 flex-col py-2 pr-2 relative">
 
-      <main class="flex min-h-0 min-w-0 flex-1 rounded-xl bg-surface-muted border-[0.5px] border-border overflow-hidden">
+      <main class="flex min-h-0 min-w-0 flex-1 rounded-xl bg-surface-muted border-[0.5px] border-border overflow-hidden solid-surface noise-texture">
         <slot/>
       </main>
 

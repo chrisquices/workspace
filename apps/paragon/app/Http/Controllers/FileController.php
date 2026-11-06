@@ -115,13 +115,13 @@ class FileController extends Controller
             $this->fileService->deleteMultiple(userId: $user->id, uids: $request->validated(key: 'uids'));
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
-                'uids' => 'One or more selected assets are no longer available.',
+                'uids' => 'One or more selected files are no longer available.',
             ]);
         } catch (Throwable $exception) {
             report($exception);
 
             return back()->withErrors(provider: [
-                'uids' => 'Unable to delete all selected assets. Please try again.',
+                'uids' => 'Unable to delete all selected files. Please try again.',
             ]);
         }
 

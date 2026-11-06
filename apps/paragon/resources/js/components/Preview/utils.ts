@@ -1,4 +1,57 @@
 import { createContext } from 'reka-ui';
-import type { PreviewContext } from '@/components/Preview/types';
+import { reactive, toValue } from 'vue';
+import type { PreviewFile, PreviewSource } from '@/components/Preview/types';
 
-export const [usePreview, providePreviewContext] = createContext<PreviewContext>('Preview');
+function createPreview() {
+  return reactive({
+    isOpen: false,
+    source: function (): readonly PreviewFile[] {
+   return []; 
+  },
+    currentUid: null as string | null,
+  
+    get files(): readonly PreviewFile[] {
+      return this.source();
+    },
+  
+    get index(): number {
+      const currentUid = this.currentUid;
+  
+      return this.files.findIndex(function (file) {
+   return file.uid === currentUid; 
+  });
+    },
+  
+    set index(index: number) {
+      const file = this.files[index];
+  
+      if (file) {
+        this.currentUid = file.uid;
+      }
+    },
+  
+    open(source: PreviewSource, uid: string): void {
+      if (!toValue(source).some(function (file) {
+   return file.uid === uid; 
+  })) {
+        return;
+      }
+  
+      this.source = function () {
+   return toValue(source); 
+  };
+      this.currentUid = uid;
+      this.isOpen = true;
+    },
+  
+    close(): void {
+      this.isOpen = false;
+    },
+  });
+}
+
+export const [usePreview, providePreviewContext] = createContext<ReturnType<typeof createPreview>>('Preview');
+
+export function providePreview(): void {
+  providePreviewContext(createPreview());
+}

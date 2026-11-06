@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Expand, File, FlipHorizontal, FlipVertical, Image, Maximize, Minimize, Minus, Music, Plus, RotateCcw, RotateCw, Scaling, Undo2, Video } from '@lucide/vue';
-import {onMounted, onBeforeUnmount, computed, reactive, ref, shallowRef, toValue, triggerRef, watch} from 'vue';
+import {onMounted, onBeforeUnmount, computed, ref, shallowRef, triggerRef, watch} from 'vue';
 import type { AudioConfig } from 'workspace-packages/ui-engines/audio';
 import { createImage } from 'workspace-packages/ui-engines/image';
 import type { ImageEngine } from 'workspace-packages/ui-engines/image';
@@ -12,8 +12,8 @@ import { Spinner } from 'workspace-packages/ui/spinner';
 import { VideoPlayer } from 'workspace-packages/ui/video-player';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import Preview from '@/components/Preview/Preview.vue';
-import { providePreviewContext } from '@/components/Preview/utils';
-import type { PreviewFile, PreviewSource } from '@/components/Preview/types';
+import { usePreview } from '@/components/Preview/utils';
+import type { PreviewFile } from '@/components/Preview/types';
 
 // region --- Preview Provider -------------------------------------------------------------------------------------------------------------
 
@@ -25,51 +25,7 @@ defineSlots<{
 // region --- Preview ----------------------------------------------------------------------------------------------------------------------
 const mediaIcons = { image: Image, video: Video, audio: Music, file: File };
 
-const preview = reactive({
-  isOpen: false,
-  source: function (): readonly PreviewFile[] {
- return []; 
-},
-  currentUid: null as string | null,
-
-  get files(): readonly PreviewFile[] {
-    return this.source();
-  },
-
-  get index(): number {
-    const currentUid = this.currentUid;
-
-    return this.files.findIndex(function (file) {
- return file.uid === currentUid; 
-});
-  },
-
-  set index(index: number) {
-    const file = this.files[index];
-
-    if (file) {
-      this.currentUid = file.uid;
-    }
-  },
-
-  open(source: PreviewSource, uid: string): void {
-    if (!toValue(source).some(function (file) {
- return file.uid === uid; 
-})) {
-      return;
-    }
-
-    this.source = function () {
- return toValue(source); 
-};
-    this.currentUid = uid;
-    this.isOpen = true;
-  },
-
-  close(): void {
-    this.isOpen = false;
-  },
-});
+const preview = usePreview();
 
 const videoConfig: Partial<VideoConfig> = { persistSettingsEnabled: true };
 const audioConfig = computed<Partial<AudioConfig>>(function () {
@@ -164,13 +120,6 @@ watch(function () {
   if (index < 0) {
     preview.close();
   }
-});
-
-providePreviewContext(preview);
-defineExpose({
-  open(source: PreviewSource, uid: string): void {
-    preview.open(source, uid);
-  },
 });
 
 // endregion
