@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, usePoll} from '@inertiajs/vue3';
-import {Download, Image, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {Download, Files, Image, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
@@ -580,7 +580,7 @@ function downloadSelectedFiles(): void {
           <!-- Library area actions -->
           <ContextMenu>
             <ContextMenuTrigger as-child>
-              <div class="relative min-h-full" @contextmenu.capture="showContextMenu(null)">
+              <div class="relative flex min-h-full flex-col" @contextmenu.capture="showContextMenu(null)">
 
                 <!-- The Library is empty -->
                 <Empty v-if="!libraryItems.length">
@@ -681,9 +681,20 @@ function downloadSelectedFiles(): void {
 
                 <!-- Label -->
                 <ContextMenuLabel v-else>
+                  <Files/>
                   Selected ({{ selectedUids.length }}) files
                 </ContextMenuLabel>
 
+              </ContextMenuLabelContainer>
+
+              <!-- Labels -->
+              <ContextMenuLabelContainer v-if="!contextItem">
+
+                <!-- Label -->
+                <ContextMenuLabel>
+                  <LibraryBig/>
+                  Library Actions
+                </ContextMenuLabel>
               </ContextMenuLabelContainer>
 
               <!-- Download -->
@@ -728,7 +739,10 @@ function downloadSelectedFiles(): void {
                     <ContextMenuSeparator/>
 
                     <!-- Label -->
-                    <ContextMenuLabel>JPG variants for max compatibility</ContextMenuLabel>
+                    <ContextMenuLabel>
+                      <Image/>
+                      JPG variants for max compatibility
+                    </ContextMenuLabel>
 
                     <!-- Context Menu Item -->
                     <ContextMenuItem v-for="resolution in contextItem.resolutions"
@@ -761,15 +775,6 @@ function downloadSelectedFiles(): void {
                 <Trash2/>
                 Delete ({{ selectedUids.length }}) files
               </ContextMenuItem>
-
-              <!-- Labels -->
-              <ContextMenuLabelContainer v-if="!contextItem">
-
-                <!-- Label -->
-                <ContextMenuLabel>
-                  Library Actions
-                </ContextMenuLabel>
-              </ContextMenuLabelContainer>
 
               <!-- New Folder -->
               <ContextMenuItem v-if="!contextItem">

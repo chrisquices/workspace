@@ -88,7 +88,7 @@ export const structure = [
                                                 flags: ['required', 'unordered', 'non-empty'],
                                                 children: [
                                                     {Comment: {flags: ['required', 'text:Label']}},
-                                                    {ContextMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
+                                                    {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                                                     {Comment: {flags: ['required', 'text:Labels']}},
                                                     labelContainer,
                                                     {Comment: {flags: ['required']}},
@@ -112,7 +112,7 @@ export const structure = [
                                                             flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                                             children: [
                                                                 {Comment: {flags: ['required', 'text:Label']}},
-                                                                {ContextMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
+                                                                {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                                                                 {Comment: {flags: ['required', 'text:Labels']}},
                                                                 labelContainer,
                                                                 {Comment: {flags: ['required']}},

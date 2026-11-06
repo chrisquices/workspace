@@ -6,7 +6,7 @@ import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, A
 import {Button} from 'workspace-packages/ui/button';
 import {Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle} from 'workspace-packages/ui/card';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
-import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
+import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle} from 'workspace-packages/ui/field';
@@ -210,11 +210,15 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 
                 <ContextMenuContent>
 
-                  <!-- Label -->
-                  <ContextMenuLabel>
-                    <ShieldCheck/>
-                    {{ role.name }}
-                  </ContextMenuLabel>
+                  <!-- Labels -->
+                  <ContextMenuLabelContainer>
+
+                    <!-- Label -->
+                    <ContextMenuLabel>
+                      <ShieldCheck/>
+                      {{ role.name }}
+                    </ContextMenuLabel>
+                  </ContextMenuLabelContainer>
 
                   <!-- Separator -->
                   <ContextMenuSeparator/>

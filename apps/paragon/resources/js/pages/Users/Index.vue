@@ -5,7 +5,7 @@ import {useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Button} from 'workspace-packages/ui/button';
 import {Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle} from 'workspace-packages/ui/card';
-import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
+import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
@@ -231,11 +231,15 @@ const deleteUserAlertDialog = useInertiaHelperForm({
 
                 <ContextMenuContent>
 
-                  <!-- Label -->
-                  <ContextMenuLabel>
-                    <UserRound/>
-                    {{ user.name }}
-                  </ContextMenuLabel>
+                  <!-- Labels -->
+                  <ContextMenuLabelContainer>
+
+                    <!-- Label -->
+                    <ContextMenuLabel>
+                      <UserRound/>
+                      {{ user.name }}
+                    </ContextMenuLabel>
+                  </ContextMenuLabelContainer>
 
                   <!-- Separator -->
                   <ContextMenuSeparator/>
