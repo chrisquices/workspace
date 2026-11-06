@@ -17,11 +17,13 @@ class IndexLibraryRequest extends FormRequest
     public function rules(): array
     {
         $folder = ['nullable', 'uuid'];
+        $search = ['nullable', 'string', 'max:255'];
         $sortBy = ['sometimes', 'required', 'string', 'in:name,size,created_at'];
         $sortDirection = ['sometimes', 'required', 'string', 'in:asc,desc'];
 
         return [
             'folder' => $folder,
+            'search' => $search,
             'sortBy' => $sortBy,
             'sortDirection' => $sortDirection,
         ];

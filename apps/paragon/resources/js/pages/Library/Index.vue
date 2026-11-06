@@ -3,7 +3,7 @@ import {Head, router, usePoll} from '@inertiajs/vue3';
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
-import {useMediaQuery} from '@vueuse/core';
+import {useMediaQuery, useTimeoutFn} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';
 import {sort} from 'workspace-packages/utilities/sort';
@@ -55,6 +55,7 @@ const props = defineProps<{
   libraryItems: LibraryItem[];
   folders: LibraryFolder[];
   currentFolder: string | null;
+  search: string;
   sortBy: 'name' | 'size' | 'created_at';
   sortDirection: 'asc' | 'desc';
   folderPath: LibraryItem[];
@@ -94,6 +95,57 @@ const sortedLibraryItems = computed(function () {
     direction: props.sortDirection,
   });
 });
+
+// region --- Search -----------------------------------------------------------------------------------------------------------------------
+const searchFilesForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: false},
+  form: {
+    search: props.search,
+
+    handleSubmit(): void {
+      if (this.processing) return;
+      if (this.search.trim() === props.search) return;
+
+      this.transform(function (data) {
+        return {search: data.search.trim()};
+      });
+      this.submit();
+    },
+
+    submit(): void {
+      this.get(libraryIndex.url({mergeQuery: {search: null}}), {
+        only: ['libraryItems', 'search'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        onError: toastFirstValidationError,
+      });
+    },
+  },
+});
+
+const searchDelay = useTimeoutFn(function () {
+  searchFilesForm.handleSubmit();
+}, 300, {immediate: false});
+
+watch(function () {
+  return searchFilesForm.search;
+}, function () {
+  searchFilesForm.cancel();
+  searchDelay.start();
+});
+
+watch(function () {
+  return props.search;
+}, function (value) {
+  searchFilesForm.search = value;
+});
+
+onBeforeUnmount(function () {
+  searchDelay.stop();
+  searchFilesForm.cancel();
+});
+// endregion
 
 // region --- Sorting ----------------------------------------------------------------------------------------------------------------------
 function updateSort(sortBy: string, sortDirection: string): void {
@@ -911,7 +963,7 @@ function downloadSelectedFiles(): void {
                       <Search/>
                     </InputGroupAddon>
 
-                    <InputGroupInput type="search" placeholder="Search files..."/>
+                    <InputGroupInput v-model="searchFilesForm.search" type="search" maxlength="255" placeholder="Search files..."/>
                   </InputGroup>
 
                   <!-- Library actions -->
@@ -1062,8 +1114,8 @@ function downloadSelectedFiles(): void {
                       <EmptyMedia>
                         <Image class="size-10"/>
                       </EmptyMedia>
-                      <EmptyTitle>The Library is empty</EmptyTitle>
-                      <EmptyDescription>Upload files to get started</EmptyDescription>
+                      <EmptyTitle>{{ props.search ? 'No matching files' : 'The Library is empty' }}</EmptyTitle>
+                      <EmptyDescription>{{ props.search ? 'Try a different search.' : 'Upload files to get started' }}</EmptyDescription>
                     </EmptyHeader>
 
                     <EmptyContent class="max-w-none flex-row justify-center">

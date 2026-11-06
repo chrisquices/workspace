@@ -23,7 +23,7 @@ class FileService
 {
 
     /** @return Collection<int, File> */
-    public function getFiles(int $userId, ?string $parentUid = null): Collection
+    public function getFiles(int $userId, ?string $parentUid = null, ?string $search = null): Collection
     {
         $parentId = null;
 
@@ -32,9 +32,15 @@ class FileService
             $parentId = $folderRaw->id;
         }
 
-        return File::query()
+        $files = File::query()
             ->where('user_id', $userId)
-            ->where('parent_id', $parentId)
+            ->where('parent_id', $parentId);
+
+        if ($search !== null && $search !== '') {
+            $files->whereLike('name', '%'.$search.'%');
+        }
+
+        return $files
             ->latest()
             ->orderByDesc('id')
             ->get();
