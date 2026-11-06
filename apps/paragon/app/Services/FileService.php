@@ -164,6 +164,13 @@ class FileService
         });
     }
 
+    public function update(int $userId, string $uid, string $name): void
+    {
+        $file = File::query()->where('user_id', $userId)->where('uid', $uid)->firstOrFail();
+        $file->name = $name;
+        $file->save();
+    }
+
     public function store(int $userId, string $name, ?string $parentUid = null): void
     {
         $parentId = null;

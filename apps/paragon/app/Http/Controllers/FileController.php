@@ -7,6 +7,7 @@ use App\Http\Requests\File\DownloadFileRequest;
 use App\Http\Requests\File\DownloadMultipleFileRequest;
 use App\Http\Requests\File\MoveFileRequest;
 use App\Http\Requests\File\StoreFileRequest;
+use App\Http\Requests\File\UpdateFileRequest;
 use App\Services\FileService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -30,6 +31,13 @@ class FileController extends Controller
         return to_route('library.index', [
             'folder' => $data['parentUid'] ?? null,
         ]);
+    }
+
+    public function update(UpdateFileRequest $request, string $uid): RedirectResponse
+    {
+        $this->fileService->update(userId: $request->user()->id, uid: $uid, name: $request->validated(key: 'name'));
+
+        return back();
     }
 
     public function move(MoveFileRequest $request): RedirectResponse

@@ -82,6 +82,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/move', [FileController::class, 'move'])->name('move');
         Route::delete('/delete-multiple', [FileController::class, 'deleteMultiple'])->name('delete-multiple');
         Route::get('/download-multiple', [FileController::class, 'downloadMultiple'])->name('download-multiple');
+        Route::patch('/{uid}', [FileController::class, 'update'])->name('update');
         Route::get('/{uid}', [FileController::class, 'show'])->name('show');
         Route::get('/{uid}/download', [FileController::class, 'download'])->name('download');
         Route::delete('/{uid}/delete', [FileController::class, 'delete'])->name('delete');
