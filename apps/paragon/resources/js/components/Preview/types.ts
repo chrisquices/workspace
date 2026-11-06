@@ -7,6 +7,10 @@ export interface PreviewFile {
   thumbnailUrl?: string | null;
 }
 
+export interface MediaPreviewFile extends Omit<PreviewFile, 'type'> {
+  type?: PreviewFile['type'] | 'folder';
+}
+
 export interface PreviewProps<TFile extends PreviewFile = PreviewFile> {
   files: readonly TFile[];
 }

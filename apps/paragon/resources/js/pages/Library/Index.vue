@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {Head, Link, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Copy, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {Head, router, usePoll} from '@inertiajs/vue3';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useMediaQuery} from '@vueuse/core';
@@ -12,10 +12,8 @@ import type {DroppableState} from 'workspace-packages/ui-engines/droppable';
 import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
 import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Badge} from 'workspace-packages/ui/badge';
-import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from 'workspace-packages/ui/breadcrumb';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
-import {Caption} from 'workspace-packages/ui/caption';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
@@ -41,7 +39,7 @@ import {store} from '@/actions/App/Http/Controllers/FileController';
 import {index as libraryIndex} from '@/actions/App/Http/Controllers/LibraryController';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {Dropzone, DropzoneOverlay, DropzoneProvider} from '@/components/Dropzone';
-import {usePreview} from '@/components/Preview';
+import {MediaPreview, usePreview} from '@/components/Preview';
 import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
@@ -124,7 +122,7 @@ function setSortDirection(value: unknown): void {
 
 // endregion
 
-// region --- Folder Actions ----------------------------------------------------------------------------------------------------------------
+// region --- Folder Actions ---------------------------------------------------------------------------------------------------------------
 function activateFolder(node: {id: string}): void {
   openFolder(node.id);
 }
@@ -321,18 +319,27 @@ watch([function () {
 
 // endregion
 
-// region --- Rename File -------------------------------------------------------------------------------------------------------------------
-const renameFile = useInertiaHelperForm({
-  config: {minimumLoading: false},
+// region --- Rename File ------------------------------------------------------------------------------------------------------------------
+const renameFileForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: false},
   form: {
     uid: '',
     name: '',
 
     handleSubmit(uid: string, name: string | null | undefined): void {
-      const file = sortedLibraryItems.value.find(item => item.uid === uid);
-      if (!file || name === file.name || this.processing) return;
+      if (this.processing) return;
+
+      const file = sortedLibraryItems.value.find(function (item) {
+        return item.uid === uid;
+      });
+      if (!file || name === file.name) return;
+
       this.uid = uid;
       this.name = name ?? '';
+      this.submit();
+    },
+
+    submit(): void {
       this.patch(FileController.update(this.uid).url, {
         preserveScroll: true,
         preserveState: true,
@@ -348,47 +355,50 @@ const renameDialog = useInertiaHelperForm({
     uid: '',
     name: '',
 
-    open(item: LibraryItem): void {
-      this.clearErrors();
-      this.show({uid: item.uid, name: item.name});
-    },
-
-    async focusName(event: Event): Promise<void> {
-      event.preventDefault();
-      await nextTick();
-      const input = document.getElementById('rename-file-name');
-      if (!(input instanceof HTMLInputElement)) return;
-
-      input.focus();
-      const file = sortedLibraryItems.value.find(item => item.uid === renameDialog.uid);
-      const extensionStart = file?.type === 'folder' ? -1 : input.value.lastIndexOf('.');
-      input.setSelectionRange(0, extensionStart > 0 ? extensionStart : input.value.length);
-    },
-
     handleSubmit(): void {
       if (this.processing) return;
+
+      this.submit();
+    },
+
+    submit(): void {
       this.patch(FileController.update(this.uid).url, {
         preserveScroll: true,
         preserveState: true,
-        onSuccess: function () { renameDialog.hide(); },
+        onSuccess: function () {
+          renameDialog.hide();
+        },
       });
     },
   },
 });
 
-// endregion
-
-// region --- File Actions ------------------------------------------------------------------------------------------------------------------
-async function copyFileName(name: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(name);
-  } catch {
-    toast.error('Unable to copy file name.');
-  }
+function openRenameDialog(item: LibraryItem): void {
+  renameDialog.clearErrors();
+  renameDialog.show({uid: item.uid, name: item.name});
 }
 
+async function focusRenameName(event: Event): Promise<void> {
+  event.preventDefault();
+  await nextTick();
+  const input = document.getElementById('rename-file-name');
+  if (!(input instanceof HTMLInputElement)) return;
+
+  input.focus();
+  const file = sortedLibraryItems.value.find(function (item) {
+    return item.uid === renameDialog.uid;
+  });
+  const extensionStart = file?.type === 'folder' ? -1 : input.value.lastIndexOf('.');
+  input.setSelectionRange(0, extensionStart > 0 ? extensionStart : input.value.length);
+}
+
+// endregion
+
+// region --- File Actions -----------------------------------------------------------------------------------------------------------------
 function activateItem(index: number, event?: MouseEvent): void {
-  if (event?.defaultPrevented || (event && event.detail > 1)) return;
+  if (event?.defaultPrevented || (event && event.detail > 1)) {
+    return;
+  }
 
   selection.value?.handleItemClick(index, event);
 
@@ -424,11 +434,16 @@ function preventDragClick(event: MouseEvent): void {
 }
 
 function getDragFiles(event: PointerEvent): string[] | null {
-  if (event.button !== 0 || !event.isPrimary || movingFiles.value) return null;
+  if (event.button !== 0 || !event.isPrimary || movingFiles.value) {
+    return null;
+  }
 
   const target = event.target;
   if (!(target instanceof Element)) return null;
-  if (target.closest('input, button, a, [role="checkbox"], [role="slider"]')) return null;
+
+  if (target.closest('input, button, a, [role="checkbox"], [role="slider"]')) {
+    return null;
+  }
 
   const uid = target.closest<HTMLElement>('[data-library-file]')?.dataset.libraryFile;
   if (!uid) return null;
@@ -439,14 +454,18 @@ function getDragFiles(event: PointerEvent): string[] | null {
 }
 
 function canMoveFiles(uids: string[], targetUid: string): boolean {
-  if (movingFiles.value || targetUid === (props.currentFolder ?? '/') || uids.includes(targetUid)) return false;
+  if (movingFiles.value || targetUid === (props.currentFolder ?? '/') || uids.includes(targetUid)) {
+    return false;
+  }
 
   const pending = [...props.folders];
 
   while (pending.length) {
     const folder = pending.pop()!;
 
-    if (uids.includes(folder.uid) && containsFolder(folder.children, targetUid)) return false;
+    if (uids.includes(folder.uid) && containsFolder(folder.children, targetUid)) {
+      return false;
+    }
 
     pending.push(...folder.children);
   }
@@ -464,6 +483,7 @@ function moveFiles(uids: string[], targetUid: string): void {
   if (!canMoveFiles(uids, targetUid)) return;
 
   movingFiles.value = true;
+
   router.patch(FileController.move().url, {
     uids: uids,
     destinationFolderUid: targetUid === '/' ? null : targetUid,
@@ -542,6 +562,7 @@ onBeforeUnmount(function () {
     cleanup();
   });
   fileDroppable.value?.destroy();
+  fileDroppable.value = null;
 });
 
 // endregion
@@ -823,9 +844,12 @@ function downloadSelectedFiles(): void {
 
     <!-- Dragged files -->
     <Transition enter-active-class="transition-[opacity,scale] duration-400 ease-out" enter-from-class="opacity-0 scale-90" enter-to-class="opacity-100 scale-100" leave-active-class="transition-[opacity,scale] duration-100 ease-in motion-reduce:transition-none" leave-from-class="opacity-100 scale-100" leave-to-class="opacity-0 scale-95">
-      <div v-if="fileDragState?.dragging && dragPreviewState?.point" aria-hidden="true" class="pointer-events-none fixed z-50 w-28 translate-x-5 translate-y-5" :style="{left: `${dragPreviewState.point.x}px`, top: `${dragPreviewState.point.y}px`}">
+      <div v-if="fileDragState?.dragging && dragPreviewState?.point" class="pointer-events-none fixed z-50 w-28 translate-x-5 translate-y-5" :style="{left: `${dragPreviewState.point.x}px`, top: `${dragPreviewState.point.y}px`}">
         <div class="relative size-28">
-          <div v-for="(item, index) in draggedPreviews" :key="item.uid" class="absolute inset-0 overflow-hidden rounded-xl border border-border bg-surface-muted shadow-xl" :class="{'ring-2 ring-primary': index === 0 && dragPreviewState.canDropHere}" :style="{zIndex: 3 - index, transform: `translate(${index * 7}px, ${index * -6}px) rotate(${index * 6}deg)`}">
+          <div v-for="(item, index) in draggedPreviews" :key="item.uid" :class="[
+              'absolute inset-0 overflow-hidden rounded-xl border border-border bg-surface-muted shadow-xl',
+              {'ring-2 ring-primary': index === 0 && dragPreviewState.canDropHere},
+          ]" :style="{zIndex: 3 - index, transform: `translate(${index * 7}px, ${index * -6}px) rotate(${index * 6}deg)`}">
             <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" class="size-full object-cover" draggable="false"/>
             <div v-else class="flex size-full items-center justify-center text-foreground-muted">
               <component :is="mediaIcons[item.type]" class="size-10"/>
@@ -841,7 +865,7 @@ function downloadSelectedFiles(): void {
           </Badge>
         </div>
 
-        <!-- Drop action -->
+        <!-- Move here -->
         <Badge v-if="dragPreviewState.canDropHere" size="sm" class="mt-2 shadow-md">
           Move here
         </Badge>
@@ -887,11 +911,9 @@ function downloadSelectedFiles(): void {
         <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
           <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-6 py-4 sm:flex-wrap h-auto!">
             <PageSectionHeadingTitle class="h-auto">Library</PageSectionHeadingTitle>
-            <PageSectionHeadingActions class="min-w-0">
+            <PageSectionHeadingActions class="contents">
 
                 <div class="flex items-center gap-4">
-
-
 
                   <!-- Search files -->
                   <InputGroup class="w-64">
@@ -930,7 +952,6 @@ function downloadSelectedFiles(): void {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-            </PageSectionHeadingActions>
 
             <!-- Library sorting -->
             <div class="flex w-full basis-full items-center justify-start gap-4">
@@ -973,7 +994,7 @@ function downloadSelectedFiles(): void {
                 <TooltipContent>Sort</TooltipContent>
               </Tooltip>
 
-              <!-- Sort direction -->
+              <!-- Direction -->
               <Tooltip>
                 <TooltipTrigger as-child>
 
@@ -1021,17 +1042,21 @@ function downloadSelectedFiles(): void {
                 <TooltipTrigger as-child>
 
                   <!-- Grid size -->
-                  <Badge as="div" variant="ghost" size="sm" class="gap-2" :class="{'opacity-50': libraryView === 'table'}">
+                  <Badge as="div" variant="ghost" size="sm" :class="[
+                      'gap-2',
+                      {'opacity-50': libraryView === 'table'},
+                  ]">
                     <Maximize2/>
 
                     <!-- Grid size slider -->
-                    <Slider v-model="thumbnails.thumbnailSize" class="w-24" :min="8" :max="20" :step="1" size="sm" :disabled="libraryView === 'table'" aria-label="Grid size"/>
+                    <Slider v-model="thumbnails.thumbnailSize" class="w-24" :min="8" :max="20" :step="1" size="sm" :disabled="libraryView === 'table'"/>
                   </Badge>
                 </TooltipTrigger>
 
                 <TooltipContent>{{ libraryView === 'table' ? 'Grid size (only for grid mode)' : 'Grid size' }}</TooltipContent>
               </Tooltip>
             </div>
+            </PageSectionHeadingActions>
           </PageSectionHeading>
 
           <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pt-[2px] pl-6 pr-3 pb-topbar-height-xs">
@@ -1247,7 +1272,7 @@ function downloadSelectedFiles(): void {
                 </ContextMenuLabelContainer>
 
                 <!-- Rename -->
-                <ContextMenuItem v-if="contextItem" @select="renameDialog.open(contextItem)">
+                <ContextMenuItem v-if="contextItem" @select="openRenameDialog(contextItem)">
                   <Pencil/>
                   Rename
                 </ContextMenuItem>
@@ -1346,7 +1371,8 @@ function downloadSelectedFiles(): void {
       <footer class="absolute inset-x-0 bottom-0 z-10 flex h-topbar-height-xs items-center justify-between gap-4 bg-linear-to-t from-sidebar/50 to-transparent px-2">
 
         <!-- Floating selection toolbar -->
-        <div v-if="selectedUids.length" role="group" aria-label="Selection actions" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg">
+        <div v-if="selectedUids.length" role="group" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg">
+
           <!-- Selection count -->
           <span role="status" class="px-2 text-xs font-medium whitespace-nowrap">
             {{ selectedUids.length }} of {{ libraryItems.length }} selected
@@ -1392,31 +1418,32 @@ function downloadSelectedFiles(): void {
       <!-- Selected file information -->
       <SidebarContent class="gap-4 p-4">
         <template v-if="selectedFile">
-          <div class="flex shrink-0 items-center justify-center overflow-hidden">
-            <img v-if="selectedFile.type === 'image'" :src="FileController.show(selectedFile.uid).url" alt="" class="aspect-[2/3] w-full object-contain"/>
-            <component :is="mediaIcons[selectedFile.type]" v-else class="size-16 text-foreground-muted"/>
-          </div>
+          <!-- Media preview -->
+          <MediaPreview
+            :key="selectedFile.uid"
+            :file="selectedFile"
+            :source="selectedFile.type === 'folder' ? '' : FileController.show(selectedFile.uid).url"
+            :player-id="`sidebar-${selectedFile.uid}`"
+            :interactive="false"
+            :autoplay="false"
+            class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg"/>
+
 
           <!-- File name -->
           <div class="flex min-w-0 items-center gap-2">
+
             <!-- Editable file name -->
-            <Editable :key="selectedFile.uid + selectedFile.name" :default-value="selectedFile.name" activation-mode="focus" :disabled="renameFile.processing" class="min-w-0 flex-1" @submit="renameFile.handleSubmit(selectedFile.uid, $event)">
+            <Editable :key="selectedFile.uid + selectedFile.name" :default-value="selectedFile.name" activation-mode="focus" :disabled="renameFileForm.processing" class="min-w-0 flex-1" @submit="renameFileForm.handleSubmit(selectedFile.uid, $event)">
               <EditableArea>
                 <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
+
+                  <!-- File name -->
                   <TruncateMiddle optimize>{{ selectedFile.name }}</TruncateMiddle>
                 </EditablePreview>
-                <EditableInput aria-label="File name" class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!"/>
+                <EditableInput class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!"/>
               </EditableArea>
             </Editable>
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <!-- Copy file name -->
-                <Button type="button" variant="ghost" size="sm" class="shrink-0" aria-label="Copy file name to clipboard" @click="copyFileName(selectedFile.name)">
-                  <Copy/>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Copy file name to clipboard</TooltipContent>
-            </Tooltip>
+
           </div>
 
           <!-- File metadata -->
@@ -1503,33 +1530,56 @@ function downloadSelectedFiles(): void {
     </AlertDialogContent>
   </AlertDialog>
 
-  <!-- Rename file -->
-  <Dialog :open="renameDialog.isOpen" :dismissible="!renameDialog.processing" :processing="renameDialog.processing" @update:open="renameDialog.setOpen">
-    <DialogContent @open-auto-focus="renameDialog.focusName">
+  <!-- Rename -->
+  <Dialog
+    :open="renameDialog.isOpen"
+    :dismissible="!renameDialog.processing"
+    :processing="renameDialog.processing"
+    @update:open="renameDialog.setOpen">
+    <DialogContent @open-auto-focus="focusRenameName">
       <DialogHeader>
         <DialogTitle>Rename</DialogTitle>
       </DialogHeader>
+
+      <div>
       <form id="rename-file-form" @submit.prevent="renameDialog.handleSubmit()">
         <FieldGroup>
+
           <!-- File name -->
           <Field orientation="vertical" :data-invalid="Boolean(renameDialog.errors.name)">
             <FieldLabel for="rename-file-name">File name</FieldLabel>
             <FieldContent>
+
               <!-- File name -->
-              <Input id="rename-file-name" v-model="renameDialog.name" type="text" required maxlength="255" :disabled="renameDialog.processing"/>
+              <Input
+                id="rename-file-name"
+                type="text"
+                v-model="renameDialog.name"
+                required
+                maxlength="255"
+                :disabled="renameDialog.processing" />
               <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]"/>
             </FieldContent>
           </Field>
         </FieldGroup>
       </form>
+      </div>
+
       <DialogFooter>
+
         <!-- Cancel -->
         <DialogClose as-child>
+
           <!-- Cancel -->
-          <Button type="button" variant="outline" :disabled="renameDialog.processing">Cancel</Button>
+          <Button type="button" variant="outline" size="default" :disabled="renameDialog.processing">
+            Cancel
+          </Button>
         </DialogClose>
+
         <!-- Save -->
-        <Button type="submit" form="rename-file-form" variant="primary" :loading="renameDialog.processing" :disabled="renameDialog.processing">Save</Button>
+        <Button type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameDialog.processing" :disabled="renameDialog.processing">
+          Save
+        </Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

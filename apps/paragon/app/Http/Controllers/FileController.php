@@ -35,7 +35,8 @@ class FileController extends Controller
 
     public function update(UpdateFileRequest $request, string $uid): RedirectResponse
     {
-        $this->fileService->update(userId: $request->user()->id, uid: $uid, name: $request->validated(key: 'name'));
+        $user = $request->user();
+        $this->fileService->update(userId: $user->id, uid: $uid, name: $request->validated(key: 'name'));
 
         return back();
     }
