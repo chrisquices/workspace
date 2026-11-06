@@ -1,10 +1,10 @@
-# Vantage — AI-Powered Operations Management Platform
+# Paragon — AI-Powered Operations Management Platform
 
-**Vantage** is an AI-powered SaaS platform designed to help organizations manage their facilities, employees, schedules, resources, and daily operations from one centralized workspace.
+**Paragon** is an AI-powered SaaS platform designed to help organizations manage their facilities, employees, schedules, resources, and daily operations from one centralized workspace.
 
 Its defining feature is an **interactive 2D representation of an organization's physical environment**, allowing administrators to visualize buildings, floors, rooms, personnel, and activities in real time. Rather than navigating endless tables and spreadsheets, managers can interact directly with a visual representation of their organization.
 
-Vantage targets institutions, with an initial focus on schools and colleges. Its features should reflect how these institutions manage their facilities, staff, schedules, and daily operations. This focus may remain Vantage's long-term direction; expansion to other types of organizations is not a requirement.
+Paragon targets institutions, with an initial focus on schools and colleges. Its features should reflect how these institutions manage their facilities, staff, schedules, and daily operations. This focus may remain Paragon's long-term direction; expansion to other types of organizations is not a requirement.
 
 **AI is a core component**, powering administrative automation, operational insights, intelligent reporting, visual monitoring, and a general-purpose assistant available to employees, students, or other authorized users.
 
@@ -57,7 +57,7 @@ The long-term vision is to become an organization's central operating platform, 
 - Search recorded footage using timestamps or event descriptions.
 - Review detected events directly from the facility map.
 
-### 5. Vantage Chat & Knowledge
+### 5. Paragon Chat & Knowledge
 
 - Organization-provided ChatGPT-like assistant.
 - General-purpose AI for writing, research, coding, and productivity.
@@ -88,4 +88,4 @@ The **initial product** should focus on the interactive facility map, staff mana
 
 Camera integrations, advanced AI agents, knowledge management, and additional institutional features can expand the platform over time.
 
-**Core selling point:** Vantage gives organizations a single, intelligent workspace to visualize their physical operations, coordinate their people, manage their resources, and access organizational knowledge through AI.
+**Core selling point:** Paragon gives organizations a single, intelligent workspace to visualize their physical operations, coordinate their people, manage their resources, and access organizational knowledge through AI.

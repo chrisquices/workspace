@@ -62,7 +62,7 @@ function togglePasswordVisibility(): void {
                         <span class="grid size-10 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-raised transition-colors group-hover:bg-primary/15">
                             <Sparkles class="size-5" />
                         </span>
-                        <span class="text-base font-semibold tracking-[0.18em] text-foreground">VANTAGE</span>
+                        <span class="text-base font-semibold tracking-[0.18em] text-foreground">PARAGON</span>
                     </Link>
                 </header>
 
@@ -74,7 +74,7 @@ function togglePasswordVisibility(): void {
                 <!-- Form Heading -->
                 <header class="mb-8">
                     <h1 class="text-3xl font-semibold tracking-[-0.03em]">Welcome back</h1>
-                    <p class="mt-2 text-sm leading-6 text-foreground-muted">Sign in to your Vantage account.</p>
+                    <p class="mt-2 text-sm leading-6 text-foreground-muted">Sign in to your Paragon account.</p>
                 </header>
 
                 <!-- Login Form -->

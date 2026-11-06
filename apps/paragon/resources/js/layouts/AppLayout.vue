@@ -2,7 +2,7 @@
 import {UserGroup} from '@lucide/vue';
 import {Toaster} from 'vue-sonner';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
-import vantageLogo from '@/../img/vantage.png';
+import paragonLogo from '@/../img/paragon.png';
 </script>
 
 <template>
@@ -12,7 +12,7 @@ import vantageLogo from '@/../img/vantage.png';
     <!-- Navigation -->
     <Sidebar collapsible="none" size="icon" class="border-r border-border bg-transparent!">
       <SidebarHeader>
-        <img :src="vantageLogo" alt="Vantage" class="h-topbar-height-xs w-full object-contain py-2"/>
+        <img :src="paragonLogo" alt="Paragon" class="h-topbar-height-xs w-full object-contain py-2"/>
       </SidebarHeader>
 
       <!-- Navigation -->
