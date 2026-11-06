@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\File\DeleteMultipleFileRequest;
 use App\Http\Requests\File\DownloadFileRequest;
 use App\Http\Requests\File\DownloadMultipleFileRequest;
+use App\Http\Requests\File\MoveFileRequest;
 use App\Http\Requests\File\StoreFileRequest;
 use App\Services\FileService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
@@ -29,6 +30,32 @@ class FileController extends Controller
         return to_route('library.index', [
             'folder' => $data['parentUid'] ?? null,
         ]);
+    }
+
+    public function move(MoveFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+
+        try {
+            $this->fileService->move(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'uids' => 'The selected files or destination folder are no longer available.',
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: [
+                'destinationFolderUid' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'uids' => 'Unable to move the selected files. Please try again.',
+            ]);
+        }
+
+        return back();
     }
 
     public function thumbnail(Request $request, string $uid, bool $animated = false): BinaryFileResponse

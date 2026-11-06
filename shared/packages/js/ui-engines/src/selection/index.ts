@@ -2,7 +2,7 @@ import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packa
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
 import {registerSelectionShortcuts} from 'workspace-packages/ui-engines/selection/page-shortcuts';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {SelectionReactiveConfig, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
+import type {SelectionShortcutTarget, SelectionReactiveConfig, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
 
 export type {SelectionReactiveConfig, SelectionModifiers, SelectionMode, SelectionRect, SelectionState, SelectionError, SelectionConfig, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
 
@@ -17,7 +17,8 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     // region ----- Configuration ------------------------------------------------------------------------------------------
     validateOptions();
 
-    const {element: container, config: config} = options;
+    const {config: config} = options;
+    let container = options.element;
     const {
         count: count = 0,
         getItemKey: getItemKey = function (index) {return index as TKey;},
@@ -25,6 +26,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         keyboardShortcutsEnabled: keyboardShortcutsEnabled = true,
         pageShortcutsEnabled: pageShortcutsEnabled = false,
         defaultShortcutTarget: defaultShortcutTarget = false,
+        toggleOnClickWhenSelected: toggleOnClickWhenSelected = false,
         calculateColumnCount: calculateColumnCount = function () {return 1;},
         marqueeEnabled: marqueeEnabled = true,
         clearOnEmptyClick: clearOnEmptyClick = true,
@@ -79,6 +81,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
             if (typeof values.defaultShortcutTarget !== 'boolean') {
                 throw new TypeError(`defaultShortcutTarget must be a boolean.`);
+            }
+
+            if (typeof values.toggleOnClickWhenSelected !== 'boolean') {
+                throw new TypeError(`toggleOnClickWhenSelected must be a boolean.`);
             }
 
             if (typeof values.calculateColumnCount !== 'function') {
@@ -144,6 +150,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`defaultShortcutTarget must be a boolean.`);
         }
 
+        if (typeof toggleOnClickWhenSelected !== 'boolean') {
+            throw new TypeError(`toggleOnClickWhenSelected must be a boolean.`);
+        }
+
         if (typeof calculateColumnCount !== 'function') {
             throw new TypeError(`calculateColumnCount must be a function.`);
         }
@@ -192,6 +202,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         keyboardShortcutsEnabled: keyboardShortcutsEnabled,
         pageShortcutsEnabled: pageShortcutsEnabled,
         defaultShortcutTarget: defaultShortcutTarget,
+        toggleOnClickWhenSelected: toggleOnClickWhenSelected,
         calculateColumnCount: calculateColumnCount,
         marqueeEnabled: marqueeEnabled,
         clearOnEmptyClick: clearOnEmptyClick,
@@ -228,31 +239,68 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // region ----- Event Listeners ----------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
+    const elementCleanups: (() => void)[] = [];
+    let shortcutTarget: SelectionShortcutTarget | null = null;
+    let unregisterShortcuts: (() => void) | null = null;
 
     function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) {
         target.addEventListener(type, handler as EventListener, options);
 
-        cleanups.push(function () {
+        elementCleanups.push(function () {
             target.removeEventListener(type, handler as EventListener, options); // detach the exact listener that was registered
         });
     }
 
-    function registerAllEventListeners() {
-        if (!container) {
+    function syncShortcutTarget() {
+        // Keep the same active manager when its grid or table element is replaced.
+        if (shortcutTarget && container && shortcutTarget.element.ownerDocument === container.ownerDocument) {
+            shortcutTarget.element = container;
             return;
         }
 
-        // Register local-only managers too, so another manager cannot steal their page shortcuts.
-        if (container.ownerDocument) {
-            cleanups.push(registerSelectionShortcuts({
-                element: container,
-                isEnabled: function () {
-                    return !destroyed && configValues.keyboardShortcutsEnabled && configValues.pageShortcutsEnabled;
-                },
-                isDefault: function () {return configValues.defaultShortcutTarget;},
-                handleKeydown: handleKeydown,
-            }));
+        unregisterShortcuts?.();
+        unregisterShortcuts = null;
+        shortcutTarget = null;
+        if (!container?.ownerDocument) return;
+
+        shortcutTarget = {
+            element: container,
+            isEnabled: function () {
+                return !destroyed && configValues.keyboardShortcutsEnabled && configValues.pageShortcutsEnabled;
+            },
+            isDefault: function () {return configValues.defaultShortcutTarget;},
+            handleKeydown: handleKeydown,
+        };
+        unregisterShortcuts = registerSelectionShortcuts(shortcutTarget);
+    }
+
+    function removeElementListeners() {
+        elementCleanups.splice(0).forEach(function (cleanup) {
+            cleanup();
+        });
+    }
+
+    function setElement(element: HTMLElement | null): void {
+        if (destroyed || container === element) return;
+
+        if (element !== null && (!element || typeof element.addEventListener !== 'function' || typeof element.removeEventListener !== 'function')) {
+            throw new TypeError(`element must be a DOM element or null.`);
         }
+
+        resetMarquee(true);
+        if (destroyed) return;
+
+        removeElementListeners();
+        container = element;
+        mutationVersion++;
+        registerAllEventListeners();
+        handleFocusIn({target: container?.ownerDocument?.activeElement});
+        notify();
+    }
+
+    function registerAllEventListeners() {
+        syncShortcutTarget();
+        if (!container) return;
 
         // Focus — synchronize the active item when native DOM focus moves
         registerEventListener(container, "focusin", function (event) {
@@ -395,20 +443,47 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     // endregion
 
     // region ----- Settings -----------------------------------------------------------------------------------------------
-    function setCollection(nextCount: number, nextGetItemKey: (index: number) => TKey) {
+    function setCollection(nextCount: number, nextGetItemKey: (index: number) => TKey): void {
+        if (destroyed) return;
+
+        if (!Number.isInteger(nextCount) || nextCount < 0) {
+            throw new TypeError(`count must be a non-negative integer.`);
+        }
+
+        if (typeof nextGetItemKey !== 'function') {
+            throw new TypeError(`getItemKey must be a function.`);
+        }
+
+        resetMarquee(true);
+        if (destroyed) return;
+
         const version = mutationVersion;
         const nextSelected = new Set<TKey>();
+        let nextAnchor: number | null = null;
+        let nextFocused: number | null = null;
 
-        // Keep selected identities that still exist in the updated collection.
-        for (let index = 0; index < nextCount && nextSelected.size < selected.size; index++) {
+        try {
+            const anchorKey = anchor === null ? undefined : configValues.getItemKey(anchor);
             if (destroyed || mutationVersion !== version) return;
-            const key = nextGetItemKey(index);
-            if (selected.has(key)) nextSelected.add(key);
+
+            const focusedKey = focused === null ? undefined : configValues.getItemKey(focused);
+            if (destroyed || mutationVersion !== version) return;
+
+            // Preserve identities, including focus and the Shift-range anchor, through reorders.
+            for (let index = 0; index < nextCount; index++) {
+                const key = nextGetItemKey(index);
+                if (destroyed || mutationVersion !== version) return;
+
+                if (selected.has(key)) nextSelected.add(key);
+                if (anchor !== null && Object.is(key, anchorKey)) nextAnchor = index;
+                if (focused !== null && Object.is(key, focusedKey)) nextFocused = index;
+            }
+        } catch (error) {
+            handleSelectionError('collection', error);
+            return;
         }
 
         if (destroyed || mutationVersion !== version) return;
-        const nextAnchor = anchor !== null && anchor < nextCount ? anchor : null;
-        const nextFocused = focused !== null && focused < nextCount ? focused : null;
         const changed = configValues.count !== nextCount || anchor !== nextAnchor || focused !== nextFocused || !hasSameSelection(nextSelected);
         const providerChanged = configValues.getItemKey !== nextGetItemKey;
         configValues.count = nextCount;
@@ -658,6 +733,19 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             replaceWith(next.selected, [index]);
             next.anchor = index;
         });
+    }
+
+    function handleItemClick(index: number, event?: MouseEvent): boolean {
+        if (destroyed || !isValidIndex(index) || event?.defaultPrevented || (event && event.detail > 1)) {
+            return true;
+        }
+
+        if (configValues.toggleOnClickWhenSelected && configValues.mode === 'multi' && selected.size > 0) {
+            toggle(index);
+            return true;
+        }
+
+        return false;
     }
 
     function toggle(index: number): void {
@@ -1070,6 +1158,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         destroyed = true; // make future work and future destroy calls harmless
 
         resetMarquee(true);
+        removeElementListeners();
+        unregisterShortcuts?.();
+        unregisterShortcuts = null;
+        shortcutTarget = null;
 
         cleanups.forEach(function (cleanup) {
             cleanup();
@@ -1088,6 +1180,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         getState: getState,
         subscribe: subscribe,
         setFocused: setFocused,
+        setElement: setElement,
+        setCollection: setCollection,
+        handleItemClick: handleItemClick,
         select: select,
         toggle: toggle,
         deselect: deselect,

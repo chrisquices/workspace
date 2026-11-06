@@ -40,6 +40,9 @@ export interface SelectionConfig<TKey = string | number> {
     /** Uses this manager before any manager is activated; conflicting defaults handle nothing. */
     defaultShortcutTarget?: boolean
 
+    /** Item clicks toggle membership while a multi-selection exists. Defaults to false. */
+    toggleOnClickWhenSelected?: boolean
+
     /** Returns a positive integer column count (1 for a list); unused when itemSelector supplies the layout. */
     calculateColumnCount?: () => number
     marqueeEnabled?: boolean
@@ -120,6 +123,15 @@ export interface SelectionEngine<TKey = string | number> {
     readonly config: SelectionReactiveConfig<TKey>
     getState(): SelectionState<TKey>
     subscribe(listener: (state: SelectionState<TKey>) => void): () => void
+
+    /** Rebinds DOM listeners without discarding selection, focus, or range anchor. */
+    setElement(element: HTMLElement | null): void
+
+    /** Atomically updates the collection, retaining selection, focus, and anchor by item key. */
+    setCollection(count: number, getItemKey: (index: number) => TKey): void
+
+    /** Returns true when selection handles the click; otherwise the consumer may activate the item. */
+    handleItemClick(index: number, event?: MouseEvent): boolean
 
     /** Updates logical focus only. Pass null to clear it; invalid indices are ignored. */
     setFocused(index: number | null): void

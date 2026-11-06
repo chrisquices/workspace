@@ -23,8 +23,12 @@ class FileService
 {
 
     /** @return Collection<int, File> */
-    public function getFiles(int $userId, ?string $parentUid = null): Collection
+    public function getFiles(int $userId, ?string $parentUid = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
     {
+        if (! in_array($sortBy, ['name', 'size', 'created_at'], true) || ! in_array($sortDirection, ['asc', 'desc'], true)) {
+            throw new InvalidArgumentException('Invalid library sort options.');
+        }
+
         $parentId = null;
 
         if ($parentUid !== null) {
@@ -35,8 +39,8 @@ class FileService
         return File::query()
             ->where('user_id', $userId)
             ->where('parent_id', $parentId)
-            ->latest()
-            ->orderByDesc('id')
+            ->orderBy($sortBy, $sortDirection)
+            ->orderBy('id', $sortDirection)
             ->get();
     }
 
@@ -115,6 +119,53 @@ class FileService
             ->where('user_id', $userId)
             ->where('uid', $uid)
             ->firstOrFail();
+    }
+
+    /** @param list<string> $uids */
+    public function move(int $userId, array $uids, ?string $destinationFolderUid): void
+    {
+        DB::transaction(function () use ($userId, $uids, $destinationFolderUid): void {
+            $folders = File::query()
+                ->where('user_id', $userId)
+                ->where('mime_type', 'inode/directory')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+            $destinationFolder = $destinationFolderUid === null ? null : $folders->firstWhere('uid', $destinationFolderUid);
+
+            if ($destinationFolderUid !== null && $destinationFolder === null) {
+                throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            $files = File::query()
+                ->where('user_id', $userId)
+                ->whereIn('uid', $uids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($files->count() !== count($uids)) {
+                throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            $ancestor = $destinationFolder;
+            $visited = [];
+
+            while ($ancestor !== null) {
+                if (isset($visited[$ancestor->id]) || $files->contains('id', $ancestor->id)) {
+                    throw new InvalidArgumentException('A folder cannot be moved into itself or one of its descendants.');
+                }
+
+                $visited[$ancestor->id] = true;
+                $ancestor = $folders->get($ancestor->parent_id);
+            }
+
+            File::query()
+                ->where('user_id', $userId)
+                ->whereIn('uid', $uids)
+                ->update(['parent_id' => $destinationFolder?->id]);
+        });
     }
 
     public function store(int $userId, string $name, ?string $parentUid = null): void

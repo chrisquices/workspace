@@ -18,8 +18,10 @@ class LibraryController extends Controller
         $user = $request->user();
 
         $currentFolder = $request->validated(key: 'folder');
+        $sortBy = $request->validated(key: 'sortBy', default: 'created_at');
+        $sortDirection = $request->validated(key: 'sortDirection', default: 'desc');
 
-        $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder);
+        $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder, sortBy: $sortBy, sortDirection: $sortDirection);
         $libraryItems = FileResource::collection(resource: $filesRaw)->resolve();
 
         $foldersRaw = $this->fileService->getFolders(userId: $user->id);
@@ -33,6 +35,8 @@ class LibraryController extends Controller
             'folders' => $folders,
             'currentFolder' => $currentFolder,
             'folderPath' => $folderPath,
+            'sortBy' => $sortBy,
+            'sortDirection' => $sortDirection,
         ]);
     }
 }

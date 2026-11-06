@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import {Head, Link, router, usePoll} from '@inertiajs/vue3';
-import {ChevronDown, Download, Files, Folder, Grid2X2, Grid3X3, Table2, Image, Library, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ArrowDownUp, ChevronDown, Download, Files, Folder, Grid2X2, Grid3X3, Table2, Image, Library, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useMediaQuery} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';
+import {createDroppable} from 'workspace-packages/ui-engines/droppable';
+import type {DroppableState} from 'workspace-packages/ui-engines/droppable';
 import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
 import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Badge} from 'workspace-packages/ui/badge';
@@ -17,7 +19,7 @@ import {Checkbox} from 'workspace-packages/ui/checkbox';
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {DotLoader} from 'workspace-packages/ui/dot-loader';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
 import {Input} from 'workspace-packages/ui/input';
@@ -51,6 +53,8 @@ const props = defineProps<{
   libraryItems: LibraryItem[];
   folders: LibraryFolder[];
   currentFolder: string | null;
+  sortBy: 'name' | 'size' | 'created_at';
+  sortDirection: 'asc' | 'desc';
   folderPath: LibraryItem[];
   albumPath?: { label: string; href?: string }[];
 }>();
@@ -76,7 +80,38 @@ function openFolder(uid: string): void {
   detailsUid.value = null;
   selection.value?.clear();
 
-  router.get(uid === '/' ? libraryIndex.url() : libraryIndex.url({query: {folder: uid}}));
+  router.get(libraryIndex.url({mergeQuery: {folder: uid === '/' ? null : uid}}));
+}
+
+const sorting = ref(false);
+
+function updateSort(sortBy: string, sortDirection: string): void {
+  if (sorting.value || !['name', 'size', 'created_at'].includes(sortBy) || !['asc', 'desc'].includes(sortDirection)) {
+    return;
+  }
+
+  router.get(libraryIndex.url({mergeQuery: {sortBy: sortBy, sortDirection: sortDirection}}), {}, {
+    preserveState: true,
+    preserveScroll: true,
+    onStart: function () {
+      sorting.value = true;
+    },
+    onFinish: function () {
+      sorting.value = false;
+    },
+  });
+}
+
+function setSortBy(value: unknown): void {
+  if (typeof value !== 'string') return;
+
+  updateSort(value, props.sortDirection);
+}
+
+function setSortDirection(value: unknown): void {
+  if (typeof value !== 'string') return;
+
+  updateSort(props.sortBy, value);
 }
 
 function activateFolder(node: {id: string}): void {
@@ -216,8 +251,8 @@ function mountSelection(): void {
       mode: 'multi',
       pageShortcutsEnabled: true,
       defaultShortcutTarget: true,
+      toggleOnClickWhenSelected: true,
       marqueeEnabled: libraryView.value === 'grid',
-      clearOnEmptyClick: false,
       itemSelector: '[data-library-item]',
       onEnter: function ({state}) {
         if (state.focused !== null) activateItem(state.focused);
@@ -245,43 +280,153 @@ watch([function () {
   return props.libraryItems.map(function (item) {
     return item.uid;
   });
-}, selectionElement], function ([uids, container], [previousUids = [], previousContainer]) {
-  if (selection.value && container === previousContainer && uids.length === previousUids.length && uids.every(function (uid, index) {
-    return uid === previousUids[index];
-  })) {
-    return;
-  }
-
-  const previous = selection.value?.getState();
-  const selected = new Set(previous?.selected);
-  const focused = previous?.focused == null ? -1 : uids.indexOf(previousUids[previous.focused]);
-  unmountSelection();
+}, selectionElement], function ([uids, container]) {
   mountSelection();
+  if (!selection.value) return;
 
-  selectedUids.value = uids.filter(function (uid) {
-    return selected.has(uid);
+  selection.value.setCollection(uids.length, function (index) {
+    return uids[index];
   });
-  selectionMarquee.value = null;
-  uids.forEach(function (uid, index) {
-    if (selected.has(uid)) selection.value?.toggle(index);
-  });
-  selection.value?.setFocused(focused < 0 ? null : focused);
+  selection.value.setElement(container ?? null);
+  selection.value.config.marqueeEnabled = libraryView.value === 'grid';
 }, {flush: 'post'});
 
 function activateItem(index: number, event?: MouseEvent): void {
-  if (event && event.detail > 1) return;
+  if (selection.value?.handleItemClick(index, event)) return;
 
   const item = props.libraryItems[index];
   if (!item) return;
 
-  if (selectedUids.value.length) {
-    selection.value?.toggle(index);
-
-    return;
-  }
-
   detailsUid.value = item.uid;
 }
+
+// endregion
+
+// region --- Move Files -------------------------------------------------------------------------------------------------------------------
+const libraryRoot = ref<HTMLElement | null>(null);
+const fileDroppable = shallowRef<ReturnType<typeof createDroppable<string[], string>> | null>(null);
+const fileDragState = shallowRef<DroppableState<string[], string> | null>(null);
+const movingFiles = ref(false);
+const dropTargetCleanups: (() => void)[] = [];
+let folderObserver: MutationObserver | null = null;
+let suppressDragClick = false;
+
+function resetDragClick(): void {
+  suppressDragClick = false;
+}
+
+function preventDragClick(event: MouseEvent): void {
+  if (!suppressDragClick) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  suppressDragClick = false;
+}
+
+function getDragFiles(event: PointerEvent): string[] | null {
+  if (event.button !== 0 || !event.isPrimary || movingFiles.value) return null;
+
+  const target = event.target;
+  if (!(target instanceof Element)) return null;
+  if (target.closest('input, button, a, [role="checkbox"], [role="slider"]')) return null;
+
+  const uid = target.closest<HTMLElement>('[data-library-file]')?.dataset.libraryFile;
+  if (!uid) return null;
+
+  return selectedUids.value.includes(uid) ? [...selectedUids.value] : [uid];
+}
+
+function canMoveFiles(uids: string[], targetUid: string): boolean {
+  if (movingFiles.value || targetUid === (props.currentFolder ?? '/') || uids.includes(targetUid)) return false;
+
+  const pending = [...props.folders];
+
+  while (pending.length) {
+    const folder = pending.pop()!;
+
+    if (uids.includes(folder.uid) && containsFolder(folder.children, targetUid)) return false;
+
+    pending.push(...folder.children);
+  }
+
+  return true;
+}
+
+function containsFolder(folders: LibraryFolder[], uid: string): boolean {
+  return folders.some(function (folder) {
+    return folder.uid === uid || containsFolder(folder.children, uid);
+  });
+}
+
+function moveFiles(uids: string[], targetUid: string): void {
+  if (!canMoveFiles(uids, targetUid)) return;
+
+  movingFiles.value = true;
+  router.patch(FileController.move().url, {
+    uids: uids,
+    destinationFolderUid: targetUid === '/' ? null : targetUid,
+  }, {
+    preserveState: true,
+    preserveScroll: true,
+    onSuccess: function () {
+      toast.success(uids.length === 1 ? 'File moved.' : 'Files moved.');
+    },
+    onError: toastFirstValidationError,
+    onFinish: function () {
+      movingFiles.value = false;
+    },
+  });
+}
+
+function refreshDropTargets(): void {
+  dropTargetCleanups.splice(0).forEach(function (cleanup) {
+    cleanup();
+  });
+  if (!libraryRoot.value || !fileDroppable.value) return;
+
+  libraryRoot.value.querySelectorAll<HTMLElement>('[data-library-folder], [data-tree-id]').forEach(function (element) {
+    const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
+    if (!uid) return;
+
+    dropTargetCleanups.push(fileDroppable.value!.registerTarget(element, uid));
+  });
+}
+
+onMounted(function () {
+  if (!libraryRoot.value) return;
+
+  fileDroppable.value = createDroppable<string[], string>({
+    element: libraryRoot.value,
+    config: {
+      getPayload: getDragFiles,
+      canDrop: canMoveFiles,
+      onDrop: moveFiles,
+      onChange: function (state) {
+        fileDragState.value = state;
+        if (state.dragging) suppressDragClick = true;
+
+        libraryRoot.value?.querySelectorAll<HTMLElement>('[data-library-folder], [data-tree-id]').forEach(function (element) {
+          const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
+          element.toggleAttribute('data-drop-active', state.dragging && state.canDropHere && uid === state.activeTarget);
+        });
+      },
+      onError: function (error) {
+        toast.error(error.message);
+      },
+    },
+  });
+  refreshDropTargets();
+  folderObserver = new MutationObserver(refreshDropTargets);
+  folderObserver.observe(libraryRoot.value, {childList: true, subtree: true});
+});
+
+onBeforeUnmount(function () {
+  folderObserver?.disconnect();
+  dropTargetCleanups.splice(0).forEach(function (cleanup) {
+    cleanup();
+  });
+  fileDroppable.value?.destroy();
+});
 
 // endregion
 
@@ -556,8 +701,15 @@ function downloadSelectedFiles(): void {
 </script>
 
 <template>
-  <div class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+  <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @pointerdown.capture="resetDragClick" @click.capture="preventDragClick" @dragstart.prevent>
     <Head title="Library"/>
+
+    <!-- Dragged files -->
+    <Badge v-if="fileDragState?.dragging && fileDragState.point" class="pointer-events-none fixed z-50 translate-x-4 translate-y-4" :style="{left: `${fileDragState.point.x}px`, top: `${fileDragState.point.y}px`}">
+      <Files/>
+      {{ fileDragState.payload?.length }} {{ fileDragState.payload?.length === 1 ? 'file' : 'files' }}
+      {{ fileDragState.canDropHere ? '— Move here' : '— Choose a folder' }}
+    </Badge>
 
     <!-- Library sidebar -->
     <Sidebar collapsible="none" size="default" class="shrink-0">
@@ -599,6 +751,55 @@ function downloadSelectedFiles(): void {
           <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-6 py-4 sm:flex-wrap h-auto!">
             <PageSectionHeadingTitle class="h-auto">Library</PageSectionHeadingTitle>
             <PageSectionHeadingActions class="min-w-0">
+
+              <!-- Sort -->
+              <DropdownMenu>
+
+                <!-- Sort -->
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <DropdownMenuTrigger as-child>
+
+                      <!-- Sort -->
+                      <Button type="button" variant="secondary" size="icon" :disabled="sorting">
+                        <ArrowDownUp/>
+                        <span class="sr-only">Sort</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+
+                  <TooltipContent>Sort</TooltipContent>
+                </Tooltip>
+
+                <DropdownMenuContent align="start" class="w-48">
+
+                  <!-- Label -->
+                  <DropdownMenuLabel>
+                    Sort by
+                  </DropdownMenuLabel>
+
+                  <!-- Sort field -->
+                  <DropdownMenuRadioGroup :model-value="props.sortBy" @update:model-value="setSortBy">
+                    <DropdownMenuRadioItem value="name">Name</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="size">Size</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="created_at">Date added</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+
+                  <!-- Separator -->
+                  <DropdownMenuSeparator/>
+
+                  <!-- Label -->
+                  <DropdownMenuLabel>
+                    Direction
+                  </DropdownMenuLabel>
+
+                  <!-- Sort direction -->
+                  <DropdownMenuRadioGroup :model-value="props.sortDirection" @update:model-value="setSortDirection">
+                    <DropdownMenuRadioItem value="asc">Ascending</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="desc">Descending</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               <!-- Grid size -->
               <Tooltip v-if="libraryView === 'grid'">
@@ -771,7 +972,7 @@ function downloadSelectedFiles(): void {
 
                   <!-- Library files -->
                   <Grid v-if="libraryItems.length && libraryView === 'grid'" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
-                    <GridItem v-for="(item, index) in libraryItems" data-library-item :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" interactive
+                    <GridItem v-for="(item, index) in libraryItems" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
                               :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
                               @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
                               @click="activateItem(index, $event)" @dblclick="showPreview(item)">
@@ -877,7 +1078,7 @@ function downloadSelectedFiles(): void {
                     <TableBody ref="selectionTable" tabindex="0">
 
                       <!-- Files -->
-                      <TableRow v-for="(item, index) in libraryItems" :key="item.uid" data-library-item tabindex="0" :data-state="selectedUids.includes(item.uid) || detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" @click="activateItem(index, $event)" @dblclick="showPreview(item)">
+                      <TableRow v-for="(item, index) in libraryItems" :key="item.uid" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" :data-state="selectedUids.includes(item.uid) || detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @contextmenu="showContextMenu(item)" @click="activateItem(index, $event)" @dblclick="showPreview(item)">
 
                         <!-- Selection -->
                         <TableCell>

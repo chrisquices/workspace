@@ -42,6 +42,7 @@ function activateNode() {
       @select="activateNode"
   >
     <li
+        :data-tree-id="node.id"
         :style="{ paddingLeft }"
         :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2')"
     >
