@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class File extends Model
 {
@@ -17,6 +18,7 @@ class File extends Model
 
     protected $casts = [
         'user_id' => 'integer',
+        'parent_id' => 'integer',
         'size' => 'integer',
         'width' => 'integer',
         'height' => 'integer',
@@ -28,5 +30,17 @@ class File extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<File, $this> */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'parent_id');
+    }
+
+    /** @return HasMany<File, $this> */
+    public function children(): HasMany
+    {
+        return $this->hasMany(File::class, 'parent_id');
     }
 }

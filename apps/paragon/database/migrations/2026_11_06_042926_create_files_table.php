@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->uuid('uid')->unique();
             $table->foreignId('user_id')->constrained();
+            $table->foreignId('parent_id')->nullable()->constrained('files')->nullOnDelete();
             $table->string('client_id', 32);
             $table->string('name');
             $table->string('extension', 20);
@@ -28,6 +29,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['user_id', 'created_at']);
+            $table->index('parent_id');
             $table->unique(['user_id', 'client_id']);
         });
     }

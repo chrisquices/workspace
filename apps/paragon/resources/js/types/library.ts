@@ -1,3 +1,14 @@
+export type LibraryFolder = LibraryItem & {
+  children: LibraryFolder[];
+};
+
+export type LibraryFolderNode = {
+  id: string;
+  label: string;
+  icon: unknown;
+  children: LibraryFolderNode[];
+};
+
 export type LibraryResolution = {
   value: '1k' | '2k' | '3k' | '4k';
   width: number;

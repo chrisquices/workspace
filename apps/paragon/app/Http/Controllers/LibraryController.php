@@ -20,8 +20,12 @@ class LibraryController extends Controller
         $filesRaw = $this->fileService->getFiles(userId: $user->id);
         $libraryItems = FileResource::collection(resource: $filesRaw)->resolve();
 
+        $foldersRaw = $this->fileService->getFolders(userId: $user->id);
+        $folders = FileResource::collection(resource: $foldersRaw)->resolve();
+
         return Inertia::render(component: 'Library/Index', props: [
             'libraryItems' => $libraryItems,
+            'folders' => $folders,
         ]);
     }
 }

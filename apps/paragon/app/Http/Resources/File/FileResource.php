@@ -20,6 +20,9 @@ class FileResource extends JsonResource
         // Name
         $name = $file->name;
 
+        // Children
+        $children = self::collection($this->whenLoaded('children'));
+
         // Extension
         $extension = $file->extension;
 
@@ -82,6 +85,9 @@ class FileResource extends JsonResource
 
             // Name
             'name' => $name,
+
+            // Children
+            'children' => $children,
 
             // Extension
             'extension' => $extension,

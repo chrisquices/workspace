@@ -23,6 +23,7 @@ import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHe
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Spinner} from 'workspace-packages/ui/spinner';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
+import {Tree} from 'workspace-packages/ui/tree';
 import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import FileName from '@/components/FileName.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
@@ -33,7 +34,7 @@ import {usePreview} from '@/components/Preview';
 import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
-import type {LibraryItem} from '@/types/library';
+import type {LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
@@ -41,6 +42,7 @@ type LibraryUploadFile = UploadFile & { file: globalThis.File };
 
 const props = defineProps<{
   libraryItems: LibraryItem[];
+  folders: LibraryFolder[];
   albumPath?: { label: string; href?: string }[];
 }>();
 
@@ -49,6 +51,16 @@ onBeforeUnmount(function () {
   upload.pendingUploads.length = 0;
   upload.uploadForm.cancel();
 });
+
+const folderNodes = computed(function () {
+  return buildFolderNodes(props.folders);
+});
+
+function buildFolderNodes(folders: LibraryFolder[]): LibraryFolderNode[] {
+  return folders.map(function (folder) {
+    return {id: folder.uid, label: folder.name, icon: Folder, children: buildFolderNodes(folder.children)};
+  });
+}
 
 const newFolderDialog = useInertiaHelperForm({
   config: {openable: true, minimumLoading: true},
@@ -521,7 +533,10 @@ function downloadSelectedFiles(): void {
 
       <!-- Library content -->
       <SidebarContent>
-        <div/>
+
+        <!-- Library folders -->
+        <Tree :data="folderNodes">
+        </Tree>
       </SidebarContent>
     </Sidebar>
 

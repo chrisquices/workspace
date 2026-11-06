@@ -32,6 +32,33 @@ class FileService
             ->get();
     }
 
+    /** @return Collection<int, File> */
+    public function getFolders(int $userId): Collection
+    {
+        $folders = File::query()
+            ->where('user_id', $userId)
+            ->where('mime_type', 'inode/directory')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+
+        $foldersById = $folders->keyBy('id');
+
+        foreach ($folders as $folder) {
+            $folder->setRelation('children', new Collection);
+        }
+
+        foreach ($folders as $folder) {
+            $parent = $foldersById->get($folder->parent_id);
+
+            if ($parent !== null) {
+                $parent->children->push($folder);
+            }
+        }
+
+        return $folders->whereNull('parent_id')->values();
+    }
+
     public function getFile(int $userId, string $uid): File
     {
         return File::query()
