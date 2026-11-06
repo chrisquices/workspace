@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, Link, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownUp, ChevronDown, Download, Files, Folder, Grid2X2, Grid3X3, Table2, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Copy, Download, Files, Folder, Grid2X2, Maximize2, List, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useMediaQuery} from '@vueuse/core';
@@ -21,15 +21,16 @@ import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, Con
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {DotLoader} from 'workspace-packages/ui/dot-loader';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
 import {Input} from 'workspace-packages/ui/input';
+import {FileMetadata} from 'workspace-packages/ui/file-metadata';
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from 'workspace-packages/ui/table';
-import {ToggleGroup, ToggleGroupItem} from 'workspace-packages/ui/toggle-group';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Tree} from 'workspace-packages/ui/tree';
@@ -232,6 +233,21 @@ const selectedFile = computed(function () {
     return item.uid === detailsUid.value;
   }) ?? null;
 });
+const selectedFileMetadata = computed(function (): Record<string, string | number> {
+  const file = selectedFile.value;
+  if (!file) return {};
+
+  return {
+    Type: file.type.charAt(0).toUpperCase() + file.type.slice(1),
+    ...(file.type !== 'folder' ? {
+      Format: file.extension.toUpperCase() || file.mimeType,
+      Size: file.sizeFormatted,
+    } : {}),
+    ...(file.dimensions ? {Dimensions: file.dimensions} : {}),
+    ...(file.durationFormatted ? {Duration: file.durationFormatted} : {}),
+    Created: file.createdAtFormatted,
+  };
+});
 const allSelected = computed(function () {
   return sortedLibraryItems.value.length > 0 && selectedUids.value.length === sortedLibraryItems.value.length;
 });
@@ -297,8 +313,18 @@ watch([function () {
   selection.value.config.marqueeEnabled = libraryView.value === 'grid';
 }, {flush: 'post'});
 
+async function copyFileName(name: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(name);
+  } catch {
+    toast.error('Unable to copy file name.');
+  }
+}
+
 function activateItem(index: number, event?: MouseEvent): void {
-  if (selection.value?.handleItemClick(index, event)) return;
+  if (event?.defaultPrevented || (event && event.detail > 1)) return;
+
+  selection.value?.handleItemClick(index, event);
 
   const item = sortedLibraryItems.value[index];
   if (!item) return;
@@ -796,109 +822,6 @@ function downloadSelectedFiles(): void {
             <PageSectionHeadingTitle class="h-auto">Library</PageSectionHeadingTitle>
             <PageSectionHeadingActions class="min-w-0">
 
-              <!-- Sort -->
-              <DropdownMenu>
-
-                <!-- Sort -->
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <DropdownMenuTrigger as-child>
-
-                      <!-- Sort -->
-                      <Button type="button" variant="secondary" size="icon">
-                        <ArrowDownUp/>
-                        <span class="sr-only">Sort</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                  </TooltipTrigger>
-
-                  <TooltipContent>Sort</TooltipContent>
-                </Tooltip>
-
-                <DropdownMenuContent align="start" class="w-48">
-
-                  <!-- Label -->
-                  <DropdownMenuLabel>
-                    Sort by
-                  </DropdownMenuLabel>
-
-                  <!-- Sort field -->
-                  <DropdownMenuRadioGroup :model-value="props.sortBy" @update:model-value="setSortBy">
-                    <DropdownMenuRadioItem value="name">Name</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="size">Size</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="created_at">Date added</DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-
-                  <!-- Separator -->
-                  <DropdownMenuSeparator/>
-
-                  <!-- Label -->
-                  <DropdownMenuLabel>
-                    Direction
-                  </DropdownMenuLabel>
-
-                  <!-- Sort direction -->
-                  <DropdownMenuRadioGroup :model-value="props.sortDirection" @update:model-value="setSortDirection">
-                    <DropdownMenuRadioItem value="asc">Ascending</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="desc">Descending</DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <!-- Grid size -->
-              <Tooltip>
-                <TooltipTrigger as-child>
-                      <span class="inline-flex">
-
-                        <!-- Grid size -->
-                        <DropdownMenu>
-                          <DropdownMenuTrigger as-child>
-
-                            <!-- Grid size -->
-                            <Button type="button" variant="secondary" size="icon" :disabled="libraryView === 'table'">
-                              <Grid3X3/>
-                              <span class="sr-only">Grid size</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-
-                          <DropdownMenuContent align="start" class="w-48">
-
-                            <!-- Label -->
-                            <DropdownMenuLabel class="">Grid size</DropdownMenuLabel>
-
-                            <!-- Grid size -->
-                            <div class="py-2">
-                              <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" @keydown.left.stop @keydown.right.stop @keydown.up.stop @keydown.down.stop @keydown.home.stop @keydown.end.stop/>
-                            </div>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </span>
-                </TooltipTrigger>
-
-                <TooltipContent>{{ libraryView === 'table' ? 'Grid size (only for grid mode)' : 'Grid size' }}</TooltipContent>
-              </Tooltip>
-
-              <!-- View Mode -->
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <ToggleGroup type="single" variant="secondary" :model-value="libraryView" size="icon" @update:model-value="setLibraryView">
-
-                <!-- Grid view -->
-                <ToggleGroupItem value="grid">
-                  <Grid2X2/>
-                  <span class="sr-only">Grid view</span>
-                </ToggleGroupItem>
-
-                <!-- Table view -->
-                <ToggleGroupItem value="table">
-                  <Table2/>
-                  <span class="sr-only">Table view</span>
-                </ToggleGroupItem>
-              </ToggleGroup>
-                </TooltipTrigger>
-
-                <TooltipContent>View Mode</TooltipContent>
-              </Tooltip>
                 <div class="flex items-center gap-4">
 
 
@@ -941,6 +864,107 @@ function downloadSelectedFiles(): void {
                   </DropdownMenu>
                 </div>
             </PageSectionHeadingActions>
+
+            <!-- Library sorting -->
+            <div class="flex w-full basis-full items-center justify-start gap-4">
+
+              <!-- Sort -->
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <span class="inline-flex">
+
+                    <!-- Sort -->
+                    <DropdownMenu>
+                      <DropdownMenuTrigger as-child>
+
+                        <!-- Sort -->
+                        <Badge as="button" type="button" variant="ghost" size="sm" class="cursor-pointer">
+                          <ArrowUpDown/>
+                          Sort by {{ {name: 'Name', size: 'Size', created_at: 'Date added'}[props.sortBy] }}
+                        </Badge>
+                      </DropdownMenuTrigger>
+
+                      <DropdownMenuContent align="start" class="w-48">
+
+                        <!-- Label -->
+                        <DropdownMenuLabel>
+                          Sort by
+                        </DropdownMenuLabel>
+
+                        <!-- Sort field -->
+                        <DropdownMenuRadioGroup :model-value="props.sortBy" @update:model-value="setSortBy">
+                          <DropdownMenuRadioItem value="name" @select.prevent>Name</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="size" @select.prevent>Size</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="created_at" @select.prevent>Date added</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </span>
+                </TooltipTrigger>
+
+                <TooltipContent>Sort</TooltipContent>
+              </Tooltip>
+
+              <!-- Sort direction -->
+              <Tooltip>
+                <TooltipTrigger as-child>
+
+                  <!-- Sort direction -->
+                  <Badge as="button" type="button" variant="ghost" size="sm" class="cursor-pointer" @click="setSortDirection(props.sortDirection === 'asc' ? 'desc' : 'asc')">
+                    <ArrowDownAZ v-if="props.sortDirection === 'asc'"/>
+                    <ArrowUpAZ v-else/>
+                    {{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
+                  </Badge>
+                </TooltipTrigger>
+
+                <TooltipContent>Direction</TooltipContent>
+              </Tooltip>
+
+              <!-- View mode -->
+              <Tooltip>
+                <TooltipTrigger as-child>
+
+                  <!-- View mode -->
+                  <Badge as="button" type="button" variant="ghost" size="sm" class="cursor-pointer" @click="setLibraryView(libraryView === 'grid' ? 'table' : 'grid')">
+                    <Grid2X2 v-if="libraryView === 'grid'"/>
+                    <List v-else/>
+                    {{ libraryView === 'grid' ? 'Grid' : 'Table' }}
+                  </Badge>
+                </TooltipTrigger>
+
+                <TooltipContent>View mode</TooltipContent>
+              </Tooltip>
+
+              <!-- Items -->
+              <Tooltip>
+                <TooltipTrigger as-child>
+
+                  <!-- Items -->
+                  <Badge role="status" variant="ghost" size="sm" class="ml-auto">
+                    {{ libraryItems.length }} items
+                  </Badge>
+                </TooltipTrigger>
+
+                <TooltipContent>Items</TooltipContent>
+              </Tooltip>
+
+              <!-- Grid size -->
+              <Tooltip>
+                <TooltipTrigger as-child>
+
+                  <!-- Grid size -->
+                  <Badge as="div" variant="ghost" size="sm" class="gap-2" :class="{'opacity-50': libraryView === 'table'}">
+                    <Maximize2/>
+
+                    <!-- Grid size slider -->
+                    <Slider v-model="thumbnails.thumbnailSize" class="w-24" :min="8" :max="20" :step="1" size="sm" :disabled="libraryView === 'table'" aria-label="Grid size"/>
+                  </Badge>
+                </TooltipTrigger>
+
+                <TooltipContent>{{ libraryView === 'table' ? 'Grid size (only for grid mode)' : 'Grid size' }}</TooltipContent>
+              </Tooltip>
+            </div>
           </PageSectionHeading>
 
           <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pt-[2px] pl-6 pr-3 pb-topbar-height-xs">
@@ -977,7 +1001,7 @@ function downloadSelectedFiles(): void {
                   </Empty>
 
                   <!-- Library files -->
-                  <Grid v-if="libraryItems.length && libraryView === 'grid'" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
+                  <Grid v-if="libraryItems.length && libraryView === 'grid'" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none pb-2" tabindex="0">
                     <GridItem v-for="(item, index) in sortedLibraryItems" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
                               :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
                               @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
@@ -1250,6 +1274,11 @@ function downloadSelectedFiles(): void {
 
         <!-- Floating selection toolbar -->
         <div v-if="selectedUids.length" role="group" aria-label="Selection actions" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg">
+          <!-- Selection count -->
+          <span role="status" class="px-2 text-xs font-medium whitespace-nowrap">
+            {{ selectedUids.length }} of {{ libraryItems.length }} selected
+          </span>
+
           <!-- Deselect All -->
           <Button type="button" v-if="allSelected" variant="secondary" size="sm" @click="selection?.clear()">
             <Square/>
@@ -1278,10 +1307,6 @@ function downloadSelectedFiles(): void {
           </Button>
         </div>
 
-        <!-- Item count -->
-        <Badge role="status" size="sm" variant="secondary" class="pointer-events-none absolute left-1/2 -translate-x-1/2 py-1 px-2">
-          {{ selectedUids.length ? `${selectedUids.length} of ${libraryItems.length} selected` : `${libraryItems.length} items` }}
-        </Badge>
       </footer>
     </div>
 
@@ -1294,33 +1319,27 @@ function downloadSelectedFiles(): void {
       <!-- Selected file information -->
       <SidebarContent class="gap-4 p-4">
         <template v-if="selectedFile">
-          <div class="flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted">
-            <img v-if="selectedFile.thumbnailUrl && !selectedFile.thumbnailPending" :src="selectedFile.thumbnailUrl" alt="" class="size-full object-contain"/>
+          <div class="flex shrink-0 items-center justify-center overflow-hidden">
+            <img v-if="selectedFile.type === 'image'" :src="FileController.show(selectedFile.uid).url" alt="" class="aspect-[2/3] w-full object-contain"/>
             <component :is="mediaIcons[selectedFile.type]" v-else class="size-16 text-foreground-muted"/>
           </div>
 
-          <h3 class="break-words text-sm font-semibold">{{ selectedFile.name }}</h3>
+          <!-- File name -->
+          <div class="flex min-w-0 items-center gap-2">
+            <TruncateMiddle as="h3" optimize class="min-w-0 flex-1 text-sm font-semibold">{{ selectedFile.name }}</TruncateMiddle>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <!-- Copy file name -->
+                <Button type="button" variant="ghost" size="sm" class="shrink-0" aria-label="Copy file name to clipboard" @click="copyFileName(selectedFile.name)">
+                  <Copy/>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Copy file name to clipboard</TooltipContent>
+            </Tooltip>
+          </div>
 
-          <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
-            <dt class="text-foreground-muted">Type</dt>
-            <dd class="break-words capitalize">{{ selectedFile.type }}</dd>
-            <template v-if="selectedFile.type !== 'folder'">
-              <dt class="text-foreground-muted">Format</dt>
-              <dd class="break-words">{{ selectedFile.extension.toUpperCase() || selectedFile.mimeType }}</dd>
-              <dt class="text-foreground-muted">Size</dt>
-              <dd>{{ selectedFile.sizeFormatted }}</dd>
-            </template>
-            <template v-if="selectedFile.dimensions">
-              <dt class="text-foreground-muted">Dimensions</dt>
-              <dd>{{ selectedFile.dimensions }}</dd>
-            </template>
-            <template v-if="selectedFile.durationFormatted">
-              <dt class="text-foreground-muted">Duration</dt>
-              <dd>{{ selectedFile.durationFormatted }}</dd>
-            </template>
-            <dt class="text-foreground-muted">Created</dt>
-            <dd>{{ selectedFile.createdAtFormatted }}</dd>
-          </dl>
+          <!-- File metadata -->
+          <FileMetadata :metadata="selectedFileMetadata"/>
         </template>
 
         <!-- No file selected -->
