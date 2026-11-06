@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {Head, Link, router, usePoll} from '@inertiajs/vue3';
-import {ChevronDown, Download, Files, Folder, Grid2X2, Table2, Image, Library, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ChevronDown, Download, Files, Folder, Grid2X2, Grid3X3, Table2, Image, Library, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
-import {useEventListener, useMediaQuery} from '@vueuse/core';
+import {useMediaQuery} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';
 import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
@@ -214,7 +214,10 @@ function mountSelection(): void {
         return uids[index];
       },
       mode: 'multi',
+      pageShortcutsEnabled: true,
+      defaultShortcutTarget: true,
       marqueeEnabled: libraryView.value === 'grid',
+      clearOnEmptyClick: false,
       itemSelector: '[data-library-item]',
       onEnter: function ({state}) {
         if (state.focused !== null) activateItem(state.focused);
@@ -265,32 +268,17 @@ watch([function () {
   selection.value?.setFocused(focused < 0 ? null : focused);
 }, {flush: 'post'});
 
-useEventListener('keydown', function (event: KeyboardEvent) {
-  if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'a') {
-    return;
-  }
-
-  if (!selection.value || !props.libraryItems.length) return;
-
-  const target = event.target;
-
-  if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"]'))) {
-    return;
-  }
-
-  if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')) {
-    return;
-  }
-
-  event.preventDefault();
-  selection.value.selectAll();
-});
-
 function activateItem(index: number, event?: MouseEvent): void {
   if (event && event.detail > 1) return;
 
   const item = props.libraryItems[index];
   if (!item) return;
+
+  if (selectedUids.value.length) {
+    selection.value?.toggle(index);
+
+    return;
+  }
 
   detailsUid.value = item.uid;
 }
@@ -623,7 +611,7 @@ function downloadSelectedFiles(): void {
 
                             <!-- Grid size -->
                             <Button type="button" variant="secondary" size="icon">
-                              <Grid2X2/>
+                              <Grid3X3/>
                               <span class="sr-only">Grid size</span>
                             </Button>
                           </DropdownMenuTrigger>
@@ -748,7 +736,7 @@ function downloadSelectedFiles(): void {
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pl-6 pr-3 pb-topbar-height-xs">
+          <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pt-[2px] pl-6 pr-3 pb-topbar-height-xs">
 
             <!-- Library area actions -->
             <ContextMenu>
@@ -834,8 +822,9 @@ function downloadSelectedFiles(): void {
 
                         <!-- Selection Checkbox -->
                         <Checkbox :model-value="selectedUids.includes(item.uid)" :class="[
-                            'pointer-events-auto absolute top-3 right-3 size-6 bg-surface rounded-full transiiton-all duration-100',
-                            {'opacity-0 group-hover/grid-item:opacity-100 transition-opacity group-focus-within/grid-item:opacity-100': !selectedUids.length},
+                            'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
+                            {'opacity-75': selectedUids.length > 0},
+                            {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selectedUids.length},
                         ]" @click.stop="stopSelectionClick" @dblclick.stop="stopSelectionClick" @update:model-value="selection?.toggle(index)"/>
                       </GridItemOverlay>
 

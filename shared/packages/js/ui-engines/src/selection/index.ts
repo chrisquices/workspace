@@ -1,5 +1,6 @@
 import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
 import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import {registerSelectionShortcuts} from 'workspace-packages/ui-engines/selection/page-shortcuts';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
 import type {SelectionReactiveConfig, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
 
@@ -22,8 +23,11 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         getItemKey: getItemKey = function (index) {return index as TKey;},
         mode: mode = "multi",
         keyboardShortcutsEnabled: keyboardShortcutsEnabled = true,
+        pageShortcutsEnabled: pageShortcutsEnabled = false,
+        defaultShortcutTarget: defaultShortcutTarget = false,
         calculateColumnCount: calculateColumnCount = function () {return 1;},
         marqueeEnabled: marqueeEnabled = true,
+        clearOnEmptyClick: clearOnEmptyClick = true,
         collectIndicesInRect: collectIndicesInRect = null,
         itemSelector: itemSelector = null,
         onEnter: onEnter,
@@ -69,10 +73,22 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
             }
     
+            if (typeof values.pageShortcutsEnabled !== 'boolean') {
+                throw new TypeError(`pageShortcutsEnabled must be a boolean.`);
+            }
+
+            if (typeof values.defaultShortcutTarget !== 'boolean') {
+                throw new TypeError(`defaultShortcutTarget must be a boolean.`);
+            }
+
             if (typeof values.calculateColumnCount !== 'function') {
                 throw new TypeError(`calculateColumnCount must be a function.`);
             }
     
+            if (typeof values.clearOnEmptyClick !== 'boolean') {
+                throw new TypeError(`clearOnEmptyClick must be a boolean.`);
+            }
+
             if (typeof values.marqueeEnabled !== 'boolean') {
                 throw new TypeError(`marqueeEnabled must be a boolean.`);
             }
@@ -120,8 +136,20 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
         }
 
+        if (typeof pageShortcutsEnabled !== 'boolean') {
+            throw new TypeError(`pageShortcutsEnabled must be a boolean.`);
+        }
+
+        if (typeof defaultShortcutTarget !== 'boolean') {
+            throw new TypeError(`defaultShortcutTarget must be a boolean.`);
+        }
+
         if (typeof calculateColumnCount !== 'function') {
             throw new TypeError(`calculateColumnCount must be a function.`);
+        }
+
+        if (typeof clearOnEmptyClick !== 'boolean') {
+            throw new TypeError(`clearOnEmptyClick must be a boolean.`);
         }
 
         if (typeof marqueeEnabled !== 'boolean') {
@@ -162,8 +190,11 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         getItemKey: getItemKey,
         mode: mode,
         keyboardShortcutsEnabled: keyboardShortcutsEnabled,
+        pageShortcutsEnabled: pageShortcutsEnabled,
+        defaultShortcutTarget: defaultShortcutTarget,
         calculateColumnCount: calculateColumnCount,
         marqueeEnabled: marqueeEnabled,
+        clearOnEmptyClick: clearOnEmptyClick,
         collectIndicesInRect: collectIndicesInRect,
         itemSelector: itemSelector,
         onEnter: onEnter,
@@ -209,6 +240,18 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     function registerAllEventListeners() {
         if (!container) {
             return;
+        }
+
+        // Register local-only managers too, so another manager cannot steal their page shortcuts.
+        if (container.ownerDocument) {
+            cleanups.push(registerSelectionShortcuts({
+                element: container,
+                isEnabled: function () {
+                    return !destroyed && configValues.keyboardShortcutsEnabled && configValues.pageShortcutsEnabled;
+                },
+                isDefault: function () {return configValues.defaultShortcutTarget;},
+                handleKeydown: handleKeydown,
+            }));
         }
 
         // Focus — synchronize the active item when native DOM focus moves
@@ -821,6 +864,11 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
         const item = configValues.itemSelector ? target.closest(configValues.itemSelector) : null;
 
+        // Checkboxes keep their native keys, but Escape can cancel the enclosing selection.
+        if (event.key === "Escape" && item && control.matches("input[type='checkbox'], [role='checkbox']")) {
+            return false;
+        }
+
         // Editable item roots still need their native keyboard behavior.
         return control !== item || control.matches("input, textarea, select, option, [role='textbox'], [role='searchbox'], [role='combobox']");
     }
@@ -944,7 +992,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         // A bare click on empty space (no drag, no modifier) clears the selection — Finder behavior.
-        if (!marqueeMoved && marqueeBase === null) {
+        if (!marqueeMoved && marqueeBase === null && configValues.clearOnEmptyClick) {
             selected.clear();
             anchor = null;
         }

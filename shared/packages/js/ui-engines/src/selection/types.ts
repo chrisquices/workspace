@@ -34,9 +34,18 @@ export interface SelectionConfig<TKey = string | number> {
     mode?: SelectionMode
     keyboardShortcutsEnabled?: boolean
 
+    /** Routes page-wide Ctrl/Cmd+A and Escape to the active manager. Defaults to false. */
+    pageShortcutsEnabled?: boolean
+
+    /** Uses this manager before any manager is activated; conflicting defaults handle nothing. */
+    defaultShortcutTarget?: boolean
+
     /** Returns a positive integer column count (1 for a list); unused when itemSelector supplies the layout. */
     calculateColumnCount?: () => number
     marqueeEnabled?: boolean
+
+    /** Clears selection on an empty-area click without dragging. Defaults to true. */
+    clearOnEmptyClick?: boolean
     collectIndicesInRect?: ((rect: SelectionRect) => number[]) | null
 
     /**
@@ -92,6 +101,19 @@ export interface SelectionMarqueeSnapshot<TKey> {
 export interface SelectionOptions<TKey = string | number> {
     element: HTMLElement | null
     config: SelectionConfig<TKey>
+}
+
+export interface SelectionShortcutTarget {
+    element: HTMLElement
+    isEnabled: () => boolean
+    isDefault: () => boolean
+    handleKeydown: (event: KeyboardEvent) => void
+}
+
+export interface SelectionShortcutCoordinator {
+    targets: Set<SelectionShortcutTarget>
+    active: SelectionShortcutTarget | null
+    destroy: () => void
 }
 
 export interface SelectionEngine<TKey = string | number> {
