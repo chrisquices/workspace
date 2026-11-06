@@ -1,3 +1,5 @@
+import {matchesComponent} from '../../../../../tooling/eslint/helpers/element-structure.js';
+import {hasIcon, importedIcons} from '../shared/icons.js';
 import createComponentRules from '../../../../../tooling/eslint/helpers/element-create-rules.js';
 
 const labelContainer = {
@@ -27,7 +29,12 @@ export const structure = [
                             {Comment: {flags: ['required', 'text:Label']}},
                             {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                             {Comment: {flags: ['required', 'text:Labels']}},
-                            labelContainer,
+                            {
+                                ContextMenuLabelContainer: {
+                                    ...labelContainer.ContextMenuLabelContainer,
+                                    flags: ['required', 'repeatable', 'non-empty', 'first-in-parent'],
+                                },
+                            },
                             {Comment: {flags: ['required']}},
                             {ContextMenuItem: {flags: ['optional', 'repeatable', 'single-liner-attributes', 'multi-liner', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
@@ -157,4 +164,27 @@ export const shortcutStructure = [
 export default {
     ...createComponentRules(structure),
     ...createComponentRules(shortcutStructure),
+    'require-contextmenu-label-icon': {
+        meta: {
+            type: 'problem',
+            docs: {description: 'Require a Lucide icon or dynamic icon component inside every ContextMenuLabel.'},
+            schema: [],
+            messages: {
+                missingIcon: 'Add a Lucide icon or a dynamic <component :is="…"> icon inside <ContextMenuLabel>. Preserve the existing label text and bindings.',
+            },
+        },
+        create(context) {
+            const sourceCode = context.sourceCode;
+            const services = sourceCode.parserServices;
+            if (!services.defineTemplateBodyVisitor) return {};
+            const icons = importedIcons(sourceCode.ast);
+
+            return services.defineTemplateBodyVisitor({
+                VElement(node) {
+                    if (!matchesComponent(node, 'ContextMenuLabel') || hasIcon(node, icons)) return;
+                    context.report({loc: node.startTag.loc, messageId: 'missingIcon'});
+                },
+            });
+        },
+    },
 };

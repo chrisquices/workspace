@@ -152,9 +152,22 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
                 choiceMissing: 'Add exactly one of {{ expected }} directly inside <{{ parent }}>. Preserve existing content and bindings.',
                 choiceMultiple: 'Keep exactly one of {{ expected }} directly inside <{{ parent }}>; found {{ actual }}. Preserve existing content and behavior.',
                 unexpected: 'Unexpected {{ actual }} directly inside <{{ parent }}>. Move or remove it to match the declared children: {{ expected }}. Preserve existing behavior.',
+                firstInParent: 'Move <{{ element }}> to the start of <{{ parent }}>, before all other content. Keep repeated conditional headers together and preserve their conditions and bindings.',
                 order: 'Reorder the direct children of <{{ parent }}> as: {{ expected }}. Preserve their content and bindings.',
             },
             (context, instance) => {
+                if (instance.entry.firstInParent && instance.parent) {
+                    const preceding = instance.parent.node.children.filter((child) => child.range[0] < instance.node.range[0]
+                        && child.type !== 'VComment' && child.type !== 'VHTMLComment'
+                        && !(child.type === 'VText' && /^\s*$/.test(child.value)));
+                    if (preceding.some((child) => !matchesComponent(child, instance.entry.name))) {
+                        context.report({
+                            loc: instance.node.startTag.loc,
+                            messageId: 'firstInParent',
+                            data: {element: instance.node.rawName, parent: instance.parent.node.rawName},
+                        });
+                    }
+                }
                 if (instance.entry.nonEmpty && !instance.hasContent) {
                     context.report({
                         loc: instance.node.startTag.loc,

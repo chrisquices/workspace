@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {Check, ChevronsUpDown, Info} from '@lucide/vue';
+import {Check, ChevronsUpDown, Info, X} from '@lucide/vue';
 import {computed, ref} from 'vue';
 import {Button} from 'workspace-packages/ui/button';
 import {Card, CardHeader, CardTitle, CardContent} from 'workspace-packages/ui/card';
@@ -83,13 +83,17 @@ const statusText = computed(function () {
   return totalCount.value ? 'All files uploaded successfully' : 'No uploads to show';
 });
 
+function closePanel(): void {
+  expanded.value = false;
+}
+
 // endregion
 </script>
 
 <template>
 
   <!-- Uploads -->
-  <Card data-slot="upload-panel" role="region" class="fixed inset-x-4 bottom-4 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl rounded-b-sm rounded-t-3xl sm:left-auto sm:w-96">
+  <Card data-slot="upload-panel" role="region" class="fixed inset-x-10 bottom-2 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl rounded-b-none rounded-t-3xl sm:left-auto sm:w-96">
     <CardHeader class="sr-only">
       <CardTitle>Uploads</CardTitle>
     </CardHeader>
@@ -144,6 +148,12 @@ const statusText = computed(function () {
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              <!-- Close upload panel -->
+              <Button type="button" variant="ghost" size="icon" @click="closePanel">
+                <X/>
+                <span class="sr-only">Close upload panel</span>
+              </Button>
 
             </div>
             <UploadQueue :files="filteredFiles" @cancel="emit('cancel', $event)" @retry="emit('retry', $event)"/>

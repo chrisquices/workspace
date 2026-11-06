@@ -1,4 +1,4 @@
-const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'top-level', 'last-in-template', 'once-per-file']);
+const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file']);
 const attributeCommentSource = /^comment-source:[a-zA-Z_][\w.:-]*$/;
 const specialNames = new Set(['Comment', 'BlankLine']);
 const attributeName = /^@?[a-zA-Z_][\w:-]*$/;
@@ -95,11 +95,15 @@ export function compileStructure(structure) {
             const noDirectChildComments = options.flags.includes('no-direct-child-comments');
             const unordered = options.flags.includes('unordered');
             const repeatable = options.flags.includes('repeatable');
+            const firstInParent = options.flags.includes('first-in-parent');
             const topLevel = options.flags.includes('top-level');
             const lastInTemplate = options.flags.includes('last-in-template');
             const oncePerFile = options.flags.includes('once-per-file');
             const commentSources = options.flags.filter((flag) => flag === 'comment-source' || flag.startsWith('comment-source:'));
             const special = specialNames.has(name);
+            if (firstInParent && (special || group)) {
+                invalid(position, 'first-in-parent can only be declared on a component.');
+            }
             if (oncePerFile && (special || group)) {
                 invalid(position, 'once-per-file can only be declared on a component.');
             }
@@ -228,6 +232,7 @@ export function compileStructure(structure) {
                 noDirectChildComments,
                 nonEmpty,
                 unordered,
+                firstInParent,
                 topLevel,
                 lastInTemplate,
                 oncePerFile,
@@ -267,6 +272,7 @@ export function compileStructure(structure) {
     const roots = entries.filter((entry) => !entry.special);
     if (roots.length !== 1) invalid('structure', 'declare exactly one root component, optionally preceded by Comment.');
     if (roots[0].group) invalid(roots[0].path, 'Group must be inside a component; it does not create an element.');
+    if (roots[0].firstInParent) invalid(roots[0].path, 'first-in-parent requires a declared parent.');
     if (roots[0].forbidden) invalid(roots[0].path, 'the root component cannot be forbidden.');
 
     // A forbidden declaration bans the named component throughout the template.

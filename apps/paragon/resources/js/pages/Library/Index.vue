@@ -224,7 +224,7 @@ const dropzone = ref<InstanceType<typeof DropzoneProvider> | null>(null);
 const preview = usePreview();
 const contextItem = ref<LibraryItem | null>(null);
 
-function showContextMenu(item: LibraryItem): void {
+function showContextMenu(item: LibraryItem | null): void {
   contextItem.value = item;
 }
 
@@ -503,13 +503,13 @@ function downloadSelectedFiles(): void {
     </DropzoneProvider>
 
     <!-- Upload Panel -->
-    <UploadPanel v-if="true" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
+    <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
 
     <!-- Library browser -->
     <Page class="relative flex flex-1 flex-col px-8 py-4">
 
       <!-- Library -->
-      <PageSection>
+      <PageSection class="flex-1">
         <PageSectionHeading class="sm:h-auto sm:flex-wrap">
           <PageSectionHeadingTitle>Library</PageSectionHeadingTitle>
           <PageSectionHeadingActions class="min-h-control-height min-w-0">
@@ -575,27 +575,26 @@ function downloadSelectedFiles(): void {
           </PageSectionHeadingActions>
         </PageSectionHeading>
 
-        <PageSectionContent>
+        <PageSectionContent class="flex-1">
 
-          <!-- The Library is empty -->
-          <Empty v-if="!libraryItems.length">
-            <EmptyHeader>
-              <EmptyMedia>
-                <Image class="size-10"/>
-              </EmptyMedia>
-              <EmptyTitle>The Library is empty</EmptyTitle>
-              <EmptyDescription>Upload files to get started</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <!-- Library area actions -->
+          <ContextMenu>
+            <ContextMenuTrigger as-child>
+              <div class="relative min-h-full" @contextmenu.capture="showContextMenu(null)">
 
-          <div v-else class="relative">
-
-            <!-- Library file actions -->
-            <ContextMenu>
-              <ContextMenuTrigger as-child>
+                <!-- The Library is empty -->
+                <Empty v-if="!libraryItems.length">
+                  <EmptyHeader>
+                    <EmptyMedia>
+                      <Image class="size-10"/>
+                    </EmptyMedia>
+                    <EmptyTitle>The Library is empty</EmptyTitle>
+                    <EmptyDescription>Upload files to get started</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
 
                 <!-- Library files -->
-                <Grid ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
+                <Grid v-else ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
                   <GridItem v-for="(item, index) in libraryItems" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" interactive
                             :selected="selectedUids.includes(item.uid)"
                             @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
@@ -661,110 +660,124 @@ function downloadSelectedFiles(): void {
                   </GridItem>
 
                 </Grid>
-              </ContextMenuTrigger>
 
-              <ContextMenuContent v-if="contextItem" class="w-56">
+                <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
+                     :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
+              </div>
+            </ContextMenuTrigger>
 
-                <!-- Labels -->
-                <ContextMenuLabelContainer>
+            <ContextMenuContent class="w-56">
 
-                  <!-- Label -->
-                  <ContextMenuLabel v-if="!selectedUids.length">
+              <!-- Labels -->
+              <ContextMenuLabelContainer v-if="contextItem">
+
+                <!-- Label -->
+                <ContextMenuLabel v-if="!selectedUids.length">
+                  <component :is="mediaIcons[contextItem.type]"/>
+
+                  <!-- File name -->
+                  <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
+                </ContextMenuLabel>
+
+                <!-- Label -->
+                <ContextMenuLabel v-else>
+                  Selected ({{ selectedUids.length }}) files
+                </ContextMenuLabel>
+
+              </ContextMenuLabelContainer>
+
+              <!-- Download -->
+              <ContextMenuSub v-if="contextItem && !selectedUids.length">
+                <ContextMenuSubTrigger>
+                  <Download/>
+                  Download
+                </ContextMenuSubTrigger>
+
+                <!-- Download Menu -->
+                <ContextMenuSubContent class="w-80">
+
+                  <!-- Download Menu - Source -->
+                  <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
                     <component :is="mediaIcons[contextItem.type]"/>
-
-                    <!-- File name -->
-                    <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
-                  </ContextMenuLabel>
-
-                  <!-- Label -->
-                  <ContextMenuLabel v-else>
-                    Selected ({{ selectedUids.length }}) files
-                  </ContextMenuLabel>
-
-                </ContextMenuLabelContainer>
-
-                <!-- Download -->
-                <ContextMenuSub v-if="!selectedUids.length">
-                  <ContextMenuSubTrigger>
-                    <Download/>
-                    Download
-                  </ContextMenuSubTrigger>
-
-                  <!-- Download Menu -->
-                  <ContextMenuSubContent class="w-80">
-
-                    <!-- Download Menu - Source -->
-                    <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
-                      <component :is="mediaIcons[contextItem.type]"/>
-                      Source
-                      <template v-if="contextItem.dimensions">
-                        &nbsp; · &nbsp;
-                        {{ contextItem.dimensions }}
-                      </template>
+                    Source
+                    <template v-if="contextItem.dimensions">
                       &nbsp; · &nbsp;
-                      {{ contextItem.extension.toUpperCase() }}
-                    </ContextMenuItem>
+                      {{ contextItem.dimensions }}
+                    </template>
+                    &nbsp; · &nbsp;
+                    {{ contextItem.extension.toUpperCase() }}
+                  </ContextMenuItem>
+
+                  <!-- Separator -->
+                  <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
+
+                  <!-- Download Menu - Variants -->
+                  <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
+                                   @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
+                    <Image/>
+                    {{ resolution.value.toUpperCase() }}
+                    &nbsp; · &nbsp;
+                    {{ resolution.width }} × {{ resolution.height }}
+                    &nbsp; · &nbsp;
+                    {{ contextItem.extension.toUpperCase() }}
+                  </ContextMenuItem>
+
+                  <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
 
                     <!-- Separator -->
-                    <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
+                    <ContextMenuSeparator/>
 
-                    <!-- Download Menu - Variants -->
-                    <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
-                                     @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
+                    <!-- Label -->
+                    <ContextMenuLabel>JPG variants for max compatibility</ContextMenuLabel>
+
+                    <!-- Context Menu Item -->
+                    <ContextMenuItem v-for="resolution in contextItem.resolutions"
+                                     :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
                       <Image/>
                       {{ resolution.value.toUpperCase() }}
                       &nbsp; · &nbsp;
                       {{ resolution.width }} × {{ resolution.height }}
                       &nbsp; · &nbsp;
-                      {{ contextItem.extension.toUpperCase() }}
+                      JPG
                     </ContextMenuItem>
+                  </ContextMenuGroup>
+                </ContextMenuSubContent>
+              </ContextMenuSub>
 
-                    <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
+              <!-- Download ZIP -->
+              <ContextMenuItem v-if="contextItem && selectedUids.length" @select="downloadSelectedFiles">
+                <Download/>
+                Download ({{ selectedUids.length }}) files
+              </ContextMenuItem>
 
-                      <!-- Separator -->
-                      <ContextMenuSeparator/>
+              <!-- Delete -->
+              <ContextMenuItem v-if="contextItem && !selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
+                <Trash2/>
+                Delete
+              </ContextMenuItem>
 
-                      <!-- Label -->
-                      <ContextMenuLabel>JPG variants for max compatibility</ContextMenuLabel>
+              <!-- Delete -->
+              <ContextMenuItem v-if="contextItem && selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
+                <Trash2/>
+                Delete ({{ selectedUids.length }}) files
+              </ContextMenuItem>
 
-                      <!-- Context Menu Item -->
-                      <ContextMenuItem v-for="resolution in contextItem.resolutions"
-                                       :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
-                        <Image/>
-                        {{ resolution.value.toUpperCase() }}
-                        &nbsp; · &nbsp;
-                        {{ resolution.width }} × {{ resolution.height }}
-                        &nbsp; · &nbsp;
-                        JPG
-                      </ContextMenuItem>
-                    </ContextMenuGroup>
-                  </ContextMenuSubContent>
-                </ContextMenuSub>
+              <!-- Labels -->
+              <ContextMenuLabelContainer v-if="!contextItem">
 
-                <!-- Download ZIP -->
-                <ContextMenuItem v-if="selectedUids.length" @select="downloadSelectedFiles">
-                  <Download/>
-                  Download ({{ selectedUids.length }}) files
-                </ContextMenuItem>
+                <!-- Label -->
+                <ContextMenuLabel>
+                  Library Actions
+                </ContextMenuLabel>
+              </ContextMenuLabelContainer>
 
-                <!-- Delete -->
-                <ContextMenuItem v-if="!selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
-                  <Trash2/>
-                  Delete
-                </ContextMenuItem>
-
-                <!-- Delete -->
-                <ContextMenuItem v-if="selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
-                  <Trash2/>
-                  Delete ({{ selectedUids.length }}) files
-                </ContextMenuItem>
-
-              </ContextMenuContent>
-            </ContextMenu>
-
-            <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
-                 :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
-          </div>
+              <!-- New Folder -->
+              <ContextMenuItem v-if="!contextItem">
+                <Plus/>
+                New Folder
+              </ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
         </PageSectionContent>
       </PageSection>
     </Page>
