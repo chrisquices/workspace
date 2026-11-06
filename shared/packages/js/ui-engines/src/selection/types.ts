@@ -67,6 +67,9 @@ export interface SelectionConfig<TKey = string | number> {
      */
     itemSelector?: string | null
 
+    /** Notifies the consumer of an accepted item click, after any selection toggle. Ignored clicks do not notify. */
+    onItemClick?: (context: {index: number; event?: MouseEvent}) => void
+
     /** Handles Enter without changing selection; the consumer chooses the action. */
     onEnter?: (context: {state: SelectionState<TKey>; event: KeyboardEvent}) => void
 
@@ -76,7 +79,8 @@ export interface SelectionConfig<TKey = string | number> {
     onError?: (error: SelectionError) => void
 }
 
-export interface SelectionReactiveConfig<TKey = string | number> extends Required<Omit<SelectionConfig<TKey>, 'onEnter' | 'onFocusRequest' | 'onChange' | 'onError'>> {
+export interface SelectionReactiveConfig<TKey = string | number> extends Required<Omit<SelectionConfig<TKey>, 'onItemClick' | 'onEnter' | 'onFocusRequest' | 'onChange' | 'onError'>> {
+    onItemClick: SelectionConfig<TKey>['onItemClick']
     onEnter: SelectionConfig<TKey>['onEnter']
     onFocusRequest: SelectionConfig<TKey>['onFocusRequest']
     onChange: SelectionConfig<TKey>['onChange']

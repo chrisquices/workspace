@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\LibraryHelper;
 use App\Http\Requests\Library\IndexLibraryRequest;
 use App\Http\Resources\File\FileResource;
 use App\Services\FileService;
@@ -30,11 +31,14 @@ class LibraryController extends Controller
         $folderPathRaw = $this->fileService->getFolderPath(userId: $user->id, uid: $currentFolder);
         $folderPath = FileResource::collection(resource: $folderPathRaw)->resolve();
 
+        $breadcrumbs = LibraryHelper::generateBreadcrumbs(folderPath: $folderPath);
+
         return Inertia::render(component: 'Library/Index', props: [
             'libraryItems' => $libraryItems,
             'folders' => $folders,
             'currentFolder' => $currentFolder,
             'folderPath' => $folderPath,
+            'breadcrumbs' => $breadcrumbs,
             'sortBy' => $sortBy,
             'sortDirection' => $sortDirection,
         ]);

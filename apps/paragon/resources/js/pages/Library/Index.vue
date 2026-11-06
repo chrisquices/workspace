@@ -34,6 +34,7 @@ import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Tree} from 'workspace-packages/ui/tree';
 import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import FileName from '@/components/FileName.vue';
+import Breadcrumbs from '@/pages/Library/partials/Breadcrumbs.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import {store} from '@/actions/App/Http/Controllers/FileController';
 import {index as libraryIndex} from '@/actions/App/Http/Controllers/LibraryController';
@@ -44,6 +45,7 @@ import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
 import type {LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
+import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
@@ -56,6 +58,7 @@ const props = defineProps<{
   sortBy: 'name' | 'size' | 'created_at';
   sortDirection: 'asc' | 'desc';
   folderPath: LibraryItem[];
+  breadcrumbs: BreadcrumbItemData[];
   albumPath?: { label: string; href?: string }[];
 }>();
 
@@ -277,6 +280,9 @@ function mountSelection(): void {
       mode: 'multi',
       marqueeEnabled: libraryView.value === 'grid',
       itemSelector: '[data-library-item]',
+      onItemClick: function ({index}) {
+        detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
+      },
       onEnter: function ({state}) {
         if (state.focused !== null) activateItem(state.focused);
       },
@@ -393,16 +399,7 @@ async function focusRenameName(event: Event): Promise<void> {
 
 // region --- File Actions -----------------------------------------------------------------------------------------------------------------
 function activateItem(index: number, event?: MouseEvent): void {
-  if (event?.defaultPrevented || (event && event.detail > 1)) {
-    return;
-  }
-
   selection.value?.handleItemClick(index, event);
-
-  const item = sortedLibraryItems.value[index];
-  if (!item) return;
-
-  detailsUid.value = item.uid;
 }
 
 // endregion
@@ -903,7 +900,7 @@ function downloadSelectedFiles(): void {
         <!-- Library -->
         <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
           <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-6 pb-4 sm:flex-wrap h-auto!">
-            <PageSectionHeadingTitle class="h-auto">Library</PageSectionHeadingTitle>
+            <PageSectionHeadingTitle as="div" class="h-auto min-w-0"><Breadcrumbs :breadcrumbs="props.breadcrumbs" :sort-by="props.sortBy" :sort-direction="props.sortDirection"/></PageSectionHeadingTitle>
             <PageSectionHeadingActions class="contents">
 
                 <div class="flex items-center gap-4">

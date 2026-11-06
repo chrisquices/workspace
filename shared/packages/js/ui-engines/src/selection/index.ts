@@ -32,6 +32,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         clearOnEmptyClick: clearOnEmptyClick = true,
         collectIndicesInRect: collectIndicesInRect = null,
         itemSelector: itemSelector = null,
+        onItemClick: onItemClick,
         onEnter: onEnter,
         onFocusRequest: onFocusRequest,
         onChange: onChange,
@@ -107,6 +108,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 throw new TypeError(`itemSelector must be a string or null.`);
             }
     
+            if (values.onItemClick !== undefined && typeof values.onItemClick !== 'function') {
+                throw new TypeError(`onItemClick must be a function when provided.`);
+            }
+
             if (values.onEnter !== undefined && typeof values.onEnter !== 'function') {
                 throw new TypeError(`onEnter must be a function when provided.`);
             }
@@ -174,6 +179,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`itemSelector must be a string or null.`);
         }
 
+        if (onItemClick !== undefined && typeof onItemClick !== 'function') {
+            throw new TypeError(`onItemClick must be a function when provided.`);
+        }
+
         if (onEnter !== undefined && typeof onEnter !== 'function') {
             throw new TypeError(`onEnter must be a function when provided.`);
         }
@@ -208,6 +217,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         clearOnEmptyClick: clearOnEmptyClick,
         collectIndicesInRect: collectIndicesInRect,
         itemSelector: itemSelector,
+        onItemClick: onItemClick,
         onEnter: onEnter,
         onFocusRequest: onFocusRequest,
         onChange: onChange,
@@ -400,6 +410,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             getItemKey: function (value) {setCollection(reactiveConfig.count, value);},
             mode: setMode,
             marqueeEnabled: setMarqueeEnabled,
+            onItemClick: function (value) {configValues.onItemClick = value;},
             onEnter: function (value) {configValues.onEnter = value;},
             onFocusRequest: function (value) {configValues.onFocusRequest = value;},
             onChange: function (value) {configValues.onChange = value;},
@@ -740,12 +751,15 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             return true;
         }
 
-        if (configValues.toggleOnClickWhenSelected && configValues.mode === 'multi' && selected.size > 0) {
-            toggle(index);
-            return true;
+        const itemKey = configValues.getItemKey(index);
+        const handled = configValues.toggleOnClickWhenSelected && configValues.mode === 'multi' && selected.size > 0;
+        if (handled) toggle(index);
+
+        if (!destroyed && isValidIndex(index) && Object.is(configValues.getItemKey(index), itemKey) && configValues.onItemClick) {
+            callConsumer(configValues.onItemClick, {index: index, event: event});
         }
 
-        return false;
+        return handled;
     }
 
     function toggle(index: number): void {
