@@ -25,6 +25,14 @@ class FileResource extends JsonResource
             return self::collection(resource: $file->children)->resolve(request: $request);
         });
 
+        if ($uid === '/') {
+            return [
+                'uid' => $uid,
+                'name' => $name,
+                'children' => $children,
+            ];
+        }
+
         // Extension
         $extension = $file->extension;
 

@@ -21,11 +21,13 @@ class StoreUploadRequest extends FormRequest
             }
         }
 
+        $parentUid = ['nullable', 'uuid'];
         $clientId = ['bail', 'required', 'string', 'regex:/\A[0-9a-f]{32}\z/'];
         $file = ['bail', 'required', 'file', 'extensions:'.implode(',', $extensions), 'mimetypes:'.implode(',', array_unique($mimeTypes)), 'max:'.$maxSize];
 
         return [
             'clientId' => $clientId,
+            'parentUid' => $parentUid,
             'file' => $file,
         ];
     }

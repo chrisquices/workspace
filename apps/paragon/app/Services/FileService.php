@@ -64,7 +64,14 @@ class FileService
             }
         }
 
-        return $folders->whereNull('parent_id')->values();
+        $root = new File([
+            'uid' => '/',
+            'name' => 'Root',
+            'mime_type' => 'inode/directory',
+        ]);
+        $root->setRelation('children', new Collection);
+
+        return $folders->whereNull('parent_id')->values()->prepend($root);
     }
 
     public function getFolder(int $userId, string $uid): File
@@ -322,8 +329,15 @@ class FileService
         ];
     }
 
-    public function uploadFile(UploadedFile $file, int $userId, string $clientId): File
+    public function uploadFile(UploadedFile $file, int $userId, string $clientId, ?string $parentUid = null): File
     {
+        $parentId = null;
+
+        if ($parentUid !== null) {
+            $folderRaw = $this->getFolder(userId: $userId, uid: $parentUid);
+            $parentId = $folderRaw->id;
+        }
+
         $existingFileQuery = File::query()
             ->where('user_id', $userId)
             ->where('client_id', $clientId)
@@ -357,11 +371,12 @@ class FileService
                 throw new RuntimeException('Unable to store the uploaded file.');
             }
 
-            $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size): File {
+            $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size, $parentId): File {
                 return File::create([
                     'uid' => $uid,
                     'user_id' => $userId,
                     'client_id' => $clientId,
+                    'parent_id' => $parentId,
                     'name' => $file->getClientOriginalName(),
                     'extension' => $extension,
                     'disk' => 'local',

@@ -1,4 +1,4 @@
-export type LibraryFolder = LibraryItem & {
+export type LibraryFolder = Pick<LibraryItem, 'uid' | 'name'> & {
   children: LibraryFolder[];
 };
 

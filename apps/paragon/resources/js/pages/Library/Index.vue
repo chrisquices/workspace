@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, Link, router, usePoll} from '@inertiajs/vue3';
-import {ChevronDown, Download, Files, Folder, Grid2X2, Image, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ChevronDown, Download, Files, Folder, Grid2X2, Image, Library, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
@@ -41,7 +41,7 @@ import type {LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/librar
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
-type LibraryUploadFile = UploadFile & { file: globalThis.File };
+type LibraryUploadFile = UploadFile & { file: globalThis.File; parentUid: string | null };
 
 const props = defineProps<{
   libraryItems: LibraryItem[];
@@ -72,7 +72,7 @@ function openFolder(uid: string): void {
   detailsUid.value = null;
   selection.value?.clear();
 
-  router.get(libraryIndex.url({query: {folder: uid}}));
+  router.get(uid === '/' ? libraryIndex.url() : libraryIndex.url({query: {folder: uid}}));
 }
 
 function activateFolder(node: {id: string}): void {
@@ -81,7 +81,7 @@ function activateFolder(node: {id: string}): void {
 
 function buildFolderNodes(folders: LibraryFolder[]): LibraryFolderNode[] {
   return folders.map(function (folder) {
-    return {id: folder.uid, label: folder.name, icon: Folder, children: buildFolderNodes(folder.children)};
+    return {id: folder.uid, label: folder.name, icon: folder.uid === '/' ? Library : Folder, children: buildFolderNodes(folder.children)};
   });
 }
 
@@ -323,6 +323,7 @@ const uploadForm = useInertiaHelperForm({
   form: {
     file: null as globalThis.File | null,
     clientId: '',
+    parentUid: null as string | null,
 
     handleSubmit(): void {
       if (this.processing) return;
@@ -334,6 +335,7 @@ const uploadForm = useInertiaHelperForm({
       item.state = 'uploading';
       this.file = item.file;
       this.clientId = item.id;
+      this.parentUid = item.parentUid;
 
       this.clearErrors();
 
@@ -426,6 +428,7 @@ const upload = reactive({
           return byte.toString(16).padStart(2, '0');
         }).join(''),
         file: file,
+        parentUid: props.currentFolder,
         name: file.name,
         size: file.size,
         sizeFormatted: dropzone.value?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B`,
@@ -569,7 +572,7 @@ function downloadSelectedFiles(): void {
       <SidebarContent>
 
         <!-- Library folders -->
-        <Tree :data="folderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? undefined" @activate="activateFolder">
+        <Tree :data="folderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? '/'" @activate="activateFolder">
         </Tree>
       </SidebarContent>
     </Sidebar>
@@ -769,7 +772,7 @@ function downloadSelectedFiles(): void {
                       </GridItemOverlay>
 
                       <!-- Filename -->
-                      <GridItemLabel truncate class="flex items-center gap-2 w-full">
+                      <GridItemLabel truncate variant="below" class="flex items-center gap-2 w-full">
                         <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
                         <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
                         <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
@@ -908,37 +911,6 @@ function downloadSelectedFiles(): void {
 
       <!-- Library status bar -->
       <footer class="relative flex h-topbar-height-xs shrink-0 items-center justify-between gap-4 border-t border-border-faint bg-sidebar solid-surface noise-texture px-2">
-
-        <!-- Library breadcrumb -->
-        <Breadcrumb>
-          <BreadcrumbList>
-
-            <!-- Library -->
-            <BreadcrumbItem>
-              <BreadcrumbLink as-child><Link :href="libraryIndex()">Library</Link></BreadcrumbLink>
-            </BreadcrumbItem>
-
-            <!-- Separator -->
-            <BreadcrumbSeparator/>
-
-            <template v-for="folder in folderPath.slice(0, -1)" :key="folder.uid">
-
-              <!-- Parent folder -->
-              <BreadcrumbItem>
-                <BreadcrumbLink as-child><Link :href="libraryIndex({query: {folder: folder.uid}})">{{ folder.name }}</Link></BreadcrumbLink>
-              </BreadcrumbItem>
-
-              <!-- Separator -->
-              <BreadcrumbSeparator/>
-            </template>
-
-            <!-- Current folder -->
-            <BreadcrumbItem>
-              <BreadcrumbPage>{{ folderPath.at(-1)?.name ?? 'All Files' }}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
         <div class="flex shrink-0 items-center gap-3">
           <Grid2X2 class="size-4 text-foreground-muted"/>
 
