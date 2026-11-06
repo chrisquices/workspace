@@ -7,10 +7,10 @@
 
     color-scheme: dark;
 
-    --background: oklch(7% var(--theme-chroma) var(--theme-hue));
+    --background: oklch(20% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(calc(95% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
-    --foreground-muted: oklch(calc(80% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
-    --foreground-subtle: oklch(calc(70% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
+    --foreground-muted: oklch(calc(60% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
+    --foreground-subtle: oklch(calc(50% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
 
     --surface: oklch(var(--theme-lightness) 0 0 / calc(var(--theme-opacity) * 0.5));
     --surface-muted: oklch(12% var(--theme-chroma) var(--theme-hue));

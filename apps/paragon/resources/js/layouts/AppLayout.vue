@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Link} from '@inertiajs/vue3';
-import {LayoutDashboard, Library} from '@lucide/vue';
+import {LayoutDashboard, LibraryBig} from '@lucide/vue';
 import {Toaster} from 'vue-sonner';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
 import {PreviewProvider} from '@/components/Preview';
@@ -42,7 +42,7 @@ providePreview();
           <SidebarMenuItem>
             <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Library/Index'">
               <Link :href="library()">
-                <Library/>
+                <LibraryBig/>
                 <span class="sr-only">Library</span>
               </Link>
             </SidebarMenuButton>

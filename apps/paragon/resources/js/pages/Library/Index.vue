@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery, useTimeoutFn} from '@vueuse/core';
@@ -219,7 +219,7 @@ function activateFolder(node: { id: string }): void {
 
 function buildFolderNodes(folders: LibraryFolder[]): LibraryFolderNode[] {
   return folders.map(function (folder) {
-    return {id: folder.uid, label: folder.name, icon: folder.uid === '/' ? Library : Folder, children: buildFolderNodes(folder.children)};
+    return {id: folder.uid, label: folder.name, icon: folder.uid === '/' ? LibraryBig : Folder, children: buildFolderNodes(folder.children)};
   });
 }
 
@@ -326,7 +326,6 @@ const detailsSidebarOpen = ref(true);
 
 function showFileDetails(index: number): void {
   detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
-  detailsSidebarOpen.value = true;
 }
 
 function closeDetailsSidebar(): void {
@@ -967,8 +966,9 @@ function downloadSelectedFiles(): void {
 
     <!-- Library sidebar -->
     <Sidebar collapsible="none" size="default" class="shrink-0">
-      <SidebarHeader class="flex-row items-center justify-between pl-4">
+      <SidebarHeader class="h-auto items-stretch gap-4 px-4 py-4">
         <h1 class="font-semibold tracking-wide">Library</h1>
+
 
       </SidebarHeader>
 
@@ -998,9 +998,9 @@ function downloadSelectedFiles(): void {
 
         <!-- Library -->
         <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
-          <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-6 pb-4 sm:flex-wrap h-auto!">
+          <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture pl-6 pr-4 pb-4 sm:flex-wrap h-auto!">
             <PageSectionHeadingTitle as="div" class="h-auto min-w-0">
-              <Breadcrumbs :breadcrumbs="props.breadcrumbs" :sort-by="props.sortBy" :sort-direction="props.sortDirection"/>
+              <Breadcrumbs :breadcrumbs="props.breadcrumbs" :sort-by="props.sortBy" :sort-direction="props.sortDirection" @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()"/>
             </PageSectionHeadingTitle>
             <PageSectionHeadingActions class="contents">
 
@@ -1015,33 +1015,7 @@ function downloadSelectedFiles(): void {
                   <InputGroupInput id="library-search" v-model="searchFilesForm.search" type="search" maxlength="255" placeholder="Search files..."/>
                 </InputGroup>
 
-                <!-- Library actions -->
-                <DropdownMenu>
-                  <DropdownMenuTrigger as-child>
 
-                    <!-- Library actions -->
-                    <Button type="button" variant="primary" size="default">
-                      <Plus/>
-                      New
-                      <ChevronDown/>
-                    </Button>
-                  </DropdownMenuTrigger>
-
-                  <DropdownMenuContent align="end">
-
-                    <!-- New Folder -->
-                    <DropdownMenuItem @select="newFolderDialog.show()">
-                      <Plus/>
-                      New Folder
-                    </DropdownMenuItem>
-
-                    <!-- Upload Files -->
-                    <DropdownMenuItem @select="dropzone?.openFilePicker()">
-                      <Upload/>
-                      Upload Files
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
               </div>
 
               <!-- Library sorting -->
@@ -1057,7 +1031,7 @@ function downloadSelectedFiles(): void {
                       <DropdownMenuTrigger as-child>
 
                         <!-- Sort -->
-                        <Badge as="button" type="button" variant="ghost" size="sm" class="cursor-pointer">
+                        <Badge as="button" type="button" variant="ghost" size="default" class="cursor-pointer">
                           <ArrowUpDown/>
                           Sort by {{ {name: 'Name', size: 'Size', created_at: 'Date added'}[props.sortBy] }}
                         </Badge>
@@ -1090,7 +1064,7 @@ function downloadSelectedFiles(): void {
                   <TooltipTrigger as-child>
 
                     <!-- Sort direction -->
-                    <Badge as="button" type="button" variant="ghost" size="sm" class="cursor-pointer" @click="setSortDirection(props.sortDirection === 'asc' ? 'desc' : 'asc')">
+                    <Badge as="button" type="button" variant="ghost" size="default" class="cursor-pointer" @click="setSortDirection(props.sortDirection === 'asc' ? 'desc' : 'asc')">
                       <ArrowDownAZ v-if="props.sortDirection === 'asc'"/>
                       <ArrowUpAZ v-else/>
                       {{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
@@ -1105,7 +1079,7 @@ function downloadSelectedFiles(): void {
                   <TooltipTrigger as-child>
 
                     <!-- View mode -->
-                    <Badge as="button" type="button" variant="ghost" size="sm" class="cursor-pointer" @click="setLibraryView(libraryView === 'grid' ? 'table' : 'grid')">
+                    <Badge as="button" type="button" variant="ghost" size="default" class="cursor-pointer" @click="setLibraryView(libraryView === 'grid' ? 'table' : 'grid')">
                       <Grid2X2 v-if="libraryView === 'grid'"/>
                       <List v-else/>
                       {{ libraryView === 'grid' ? 'Grid' : 'Table' }}
@@ -1120,7 +1094,7 @@ function downloadSelectedFiles(): void {
                   <TooltipTrigger as-child>
 
                     <!-- Items -->
-                    <Badge role="status" variant="ghost" size="sm" class="ml-auto">
+                    <Badge role="status" variant="ghost" size="default" class="ml-auto">
                       {{ libraryItems.length }} items
                     </Badge>
                   </TooltipTrigger>
@@ -1133,7 +1107,7 @@ function downloadSelectedFiles(): void {
                   <TooltipTrigger as-child>
 
                     <!-- Grid size -->
-                    <Badge as="div" variant="ghost" size="sm" :class="[
+                    <Badge as="div" variant="ghost" size="default" :class="[
                       'gap-2',
                       {'opacity-50': libraryView === 'table'},
                   ]">
