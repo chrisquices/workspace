@@ -94,6 +94,7 @@ const sortedLibraryItems = computed(function () {
   });
 });
 
+// region --- Sorting ----------------------------------------------------------------------------------------------------------------------
 function updateSort(sortBy: string, sortDirection: string): void {
   if (!['name', 'size', 'created_at'].includes(sortBy) || !['asc', 'desc'].includes(sortDirection)) {
     return;
@@ -121,6 +122,9 @@ function setSortDirection(value: unknown): void {
   updateSort(props.sortBy, value);
 }
 
+// endregion
+
+// region --- Folder Actions ----------------------------------------------------------------------------------------------------------------
 function activateFolder(node: {id: string}): void {
   openFolder(node.id);
 }
@@ -153,6 +157,8 @@ const newFolderDialog = useInertiaHelperForm({
     },
   },
 });
+
+// endregion
 
 // region --- Thumbnails -------------------------------------------------------------------------------------------------------------------
 const thumbnails = reactive({
@@ -313,52 +319,66 @@ watch([function () {
   selection.value.config.marqueeEnabled = libraryView.value === 'grid';
 }, {flush: 'post'});
 
-const renamingFile = ref(false);
+// endregion
 
-function renameFile(uid: string, name: string | null | undefined): void {
-  const file = sortedLibraryItems.value.find(item => item.uid === uid);
-  if (!file || name === file.name || renamingFile.value) return;
+// region --- Rename File -------------------------------------------------------------------------------------------------------------------
+const renameFile = useInertiaHelperForm({
+  config: {minimumLoading: false},
+  form: {
+    uid: '',
+    name: '',
 
-  renamingFile.value = true;
-  router.patch(FileController.update(uid).url, {name}, {
-    preserveScroll: true,
-    preserveState: true,
-    onError: toastFirstValidationError,
-    onFinish: function () { renamingFile.value = false; },
-  });
-}
+    handleSubmit(uid: string, name: string | null | undefined): void {
+      const file = sortedLibraryItems.value.find(item => item.uid === uid);
+      if (!file || name === file.name || this.processing) return;
+      this.uid = uid;
+      this.name = name ?? '';
+      this.patch(FileController.update(this.uid).url, {
+        preserveScroll: true,
+        preserveState: true,
+        onError: toastFirstValidationError,
+      });
+    },
+  },
+});
 
-const renameDialog = reactive({open: false, uid: '', name: '', processing: false, error: ''});
+const renameDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: true},
+  form: {
+    uid: '',
+    name: '',
 
-function openRenameDialog(item: LibraryItem): void {
-  Object.assign(renameDialog, {open: true, uid: item.uid, name: item.name, error: ''});
-}
+    open(item: LibraryItem): void {
+      this.clearErrors();
+      this.show({uid: item.uid, name: item.name});
+    },
 
-async function focusRenameFileName(event: Event): Promise<void> {
-  event.preventDefault();
-  await nextTick();
-  const input = document.getElementById('rename-file-name');
-  if (!(input instanceof HTMLInputElement)) return;
+    async focusName(event: Event): Promise<void> {
+      event.preventDefault();
+      await nextTick();
+      const input = document.getElementById('rename-file-name');
+      if (!(input instanceof HTMLInputElement)) return;
 
-  input.focus();
-  const file = sortedLibraryItems.value.find(item => item.uid === renameDialog.uid);
-  const extensionStart = file?.type === 'folder' ? -1 : input.value.lastIndexOf('.');
-  input.setSelectionRange(0, extensionStart > 0 ? extensionStart : input.value.length);
-}
+      input.focus();
+      const file = sortedLibraryItems.value.find(item => item.uid === renameDialog.uid);
+      const extensionStart = file?.type === 'folder' ? -1 : input.value.lastIndexOf('.');
+      input.setSelectionRange(0, extensionStart > 0 ? extensionStart : input.value.length);
+    },
 
-function submitRenameDialog(): void {
-  if (renameDialog.processing) return;
-  renameDialog.processing = true;
-  renameDialog.error = '';
-  router.patch(FileController.update(renameDialog.uid).url, {name: renameDialog.name}, {
-    preserveScroll: true,
-    preserveState: true,
-    onSuccess: function () { renameDialog.open = false; },
-    onError: function (errors) { renameDialog.error = errors.name ?? Object.values(errors)[0] ?? 'Unable to rename file.'; },
-    onFinish: function () { renameDialog.processing = false; },
-  });
-}
+    handleSubmit(): void {
+      if (this.processing) return;
+      this.patch(FileController.update(this.uid).url, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: function () { renameDialog.hide(); },
+      });
+    },
+  },
+});
 
+// endregion
+
+// region --- File Actions ------------------------------------------------------------------------------------------------------------------
 async function copyFileName(name: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(name);
@@ -785,6 +805,7 @@ const downloadFile = reactive({
   },
 });
 
+// Selected file downloads
 function downloadSelectedFiles(): void {
   if (!selectedUids.value.length) return;
 
@@ -1194,7 +1215,7 @@ function downloadSelectedFiles(): void {
                 </div>
               </ContextMenuTrigger>
 
-              <ContextMenuContent class="w-56" @close-auto-focus="event => { if (renameDialog.open) event.preventDefault(); }">
+              <ContextMenuContent class="w-56" @close-auto-focus="event => { if (renameDialog.isOpen) event.preventDefault(); }">
 
                 <!-- Labels -->
                 <ContextMenuLabelContainer v-if="contextItem">
@@ -1226,7 +1247,7 @@ function downloadSelectedFiles(): void {
                 </ContextMenuLabelContainer>
 
                 <!-- Rename -->
-                <ContextMenuItem v-if="contextItem" @select="openRenameDialog(contextItem)">
+                <ContextMenuItem v-if="contextItem" @select="renameDialog.open(contextItem)">
                   <Pencil/>
                   Rename
                 </ContextMenuItem>
@@ -1379,7 +1400,7 @@ function downloadSelectedFiles(): void {
           <!-- File name -->
           <div class="flex min-w-0 items-center gap-2">
             <!-- Editable file name -->
-            <Editable :key="selectedFile.uid + selectedFile.name" :default-value="selectedFile.name" activation-mode="focus" :disabled="renamingFile" class="min-w-0 flex-1" @submit="renameFile(selectedFile.uid, $event)">
+            <Editable :key="selectedFile.uid + selectedFile.name" :default-value="selectedFile.name" activation-mode="focus" :disabled="renameFile.processing" class="min-w-0 flex-1" @submit="renameFile.handleSubmit(selectedFile.uid, $event)">
               <EditableArea>
                 <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
                   <TruncateMiddle optimize>{{ selectedFile.name }}</TruncateMiddle>
@@ -1483,20 +1504,20 @@ function downloadSelectedFiles(): void {
   </AlertDialog>
 
   <!-- Rename file -->
-  <Dialog :open="renameDialog.open" :dismissible="!renameDialog.processing" :processing="renameDialog.processing" @update:open="open => { if (!renameDialog.processing) renameDialog.open = open; }">
-    <DialogContent @open-auto-focus="focusRenameFileName">
+  <Dialog :open="renameDialog.isOpen" :dismissible="!renameDialog.processing" :processing="renameDialog.processing" @update:open="renameDialog.setOpen">
+    <DialogContent @open-auto-focus="renameDialog.focusName">
       <DialogHeader>
         <DialogTitle>Rename</DialogTitle>
       </DialogHeader>
-      <form id="rename-file-form" @submit.prevent="submitRenameDialog()">
+      <form id="rename-file-form" @submit.prevent="renameDialog.handleSubmit()">
         <FieldGroup>
           <!-- File name -->
-          <Field orientation="vertical" :data-invalid="Boolean(renameDialog.error)">
+          <Field orientation="vertical" :data-invalid="Boolean(renameDialog.errors.name)">
             <FieldLabel for="rename-file-name">File name</FieldLabel>
             <FieldContent>
               <!-- File name -->
               <Input id="rename-file-name" v-model="renameDialog.name" type="text" required maxlength="255" :disabled="renameDialog.processing"/>
-              <FieldError v-if="renameDialog.error" :errors="[renameDialog.error]"/>
+              <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]"/>
             </FieldContent>
           </Field>
         </FieldGroup>

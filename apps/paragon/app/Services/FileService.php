@@ -160,13 +160,18 @@ class FileService
             File::query()
                 ->where('user_id', $userId)
                 ->whereIn('uid', $uids)
-                ->update(['parent_id' => $destinationFolder?->id]);
+                ->update([
+                    'parent_id' => $destinationFolder?->id,
+                ]);
         });
     }
 
     public function update(int $userId, string $uid, string $name): void
     {
-        $file = File::query()->where('user_id', $userId)->where('uid', $uid)->firstOrFail();
+        $file = File::query()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->firstOrFail();
         $file->name = $name;
         $file->save();
     }
