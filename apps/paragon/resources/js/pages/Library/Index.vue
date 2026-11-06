@@ -590,13 +590,13 @@ function downloadSelectedFiles(): void {
     <div class="flex min-h-0 min-w-0 flex-1 flex-col">
 
       <!-- Library browser -->
-      <Page class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-8 py-4">
+      <Page class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 
         <!-- Library -->
-        <PageSection class="flex-1">
-          <PageSectionHeading class="sm:h-auto sm:flex-wrap">
-            <PageSectionHeadingTitle>Library</PageSectionHeadingTitle>
-            <PageSectionHeadingActions class="min-h-control-height min-w-0">
+        <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
+          <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-8 py-4 sm:flex-wrap h-auto!">
+            <PageSectionHeadingTitle class="h-auto">Library</PageSectionHeadingTitle>
+            <PageSectionHeadingActions class="min-w-0">
               <Transition
                   mode="out-in"
                   enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
@@ -681,7 +681,7 @@ function downloadSelectedFiles(): void {
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="flex-1">
+          <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pl-8 pr-5">
 
             <!-- Library area actions -->
             <ContextMenu>
@@ -724,12 +724,36 @@ function downloadSelectedFiles(): void {
                       <!-- File preview -->
                       <GridItemContent>
 
+                        <!-- Thumbnail -->
+                        <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" width="500" height="500" loading="lazy"
+                             decoding="async" draggable="false" class="size-full object-cover"/>
 
-                        <div  class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
+                        <!-- Thumbnail Animated (if available) -->
+                        <img
+                            v-if="!item.thumbnailPending && thumbnails.canAnimateThumbnails && thumbnails.activeThumbnailUid === item.uid && item.thumbnailAnimatedUrl"
+                            :key="item.thumbnailAnimatedUrl"
+                            :src="item.thumbnailAnimatedUrl"
+                            alt=""
+                            decoding="async"
+                            draggable="false"
+                            :class="[
+                                'pointer-events-none absolute inset-0 size-full object-cover',
+                                { 'opacity-0': thumbnails.loadedAnimatedUrl !== item.thumbnailAnimatedUrl },
+                            ]"
+                            @load="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl; }"
+                            @error="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.hideAnimatedThumbnail(); }"/>
+
+                        <!-- Fallback Thumbnail -->
+                        <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
 
                           <!-- Thumbnail loading -->
-                          <DotLoader label="Generating thumbnail"/>
+                          <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail"/>
 
+                          <div v-else class="relative flex size-28 items-center justify-center">
+
+                            <!-- Type Icon -->
+                            <component :is="mediaIcons[item.type]" class="size-10"/>
+                          </div>
                         </div>
                       </GridItemContent>
 
@@ -749,7 +773,7 @@ function downloadSelectedFiles(): void {
                       </GridItemOverlay>
 
                       <!-- Filename -->
-                      <GridItemLabel truncate class="flex items-center gap-2 w-full">
+                      <GridItemLabel truncate  class="flex items-center gap-2 w-full">
                         <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
                         <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
                         <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
