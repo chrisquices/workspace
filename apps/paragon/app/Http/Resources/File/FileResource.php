@@ -21,7 +21,9 @@ class FileResource extends JsonResource
         $name = $file->name;
 
         // Children
-        $children = self::collection($this->whenLoaded('children'));
+        $children = $this->whenLoaded('children', function () use ($file, $request): array {
+            return self::collection(resource: $file->children)->resolve(request: $request);
+        });
 
         // Extension
         $extension = $file->extension;
