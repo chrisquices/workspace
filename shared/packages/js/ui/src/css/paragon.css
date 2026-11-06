@@ -7,13 +7,13 @@
 
     color-scheme: dark;
 
-    --background: oklch(20% var(--theme-chroma) var(--theme-hue));
+    --background: oklch(5% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(calc(95% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-muted: oklch(calc(60% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-subtle: oklch(calc(50% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
 
     --surface: oklch(var(--theme-lightness) 0 0 / calc(var(--theme-opacity) * 0.5));
-    --surface-muted: oklch(12% var(--theme-chroma) var(--theme-hue));
+    --surface-muted: oklch(17% var(--theme-chroma) var(--theme-hue));
     --popover: oklch(5% calc(var(--theme-chroma) * 1) var(--theme-hue));
 
     --bg-ambient-section-center: oklch(clamp(0%, calc(6.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
@@ -29,7 +29,7 @@
     --accent: oklch(95% calc(var(--theme-chroma) * 3) var(--theme-hue));
     --accent-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
 
-    --sidebar: oklch(10% var(--theme-chroma) var(--theme-hue));;
+    --sidebar: oklch(17% var(--theme-chroma) var(--theme-hue));;
     --sidebar-width: 16rem;
     --sidebar-width-sm: 12rem;
     --sidebar-width-compact: 3.5rem;
@@ -83,7 +83,7 @@
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 100%);
     --input: var(--secondary);
     --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
-    --border: oklch(16% var(--theme-chroma) var(--theme-hue) / 50%);
+    --border: oklch(40% var(--theme-chroma) var(--theme-hue) / 50%);
     --border-faint: oklch(15% var(--theme-chroma) var(--theme-hue) / 80%);
 
     --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.10'/%3E%3C/svg%3E");

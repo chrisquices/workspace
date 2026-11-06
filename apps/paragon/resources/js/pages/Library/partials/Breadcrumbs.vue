@@ -21,7 +21,7 @@ const emit = defineEmits<{
 
   <!-- Library path -->
   <Breadcrumb>
-    <BreadcrumbList class="text-base">
+    <BreadcrumbList class="text-xl">
       <template v-for="breadcrumb in props.breadcrumbs.slice(0, -1)" :key="String(breadcrumb.href)">
 
         <!-- Parent folder -->

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, Info, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery, useTimeoutFn} from '@vueuse/core';
@@ -57,6 +57,7 @@ import {MediaPreview, usePreview} from '@/components/Preview';
 import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
+import {useLocalPreference} from '@/lib/local-preferences';
 import type {LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
 import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
 
@@ -253,7 +254,9 @@ const thumbnails = reactive({
   loadedAnimatedUrl: null as string | null,
   activeThumbnailUid: null as string | null,
   canAnimateThumbnails: useMediaQuery('(hover: hover) and (prefers-reduced-motion: no-preference)'),
-  thumbnailSize: [12],
+  thumbnailSize: useLocalPreference<number[]>('library.grid-size', [10], function (value): value is number[] {
+    return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 8 && value[0] <= 20;
+  }),
 
   showAnimatedThumbnail(item: LibraryItem, event: PointerEvent): void {
     if (!this.canAnimateThumbnails || event.pointerType === 'touch' || !item.thumbnailAnimatedUrl) {
@@ -309,7 +312,9 @@ pendingThumbnails.startPolling();
 
 // region --- Selection --------------------------------------------------------------------------------------------------------------------
 const selection = shallowRef<ReturnType<typeof createSelection<string>> | null>(null);
-const libraryView = ref<'grid' | 'table'>('grid');
+const libraryView = useLocalPreference<'grid' | 'table'>('library.view-mode', 'grid', function (value): value is 'grid' | 'table' {
+  return value === 'grid' || value === 'table';
+});
 const selectionTable = shallowRef<InstanceType<typeof TableBody> | null>(null);
 
 function setLibraryView(value: unknown): void {
@@ -322,10 +327,16 @@ const selectionGrid = shallowRef<InstanceType<typeof Grid> | null>(null);
 const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
 const detailsUid = ref<string | null>(null);
-const detailsSidebarOpen = ref(true);
+const detailsSidebarOpen = useLocalPreference('library.details-sidebar-open', false, function (value): value is boolean {
+  return typeof value === 'boolean';
+});
 
 function showFileDetails(index: number): void {
   detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
+}
+
+function toggleDetailsSidebar(): void {
+  detailsSidebarOpen.value = !detailsSidebarOpen.value;
 }
 
 function closeDetailsSidebar(): void {
@@ -965,7 +976,7 @@ function downloadSelectedFiles(): void {
     </Transition>
 
     <!-- Library sidebar -->
-    <Sidebar collapsible="none" size="default" class="shrink-0">
+    <Sidebar collapsible="none" size="default" class="shrink-0 border-r border-border">
       <SidebarHeader class="h-auto items-stretch gap-4 px-4 py-4">
         <h1 class="font-semibold tracking-wide">Library</h1>
 
@@ -998,9 +1009,10 @@ function downloadSelectedFiles(): void {
 
         <!-- Library -->
         <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
-          <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture pl-6 pr-4 pb-4 sm:flex-wrap h-auto!">
+          <PageSectionHeading class="relative shrink-0 px-4 py-4 pb-4 sm:flex-wrap h-auto!">
             <PageSectionHeadingTitle as="div" class="h-auto min-w-0">
-              <Breadcrumbs :breadcrumbs="props.breadcrumbs" :sort-by="props.sortBy" :sort-direction="props.sortDirection" @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()"/>
+              <!-- <Breadcrumbs :breadcrumbs="props.breadcrumbs" :sort-by="props.sortBy" :sort-direction="props.sortDirection" @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()"/> -->
+              {{ props.breadcrumbs.at(-1)?.title }}
             </PageSectionHeadingTitle>
             <PageSectionHeadingActions class="contents">
 
@@ -1031,10 +1043,10 @@ function downloadSelectedFiles(): void {
                       <DropdownMenuTrigger as-child>
 
                         <!-- Sort -->
-                        <Badge as="button" type="button" variant="ghost" size="default" class="cursor-pointer">
+                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer">
                           <ArrowUpDown/>
                           Sort by {{ {name: 'Name', size: 'Size', created_at: 'Date added'}[props.sortBy] }}
-                        </Badge>
+                        </Button>
                       </DropdownMenuTrigger>
 
                       <DropdownMenuContent align="start" class="w-48">
@@ -1064,11 +1076,11 @@ function downloadSelectedFiles(): void {
                   <TooltipTrigger as-child>
 
                     <!-- Sort direction -->
-                    <Badge as="button" type="button" variant="ghost" size="default" class="cursor-pointer" @click="setSortDirection(props.sortDirection === 'asc' ? 'desc' : 'asc')">
+                    <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click="setSortDirection(props.sortDirection === 'asc' ? 'desc' : 'asc')">
                       <ArrowDownAZ v-if="props.sortDirection === 'asc'"/>
                       <ArrowUpAZ v-else/>
                       {{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
-                    </Badge>
+                    </Button>
                   </TooltipTrigger>
 
                   <TooltipContent>Direction</TooltipContent>
@@ -1079,11 +1091,11 @@ function downloadSelectedFiles(): void {
                   <TooltipTrigger as-child>
 
                     <!-- View mode -->
-                    <Badge as="button" type="button" variant="ghost" size="default" class="cursor-pointer" @click="setLibraryView(libraryView === 'grid' ? 'table' : 'grid')">
+                    <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click="setLibraryView(libraryView === 'grid' ? 'table' : 'grid')">
                       <Grid2X2 v-if="libraryView === 'grid'"/>
                       <List v-else/>
                       {{ libraryView === 'grid' ? 'Grid' : 'Table' }}
-                    </Badge>
+                    </Button>
                   </TooltipTrigger>
 
                   <TooltipContent>View mode</TooltipContent>
@@ -1120,11 +1132,22 @@ function downloadSelectedFiles(): void {
 
                   <TooltipContent>{{ libraryView === 'table' ? 'Grid size (only for grid mode)' : 'Grid size' }}</TooltipContent>
                 </Tooltip>
+
+                <!-- Toggle details sidebar -->
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <!-- Details -->
+                    <Button type="button" variant="secondary" size="icon-xs" aria-label="Toggle details sidebar" :aria-expanded="detailsSidebarOpen" aria-controls="library-details-sidebar" @click="toggleDetailsSidebar">
+                      <Info/>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Details</TooltipContent>
+                </Tooltip>
               </div>
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pt-[2px] pl-6 pr-3 pb-topbar-height-xs">
+          <PageSectionContent class="min-h-0 flex-1 overflow-y-auto pt-[2px] px-4 pb-topbar-height-xs">
 
             <!-- Library area actions -->
             <ContextMenu>
@@ -1521,8 +1544,8 @@ function downloadSelectedFiles(): void {
       leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
       leave-from-class="w-80 opacity-100"
       leave-to-class="w-0! opacity-0">
-      <div v-if="detailsSidebarOpen" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
-    <Sidebar side="right" collapsible="none" size="default" class="relative h-auto min-h-0 w-80 max-w-full shrink-0">
+      <div v-if="detailsSidebarOpen" id="library-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
+    <Sidebar side="right" collapsible="none" size="default" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border">
       <SidebarHeader class="flex-row items-center justify-end px-4">
         <!-- Close details -->
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Close details" @click="closeDetailsSidebar">
