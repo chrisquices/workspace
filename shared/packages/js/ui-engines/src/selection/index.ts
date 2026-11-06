@@ -913,7 +913,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             const previousFocused = next.focused;
             next.focused = nextIndex;
 
-            // Shift extends the selection from the anchor; otherwise move to the new item.
+            // Plain arrows move focus only; Shift extends selection from the anchor.
             if (event.shiftKey && configValues.mode === "multi") {
                 if (next.anchor === null) {
                     next.anchor = previousFocused ?? nextIndex;
@@ -922,7 +922,6 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 next.selected.clear();
                 addRange(next.selected, next.anchor, nextIndex);
             } else {
-                replaceWith(next.selected, [nextIndex]);
                 next.anchor = nextIndex;
             }
         });

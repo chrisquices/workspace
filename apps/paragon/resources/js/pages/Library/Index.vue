@@ -284,7 +284,8 @@ function mountSelection(): void {
         if (state.focused !== null) activateItem(state.focused);
       },
       onFocusRequest: function ({index}) {
-        return selectionElement.value?.querySelectorAll<HTMLElement>('[data-library-item]')[index]?.focus();
+        selectionElement.value?.querySelectorAll<HTMLElement>('[data-library-item]')[index]?.focus();
+        detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
       },
       onChange: function (state) {
         selectedUids.value = state.selected;
