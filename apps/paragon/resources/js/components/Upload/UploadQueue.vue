@@ -2,7 +2,7 @@
 import { Check, RotateCw, X } from '@lucide/vue';
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from 'workspace-packages/ui/attachment';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from 'workspace-packages/ui/empty';
-import { Spinner } from 'workspace-packages/ui/spinner';
+import { ScrollArea } from 'workspace-packages/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from 'workspace-packages/ui/tooltip';
 import FileName from '@/components/FileName.vue';
 import type { UploadFile } from '@/components/Upload/types';
@@ -49,7 +49,7 @@ function handleFileAction(file: UploadFile): void {
     </Empty>
 
     <!-- Upload queue -->
-    <div v-else class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <ScrollArea v-else class="h-0 min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]]:overscroll-contain">
       <AttachmentGroup role="list" class="flex-col gap-0 overflow-x-hidden p-0">
 
         <!-- Uploaded file -->
@@ -57,32 +57,31 @@ function handleFileAction(file: UploadFile): void {
           v-for="file in props.files"
           :key="file.id"
           :state="states[file.state].attachment"
+          :style="{ '--upload-progress': `${file.state === 'uploading' ? Math.min(100, Math.max(0, file.progress ?? 0)) : 0}%` }"
           role="listitem"
-          class="w-full flex-nowrap h-18 gap-3 rounded-none border-0 border-b border-border-faint bg-transparent last:border-b-0 has-data-[slot=attachment-content]:px-4 has-data-[slot=attachment-content]:py-4 has-data-[slot=attachment-media]:p-4 data-[state=error]:bg-destructive/5">
-          <AttachmentMedia :variant="file.thumbnailUrl ? 'image' : 'icon'">
-            <img v-if="file.thumbnailUrl" :src="file.thumbnailUrl" alt="preview"/>
+          class="isolate w-full flex-nowrap min-h-14.5 gap-2.5 overflow-hidden rounded-none border-0 border-b border-solid border-border-faint bg-transparent last:border-b-0 has-data-[slot=attachment-content]:px-3.5 has-data-[slot=attachment-content]:py-2.5 has-data-[slot=attachment-media]:p-3.5 has-data-[slot=attachment-media]:py-2.5 data-[state=error]:bg-destructive/5 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-z-10 before:w-(--upload-progress) before:bg-accent/10 after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-(--upload-progress) after:bg-accent">
+          <AttachmentMedia :variant="file.thumbnailUrl ? 'image' : 'icon'" class="size-8 bg-transparent">
+            <img v-if="file.thumbnailUrl" :src="file.thumbnailUrl" alt="" />
             <component :is="file.icon" v-else />
           </AttachmentMedia>
 
           <AttachmentContent>
             <AttachmentTitle :title="file.name"> <FileName class="w-full">{{ file.name }}</FileName> </AttachmentTitle>
-            <AttachmentDescription class="mt-1"> <div class="flex items-center gap-1.5"> <component :is="file.icon" class="size-3" /> <span>•</span> <span>{{ file.sizeFormatted }}</span> <!--                <span class="ml-auto">{{ states[file.state].label }}</span>--> </div> </AttachmentDescription>
+            <AttachmentDescription class="mt-1 text-xs tabular-nums">{{ file.sizeFormatted }} · {{ file.state === 'uploading' && file.progress !== undefined ? `${file.progress}%` : states[file.state].label }}</AttachmentDescription>
           </AttachmentContent>
 
           <AttachmentActions class="self-center gap-2 pr-0">
 
             <!-- Upload action -->
-            <AttachmentAction :title="file.error" class="w-auto min-w-8 gap-2" @click="handleFileAction(file)">
-              <span v-if="file.state === 'uploading' && file.progress !== undefined" class="text-xs tabular-nums text-foreground-muted">{{ file.progress }}%</span>
+            <AttachmentAction :title="file.error ?? (file.state === 'completed' ? 'Completed' : file.state === 'failed' ? 'Retry upload' : 'Cancel upload')" class="size-8 shrink-0" @click="handleFileAction(file)">
 
               <!-- Upload status -->
               <Tooltip>
               <TooltipTrigger as-child>
                 <span class="flex items-center justify-center">
 
-                  <!-- Uploading -->
-                  <Spinner v-if="file.state === 'uploading'" class="size-4 motion-reduce:animate-none" />
-                  <RotateCw v-else-if="file.state === 'failed'" class="size-4" />
+                  <!-- Upload action icon -->
+                  <RotateCw v-if="file.state === 'failed'" class="size-4" />
                   <Check v-else-if="file.state === 'completed'" class="size-4 text-success" />
                   <X v-else class="size-4" />
                 </span>
@@ -97,6 +96,6 @@ function handleFileAction(file: UploadFile): void {
           </AttachmentActions>
         </Attachment>
       </AttachmentGroup>
-    </div>
+    </ScrollArea>
   </div>
 </template>

@@ -37,6 +37,8 @@
     --sidebar-width-sm: 12rem;
     --sidebar-width-compact: 3.5rem;
 
+    --header-height: 4rem;
+
     /* Colors */
     --success: oklch(43.2% 0.095 166.913); /* emerald-800 */
     --success-foreground: oklch(from var(--foreground) l c h / 90%);
