@@ -4,10 +4,12 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FileController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\UploadController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -72,6 +74,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Library routes
     Route::prefix('')->name('')->group(function () {
         Route::get('library', [LibraryController::class, 'index'])->name('library.index');
+    });
+
+    // Files
+    Route::prefix('files')->name('files.')->whereUuid('uid')->group(function () {
+        Route::delete('/delete-multiple', [FileController::class, 'deleteMultiple'])->name('delete-multiple');
+        Route::get('/{uid}', [FileController::class, 'show'])->name('show');
+        Route::get('/{uid}/download', [FileController::class, 'download'])->name('download');
+        Route::delete('/{uid}/delete', [FileController::class, 'delete'])->name('delete');
+        Route::get('/{uid}/thumbnail', [FileController::class, 'thumbnail'])->name('thumbnail');
+        Route::get('/{uid}/thumbnail/animated', [FileController::class, 'thumbnail'])->defaults('animated', true)->name('thumbnail.animated');
+    });
+
+    // Uploads
+    Route::prefix('uploads')->name('uploads.')->group(function () {
+        Route::post('/', [UploadController::class, 'store'])->name('store');
     });
 
     // Preference routes

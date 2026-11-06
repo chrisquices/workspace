@@ -45,10 +45,23 @@ class HandleInertiaRequests extends Middleware
             'user' => $user,
         ];
 
+        $extensions = config('uploads.extensions');
+        $maxSize = config('uploads.max_size');
+        $maxFiles = config('uploads.max_files');
+        $upload = [
+            'extensions' => $extensions,
+            'maxSize' => $maxSize,
+            'maxFiles' => $maxFiles,
+        ];
+        $config = [
+            'upload' => $upload,
+        ];
+
         return [
             ...parent::share($request),
             'name' => $name,
             'auth' => $auth,
+            'config' => $config,
         ];
     }
 }

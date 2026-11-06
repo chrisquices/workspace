@@ -2,13 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\File\FileResource;
+use App\Services\FileService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class LibraryController extends Controller
 {
-    public function index(): Response
+    public function __construct(private readonly FileService $fileService) {}
+
+    public function index(Request $request): Response
     {
-        return Inertia::render(component: 'Library/Index', props: []);
+
+        $user = $request->user();
+
+        $filesRaw = $this->fileService->getFiles(user: $user);
+        $files = FileResource::collection(resource: $filesRaw)->resolve();
+
+        return Inertia::render(component: 'Library/Index', props: [
+            'libraryItems' => $files,
+        ]);
     }
 }
