@@ -15,6 +15,7 @@ import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
+import {DotLoader} from 'workspace-packages/ui/dot-loader';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
@@ -23,7 +24,6 @@ import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'w
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
-import {Spinner} from 'workspace-packages/ui/spinner';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Tree} from 'workspace-packages/ui/tree';
 import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
@@ -724,35 +724,12 @@ function downloadSelectedFiles(): void {
                       <!-- File preview -->
                       <GridItemContent>
 
-                        <!-- Thumbnail -->
-                        <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" width="500" height="500" loading="lazy"
-                             decoding="async" draggable="false" class="size-full object-cover"/>
 
-                        <!-- Thumbnail Animated (if available) -->
-                        <img
-                            v-if="!item.thumbnailPending && thumbnails.canAnimateThumbnails && thumbnails.activeThumbnailUid === item.uid && item.thumbnailAnimatedUrl"
-                            :key="item.thumbnailAnimatedUrl"
-                            :src="item.thumbnailAnimatedUrl"
-                            alt=""
-                            decoding="async"
-                            draggable="false"
-                            :class="[
-                                'pointer-events-none absolute inset-0 size-full object-cover',
-                                { 'opacity-0': thumbnails.loadedAnimatedUrl !== item.thumbnailAnimatedUrl },
-                            ]"
-                            @load="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl; }"
-                            @error="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.hideAnimatedThumbnail(); }"/>
+                        <div  class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
 
-                        <!-- Fallback Thumbnail -->
-                        <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
-                          <div class="relative flex size-28 items-center justify-center">
+                          <!-- Thumbnail loading -->
+                          <DotLoader label="Generating thumbnail"/>
 
-                            <!-- Spinner/Loader surround Type Icon -->
-                            <Spinner v-if="item.thumbnailPending" class="absolute inset-0 size-full text-primary motion-reduce:animate-none opacity-5"/>
-
-                            <!-- Type Icon -->
-                            <component :is="mediaIcons[item.type]" class="size-10"/>
-                          </div>
                         </div>
                       </GridItemContent>
 
@@ -772,7 +749,7 @@ function downloadSelectedFiles(): void {
                       </GridItemOverlay>
 
                       <!-- Filename -->
-                      <GridItemLabel truncate variant="below" class="flex items-center gap-2 w-full">
+                      <GridItemLabel truncate class="flex items-center gap-2 w-full">
                         <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
                         <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
                         <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
