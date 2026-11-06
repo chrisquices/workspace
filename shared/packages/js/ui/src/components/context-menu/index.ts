@@ -10,6 +10,8 @@ export { default as ContextMenuItem } from "#ui/components/context-menu/ContextM
 
 export { default as ContextMenuLabel } from "#ui/components/context-menu/ContextMenuLabel.vue"
 
+export { default as ContextMenuLabelContainer } from "#ui/components/context-menu/ContextMenuLabelContainer.vue"
+
 export { default as ContextMenuRadioGroup } from "#ui/components/context-menu/ContextMenuRadioGroup.vue"
 
 export { default as ContextMenuRadioItem } from "#ui/components/context-menu/ContextMenuRadioItem.vue"

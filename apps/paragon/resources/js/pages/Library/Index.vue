@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, usePoll} from '@inertiajs/vue3';
-import {Clipboard, Download, Image, Info, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {Download, Image, Info, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
@@ -12,7 +12,19 @@ import {Badge} from 'workspace-packages/ui/badge';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
-import {ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuLabelContainer,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger
+} from 'workspace-packages/ui/context-menu';
 import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
@@ -22,7 +34,6 @@ import {Spinner} from 'workspace-packages/ui/spinner';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import FileName from '@/components/FileName.vue';
-import {copyImageToClipboard as packageCopyImageToClipboard, canCopyImageToClipboard,} from '@/lib/clipboard';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {Dropzone, DropzoneOverlay, DropzoneProvider} from '@/components/Dropzone';
@@ -30,7 +41,7 @@ import {usePreview} from '@/components/Preview';
 import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
-import type {LibraryExportFormat, LibraryItem} from '@/types/library';
+import type {LibraryItem} from '@/types/library';
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
@@ -467,30 +478,6 @@ const downloadFile = reactive({
 
 // endregion
 
-// region --- Copy Image To Clipboard ------------------------------------------------------------------------------------------------------
-const copyImageToClipboard = reactive({
-  processing: false,
-
-  async handle(item: LibraryItem, format: LibraryExportFormat): Promise<void> {
-    if (this.processing || item.type !== 'image') return;
-    if (!canCopyImageToClipboard()) return;
-
-    try {
-      this.processing = true;
-
-      await packageCopyImageToClipboard(FileController.download(item.uid, {query: {format: format === 'source' ? 'original' : `${format}-png`}}).url);
-
-      toast.success('Copied to clipboard.');
-    } catch {
-      toast.error('Unable to copy to clipboard.');
-    } finally {
-      this.processing = false;
-    }
-  },
-});
-
-// endregion
-
 // endregion
 </script>
 
@@ -573,15 +560,15 @@ const copyImageToClipboard = reactive({
               <div v-else key="library-actions" class="flex items-center gap-4" :inert="selectedUids.length > 0">
 
                 <!-- Thumbnail Size -->
-<!--                <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32 min-w-16"/>-->
+                <!--                <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32 min-w-16"/>-->
 
                 <!-- Search files -->
                 <InputGroup class="w-64 rounded-full">
                   <InputGroupAddon align="inline-start">
-                    <Search />
+                    <Search/>
                   </InputGroupAddon>
 
-                  <InputGroupInput type="search" placeholder="Search files..." />
+                  <InputGroupInput type="search" placeholder="Search files..."/>
                 </InputGroup>
 
                 <!-- Upload File -->
@@ -682,150 +669,104 @@ const copyImageToClipboard = reactive({
                 </Grid>
               </ContextMenuTrigger>
 
-              <ContextMenuContent v-if="contextItem" class="w-64">
+              <ContextMenuContent v-if="contextItem" class="w-56">
 
-                <ContextMenuGroup v-if="selectedUids.length">
+                <ContextMenuGroup>
 
-                  <!-- Label -->
-                  <ContextMenuLabel>
-                    Selected ({{ selectedUids.length }}) items
-                  </ContextMenuLabel>
+                  <!-- Labels -->
+                  <ContextMenuLabelContainer v-if="!selectedUids.length">
 
-                  <!-- Separator -->
-                  <ContextMenuSeparator/>
-
-                  <!-- Download ZIP -->
-                  <ContextMenuItem>
-                    <Download/>
-                    Download ZIP
-                  </ContextMenuItem>
-
-                  <!-- Delete -->
-                  <ContextMenuItem variant="destructive" :disabled="deleteMultipleFilesAlertDialog.processing"
-                                   @select="showDeleteMultipleFilesAlertDialog()">
-                    <Trash2/>
-                    Delete
-                  </ContextMenuItem>
-                </ContextMenuGroup>
-
-                <!-- Label -->
-                <ContextMenuLabel v-if="!selectedUids.length">
-                  <component :is="mediaIcons[contextItem.type]"/>
-
-                  <!-- File name -->
-                  <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
-                </ContextMenuLabel>
-
-                <!-- Label -->
-                <ContextMenuLabel v-if="!selectedUids.length">
-                  <Info/>
-                  {{
-                    [contextItem.extension.toUpperCase(), contextItem.sizeFormatted, contextItem.dimensions, contextItem.durationFormatted].filter(Boolean).join('\u00A0\u00A0·\u00A0\u00A0')
-                  }}
-                </ContextMenuLabel>
-
-                <!-- Separator -->
-                <ContextMenuSeparator v-if="!selectedUids.length"/>
-
-                <!-- Copy To Clipboard -->
-                <ContextMenuSub v-if="!selectedUids.length && contextItem.type === 'image'">
-                  <ContextMenuSubTrigger :disabled="copyImageToClipboard.processing">
-
-                    <!-- Loading -->
-                    <Spinner v-if="copyImageToClipboard.processing"/>
-                    <Clipboard v-else/>
-                    Copy To Clipboard
-                  </ContextMenuSubTrigger>
-
-                  <!-- Copy To Clipboard Menu -->
-                  <ContextMenuSubContent class="w-72">
-
-                    <!-- Copy To Clipboard Menu - Source -->
-                    <ContextMenuItem :disabled="copyImageToClipboard.processing" @select="copyImageToClipboard.handle(contextItem, 'source')">
-                      <component :is="mediaIcons[contextItem.type]" class="shrink-0"/>
-                      Source
-                      <template v-if="contextItem.dimensions">&nbsp;· &nbsp;{{ contextItem.dimensions }}</template>
-                    </ContextMenuItem>
-
-                    <!-- Separator -->
-                    <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
-
-                    <!-- Copy To Clipboard Menu - Variants -->
-                    <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="resolution.value"
-                                     :disabled="copyImageToClipboard.processing || contextItem.type !== 'image'"
-                                     @select="copyImageToClipboard.handle(contextItem, resolution.value)">
-                      <Image/>
-                      {{ resolution.value.toUpperCase() }}&nbsp; · &nbsp;{{ resolution.width }} × {{ resolution.height }}
-                    </ContextMenuItem>
-                  </ContextMenuSubContent>
-                </ContextMenuSub>
-
-                <!-- Download -->
-                <ContextMenuSub v-if="!selectedUids.length">
-                  <ContextMenuSubTrigger>
-                    <Download/>
-                    Download
-                  </ContextMenuSubTrigger>
-
-                  <!-- Download Menu -->
-                  <ContextMenuSubContent class="w-80">
-
-                    <!-- Download Menu - Source -->
-                    <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
+                    <!-- Label -->
+                    <ContextMenuLabel v-if="!selectedUids.length">
                       <component :is="mediaIcons[contextItem.type]"/>
-                      Source
-                      <template v-if="contextItem.dimensions">
+
+                      <!-- File name -->
+                      <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
+                    </ContextMenuLabel>
+
+                    <!-- Label -->
+                    <ContextMenuLabel v-if="selectedUids.length">
+                      Selected ({{ selectedUids.length }}) files
+                    </ContextMenuLabel>
+
+                  </ContextMenuLabelContainer>
+
+                  <!-- Download -->
+                  <ContextMenuSub>
+                    <ContextMenuSubTrigger>
+                      <Download/>
+                      Download
+                    </ContextMenuSubTrigger>
+
+                    <!-- Download Menu -->
+                    <ContextMenuSubContent class="w-80">
+
+                      <!-- Download Menu - Source -->
+                      <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
+                        <component :is="mediaIcons[contextItem.type]"/>
+                        Source
+                        <template v-if="contextItem.dimensions">
+                          &nbsp; · &nbsp;
+                          {{ contextItem.dimensions }}
+                        </template>
                         &nbsp; · &nbsp;
-                        {{ contextItem.dimensions }}
-                      </template>
-                      &nbsp; · &nbsp;
-                      {{ contextItem.extension.toUpperCase() }}
-                    </ContextMenuItem>
-
-                    <!-- Separator -->
-                    <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
-
-                    <!-- Download Menu - Variants -->
-                    <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
-                                     @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
-                      <Image/>
-                      {{ resolution.value.toUpperCase() }}
-                      &nbsp; · &nbsp;
-                      {{ resolution.width }} × {{ resolution.height }}
-                      &nbsp; · &nbsp;
-                      {{ contextItem.extension.toUpperCase() }}
-                    </ContextMenuItem>
-
-                    <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
+                        {{ contextItem.extension.toUpperCase() }}
+                      </ContextMenuItem>
 
                       <!-- Separator -->
-                      <ContextMenuSeparator/>
+                      <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
 
-                      <!-- Label -->
-                      <ContextMenuLabel>JPG variants for max compatibility</ContextMenuLabel>
-
-                      <!-- Context Menu Item -->
-                      <ContextMenuItem v-for="resolution in contextItem.resolutions"
-                                       :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
+                      <!-- Download Menu - Variants -->
+                      <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
+                                       @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
                         <Image/>
                         {{ resolution.value.toUpperCase() }}
                         &nbsp; · &nbsp;
                         {{ resolution.width }} × {{ resolution.height }}
                         &nbsp; · &nbsp;
-                        JPG
+                        {{ contextItem.extension.toUpperCase() }}
                       </ContextMenuItem>
-                    </ContextMenuGroup>
-                  </ContextMenuSubContent>
-                </ContextMenuSub>
 
-                <!-- Separator -->
-                <ContextMenuSeparator v-if="!selectedUids.length"/>
+                      <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
 
-                <!-- Delete -->
-                <ContextMenuItem v-if="!selectedUids.length" variant="destructive" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
-                  <Trash2/>
-                  Delete
-                </ContextMenuItem>
+                        <!-- Separator -->
+                        <ContextMenuSeparator/>
+
+                        <!-- Label -->
+                        <ContextMenuLabel>JPG variants for max compatibility</ContextMenuLabel>
+
+                        <!-- Context Menu Item -->
+                        <ContextMenuItem v-for="resolution in contextItem.resolutions"
+                                         :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
+                          <Image/>
+                          {{ resolution.value.toUpperCase() }}
+                          &nbsp; · &nbsp;
+                          {{ resolution.width }} × {{ resolution.height }}
+                          &nbsp; · &nbsp;
+                          JPG
+                        </ContextMenuItem>
+                      </ContextMenuGroup>
+                    </ContextMenuSubContent>
+                  </ContextMenuSub>
+
+                  <!-- Download ZIP -->
+                  <ContextMenuItem v-if="selectedUids.length">
+                    <Download/>
+                    Download ({{ selectedUids.length }}) files
+                  </ContextMenuItem>
+
+                  <!-- Delete -->
+                  <ContextMenuItem v-if="!selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
+                    <Trash2/>
+                    Delete
+                  </ContextMenuItem>
+
+                  <!-- Delete -->
+                  <ContextMenuItem v-if="selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
+                    <Trash2/>
+                    Delete ({{ selectedUids.length }}) files
+                  </ContextMenuItem>
+                </ContextMenuGroup>
               </ContextMenuContent>
             </ContextMenu>
             <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"

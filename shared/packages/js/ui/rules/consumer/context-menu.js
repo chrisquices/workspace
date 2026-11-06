@@ -1,5 +1,17 @@
 import createComponentRules from '../../../../../tooling/eslint/helpers/element-create-rules.js';
 
+const labelContainer = {
+    ContextMenuLabelContainer: {
+        flags: ['optional', 'repeatable', 'non-empty'],
+        children: [
+            {Comment: {flags: ['required']}},
+            {Badge: {flags: ['optional', 'multi-liner', 'non-empty']}},
+            {Comment: {flags: ['required', 'text:Label']}},
+            {ContextMenuLabel: {flags: ['required', 'repeatable', 'multi-liner', 'non-empty']}},
+        ],
+    },
+};
+
 export const structure = [
     {Comment: {flags: ['required']}},
     {
@@ -14,6 +26,8 @@ export const structure = [
                         children: [
                             {Comment: {flags: ['required', 'text:Label']}},
                             {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
+                            {Comment: {flags: ['required', 'text:Labels']}},
+                            labelContainer,
                             {Comment: {flags: ['required']}},
                             {ContextMenuItem: {flags: ['optional', 'repeatable', 'single-liner-attributes', 'multi-liner', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
@@ -36,6 +50,8 @@ export const structure = [
                                     children: [
                                         {Comment: {flags: ['required', 'text:Label']}},
                                         {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
+                                        {Comment: {flags: ['required', 'text:Labels']}},
+                                        labelContainer,
                                         {Comment: {flags: ['required']}},
                                         {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
@@ -66,6 +82,8 @@ export const structure = [
                                                 children: [
                                                     {Comment: {flags: ['required', 'text:Label']}},
                                                     {ContextMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
+                                                    {Comment: {flags: ['required', 'text:Labels']}},
+                                                    labelContainer,
                                                     {Comment: {flags: ['required']}},
                                                     {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                     {Comment: {flags: ['required']}},
@@ -88,6 +106,8 @@ export const structure = [
                                                             children: [
                                                                 {Comment: {flags: ['required', 'text:Label']}},
                                                                 {ContextMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
+                                                                {Comment: {flags: ['required', 'text:Labels']}},
+                                                                labelContainer,
                                                                 {Comment: {flags: ['required']}},
                                                                 {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                                 {Comment: {flags: ['required']}},

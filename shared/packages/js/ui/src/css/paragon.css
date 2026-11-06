@@ -24,9 +24,9 @@
 
     --primary: oklch(95% var(--theme-chroma) var(--theme-hue));
     --primary-foreground: oklch(30% var(--theme-chroma) var(--theme-hue));
-    --secondary: oklch(18% calc(var(--theme-chroma) * 2) var(--theme-hue));
+    --secondary: oklch(17% calc(var(--theme-chroma) * 2) var(--theme-hue));
     --secondary-foreground: oklch(90% var(--theme-chroma) var(--theme-hue));
-    --accent: oklch(95% calc(var(--theme-chroma) * 3) var(--theme-hue));
+    --accent: oklch(90% calc(var(--theme-chroma) * 3) var(--theme-hue));
     --accent-foreground: oklch(20% var(--theme-chroma) var(--theme-hue));
     --border: oklch(26% var(--theme-chroma) var(--theme-hue));
     --shadow-surface: 0 4px 8px 0 oklch(17% calc(var(--theme-chroma)) var(--theme-hue));

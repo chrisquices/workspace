@@ -4,8 +4,6 @@ export type LibraryResolution = {
   height: number;
 };
 
-export type LibraryExportFormat = 'source' | `${LibraryResolution['value']}`;
-
 export type LibraryItem = {
   uid: string;
   name: string;

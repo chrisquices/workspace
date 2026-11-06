@@ -19,7 +19,7 @@ const forwardedProps = useForwardProps(delegatedProps)
     :data-inset="inset ? '' : undefined"
     v-bind="forwardedProps"
     :class="cn(
-      'focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent focus:[&_svg]:text-accent-foreground data-[state=open]:[&_svg]:text-accent-foreground data-[state=open]:text-accent-foreground [&_svg:not([class*=\'text-\'])]:text-foreground-muted flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4',
+      'border border-transparent hover:tone-accent hover:brightness-90 focus:tone-accent data-[highlighted]:tone-accent data-[state=open]:tone-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50 h-control-height flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4',
       props.class,
     )"
   >
