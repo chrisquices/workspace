@@ -94,7 +94,7 @@ function expandPanel(): void {
 <template>
 
   <!-- Uploads -->
-  <Card data-slot="upload-panel" role="region" class="fixed inset-x-4 bottom-4 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl sm:left-auto sm:w-96">
+  <Card data-slot="upload-panel" role="region" class="fixed inset-x-4 bottom-4 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl rounded-b-sm rounded-t-3xl sm:left-auto sm:w-96">
     <CardHeader class="sr-only"><CardTitle>Uploads</CardTitle></CardHeader>
 
     <CardContent class="p-0">
@@ -104,7 +104,7 @@ function expandPanel(): void {
         <CollapsibleTrigger as-child>
 
           <!-- Upload status -->
-          <Button type="button" variant="secondary" size="lg" class="order-2 h-auto min-h-14 rounded-none">
+          <Button type="button" variant="secondary" size="lg" class="order-2 border-0 rounded-none bg-popover! solid-surface noise-texture">
 
             <!-- Loading -->
             <Spinner v-if="hasPendingUploads" class="size-4 shrink-0 text-primary motion-reduce:animate-none" />
