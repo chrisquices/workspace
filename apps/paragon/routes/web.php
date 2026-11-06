@@ -78,6 +78,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Files
     Route::prefix('files')->name('files.')->whereUuid('uid')->group(function () {
+        Route::post('/store', [FileController::class, 'store'])->name('store');
         Route::delete('/delete-multiple', [FileController::class, 'deleteMultiple'])->name('delete-multiple');
         Route::get('/download-multiple', [FileController::class, 'downloadMultiple'])->name('download-multiple');
         Route::get('/{uid}', [FileController::class, 'show'])->name('show');

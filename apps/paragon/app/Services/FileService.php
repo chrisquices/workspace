@@ -40,6 +40,22 @@ class FileService
             ->firstOrFail();
     }
 
+    public function store(int $userId, string $name): void
+    {
+        File::query()
+            ->create([
+                'uid' => (string) Str::uuid(),
+                'user_id' => $userId,
+                'client_id' => Str::random(32),
+                'name' => $name,
+                'extension' => '',
+                'disk' => 'local',
+                'path' => '',
+                'mime_type' => 'inode/directory',
+                'size' => 0,
+            ]);
+    }
+
     /** @return array{path: string, name: string, mimeType: string} */
     public function prepareDisplay(int $userId, string $uid, bool $thumbnail = false, bool $animated = false): array
     {
@@ -68,7 +84,7 @@ class FileService
         $fileRaw = $this->getFile($userId, $uid);
         $disk = Storage::disk($fileRaw->disk);
 
-        if (! $disk->exists($fileRaw->path)) {
+        if (! $fileRaw->path || ! $disk->exists($fileRaw->path)) {
             throw new FileNotFoundException;
         }
 
@@ -143,7 +159,7 @@ class FileService
                 foreach ($files as $file) {
                     $disk = Storage::disk($file->disk);
 
-                    if (! $disk->exists($file->path)) {
+                    if ($file->mime_type !== 'inode/directory' && ! $disk->exists($file->path)) {
                         throw new FileNotFoundException;
                     }
 
@@ -161,6 +177,14 @@ class FileService
                     }
 
                     $names[strtolower($name)] = true;
+
+                    if ($file->mime_type === 'inode/directory') {
+                        if (! $archive->addEmptyDir($name)) {
+                            throw new RuntimeException('Unable to add a folder to the download archive.');
+                        }
+
+                        continue;
+                    }
 
                     if (! $archive->addFile($disk->path($file->path), $name)) {
                         throw new RuntimeException('Unable to add a file to the download archive.');

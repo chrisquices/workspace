@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, usePoll} from '@inertiajs/vue3';
-import {Download, Files, Image, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ChevronDown, Download, Files, Folder, Image, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
@@ -13,7 +13,11 @@ import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
-import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
+import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
+import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
+import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
+import {Input} from 'workspace-packages/ui/input';
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
@@ -22,6 +26,7 @@ import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import FileName from '@/components/FileName.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
+import {store} from '@/actions/App/Http/Controllers/FileController';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {Dropzone, DropzoneOverlay, DropzoneProvider} from '@/components/Dropzone';
 import {usePreview} from '@/components/Preview';
@@ -43,6 +48,27 @@ onBeforeUnmount(function () {
   preview.close();
   upload.pendingUploads.length = 0;
   upload.uploadForm.cancel();
+});
+
+const newFolderDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: true},
+  form: {
+    name: '',
+
+    handleSubmit(): void {
+      if (this.processing) return;
+      this.name = this.name.trim();
+      this.submit();
+    },
+
+    submit(): void {
+      this.post(store.url(), {
+        onSuccess() {
+          newFolderDialog.hide();
+        },
+      });
+    },
+  },
 });
 
 // region --- Thumbnails -------------------------------------------------------------------------------------------------------------------
@@ -232,9 +258,13 @@ function stopSelectionClick(): void {
 }
 
 function showPreview(item: LibraryItem) {
+  if (item.type === 'folder') return;
+
   thumbnails.hideAnimatedThumbnail();
   preview.open(function () {
-    return props.libraryItems;
+    return props.libraryItems.filter(function (file): file is LibraryItem & {type: Exclude<LibraryItem['type'], 'folder'>} {
+      return file.type !== 'folder';
+    });
   }, item.uid);
 }
 
@@ -565,11 +595,33 @@ function downloadSelectedFiles(): void {
                   <InputGroupInput type="search" placeholder="Search files..."/>
                 </InputGroup>
 
-                <!-- Upload File -->
-                <Button type="button" variant="primary" size="default" @click="dropzone?.openFilePicker()">
-                  <Upload/>
-                  Upload File
-                </Button>
+                <!-- Library actions -->
+                <DropdownMenu>
+                  <DropdownMenuTrigger as-child>
+
+                    <!-- Library actions -->
+                    <Button type="button" variant="primary" size="default">
+                      <Plus/>
+                      New
+                      <ChevronDown/>
+                    </Button>
+                  </DropdownMenuTrigger>
+
+                  <DropdownMenuContent align="end">
+
+                    <!-- New Folder -->
+                    <DropdownMenuItem @select="newFolderDialog.show()">
+                      <Plus/>
+                      New Folder
+                    </DropdownMenuItem>
+
+                    <!-- Upload Files -->
+                    <DropdownMenuItem @select="dropzone?.openFilePicker()">
+                      <Upload/>
+                      Upload Files
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </Transition>
           </PageSectionHeadingActions>
@@ -591,10 +643,25 @@ function downloadSelectedFiles(): void {
                     <EmptyTitle>The Library is empty</EmptyTitle>
                     <EmptyDescription>Upload files to get started</EmptyDescription>
                   </EmptyHeader>
+
+                  <EmptyContent class="max-w-none flex-row justify-center">
+
+                    <!-- New Folder -->
+                    <Button type="button" variant="outline" size="default" @click="newFolderDialog.show()">
+                      <Plus/>
+                      New Folder
+                    </Button>
+
+                    <!-- Upload Files -->
+                    <Button type="button" variant="primary" size="default" @click="dropzone?.openFilePicker()">
+                      <Upload/>
+                      Upload Files
+                    </Button>
+                  </EmptyContent>
                 </Empty>
 
                 <!-- Library files -->
-                <Grid v-else ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
+                <Grid v-if="libraryItems.length" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
                   <GridItem v-for="(item, index) in libraryItems" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" interactive
                             :selected="selectedUids.includes(item.uid)"
                             @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
@@ -652,6 +719,7 @@ function downloadSelectedFiles(): void {
 
                     <!-- Filename -->
                     <GridItemLabel truncate class="flex items-center gap-2 w-full">
+                      <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
                       <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
                       <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
                       <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
@@ -698,7 +766,7 @@ function downloadSelectedFiles(): void {
               </ContextMenuLabelContainer>
 
               <!-- Download -->
-              <ContextMenuSub v-if="contextItem && !selectedUids.length">
+              <ContextMenuSub v-if="contextItem && contextItem.type !== 'folder' && !selectedUids.length">
                 <ContextMenuSubTrigger>
                   <Download/>
                   Download
@@ -777,7 +845,7 @@ function downloadSelectedFiles(): void {
               </ContextMenuItem>
 
               <!-- New Folder -->
-              <ContextMenuItem v-if="!contextItem">
+                <ContextMenuItem v-if="!contextItem" @select="newFolderDialog.show()">
                 <Plus/>
                 New Folder
               </ContextMenuItem>
@@ -853,4 +921,58 @@ function downloadSelectedFiles(): void {
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
+
+  <!-- New Folder -->
+  <Dialog
+    :open="newFolderDialog.isOpen"
+    :dismissible="!newFolderDialog.processing"
+    :processing="newFolderDialog.processing"
+    @update:open="newFolderDialog.setOpen">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>New Folder</DialogTitle>
+      </DialogHeader>
+
+      <div>
+        <form id="new-folder-form" @submit.prevent="newFolderDialog.handleSubmit()">
+          <FieldGroup>
+
+            <!-- Folder Name -->
+            <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
+              <FieldLabel for="folder-name">Folder Name</FieldLabel>
+              <FieldContent>
+
+                <!-- Folder Name -->
+                <Input
+                  id="folder-name"
+                  type="text"
+                  v-model="newFolderDialog.name"
+                  required
+                  maxlength="255"
+                  :disabled="newFolderDialog.processing" />
+                <FieldError v-if="newFolderDialog.errors.name" :errors="[newFolderDialog.errors.name]"/>
+              </FieldContent>
+            </Field>
+          </FieldGroup>
+        </form>
+      </div>
+
+      <DialogFooter>
+
+        <!-- Cancel -->
+        <DialogClose as-child>
+
+          <!-- Cancel -->
+          <Button type="button" variant="outline" size="default" :disabled="newFolderDialog.processing">
+            Cancel
+          </Button>
+        </DialogClose>
+
+        <!-- Save -->
+        <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing">
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>

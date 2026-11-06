@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\File\DeleteMultipleFileRequest;
 use App\Http\Requests\File\DownloadFileRequest;
 use App\Http\Requests\File\DownloadMultipleFileRequest;
+use App\Http\Requests\File\StoreFileRequest;
 use App\Services\FileService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -18,6 +19,15 @@ use Throwable;
 class FileController extends Controller
 {
     public function __construct(private readonly FileService $fileService) {}
+
+    public function store(StoreFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+        $this->fileService->store(userId: $user->id, name: $data['name']);
+
+        return to_route('library.index');
+    }
 
     public function thumbnail(Request $request, string $uid, bool $animated = false): BinaryFileResponse
     {
