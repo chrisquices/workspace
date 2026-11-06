@@ -8,10 +8,8 @@ const trailWidth = 0.935
 const brushTilt = 0.3
 const vignette = 0.3
 const baseSpeed = (1 + brushWidth + trailWidth + brushTilt) / basePeriod
-const entryDuration = brushWidth / baseSpeed * 0.49
-const sweepDuration = (1 + brushTilt) / (baseSpeed * 0.7)
-const exitDuration = trailWidth / baseSpeed * 0.49
-const period = entryDuration + sweepDuration + exitDuration
+const repeatDistance = 1 + brushTilt
+const period = repeatDistance / (baseSpeed * 0.7)
 const subscribers = new Map<Element, Paint>()
 const visible = new Set<Element>()
 let observer: IntersectionObserver | null = null
@@ -37,26 +35,16 @@ export const dots = Array.from({length: 35 * 35}, function (_, index) {
 })
 
 function getPosition(time: number): number {
-  const elapsed = time % period
-
-  if (elapsed < entryDuration) {
-    return -brushWidth - brushTilt / 2 + elapsed / entryDuration * brushWidth
-  }
-
-  if (elapsed < entryDuration + sweepDuration) {
-    return -brushTilt / 2 + (elapsed - entryDuration) / sweepDuration * (1 + brushTilt)
-  }
-
-  return 1 + brushTilt / 2 + (elapsed - entryDuration - sweepDuration) / exitDuration * trailWidth
+  return -brushTilt / 2 + (time % period) / period * repeatDistance
 }
 
 function getOpacities(time: number): string[] {
   const position = getPosition(time)
 
   return dots.map(function (dot) {
-    const offset = dot.x - brushTilt * (dot.y - 0.5) - position
-    const width = offset < 0 ? trailWidth : brushWidth
-    const fade = Math.min(1, Math.abs(offset) / width)
+    const distance = dot.x - brushTilt * (dot.y - 0.5) - position
+    const offset = ((distance % repeatDistance) + repeatDistance) % repeatDistance
+    const fade = Math.min(1, offset / brushWidth, (repeatDistance - offset) / trailWidth)
     const intensity = 1 - fade * fade * (3 - 2 * fade)
     return (brightness * (idleOpacity + (1 - idleOpacity) * intensity) * dot.vignette).toFixed(3)
   })
