@@ -28,6 +28,7 @@ class FileResource extends JsonResource
 
         // Type
         $type = match (true) {
+            $file->mime_type === 'inode/directory' => 'folder',
             str_starts_with($file->mime_type, 'image/') => 'image',
             str_starts_with($file->mime_type, 'video/'), in_array($file->extension, ['mp4', 'mov'], true) => 'video',
             str_starts_with($file->mime_type, 'audio/'), in_array($file->extension, ['mp3', 'wav', 'ogg'], true) => 'audio',
