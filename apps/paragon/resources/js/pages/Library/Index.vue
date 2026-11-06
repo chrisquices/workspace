@@ -110,6 +110,7 @@ const sortedLibraryItems = computed(function () {
 });
 
 // region --- Search -----------------------------------------------------------------------------------------------------------------------
+let searchActive = true;
 const searchFilesForm = useInertiaHelperForm({
   config: {openable: false, minimumLoading: true, minimumLoadingDuration: 3000},
   form: {
@@ -126,6 +127,9 @@ const searchFilesForm = useInertiaHelperForm({
     },
 
     submit(): void {
+      const currentForm = this;
+      const submittedSearch = this.search.trim();
+
       this.get(libraryIndex.url({mergeQuery: {search: null}}), {
         showProgress: false,
         only: ['libraryItems', 'search'],
@@ -133,6 +137,11 @@ const searchFilesForm = useInertiaHelperForm({
         preserveScroll: true,
         replace: true,
         onError: toastFirstValidationError,
+        onFinish: function () {
+          if (searchActive && !searchDelay.isPending.value && currentForm.search.trim() !== submittedSearch) {
+            currentForm.handleSubmit();
+          }
+        },
       });
     },
   },
@@ -166,13 +175,8 @@ watch(function () {
   searchDelay.start();
 });
 
-watch(function () {
-  return props.search;
-}, function (value) {
-  searchFilesForm.search = value;
-});
-
 onBeforeUnmount(function () {
+  searchActive = false;
   searchDelay.stop();
   searchFilesForm.cancel();
 });
@@ -318,6 +322,16 @@ const selectionGrid = shallowRef<InstanceType<typeof Grid> | null>(null);
 const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
 const detailsUid = ref<string | null>(null);
+const detailsSidebarOpen = ref(true);
+
+function showFileDetails(index: number): void {
+  detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
+  detailsSidebarOpen.value = true;
+}
+
+function closeDetailsSidebar(): void {
+  detailsSidebarOpen.value = false;
+}
 const selectedFile = computed(function () {
   return sortedLibraryItems.value.find(function (item) {
     return item.uid === detailsUid.value;
@@ -364,13 +378,13 @@ function mountSelection(): void {
       marqueeEnabled: libraryView.value === 'grid',
       itemSelector: '[data-library-item]',
       onItemClick: function ({index}) {
-        detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
+        showFileDetails(index);
       },
       onEnter: function ({state}) {
         if (state.focused !== null) activateItem(state.focused);
       },
       onFocusRequest: function ({index}) {
-        detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
+        showFileDetails(index);
       },
       onChange: function (state) {
         selectedUids.value = state.selected;
@@ -1526,9 +1540,20 @@ function downloadSelectedFiles(): void {
     </div>
 
     <!-- File details sidebar -->
+    <Transition
+      enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
+      enter-from-class="w-0! opacity-0"
+      enter-to-class="w-80 opacity-100"
+      leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
+      leave-from-class="w-80 opacity-100"
+      leave-to-class="w-0! opacity-0">
+      <div v-if="detailsSidebarOpen" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
     <Sidebar side="right" collapsible="none" size="default" class="relative h-auto min-h-0 w-80 max-w-full shrink-0">
-      <SidebarHeader class="flex-row items-center justify-between px-4">
-        <h2 class="font-semibold">Details</h2>
+      <SidebarHeader class="flex-row items-center justify-end px-4">
+        <!-- Close details -->
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close details" @click="closeDetailsSidebar">
+          <X/>
+        </Button>
       </SidebarHeader>
 
       <!-- Selected file information -->
@@ -1578,6 +1603,8 @@ function downloadSelectedFiles(): void {
         </Empty>
       </SidebarContent>
     </Sidebar>
+      </div>
+    </Transition>
   </div>
 
   <!-- This will permanently delete the file. This action cannot be undone. -->
