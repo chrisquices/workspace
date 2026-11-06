@@ -32,7 +32,6 @@ class StoreUserRequest extends FormRequest
         $password = ['required', 'string', Password::defaults()];
         $roleIds = ['present', 'array'];
         $roleId = ['integer', 'distinct', 'exists:roles,id'];
-        $staffUid = ['nullable', 'uuid', 'exists:staffs,uid'];
 
         return [
             'name' => $name,
@@ -40,7 +39,6 @@ class StoreUserRequest extends FormRequest
             'password' => $password,
             'roleIds' => $roleIds,
             'roleIds.*' => $roleId,
-            'staffUid' => $staffUid,
         ];
     }
 }

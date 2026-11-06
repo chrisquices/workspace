@@ -11,16 +11,15 @@ import {Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Dia
 import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle} from 'workspace-packages/ui/field';
 import {Input} from 'workspace-packages/ui/input';
-import {NativeSelect, NativeSelectOption} from 'workspace-packages/ui/native-select';
 import {Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow} from 'workspace-packages/ui/table';
 import {deleteMethod, store, update} from '@/routes/users';
 
 // region --- User Types -------------------------------------------------------------------------------------------------------------------
-type User = {id: number; name: string; email: string; roles: {id: number; name: string}[]; staff: {uid: string} | null};
+type User = {id: number; name: string; email: string; roles: {id: number; name: string}[]};
 
 // endregion
 
-const props = defineProps<{users: User[]; roles: {id: number; name: string}[]; staff: {uid: string; name: string; lastName: string; userId: number | null}[]}>();
+const props = defineProps<{users: User[]; roles: {id: number; name: string}[]}>();
 
 // region --- User State -------------------------------------------------------------------------------------------------------------------
 const search = ref('');
@@ -71,7 +70,7 @@ return value !== id;
 function editUser(user: User): void {
     editUserDialog.show({id: user.id, name: user.name, email: user.email, roleIds: user.roles.map(function (role) {
 return role.id;
-}), staffUid: user.staff?.uid ?? ''});
+})});
 }
 
 const addUserDialog = useInertiaHelperForm({
@@ -81,12 +80,11 @@ const addUserDialog = useInertiaHelperForm({
         email: '',
         password: '',
         roleIds: [] as number[],
-        staffUid: '',
 
         handleSubmit(): void {
             if (this.processing) return;
             this.transform(function (data) {
-return {...data, name: data.name.trim(), email: data.email.trim(), staffUid: data.staffUid || null};
+return {...data, name: data.name.trim(), email: data.email.trim()};
 });
             this.submit();
         },
@@ -108,12 +106,11 @@ const editUserDialog = useInertiaHelperForm({
         name: '',
         email: '',
         roleIds: [] as number[],
-        staffUid: '',
 
         handleSubmit(): void {
             if (this.processing) return;
             this.transform(function (data) {
-return {name: data.name.trim(), email: data.email.trim(), roleIds: data.roleIds, staffUid: data.staffUid || null};
+return {name: data.name.trim(), email: data.email.trim(), roleIds: data.roleIds};
 });
             this.submit();
         },
@@ -323,24 +320,6 @@ deleteUserAlertDialog.hide();
             </FieldContent>
         </Field>
 
-        <!-- Staff -->
-
-        <!-- Staff member (optional) -->
-        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.staffUid)">
-          <FieldLabel for="add-user-staff">Staff member (optional)</FieldLabel>
-          <FieldContent>
-            <div>
-
-              <!-- Staff member -->
-              <NativeSelect id="add-user-staff" v-model="addUserDialog.staffUid">
-                <NativeSelectOption value="">None</NativeSelectOption>
-                <NativeSelectOption v-for="person in props.staff.filter(function (person) {return person.userId === null;})" :key="person.uid" :value="person.uid">{{ person.name }} {{ person.lastName }}</NativeSelectOption>
-              </NativeSelect>
-            </div>
-            <FieldError v-if="addUserDialog.errors.staffUid" :errors="[addUserDialog.errors.staffUid]"/>
-          </FieldContent>
-        </Field>
-
         <!-- Roles -->
 
         <!-- Roles -->
@@ -419,24 +398,6 @@ deleteUserAlertDialog.hide();
                     v-model="editUserDialog.email"
                     required /><FieldError v-if="editUserDialog.errors.email" :errors="[editUserDialog.errors.email]"/>
             </FieldContent>
-        </Field>
-
-        <!-- Staff -->
-
-        <!-- Staff member (optional) -->
-        <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.staffUid)">
-          <FieldLabel for="edit-user-staff">Staff member (optional)</FieldLabel>
-          <FieldContent>
-            <div>
-
-              <!-- Staff member -->
-              <NativeSelect id="edit-user-staff" v-model="editUserDialog.staffUid">
-                <NativeSelectOption value="">None</NativeSelectOption>
-                <NativeSelectOption v-for="person in props.staff.filter(function (person) {return person.userId === null || person.userId === editUserDialog.id;})" :key="person.uid" :value="person.uid">{{ person.name }} {{ person.lastName }}</NativeSelectOption>
-              </NativeSelect>
-            </div>
-            <FieldError v-if="editUserDialog.errors.staffUid" :errors="[editUserDialog.errors.staffUid]"/>
-          </FieldContent>
         </Field>
 
         <!-- Roles -->

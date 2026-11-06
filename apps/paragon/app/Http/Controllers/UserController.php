@@ -5,11 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\Role\RoleResource;
-use App\Http\Resources\Staff\StaffResource;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
 use App\Services\RoleService;
-use App\Services\StaffService;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +18,7 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
-    public function __construct(private readonly RoleService $roleService, private readonly StaffService $staffService, private readonly UserService $userService) {}
+    public function __construct(private readonly RoleService $roleService, private readonly UserService $userService) {}
 
     public function index(): Response
     {
@@ -32,20 +30,16 @@ class UserController extends Controller
         $rolesRaw = $this->roleService->getRoles();
         $roles = RoleResource::collection(resource: $rolesRaw)->resolve();
 
-        $staffRaw = $this->staffService->getStaff();
-        $staff = StaffResource::collection(resource: $staffRaw)->resolve();
-
         return Inertia::render(component: 'Users/Index', props: [
             'users' => $users,
             'roles' => $roles,
-            'staff' => $staff,
         ]);
     }
 
     public function store(StoreUserRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $this->userService->createUser(name: $data['name'], email: $data['email'], password: $data['password'], roleIds: $data['roleIds'], staffUid: $data['staffUid'] ?? null);
+        $this->userService->createUser(name: $data['name'], email: $data['email'], password: $data['password'], roleIds: $data['roleIds']);
 
         return to_route('users.index');
     }
@@ -53,7 +47,7 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, int $id): RedirectResponse
     {
         $data = $request->validated();
-        $this->userService->updateUser(id: $id, name: $data['name'], email: $data['email'], roleIds: $data['roleIds'], staffUid: $data['staffUid'] ?? null);
+        $this->userService->updateUser(id: $id, name: $data['name'], email: $data['email'], roleIds: $data['roleIds']);
 
         return to_route('users.index');
     }

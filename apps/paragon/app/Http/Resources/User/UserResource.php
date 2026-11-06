@@ -3,7 +3,6 @@
 namespace App\Http\Resources\User;
 
 use App\Http\Resources\Role\RoleResource;
-use App\Http\Resources\Staff\StaffResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -24,9 +23,6 @@ class UserResource extends JsonResource
         $createdAt = $resource->created_at;
         $updatedAt = $resource->updated_at;
         $roles = RoleResource::collection($this->whenLoaded('roles'));
-        $staff = $this->whenLoaded('staff', function () use ($resource) {
-            return $resource->staff === null ? null : StaffResource::make($resource->staff);
-        });
 
         return [
             'id' => $id,
@@ -36,7 +32,6 @@ class UserResource extends JsonResource
             'createdAt' => $createdAt,
             'updatedAt' => $updatedAt,
             'roles' => $roles,
-            'staff' => $staff,
         ];
     }
 }

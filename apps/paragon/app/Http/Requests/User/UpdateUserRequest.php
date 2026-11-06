@@ -31,14 +31,12 @@ class UpdateUserRequest extends FormRequest
         $email = ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore((int) $this->route('id'))];
         $roleIds = ['present', 'array'];
         $roleId = ['integer', 'distinct', 'exists:roles,id'];
-        $staffUid = ['nullable', 'uuid', 'exists:staffs,uid'];
 
         return [
             'name' => $name,
             'email' => $email,
             'roleIds' => $roleIds,
             'roleIds.*' => $roleId,
-            'staffUid' => $staffUid,
         ];
     }
 }
