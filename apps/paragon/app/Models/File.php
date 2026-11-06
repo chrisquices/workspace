@@ -24,6 +24,7 @@ class File extends Model
         'thumbnail_pending' => 'boolean',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -17,11 +17,11 @@ class LibraryController extends Controller
 
         $user = $request->user();
 
-        $filesRaw = $this->fileService->getFiles(user: $user);
-        $files = FileResource::collection(resource: $filesRaw)->resolve();
+        $filesRaw = $this->fileService->getFiles(userId: $user->id);
+        $libraryItems = FileResource::collection(resource: $filesRaw)->resolve();
 
         return Inertia::render(component: 'Library/Index', props: [
-            'libraryItems' => $files,
+            'libraryItems' => $libraryItems,
         ]);
     }
 }

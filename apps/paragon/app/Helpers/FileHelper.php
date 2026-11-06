@@ -9,6 +9,8 @@ use RuntimeException;
 
 class FileHelper
 {
+
+    /** @return array{width: int, height: int} */
     public static function readImageDimensions(string $path): array
     {
         $image = new Imagick;
@@ -31,6 +33,7 @@ class FileHelper
         }
     }
 
+    /** @return list<array{value: string, width: int, height: int}> */
     public static function imageResolutions(?int $width, ?int $height): array
     {
         if (! $width || ! $height) {
@@ -253,13 +256,17 @@ class FileHelper
         return $image->getImageBlob();
     }
 
+    /** @return array{width: int, height: int} */
     private static function resizeDimensions(int $width, int $height, int $size): array
     {
         $scale = min(1, $size / max($width, $height));
 
+        $width = max(1, (int) round($width * $scale));
+        $height = max(1, (int) round($height * $scale));
+
         return [
-            'width' => max(1, (int) round($width * $scale)),
-            'height' => max(1, (int) round($height * $scale)),
+            'width' => $width,
+            'height' => $height,
         ];
     }
 }

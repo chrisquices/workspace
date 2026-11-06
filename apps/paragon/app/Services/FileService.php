@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Helpers\FileHelper;
 use App\Jobs\GenerateFileThumbnail;
 use App\Models\File;
-use App\Models\User;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -21,66 +20,100 @@ use Throwable;
 
 class FileService
 {
-    public function getFiles(User $user): Collection
+
+    /** @return Collection<int, File> */
+    public function getFiles(int $userId): Collection
     {
         return File::query()
-            ->where('user_id', $user->getKey())
+            ->where('user_id', $userId)
             ->latest()
             ->orderByDesc('id')
             ->get();
     }
 
-    public function getFile(User $user, string $uid): File
+    public function getFile(int $userId, string $uid): File
     {
         return File::query()
-            ->where('user_id', $user->getKey())
+            ->where('user_id', $userId)
             ->where('uid', $uid)
             ->firstOrFail();
     }
 
-    public function prepareDownload(File $file, string $format): array
+    /** @return array{path: string, name: string, mimeType: string} */
+    public function prepareDisplay(int $userId, string $uid, bool $thumbnail = false, bool $animated = false): array
     {
-        $disk = Storage::disk($file->disk);
+        $fileRaw = $this->getFile($userId, $uid);
+        $disk = Storage::disk($fileRaw->disk);
+        $path = $thumbnail ? ($animated ? $fileRaw->thumbnail_animated_path : $fileRaw->thumbnail_path) : $fileRaw->path;
 
-        if (! $disk->exists($file->path)) {
+        if (! $path || ! $disk->exists($path)) {
             throw new FileNotFoundException;
         }
 
-        $path = $disk->path($file->path);
+        $path = $disk->path($path);
+        $name = $fileRaw->name;
+        $mimeType = $thumbnail ? 'image/webp' : $fileRaw->mime_type;
+
+        return [
+            'path' => $path,
+            'name' => $name,
+            'mimeType' => $mimeType,
+        ];
+    }
+
+    /** @return array{path: string, name: string, mimeType: string}|array{path: null, contents: string, name: string, mimeType: string} */
+    public function prepareDownload(int $userId, string $uid, string $format): array
+    {
+        $fileRaw = $this->getFile($userId, $uid);
+        $disk = Storage::disk($fileRaw->disk);
+
+        if (! $disk->exists($fileRaw->path)) {
+            throw new FileNotFoundException;
+        }
+
+        $path = $disk->path($fileRaw->path);
+
+        $name = $fileRaw->name;
+        $mimeType = $fileRaw->mime_type;
 
         if ($format === 'original') {
             return [
                 'path' => $path,
-                'name' => $file->name,
-                'mimeType' => $file->mime_type,
+                'name' => $name,
+                'mimeType' => $mimeType,
             ];
         }
 
-        if (! str_starts_with($file->mime_type, 'image/')) {
+        if (! str_starts_with($fileRaw->mime_type, 'image/')) {
             throw new InvalidArgumentException('Image variations are only available for photos.');
         }
 
         $resolution = Str::before($format, '-');
         $encoding = Str::after($format, '-');
-        $variant = collect(FileHelper::imageResolutions($file->width, $file->height))->firstWhere('value', $resolution);
+        $variant = collect(FileHelper::imageResolutions($fileRaw->width, $fileRaw->height))->firstWhere('value', $resolution);
 
         if ($variant === null || ! in_array($encoding, ['source', 'png', 'jpg'], true)) {
             throw new InvalidArgumentException('This image resolution is not available for this file.');
         }
 
-        $extension = $encoding === 'source' ? strtolower($file->extension) : $encoding;
-        $mimeType = $encoding === 'source' ? $file->mime_type : ($encoding === 'png' ? 'image/png' : 'image/jpeg');
+        $extension = $encoding === 'source' ? strtolower($fileRaw->extension) : $encoding;
+        $mimeType = $encoding === 'source' ? $fileRaw->mime_type : ($encoding === 'png' ? 'image/png' : 'image/jpeg');
+
+        $contents = FileHelper::generateImageVariation($path, max($variant['width'], $variant['height']), $extension);
+        $name = pathinfo($fileRaw->name, PATHINFO_FILENAME).'-'.Str::before($format, '-').'.'.$extension;
+        $path = null;
 
         return [
-            'path' => null,
-            'contents' => FileHelper::generateImageVariation($path, max($variant['width'], $variant['height']), $extension),
-            'name' => pathinfo($file->name, PATHINFO_FILENAME).'-'.Str::before($format, '-').'.'.$extension,
+            'path' => $path,
+            'contents' => $contents,
+            'name' => $name,
             'mimeType' => $mimeType,
         ];
     }
 
-    public function storeImageDimensions(File $file): void
+    public function storeImageDimensions(int $fileId): void
     {
+        $file = File::findOrFail($fileId);
         if (! str_starts_with($file->mime_type, 'image/') || ($file->width && $file->height)) {
             return;
         }
@@ -88,6 +121,7 @@ class FileService
         $file->update(FileHelper::readImageDimensions(Storage::disk($file->disk)->path($file->path)));
     }
 
+    /** @return array{updated: int, failed: int} */
     public function backfillImageDimensions(): array
     {
         $updated = 0;
@@ -101,7 +135,7 @@ class FileService
 
         foreach ($files as $file) {
             try {
-                $this->storeImageDimensions($file);
+                $this->storeImageDimensions($file->getKey());
                 $updated++;
             } catch (Throwable $exception) {
                 report($exception);
@@ -115,10 +149,10 @@ class FileService
         ];
     }
 
-    public function uploadFile(UploadedFile $file, User $user, string $clientId): File
+    public function uploadFile(UploadedFile $file, int $userId, string $clientId): File
     {
         $existingFileQuery = File::query()
-            ->where('user_id', $user->getKey())
+            ->where('user_id', $userId)
             ->where('client_id', $clientId)
             ->useWritePdo();
         $existingFile = $existingFileQuery->first();
@@ -140,7 +174,7 @@ class FileService
         $uid = Str::uuid()->toString();
         $mimeType = $file->getMimeType() ?? 'application/octet-stream';
         $extension = $file->extension() ?: 'bin';
-        $directory = 'users/'.$user->getKey().'/files';
+        $directory = 'users/'.$userId.'/files';
         $filename = $uid.'.'.$extension;
         $path = $directory.'/'.$filename;
         $disk = Storage::disk('local');
@@ -150,10 +184,10 @@ class FileService
                 throw new RuntimeException('Unable to store the uploaded file.');
             }
 
-            $storedFile = DB::transaction(function () use ($uid, $user, $clientId, $file, $extension, $path, $mimeType, $size): File {
+            $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size): File {
                 return File::create([
                     'uid' => $uid,
-                    'user_id' => $user->getKey(),
+                    'user_id' => $userId,
                     'client_id' => $clientId,
                     'name' => $file->getClientOriginalName(),
                     'extension' => $extension,
@@ -196,33 +230,35 @@ class FileService
         return $storedFile;
     }
 
-    public function deleteFile(File $file): void
+    public function deleteFile(int $userId, string $uid): void
     {
-        Cache::lock('files:'.$file->getKey(), 120)->block(5, function () use ($file): void {
-            $file = $file->fresh();
+        $fileRaw = $this->getFile($userId, $uid);
+        Cache::lock('files:'.$fileRaw->getKey(), 120)->block(5, function () use ($fileRaw): void {
+            $fileRaw = $fileRaw->fresh();
 
-            if (! $file) {
+            if (! $fileRaw) {
                 return;
             }
 
-            $disk = Storage::disk($file->disk);
+            $disk = Storage::disk($fileRaw->disk);
 
-            foreach ([$file->thumbnail_path, $file->thumbnail_animated_path, $file->path] as $path) {
+            foreach ([$fileRaw->thumbnail_path, $fileRaw->thumbnail_animated_path, $fileRaw->path] as $path) {
                 if ($path && ! $disk->delete($path)) {
                     throw new RuntimeException('Unable to delete the stored file.');
                 }
             }
 
-            if (! $file->delete()) {
+            if (! $fileRaw->delete()) {
                 throw new RuntimeException('Unable to delete the file record.');
             }
         });
     }
 
-    public function deleteMultiple(User $user, array $uids): void
+    /** @param list<string> $uids */
+    public function deleteMultiple(int $userId, array $uids): void
     {
         $files = File::query()
-            ->where('user_id', $user->getKey())
+            ->where('user_id', $userId)
             ->whereIn('uid', $uids)
             ->get()
             ->keyBy('uid');
@@ -232,7 +268,7 @@ class FileService
         }
 
         foreach ($uids as $uid) {
-            $this->deleteFile($files[$uid]);
+            $this->deleteFile($userId, $uid);
         }
     }
 
@@ -247,7 +283,7 @@ class FileService
 
             $disk = Storage::disk($file->disk);
             $path = $disk->path($file->path);
-            $this->storeImageDimensions($file);
+            $this->storeImageDimensions($file->getKey());
             $isVideo = str_starts_with($file->mime_type, 'video/') || in_array($file->extension, ['mp4', 'mov'], true);
             $isAudio = str_starts_with($file->mime_type, 'audio/') || in_array($file->extension, ['mp3', 'wav', 'ogg'], true);
 

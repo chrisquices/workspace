@@ -14,13 +14,14 @@ class UploadController extends Controller
     public function store(StoreUploadRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $user = $request->user();
 
         try {
-            $this->fileService->uploadFile($data['file'], $request->user(), $data['clientId']);
+            $this->fileService->uploadFile(file: $data['file'], userId: $user->id, clientId: $data['clientId']);
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withErrors([
+            return back()->withErrors(provider: [
                 'file' => 'Unable to upload the file. Please try again.',
             ]);
         }
