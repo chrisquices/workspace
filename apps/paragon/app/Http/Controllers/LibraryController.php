@@ -21,7 +21,7 @@ class LibraryController extends Controller
         $sortBy = $request->validated(key: 'sortBy', default: 'created_at');
         $sortDirection = $request->validated(key: 'sortDirection', default: 'desc');
 
-        $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder, sortBy: $sortBy, sortDirection: $sortDirection);
+        $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder);
         $libraryItems = FileResource::collection(resource: $filesRaw)->resolve();
 
         $foldersRaw = $this->fileService->getFolders(userId: $user->id);

@@ -23,12 +23,8 @@ class FileService
 {
 
     /** @return Collection<int, File> */
-    public function getFiles(int $userId, ?string $parentUid = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
+    public function getFiles(int $userId, ?string $parentUid = null): Collection
     {
-        if (! in_array($sortBy, ['name', 'size', 'created_at'], true) || ! in_array($sortDirection, ['asc', 'desc'], true)) {
-            throw new InvalidArgumentException('Invalid library sort options.');
-        }
-
         $parentId = null;
 
         if ($parentUid !== null) {
@@ -39,8 +35,8 @@ class FileService
         return File::query()
             ->where('user_id', $userId)
             ->where('parent_id', $parentId)
-            ->orderBy($sortBy, $sortDirection)
-            ->orderBy('id', $sortDirection)
+            ->latest()
+            ->orderByDesc('id')
             ->get();
     }
 

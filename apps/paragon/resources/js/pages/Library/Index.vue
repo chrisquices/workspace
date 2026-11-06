@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {Head, Link, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownUp, ChevronDown, Download, Files, Folder, Grid2X2, Grid3X3, Table2, Image, Library, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ArrowDownUp, ChevronDown, Download, Files, Folder, Grid2X2, Grid3X3, Table2, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useMediaQuery} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';
+import {sort} from 'workspace-packages/utilities/sort';
 import {createDroppable} from 'workspace-packages/ui-engines/droppable';
 import type {DroppableState} from 'workspace-packages/ui-engines/droppable';
 import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
@@ -83,22 +84,27 @@ function openFolder(uid: string): void {
   router.get(libraryIndex.url({mergeQuery: {folder: uid === '/' ? null : uid}}));
 }
 
-const sorting = ref(false);
+const sortedLibraryItems = computed(function () {
+  return sort(props.libraryItems, {
+    by: function (item) {
+      return props.sortBy === 'created_at' ? new Date(item.createdAt) : item[props.sortBy];
+    },
+    direction: props.sortDirection,
+  });
+});
 
 function updateSort(sortBy: string, sortDirection: string): void {
-  if (sorting.value || !['name', 'size', 'created_at'].includes(sortBy) || !['asc', 'desc'].includes(sortDirection)) {
+  if (!['name', 'size', 'created_at'].includes(sortBy) || !['asc', 'desc'].includes(sortDirection)) {
     return;
   }
 
-  router.get(libraryIndex.url({mergeQuery: {sortBy: sortBy, sortDirection: sortDirection}}), {}, {
+  router.push({
+    url: libraryIndex.url({mergeQuery: {sortBy: sortBy, sortDirection: sortDirection}}),
+    props: function (pageProps) {
+      return {...pageProps, sortBy: sortBy, sortDirection: sortDirection};
+    },
     preserveState: true,
     preserveScroll: true,
-    onStart: function () {
-      sorting.value = true;
-    },
-    onFinish: function () {
-      sorting.value = false;
-    },
   });
 }
 
@@ -181,7 +187,7 @@ watch(function () {
 // TODO Replace entire flow with laravel reverb
 const pendingThumbnails = reactive({
   hasPendingThumbnails: computed(function () {
-    return props.libraryItems.some(function (item) {
+    return sortedLibraryItems.value.some(function (item) {
       return item.thumbnailPending;
     });
   }),
@@ -222,12 +228,12 @@ const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
 const detailsUid = ref<string | null>(null);
 const selectedFile = computed(function () {
-  return props.libraryItems.find(function (item) {
+  return sortedLibraryItems.value.find(function (item) {
     return item.uid === detailsUid.value;
   }) ?? null;
 });
 const allSelected = computed(function () {
-  return props.libraryItems.length > 0 && selectedUids.value.length === props.libraryItems.length;
+  return sortedLibraryItems.value.length > 0 && selectedUids.value.length === sortedLibraryItems.value.length;
 });
 
 const selectionElement = computed(function () {
@@ -238,7 +244,7 @@ function mountSelection(): void {
   if (!selectionElement.value) return;
   if (selection.value) return;
 
-  const uids = props.libraryItems.map(function (item) {
+  const uids = sortedLibraryItems.value.map(function (item) {
     return item.uid;
   });
   selection.value = createSelection<string>({
@@ -277,7 +283,7 @@ function unmountSelection(): void {
 onMounted(mountSelection);
 onBeforeUnmount(unmountSelection);
 watch([function () {
-  return props.libraryItems.map(function (item) {
+  return sortedLibraryItems.value.map(function (item) {
     return item.uid;
   });
 }, selectionElement], function ([uids, container]) {
@@ -294,7 +300,7 @@ watch([function () {
 function activateItem(index: number, event?: MouseEvent): void {
   if (selection.value?.handleItemClick(index, event)) return;
 
-  const item = props.libraryItems[index];
+  const item = sortedLibraryItems.value[index];
   if (!item) return;
 
   detailsUid.value = item.uid;
@@ -306,6 +312,8 @@ function activateItem(index: number, event?: MouseEvent): void {
 const libraryRoot = ref<HTMLElement | null>(null);
 const fileDroppable = shallowRef<ReturnType<typeof createDroppable<string[], string>> | null>(null);
 const fileDragState = shallowRef<DroppableState<string[], string> | null>(null);
+const dragPreviewState = shallowRef<DroppableState<string[], string> | null>(null);
+const draggedPreviews = shallowRef<LibraryItem[]>([]);
 const movingFiles = ref(false);
 const dropTargetCleanups: (() => void)[] = [];
 let folderObserver: MutationObserver | null = null;
@@ -333,7 +341,9 @@ function getDragFiles(event: PointerEvent): string[] | null {
   const uid = target.closest<HTMLElement>('[data-library-file]')?.dataset.libraryFile;
   if (!uid) return null;
 
-  return selectedUids.value.includes(uid) ? [...selectedUids.value] : [uid];
+  return selectedUids.value.includes(uid) ? [uid, ...selectedUids.value.filter(function (selectedUid) {
+    return selectedUid !== uid;
+  })] : [uid];
 }
 
 function canMoveFiles(uids: string[], targetUid: string): boolean {
@@ -402,8 +412,22 @@ onMounted(function () {
       canDrop: canMoveFiles,
       onDrop: moveFiles,
       onChange: function (state) {
+        if (state.dragging) {
+          if (!fileDragState.value?.dragging) {
+            draggedPreviews.value = (state.payload ?? []).slice(0, 3).flatMap(function (uid) {
+              const item = sortedLibraryItems.value.find(function (file) {
+                return file.uid === uid;
+              });
+
+              return item ? [item] : [];
+            });
+          }
+
+          dragPreviewState.value = state;
+          suppressDragClick = true;
+        }
+
         fileDragState.value = state;
-        if (state.dragging) suppressDragClick = true;
 
         libraryRoot.value?.querySelectorAll<HTMLElement>('[data-library-folder], [data-tree-id]').forEach(function (element) {
           const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
@@ -455,7 +479,7 @@ function showPreview(item: LibraryItem) {
 
   thumbnails.hideAnimatedThumbnail();
   preview.open(function () {
-    return props.libraryItems.filter(function (file): file is LibraryItem & {type: Exclude<LibraryItem['type'], 'folder'>} {
+    return sortedLibraryItems.value.filter(function (file): file is LibraryItem & {type: Exclude<LibraryItem['type'], 'folder'>} {
       return file.type !== 'folder';
     });
   }, item.uid);
@@ -650,7 +674,7 @@ const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
           return deleteMultipleFilesAlertDialog.hide();
         },
         onError: function (errors) {
-          const remainingUids = new Set(props.libraryItems.map(function (item) {
+          const remainingUids = new Set(sortedLibraryItems.value.map(function (item) {
             return item.uid;
           }));
           deleteMultipleFilesAlertDialog.uids = deleteMultipleFilesAlertDialog.uids.filter(function (uid) {
@@ -705,11 +729,31 @@ function downloadSelectedFiles(): void {
     <Head title="Library"/>
 
     <!-- Dragged files -->
-    <Badge v-if="fileDragState?.dragging && fileDragState.point" class="pointer-events-none fixed z-50 translate-x-4 translate-y-4" :style="{left: `${fileDragState.point.x}px`, top: `${fileDragState.point.y}px`}">
-      <Files/>
-      {{ fileDragState.payload?.length }} {{ fileDragState.payload?.length === 1 ? 'file' : 'files' }}
-      {{ fileDragState.canDropHere ? '— Move here' : '— Choose a folder' }}
-    </Badge>
+    <Transition enter-active-class="transition-[opacity,scale] duration-400 ease-out" enter-from-class="opacity-0 scale-90" enter-to-class="opacity-100 scale-100" leave-active-class="transition-[opacity,scale] duration-100 ease-in motion-reduce:transition-none" leave-from-class="opacity-100 scale-100" leave-to-class="opacity-0 scale-95">
+      <div v-if="fileDragState?.dragging && dragPreviewState?.point" aria-hidden="true" class="pointer-events-none fixed z-50 w-28 translate-x-5 translate-y-5" :style="{left: `${dragPreviewState.point.x}px`, top: `${dragPreviewState.point.y}px`}">
+        <div class="relative size-28">
+          <div v-for="(item, index) in draggedPreviews" :key="item.uid" class="absolute inset-0 overflow-hidden rounded-xl border border-border bg-surface-muted shadow-xl" :class="{'ring-2 ring-primary': index === 0 && dragPreviewState.canDropHere}" :style="{zIndex: 3 - index, transform: `translate(${index * 7}px, ${index * -6}px) rotate(${index * 6}deg)`}">
+            <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" class="size-full object-cover" draggable="false"/>
+            <div v-else class="flex size-full items-center justify-center text-foreground-muted">
+              <component :is="mediaIcons[item.type]" class="size-10"/>
+            </div>
+            <div v-if="index === 0" class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-2 pt-6 pb-2 text-white">
+              <span class="block truncate text-xs font-medium">{{ item.name }}</span>
+            </div>
+          </div>
+
+          <!-- Dragged file count -->
+          <Badge v-if="(dragPreviewState.payload?.length ?? 0) > 1" size="sm" class="absolute -top-2 -left-2 z-10 shadow-md">
+            {{ dragPreviewState.payload?.length }}
+          </Badge>
+        </div>
+
+        <!-- Drop action -->
+        <Badge v-if="dragPreviewState.canDropHere" size="sm" class="mt-2 shadow-md">
+          Move here
+        </Badge>
+      </div>
+    </Transition>
 
     <!-- Library sidebar -->
     <Sidebar collapsible="none" size="default" class="shrink-0">
@@ -761,7 +805,7 @@ function downloadSelectedFiles(): void {
                     <DropdownMenuTrigger as-child>
 
                       <!-- Sort -->
-                      <Button type="button" variant="secondary" size="icon" :disabled="sorting">
+                      <Button type="button" variant="secondary" size="icon">
                         <ArrowDownUp/>
                         <span class="sr-only">Sort</span>
                       </Button>
@@ -802,7 +846,7 @@ function downloadSelectedFiles(): void {
               </DropdownMenu>
 
               <!-- Grid size -->
-              <Tooltip v-if="libraryView === 'grid'">
+              <Tooltip>
                 <TooltipTrigger as-child>
                       <span class="inline-flex">
 
@@ -811,7 +855,7 @@ function downloadSelectedFiles(): void {
                           <DropdownMenuTrigger as-child>
 
                             <!-- Grid size -->
-                            <Button type="button" variant="secondary" size="icon">
+                            <Button type="button" variant="secondary" size="icon" :disabled="libraryView === 'table'">
                               <Grid3X3/>
                               <span class="sr-only">Grid size</span>
                             </Button>
@@ -831,7 +875,7 @@ function downloadSelectedFiles(): void {
                       </span>
                 </TooltipTrigger>
 
-                <TooltipContent>Grid size</TooltipContent>
+                <TooltipContent>{{ libraryView === 'table' ? 'Grid size (only for grid mode)' : 'Grid size' }}</TooltipContent>
               </Tooltip>
 
               <!-- View Mode -->
@@ -855,44 +899,7 @@ function downloadSelectedFiles(): void {
 
                 <TooltipContent>View Mode</TooltipContent>
               </Tooltip>
-              <Transition
-                  mode="out-in"
-                  enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
-                  enter-from-class="opacity-0"
-                  enter-to-class="opacity-100"
-                  leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
-                  leave-from-class="opacity-100"
-                  leave-to-class="opacity-0">
-                <div v-if="selectedUids.length" key="selection-actions" class="flex max-w-full flex-wrap items-center gap-2"
-                     role="group" :inert="!selectedUids.length">
-                  <span class="px-2 text-sm font-medium" role="status">{{ selectedUids.length }} selected</span>
-
-                  <!-- Deselect All -->
-                  <Button type="button" v-if="allSelected" variant="ghost" size="sm" @click="selection?.clear()">
-                    Deselect All
-                  </Button>
-
-                  <!-- Select All -->
-                  <Button type="button" v-else variant="ghost" size="sm" @click="selection?.selectAll()">
-                    Select All
-                  </Button>
-
-                  <!-- Selected Media Actions -->
-                  <ButtonGroup>
-
-                    <!-- Delete -->
-                    <Button type="button" variant="outline" size="sm" class="text-destructive" :disabled="deleteMultipleFilesAlertDialog.processing" @click="showDeleteMultipleFilesAlertDialog()">
-                      <Trash2/>
-                      <span class="sr-only sm:not-sr-only">Delete</span>
-                    </Button>
-                  </ButtonGroup>
-
-                  <!-- Clear Selection -->
-                  <Button type="button" variant="ghost" size="icon-sm" @click="selection?.clear()">
-                    <X/>
-                  </Button>
-                </div>
-                <div v-else key="library-actions" class="flex items-center gap-4" :inert="selectedUids.length > 0">
+                <div class="flex items-center gap-4">
 
 
 
@@ -933,7 +940,6 @@ function downloadSelectedFiles(): void {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-              </Transition>
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
@@ -972,7 +978,7 @@ function downloadSelectedFiles(): void {
 
                   <!-- Library files -->
                   <Grid v-if="libraryItems.length && libraryView === 'grid'" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
-                    <GridItem v-for="(item, index) in libraryItems" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
+                    <GridItem v-for="(item, index) in sortedLibraryItems" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
                               :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
                               @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
                               @click="activateItem(index, $event)" @dblclick="showPreview(item)">
@@ -1078,7 +1084,7 @@ function downloadSelectedFiles(): void {
                     <TableBody ref="selectionTable" tabindex="0">
 
                       <!-- Files -->
-                      <TableRow v-for="(item, index) in libraryItems" :key="item.uid" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" :data-state="selectedUids.includes(item.uid) || detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @contextmenu="showContextMenu(item)" @click="activateItem(index, $event)" @dblclick="showPreview(item)">
+                      <TableRow v-for="(item, index) in sortedLibraryItems" :key="item.uid" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" :data-state="selectedUids.includes(item.uid) || detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @contextmenu="showContextMenu(item)" @click="activateItem(index, $event)" @dblclick="showPreview(item)">
 
                         <!-- Selection -->
                         <TableCell>
@@ -1241,6 +1247,36 @@ function downloadSelectedFiles(): void {
 
       <!-- Library status bar -->
       <footer class="absolute inset-x-0 bottom-0 z-10 flex h-topbar-height-xs items-center justify-between gap-4 bg-linear-to-t from-sidebar/50 to-transparent px-2">
+
+        <!-- Floating selection toolbar -->
+        <div v-if="selectedUids.length" role="group" aria-label="Selection actions" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg">
+          <!-- Deselect All -->
+          <Button type="button" v-if="allSelected" variant="secondary" size="sm" @click="selection?.clear()">
+            <Square/>
+            Deselect All
+          </Button>
+
+          <!-- Select All -->
+          <Button type="button" v-else variant="secondary" size="sm" @click="selection?.selectAll()">
+            <SquareCheck/>
+            Select All
+          </Button>
+
+          <!-- Selected Media Actions -->
+          <ButtonGroup>
+
+            <!-- Delete -->
+            <Button type="button" variant="destructive" size="sm" :disabled="deleteMultipleFilesAlertDialog.processing" @click="showDeleteMultipleFilesAlertDialog()">
+              <Trash2/>
+              <span class="sr-only sm:not-sr-only">Delete</span>
+            </Button>
+          </ButtonGroup>
+
+          <!-- Clear Selection -->
+          <Button type="button" variant="ghost" size="icon-sm" @click="selection?.clear()">
+            <X/>
+          </Button>
+        </div>
 
         <!-- Item count -->
         <Badge role="status" size="sm" variant="secondary" class="pointer-events-none absolute left-1/2 -translate-x-1/2 py-1 px-2">
