@@ -3,7 +3,7 @@ import {Head, router, usePoll} from '@inertiajs/vue3';
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, Library, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
-import {useMediaQuery, useTimeoutFn} from '@vueuse/core';
+import {useEventListener, useMediaQuery, useTimeoutFn} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';
 import {sort} from 'workspace-packages/utilities/sort';
@@ -40,6 +40,7 @@ import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'w
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
+import {Spinner} from 'workspace-packages/ui/spinner';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from 'workspace-packages/ui/table';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
@@ -110,7 +111,7 @@ const sortedLibraryItems = computed(function () {
 
 // region --- Search -----------------------------------------------------------------------------------------------------------------------
 const searchFilesForm = useInertiaHelperForm({
-  config: {openable: false, minimumLoading: true, minimumLoadingDuration: 2000},
+  config: {openable: false, minimumLoading: true, minimumLoadingDuration: 3000},
   form: {
     search: props.search,
 
@@ -136,6 +137,19 @@ const searchFilesForm = useInertiaHelperForm({
     },
   },
 });
+
+function focusLibrarySearch(event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') return;
+
+  const input = document.getElementById('library-search');
+  if (!(input instanceof HTMLInputElement)) return;
+
+  event.preventDefault();
+  input.focus();
+  input.select();
+}
+
+useEventListener('keydown', focusLibrarySearch);
 
 const searchDelay = useTimeoutFn(function () {
   searchFilesForm.handleSubmit();
@@ -984,7 +998,7 @@ function downloadSelectedFiles(): void {
                     <Search/>
                   </InputGroupAddon>
 
-                  <InputGroupInput v-model="searchFilesForm.search" type="search" maxlength="255" placeholder="Search files..."/>
+                  <InputGroupInput id="library-search" v-model="searchFilesForm.search" type="search" maxlength="255" placeholder="Search files..."/>
                 </InputGroup>
 
                 <!-- Library actions -->
@@ -1139,7 +1153,8 @@ function downloadSelectedFiles(): void {
                       <Empty class="absolute inset-0">
                         <EmptyHeader>
                           <EmptyMedia>
-                            <Search class="size-10"/>
+                            <!-- Searching -->
+                            <Spinner class="size-10"/>
                           </EmptyMedia>
                           <EmptyTitle>Searching</EmptyTitle>
                           <EmptyDescription>Looking for matching files in this folder.</EmptyDescription>

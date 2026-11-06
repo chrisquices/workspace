@@ -97,7 +97,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Preference routes
     Route::prefix('')->name('')->group(function () {
-        Route::put('preferences', [PreferenceController::class, 'update'])->name('preferences.update');
+        Route::put('preferences/update', [PreferenceController::class, 'update'])->name('preferences.update');
     });
 
     // Role routes

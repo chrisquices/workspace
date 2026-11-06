@@ -3,11 +3,14 @@
 namespace App\Http\Middleware;
 
 use App\Http\Resources\User\UserResource;
+use App\Http\Resources\Preference\PreferenceResource;
+use App\Services\PreferenceService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function __construct(private readonly PreferenceService $preferenceService) {}
 
     /**
      * The root template that's loaded on the first page visit.
@@ -62,6 +65,9 @@ class HandleInertiaRequests extends Middleware
             'name' => $name,
             'auth' => $auth,
             'config' => $config,
+            'preferences' => fn () => $userRaw === null ? null : PreferenceResource::make(
+                resource: $this->preferenceService->getPreferences(userId: $userRaw->id),
+            )->resolve(request: $request),
         ];
     }
 }

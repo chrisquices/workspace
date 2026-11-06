@@ -6,7 +6,7 @@ use App\Models\Preference;
 
 class PreferenceService
 {
-    public function getOverworldPreferences(int $userId): ?Preference
+    public function getPreferences(int $userId): ?Preference
     {
         return Preference::query()
             ->where('user_id', $userId)
