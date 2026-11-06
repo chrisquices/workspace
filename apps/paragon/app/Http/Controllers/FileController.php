@@ -24,9 +24,11 @@ class FileController extends Controller
     {
         $user = $request->user();
         $data = $request->validated();
-        $this->fileService->store(userId: $user->id, name: $data['name']);
+        $this->fileService->store(userId: $user->id, name: $data['name'], parentUid: $data['parentUid'] ?? null);
 
-        return to_route('library.index');
+        return to_route('library.index', [
+            'folder' => $data['parentUid'] ?? null,
+        ]);
     }
 
     public function thumbnail(Request $request, string $uid, bool $animated = false): BinaryFileResponse

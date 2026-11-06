@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Http\Requests\Library;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class IndexLibraryRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        $user = $this->user();
+
+        return $user !== null;
+    }
+
+    /** @return array<string, list<string>> */
+    public function rules(): array
+    {
+        $folder = ['nullable', 'uuid'];
+
+        return [
+            'folder' => $folder,
+        ];
+    }
+}

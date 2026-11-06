@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {Head, usePoll} from '@inertiajs/vue3';
+import {Head, Link, router, usePoll} from '@inertiajs/vue3';
 import {ChevronDown, Download, Files, Folder, Grid2X2, Image, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
@@ -9,7 +9,7 @@ import {createSelection} from 'workspace-packages/ui-engines/selection';
 import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
 import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Badge} from 'workspace-packages/ui/badge';
-import {Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage} from 'workspace-packages/ui/breadcrumb';
+import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from 'workspace-packages/ui/breadcrumb';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
@@ -30,6 +30,7 @@ import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/side
 import FileName from '@/components/FileName.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import {store} from '@/actions/App/Http/Controllers/FileController';
+import {index as libraryIndex} from '@/actions/App/Http/Controllers/LibraryController';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {Dropzone, DropzoneOverlay, DropzoneProvider} from '@/components/Dropzone';
 import {usePreview} from '@/components/Preview';
@@ -45,6 +46,8 @@ type LibraryUploadFile = UploadFile & { file: globalThis.File };
 const props = defineProps<{
   libraryItems: LibraryItem[];
   folders: LibraryFolder[];
+  currentFolder: string | null;
+  folderPath: LibraryItem[];
   albumPath?: { label: string; href?: string }[];
 }>();
 
@@ -58,6 +61,24 @@ const folderNodes = computed(function () {
   return buildFolderNodes(props.folders);
 });
 
+const expandedFolderUids = computed(function () {
+  return props.folderPath.map(function (folder) {
+    return folder.uid;
+  });
+});
+
+function openFolder(uid: string): void {
+  preview.close();
+  detailsUid.value = null;
+  selection.value?.clear();
+
+  router.get(libraryIndex.url({query: {folder: uid}}));
+}
+
+function activateFolder(node: {id: string}): void {
+  openFolder(node.id);
+}
+
 function buildFolderNodes(folders: LibraryFolder[]): LibraryFolderNode[] {
   return folders.map(function (folder) {
     return {id: folder.uid, label: folder.name, icon: Folder, children: buildFolderNodes(folder.children)};
@@ -68,10 +89,12 @@ const newFolderDialog = useInertiaHelperForm({
   config: {openable: true, minimumLoading: true},
   form: {
     name: '',
+    parentUid: null as string | null,
 
     handleSubmit(): void {
       if (this.processing) return;
       this.name = this.name.trim();
+      this.parentUid = props.currentFolder;
       this.submit();
     },
 
@@ -277,7 +300,11 @@ function stopSelectionClick(): void {
 }
 
 function showPreview(item: LibraryItem) {
-  if (item.type === 'folder') return;
+  if (item.type === 'folder') {
+    openFolder(item.uid);
+
+    return;
+  }
 
   thumbnails.hideAnimatedThumbnail();
   preview.open(function () {
@@ -542,7 +569,7 @@ function downloadSelectedFiles(): void {
       <SidebarContent>
 
         <!-- Library folders -->
-        <Tree :data="folderNodes">
+        <Tree :data="folderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? undefined" @activate="activateFolder">
         </Tree>
       </SidebarContent>
     </Sidebar>
@@ -888,7 +915,26 @@ function downloadSelectedFiles(): void {
 
             <!-- Library -->
             <BreadcrumbItem>
-              <BreadcrumbPage>Library</BreadcrumbPage>
+              <BreadcrumbLink as-child><Link :href="libraryIndex()">Library</Link></BreadcrumbLink>
+            </BreadcrumbItem>
+
+            <!-- Separator -->
+            <BreadcrumbSeparator/>
+
+            <template v-for="folder in folderPath.slice(0, -1)" :key="folder.uid">
+
+              <!-- Parent folder -->
+              <BreadcrumbItem>
+                <BreadcrumbLink as-child><Link :href="libraryIndex({query: {folder: folder.uid}})">{{ folder.name }}</Link></BreadcrumbLink>
+              </BreadcrumbItem>
+
+              <!-- Separator -->
+              <BreadcrumbSeparator/>
+            </template>
+
+            <!-- Current folder -->
+            <BreadcrumbItem>
+              <BreadcrumbPage>{{ folderPath.at(-1)?.name ?? 'All Files' }}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>

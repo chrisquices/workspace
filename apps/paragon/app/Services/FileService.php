@@ -23,10 +23,18 @@ class FileService
 {
 
     /** @return Collection<int, File> */
-    public function getFiles(int $userId): Collection
+    public function getFiles(int $userId, ?string $parentUid = null): Collection
     {
+        $parentId = null;
+
+        if ($parentUid !== null) {
+            $folderRaw = $this->getFolder(userId: $userId, uid: $parentUid);
+            $parentId = $folderRaw->id;
+        }
+
         return File::query()
             ->where('user_id', $userId)
+            ->where('parent_id', $parentId)
             ->latest()
             ->orderByDesc('id')
             ->get();
@@ -59,6 +67,41 @@ class FileService
         return $folders->whereNull('parent_id')->values();
     }
 
+    public function getFolder(int $userId, string $uid): File
+    {
+        return File::query()
+            ->where('user_id', $userId)
+            ->where('mime_type', 'inode/directory')
+            ->where('uid', $uid)
+            ->firstOrFail();
+    }
+
+    /** @return Collection<int, File> */
+    public function getFolderPath(int $userId, ?string $uid): Collection
+    {
+        if ($uid === null) {
+            return new Collection;
+        }
+
+        $folderRaw = $this->getFolder(userId: $userId, uid: $uid);
+
+        $folders = File::query()
+            ->where('user_id', $userId)
+            ->where('mime_type', 'inode/directory')
+            ->get()
+            ->keyBy('id');
+        $path = new Collection;
+        $visited = [];
+
+        while ($folderRaw !== null && ! isset($visited[$folderRaw->id])) {
+            $visited[$folderRaw->id] = true;
+            $path->prepend($folderRaw);
+            $folderRaw = $folders->get($folderRaw->parent_id);
+        }
+
+        return $path;
+    }
+
     public function getFile(int $userId, string $uid): File
     {
         return File::query()
@@ -67,12 +110,20 @@ class FileService
             ->firstOrFail();
     }
 
-    public function store(int $userId, string $name): void
+    public function store(int $userId, string $name, ?string $parentUid = null): void
     {
+        $parentId = null;
+
+        if ($parentUid !== null) {
+            $folderRaw = $this->getFolder(userId: $userId, uid: $parentUid);
+            $parentId = $folderRaw->id;
+        }
+
         File::query()
             ->create([
                 'uid' => (string) Str::uuid(),
                 'user_id' => $userId,
+                'parent_id' => $parentId,
                 'client_id' => Str::random(32),
                 'name' => $name,
                 'extension' => '',

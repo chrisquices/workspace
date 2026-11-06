@@ -101,7 +101,7 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
       :get-children="getChildren"
       selection-behavior="replace"
   >
-    <TransitionGroup name="tree-row" tag="div" class="flex flex-col">
+    <TransitionGroup name="tree-row" tag="div" class="flex flex-col gap-1">
       <TreeNode
           v-for="item in flattenItems"
           :key="item._id"

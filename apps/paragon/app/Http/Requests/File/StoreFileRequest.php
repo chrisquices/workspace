@@ -18,9 +18,11 @@ class StoreFileRequest extends FormRequest
     public function rules(): array
     {
         $name = ['required', 'string', 'max:255'];
+        $parentUid = ['nullable', 'uuid'];
 
         return [
             'name' => $name,
+            'parentUid' => $parentUid,
         ];
     }
 }

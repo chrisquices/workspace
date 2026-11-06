@@ -2,18 +2,18 @@
     /* Harmonia Noir base */
     --theme-lightness: 10%;
     --theme-opacity: 0.5;
-    --theme-chroma: 0;
-    --theme-hue: 0;
+    --theme-chroma: 0.008;
+    --theme-hue: 255;
 
     color-scheme: dark;
 
-    --background: oklch(0% var(--theme-chroma) var(--theme-hue));
+    --background: oklch(7% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(calc(95% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-muted: oklch(calc(80% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-subtle: oklch(calc(70% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
 
     --surface: oklch(var(--theme-lightness) 0 0 / calc(var(--theme-opacity) * 0.5));
-    --surface-muted: oklch(14% var(--theme-chroma) var(--theme-hue));
+    --surface-muted: oklch(12% var(--theme-chroma) var(--theme-hue));
     --popover: oklch(5% calc(var(--theme-chroma) * 1) var(--theme-hue));
 
     --bg-ambient-section-center: oklch(clamp(0%, calc(6.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
