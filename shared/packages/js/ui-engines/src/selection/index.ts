@@ -32,6 +32,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         clearOnEmptyClick: clearOnEmptyClick = true,
         collectIndicesInRect: collectIndicesInRect = null,
         itemSelector: itemSelector = null,
+        getItemIndex: getItemIndex = null,
         onItemClick: onItemClick,
         onEnter: onEnter,
         onFocusRequest: onFocusRequest,
@@ -104,6 +105,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 throw new TypeError(`collectIndicesInRect must be a function or null.`);
             }
     
+            if (values.getItemIndex !== null && typeof values.getItemIndex !== 'function') {
+                throw new TypeError(`getItemIndex must be a function or null.`);
+            }
+
             if (values.itemSelector !== null && typeof values.itemSelector !== 'string') {
                 throw new TypeError(`itemSelector must be a string or null.`);
             }
@@ -175,6 +180,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`collectIndicesInRect must be a function or null.`);
         }
 
+        if (getItemIndex !== null && typeof getItemIndex !== 'function') {
+            throw new TypeError(`getItemIndex must be a function or null.`);
+        }
+
         if (itemSelector !== null && typeof itemSelector !== 'string') {
             throw new TypeError(`itemSelector must be a string or null.`);
         }
@@ -217,6 +226,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         clearOnEmptyClick: clearOnEmptyClick,
         collectIndicesInRect: collectIndicesInRect,
         itemSelector: itemSelector,
+        getItemIndex: getItemIndex,
         onItemClick: onItemClick,
         onEnter: onEnter,
         onFocusRequest: onFocusRequest,
@@ -561,7 +571,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     function getResolvedColumnCount() {
-        if (configValues.itemSelector) {
+        if (configValues.itemSelector && !configValues.getItemIndex) {
             const itemElements = collectItemElements();
             if (itemElements.length === 0) return 1;
 
@@ -613,7 +623,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             );
 
             if (intersects) {
-                indices.push(index);
+                indices.push(configValues.getItemIndex ? configValues.getItemIndex(element) : index);
             }
         });
 
@@ -846,7 +856,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             const item = target.closest(configValues.itemSelector);
             if (!item || item === container) return;
 
-            setFocused(collectItemElements().indexOf(item));
+            setFocused(configValues.getItemIndex ? configValues.getItemIndex(item) : collectItemElements().indexOf(item));
         } catch (error) {
             handleSelectionError("focus", error);
         }
@@ -944,7 +954,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             const index = focused;
 
             try {
-                const item = collectItemElements()[index];
+                const elements = collectItemElements();
+                const item = configValues.getItemIndex
+                    ? elements.find(function (element) {return configValues.getItemIndex!(element) === index;})
+                    : elements[index];
                 if (item && 'focus' in item && typeof item.focus === 'function') {
                     item.focus();
                 }

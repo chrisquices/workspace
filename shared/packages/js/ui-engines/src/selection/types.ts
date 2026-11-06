@@ -58,7 +58,7 @@ export interface SelectionConfig<TKey = string | number> {
      * the matched layout also supplies the grid column count. The engine focuses
      * the matched item after arrow navigation, allowing native focus scrolling.
      *
-     * For virtualized collections, omit this option and keep count/getItemKey
+     * For virtualized collections, supply getItemIndex or omit this option. Keep count/getItemKey
      * based on the complete collection. Call setFocused with the logical index
      * when native focus changes, return logical indices from collectIndicesInRect
      * for marquee selection, and provide calculateColumnCount for grids. In
@@ -66,6 +66,9 @@ export interface SelectionConfig<TKey = string | number> {
      * focus and scroll in the consumer.
      */
     itemSelector?: string | null
+
+    /** Maps a rendered item to its full-collection index for virtualized windows. */
+    getItemIndex?: ((element: Element) => number) | null
 
     /** Notifies the consumer of an accepted item click, after any selection toggle. Ignored clicks do not notify. */
     onItemClick?: (context: {index: number; event?: MouseEvent}) => void
