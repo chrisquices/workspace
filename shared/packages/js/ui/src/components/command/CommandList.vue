@@ -16,7 +16,7 @@ const forwarded = useForwardProps(delegatedProps)
   <ListboxContent
     data-slot="command-list"
     v-bind="forwarded"
-    :class="cn('max-h-[22rem] scroll-py-2 overflow-x-hidden overflow-y-auto p-1', props.class)"
+    :class="cn('max-h-[22rem] scroll-py-2 overflow-x-hidden overflow-y-auto p-2', props.class)"
   >
     <div role="presentation">
       <slot />

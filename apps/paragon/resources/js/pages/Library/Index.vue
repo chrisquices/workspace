@@ -647,7 +647,7 @@ function downloadSelectedFiles(): void {
                   <EmptyContent class="max-w-none flex-row justify-center">
 
                     <!-- New Folder -->
-                    <Button type="button" variant="outline" size="default" @click="newFolderDialog.show()">
+                    <Button type="button" variant="primary" size="default" @click="newFolderDialog.show()">
                       <Plus/>
                       New Folder
                     </Button>
