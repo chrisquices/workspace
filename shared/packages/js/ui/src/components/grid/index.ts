@@ -15,7 +15,7 @@ export { default as GridItemLabel } from "#ui/components/grid/GridItemLabel.vue"
 export { default as GridItemOverlay } from "#ui/components/grid/GridItemOverlay.vue"
 
 export const gridVariants = cva(
-  "min-w-0",
+  "min-w-0 outline-none",
   {
     variants: {
       gap: {
@@ -38,7 +38,7 @@ export const gridVariants = cva(
 export type GridVariants = VariantProps<typeof gridVariants>
 
 export const gridItemVariants = cva(
-  "group/grid-item block w-full min-w-0 overflow-hidden rounded-lg border border-border bg-surface noise-texture solid-surface p-0 text-left text-foreground",
+  "group/grid-item block w-full min-w-0 overflow-hidden rounded-lg border border-border-faint bg-surface noise-texture solid-surface p-0 text-left text-foreground shadow-surface",
   {
     variants: {
       interactive: {

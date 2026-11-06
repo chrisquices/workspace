@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, usePoll} from '@inertiajs/vue3';
-import {ChevronDown, Download, Files, Folder, Image, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ChevronDown, Download, Files, Folder, Grid2X2, Image, LibraryBig, Music, Plus, Search, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery} from '@vueuse/core';
@@ -9,6 +9,7 @@ import {createSelection} from 'workspace-packages/ui-engines/selection';
 import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
 import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Badge} from 'workspace-packages/ui/badge';
+import {Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage} from 'workspace-packages/ui/breadcrumb';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
@@ -21,6 +22,7 @@ import {Input} from 'workspace-packages/ui/input';
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
+import {Slider} from 'workspace-packages/ui/slider';
 import {Spinner} from 'workspace-packages/ui/spinner';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Tree} from 'workspace-packages/ui/tree';
@@ -147,6 +149,12 @@ const selection = shallowRef<ReturnType<typeof createSelection<string>> | null>(
 const selectionGrid = shallowRef<InstanceType<typeof Grid> | null>(null);
 const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
+const detailsUid = ref<string | null>(null);
+const selectedFile = computed(function () {
+  return props.libraryItems.find(function (item) {
+    return item.uid === detailsUid.value;
+  }) ?? null;
+});
 const allSelected = computed(function () {
   return props.libraryItems.length > 0 && selectedUids.value.length === props.libraryItems.length;
 });
@@ -247,8 +255,7 @@ function activateItem(index: number, event?: MouseEvent): void {
   const item = props.libraryItems[index];
   if (!item) return;
 
-  if (selectedUids.value.length) selection.value?.toggle(index);
-  else showPreview(item);
+  detailsUid.value = item.uid;
 }
 
 // endregion
@@ -517,11 +524,11 @@ function downloadSelectedFiles(): void {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1">
+  <div class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
     <Head title="Library"/>
 
     <!-- Library sidebar -->
-    <Sidebar collapsible="none" size="default" class="">
+    <Sidebar collapsible="none" size="default" class="shrink-0">
       <SidebarHeader class="flex-row items-center justify-between pl-4">
         <h1 class="font-semibold tracking-wide">Library</h1>
 
@@ -550,325 +557,401 @@ function downloadSelectedFiles(): void {
     <!-- Upload Panel -->
     <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
 
-    <!-- Library browser -->
-    <Page class="relative flex flex-1 flex-col px-8 py-4">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
 
-      <!-- Library -->
-      <PageSection class="flex-1">
-        <PageSectionHeading class="sm:h-auto sm:flex-wrap">
-          <PageSectionHeadingTitle>Library</PageSectionHeadingTitle>
-          <PageSectionHeadingActions class="min-h-control-height min-w-0">
-            <Transition
-                mode="out-in"
-                enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
-                enter-from-class="opacity-0"
-                enter-to-class="opacity-100"
-                leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
-                leave-from-class="opacity-100"
-                leave-to-class="opacity-0">
-              <div v-if="selectedUids.length" key="selection-actions" class="flex max-w-full flex-wrap items-center gap-2"
-                   role="group" :inert="!selectedUids.length">
-                <span class="px-2 text-sm font-medium" role="status">{{ selectedUids.length }} selected</span>
+      <!-- Library browser -->
+      <Page class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-8 py-4">
 
-                <!-- Deselect All -->
-                <Button type="button" v-if="allSelected" variant="ghost" size="sm" @click="selection?.clear()">
-                  Deselect All
-                </Button>
+        <!-- Library -->
+        <PageSection class="flex-1">
+          <PageSectionHeading class="sm:h-auto sm:flex-wrap">
+            <PageSectionHeadingTitle>Library</PageSectionHeadingTitle>
+            <PageSectionHeadingActions class="min-h-control-height min-w-0">
+              <Transition
+                  mode="out-in"
+                  enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
+                  enter-from-class="opacity-0"
+                  enter-to-class="opacity-100"
+                  leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
+                  leave-from-class="opacity-100"
+                  leave-to-class="opacity-0">
+                <div v-if="selectedUids.length" key="selection-actions" class="flex max-w-full flex-wrap items-center gap-2"
+                     role="group" :inert="!selectedUids.length">
+                  <span class="px-2 text-sm font-medium" role="status">{{ selectedUids.length }} selected</span>
 
-                <!-- Select All -->
-                <Button type="button" v-else variant="ghost" size="sm" @click="selection?.selectAll()">
-                  Select All
-                </Button>
-
-                <!-- Selected Media Actions -->
-                <ButtonGroup>
-
-                  <!-- Delete -->
-                  <Button type="button" variant="outline" size="sm" class="text-destructive" :disabled="deleteMultipleFilesAlertDialog.processing" @click="showDeleteMultipleFilesAlertDialog()">
-                    <Trash2/>
-                    <span class="sr-only sm:not-sr-only">Delete</span>
+                  <!-- Deselect All -->
+                  <Button type="button" v-if="allSelected" variant="ghost" size="sm" @click="selection?.clear()">
+                    Deselect All
                   </Button>
-                </ButtonGroup>
 
-                <!-- Clear Selection -->
-                <Button type="button" variant="ghost" size="icon-sm" @click="selection?.clear()">
-                  <X/>
-                </Button>
-              </div>
-              <div v-else key="library-actions" class="flex items-center gap-4" :inert="selectedUids.length > 0">
+                  <!-- Select All -->
+                  <Button type="button" v-else variant="ghost" size="sm" @click="selection?.selectAll()">
+                    Select All
+                  </Button>
 
-                <!-- Thumbnail Size -->
+                  <!-- Selected Media Actions -->
+                  <ButtonGroup>
 
-                <!--                <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32 min-w-16"/>-->
-
-                <!-- Search files -->
-                <InputGroup class="w-64 rounded-full">
-                  <InputGroupAddon align="inline-start">
-                    <Search/>
-                  </InputGroupAddon>
-
-                  <InputGroupInput type="search" placeholder="Search files..."/>
-                </InputGroup>
-
-                <!-- Library actions -->
-                <DropdownMenu>
-                  <DropdownMenuTrigger as-child>
-
-                    <!-- Library actions -->
-                    <Button type="button" variant="primary" size="default">
-                      <Plus/>
-                      New
-                      <ChevronDown/>
+                    <!-- Delete -->
+                    <Button type="button" variant="outline" size="sm" class="text-destructive" :disabled="deleteMultipleFilesAlertDialog.processing" @click="showDeleteMultipleFilesAlertDialog()">
+                      <Trash2/>
+                      <span class="sr-only sm:not-sr-only">Delete</span>
                     </Button>
-                  </DropdownMenuTrigger>
+                  </ButtonGroup>
 
-                  <DropdownMenuContent align="end">
+                  <!-- Clear Selection -->
+                  <Button type="button" variant="ghost" size="icon-sm" @click="selection?.clear()">
+                    <X/>
+                  </Button>
+                </div>
+                <div v-else key="library-actions" class="flex items-center gap-4" :inert="selectedUids.length > 0">
 
-                    <!-- New Folder -->
-                    <DropdownMenuItem @select="newFolderDialog.show()">
-                      <Plus/>
-                      New Folder
-                    </DropdownMenuItem>
+                  <!-- Thumbnail Size -->
 
-                    <!-- Upload Files -->
-                    <DropdownMenuItem @select="dropzone?.openFilePicker()">
-                      <Upload/>
-                      Upload Files
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </Transition>
-          </PageSectionHeadingActions>
-        </PageSectionHeading>
+                  <!--                <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32 min-w-16"/>-->
 
-        <PageSectionContent class="flex-1">
+                  <!-- Search files -->
+                  <InputGroup class="w-64 rounded-full">
+                    <InputGroupAddon align="inline-start">
+                      <Search/>
+                    </InputGroupAddon>
 
-          <!-- Library area actions -->
-          <ContextMenu>
-            <ContextMenuTrigger as-child>
-              <div class="relative flex min-h-full flex-col" @contextmenu.capture="showContextMenu(null)">
+                    <InputGroupInput type="search" placeholder="Search files..."/>
+                  </InputGroup>
 
-                <!-- The Library is empty -->
-                <Empty v-if="!libraryItems.length">
-                  <EmptyHeader>
-                    <EmptyMedia>
-                      <Image class="size-10"/>
-                    </EmptyMedia>
-                    <EmptyTitle>The Library is empty</EmptyTitle>
-                    <EmptyDescription>Upload files to get started</EmptyDescription>
-                  </EmptyHeader>
+                  <!-- Library actions -->
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
 
-                  <EmptyContent class="max-w-none flex-row justify-center">
+                      <!-- Library actions -->
+                      <Button type="button" variant="primary" size="default">
+                        <Plus/>
+                        New
+                        <ChevronDown/>
+                      </Button>
+                    </DropdownMenuTrigger>
 
-                    <!-- New Folder -->
-                    <Button type="button" variant="primary" size="default" @click="newFolderDialog.show()">
-                      <Plus/>
-                      New Folder
-                    </Button>
+                    <DropdownMenuContent align="end">
 
-                    <!-- Upload Files -->
-                    <Button type="button" variant="primary" size="default" @click="dropzone?.openFilePicker()">
-                      <Upload/>
-                      Upload Files
-                    </Button>
-                  </EmptyContent>
-                </Empty>
+                      <!-- New Folder -->
+                      <DropdownMenuItem @select="newFolderDialog.show()">
+                        <Plus/>
+                        New Folder
+                      </DropdownMenuItem>
 
-                <!-- Library files -->
-                <Grid v-if="libraryItems.length" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
-                  <GridItem v-for="(item, index) in libraryItems" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" interactive
-                            :selected="selectedUids.includes(item.uid)"
-                            @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
-                            @click="activateItem(index, $event)">
+                      <!-- Upload Files -->
+                      <DropdownMenuItem @select="dropzone?.openFilePicker()">
+                        <Upload/>
+                        Upload Files
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </Transition>
+            </PageSectionHeadingActions>
+          </PageSectionHeading>
 
-                    <!-- File preview -->
-                    <GridItemContent>
+          <PageSectionContent class="flex-1">
 
-                      <!-- Thumbnail -->
-                      <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" width="500" height="500" loading="lazy"
-                           decoding="async" draggable="false" class="size-full object-cover"/>
+            <!-- Library area actions -->
+            <ContextMenu>
+              <ContextMenuTrigger as-child>
+                <div class="relative flex min-h-full flex-col" @contextmenu.capture="showContextMenu(null)">
 
-                      <!-- Thumbnail Animated (if available) -->
-                      <img
-                          v-if="!item.thumbnailPending && thumbnails.canAnimateThumbnails && thumbnails.activeThumbnailUid === item.uid && item.thumbnailAnimatedUrl"
-                          :key="item.thumbnailAnimatedUrl"
-                          :src="item.thumbnailAnimatedUrl"
-                          alt=""
-                          decoding="async"
-                          draggable="false"
-                          :class="[
-                              'pointer-events-none absolute inset-0 size-full object-cover',
-                              { 'opacity-0': thumbnails.loadedAnimatedUrl !== item.thumbnailAnimatedUrl },
-                          ]"
-                          @load="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl; }"
-                          @error="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.hideAnimatedThumbnail(); }"/>
+                  <!-- The Library is empty -->
+                  <Empty v-if="!libraryItems.length">
+                    <EmptyHeader>
+                      <EmptyMedia>
+                        <Image class="size-10"/>
+                      </EmptyMedia>
+                      <EmptyTitle>The Library is empty</EmptyTitle>
+                      <EmptyDescription>Upload files to get started</EmptyDescription>
+                    </EmptyHeader>
 
-                      <!-- Fallback Thumbnail -->
-                      <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
-                        <div class="relative flex size-28 items-center justify-center">
+                    <EmptyContent class="max-w-none flex-row justify-center">
 
-                          <!-- Spinner/Loader surround Type Icon -->
-                          <Spinner v-if="item.thumbnailPending" class="absolute inset-0 size-full text-primary motion-reduce:animate-none opacity-5"/>
+                      <!-- New Folder -->
+                      <Button type="button" variant="primary" size="default" @click="newFolderDialog.show()">
+                        <Plus/>
+                        New Folder
+                      </Button>
 
-                          <!-- Type Icon -->
-                          <component :is="mediaIcons[item.type]" class="size-10"/>
+                      <!-- Upload Files -->
+                      <Button type="button" variant="primary" size="default" @click="dropzone?.openFilePicker()">
+                        <Upload/>
+                        Upload Files
+                      </Button>
+                    </EmptyContent>
+                  </Empty>
+
+                  <!-- Library files -->
+                  <Grid v-if="libraryItems.length" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
+                    <GridItem v-for="(item, index) in libraryItems" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" interactive
+                              :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
+                              @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
+                              @click="activateItem(index, $event)" @dblclick="showPreview(item)">
+
+                      <!-- File preview -->
+                      <GridItemContent>
+
+                        <!-- Thumbnail -->
+                        <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" width="500" height="500" loading="lazy"
+                             decoding="async" draggable="false" class="size-full object-cover"/>
+
+                        <!-- Thumbnail Animated (if available) -->
+                        <img
+                            v-if="!item.thumbnailPending && thumbnails.canAnimateThumbnails && thumbnails.activeThumbnailUid === item.uid && item.thumbnailAnimatedUrl"
+                            :key="item.thumbnailAnimatedUrl"
+                            :src="item.thumbnailAnimatedUrl"
+                            alt=""
+                            decoding="async"
+                            draggable="false"
+                            :class="[
+                                'pointer-events-none absolute inset-0 size-full object-cover',
+                                { 'opacity-0': thumbnails.loadedAnimatedUrl !== item.thumbnailAnimatedUrl },
+                            ]"
+                            @load="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl; }"
+                            @error="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.hideAnimatedThumbnail(); }"/>
+
+                        <!-- Fallback Thumbnail -->
+                        <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
+                          <div class="relative flex size-28 items-center justify-center">
+
+                            <!-- Spinner/Loader surround Type Icon -->
+                            <Spinner v-if="item.thumbnailPending" class="absolute inset-0 size-full text-primary motion-reduce:animate-none opacity-5"/>
+
+                            <!-- Type Icon -->
+                            <component :is="mediaIcons[item.type]" class="size-10"/>
+                          </div>
                         </div>
-                      </div>
-                    </GridItemContent>
+                      </GridItemContent>
 
-                    <!-- File selection and duration -->
-                    <GridItemOverlay class="pointer-events-none">
+                      <!-- File selection and duration -->
+                      <GridItemOverlay class="pointer-events-none">
 
-                      <!-- Media Duration -->
-                      <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
-                        {{ item.durationFormatted }}
-                      </Badge>
+                        <!-- Media Duration -->
+                        <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
+                          {{ item.durationFormatted }}
+                        </Badge>
 
-                      <!-- Selection Checkbox -->
-                      <Checkbox :model-value="selectedUids.includes(item.uid)" :class="[
-                          'pointer-events-auto absolute top-3 right-3 size-6 bg-surface rounded-full transiiton-all duration-100',
-                          {'opacity-0 group-hover/grid-item:opacity-100 transition-opacity group-focus-within/grid-item:opacity-100': !selectedUids.length},
-                      ]" @click.stop="stopSelectionClick" @update:model-value="selection?.toggle(index)"/>
-                    </GridItemOverlay>
+                        <!-- Selection Checkbox -->
+                        <Checkbox :model-value="selectedUids.includes(item.uid)" :class="[
+                            'pointer-events-auto absolute top-3 right-3 size-6 bg-surface rounded-full transiiton-all duration-100',
+                            {'opacity-0 group-hover/grid-item:opacity-100 transition-opacity group-focus-within/grid-item:opacity-100': !selectedUids.length},
+                        ]" @click.stop="stopSelectionClick" @dblclick.stop="stopSelectionClick" @update:model-value="selection?.toggle(index)"/>
+                      </GridItemOverlay>
 
-                    <!-- Filename -->
-                    <GridItemLabel truncate class="flex items-center gap-2 w-full">
-                      <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
-                      <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
-                      <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
-                      <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
-                      <FileName class="w-full" optimize>{{ item.name }}</FileName>
-                    </GridItemLabel>
-                  </GridItem>
+                      <!-- Filename -->
+                      <GridItemLabel truncate class="flex items-center gap-2 w-full">
+                        <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
+                        <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
+                        <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
+                        <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
+                        <FileName class="w-full" optimize>{{ item.name }}</FileName>
+                      </GridItemLabel>
+                    </GridItem>
 
-                </Grid>
+                  </Grid>
 
-                <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
-                     :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
-              </div>
-            </ContextMenuTrigger>
+                  <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
+                       :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
+                </div>
+              </ContextMenuTrigger>
 
-            <ContextMenuContent class="w-56">
+              <ContextMenuContent class="w-56">
 
-              <!-- Labels -->
-              <ContextMenuLabelContainer v-if="contextItem">
+                <!-- Labels -->
+                <ContextMenuLabelContainer v-if="contextItem">
 
-                <!-- Label -->
-                <ContextMenuLabel v-if="!selectedUids.length">
-                  <component :is="mediaIcons[contextItem.type]"/>
-
-                  <!-- File name -->
-                  <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
-                </ContextMenuLabel>
-
-                <!-- Label -->
-                <ContextMenuLabel v-else>
-                  <Files/>
-                  Selected ({{ selectedUids.length }}) files
-                </ContextMenuLabel>
-
-              </ContextMenuLabelContainer>
-
-              <!-- Labels -->
-              <ContextMenuLabelContainer v-if="!contextItem">
-
-                <!-- Label -->
-                <ContextMenuLabel>
-                  <LibraryBig/>
-                  Library Actions
-                </ContextMenuLabel>
-              </ContextMenuLabelContainer>
-
-              <!-- Download -->
-              <ContextMenuSub v-if="contextItem && contextItem.type !== 'folder' && !selectedUids.length">
-                <ContextMenuSubTrigger>
-                  <Download/>
-                  Download
-                </ContextMenuSubTrigger>
-
-                <!-- Download Menu -->
-                <ContextMenuSubContent class="w-80">
-
-                  <!-- Download Menu - Source -->
-                  <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
+                  <!-- Label -->
+                  <ContextMenuLabel v-if="!selectedUids.length">
                     <component :is="mediaIcons[contextItem.type]"/>
-                    Source
-                    <template v-if="contextItem.dimensions">
+
+                    <!-- File name -->
+                    <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
+                  </ContextMenuLabel>
+
+                  <!-- Label -->
+                  <ContextMenuLabel v-else>
+                    <Files/>
+                    Selected ({{ selectedUids.length }}) files
+                  </ContextMenuLabel>
+
+                </ContextMenuLabelContainer>
+
+                <!-- Labels -->
+                <ContextMenuLabelContainer v-if="!contextItem">
+
+                  <!-- Label -->
+                  <ContextMenuLabel>
+                    <LibraryBig/>
+                    Library Actions
+                  </ContextMenuLabel>
+                </ContextMenuLabelContainer>
+
+                <!-- Download -->
+                <ContextMenuSub v-if="contextItem && contextItem.type !== 'folder' && !selectedUids.length">
+                  <ContextMenuSubTrigger>
+                    <Download/>
+                    Download
+                  </ContextMenuSubTrigger>
+
+                  <!-- Download Menu -->
+                  <ContextMenuSubContent class="w-80">
+
+                    <!-- Download Menu - Source -->
+                    <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
+                      <component :is="mediaIcons[contextItem.type]"/>
+                      Source
+                      <template v-if="contextItem.dimensions">
+                        &nbsp; · &nbsp;
+                        {{ contextItem.dimensions }}
+                      </template>
                       &nbsp; · &nbsp;
-                      {{ contextItem.dimensions }}
-                    </template>
-                    &nbsp; · &nbsp;
-                    {{ contextItem.extension.toUpperCase() }}
-                  </ContextMenuItem>
-
-                  <!-- Separator -->
-                  <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
-
-                  <!-- Download Menu - Variants -->
-                  <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
-                                   @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
-                    <Image/>
-                    {{ resolution.value.toUpperCase() }}
-                    &nbsp; · &nbsp;
-                    {{ resolution.width }} × {{ resolution.height }}
-                    &nbsp; · &nbsp;
-                    {{ contextItem.extension.toUpperCase() }}
-                  </ContextMenuItem>
-
-                  <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
+                      {{ contextItem.extension.toUpperCase() }}
+                    </ContextMenuItem>
 
                     <!-- Separator -->
-                    <ContextMenuSeparator/>
+                    <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
 
-                    <!-- Label -->
-                    <ContextMenuLabel>
-                      <Image/>
-                      JPG variants for max compatibility
-                    </ContextMenuLabel>
-
-                    <!-- Context Menu Item -->
-                    <ContextMenuItem v-for="resolution in contextItem.resolutions"
-                                     :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
+                    <!-- Download Menu - Variants -->
+                    <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
+                                     @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
                       <Image/>
                       {{ resolution.value.toUpperCase() }}
                       &nbsp; · &nbsp;
                       {{ resolution.width }} × {{ resolution.height }}
                       &nbsp; · &nbsp;
-                      JPG
+                      {{ contextItem.extension.toUpperCase() }}
                     </ContextMenuItem>
-                  </ContextMenuGroup>
-                </ContextMenuSubContent>
-              </ContextMenuSub>
 
-              <!-- Download ZIP -->
-              <ContextMenuItem v-if="contextItem && selectedUids.length" @select="downloadSelectedFiles">
-                <Download/>
-                Download ({{ selectedUids.length }}) files
-              </ContextMenuItem>
+                    <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
 
-              <!-- Delete -->
-              <ContextMenuItem v-if="contextItem && !selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
-                <Trash2/>
-                Delete
-              </ContextMenuItem>
+                      <!-- Separator -->
+                      <ContextMenuSeparator/>
 
-              <!-- Delete -->
-              <ContextMenuItem v-if="contextItem && selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
-                <Trash2/>
-                Delete ({{ selectedUids.length }}) files
-              </ContextMenuItem>
+                      <!-- Label -->
+                      <ContextMenuLabel>
+                        <Image/>
+                        JPG variants for max compatibility
+                      </ContextMenuLabel>
 
-              <!-- New Folder -->
-                <ContextMenuItem v-if="!contextItem" @select="newFolderDialog.show()">
-                <Plus/>
-                New Folder
-              </ContextMenuItem>
-            </ContextMenuContent>
-          </ContextMenu>
-        </PageSectionContent>
-      </PageSection>
-    </Page>
+                      <!-- Context Menu Item -->
+                      <ContextMenuItem v-for="resolution in contextItem.resolutions"
+                                       :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
+                        <Image/>
+                        {{ resolution.value.toUpperCase() }}
+                        &nbsp; · &nbsp;
+                        {{ resolution.width }} × {{ resolution.height }}
+                        &nbsp; · &nbsp;
+                        JPG
+                      </ContextMenuItem>
+                    </ContextMenuGroup>
+                  </ContextMenuSubContent>
+                </ContextMenuSub>
+
+                <!-- Download ZIP -->
+                <ContextMenuItem v-if="contextItem && selectedUids.length" @select="downloadSelectedFiles">
+                  <Download/>
+                  Download ({{ selectedUids.length }}) files
+                </ContextMenuItem>
+
+                <!-- Delete -->
+                <ContextMenuItem v-if="contextItem && !selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
+                  <Trash2/>
+                  Delete
+                </ContextMenuItem>
+
+                <!-- Delete -->
+                <ContextMenuItem v-if="contextItem && selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
+                  <Trash2/>
+                  Delete ({{ selectedUids.length }}) files
+                </ContextMenuItem>
+
+                <!-- New Folder -->
+                  <ContextMenuItem v-if="!contextItem" @select="newFolderDialog.show()">
+                  <Plus/>
+                  New Folder
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
+          </PageSectionContent>
+        </PageSection>
+      </Page>
+
+      <!-- Library status bar -->
+      <footer class="relative flex h-topbar-height-xs shrink-0 items-center justify-between gap-4 border-t border-border-faint bg-sidebar solid-surface noise-texture px-2">
+
+        <!-- Library breadcrumb -->
+        <Breadcrumb>
+          <BreadcrumbList>
+
+            <!-- Library -->
+            <BreadcrumbItem>
+              <BreadcrumbPage>Library</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <div class="flex shrink-0 items-center gap-3">
+          <Grid2X2 class="size-4 text-foreground-muted"/>
+
+          <!-- Grid size -->
+          <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32" />
+        </div>
+      </footer>
+    </div>
+
+    <!-- File details sidebar -->
+    <Sidebar side="right" collapsible="none" size="default" class="relative h-auto min-h-0 w-80 max-w-full shrink-0">
+      <SidebarHeader class="flex-row items-center justify-between px-4">
+        <h2 class="font-semibold">Details</h2>
+      </SidebarHeader>
+
+      <!-- Selected file information -->
+      <SidebarContent class="gap-4 p-4">
+        <template v-if="selectedFile">
+          <div class="flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted">
+            <img v-if="selectedFile.thumbnailUrl && !selectedFile.thumbnailPending" :src="selectedFile.thumbnailUrl" alt="" class="size-full object-contain"/>
+            <component :is="mediaIcons[selectedFile.type]" v-else class="size-16 text-foreground-muted"/>
+          </div>
+
+          <h3 class="break-words text-sm font-semibold">{{ selectedFile.name }}</h3>
+
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
+            <dt class="text-foreground-muted">Type</dt>
+            <dd class="break-words capitalize">{{ selectedFile.type }}</dd>
+            <template v-if="selectedFile.type !== 'folder'">
+              <dt class="text-foreground-muted">Format</dt>
+              <dd class="break-words">{{ selectedFile.extension.toUpperCase() || selectedFile.mimeType }}</dd>
+              <dt class="text-foreground-muted">Size</dt>
+              <dd>{{ selectedFile.sizeFormatted }}</dd>
+            </template>
+            <template v-if="selectedFile.dimensions">
+              <dt class="text-foreground-muted">Dimensions</dt>
+              <dd>{{ selectedFile.dimensions }}</dd>
+            </template>
+            <template v-if="selectedFile.durationFormatted">
+              <dt class="text-foreground-muted">Duration</dt>
+              <dd>{{ selectedFile.durationFormatted }}</dd>
+            </template>
+            <dt class="text-foreground-muted">Created</dt>
+            <dd>{{ selectedFile.createdAtFormatted }}</dd>
+          </dl>
+        </template>
+
+        <!-- No file selected -->
+        <Empty v-else class="p-4 md:p-4">
+          <EmptyHeader>
+            <EmptyMedia>
+              <Files class="size-10"/>
+            </EmptyMedia>
+            <EmptyTitle>No file selected</EmptyTitle>
+            <EmptyDescription>Select a file to view its details.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </SidebarContent>
+    </Sidebar>
   </div>
 
   <!-- This will permanently delete the file. This action cannot be undone. -->
