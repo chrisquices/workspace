@@ -3,7 +3,9 @@
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
@@ -12,17 +14,13 @@ use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
 use Laravel\Fortify\Http\Controllers\ConfirmedPasswordStatusController;
 
-// Public routes
-Route::middleware([])->group(function () {
+// Guest routes
+Route::middleware('guest')->group(function () {
 
     // Home routes
     Route::prefix('')->name('')->group(function () {
         Route::get('/', [HomeController::class, 'index'])->name('home.index');
     });
-});
-
-// Guest routes
-Route::middleware('guest')->group(function () {
 
     // Login routes
     Route::prefix('')->name('')->group(function () {
@@ -65,6 +63,16 @@ Route::middleware('auth')->group(function () {
 
 // Dashboard middleware
 Route::middleware(['auth', 'verified'])->group(function () {
+
+    // Dashboard routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    });
+
+    // Library routes
+    Route::prefix('')->name('')->group(function () {
+        Route::get('library', [LibraryController::class, 'index'])->name('library.index');
+    });
 
     // Preference routes
     Route::prefix('')->name('')->group(function () {

@@ -3,10 +3,12 @@
 namespace Workspace\PHPStan\Laravel;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\ServiceProvider;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
@@ -43,6 +45,14 @@ class NoDatabaseFacadeOutsideServices implements Rule
         $type = TypeCombinator::removeNull($type->getObjectTypeOrClassStringObjectType());
 
         if (! (new ObjectType(DB::class))->isSuperTypeOf($type)->yes()) {
+            return [];
+        }
+
+        if ($node instanceof StaticCall
+            && $node->name instanceof Identifier
+            && strtolower($node->name->toString()) === 'prohibitdestructivecommands'
+            && $class !== null
+            && $class->isSubclassOf(ServiceProvider::class)) {
             return [];
         }
 

@@ -1,18 +1,53 @@
 <script setup lang="ts">
+import {Link} from '@inertiajs/vue3';
+import {LayoutDashboard, Library} from '@lucide/vue';
 import {Toaster} from 'vue-sonner';
+import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
+import {index as dashboard} from '@/routes/dashboard';
+import {index as library} from '@/routes/library';
+import paragonLogo from '@/../img/paragon.png';
 </script>
 
 <template>
-  <div class="ambient-background relative flex h-svh">
+  <SidebarProvider class="bg-transparent solid-surface noise-texture relative h-svh">
     <Toaster/>
 
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <!-- Navigation -->
+    <Sidebar collapsible="none" size="icon" class=" bg-transparent py-2">
+      <SidebarHeader>
+        <img :src="paragonLogo" alt="Paragon" class="h-topbar-height-xs w-full object-contain py-2.5"/>
+      </SidebarHeader>
 
-      <main class="flex min-h-0 min-w-0 flex-1">
+      <!-- Main navigation -->
+      <SidebarContent>
+        <SidebarMenu class="gap-4">
+          <SidebarMenuItem>
+            <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Dashboard/Index'">
+              <Link :href="dashboard()">
+                <LayoutDashboard/>
+                <span class="sr-only">Dashboard</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+
+          <SidebarMenuItem>
+            <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Library/Index'">
+              <Link :href="library()">
+                <Library/>
+                <span class="sr-only">Library</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarContent>
+    </Sidebar>
+
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col py-2 pr-2 relative">
+
+      <main class="flex min-h-0 min-w-0 flex-1 rounded-xl bg-surface-muted border-[0.5px] border-border overflow-hidden">
         <slot/>
       </main>
 
     </div>
-
-  </div>
+  </SidebarProvider>
 </template>
