@@ -2,9 +2,11 @@
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from 'workspace-packages/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
 import { FloatingActionBar } from '@/components/FloatingActionBar';
 import type { PreviewFile, PreviewProps } from '@/components/Preview/types';
+
+// region --- Preview ----------------------------------------------------------------------------------------------------------------------
 
 const props = defineProps<PreviewProps<TFile>>();
 const open = defineModel<boolean>('open', { default: false });
@@ -15,9 +17,19 @@ defineSlots<{
   actions?: (props: { file: TFile; index: number }) => unknown;
 }>();
 
-const currentFile = computed(() => props.files[index.value]);
-const canGoPrevious = computed(() => Boolean(currentFile.value) && index.value > 0);
-const canGoNext = computed(() => Boolean(currentFile.value) && index.value < props.files.length - 1);
+const currentFile = computed(function () {
+ return props.files[index.value]; 
+});
+const canGoPrevious = computed(function () {
+ return Boolean(currentFile.value) && index.value > 0; 
+});
+const canGoNext = computed(function () {
+ return Boolean(currentFile.value) && index.value < props.files.length - 1; 
+});
+
+function closePreview(): void {
+  open.value = false;
+}
 
 function navigate(direction: -1 | 1): void {
   if (!open.value || !(direction === -1 ? canGoPrevious.value : canGoNext.value)) {
@@ -45,11 +57,13 @@ function handleKeydown(event: KeyboardEvent): void {
   event.preventDefault();
   navigate(event.key === 'ArrowLeft' ? -1 : 1);
 }
+
+// endregion
 </script>
 
 <template>
 
-  <!-- Preview Dialog -->
+  <!-- Use the left and right arrow keys to navigate files. Press Escape to close the preview. -->
   <Dialog
     v-model:open="open">
     <DialogContent
@@ -58,7 +72,7 @@ function handleKeydown(event: KeyboardEvent): void {
       class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background/90 p-0 shadow-none duration-200 motion-reduce:animate-none sm:max-w-none"
       style="--tw-enter-scale: 1; --tw-exit-scale: 1"
       @keydown="handleKeydown"
-      @click.self="open = false">
+      @click.self="closePreview">
 
       <!-- Header -->
       <DialogHeader class="pointer-events-auto h-topbar-height shrink-0 flex-row items-center justify-center border-b border-topbar-border bg-topbar px-4 text-topbar-foreground sm:text-center">
@@ -67,29 +81,29 @@ function handleKeydown(event: KeyboardEvent): void {
       </DialogHeader>
 
       <!-- Media -->
-      <div class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-stretch gap-2 sm:gap-4" @click.self="open = false">
+      <div class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-stretch gap-2 sm:gap-4" @click.self="closePreview">
 
         <!-- Previous File -->
-        <Button variant="ghost" size="icon-lg" class="pointer-events-auto h-full w-topbar-height-lg rounded-none p-0 focus-visible:ring-inset active:scale-100 disabled:pointer-events-auto hover:bg-topbar" :disabled="!canGoPrevious" @click="navigate(-1)">
+        <Button type="button" variant="ghost" size="icon-lg" class="pointer-events-auto h-full w-topbar-height-lg rounded-none p-0 focus-visible:ring-inset active:scale-100 disabled:pointer-events-auto hover:bg-topbar" :disabled="!canGoPrevious" @click="navigate(-1)">
           <ChevronLeft />
         </Button>
 
-        <div :key="currentFile?.uid" class="pointer-events-auto flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden p-2 sm:p-topbar-height sm:pb-topbar-height" @click.self="open = false">
+        <div :key="currentFile?.uid" class="pointer-events-auto flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden p-2 sm:p-topbar-height sm:pb-topbar-height" @click.self="closePreview">
           <slot v-if="currentFile" :file="currentFile" :index="index" />
         </div>
 
         <!-- Next File -->
-        <Button variant="ghost" size="icon-lg" class="pointer-events-auto h-full w-topbar-height-lg rounded-none p-0 focus-visible:ring-inset active:scale-100 disabled:pointer-events-auto hover:bg-topbar" :disabled="!canGoNext" @click="navigate(1)">
+        <Button type="button" variant="ghost" size="icon-lg" class="pointer-events-auto h-full w-topbar-height-lg rounded-none p-0 focus-visible:ring-inset active:scale-100 disabled:pointer-events-auto hover:bg-topbar" :disabled="!canGoNext" @click="navigate(1)">
           <ChevronRight />
         </Button>
       </div>
 
       <!-- Preview Footer -->
-      <DialogFooter v-if="currentFile?.type === 'image' && $slots.actions" class="shrink-0 flex-row items-center justify-center px-4 pb-4 sm:justify-center sm:pb-topbar-height" @click.self="open = false">
+      <div v-if="currentFile?.type === 'image' && $slots.actions" class="shrink-0 flex-row items-center justify-center px-4 pb-4 sm:justify-center sm:pb-topbar-height" @click.self="closePreview">
         <FloatingActionBar class="pointer-events-auto max-w-full flex-wrap justify-center">
           <slot name="actions" :file="currentFile" :index="index" />
         </FloatingActionBar>
-      </DialogFooter>
+      </div>
     </DialogContent>
   </Dialog>
 </template>

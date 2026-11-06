@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import {usePage} from '@inertiajs/vue3';
-import {ref, shallowReadonly, shallowRef, toRef, watch} from 'vue';
+import {computed, onMounted, onBeforeUnmount, ref, shallowReadonly, shallowRef, toRef, watch} from 'vue';
 import {createDropzone} from 'workspace-packages/ui-engines/dropzone';
 import type {DropzoneEngine, DropzoneError, DropzoneState} from 'workspace-packages/ui-engines/dropzone';
 import type {UploadConfig} from '@/types/upload';
 import {provideDropzoneContext} from '@/components/Dropzone/utils';
 import type {DropzoneProviderProps} from '@/components/Dropzone/types';
 
+// region --- Dropzone Provider ------------------------------------------------------------------------------------------------------------
+
 const props = withDefaults(defineProps<DropzoneProviderProps>(), {
-  initialFiles: () => [],
+  initialFiles: function () {
+ return []; 
+},
   multipleEnabled: true,
   openOnClickEnabled: false,
   disabled: false,
@@ -40,45 +44,70 @@ function openFilePicker(): void {
   engine.value?.openFilePicker();
 }
 
-watch(() => overlayTarget.value ?? target.value, (element, _, onCleanup) => {
-  if (!element) return;
+const dropzoneElement = computed(function () {
+ return overlayTarget.value ?? target.value; 
+});
 
-  const {initialFiles, ...config} = props;
+function mountDropzone(): void {
+  if (!dropzoneElement.value) return;
+  if (engine.value) return;
+
   const uploadConfig = page.props.config.upload;
-  const accept = props.accept ?? uploadConfig.extensions.map(extension => `.${extension}`);
-  const instance = createDropzone({
-    element: element,
+  const accept = props.accept ?? uploadConfig.extensions.map(function (extension) {
+ return `.${extension}`; 
+});
+  engine.value = createDropzone({
+    element: dropzoneElement.value,
     config: {
-      ...config,
       accept: accept.length ? accept : undefined,
+      exclude: props.exclude,
+      minSize: props.minSize,
       maxSize: props.maxSize ?? uploadConfig.maxSize,
       maxFiles: props.maxFiles ?? uploadConfig.maxFiles,
+      maxTotalSize: props.maxTotalSize,
+      multipleEnabled: props.multipleEnabled,
+      openOnClickEnabled: props.openOnClickEnabled,
+      disabled: props.disabled,
+      dedupeEnabled: props.dedupeEnabled,
+      videoPreviewEnabled: props.videoPreviewEnabled,
+      imageThumbnailsEnabled: props.imageThumbnailsEnabled,
+      videoThumbnailsEnabled: props.videoThumbnailsEnabled,
+      audioThumbnailsEnabled: props.audioThumbnailsEnabled,
       onChange(value) {
         const addedFiles = value.files.slice(state.value.files.length);
         state.value = value;
         emit('change', value);
 
         if (addedFiles.length) {
-          emit('files-added', addedFiles.map(entry => entry.file));
+          emit('files-added', addedFiles.map(function (entry) {
+ return entry.file; 
+}));
         }
       },
       onError: reportError,
     },
   });
+  state.value = engine.value.getState();
+  engine.value.addFiles(props.initialFiles);
+}
 
-  engine.value = instance;
-  state.value = instance.getState();
-  instance.addFiles(initialFiles);
+function unmountDropzone(): void {
+  engine.value?.destroy();
+  engine.value = null;
+  state.value = {files: [], count: 0, totalSize: 0, draggingOver: false, disabled: props.disabled};
+  error.value = null;
+}
 
-  onCleanup(() => {
-    instance.destroy();
-    engine.value = null;
-    state.value = {files: [], count: 0, totalSize: 0, draggingOver: false, disabled: props.disabled};
-    error.value = null;
-  });
+onMounted(mountDropzone);
+onBeforeUnmount(unmountDropzone);
+watch(dropzoneElement, function () {
+  unmountDropzone();
+  mountDropzone();
 }, {flush: 'post'});
 
-watch(() => props.disabled, disabled => {
+watch(function () {
+ return props.disabled; 
+}, function (disabled) {
   if (engine.value) engine.value.config.disabled = disabled;
   else state.value = {...state.value, disabled: disabled};
 });
@@ -95,6 +124,8 @@ const context = {
 };
 provideDropzoneContext(context);
 defineExpose(context);
+
+// endregion
 </script>
 
 <template>

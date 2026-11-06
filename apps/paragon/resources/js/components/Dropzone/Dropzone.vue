@@ -1,23 +1,26 @@
 <script setup lang="ts">
-import {CloudUpload, Plus} from '@lucide/vue';
+import {CloudUpload} from '@lucide/vue';
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import {Button} from 'workspace-packages/ui/button';
-import {FieldError} from 'workspace-packages/ui/field';
+import {Field, FieldContent, FieldError} from 'workspace-packages/ui/field';
 import DropzonePreview from '@/components/Dropzone/DropzonePreview.vue';
 import {useDropzone} from '@/components/Dropzone/utils';
 import type {DropzoneProps} from '@/components/Dropzone/types';
 
+// region --- Dropzone ---------------------------------------------------------------------------------------------------------------------
+
 const props = defineProps<DropzoneProps>();
-const {target, state, error, multiple, openFilePicker} = useDropzone();
+const {target, state, error, multiple} = useDropzone();
 const element = ref<HTMLElement | null>(null);
 
-onMounted(() => {
+onMounted(function () {
   target.value = element.value;
 });
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   if (target.value === element.value) target.value = null;
 });
+
+// endregion
 </script>
 
 <template>
@@ -44,7 +47,8 @@ onBeforeUnmount(() => {
 <!--      </Button>-->
     </div>
 
-    <FieldError v-if="error" :errors="[error.message]"/>
+    <!-- File selection error -->
+    <Field orientation="vertical" :data-invalid="Boolean(error)" v-if="error"><FieldContent><FieldError :errors="[error.message]"/></FieldContent></Field>
 
     <!-- Selected local files -->
     <DropzonePreview/>

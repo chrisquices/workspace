@@ -2,17 +2,21 @@
 import {onBeforeUnmount, onMounted} from 'vue';
 import {useDropzone} from '@/components/Dropzone/utils';
 
+// region --- Dropzone Overlay -------------------------------------------------------------------------------------------------------------
+
 const {overlayTarget, state} = useDropzone();
 
-onMounted(() => {
+onMounted(function () {
   overlayTarget.value = document.body;
 });
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   if (overlayTarget.value === document.body) {
     overlayTarget.value = null;
   }
 });
+
+// endregion
 </script>
 
 <template>

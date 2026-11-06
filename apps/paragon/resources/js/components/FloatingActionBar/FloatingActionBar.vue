@@ -2,11 +2,15 @@
 import { cn } from 'workspace-packages/ui/utils';
 import type { FloatingActionBarProps } from '@/components/FloatingActionBar/types';
 
+// region --- Floating Action Bar ----------------------------------------------------------------------------------------------------------
+
 const props = defineProps<FloatingActionBarProps>();
 
 defineSlots<{
   default?: () => unknown;
 }>();
+
+// endregion
 </script>
 
 <template>

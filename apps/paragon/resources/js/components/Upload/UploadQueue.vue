@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Check, RotateCw, X } from '@lucide/vue';
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from 'workspace-packages/ui/attachment';
-import { Badge } from 'workspace-packages/ui/badge';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from 'workspace-packages/ui/empty';
 import { Spinner } from 'workspace-packages/ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from 'workspace-packages/ui/tooltip';
-import { TruncateMiddle } from 'workspace-packages/ui/truncate-middle';
+import FileName from '@/components/FileName.vue';
 import type { UploadFile } from '@/components/Upload/types';
+
+// region --- Upload Queue -----------------------------------------------------------------------------------------------------------------
 
 const props = defineProps<{
   files: readonly UploadFile[];
@@ -23,12 +24,23 @@ const states = {
   completed: { label: 'Completed', attachment: 'done' },
   failed: { label: 'Failed', attachment: 'error' },
 } as const;
+function handleFileAction(file: UploadFile): void {
+  if (file.state === 'completed') return;
+
+  if (file.state === 'failed') {
+    emit('retry', file.id);
+  } else {
+    emit('cancel', file.id);
+  }
+}
+
+// endregion
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
 
-    <!-- Empty upload queue -->
+    <!-- No uploads to show -->
     <Empty v-if="!props.files.length" role="status">
       <EmptyHeader>
         <EmptyTitle>No uploads to show</EmptyTitle>
@@ -39,6 +51,8 @@ const states = {
     <!-- Upload queue -->
     <div v-else class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <AttachmentGroup role="list" class="flex-col gap-0 overflow-x-hidden p-0">
+
+        <!-- Uploaded file -->
         <Attachment
           v-for="file in props.files"
           :key="file.id"
@@ -51,38 +65,26 @@ const states = {
           </AttachmentMedia>
 
           <AttachmentContent>
-            <AttachmentTitle :title="file.name">
-              <TruncateMiddle class="w-full">{{ file.name }}</TruncateMiddle>
-            </AttachmentTitle>
-            <AttachmentDescription class="mt-1">
-              <div class="flex items-center gap-1.5">
-                <component :is="file.icon" class="size-3" />
-                <span>•</span>
-                <span>{{ file.sizeFormatted }}</span>
-
-<!--                <span class="ml-auto">{{ states[file.state].label }}</span>-->
-              </div>
-            </AttachmentDescription>
+            <AttachmentTitle :title="file.name"> <FileName class="w-full">{{ file.name }}</FileName> </AttachmentTitle>
+            <AttachmentDescription class="mt-1"> <div class="flex items-center gap-1.5"> <component :is="file.icon" class="size-3" /> <span>•</span> <span>{{ file.sizeFormatted }}</span> <!--                <span class="ml-auto">{{ states[file.state].label }}</span>--> </div> </AttachmentDescription>
           </AttachmentContent>
 
           <AttachmentActions class="self-center gap-2 pr-0">
-            <span v-if="file.state === 'uploading' && file.progress !== undefined" class="text-xs tabular-nums text-foreground-muted">
-              {{ file.progress }}%
-            </span>
-            <Tooltip>
+
+            <!-- Upload action -->
+            <AttachmentAction :title="file.error" class="w-auto min-w-8 gap-2" @click="handleFileAction(file)">
+              <span v-if="file.state === 'uploading' && file.progress !== undefined" class="text-xs tabular-nums text-foreground-muted">{{ file.progress }}%</span>
+
+              <!-- Upload status -->
+              <Tooltip>
               <TooltipTrigger as-child>
-                <AttachmentAction
-                  v-if="file.state !== 'completed'"
-                  @click="file.state === 'failed' ? emit('retry', file.id) : emit('cancel', file.id)">
+                <span class="flex items-center justify-center">
+
+                  <!-- Uploading -->
                   <Spinner v-if="file.state === 'uploading'" class="size-4 motion-reduce:animate-none" />
                   <RotateCw v-else-if="file.state === 'failed'" class="size-4" />
+                  <Check v-else-if="file.state === 'completed'" class="size-4 text-success" />
                   <X v-else class="size-4" />
-                </AttachmentAction>
-                <span
-                  v-else
-                  tabindex="0"
-                  class="flex size-control-height-sm shrink-0 items-center justify-center rounded-md text-success outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                  <Check class="size-4" />
                 </span>
               </TooltipTrigger>
 
@@ -91,6 +93,7 @@ const states = {
                 <span v-if="file.state === 'failed' && file.error" class="mt-1 block max-w-64 font-normal">{{ file.error }}</span>
               </TooltipContent>
             </Tooltip>
+            </AttachmentAction>
           </AttachmentActions>
         </Attachment>
       </AttachmentGroup>

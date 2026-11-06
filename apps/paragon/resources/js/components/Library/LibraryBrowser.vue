@@ -12,13 +12,14 @@ import {Badge} from 'workspace-packages/ui/badge';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
+import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
 import { Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle } from 'workspace-packages/ui/page';
 import {Slider} from 'workspace-packages/ui/slider';
 import {Spinner} from 'workspace-packages/ui/spinner';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
+import FileName from '@/components/FileName.vue';
 import {copyImageToClipboard as packageCopyImageToClipboard, canCopyImageToClipboard,} from '@/lib/clipboard';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
@@ -29,18 +30,21 @@ import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
 import type {LibraryExportFormat, LibraryItem} from '@/types/library';
 
+// region --- Library Browser --------------------------------------------------------------------------------------------------------------
+
+type LibraryUploadFile = UploadFile & { file: globalThis.File };
+
 const props = defineProps<{
   libraryItems: LibraryItem[];
   albumPath?: { label: string; href?: string }[];
 }>();
 
-onBeforeUnmount(() => {
+onBeforeUnmount(function () {
   upload.pendingUploads.length = 0;
   upload.uploadForm.cancel();
-  selection.value?.destroy();
 });
 
-// region --- Thumbnails -----------------------------------------------------------------------------------------------------------------------------
+// region --- Thumbnails -------------------------------------------------------------------------------------------------------------------
 const thumbnails = reactive({
   loadedAnimatedUrl: null as string | null,
   activeThumbnailUid: null as string | null,
@@ -62,22 +66,36 @@ const thumbnails = reactive({
   },
 });
 
-watch(() => thumbnails.canAnimateThumbnails, () => thumbnails.hideAnimatedThumbnail());
+watch(function () {
+ return thumbnails.canAnimateThumbnails; 
+}, function () {
+ return thumbnails.hideAnimatedThumbnail(); 
+});
 
 // endregion
 
-// region --- Pending Thumbnails ---------------------------------------------------------------------------------------------------------------------
+// region --- Pending Thumbnails -----------------------------------------------------------------------------------------------------------
 // TODO Replace entire flow with laravel reverb
 const pendingThumbnails = reactive({
-  hasPendingThumbnails: computed(() => props.libraryItems.some(item => item.thumbnailPending)),
+  hasPendingThumbnails: computed(function () {
+ return props.libraryItems.some(function (item) {
+ return item.thumbnailPending; 
+}); 
+}),
   thumbnailPoll: usePoll(2000, {only: ['libraryItems']}, {autoStart: false}),
 
   startPolling(): void {
-    onMounted(() => {
-      if (this.hasPendingThumbnails) this.thumbnailPoll.start();
+    onMounted(function () {
+      if (pendingThumbnails.hasPendingThumbnails) {
+        pendingThumbnails.thumbnailPoll.start();
+      }
     });
 
-    watch(() => this.hasPendingThumbnails, pending => pending.value ? this.thumbnailPoll.start() : this.thumbnailPoll.stop());
+    watch(function () {
+ return pendingThumbnails.hasPendingThumbnails; 
+}, function (pending) {
+ return pending ? pendingThumbnails.thumbnailPoll.start() : pendingThumbnails.thumbnailPoll.stop(); 
+});
   },
 });
 
@@ -85,50 +103,85 @@ pendingThumbnails.startPolling();
 
 // endregion
 
-// region --- Selection ------------------------------------------------------------------------------------------------------------------------------
-const selection = shallowRef<ReturnType<typeof createSelection<string>>>();
+// region --- Selection --------------------------------------------------------------------------------------------------------------------
+const selection = shallowRef<ReturnType<typeof createSelection<string>> | null>(null);
 const selectionGrid = shallowRef<InstanceType<typeof Grid> | null>(null);
 const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
-const allSelected = computed(() => props.libraryItems.length > 0 && selectedUids.value.length === props.libraryItems.length);
+const allSelected = computed(function () {
+ return props.libraryItems.length > 0 && selectedUids.value.length === props.libraryItems.length; 
+});
 
-watch([() => props.libraryItems.map(item => item.uid), () => selectionGrid.value?.$el as HTMLElement | undefined], ([uids, container], [previousUids = [], previousContainer]) => {
-  if (selection.value && container === previousContainer && uids.length === previousUids.length && uids.every((uid, index) => uid === previousUids[index])) {
-    return;
-  }
+const selectionElement = computed(function () {
+ return selectionGrid.value?.$el as HTMLElement | undefined; 
+});
 
-  const previous = selection.value?.getState();
-  const selected = new Set(previous?.selected);
-  const focused = previous?.focused == null ? -1 : uids.indexOf(previousUids[previous.focused]);
+function mountSelection(): void {
+  if (!selectionElement.value) return;
+  if (selection.value) return;
 
-  selection.value?.destroy();
-
+  const uids = props.libraryItems.map(function (item) {
+ return item.uid; 
+});
   selection.value = createSelection<string>({
-    element: container ?? null,
+    element: selectionElement.value,
     config: {
       count: uids.length,
-      getItemKey: index => uids[index],
+      getItemKey: function (index) {
+ return uids[index]; 
+},
       mode: 'multi',
       itemSelector: '[data-slot="grid-item"]',
-      onEnter: ({state}) => {
+      onEnter: function ({state}) {
         if (state.focused !== null) activateItem(state.focused);
       },
-      onFocusRequest: ({index}) => container?.querySelectorAll<HTMLElement>('[data-slot="grid-item"]')[index]?.focus(),
-      onChange: state => {
+      onFocusRequest: function ({index}) {
+ return selectionElement.value?.querySelectorAll<HTMLElement>('[data-slot="grid-item"]')[index]?.focus(); 
+},
+      onChange: function (state) {
         selectedUids.value = state.selected;
         selectionMarquee.value = state.marquee;
       },
     },
   });
 
-  uids.forEach((uid, index) => {
+}
+
+function unmountSelection(): void {
+  selection.value?.destroy();
+  selection.value = null;
+}
+
+onMounted(mountSelection);
+onBeforeUnmount(unmountSelection);
+watch([function () {
+ return props.libraryItems.map(function (item) {
+ return item.uid; 
+}); 
+}, selectionElement], function ([uids, container], [previousUids = [], previousContainer]) {
+  if (selection.value && container === previousContainer && uids.length === previousUids.length && uids.every(function (uid, index) {
+ return uid === previousUids[index]; 
+})) {
+    return;
+  }
+
+  const previous = selection.value?.getState();
+  const selected = new Set(previous?.selected);
+  const focused = previous?.focused == null ? -1 : uids.indexOf(previousUids[previous.focused]);
+  unmountSelection();
+  mountSelection();
+
+  selectedUids.value = uids.filter(function (uid) {
+ return selected.has(uid); 
+});
+  selectionMarquee.value = null;
+  uids.forEach(function (uid, index) {
     if (selected.has(uid)) selection.value?.toggle(index);
   });
+  selection.value?.setFocused(focused < 0 ? null : focused);
+}, {flush: 'post'});
 
-  selection.value.setFocused(focused < 0 ? null : focused);
-}, {immediate: true, flush: 'post'});
-
-useEventListener('keydown', (event: KeyboardEvent) => {
+useEventListener('keydown', function (event: KeyboardEvent) {
   if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'a') {
     return;
   }
@@ -161,31 +214,110 @@ function activateItem(index: number, event?: MouseEvent): void {
 
 // endregion
 
-// region --- Dropzone -------------------------------------------------------------------------------------------------------------------------------
+// region --- Dropzone ---------------------------------------------------------------------------------------------------------------------
 const dropzone = ref<InstanceType<typeof DropzoneProvider> | null>(null);
 
 // endregion
 
-// region --- Preview --------------------------------------------------------------------------------------------------------------------------------
+// region --- Preview ----------------------------------------------------------------------------------------------------------------------
 const preview = usePreview();
+const contextItem = ref<LibraryItem | null>(null);
+
+function showContextMenu(item: LibraryItem): void {
+ contextItem.value = item; 
+}
+
+function stopSelectionClick(): void {}
 
 function showPreview(item: LibraryItem) {
   thumbnails.hideAnimatedThumbnail();
-  preview.open(() => props.libraryItems, item.uid);
+  preview.open(function () {
+ return props.libraryItems; 
+}, item.uid);
 }
 
 // endregion
 
-// region --- Upload File ----------------------------------------------------------------------------------------------------------------------------
-type LibraryUploadFile = UploadFile & { file: globalThis.File };
+// region --- Upload File ------------------------------------------------------------------------------------------------------------------
+
+const uploadForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: false},
+  form: {
+    file: null as globalThis.File | null,
+    clientId: '',
+
+    handleSubmit(): void {
+      if (this.processing) return;
+
+      const item = upload.pendingUploads.shift();
+
+      if (!item) return;
+
+      item.state = 'uploading';
+      this.file = item.file;
+      this.clientId = item.id;
+
+      this.clearErrors();
+
+      this.submit(item);
+    },
+
+    submit(item: LibraryUploadFile): void {
+
+      this.post(UploadController.store().url, {
+        preserveScroll: true,
+        preserveState: true,
+        onProgress: function (progress) {
+          item.progress = progress?.percentage ?? 0;
+        },
+        onSuccess: function () {
+          item.state = 'completed';
+          item.progress = 100;
+        },
+        onError: function (errors) {
+          item.state = 'failed';
+          item.error = Object.values(errors)[0];
+          toastFirstValidationError(errors);
+        },
+        onHttpException: function () {
+          item.state = 'failed';
+          item.error = 'Upload failed. Please try again.';
+          toast.error(item.error);
+
+          return false;
+        },
+        onNetworkError: function () {
+          item.state = 'failed';
+          item.error = 'Connection lost. Please try again.';
+          toast.error(item.error);
+
+          return false;
+        },
+        onCancel: function () {
+          upload.files = upload.files.filter(function (file) {
+ return file.id !== item.id; 
+});
+        },
+        onFinish: function () {
+          uploadForm.file = null;
+          uploadForm.handleSubmit();
+        },
+      });
+    },
+  },
+});
 
 const upload = reactive({
   files: [] as LibraryUploadFile[],
   pendingUploads: [] as LibraryUploadFile[],
 
   cancel(id: string): void {
-    this.pendingUploads = this.pendingUploads.filter(file => file.id !== id);
-    this.files = this.files.filter(file => file.id !== id);
+    this.pendingUploads = this.pendingUploads.filter(function (file) {
+ return file.id !== id; 
+});
+    this.files = this.files.filter(function (file) {
+ return file.id !== id; 
+});
 
     if (this.uploadForm.processing && this.uploadForm.clientId === id) {
       this.uploadForm.cancel();
@@ -193,7 +325,9 @@ const upload = reactive({
   },
 
   retry(id: string): void {
-    const file = this.files.find(file => file.id === id && file.state === 'failed');
+    const file = this.files.find(function (file) {
+ return file.id === id && file.state === 'failed'; 
+});
 
     if (!file) return;
 
@@ -210,7 +344,9 @@ const upload = reactive({
     for (const file of files) {
       const type = file.type.split('/')[0];
       const item: LibraryUploadFile = {
-        id: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join(''),
+        id: Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
+ return byte.toString(16).padStart(2, '0'); 
+}).join(''),
         file: file,
         name: file.name,
         size: file.size,
@@ -228,74 +364,12 @@ const upload = reactive({
     this.uploadForm.handleSubmit();
   },
 
-  uploadForm: useInertiaHelperForm({
-    config: {openable: false, minimumLoading: false},
-    form: {
-      file: null as globalThis.File | null,
-      clientId: '',
-
-      handleSubmit(): void {
-        if (this.processing) return;
-
-        const item = upload.pendingUploads.shift();
-
-        if (!item) return;
-
-        item.state = 'uploading';
-        this.file = item.file;
-        this.clientId = item.id;
-
-        this.clearErrors();
-
-        this.submit(item);
-      },
-
-      submit(item: LibraryUploadFile): void {
-        this.post(UploadController.store().url, {
-          preserveScroll: true,
-          preserveState: true,
-          onProgress: progress => {
-            item.progress = progress?.percentage ?? 0;
-          },
-          onSuccess: () => {
-            item.state = 'completed';
-            item.progress = 100;
-          },
-          onError: errors => {
-            item.state = 'failed';
-            item.error = Object.values(errors)[0];
-            toastFirstValidationError(errors);
-          },
-          onHttpException: () => {
-            item.state = 'failed';
-            item.error = 'Upload failed. Please try again.';
-            toast.error(item.error);
-
-            return false;
-          },
-          onNetworkError: () => {
-            item.state = 'failed';
-            item.error = 'Connection lost. Please try again.';
-            toast.error(item.error);
-
-            return false;
-          },
-          onCancel: () => {
-            upload.files = upload.files.filter(file => file.id !== item.id);
-          },
-          onFinish: () => {
-            this.file = null;
-            this.handleSubmit();
-          },
-        });
-      },
-    },
-  }),
+  uploadForm: uploadForm,
 });
 
 // endregion
 
-// region --- Delete File ----------------------------------------------------------------------------------------------------------------------------
+// region --- Delete File ------------------------------------------------------------------------------------------------------------------
 const deleteFileAlertDialog = useInertiaHelperForm({
   config: {openable: true, minimumLoading: false},
   form: {
@@ -309,10 +383,13 @@ const deleteFileAlertDialog = useInertiaHelperForm({
     },
 
     submit(): void {
+
       this.delete(FileController.deleteMethod(this.uid).url, {
         preserveScroll: true,
         preserveState: true,
-        onSuccess: () => this.hide(),
+        onSuccess: function () {
+ return deleteFileAlertDialog.hide(); 
+},
         onError: toastFirstValidationError,
       });
     },
@@ -321,7 +398,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
 
 // endregion
 
-// region --- Delete Multiple Files -----------------------------------------------------------------------------------------------------------------
+// region --- Delete Multiple Files --------------------------------------------------------------------------------------------------------
 // Keep the confirmation count visible while the form resets during its closing fade.
 const deleteMultipleCount = ref(0);
 const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
@@ -337,19 +414,26 @@ const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
     },
 
     submit(): void {
+
       this.delete(FileController.deleteMultiple().url, {
         preserveScroll: true,
         preserveState: true,
-        onSuccess: () => this.hide(),
-        onError: errors => {
-          const remainingUids = new Set(props.libraryItems.map(item => item.uid));
-          this.uids = this.uids.filter(uid => remainingUids.has(uid));
+        onSuccess: function () {
+ return deleteMultipleFilesAlertDialog.hide(); 
+},
+        onError: function (errors) {
+          const remainingUids = new Set(props.libraryItems.map(function (item) {
+ return item.uid; 
+}));
+          deleteMultipleFilesAlertDialog.uids = deleteMultipleFilesAlertDialog.uids.filter(function (uid) {
+ return remainingUids.has(uid); 
+});
           toastFirstValidationError(errors);
 
-          if (this.uids.length) {
-            deleteMultipleCount.value = this.uids.length;
+          if (deleteMultipleFilesAlertDialog.uids.length) {
+            deleteMultipleCount.value = deleteMultipleFilesAlertDialog.uids.length;
           } else {
-            this.hide();
+            deleteMultipleFilesAlertDialog.hide();
           }
         },
       });
@@ -370,7 +454,7 @@ function showDeleteMultipleFilesAlertDialog(): void {
 
 // endregion
 
-// region --- Download File --------------------------------------------------------------------------------------------------------------------------
+// region --- Download File ----------------------------------------------------------------------------------------------------------------
 const downloadFile = reactive({
   submit(item: LibraryItem, format: 'original' | `${LibraryItem['resolutions'][number]['value']}-${'source' | 'png' | 'jpg'}`): void {
     window.location.assign(FileController.download(item.uid, {query: {format: format}}).url);
@@ -379,7 +463,7 @@ const downloadFile = reactive({
 
 // endregion
 
-// region --- Copy Image To Clipboard ----------------------------------------------------------------------------------------------------------------
+// region --- Copy Image To Clipboard ------------------------------------------------------------------------------------------------------
 const copyImageToClipboard = reactive({
   processing: false,
 
@@ -403,8 +487,11 @@ const copyImageToClipboard = reactive({
 
 // endregion
 // region --- Public Actions ---------------------------------------------------------------------------------------------------------------
-defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
+defineExpose({openFilePicker: function () {
+ return dropzone.value?.openFilePicker(); 
+}});
 
+// endregion
 // endregion
 </script>
 
@@ -419,9 +506,10 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
 
   <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
 
+  <!-- Library browser -->
   <Page class="relative flex flex-1 flex-col pb-4">
 
-    <!-- Library Page -->
+    <!-- Library -->
     <PageSection>
       <PageSectionHeading class="sm:h-auto sm:flex-wrap">
         <PageSectionHeadingTitle>Library</PageSectionHeadingTitle>
@@ -439,12 +527,12 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
               <span class="px-2 text-sm font-medium" role="status">{{ selectedUids.length }} selected</span>
 
               <!-- Deselect All -->
-              <Button v-if="allSelected" variant="ghost" size="sm" @click="selection?.clear()">
+              <Button type="button" v-if="allSelected" variant="ghost" size="sm" @click="selection?.clear()">
                 Deselect All
               </Button>
 
               <!-- Select All -->
-              <Button v-else variant="ghost" size="sm" @click="selection?.selectAll()">
+              <Button type="button" v-else variant="ghost" size="sm" @click="selection?.selectAll()">
                 Select All
               </Button>
 
@@ -452,14 +540,14 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
               <ButtonGroup>
 
                 <!-- Delete -->
-                <Button variant="outline" size="sm" class="text-destructive" :disabled="deleteMultipleFilesAlertDialog.processing" @click="showDeleteMultipleFilesAlertDialog()">
+                <Button type="button" variant="outline" size="sm" class="text-destructive" :disabled="deleteMultipleFilesAlertDialog.processing" @click="showDeleteMultipleFilesAlertDialog()">
                   <Trash2/>
                   <span class="sr-only sm:not-sr-only">Delete</span>
                 </Button>
               </ButtonGroup>
 
               <!-- Clear Selection -->
-              <Button variant="ghost" size="icon-sm" @click="selection?.clear()">
+              <Button type="button" variant="ghost" size="icon-sm" @click="selection?.clear()">
                 <X/>
               </Button>
             </div>
@@ -469,7 +557,7 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
               <Slider v-model="thumbnails.thumbnailSize" :min="8" :max="20" :step="1" size="sm" class="w-32 min-w-16"/>
 
               <!-- Upload Asset -->
-              <Button @click="dropzone?.openFilePicker()">
+              <Button type="button" variant="primary" size="default" @click="dropzone?.openFilePicker()">
                 <Upload/>
                 Upload Asset
               </Button>
@@ -491,13 +579,20 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
           </EmptyHeader>
         </Empty>
 
-        <Grid v-else ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
-          <ContextMenu v-for="(item, index) in libraryItems" :key="item.uid">
-            <ContextMenuTrigger as="li" tabindex="-1" class="group/grid-item relative" @focusin="selection?.setFocused(index)">
-              <GridItem as="button" interactive
+        <div v-else class="relative">
+
+          <!-- Library file actions -->
+          <ContextMenu>
+            <ContextMenuTrigger as-child>
+
+        <!-- Library files -->
+        <Grid ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" tabindex="0">
+          <GridItem v-for="(item, index) in libraryItems" :key="item.uid" as="li" role="button" tabindex="0" class="group/grid-item relative" @focusin="selection?.setFocused(index)" @contextmenu="showContextMenu(item)" interactive
                         :selected="selectedUids.includes(item.uid)"
                         @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
                         @click="activateItem(index, $event)">
+
+                <!-- File preview -->
                 <GridItemContent>
 
                   <!-- Thumbnail -->
@@ -532,16 +627,7 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
                   </div>
                 </GridItemContent>
 
-                <!-- Filename -->
-                <GridItemLabel truncate class="flex items-center gap-2 w-full">
-                  <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
-                  <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
-                  <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
-                  <TruncateMiddle class="w-full" optimize>{{ item.name }}</TruncateMiddle>
-                </GridItemLabel>
-              </GridItem>
-
-              <!-- This overlay goes outside of GridItem because the <Checkbox/> renders a button and GridItem also renders as a button (as="button"), causing hydration mismatch -->
+              <!-- File selection and duration -->
               <GridItemOverlay class="pointer-events-none">
 
                 <!-- Media Duration -->
@@ -553,15 +639,24 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
                 <Checkbox :model-value="selectedUids.includes(item.uid)" :class="[
                     'pointer-events-auto absolute top-3 right-3 size-6 bg-surface rounded-full transiiton-all duration-100',
                     {'opacity-0 group-hover/grid-item:opacity-100 transition-opacity group-focus-within/grid-item:opacity-100': !selectedUids.length},
-                ]" @click.stop @update:model-value="selection?.toggle(index)" />
+                ]" @click.stop="stopSelectionClick" @update:model-value="selection?.toggle(index)" />
               </GridItemOverlay>
+
+                <!-- Filename -->
+                <GridItemLabel truncate class="flex items-center gap-2 w-full"> <Image v-if="item.type === 'image'" class="size-3 shrink-0"/> <Video v-if="item.type === 'video'" class="size-3 shrink-0"/> <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/> <FileName class="w-full" optimize>{{ item.name }}</FileName> </GridItemLabel>
+          </GridItem>
+
+        </Grid>
             </ContextMenuTrigger>
 
-            <ContextMenuContent class="w-64">
-              <template v-if="selectedUids.length">
+            <ContextMenuContent v-if="contextItem" class="w-64">
+
+              <ContextMenuGroup v-if="selectedUids.length">
 
                 <!-- Label -->
-                <ContextMenuLabel>Selected ({{ selectedUids.length }}) items</ContextMenuLabel>
+                <ContextMenuLabel>
+                  Selected ({{ selectedUids.length }}) items
+                </ContextMenuLabel>
 
                 <!-- Separator -->
                 <ContextMenuSeparator/>
@@ -578,30 +673,32 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
                   <Trash2/>
                   Delete
                 </ContextMenuItem>
-              </template>
-
-              <template v-else>
+              </ContextMenuGroup>
 
                 <!-- Label -->
-                <ContextMenuLabel>
-                  <component :is="mediaIcons[item.type]"/>
-                  <TruncateMiddle>{{ item.name }}</TruncateMiddle>
+                <ContextMenuLabel v-if="!selectedUids.length">
+                  <component :is="mediaIcons[contextItem.type]"/>
+
+                  <!-- File name -->
+                  <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
                 </ContextMenuLabel>
 
-                <!-- Info -->
-                <ContextMenuLabel>
+                <!-- Label -->
+                <ContextMenuLabel v-if="!selectedUids.length">
                   <Info/>
                   {{
-                    [item.extension.toUpperCase(), item.sizeFormatted, item.dimensions, item.durationFormatted].filter(Boolean).join('\u00A0\u00A0·\u00A0\u00A0')
+                    [contextItem.extension.toUpperCase(), contextItem.sizeFormatted, contextItem.dimensions, contextItem.durationFormatted].filter(Boolean).join('\u00A0\u00A0·\u00A0\u00A0')
                   }}
                 </ContextMenuLabel>
 
                 <!-- Separator -->
-                <ContextMenuSeparator/>
+                <ContextMenuSeparator v-if="!selectedUids.length"/>
 
                 <!-- Copy To Clipboard -->
-                <ContextMenuSub v-if="item.type === 'image'">
+                <ContextMenuSub v-if="!selectedUids.length && contextItem.type === 'image'">
                   <ContextMenuSubTrigger :disabled="copyImageToClipboard.processing">
+
+                    <!-- Loading -->
                     <Spinner v-if="copyImageToClipboard.processing"/>
                     <Clipboard v-else/>
                     Copy To Clipboard
@@ -611,19 +708,19 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
                   <ContextMenuSubContent class="w-72">
 
                     <!-- Copy To Clipboard Menu - Source -->
-                    <ContextMenuItem :disabled="copyImageToClipboard.processing" @select="copyImageToClipboard.handle(item, 'source')">
-                      <component :is="mediaIcons[item.type]" class="shrink-0"/>
+                    <ContextMenuItem :disabled="copyImageToClipboard.processing" @select="copyImageToClipboard.handle(contextItem, 'source')">
+                      <component :is="mediaIcons[contextItem.type]" class="shrink-0"/>
                       Source
-                      <template v-if="item.dimensions">&nbsp;· &nbsp;{{ item.dimensions }}</template>
+                      <template v-if="contextItem.dimensions">&nbsp;· &nbsp;{{ contextItem.dimensions }}</template>
                     </ContextMenuItem>
 
                     <!-- Separator -->
-                    <ContextMenuSeparator v-if="item.resolutions.length"/>
+                    <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
 
                     <!-- Copy To Clipboard Menu - Variants -->
-                    <ContextMenuItem v-for="resolution in item.resolutions" :key="resolution.value"
-                                     :disabled="copyImageToClipboard.processing || item.type !== 'image'"
-                                     @select="copyImageToClipboard.handle(item, resolution.value)">
+                    <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="resolution.value"
+                                     :disabled="copyImageToClipboard.processing || contextItem.type !== 'image'"
+                                     @select="copyImageToClipboard.handle(contextItem, resolution.value)">
                       <Image/>
                       {{ resolution.value.toUpperCase() }}&nbsp; · &nbsp;{{ resolution.width }} × {{ resolution.height }}
                     </ContextMenuItem>
@@ -631,7 +728,7 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
                 </ContextMenuSub>
 
                 <!-- Download -->
-                <ContextMenuSub>
+                <ContextMenuSub v-if="!selectedUids.length">
                   <ContextMenuSubTrigger>
                     <Download/>
                     Download
@@ -641,43 +738,42 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
                   <ContextMenuSubContent class="w-80">
 
                     <!-- Download Menu - Source -->
-                    <ContextMenuItem @select="downloadFile.submit(item, 'original')">
-                      <component :is="mediaIcons[item.type]"/>
+                    <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
+                      <component :is="mediaIcons[contextItem.type]"/>
                       Source
-                      <template v-if="item.dimensions">
+                      <template v-if="contextItem.dimensions">
                         &nbsp; · &nbsp;
-                        {{ item.dimensions }}
+                        {{ contextItem.dimensions }}
                       </template>
                       &nbsp; · &nbsp;
-                      {{ item.extension.toUpperCase() }}
+                      {{ contextItem.extension.toUpperCase() }}
                     </ContextMenuItem>
 
                     <!-- Separator -->
-                    <ContextMenuSeparator v-if="item.resolutions.length"/>
+                    <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
 
                     <!-- Download Menu - Variants -->
-                    <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-source`"
-                                     @select="downloadFile.submit(item, `${resolution.value}-source`)">
+                    <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
+                                     @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
                       <Image/>
                       {{ resolution.value.toUpperCase() }}
                       &nbsp; · &nbsp;
                       {{ resolution.width }} × {{ resolution.height }}
                       &nbsp; · &nbsp;
-                      {{ item.extension.toUpperCase() }}
+                      {{ contextItem.extension.toUpperCase() }}
                     </ContextMenuItem>
 
-                    <template v-if="item.resolutions.length && !['jpg', 'jpeg'].includes(item.extension.toLowerCase())">
+                    <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
 
                       <!-- Separator -->
                       <ContextMenuSeparator/>
 
-                      <!-- Info -->
-                      <ContextMenuLabel>
-                        JPG variants for max compatibility
-                      </ContextMenuLabel>
+                      <!-- Label -->
+                      <ContextMenuLabel>JPG variants for max compatibility</ContextMenuLabel>
 
-                      <ContextMenuItem v-for="resolution in item.resolutions"
-                                       :key="`${resolution.value}-jpg`" @select="downloadFile.submit(item, `${resolution.value}-jpg`)">
+                      <!-- Context Menu Item -->
+                      <ContextMenuItem v-for="resolution in contextItem.resolutions"
+                                       :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
                         <Image/>
                         {{ resolution.value.toUpperCase() }}
                         &nbsp; · &nbsp;
@@ -685,47 +781,38 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
                         &nbsp; · &nbsp;
                         JPG
                       </ContextMenuItem>
-                    </template>
+                    </ContextMenuGroup>
                   </ContextMenuSubContent>
                 </ContextMenuSub>
 
                 <!-- Separator -->
-                <ContextMenuSeparator/>
+                <ContextMenuSeparator v-if="!selectedUids.length"/>
 
                 <!-- Delete -->
-                <ContextMenuItem variant="destructive" :disabled="deleteFileAlertDialog.processing"
-                                 @select="deleteFileAlertDialog.show({uid: item.uid, name: item.name})">
+                <ContextMenuItem v-if="!selectedUids.length" variant="destructive" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
                   <Trash2/>
                   Delete
                 </ContextMenuItem>
-              </template>
             </ContextMenuContent>
           </ContextMenu>
-
-          <li v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
+          <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
               :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
-        </Grid>
+        </div>
       </PageSectionContent>
     </PageSection>
 
   </Page>
 
-  <!-- Delete File Alert Dialog -->
+  <!-- This will permanently delete the file. This action cannot be undone. -->
   <AlertDialog
     :open="deleteFileAlertDialog.isOpen"
+    :dismissible="!deleteFileAlertDialog.processing"
+    :processing="deleteFileAlertDialog.processing"
     @update:open="open => { if (!deleteFileAlertDialog.processing) deleteFileAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader class="min-w-0">
-        <AlertDialogTitle class="flex min-w-0 items-center justify-center">
-          <span class="shrink-0">Delete&nbsp;</span>
-          <TruncateMiddle optimize class="max-w-56">"{{ deleteFileAlertDialog.name }}"</TruncateMiddle>
-          <span class="shrink-0">?</span>
-        </AlertDialogTitle>
-        <AlertDialogDescription>
-          This will permanently delete the file.
-          <br>
-          This action cannot be undone.
-        </AlertDialogDescription>
+        <AlertDialogTitle class="flex min-w-0 items-center justify-center"> <span class="shrink-0">Delete&nbsp;</span> <FileName optimize class="max-w-56">"{{ deleteFileAlertDialog.name }}"</FileName> <span class="shrink-0">?</span> </AlertDialogTitle>
+        <AlertDialogDescription> This will permanently delete the file. <br> This action cannot be undone. </AlertDialogDescription>
       </AlertDialogHeader>
 
       <AlertDialogFooter>
@@ -738,7 +825,9 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
 
         <!-- Delete -->
         <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
-          <Button type="button" variant="destructive" :loading="deleteFileAlertDialog.processing">
+
+          <!-- Filter uploads -->
+          <Button size="default" type="button" variant="destructive" :loading="deleteFileAlertDialog.processing">
             <Trash2/>
             Delete
           </Button>
@@ -747,18 +836,16 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
     </AlertDialogContent>
   </AlertDialog>
 
-  <!-- Delete Multiple Files Alert Dialog -->
+  <!-- This will permanently delete the selected assets. This action cannot be undone. -->
   <AlertDialog
     :open="deleteMultipleFilesAlertDialog.isOpen"
+    :dismissible="!deleteMultipleFilesAlertDialog.processing"
+    :processing="deleteMultipleFilesAlertDialog.processing"
     @update:open="open => { if (!deleteMultipleFilesAlertDialog.processing) deleteMultipleFilesAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>Delete {{ deleteMultipleCount }} selected {{ deleteMultipleCount === 1 ? 'asset' : 'assets' }}?</AlertDialogTitle>
-        <AlertDialogDescription>
-          This will permanently delete the selected assets.
-          <br>
-          This action cannot be undone.
-        </AlertDialogDescription>
+        <AlertDialogDescription> This will permanently delete the selected assets. <br> This action cannot be undone. </AlertDialogDescription>
       </AlertDialogHeader>
 
       <AlertDialogFooter>
@@ -773,7 +860,7 @@ defineExpose({openFilePicker: () => dropzone.value?.openFilePicker()});
         <AlertDialogAction as-child variant="destructive" @click.prevent="deleteMultipleFilesAlertDialog.handleSubmit()">
 
           <!-- Delete -->
-          <Button type="button" variant="destructive" :loading="deleteMultipleFilesAlertDialog.processing">
+          <Button size="default" type="button" variant="destructive" :loading="deleteMultipleFilesAlertDialog.processing">
             <Trash2/>
             Delete
           </Button>
