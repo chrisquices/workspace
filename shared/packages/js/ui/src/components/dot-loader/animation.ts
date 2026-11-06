@@ -11,6 +11,7 @@ const baseSpeed = (1 + brushWidth + trailWidth + brushTilt) / basePeriod
 const repeatDistance = 1 + brushTilt
 const period = repeatDistance / (baseSpeed * 0.7)
 const subscribers = new Map<Element, Paint>()
+const grids = new Map<Element, typeof dots>()
 const visible = new Set<Element>()
 let observer: IntersectionObserver | null = null
 let reducedMotion: MediaQueryList | null = null
@@ -38,10 +39,10 @@ function getPosition(time: number): number {
   return -brushTilt / 2 + (time % period) / period * repeatDistance
 }
 
-function getOpacities(time: number): string[] {
+function getOpacities(time: number, grid = dots): string[] {
   const position = getPosition(time)
 
-  return dots.map(function (dot) {
+  return grid.map(function (dot) {
     const distance = dot.x - brushTilt * (dot.y - 0.5) - position
     const offset = ((distance % repeatDistance) + repeatDistance) % repeatDistance
     const fade = Math.min(1, offset / brushWidth, (repeatDistance - offset) / trailWidth)
@@ -51,9 +52,15 @@ function getOpacities(time: number): string[] {
 }
 
 function paintVisible(): void {
-  const opacities = getOpacities(reducedMotion?.matches ? 4 : elapsedTime)
+  const frames = new Map<typeof dots, string[]>()
 
   for (const element of visible) {
+    const grid = grids.get(element) ?? dots
+    let opacities = frames.get(grid)
+    if (!opacities) {
+      opacities = getOpacities(reducedMotion?.matches ? 4 : elapsedTime, grid)
+      frames.set(grid, opacities)
+    }
     subscribers.get(element)?.(opacities)
   }
 }
@@ -89,7 +96,7 @@ function sync(): void {
   }
 }
 
-export function subscribeDotLoader(element: SVGSVGElement, paint: Paint): () => void {
+export function subscribeDotLoader(element: SVGSVGElement, paint: Paint, grid = dots): () => void {
   if (subscribers.size === 0) {
     reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
     reducedMotion.addEventListener('change', sync)
@@ -111,7 +118,8 @@ export function subscribeDotLoader(element: SVGSVGElement, paint: Paint): () => 
   }
 
   subscribers.set(element, paint)
-  paint(getOpacities(reducedMotion?.matches ? 4 : elapsedTime))
+  grids.set(element, grid)
+  paint(getOpacities(reducedMotion?.matches ? 4 : elapsedTime, grid))
 
   if (observer) {
     observer.observe(element)
@@ -124,6 +132,7 @@ export function subscribeDotLoader(element: SVGSVGElement, paint: Paint): () => 
     observer?.unobserve(element)
     visible.delete(element)
     subscribers.delete(element)
+    grids.delete(element)
     sync()
 
     if (subscribers.size === 0) {
