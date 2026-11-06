@@ -275,16 +275,12 @@ function mountSelection(): void {
         return uids[index];
       },
       mode: 'multi',
-      pageShortcutsEnabled: true,
-      defaultShortcutTarget: true,
-      toggleOnClickWhenSelected: true,
       marqueeEnabled: libraryView.value === 'grid',
       itemSelector: '[data-library-item]',
       onEnter: function ({state}) {
         if (state.focused !== null) activateItem(state.focused);
       },
       onFocusRequest: function ({index}) {
-        selectionElement.value?.querySelectorAll<HTMLElement>('[data-library-item]')[index]?.focus();
         detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
       },
       onChange: function (state) {
@@ -878,10 +874,6 @@ function downloadSelectedFiles(): void {
       <SidebarHeader class="flex-row items-center justify-between pl-4">
         <h1 class="font-semibold tracking-wide">Library</h1>
 
-        <!-- Library header action -->
-        <Button type="button" variant="ghost" size="icon" @click="dropzone?.openFilePicker()">
-          <Plus/>
-        </Button>
       </SidebarHeader>
 
       <!-- Library content -->
@@ -910,7 +902,7 @@ function downloadSelectedFiles(): void {
 
         <!-- Library -->
         <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
-          <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-6 py-4 sm:flex-wrap h-auto!">
+          <PageSectionHeading class="relative shrink-0 gap-2 border-b border-border-faint bg-sidebar solid-surface noise-texture px-6 pb-4 sm:flex-wrap h-auto!">
             <PageSectionHeadingTitle class="h-auto">Library</PageSectionHeadingTitle>
             <PageSectionHeadingActions class="contents">
 

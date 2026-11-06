@@ -24,9 +24,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         getItemKey: getItemKey = function (index) {return index as TKey;},
         mode: mode = "multi",
         keyboardShortcutsEnabled: keyboardShortcutsEnabled = true,
-        pageShortcutsEnabled: pageShortcutsEnabled = false,
+        pageShortcutsEnabled: pageShortcutsEnabled = true,
         defaultShortcutTarget: defaultShortcutTarget = false,
-        toggleOnClickWhenSelected: toggleOnClickWhenSelected = false,
+        toggleOnClickWhenSelected: toggleOnClickWhenSelected = true,
         calculateColumnCount: calculateColumnCount = function () {return 1;},
         marqueeEnabled: marqueeEnabled = true,
         clearOnEmptyClick: clearOnEmptyClick = true,
@@ -926,8 +926,21 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             }
         });
 
-        if (updated && focused !== null && configValues.onFocusRequest) {
-            callConsumer(configValues.onFocusRequest, {index: focused, event: event});
+        if (updated && !destroyed && focused !== null) {
+            const index = focused;
+
+            try {
+                const item = collectItemElements()[index];
+                if (item && 'focus' in item && typeof item.focus === 'function') {
+                    item.focus();
+                }
+            } catch (error) {
+                handleSelectionError("focus", error);
+            }
+
+            if (!destroyed && focused === index && configValues.onFocusRequest) {
+                callConsumer(configValues.onFocusRequest, {index: index, event: event});
+            }
         }
     }
 

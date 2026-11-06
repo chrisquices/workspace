@@ -47,15 +47,21 @@ function resolveTarget(coordinator: SelectionShortcutCoordinator): SelectionShor
     }
 
     let fallback: SelectionShortcutTarget | null = null;
+    let soleTarget: SelectionShortcutTarget | null = null;
+    let eligibleCount = 0;
 
     for (const target of coordinator.targets) {
-        if (!target.element.isConnected || !target.isEnabled() || !target.isDefault()) continue;
+        if (!target.element.isConnected || !target.isEnabled()) continue;
+
+        soleTarget = target;
+        eligibleCount++;
+        if (!target.isDefault()) continue;
         if (fallback) return null;
 
         fallback = target;
     }
 
-    return fallback;
+    return fallback ?? (eligibleCount === 1 ? soleTarget : null);
 }
 
 function createCoordinator(document: Document): SelectionShortcutCoordinator {

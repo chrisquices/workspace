@@ -34,13 +34,13 @@ export interface SelectionConfig<TKey = string | number> {
     mode?: SelectionMode
     keyboardShortcutsEnabled?: boolean
 
-    /** Routes page-wide Ctrl/Cmd+A and Escape to the active manager. Defaults to false. */
+    /** Routes page-wide Ctrl/Cmd+A and Escape to the active manager. Defaults to true; set false for container-only shortcuts. */
     pageShortcutsEnabled?: boolean
 
-    /** Uses this manager before any manager is activated; conflicting defaults handle nothing. */
+    /** Explicit default among multiple managers; a sole eligible manager is targeted automatically. Conflicting defaults handle nothing. */
     defaultShortcutTarget?: boolean
 
-    /** Item clicks toggle membership while a multi-selection exists. Defaults to false. */
+    /** Item clicks toggle membership while a multi-selection exists. Defaults to true. */
     toggleOnClickWhenSelected?: boolean
 
     /** Returns a positive integer column count (1 for a list); unused when itemSelector supplies the layout. */
@@ -55,7 +55,8 @@ export interface SelectionConfig<TKey = string | number> {
      * Matches one rendered element per configured item, covering the complete
      * collection in logical index order (0 through count - 1). Match positions
      * supply indices for native focus tracking and default marquee hit testing;
-     * the matched layout also supplies the grid column count.
+     * the matched layout also supplies the grid column count. The engine focuses
+     * the matched item after arrow navigation, allowing native focus scrolling.
      *
      * For virtualized collections, omit this option and keep count/getItemKey
      * based on the complete collection. Call setFocused with the logical index
@@ -69,7 +70,7 @@ export interface SelectionConfig<TKey = string | number> {
     /** Handles Enter without changing selection; the consumer chooses the action. */
     onEnter?: (context: {state: SelectionState<TKey>; event: KeyboardEvent}) => void
 
-    /** Requests DOM focus after arrow navigation; the consumer moves focus and scrolls. */
+    /** Called after arrow navigation and native item focus. Without itemSelector, the consumer renders and focuses the logical item. */
     onFocusRequest?: (context: {index: number; event: KeyboardEvent}) => void
     onChange?: (state: SelectionState<TKey>) => void
     onError?: (error: SelectionError) => void

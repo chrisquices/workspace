@@ -5,6 +5,7 @@ import {TreeItem} from 'reka-ui';
 import type {FlattenedItem} from 'reka-ui';
 import {sidebarMenuButtonVariants} from '#ui/components/sidebar/index';
 import {cn} from 'workspace-packages/ui/utils';
+import {Button} from 'workspace-packages/ui/button';
 
 defineOptions({name: 'TreeNode'});
 
@@ -32,14 +33,21 @@ const paddingLeft = computed(function () {
 function activateNode() {
   emit('activate', node.value);
 }
+
+function preventRowToggle(event: CustomEvent<{originalEvent: Event}>): void {
+  if (event.detail.originalEvent.type === 'click') {
+    event.preventDefault();
+  }
+}
 </script>
 
 <template>
   <TreeItem
-      v-slot="{ isSelected }"
+      v-slot="{ isSelected, isExpanded, isDisabled, handleToggle }"
       v-bind="item.bind"
       as-child
       @select="activateNode"
+      @toggle="preventRowToggle"
   >
     <li
         :data-tree-id="node.id"
@@ -59,11 +67,23 @@ function activateNode() {
       <span class="flex-1 truncate">{{ node.label }}</span>
       <small v-if="node.count !== undefined" class="shrink-0 text-xs text-foreground-subtle">{{ node.count }}</small>
 
-      <ChevronRight
+      <Button
           v-if="item.hasChildren"
-          aria-hidden="true"
-          class="size-3.5 shrink-0 transition-transform duration-100 group-data-[expanded]:rotate-90"
-      />
+          type="button"
+          variant="ghost"
+          size="icon-2xs"
+          :tabindex="-1"
+          :disabled="isDisabled"
+          :aria-label="`${isExpanded ? 'Collapse' : 'Expand'} ${node.label}`"
+          :aria-expanded="isExpanded"
+          @pointerdown.stop.prevent
+          @click.stop="handleToggle"
+      >
+        <ChevronRight
+            aria-hidden="true"
+            class="size-3.5 shrink-0 transition-transform duration-100 group-data-[expanded]:rotate-90"
+        />
+      </Button>
     </li>
   </TreeItem>
 </template>
