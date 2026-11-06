@@ -21,7 +21,7 @@ export const structure = [
                     EmptyContent: {
                         flags: ['optional'],
                         children: [
-                            {Button: {flags: ['required']}},
+                            {Button: {flags: ['required', 'repeatable']}},
                         ],
                     },
                 },

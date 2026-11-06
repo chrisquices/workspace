@@ -9,7 +9,7 @@ export type LibraryItem = {
   name: string;
   extension: string;
   mimeType: string;
-  type: 'image' | 'video' | 'audio' | 'file';
+  type: 'image' | 'video' | 'audio' | 'file' | 'folder';
   thumbnailUrl: string | null;
   thumbnailAnimatedUrl: string | null;
   thumbnailPending: boolean;
