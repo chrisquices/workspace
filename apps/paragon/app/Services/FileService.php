@@ -74,7 +74,7 @@ class FileService
 
         $root = new File([
             'uid' => '/',
-            'name' => 'Root',
+            'name' => 'Home',
             'mime_type' => 'inode/directory',
         ]);
         $root->setRelation('children', new Collection);
@@ -212,7 +212,7 @@ class FileService
     /** @return array{path: string, name: string, mimeType: string} */
     public function prepareDisplay(int $userId, string $uid, bool $thumbnail = false, bool $animated = false): array
     {
-        $fileRaw = $this->getFile($userId, $uid);
+        $fileRaw = File::withTrashed()->where('user_id', $userId)->where('uid', $uid)->firstOrFail();
         $disk = Storage::disk($fileRaw->disk);
         $path = $thumbnail ? ($animated ? $fileRaw->thumbnail_animated_path : $fileRaw->thumbnail_path) : $fileRaw->path;
 
@@ -589,12 +589,18 @@ class FileService
     }
 
     /** @return Collection<int, File> */
-    public function getTrash(int $userId): Collection
+    public function getTrash(int $userId, ?string $search = null): Collection
     {
-        return File::onlyTrashed()
+        $files = File::onlyTrashed()
             ->where('user_id', $userId)
-            ->whereNull('trash_root_uid')
-            ->orderByDesc('deleted_at')
+            ->whereNull('trash_root_uid');
+
+        if ($search !== null && $search !== '') {
+            $files->whereLike('name', '%'.$search.'%');
+        }
+
+        return $files
+            ->latest()
             ->orderByDesc('id')
             ->get();
     }

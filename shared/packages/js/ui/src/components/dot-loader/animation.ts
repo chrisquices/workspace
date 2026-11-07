@@ -1,4 +1,10 @@
 type Paint = (opacities: readonly string[]) => void
+type Subscriber = {
+  paint: Paint
+  grid: typeof dots
+  startAtEdge: boolean
+  startTime: number | null
+}
 
 const basePeriod = 1.6
 const brightness = 0.5
@@ -10,8 +16,7 @@ const vignette = 0.3
 const baseSpeed = (1 + brushWidth + trailWidth + brushTilt) / basePeriod
 const repeatDistance = 1 + brushTilt
 const period = repeatDistance / (baseSpeed * 0.7)
-const subscribers = new Map<Element, Paint>()
-const grids = new Map<Element, typeof dots>()
+const subscribers = new Map<Element, Subscriber>()
 const visible = new Set<Element>()
 let observer: IntersectionObserver | null = null
 let reducedMotion: MediaQueryList | null = null
@@ -39,13 +44,17 @@ function getPosition(time: number): number {
   return -brushTilt / 2 + (time % period) / period * repeatDistance
 }
 
-function getOpacities(time: number, grid = dots): string[] {
-  const position = getPosition(time)
+function getOpacities(time: number, grid = dots, startAtEdge = false): string[] {
+  const position = startAtEdge
+    ? -brushTilt / 2 - brushWidth + time / period * repeatDistance
+    : getPosition(time)
 
   return grid.map(function (dot) {
     const distance = dot.x - brushTilt * (dot.y - 0.5) - position
     const offset = ((distance % repeatDistance) + repeatDistance) % repeatDistance
-    const fade = Math.min(1, offset / brushWidth, (repeatDistance - offset) / trailWidth)
+    const fade = startAtEdge && distance > 0
+      ? Math.min(1, distance / brushWidth)
+      : Math.min(1, offset / brushWidth, (repeatDistance - offset) / trailWidth)
     const intensity = 1 - fade * fade * (3 - 2 * fade)
     return (brightness * (idleOpacity + (1 - idleOpacity) * intensity) * dot.vignette).toFixed(3)
   })
@@ -53,15 +62,25 @@ function getOpacities(time: number, grid = dots): string[] {
 
 function paintVisible(): void {
   const frames = new Map<typeof dots, string[]>()
+  const staticFrame = reducedMotion?.matches
 
   for (const element of visible) {
-    const grid = grids.get(element) ?? dots
+    const subscriber = subscribers.get(element)
+    if (!subscriber) continue
+
+    const {grid, paint, startAtEdge} = subscriber
+    if (startAtEdge && !staticFrame) {
+      subscriber.startTime ??= elapsedTime
+      paint(getOpacities(elapsedTime - subscriber.startTime, grid, true))
+      continue
+    }
+
     let opacities = frames.get(grid)
     if (!opacities) {
-      opacities = getOpacities(reducedMotion?.matches ? 4 : elapsedTime, grid)
+      opacities = getOpacities(staticFrame ? 4 : elapsedTime, grid)
       frames.set(grid, opacities)
     }
-    subscribers.get(element)?.(opacities)
+    paint(opacities)
   }
 }
 
@@ -96,7 +115,7 @@ function sync(): void {
   }
 }
 
-export function subscribeDotLoader(element: SVGSVGElement, paint: Paint, grid = dots): () => void {
+export function subscribeDotLoader(element: SVGSVGElement, paint: Paint, grid = dots, startAtEdge = false): () => void {
   if (subscribers.size === 0) {
     reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
     reducedMotion.addEventListener('change', sync)
@@ -117,9 +136,11 @@ export function subscribeDotLoader(element: SVGSVGElement, paint: Paint, grid = 
     }
   }
 
-  subscribers.set(element, paint)
-  grids.set(element, grid)
-  paint(getOpacities(reducedMotion?.matches ? 4 : elapsedTime, grid))
+  subscribers.set(element, {paint, grid, startAtEdge, startTime: null})
+  const staticFrame = reducedMotion?.matches
+  const edgeEntry = startAtEdge && !staticFrame
+  const time = staticFrame ? 4 : elapsedTime
+  paint(getOpacities(edgeEntry ? 0 : time, grid, edgeEntry))
 
   if (observer) {
     observer.observe(element)
@@ -132,7 +153,6 @@ export function subscribeDotLoader(element: SVGSVGElement, paint: Paint, grid = 
     observer?.unobserve(element)
     visible.delete(element)
     subscribers.delete(element)
-    grids.delete(element)
     sync()
 
     if (subscribers.size === 0) {

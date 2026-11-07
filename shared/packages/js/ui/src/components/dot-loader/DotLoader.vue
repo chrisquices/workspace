@@ -8,6 +8,7 @@ const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]
   label?: string
   viewBox?: string
+  startAtEdge?: boolean
 }>(), {
   label: "Loading",
   viewBox: "10 10 260 260",
@@ -41,7 +42,7 @@ const gridDots = computed(function () {
 const element = ref<SVGSVGElement | null>(null)
 let unsubscribe: (() => void) | undefined
 
-watch([element, gridDots], function () {
+watch([element, gridDots, () => props.startAtEdge], function () {
   unsubscribe?.()
   if (!element.value) return
 
@@ -50,7 +51,7 @@ watch([element, gridDots], function () {
     circles.forEach(function (circle, index) {
       circle.setAttribute('opacity', opacities[index])
     })
-  }, gridDots.value)
+  }, gridDots.value, props.startAtEdge)
 }, {flush: 'post'})
 
 onBeforeUnmount(function () {
