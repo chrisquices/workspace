@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Http\Resources\User\UserResource;
 use App\Http\Resources\Preference\PreferenceResource;
+use App\Http\Resources\User\UserResource;
 use App\Services\PreferenceService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -60,14 +60,22 @@ class HandleInertiaRequests extends Middleware
             'upload' => $upload,
         ];
 
+        $preferences = function () use ($userRaw, $request): ?array {
+            if ($userRaw === null) {
+                return null;
+            }
+
+            $preferencesRaw = $this->preferenceService->getPreferences(userId: $userRaw->id);
+
+            return PreferenceResource::make(resource: $preferencesRaw)->resolve(request: $request);
+        };
+
         return [
             ...parent::share($request),
             'name' => $name,
             'auth' => $auth,
             'config' => $config,
-            'preferences' => fn () => $userRaw === null ? null : PreferenceResource::make(
-                resource: $this->preferenceService->getPreferences(userId: $userRaw->id),
-            )->resolve(request: $request),
+            'preferences' => $preferences,
         ];
     }
 }

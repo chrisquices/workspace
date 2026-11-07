@@ -19,11 +19,11 @@ class LibraryController extends Controller
         $user = $request->user();
 
         $currentFolder = $request->validated(key: 'folder');
-        $search = $request->validated(key: 'search');
+        $search = $request->validated(key: 'search') ?? '';
         $sortBy = $request->validated(key: 'sortBy', default: 'created_at');
         $sortDirection = $request->validated(key: 'sortDirection', default: 'desc');
 
-        $libraryItems = Inertia::defer(function () use ($user, $currentFolder, $search): array {
+        $libraryItems = Inertia::defer(callback: function () use ($user, $currentFolder, $search): array {
             $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder, search: $search);
 
             return FileResource::collection(resource: $filesRaw)->resolve();
@@ -39,7 +39,7 @@ class LibraryController extends Controller
 
         return Inertia::render(component: 'Library/Index', props: [
             'libraryItems' => $libraryItems,
-            'search' => $search ?? '',
+            'search' => $search,
             'folders' => $folders,
             'currentFolder' => $currentFolder,
             'folderPath' => $folderPath,

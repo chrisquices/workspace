@@ -33,6 +33,7 @@ watch(function () {
 }, function (index) {
   if (index < 0) preview.close();
 });
+
 // endregion
 </script>
 

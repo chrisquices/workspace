@@ -10,6 +10,7 @@ export function useLocalPreference<T>(key: string, defaultValue: T, validate: (v
       read(raw: string): T {
         try {
           const value: unknown = typeof defaultValue === 'string' ? raw : JSON.parse(raw);
+
           return validate(value) ? value : fallback();
         } catch {
           return fallback();
@@ -17,6 +18,7 @@ export function useLocalPreference<T>(key: string, defaultValue: T, validate: (v
       },
       write(value: T): string {
         const validValue = validate(value) ? value : fallback();
+
         return typeof validValue === 'string' ? validValue : JSON.stringify(validValue);
       },
     },

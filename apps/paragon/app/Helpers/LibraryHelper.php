@@ -4,6 +4,7 @@ namespace App\Helpers;
 
 class LibraryHelper
 {
+
     /**
      * @param  array<array-key, array{name: string, uid: string}>  $folderPath
      * @return list<array{title: string, href: string}>

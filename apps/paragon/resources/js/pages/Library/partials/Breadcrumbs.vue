@@ -19,9 +19,7 @@ const props = defineProps<{
 
         <!-- Parent folder -->
         <BreadcrumbItem>
-          <BreadcrumbLink as-child>
-            <Link :href="breadcrumb.href" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ breadcrumb.title }}</Link>
-          </BreadcrumbLink>
+          <BreadcrumbLink as-child><Link :href="breadcrumb.href" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ breadcrumb.title }}</Link></BreadcrumbLink>
         </BreadcrumbItem>
 
         <!-- Separator -->

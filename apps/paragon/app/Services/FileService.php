@@ -184,7 +184,7 @@ class FileService
         $file->save();
     }
 
-    public function store(int $userId, string $name, ?string $parentUid = null): File
+    public function store(int $userId, string $name, ?string $parentUid = null, ?string $uid = null): void
     {
         $parentId = null;
 
@@ -193,9 +193,9 @@ class FileService
             $parentId = $folderRaw->id;
         }
 
-        return File::query()
+        File::query()
             ->create([
-                'uid' => (string) Str::uuid(),
+                'uid' => $uid ?? (string) Str::uuid(),
                 'user_id' => $userId,
                 'parent_id' => $parentId,
                 'client_id' => Str::random(32),
@@ -495,10 +495,13 @@ class FileService
     {
         return Cache::lock('folder-upload:'.$userId, 30)->block(10, function () use ($userId, $parentId, $folderPath): ?int {
             return DB::transaction(function () use ($userId, $parentId, $folderPath): ?int {
-                $parent = $parentId === null ? null : File::query()->where('user_id', $userId)->whereKey($parentId)->firstOrFail();
+                $parent = $parentId === null ? null : File::query()
+                    ->where('user_id', $userId)
+                    ->whereKey($parentId)
+                    ->firstOrFail();
 
                 foreach ($folderPath as $name) {
-                    $folder = File::query()
+                    $folderRaw = File::query()
                         ->where('user_id', $userId)
                         ->where('parent_id', $parent?->id)
                         ->where('mime_type', 'inode/directory')
@@ -506,7 +509,13 @@ class FileService
                         ->orderBy('id')
                         ->first();
 
-                    $parent = $folder ?? $this->store(userId: $userId, name: $name, parentUid: $parent?->uid);
+                    if ($folderRaw === null) {
+                        $uid = (string) Str::uuid();
+                        $this->store(userId: $userId, name: $name, parentUid: $parent?->uid, uid: $uid);
+                        $folderRaw = $this->getFolder(userId: $userId, uid: $uid);
+                    }
+
+                    $parent = $folderRaw;
                 }
 
                 return $parent?->id;

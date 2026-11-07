@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {RotateCcw} from '@lucide/vue';
-import {computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch} from 'vue';
 import {createImage} from 'workspace-packages/ui-engines/image';
 import type {ImageEngine, ImageFitMode} from 'workspace-packages/ui-engines/image';
 import type {AudioConfig} from 'workspace-packages/ui-engines/audio';
@@ -23,9 +23,12 @@ const props = withDefaults(defineProps<{
   autoplay: undefined,
 });
 
+// region --- Events -----------------------------------------------------------------------------------------------------------------------
 const emit = defineEmits<{
   backgroundClick: [];
 }>();
+
+// endregion
 
 // region --- Media Sources ----------------------------------------------------------------------------------------------------------------
 const mediaSources = computed(function () {
@@ -48,6 +51,7 @@ const audioConfig = computed<Partial<AudioConfig>>(function () {
     keyboardShortcutsEnabled: props.interactive,
   };
 });
+
 // endregion
 
 // region --- Image ------------------------------------------------------------------------------------------------------------------------
@@ -66,9 +70,11 @@ function unmountImage(): void {
 }
 
 function mountImage(): void {
-  unmountImage();
-  if (!imageElement.value || !imageViewport.value || props.file.type !== 'image') return;
+  if (!imageElement.value || !imageViewport.value || props.file.type !== 'image') {
+    return;
+  }
 
+  unmountImage();
   imageEngine.value = createImage({
     element: imageElement.value,
     config: {
@@ -86,15 +92,21 @@ function mountImage(): void {
   });
 }
 
+onMounted(mountImage);
 watch([imageViewport, imageElement, function () {
   return props.source;
 }, function () {
   return props.interactive;
-}], mountImage, {flush: 'post'});
+}], function () {
+  unmountImage();
+  mountImage();
+}, {flush: 'post'});
 onBeforeUnmount(unmountImage);
 
 function setImageFit(mode: ImageFitMode): void {
-  if (imageEngine.value) imageEngine.value.config.fitMode = mode;
+  if (imageEngine.value) {
+    imageEngine.value.config.fitMode = mode;
+  }
 }
 
 // Pointer capture can retarget image clicks to the viewport after a pan.
@@ -116,24 +128,31 @@ function handleImageClick(event: MouseEvent): void {
   imageBackgroundPointer = null;
 
   if (!pointer || !viewport || event.defaultPrevented) return;
-  if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 8 || viewport.ownerDocument.elementFromPoint(event.clientX, event.clientY) !== viewport) return;
+
+  if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 8 || viewport.ownerDocument.elementFromPoint(event.clientX, event.clientY) !== viewport) {
+    return;
+  }
 
   emit('backgroundClick');
 }
 
-defineExpose({imageEngine, imageState, setImageFit});
+defineExpose({imageEngine: imageEngine, imageState: imageState, setImageFit: setImageFit});
+
 // endregion
 </script>
 
 <template>
   <div class="relative flex size-full min-h-0 min-w-0 items-center justify-center" @click.self="emit('backgroundClick')">
+
     <!-- Image viewport -->
     <div
       v-if="file.type === 'image'"
       ref="imageViewport"
       :tabindex="interactive ? 0 : undefined"
-      class="absolute inset-0 overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      :class="{'touch-none': interactive}"
+      :class="[
+          'absolute inset-0 overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          {'touch-none': interactive},
+      ]"
       @pointerdown.capture="handleImagePointerDown"
       @pointermove.capture="handleImagePointerMove"
       @pointercancel.capture="imageBackgroundPointer = null"
@@ -147,6 +166,7 @@ defineExpose({imageEngine, imageState, setImageFit});
 
       <!-- Image loading -->
       <div v-if="imageState?.loading" role="status" class="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60">
+
         <!-- Loading -->
         <Spinner class="size-8"/>
         <span class="sr-only">Loading image</span>
@@ -155,6 +175,7 @@ defineExpose({imageEngine, imageState, setImageFit});
       <!-- Image error -->
       <div v-if="imageState?.error" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 p-4 text-center" @pointerdown.stop>
         <p>{{ imageState.error }}</p>
+
         <!-- Retry -->
         <Button type="button" variant="secondary" size="sm" @click="imageEngine?.retry()">
           <RotateCcw/>
@@ -174,7 +195,11 @@ defineExpose({imageEngine, imageState, setImageFit});
       class="aspect-auto h-full max-h-full [&_video]:object-contain"/>
 
     <!-- Audio player -->
-    <div v-else-if="file.type === 'audio'" class="max-w-full rounded-xl border bg-card p-4 text-card-foreground shadow-sm" :class="{'sm:p-6': interactive}" @keydown.left.stop @keydown.right.stop>
+    <div v-else-if="file.type === 'audio'" :class="[
+        'max-w-full rounded-xl border bg-card p-4 text-card-foreground shadow-sm',
+        {'sm:p-6': interactive},
+    ]" @keydown.left.stop @keydown.right.stop>
+
       <!-- Audio preview -->
       <MusicPlayer
         :key="file.uid"
@@ -182,7 +207,7 @@ defineExpose({imageEngine, imageState, setImageFit});
         :title="file.name"
         :config="audioConfig"
         :sources="mediaSources"
-        :artwork="file.thumbnailUrl ? [{src: file.thumbnailUrl, type: 'image/webp'}] : []"/>
+        :artwork="file.thumbnailUrl ? [{src: file.thumbnailUrl, type: 'image/webp'}] : []" />
     </div>
 
     <!-- File thumbnail -->

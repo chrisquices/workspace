@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, Scan, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Download, Files, Folder, Grid2X2, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, Scan, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery, useTimeoutFn} from '@vueuse/core';
@@ -18,22 +18,10 @@ import {Avatar, AvatarFallback, AvatarImage} from 'workspace-packages/ui/avatar'
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuLabelContainer,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger
-} from 'workspace-packages/ui/context-menu';
+import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {DotLoader} from 'workspace-packages/ui/dot-loader';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
 import {Editable, EditableArea, EditableInput, EditablePreview} from 'workspace-packages/ui/editable';
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
@@ -112,7 +100,9 @@ const libraryItems = computed(function () {
 const sortedLibraryItems = computed(function () {
   const folders = sort(libraryItems.value.filter(function (item) {
     return item.type === 'folder';
-  }), {by: function (item) { return item.name; }, direction: 'asc'});
+  }), {by: function (item) {
+ return item.name; 
+}, direction: 'asc'});
   const files = sort(libraryItems.value.filter(function (item) {
     return item.type !== 'folder';
   }), {
@@ -121,6 +111,7 @@ const sortedLibraryItems = computed(function () {
     },
     direction: props.sortDirection,
   });
+
   return [...folders, ...files];
 });
 
@@ -142,7 +133,6 @@ const searchFilesForm = useInertiaHelperForm({
     },
 
     submit(): void {
-      const currentForm = this;
       const submittedSearch = this.search.trim();
 
       this.get(libraryIndex.url({mergeQuery: {search: null}}), {
@@ -153,8 +143,8 @@ const searchFilesForm = useInertiaHelperForm({
         replace: true,
         onError: toastFirstValidationError,
         onFinish: function () {
-          if (searchActive && !searchDelay.isPending.value && currentForm.search.trim() !== submittedSearch) {
-            currentForm.handleSubmit();
+          if (searchActive && !searchDelay.isPending.value && searchFilesForm.search.trim() !== submittedSearch) {
+            searchFilesForm.handleSubmit();
           }
         },
       });
@@ -163,7 +153,9 @@ const searchFilesForm = useInertiaHelperForm({
 });
 
 function focusLibrarySearch(event: KeyboardEvent): void {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') return;
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') {
+    return;
+  }
 
   const input = document.getElementById('library-search');
   if (!(input instanceof HTMLInputElement)) return;
@@ -199,6 +191,7 @@ onBeforeUnmount(function () {
   searchDelay.stop();
   searchFilesForm.cancel();
 });
+
 // endregion
 
 // region --- Sorting ----------------------------------------------------------------------------------------------------------------------
@@ -388,8 +381,10 @@ const visibleGridItems = computed(function () {
   const rendered = virtualGridState.value?.items ?? items.slice(0, 1).map(function (item, index) {
     return {key: item.uid, index: index, style: {}};
   });
+
   return rendered.flatMap(function (entry) {
     const item = items[entry.index];
+
     return item ? [{item: item, index: entry.index, style: entry.style}] : [];
   });
 });
@@ -401,46 +396,61 @@ function unmountGridVirtualizer(): void {
   virtualizedGridElement = null;
 }
 
+const virtualizerElement = computed(function () {
+  return selectionGrid.value?.$el as HTMLElement | undefined;
+});
+
 function syncGridVirtualizer(): void {
-  const element = selectionGrid.value?.$el as HTMLElement | undefined;
-  if (!element) {
-    unmountGridVirtualizer();
-    return;
-  }
+  if (!virtualizerElement.value) return;
+  const element = virtualizerElement.value;
 
   const scrollElement = element.closest('[data-slot="page-section-content"]')?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
   if (!scrollElement) return;
   const items = sortedLibraryItems.value;
-  const getItemKey = function (index: number) { return items[index]?.uid ?? `pending-${index}`; };
+  const getItemKey = function (index: number) {
+ return items[index]?.uid ?? `pending-${index}`; 
+};
 
   if (virtualizedGridElement === element && gridVirtualizer.value) {
     gridVirtualizer.value.config.count = items.length;
     gridVirtualizer.value.config.getItemKey = getItemKey;
+
     return;
   }
 
   unmountGridVirtualizer();
   virtualizedGridElement = element;
   gridVirtualizer.value = createVirtualizer({
-    element: element,
+    element: virtualizerElement.value,
     config: {
-      scrollElement: scrollElement,
       count: items.length,
       getItemKey: getItemKey,
       strategy: 'virtual',
-      onChange: function (state) { virtualGridState.value = state; },
-      onError: function (error) { toast.error(error.message); },
+      scrollElement: scrollElement,
+      onChange: function (state) {
+ virtualGridState.value = state; 
+},
+      onError: function (error) {
+ toast.error(error.message); 
+},
     },
   });
 }
 
 async function focusVirtualGridItem(index: number): Promise<void> {
   const element = selectionGrid.value?.$el as HTMLElement | undefined;
-  if (!element || element.querySelector(`[data-library-index="${index}"]`)) return;
+
+  if (!element || element.querySelector(`[data-library-index="${index}"]`)) {
+    return;
+  }
 
   gridVirtualizer.value?.scrollToIndex(index);
   await new Promise<void>(function (resolve) {
-    requestAnimationFrame(function () { requestAnimationFrame(function () { resolve(); }); });
+    requestAnimationFrame(function () {
+ requestAnimationFrame(function () {
+ resolve(); 
+}); 
+});
   });
   await nextTick();
   if (selection.value?.getState().focused !== index) return;
@@ -449,7 +459,19 @@ async function focusVirtualGridItem(index: number): Promise<void> {
 
 onMounted(syncGridVirtualizer);
 onBeforeUnmount(unmountGridVirtualizer);
-watch([function () { return selectionGrid.value?.$el; }, sortedLibraryItems, function () { return thumbnails.thumbnailSize[0]; }], syncGridVirtualizer, {flush: 'post'});
+watch([function () {
+ return selectionGrid.value?.$el; 
+}, sortedLibraryItems, function () {
+ return thumbnails.thumbnailSize[0]; 
+}], function () {
+  if (!virtualizerElement.value) {
+    unmountGridVirtualizer();
+
+    return;
+  }
+
+  syncGridVirtualizer();
+}, {flush: 'post'});
 
 const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
@@ -497,10 +519,12 @@ const selectedSizeFormatted = computed(function () {
   }, 0);
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB'];
   let unit = 0;
+
   while (size >= 1000 && unit < units.length - 1) {
     size /= 1000;
     unit++;
   }
+
   return `${size.toFixed(1)} ${units[unit]}`;
 });
 
@@ -527,16 +551,16 @@ function mountSelection(): void {
         return uids[index];
       },
       mode: 'multi',
-      marqueeEnabled: libraryView.value === 'grid',
-      itemSelector: '[data-library-item]',
-      getItemIndex: function (element) {
-        return Number((element as HTMLElement).dataset.libraryIndex);
-      },
       calculateColumnCount: function () {
         return libraryView.value === 'grid' ? virtualGridState.value?.columns ?? 1 : 1;
       },
+      marqueeEnabled: libraryView.value === 'grid',
       collectIndicesInRect: function (rect) {
         return gridVirtualizer.value?.getIndicesInRect(rect) ?? [];
+      },
+      itemSelector: '[data-library-item]',
+      getItemIndex: function (element) {
+        return Number((element as HTMLElement).dataset.libraryIndex);
       },
       onItemClick: function ({index}) {
         showFileDetails(index);
@@ -546,7 +570,10 @@ function mountSelection(): void {
       },
       onFocusRequest: function ({index}) {
         showFileDetails(index);
-        if (libraryView.value === 'grid') void focusVirtualGridItem(index);
+
+        if (libraryView.value === 'grid') {
+          void focusVirtualGridItem(index);
+        }
       },
       onChange: function (state) {
         selectedUids.value = state.selected;
@@ -686,6 +713,7 @@ const moveFilesForm = useInertiaHelperForm({
 
     submit(): void {
       const count = this.uids.length;
+
       this.patch(FileController.move().url, {
         only: ['libraryItems', 'folders'],
         showProgress: false,
@@ -700,7 +728,9 @@ const moveFilesForm = useInertiaHelperForm({
     },
   },
 });
-const movingFiles = computed(function () { return moveFilesForm.processing; });
+const movingFiles = computed(function () {
+ return moveFilesForm.processing; 
+});
 const dropTargetCleanups: (() => void)[] = [];
 let folderObserver: MutationObserver | null = null;
 let suppressDragClick = false;
@@ -770,8 +800,10 @@ function moveFiles(uids: string[], targetUid: string): void {
 function moveContextItems(node: {id: string}): void {
   if (!contextItem.value || movingFiles.value) return;
   const uids = selectedUids.value.length ? [...selectedUids.value] : [contextItem.value.uid];
+
   if (!canMoveFiles(uids, node.id)) {
     toast.error('Choose a different destination folder.');
+
     return;
   }
 
@@ -1162,9 +1194,9 @@ function downloadSelectedFiles(): void {
     <Sidebar collapsible="none" size="default" class="shrink-0 border-r border-border">
       <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
         <h1 class="font-semibold tracking-wide">Library</h1>
+
         <!-- Library actions -->
         <LibraryActions @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()" @upload-folder="dropzone?.openFolderPicker()"/>
-
 
       </SidebarHeader>
 
@@ -1195,9 +1227,7 @@ function downloadSelectedFiles(): void {
         <!-- Library -->
         <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
           <PageSectionHeading class="relative shrink-0 px-4 py-4 pb-4 sm:flex-wrap h-auto!">
-            <PageSectionHeadingTitle as="div" class="h-auto min-w-0">
-              {{ props.breadcrumbs.at(-1)?.title }}
-            </PageSectionHeadingTitle>
+            <PageSectionHeadingTitle as="div" class="h-auto min-w-0">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
             <PageSectionHeadingActions class="contents">
 
               <div class="flex items-center gap-4">
@@ -1211,17 +1241,18 @@ function downloadSelectedFiles(): void {
                   <InputGroupInput id="library-search" v-model="searchFilesForm.search" type="search" maxlength="255" placeholder="Search files..."/>
                 </InputGroup>
 
-                <!-- Toggle details sidebar -->
+                <!-- Details -->
                 <Tooltip>
                   <TooltipTrigger as-child>
+
                     <!-- Details -->
-                    <Button type="button" variant="secondary" size="icon-xs" aria-label="Toggle details sidebar" :aria-expanded="detailsSidebarOpen" aria-controls="library-details-sidebar" @click="toggleDetailsSidebar">
+                    <Button type="button" variant="secondary" size="icon-xs" @click="toggleDetailsSidebar">
                       <Info/>
                     </Button>
                   </TooltipTrigger>
+
                   <TooltipContent>Details</TooltipContent>
                 </Tooltip>
-
 
               </div>
 
@@ -1310,13 +1341,16 @@ function downloadSelectedFiles(): void {
                     <!-- Searching files -->
                     <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                                 leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
-                      <div v-if="libraryLoading" class="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-live="polite">
+                      <div v-if="libraryLoading" class="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+
                         <!-- Search loading -->
                         <DotLoader :label="props.libraryItems === undefined ? 'Loading files' : 'Searching files'" view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice"/>
+
                         <!-- Searching -->
                         <Empty class="absolute inset-0">
                           <EmptyHeader>
                             <EmptyMedia>
+
                               <!-- Searching -->
                               <Spinner class="size-10"/>
                             </EmptyMedia>
@@ -1330,6 +1364,7 @@ function downloadSelectedFiles(): void {
                     <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                                 leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
                       <div v-show="!libraryLoading" :inert="libraryLoading" class="flex min-w-0 flex-1 flex-col">
+
                         <!-- The Library is empty -->
                         <Empty v-if="!libraryItems.length && !props.search">
                           <EmptyHeader>
@@ -1356,7 +1391,7 @@ function downloadSelectedFiles(): void {
                           </EmptyContent>
                         </Empty>
 
-                        <!-- No search results -->
+                        <!-- No files found -->
                         <Empty v-if="!libraryItems.length && props.search">
                           <EmptyHeader>
                             <EmptyMedia>
@@ -1377,6 +1412,7 @@ function downloadSelectedFiles(): void {
                           leave-active-class="pointer-events-none transition-opacity duration-120 ease-in motion-reduce:transition-none"
                           leave-from-class="opacity-100"
                           leave-to-class="opacity-0">
+
                         <!-- Library files -->
                         <Grid v-if="libraryItems.length && libraryView === 'grid'" key="grid" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" :style="virtualGridState?.containerStyle" tabindex="0">
                           <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
@@ -1462,16 +1498,24 @@ function downloadSelectedFiles(): void {
                               </TableHead>
 
                               <!-- Name -->
-                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">Name</TableHead>
+                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">
+                                Name
+                              </TableHead>
 
                               <!-- Type -->
-                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">Type</TableHead>
+                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">
+                                Type
+                              </TableHead>
 
                               <!-- Size -->
-                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">Size</TableHead>
+                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">
+                                Size
+                              </TableHead>
 
                               <!-- Created -->
-                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">Created</TableHead>
+                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">
+                                Created
+                              </TableHead>
                             </TableRow>
                           </TableHeader>
 
@@ -1492,10 +1536,13 @@ function downloadSelectedFiles(): void {
                               <!-- Name -->
                               <TableCell :size="tableControlSize" class="max-w-80">
                                 <div class="flex min-w-0 items-center gap-2">
+
                                   <!-- File thumbnail -->
                                   <Avatar class="rounded-[4px]">
-                                    <AvatarImage :src="!item.thumbnailPending ? item.thumbnailUrl ?? undefined : undefined" :alt="item.name"/>
-                                    <AvatarFallback><component :is="mediaIcons[item.type]" class="size-4"/></AvatarFallback>
+                                    <AvatarImage v-if="!item.thumbnailPending && item.thumbnailUrl" :src="item.thumbnailUrl" :alt="item.name"/>
+                                    <AvatarFallback>
+                                      <component :is="mediaIcons[item.type]" class="size-4"/>
+                                    </AvatarFallback>
                                   </Avatar>
                                   <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
                                 </div>
@@ -1576,10 +1623,13 @@ function downloadSelectedFiles(): void {
                       <FolderInput/>
                       Move to
                     </ContextMenuSubTrigger>
+
                     <!-- Destination folders -->
                     <ContextMenuSubContent class="w-72 max-h-80 overflow-y-auto" @keydown.left.stop @keydown.right.stop @keydown.up.stop @keydown.down.stop @keydown.home.stop @keydown.end.stop>
+
                       <!-- Folder tree -->
-                      <Tree :data="folderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? '/'" @activate="moveContextItems"/>
+                      <Tree :data="folderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? '/'" @activate="moveContextItems">
+                      </Tree>
                     </ContextMenuSubContent>
                   </ContextMenuSub>
 
@@ -1675,9 +1725,9 @@ function downloadSelectedFiles(): void {
 
       <!-- Library status bar -->
       <footer class="relative z-10 flex h-topbar-height-xs shrink-0 items-center justify-end gap-4 px-4">
+
         <!-- Library path -->
         <Breadcrumbs :breadcrumbs="props.breadcrumbs" :sort-by="props.sortBy" :sort-direction="props.sortDirection"/>
-
 
         <!-- Items -->
         <Tooltip>
@@ -1701,14 +1751,12 @@ function downloadSelectedFiles(): void {
               <Maximize2/>
 
               <!-- Item size slider -->
-              <Slider v-model="viewSize" class="w-24" :min="libraryView === 'grid' ? 8 : 0" :max="libraryView === 'grid' ? 20 : tableSizing.steps.length - 1" :step="1" size="sm" aria-label="Item size"/>
+              <Slider v-model="viewSize" class="w-24" :min="libraryView === 'grid' ? 8 : 0" :max="libraryView === 'grid' ? 20 : tableSizing.steps.length - 1" :step="1" size="sm"/>
             </Badge>
           </TooltipTrigger>
 
           <TooltipContent>Item size</TooltipContent>
         </Tooltip>
-
-
 
         <!-- Floating selection toolbar -->
         <div v-if="selectedUids.length" role="group" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg">
@@ -1716,7 +1764,7 @@ function downloadSelectedFiles(): void {
           <!-- Selection count -->
           <span role="status" class="px-2 text-xs font-medium whitespace-nowrap">
             {{ selectedUids.length }} of {{ libraryItems.length }} selected
-            <span aria-hidden="true" class="mx-1">·</span>
+            <span class="mx-1">·</span>
             {{ selectedSizeFormatted }}
           </span>
 
@@ -1760,10 +1808,13 @@ function downloadSelectedFiles(): void {
         leave-from-class="w-80 opacity-100"
         leave-to-class="w-0! opacity-0">
       <div v-if="detailsSidebarOpen" id="library-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
+
+        <!-- File details -->
         <Sidebar side="right" collapsible="none" size="default" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border">
           <SidebarHeader class="flex-row items-center justify-end px-4">
+
             <!-- Close details -->
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Close details" @click="closeDetailsSidebar">
+            <Button type="button" variant="ghost" size="icon-sm" @click="closeDetailsSidebar">
               <X/>
             </Button>
           </SidebarHeader>
@@ -1771,6 +1822,7 @@ function downloadSelectedFiles(): void {
           <!-- Selected file information -->
           <SidebarContent class="gap-4 p-4">
             <template v-if="selectedFile">
+
               <!-- Media preview -->
               <MediaPreview
                   :key="selectedFile.uid"
@@ -1780,7 +1832,6 @@ function downloadSelectedFiles(): void {
                   :interactive="false"
                   :autoplay="false"
                   class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg"/>
-
 
               <!-- File name -->
               <div class="flex min-w-0 items-center gap-2">
@@ -1821,10 +1872,10 @@ function downloadSelectedFiles(): void {
 
   <!-- This will permanently delete the file. This action cannot be undone. -->
   <AlertDialog
-      :open="deleteFileAlertDialog.isOpen"
-      :dismissible="!deleteFileAlertDialog.processing"
-      :processing="deleteFileAlertDialog.processing"
-      @update:open="open => { if (!deleteFileAlertDialog.processing) deleteFileAlertDialog.setOpen(open); }">
+    :open="deleteFileAlertDialog.isOpen"
+    :dismissible="!deleteFileAlertDialog.processing"
+    :processing="deleteFileAlertDialog.processing"
+    @update:open="open => { if (!deleteFileAlertDialog.processing) deleteFileAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader class="min-w-0">
         <AlertDialogTitle class="flex min-w-0 items-center justify-center"><span class="shrink-0">Delete&nbsp;</span>
@@ -1854,10 +1905,10 @@ function downloadSelectedFiles(): void {
 
   <!-- This will permanently delete the selected files. This action cannot be undone. -->
   <AlertDialog
-      :open="deleteMultipleFilesAlertDialog.isOpen"
-      :dismissible="!deleteMultipleFilesAlertDialog.processing"
-      :processing="deleteMultipleFilesAlertDialog.processing"
-      @update:open="open => { if (!deleteMultipleFilesAlertDialog.processing) deleteMultipleFilesAlertDialog.setOpen(open); }">
+    :open="deleteMultipleFilesAlertDialog.isOpen"
+    :dismissible="!deleteMultipleFilesAlertDialog.processing"
+    :processing="deleteMultipleFilesAlertDialog.processing"
+    @update:open="open => { if (!deleteMultipleFilesAlertDialog.processing) deleteMultipleFilesAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>Delete {{ deleteMultipleCount }} selected {{ deleteMultipleCount === 1 ? 'file' : 'files' }}?</AlertDialogTitle>
@@ -1887,10 +1938,10 @@ function downloadSelectedFiles(): void {
 
   <!-- Rename -->
   <Dialog
-      :open="renameDialog.isOpen"
-      :dismissible="!renameDialog.processing"
-      :processing="renameDialog.processing"
-      @update:open="renameDialog.setOpen">
+    :open="renameDialog.isOpen"
+    :dismissible="!renameDialog.processing"
+    :processing="renameDialog.processing"
+    @update:open="renameDialog.setOpen">
     <DialogContent @open-auto-focus="focusRenameName">
       <DialogHeader>
         <DialogTitle>Rename</DialogTitle>
@@ -1907,12 +1958,12 @@ function downloadSelectedFiles(): void {
 
                 <!-- File name -->
                 <Input
-                    id="rename-file-name"
-                    type="text"
-                    v-model="renameDialog.name"
-                    required
-                    maxlength="255"
-                    :disabled="renameDialog.processing"/>
+                  id="rename-file-name"
+                  type="text"
+                  v-model="renameDialog.name"
+                  required
+                  maxlength="255"
+                  :disabled="renameDialog.processing" />
                 <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]"/>
               </FieldContent>
             </Field>
@@ -1941,10 +1992,10 @@ function downloadSelectedFiles(): void {
 
   <!-- New Folder -->
   <Dialog
-      :open="newFolderDialog.isOpen"
-      :dismissible="!newFolderDialog.processing"
-      :processing="newFolderDialog.processing"
-      @update:open="newFolderDialog.setOpen">
+    :open="newFolderDialog.isOpen"
+    :dismissible="!newFolderDialog.processing"
+    :processing="newFolderDialog.processing"
+    @update:open="newFolderDialog.setOpen">
     <DialogContent>
       <DialogHeader>
         <DialogTitle>New Folder</DialogTitle>
@@ -1961,12 +2012,12 @@ function downloadSelectedFiles(): void {
 
                 <!-- Folder Name -->
                 <Input
-                    id="folder-name"
-                    type="text"
-                    v-model="newFolderDialog.name"
-                    required
-                    maxlength="255"
-                    :disabled="newFolderDialog.processing"/>
+                  id="folder-name"
+                  type="text"
+                  v-model="newFolderDialog.name"
+                  required
+                  maxlength="255"
+                  :disabled="newFolderDialog.processing" />
                 <FieldError v-if="newFolderDialog.errors.name" :errors="[newFolderDialog.errors.name]"/>
               </FieldContent>
             </Field>

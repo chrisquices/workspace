@@ -3,7 +3,7 @@ import {update} from '@/actions/App/Http/Controllers/PreferenceController';
 import type {Preferences} from '@/types/preferences';
 
 export function useUpdatePreferences() {
-  return useInertiaHelperForm({
+  const preferencesForm = useInertiaHelperForm({
     config: {openable: false, minimumLoading: false},
     form: {
       preferences: {} as Partial<Preferences>,
@@ -31,4 +31,6 @@ export function useUpdatePreferences() {
       },
     },
   });
+
+  return preferencesForm;
 }

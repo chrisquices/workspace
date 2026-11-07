@@ -7,7 +7,7 @@ export const structure = [
             flags: ['required'],
             children: [
                 {AvatarImage: {flags: ['required', 'comment-source:alt', 'single-liner']}},
-                {AvatarFallback: {flags: ['required', 'comment-source', 'single-liner']}},
+                {AvatarFallback: {flags: ['required', 'comment-source', 'multi-liner']}},
             ],
         },
     },
