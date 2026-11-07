@@ -813,7 +813,7 @@ const singleSelectedItem = computed(function () {
 });
 
 const trashActionProcessing = computed(function () {
-  return restoreFilesForm.processing || deleteFileAlertDialog.processing;
+  return restoreFilesForm.processing || deleteFileAlertDialog.processing || deleteMultipleFilesAlertDialog.processing;
 });
 
 // endregion
@@ -835,7 +835,9 @@ const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
 
     submit(): void {
 
-      this.delete(FileController.deleteMultiple().url, {
+      const route = props.isTrash ? FileController.purgeMultiple() : FileController.deleteMultiple();
+
+      this.delete(route.url, {
         invalidateCacheTags: ['library'],
         only: ['libraryItems', 'folders'],
         showProgress: false,
@@ -1204,6 +1206,10 @@ function downloadArchive(uids: string[]): void {
               <Trash2/>
               Delete permanently
             </Button>
+            <Button v-else type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" @click="showDeleteMultipleFilesAlertDialog()">
+              <Trash2/>
+              Delete permanently
+            </Button>
           </ButtonGroup>
           <ButtonGroup v-else-if="!props.isTrash">
 
@@ -1266,8 +1272,10 @@ function downloadArchive(uids: string[]): void {
     @update:open="open => { if (!deleteMultipleFilesAlertDialog.processing) deleteMultipleFilesAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader>
-        <AlertDialogTitle>Move {{ deleteMultipleCount }} selected {{ deleteMultipleCount === 1 ? 'item' : 'items' }} to Trash?</AlertDialogTitle>
-        <AlertDialogDescription>You can restore these items from Trash.</AlertDialogDescription>
+        <AlertDialogTitle>
+          {{ props.isTrash ? 'Permanently delete' : 'Move' }} {{ deleteMultipleCount }} selected {{ deleteMultipleCount === 1 ? 'item' : 'items' }}{{ props.isTrash ? '?' : ' to Trash?' }}
+        </AlertDialogTitle>
+        <AlertDialogDescription>{{ props.isTrash ? 'This action cannot be undone.' : 'You can restore these items from Trash.' }}</AlertDialogDescription>
       </AlertDialogHeader>
 
       <AlertDialogFooter>
@@ -1278,7 +1286,7 @@ function downloadArchive(uids: string[]): void {
           <!-- Move to Trash -->
           <Button size="default" type="button" variant="destructive" :loading="deleteMultipleFilesAlertDialog.processing">
             <Trash2/>
-            Move to Trash
+            {{ deleteFileActionLabel }}
           </Button>
         </AlertDialogAction>
 

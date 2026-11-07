@@ -253,4 +253,21 @@ class FileController extends Controller
 
         return back();
     }
+
+    public function purgeMultiple(DeleteMultipleFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->purgeMultiple(userId: $user->id, uids: $request->validated(key: 'uids'));
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: ['uids' => 'One or more selected items are no longer in Trash.']);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: ['uids' => 'Unable to permanently delete all selected items. Please try again.']);
+        }
+
+        return back();
+    }
 }

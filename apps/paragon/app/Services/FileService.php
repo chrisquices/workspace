@@ -731,42 +731,51 @@ class FileService
 
     public function purge(int $userId, string $uid): void
     {
-        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uid): void {
-            $root = $this->getTrashRoot(userId: $userId, uid: $uid);
-            $descendants = File::onlyTrashed()
-                ->where('user_id', $userId)
-                ->where('trash_root_uid', $uid)
-                ->get();
-
-            foreach ($descendants->push($root) as $file) {
-                Cache::lock('files:'.$file->id, 120)->block(5, function () use ($file): void {
-                    $file = File::onlyTrashed()->find($file->id);
-                    if ($file === null) {
-                        return;
-                    }
-
-                    $disk = Storage::disk($file->disk);
-                    foreach ([$file->thumbnail_path, $file->thumbnail_animated_path, $file->path] as $path) {
-                        if ($path && ! $disk->delete($path)) {
-                            throw new RuntimeException('Unable to delete the stored file.');
-                        }
-                    }
-
-                    if (! $file->forceDelete()) {
-                        throw new RuntimeException('Unable to delete the file record.');
-                    }
-                });
-            }
-        });
+        $this->purgeMultiple(userId: $userId, uids: [$uid]);
     }
 
-    private function getTrashRoot(int $userId, string $uid): File
+    /** @param list<string> $uids */
+    public function purgeMultiple(int $userId, array $uids): void
     {
-        return File::onlyTrashed()
-            ->where('user_id', $userId)
-            ->where('uid', $uid)
-            ->whereNull('trash_root_uid')
-            ->firstOrFail();
+        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids): void {
+            $roots = File::onlyTrashed()
+                ->where('user_id', $userId)
+                ->whereNull('trash_root_uid')
+                ->whereIn('uid', $uids)
+                ->orderBy('id')
+                ->get();
+
+            if ($roots->count() !== count($uids)) {
+                throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            foreach ($roots as $root) {
+                $descendants = File::onlyTrashed()
+                    ->where('user_id', $userId)
+                    ->where('trash_root_uid', $root->uid)
+                    ->get();
+
+                foreach ($descendants->push($root) as $file) {
+                    Cache::lock('files:'.$file->id, 120)->block(5, function () use ($file): void {
+                        $file = File::onlyTrashed()->find($file->id);
+                        if ($file === null) {
+                            return;
+                        }
+
+                        $disk = Storage::disk($file->disk);
+                        foreach ([$file->thumbnail_path, $file->thumbnail_animated_path, $file->path] as $path) {
+                            if ($path && ! $disk->delete($path)) {
+                                throw new RuntimeException('Unable to delete the stored file.');
+                            }
+                        }
+
+                        if (! $file->forceDelete()) {
+                            throw new RuntimeException('Unable to delete the file record.');
+                        }
+                    });
+                }
+            }
+        });
     }
 
     public function generateThumbnail(int $fileId): void
