@@ -750,13 +750,16 @@ function showPreview(item: LibraryItem) {
 // endregion
 
 // region --- Trash Actions ----------------------------------------------------------------------------------------------------------------
-const restoreFileForm = useInertiaHelperForm({
+const restoreFilesForm = useInertiaHelperForm({
   config: {openable: false, minimumLoading: false},
   form: {
-    handleSubmit(uid: string): void {
-      if (this.processing) return;
+    uids: [] as string[],
 
-      this.patch(FileController.restore(uid).url, {
+    handleSubmit(uids: string[]): void {
+      if (this.processing || !uids.length) return;
+
+      this.uids = [...uids];
+      this.patch(FileController.restoreMultiple().url, {
         invalidateCacheTags: ['library'],
         only: ['libraryItems', 'folders'],
         showProgress: false,
@@ -811,7 +814,7 @@ const singleSelectedItem = computed(function () {
 });
 
 const trashActionProcessing = computed(function () {
-  return restoreFileForm.processing || deleteFileAlertDialog.processing;
+  return restoreFilesForm.processing || deleteFileAlertDialog.processing;
 });
 
 // endregion
@@ -1126,7 +1129,7 @@ function downloadArchive(uids: string[]): void {
                                    :download-file="(item, format) => downloadFile.submit(item, format)" :download-archive="downloadArchive"
                                    :trash-action-processing="trashActionProcessing" :delete-file-processing="deleteFileAlertDialog.processing"
                                    :delete-multiple-files-processing="deleteMultipleFilesAlertDialog.processing"
-                                   :restore-file="uid => restoreFileForm.handleSubmit(uid)"
+                                   :restore-file="uid => restoreFilesForm.handleSubmit([uid])"
                                    :confirm-delete-file="item => deleteFileAlertDialog.show({uid: item.uid, name: item.name})"
                                    :show-delete-multiple-files-alert-dialog="showDeleteMultipleFilesAlertDialog"/>
                 </ContextMenuContent>
@@ -1193,12 +1196,12 @@ function downloadArchive(uids: string[]): void {
           </Button>
 
           <!-- Selected Media Actions -->
-          <ButtonGroup v-if="props.isTrash && singleSelectedItem">
-            <Button type="button" variant="secondary" size="sm" :disabled="trashActionProcessing" @click="restoreFileForm.handleSubmit(singleSelectedItem.uid)">
+          <ButtonGroup v-if="props.isTrash">
+            <Button type="button" variant="secondary" size="sm" :disabled="trashActionProcessing" @click="restoreFilesForm.handleSubmit(selectedUids)">
               <RotateCcw/>
               Restore
             </Button>
-            <Button type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" @click="deleteFileAlertDialog.show({uid: singleSelectedItem.uid, name: singleSelectedItem.name})">
+            <Button v-if="singleSelectedItem" type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" @click="deleteFileAlertDialog.show({uid: singleSelectedItem.uid, name: singleSelectedItem.name})">
               <Trash2/>
               Delete permanently
             </Button>

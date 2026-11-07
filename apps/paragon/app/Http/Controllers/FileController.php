@@ -6,6 +6,7 @@ use App\Http\Requests\File\DeleteMultipleFileRequest;
 use App\Http\Requests\File\DownloadFileRequest;
 use App\Http\Requests\File\DownloadMultipleFileRequest;
 use App\Http\Requests\File\MoveFileRequest;
+use App\Http\Requests\File\RestoreMultipleFileRequest;
 use App\Http\Requests\File\StoreFileRequest;
 use App\Http\Requests\File\UpdateFileRequest;
 use App\Services\FileService;
@@ -210,6 +211,23 @@ class FileController extends Controller
             report($exception);
 
             return back()->withErrors(provider: ['file' => 'Unable to restore this item. Please try again.']);
+        }
+
+        return back();
+    }
+
+    public function restoreMultiple(RestoreMultipleFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->restoreMultiple(userId: $user->id, uids: $request->validated(key: 'uids'));
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: ['uids' => 'One or more selected items are no longer in Trash.']);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: ['uids' => 'Unable to restore the selected items. Please try again.']);
         }
 
         return back();

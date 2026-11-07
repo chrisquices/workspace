@@ -81,6 +81,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('files')->name('files.')->whereUuid('uid')->group(function () {
         Route::post('/store', [FileController::class, 'store'])->name('store');
         Route::patch('/move', [FileController::class, 'move'])->name('move');
+        Route::patch('/restore-multiple', [FileController::class, 'restoreMultiple'])->name('restore-multiple');
         Route::delete('/delete-multiple', [FileController::class, 'deleteMultiple'])->name('delete-multiple');
         Route::get('/download-multiple', [FileController::class, 'downloadMultiple'])->name('download-multiple');
         Route::patch('/{uid}', [FileController::class, 'update'])->name('update');

@@ -663,15 +663,47 @@ class FileService
 
     public function restore(int $userId, string $uid): void
     {
-        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uid): void {
-            DB::transaction(function () use ($userId, $uid): void {
-                $root = $this->getTrashRoot(userId: $userId, uid: $uid);
-                if ($root->parent_id !== null && ! File::query()->where('user_id', $userId)->whereKey($root->parent_id)->lockForUpdate()->first()) {
-                    $root->parent_id = null;
+        $this->restoreMultiple(userId: $userId, uids: [$uid]);
+    }
+
+    /** @param list<string> $uids */
+    public function restoreMultiple(int $userId, array $uids): void
+    {
+        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids): void {
+            DB::transaction(function () use ($userId, $uids): void {
+                $roots = File::onlyTrashed()
+                    ->where('user_id', $userId)
+                    ->whereNull('trash_root_uid')
+                    ->whereIn('uid', $uids)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($roots->count() !== count($uids)) {
+                    throw (new ModelNotFoundException)->setModel(File::class);
                 }
 
-                $root->restore();
-                File::onlyTrashed()->where('user_id', $userId)->where('trash_root_uid', $uid)->update([
+                $rootUids = $roots->pluck('uid')->all();
+                $parents = File::withTrashed()
+                    ->where('user_id', $userId)
+                    ->whereIn('id', $roots->pluck('parent_id')->filter()->unique()->all())
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($roots as $root) {
+                    $parent = $parents->get($root->parent_id);
+                    if ($parent === null || ($parent->trashed() && ! in_array($parent->trash_root_uid ?? $parent->uid, $rootUids, true))) {
+                        $root->parent_id = null;
+                    }
+
+                    if (! $root->restore()) {
+                        throw new RuntimeException('Unable to restore the file record.');
+                    }
+                }
+
+                File::onlyTrashed()->where('user_id', $userId)->whereIn('trash_root_uid', $rootUids)->update([
                     'deleted_at' => null,
                     'trash_root_uid' => null,
                 ]);
