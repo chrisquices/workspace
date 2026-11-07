@@ -337,15 +337,12 @@ const libraryView = useLocalPreference<'grid' | 'table'>('library.view-mode', 'g
 });
 const tableSizing = reactive({
   steps: ['2xs', 'xs', 'sm', 'default', 'lg', 'xl', '2xl'] as const,
-  value: [3],
+  value: useLocalPreference<number[]>('library.table-size', [3], function (value): value is number[] {
+    return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 0 && value[0] <= 6;
+  }),
 });
 const tableControlSize = computed(function () {
   return tableSizing.steps[tableSizing.value[0]] ?? 'default';
-});
-const tableThumbnailStyle = computed(function () {
-  const token = tableControlSize.value === 'default' ? '--control-height' : `--control-height-${tableControlSize.value}`;
-  const size = `calc(var(${token}) - var(--spacing) * 2)`;
-  return {width: size, height: size};
 });
 const viewSize = computed({
   get: function () {
@@ -1276,7 +1273,7 @@ function downloadSelectedFiles(): void {
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="flex-1 gap-0 overflow-hidden" content-class="px-4 pt-[2px] pb-2">
+          <PageSectionContent class="flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': libraryView === 'grid'}]">
 
               <!-- Library area actions -->
               <ContextMenu v-model:open="contextMenuOpen">
@@ -1459,7 +1456,7 @@ function downloadSelectedFiles(): void {
                               <TableCell :size="tableControlSize" class="max-w-80">
                                 <div class="flex min-w-0 items-center gap-2">
                                   <!-- File thumbnail -->
-                                  <Avatar class="rounded-[4px]" :style="tableThumbnailStyle">
+                                  <Avatar class="rounded-[4px]">
                                     <AvatarImage :src="!item.thumbnailPending ? item.thumbnailUrl ?? undefined : undefined" :alt="item.name"/>
                                     <AvatarFallback><component :is="mediaIcons[item.type]" class="size-4 text-foreground-muted"/></AvatarFallback>
                                   </Avatar>
