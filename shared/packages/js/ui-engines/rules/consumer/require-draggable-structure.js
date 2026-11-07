@@ -4,39 +4,11 @@ export default createEngineStructureRule({
     moduleName: 'workspace-packages/ui-engines/draggable',
     factoryName: 'createDraggable',
     configOrder: [
-        {
-            position: [
-                'x',
-                'y',
-            ],
-        },
-        {
-            size: [
-                'width',
-                'height',
-            ],
-        },
-        'handle',
-        'axis',
-        {
-            bounds: [
-                'top',
-                'left',
-                'right',
-                'bottom',
-            ],
-        },
-        'threshold',
-        'disabled',
-        'resizeEnabled',
-        'resizeHandles',
-        'minWidth',
-        'minHeight',
-        'maxWidth',
-        'maxHeight',
-        'aspectRatio',
-        'resizeEdgeSize',
-        'onChange',
-        'onError',
+        'enabled',
+        {position: ['x', 'y']},
+        {size: ['width', 'height']},
+        {drag: ['handle', 'axis', {bounds: ['top', 'left', 'right', 'bottom']}, 'threshold']},
+        {resize: ['enabled', 'handles', {limits: ['minWidth', 'minHeight', 'maxWidth', 'maxHeight']}, 'aspectRatio', 'edgeSize']},
+        {events: ['onChange', 'onError']},
     ],
 });

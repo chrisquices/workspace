@@ -4,13 +4,9 @@ export default createEngineStructureRule({
     moduleName: 'workspace-packages/ui-engines/virtualize',
     factoryName: 'createVirtualizer',
     configOrder: [
-        'count',
-        'getItemKey',
-        'strategy',
-        'threshold',
-        'scrollElement',
-        'overscan',
-        'onChange',
-        'onError',
+        {items: ['count', 'getItemKey']},
+        {layout: ['strategy', 'threshold']},
+        {viewport: ['scrollElement', 'overscan']},
+        {events: ['onChange', 'onError']},
     ],
 });

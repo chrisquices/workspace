@@ -6,40 +6,13 @@ export default createEngineStructureRule({
     configOrder: [
         'audioId',
         'playerContainer',
-        {
-            sources: [
-                'src',
-                'type',
-            ],
-        },
-        'volume',
-        'muted',
-        'playbackRate',
-        'autoplayEnabled',
-        'loopEnabled',
-        'keyboardShortcutsEnabled',
-        'keyboardSeekStep',
-        'keyboardVolumeStep',
-        {
-            mediaSession: [
-                'title',
-                'artist',
-                'album',
-                {
-                    artwork: [
-                        'src',
-                        'sizes',
-                        'type',
-                    ],
-                },
-            ],
-        },
-        'pitchShiftEnabled',
-        'pitchSemitones',
-        'watchProgressEnabled',
-        'watchProgressSaveInterval',
-        'persistSettingsEnabled',
-        'onChange',
-        'onError',
+        {sources: ['src', 'type']},
+        {playback: ['volume', 'muted', 'rate', {autoplay: ['enabled']}, {loop: ['enabled']}]},
+        {shortcuts: ['enabled', 'seekStep', 'volumeStep']},
+        {mediaSession: ['title', 'artist', 'album', {artwork: ['src', 'sizes', 'type']}]},
+        {pitch: ['enabled', 'semitones']},
+        {watchProgress: ['enabled', 'saveInterval']},
+        {persistSettings: ['enabled']},
+        {events: ['onChange', 'onError']},
     ],
 });

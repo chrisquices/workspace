@@ -6,9 +6,7 @@ export default createEngineStructureRule({
     configOrder: [
         'getPayload',
         'canDrop',
-        'dragThreshold',
-        'onDrop',
-        'onChange',
-        'onError',
+        {drag: ['threshold']},
+        {events: ['onChange', 'onError', 'onDrop']},
     ],
 });
