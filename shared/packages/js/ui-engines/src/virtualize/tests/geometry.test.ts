@@ -112,12 +112,13 @@ test('virtualize preserves the default three overscan rows and finite zero-geome
     }
 });
 
-test('virtualize hit tests existing row/column buckets, including gaps and touching edges, within the item count', function (t) {
+test('virtualize hit tests overlapping cells and excludes gaps and edge contact', function (t) {
     const cases = [
         [{x: 0, y: 0, width: 99, height: 99}, [0]],
         [{x: 120, y: 110, width: 90, height: 90}, [3]],
-        [{x: 115, y: 105, width: 1, height: 1}, [0]],
-        [{x: 100, y: 100, width: 20, height: 10}, [0, 1, 2, 3]],
+        [{x: 115, y: 105, width: 1, height: 1}, []],
+        [{x: 100, y: 100, width: 20, height: 10}, []],
+        [{x: 115, y: 30, width: 30, height: 20}, [1]],
         [{x: -10, y: -10, width: 9, height: 9}, []],
         [{x: -10, y: -10, width: 20, height: 20}, [0]],
         [{x: 240, y: 0, width: 100, height: 100}, []],

@@ -64,3 +64,4 @@ export type VirtualizerOptions = {
 export type VirtualizerItemRect = {top: number; left: number; width: number; height: number};
 
 export type VirtualizerRect = {x: number; y: number; width: number; height: number};
+

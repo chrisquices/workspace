@@ -535,19 +535,28 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     }
 
     function getIndicesInRect(rect: VirtualizerRect): number[] {
+        if (cellWidth <= 0 || cellHeight <= 0 || rect.width < 0 || rect.height < 0) return [];
+
         const rowHeight = cellHeight + rowGap;
         const colWidth = cellWidth + colGap;
-        if (rowHeight <= 0 || colWidth <= 0) return [];
 
+        const bottom = rect.y + rect.height;
+        const right = rect.x + rect.width;
         const startRow = Math.max(0, Math.floor(rect.y / rowHeight));
-        const endRow = Math.min(Math.ceil(configValues.count / columns) - 1, Math.floor((rect.y + rect.height) / rowHeight));
+        const endRow = Math.min(Math.ceil(configValues.count / columns) - 1, Math.floor(bottom / rowHeight));
         const startCol = Math.max(0, Math.floor(rect.x / colWidth));
-        const endCol = Math.min(columns - 1, Math.floor((rect.x + rect.width) / colWidth));
+        const endCol = Math.min(columns - 1, Math.floor(right / colWidth));
         const indices = [];
         for (let row = startRow; row <= endRow; row++) {
             for (let col = startCol; col <= endCol; col++) {
                 const index = row * columns + col;
-                if (index < configValues.count) indices.push(index);
+                if (index >= configValues.count) break;
+
+                const item = getItemRect(index);
+                if (right > item.left && rect.x < item.left + item.width &&
+                    bottom > item.top && rect.y < item.top + item.height) {
+                    indices.push(index);
+                }
             }
         }
 
