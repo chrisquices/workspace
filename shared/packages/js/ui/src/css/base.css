@@ -60,7 +60,9 @@
   --control-height-xs: 1.75rem;
   --control-height-sm: 2rem;
   --control-height: 2.25rem;
-  --control-height-lg: 3rem;
+  --control-height-lg: 2.5rem;
+  --control-height-xl: 2.75rem;
+  --control-height-2xl: 3rem;
 
   /* Colors */
   --success: oklch(43.2% 0.095 166.913); /* emerald-800 */
