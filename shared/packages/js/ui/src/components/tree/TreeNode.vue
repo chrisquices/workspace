@@ -28,7 +28,7 @@ const node = computed(function () {
   return props.item.value;
 });
 const paddingLeft = computed(function () {
-  return `calc(var(--spacing) * 4 + ${(props.item.level - 1) * 1.25}rem)`;
+  return `calc(var(--spacing) * 3 + ${(props.item.level - 1) * 1.25}rem)`;
 });
 
 function activateNode(event: Event): void {
@@ -89,7 +89,7 @@ function preventRowToggle(event: CustomEvent<{originalEvent: Event}>): void {
       >
         <ChevronRight
             aria-hidden="true"
-            class="size-3.5 shrink-0 transition-transform duration-100 group-data-[expanded]:rotate-90"
+            class="size-3 shrink-0 transition-transform duration-100 group-data-[expanded]:rotate-90 text-foreground-subtle stroke-3"
         />
       </Button>
     </li>

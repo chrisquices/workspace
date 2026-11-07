@@ -96,17 +96,44 @@ const sidebarExpandedFolderUids = useLocalPreference<string[]>('library.expanded
   });
 });
 
+function folderUrl(uid: string): string {
+  return libraryIndex.url({
+    mergeQuery: {
+      folder: uid === '/' ? null : uid,
+      ...(props.isTrash ? {search: null} : {}),
+    },
+  });
+}
+
 function openFolder(uid: string): void {
   preview.close();
   detailsUid.value = null;
   selection.value?.clear();
 
-  router.get(libraryIndex.url({
-    mergeQuery: {
-      folder: uid === '/' ? null : uid,
-      ...(props.isTrash ? {search: null} : {}),
-    },
-  }), {}, {viewTransition: true});
+  router.get(folderUrl(uid), {}, {viewTransition: true});
+}
+
+const folderPrefetch = useTimeoutFn(function (uid: string) {
+  router.prefetch(folderUrl(uid), {}, {cacheTags: ['library']});
+}, 75, {immediate: false});
+
+function folderHoverTarget(target: EventTarget | null): HTMLElement | null {
+  return target instanceof Element
+    ? target.closest<HTMLElement>('[data-library-folder], [data-library-folder-tree] [data-tree-id]')
+    : null;
+}
+
+function scheduleFolderPrefetch(event: PointerEvent): void {
+  const folder = folderHoverTarget(event.target);
+  if (!folder || event.buttons || folder === folderHoverTarget(event.relatedTarget)) return;
+
+  const uid = folder.dataset.treeId ?? (props.isTrash ? undefined : folder.dataset.libraryFolder);
+  if (uid) folderPrefetch.start(uid);
+}
+
+function cancelFolderPrefetch(event: PointerEvent): void {
+  const folder = folderHoverTarget(event.target);
+  if (folder && folder !== folderHoverTarget(event.relatedTarget)) folderPrefetch.stop();
 }
 
 const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}}>();
@@ -293,6 +320,7 @@ const newFolderDialog = useInertiaHelperForm({
 
     submit(): void {
       this.post(store.url(), {
+        invalidateCacheTags: ['library'],
         onSuccess() {
           newFolderDialog.hide();
         },
@@ -665,6 +693,7 @@ const renameFileForm = useInertiaHelperForm({
 
     submit(): void {
       this.patch(FileController.update(this.uid).url, {
+        invalidateCacheTags: ['library'],
         preserveScroll: true,
         preserveState: true,
         onError: toastFirstValidationError,
@@ -687,6 +716,7 @@ const renameDialog = useInertiaHelperForm({
 
     submit(): void {
       this.patch(FileController.update(this.uid).url, {
+        invalidateCacheTags: ['library'],
         preserveScroll: true,
         preserveState: true,
         onSuccess: function () {
@@ -750,6 +780,7 @@ const moveFilesForm = useInertiaHelperForm({
       const count = this.uids.length;
 
       this.patch(FileController.move().url, {
+        invalidateCacheTags: ['library'],
         only: ['libraryItems', 'folders'],
         showProgress: false,
         preserveState: true,
@@ -993,6 +1024,7 @@ const uploadForm = useInertiaHelperForm({
     submit(item: LibraryUploadFile): void {
 
       this.post(UploadController.store().url, {
+        invalidateCacheTags: ['library'],
         only: ['libraryItems', 'folders'],
         showProgress: false,
         preserveScroll: true,
@@ -1109,6 +1141,7 @@ const restoreFileForm = useInertiaHelperForm({
       if (this.processing) return;
 
       this.patch(FileController.restore(uid).url, {
+        invalidateCacheTags: ['library'],
         only: ['libraryItems', 'folders'],
         showProgress: false,
         preserveScroll: true,
@@ -1139,6 +1172,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
       const route = props.isTrash ? FileController.purge : FileController.deleteMethod;
 
       this.delete(route(this.uid).url, {
+        invalidateCacheTags: ['library'],
         only: ['libraryItems', 'folders'],
         showProgress: false,
         preserveScroll: true,
@@ -1184,6 +1218,7 @@ const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
     submit(): void {
 
       this.delete(FileController.deleteMultiple().url, {
+        invalidateCacheTags: ['library'],
         only: ['libraryItems', 'folders'],
         showProgress: false,
         preserveScroll: true,
@@ -1245,7 +1280,7 @@ function downloadSelectedFiles(): void {
 
 <template>
   <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @pointerdown.capture="resetDragClick"
-       @click.capture="preventDragClick" @dragstart.prevent>
+       @click.capture="preventDragClick" @dragstart.prevent @pointerover="scheduleFolderPrefetch" @pointerout="cancelFolderPrefetch">
     <Head :title="props.isTrash ? 'Trash' : 'Library'"/>
 
     <!-- Dragged files -->
@@ -1290,7 +1325,7 @@ function downloadSelectedFiles(): void {
       </SidebarHeader>
 
       <!-- Library content -->
-      <SidebarContent>
+      <SidebarContent data-library-folder-tree>
 
         <!-- Library folders -->
         <Tree v-model:expanded-ids="sidebarExpandedFolderUids" :data="folderNodes" :selected-id="props.isTrash ? undefined : currentFolder ?? '/'" @activate="activateFolder">
@@ -1299,7 +1334,7 @@ function downloadSelectedFiles(): void {
 
       <SidebarFooter>
         <Button as-child :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
-          <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" :aria-current="props.isTrash ? 'page' : undefined" view-transition>
+          <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" :aria-current="props.isTrash ? 'page' : undefined" view-transition prefetch cache-tags="library">
             <Trash2/>
             Trash
           </Link>

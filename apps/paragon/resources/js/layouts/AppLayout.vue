@@ -41,7 +41,7 @@ providePreview();
 
           <SidebarMenuItem>
             <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Library/Index'">
-              <Link :href="library()" :view-transition="$page.component === 'Library/Index'">
+              <Link :href="library()" :view-transition="$page.component === 'Library/Index'" prefetch cache-tags="library">
                 <LibraryBig/>
                 <span class="sr-only">Library</span>
               </Link>
