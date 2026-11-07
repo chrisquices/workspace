@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, Scan, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery, useTimeoutFn} from '@vueuse/core';
@@ -355,6 +355,16 @@ const viewSize = computed({
 });
 
 const selectionTable = shallowRef<InstanceType<typeof TableBody> | null>(null);
+
+const viewPaddingMode = ref(libraryView.value);
+
+function syncViewSpacing(): void {
+  viewPaddingMode.value = libraryView.value;
+}
+
+watch(libraryView, function () {
+  if (!libraryItems.value.length) syncViewSpacing();
+});
 
 function setLibraryView(value: unknown): void {
   if (value === 'grid' || value === 'table') {
@@ -1261,19 +1271,11 @@ function downloadSelectedFiles(): void {
 
                   <TooltipContent>View mode</TooltipContent>
                 </Tooltip>
-
-
-
-
-
-
-
-
               </div>
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': libraryView === 'grid'}]">
+          <PageSectionContent class="flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': viewPaddingMode === 'grid'}]">
 
               <!-- Library area actions -->
               <ContextMenu v-model:open="contextMenuOpen">
@@ -1340,8 +1342,18 @@ function downloadSelectedFiles(): void {
                           </EmptyHeader>
                         </Empty>
 
+                        <!-- Library view transition -->
+                        <Transition
+                          mode="out-in"
+                          @before-enter="syncViewSpacing"
+                          enter-active-class="transition-opacity duration-160 ease-out motion-reduce:transition-none"
+                          enter-from-class="opacity-0"
+                          enter-to-class="opacity-100"
+                          leave-active-class="pointer-events-none transition-opacity duration-120 ease-in motion-reduce:transition-none"
+                          leave-from-class="opacity-100"
+                          leave-to-class="opacity-0">
                         <!-- Library files -->
-                        <Grid v-if="libraryItems.length && libraryView === 'grid'" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" :style="virtualGridState?.containerStyle" tabindex="0">
+                        <Grid v-if="libraryItems.length && libraryView === 'grid'" key="grid" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" :style="virtualGridState?.containerStyle" tabindex="0">
                           <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
                                     class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
                                     :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
@@ -1413,7 +1425,7 @@ function downloadSelectedFiles(): void {
                         </Grid>
 
                         <!-- Library table -->
-                        <Table v-if="libraryItems.length && libraryView === 'table'">
+                        <Table v-else-if="libraryItems.length && libraryView === 'table'" key="table">
                           <TableHeader>
                             <TableRow>
 
@@ -1481,6 +1493,7 @@ function downloadSelectedFiles(): void {
                             </TableRow>
                           </TableBody>
                         </Table>
+                        </Transition>
 
                         <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
                              :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
@@ -1519,6 +1532,12 @@ function downloadSelectedFiles(): void {
                       Library Actions
                     </ContextMenuLabel>
                   </ContextMenuLabelContainer>
+
+                  <!-- Preview -->
+                  <ContextMenuItem v-if="contextItem && contextItem.type !== 'folder'" @select="showPreview(contextItem)">
+                    <Scan/>
+                    Preview
+                  </ContextMenuItem>
 
                   <!-- Rename -->
                   <ContextMenuItem v-if="contextItem" @select="openRenameDialog(contextItem)">
