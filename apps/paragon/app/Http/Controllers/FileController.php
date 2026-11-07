@@ -37,7 +37,11 @@ class FileController extends Controller
     public function update(UpdateFileRequest $request, string $uid): RedirectResponse
     {
         $user = $request->user();
-        $this->fileService->update(userId: $user->id, uid: $uid, name: $request->validated(key: 'name'));
+        try {
+            $this->fileService->update(userId: $user->id, uid: $uid, name: $request->validated(key: 'name'));
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: ['name' => $exception->getMessage()]);
+        }
 
         return back();
     }

@@ -19,7 +19,6 @@ import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTi
 import {DotLoader} from 'workspace-packages/ui/dot-loader';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
-import {Input} from 'workspace-packages/ui/input';
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
@@ -39,6 +38,7 @@ import FileController from '@/actions/App/Http/Controllers/FileController';
 import {index as libraryIndex, trash as libraryTrash} from '@/actions/App/Http/Controllers/LibraryController';
 import {usePreview} from '@/components/Preview';
 import {mediaIcons} from '@/lib/media';
+import {splitRenameFileName} from '@/lib/file-name';
 import {useLocalPreference} from '@/lib/local-preferences';
 import type {LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
 import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
@@ -466,6 +466,7 @@ watch([function () {
 // endregion
 
 // region --- Rename File ------------------------------------------------------------------------------------------------------------------
+const renameSuffix = ref('');
 const renameDialog = useInertiaHelperForm({
   config: {openable: true, minimumLoading: true},
   form: {
@@ -492,8 +493,10 @@ const renameDialog = useInertiaHelperForm({
 });
 
 function openRenameDialog(item: LibraryItem): void {
+  const {name, suffix} = splitRenameFileName(item);
+  renameSuffix.value = suffix;
   renameDialog.clearErrors();
-  renameDialog.show({uid: item.uid, name: item.name});
+  renameDialog.show({uid: item.uid, name: name});
 }
 
 async function focusRenameName(event: Event): Promise<void> {
@@ -503,11 +506,7 @@ async function focusRenameName(event: Event): Promise<void> {
   if (!(input instanceof HTMLInputElement)) return;
 
   input.focus();
-  const file = sortedLibraryItems.value.find(function (item) {
-    return item.uid === renameDialog.uid;
-  });
-  const extensionStart = file?.type === 'folder' ? -1 : input.value.lastIndexOf('.');
-  input.setSelectionRange(0, extensionStart > 0 ? extensionStart : input.value.length);
+  input.select();
 }
 
 // endregion
@@ -1313,13 +1312,16 @@ function downloadArchive(uids: string[]): void {
               <FieldContent>
 
                 <!-- File name -->
-                <Input
-                  id="rename-file-name"
-                  type="text"
-                  v-model="renameDialog.name"
-                  required
-                  maxlength="255"
-                  :disabled="renameDialog.processing" />
+                <InputGroup>
+                  <InputGroupInput
+                    id="rename-file-name"
+                    type="text"
+                    v-model="renameDialog.name"
+                    required
+                    :maxlength="255 - renameSuffix.length"
+                    :disabled="renameDialog.processing"/>
+                  <InputGroupAddon v-if="renameSuffix" align="inline-end">{{ renameSuffix }}</InputGroupAddon>
+                </InputGroup>
                 <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]"/>
               </FieldContent>
             </Field>

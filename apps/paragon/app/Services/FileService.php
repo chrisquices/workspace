@@ -180,7 +180,15 @@ class FileService
             ->where('user_id', $userId)
             ->where('uid', $uid)
             ->firstOrFail();
-        $file->name = $name;
+        $filename = $file->mime_type === 'inode/directory' || $file->extension === ''
+            ? $name
+            : $name.'.'.$file->extension;
+
+        if (mb_strlen($filename) > 255) {
+            throw new InvalidArgumentException('The file name must be 255 characters or fewer, including the extension.');
+        }
+
+        $file->name = $filename;
         $file->save();
     }
 

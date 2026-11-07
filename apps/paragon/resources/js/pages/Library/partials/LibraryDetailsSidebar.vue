@@ -10,6 +10,7 @@ import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/side
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import {MediaPreview} from '@/components/Preview';
+import {splitRenameFileName} from '@/lib/file-name';
 import {useLocalPreference} from '@/lib/local-preferences';
 import type {LibraryItem} from '@/types/library';
 
@@ -46,6 +47,10 @@ const metadata = computed(function (): Record<string, string | number> {
   };
 });
 
+const renameName = computed(function () {
+  return props.item ? splitRenameFileName(props.item) : {name: '', suffix: ''};
+});
+
 const renameFileForm = useInertiaHelperForm({
   config: {openable: false, minimumLoading: false},
   form: {
@@ -54,7 +59,7 @@ const renameFileForm = useInertiaHelperForm({
 
     handleSubmit(name: string | null | undefined): void {
       const file = props.item;
-      if (this.processing || props.readOnly || !file || name === file.name) return;
+      if (this.processing || props.readOnly || !file || `${name}${renameName.value.suffix}` === file.name) return;
 
       this.uid = file.uid;
       this.name = name ?? '';
@@ -114,15 +119,16 @@ defineExpose({toggle});
             <div class="flex min-w-0 items-center gap-2">
 
               <!-- Editable file name -->
-              <Editable :key="props.item.uid + props.item.name" :default-value="props.item.name" activation-mode="focus" :readonly="props.readOnly" :disabled="renameFileForm.processing" class="min-w-0 flex-1" @submit="renameFileForm.handleSubmit">
+              <Editable v-slot="{isEditing}" :key="props.item.uid + props.item.name" :default-value="renameName.name" activation-mode="focus" :readonly="props.readOnly" :disabled="renameFileForm.processing" class="min-w-0 flex-1" @submit="renameFileForm.handleSubmit">
                 <EditableArea>
                   <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
 
                     <!-- File name -->
                     <TruncateMiddle optimize>{{ props.item.name }}</TruncateMiddle>
                   </EditablePreview>
-                  <EditableInput class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!"/>
+                  <EditableInput :maxlength="255 - renameName.suffix.length" class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!"/>
                 </EditableArea>
+                <span v-if="isEditing && renameName.suffix" class="shrink-0 text-sm text-foreground-muted">{{ renameName.suffix }}</span>
               </Editable>
 
             </div>
