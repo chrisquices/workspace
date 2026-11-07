@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<DropzoneProviderProps>(), {
 });
 const emit = defineEmits<{
   change: [state: DropzoneState];
-  'files-added': [files: File[]];
+  'files-added': [files: File[], folderPaths: string[][]];
   error: [error: DropzoneError];
 }>();
 
@@ -80,13 +80,14 @@ function mountDropzone(): void {
       audioThumbnailsEnabled: props.audioThumbnailsEnabled,
       onChange(value) {
         const addedFiles = value.files.slice(state.value.files.length);
+        const addedFolderPaths = value.folderPaths?.slice(state.value.folderPaths?.length ?? 0) ?? [];
         state.value = value;
         emit('change', value);
 
-        if (addedFiles.length) {
+        if (addedFiles.length || addedFolderPaths.length) {
           emit('files-added', addedFiles.map(function (entry) {
- return entry.file; 
-}));
+            return entry.file;
+          }), addedFolderPaths);
         }
       },
       onError: reportError,

@@ -454,13 +454,17 @@ class FileService
     }
 
     /** @param list<string> $folderPath */
-    public function uploadFile(UploadedFile $file, int $userId, string $clientId, ?string $parentUid = null, array $folderPath = []): File
+    public function uploadFile(?UploadedFile $file, int $userId, string $clientId, ?string $parentUid = null, array $folderPath = []): File
     {
         $parentId = null;
 
         if ($parentUid !== null) {
             $folderRaw = $this->getFolder(userId: $userId, uid: $parentUid);
             $parentId = $folderRaw->id;
+        }
+
+        if ($file === null) {
+            return $this->resolveUploadFolder(userId: $userId, parentId: $parentId, folderPath: $folderPath);
         }
 
         $existingFileQuery = File::withTrashed()
@@ -484,7 +488,7 @@ class FileService
         }
 
         if ($folderPath !== []) {
-            $parentId = $this->resolveUploadParentId(userId: $userId, parentId: $parentId, folderPath: $folderPath);
+            $parentId = $this->resolveUploadFolder(userId: $userId, parentId: $parentId, folderPath: $folderPath)->id;
         }
 
         $uid = Str::uuid()->toString();
@@ -552,13 +556,18 @@ class FileService
     }
 
     /** @param list<string> $folderPath */
-    private function resolveUploadParentId(int $userId, ?int $parentId, array $folderPath): ?int
+    private function resolveUploadFolder(int $userId, ?int $parentId, array $folderPath): File
     {
-        return Cache::lock('folder-upload:'.$userId, 30)->block(10, function () use ($userId, $parentId, $folderPath): ?int {
-            return DB::transaction(function () use ($userId, $parentId, $folderPath): ?int {
+        if ($folderPath === []) {
+            throw new InvalidArgumentException('An upload folder path is required.');
+        }
+
+        return Cache::lock('folder-upload:'.$userId, 30)->block(10, function () use ($userId, $parentId, $folderPath): File {
+            return DB::transaction(function () use ($userId, $parentId, $folderPath): File {
                 $parent = $parentId === null ? null : File::query()
                     ->where('user_id', $userId)
                     ->whereKey($parentId)
+                    ->lockForUpdate()
                     ->firstOrFail();
 
                 foreach ($folderPath as $name) {
@@ -568,6 +577,7 @@ class FileService
                         ->where('mime_type', 'inode/directory')
                         ->where('name', $name)
                         ->orderBy('id')
+                        ->lockForUpdate()
                         ->first();
 
                     if ($folderRaw === null) {
@@ -579,8 +589,8 @@ class FileService
                     $parent = $folderRaw;
                 }
 
-                return $parent?->id;
-            });
+                return $parent;
+            }, attempts: 3);
         });
     }
 
