@@ -121,22 +121,16 @@ const upload = reactive({
     this.uploadForm.handleSubmit();
   },
 
-  addFiles(files: globalThis.File[]): void {
-    if (!files.length) return;
-
+  addFiles(files: globalThis.File[], folderPaths: string[][]): void {
     for (const file of files) {
       this.enqueue(file, dropzone.value?.engine?.getFolderPath(file) ?? []);
     }
 
-    dropzone.value?.engine?.clearFiles();
-    this.uploadForm.handleSubmit();
-  },
-
-  addFolders(paths: string[][]): void {
-    for (const path of paths) {
+    for (const path of folderPaths) {
       this.enqueue(null, path);
     }
 
+    dropzone.value?.engine?.clearFiles();
     this.uploadForm.handleSubmit();
   },
 
@@ -183,8 +177,8 @@ defineExpose({openFilePicker, openFolderPicker});
 
 <template>
   <!-- Library Dropzone -->
-  <DropzoneProvider v-if="!props.disabled" ref="dropzone" preserve-folders @files-added="upload.addFiles($event)"
-                    @folders-added="upload.addFolders($event)" @error="error => toast.error(error.message)">
+  <DropzoneProvider v-if="!props.disabled" ref="dropzone"
+                    @files-added="(files, folderPaths) => upload.addFiles(files, folderPaths)" @error="error => toast.error(error.message)">
     <DropzoneOverlay>
       <Dropzone/>
     </DropzoneOverlay>

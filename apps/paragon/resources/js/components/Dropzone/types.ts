@@ -1,8 +1,7 @@
 import type { DropzoneConfig } from 'workspace-packages/ui-engines/dropzone';
 
-export type DropzoneProviderProps = Omit<DropzoneConfig, 'onChange' | 'onError' | 'onFoldersAdded'> & {
+export type DropzoneProviderProps = Omit<DropzoneConfig, 'onChange' | 'onError'> & {
   initialFiles?: File[];
-  preserveFolders?: boolean;
 };
 
 export interface DropzoneProps {

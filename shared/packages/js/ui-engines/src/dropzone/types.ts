@@ -6,6 +6,7 @@ export interface DropzoneFile {
 
 export interface DropzoneState {
     files: DropzoneFile[]
+    folderPaths?: string[][]
     count: number
     totalSize: number
     draggingOver: boolean
@@ -42,10 +43,9 @@ export interface DropzoneConfig {
     audioThumbnailsEnabled?: boolean
     onChange?: (state: DropzoneState) => void
     onError?: (error: DropzoneError) => void
-    onFoldersAdded?: (paths: string[][]) => void
 }
 
-export interface DropzoneReactiveConfig extends Required<Omit<DropzoneConfig, 'accept' | 'exclude' | 'minSize' | 'maxSize' | 'maxFiles' | 'maxTotalSize' | 'onChange' | 'onError' | 'onFoldersAdded'>> {
+export interface DropzoneReactiveConfig extends Required<Omit<DropzoneConfig, 'accept' | 'exclude' | 'minSize' | 'maxSize' | 'maxFiles' | 'maxTotalSize' | 'onChange' | 'onError'>> {
     accept: DropzoneConfig['accept']
     exclude: DropzoneConfig['exclude']
     minSize: DropzoneConfig['minSize']
@@ -54,7 +54,6 @@ export interface DropzoneReactiveConfig extends Required<Omit<DropzoneConfig, 'a
     maxTotalSize: DropzoneConfig['maxTotalSize']
     onChange: DropzoneConfig['onChange']
     onError: DropzoneConfig['onError']
-    onFoldersAdded: DropzoneConfig['onFoldersAdded']
 }
 
 export interface DropzoneOptions {
