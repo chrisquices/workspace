@@ -3,7 +3,7 @@ import {Head, Link, router, usePage, usePoll} from '@inertiajs/vue3';
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Download, Files, Folder, Grid2X2, House, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, RotateCcw, Scan, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
-import {useEventListener, useMediaQuery, useTimeout, useTimeoutFn} from '@vueuse/core';
+import {useEventListener, useMediaQuery, useTimeoutFn} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';
 import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
@@ -31,7 +31,6 @@ import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'w
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
-import {Spinner} from 'workspace-packages/ui/spinner';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from 'workspace-packages/ui/table';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
@@ -107,7 +106,7 @@ function openFolder(uid: string): void {
       folder: uid === '/' ? null : uid,
       ...(props.isTrash ? {search: null} : {}),
     },
-  }));
+  }), {}, {viewTransition: true});
 }
 
 const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}}>();
@@ -220,17 +219,8 @@ onBeforeUnmount(function () {
 // endregion
 
 // region --- Folder Loading ----------------------------------------------------------------------------------------------------------------
-const folderItemsPending = computed(function () {
-  return props.libraryItems === undefined;
-});
-const folderLoadingDelay = useTimeout(1200, {controls: true, immediate: folderItemsPending.value});
-
-watch(folderItemsPending, function (pending) {
-  if (pending) folderLoadingDelay.start();
-});
-
 const folderLoading = computed(function () {
-  return folderItemsPending.value || folderLoadingDelay.isPending.value;
+  return props.libraryItems === undefined;
 });
 
 const libraryLoading = computed(function () {
@@ -842,6 +832,22 @@ function moveFiles(uids: string[], targetUid: string): void {
   moveFilesForm.handleSubmit(uids, targetUid);
 }
 
+const moveFolderNodes = computed(function () {
+  const uids = selectedUids.value.length ? [...selectedUids.value] : contextItem.value ? [contextItem.value.uid] : [];
+
+  return disableMoveDestinations(folderNodes.value, uids);
+});
+
+function disableMoveDestinations(nodes: LibraryFolderNode[], uids: string[]): LibraryFolderNode[] {
+  return nodes.map(function (node) {
+    return {
+      ...node,
+      selectionDisabled: !uids.length || !canMoveFiles(uids, node.id),
+      children: disableMoveDestinations(node.children, uids),
+    };
+  });
+}
+
 function moveContextItems(node: {id: string}): void {
   if (!contextItem.value || movingFiles.value) return;
   const uids = selectedUids.value.length ? [...selectedUids.value] : [contextItem.value.uid];
@@ -1293,7 +1299,7 @@ function downloadSelectedFiles(): void {
 
       <SidebarFooter>
         <Button as-child :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
-          <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" :aria-current="props.isTrash ? 'page' : undefined">
+          <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" :aria-current="props.isTrash ? 'page' : undefined" view-transition>
             <Trash2/>
             Trash
           </Link>
@@ -1425,33 +1431,20 @@ function downloadSelectedFiles(): void {
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': viewPaddingMode === 'grid'}]">
+          <PageSectionContent class="library-view-content flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': viewPaddingMode === 'grid'}]">
 
               <!-- Library area actions -->
               <ContextMenu v-model:open="contextMenuOpen">
                 <ContextMenuTrigger as-child>
                   <div class="relative flex flex-1 flex-col" @contextmenu.capture="showContextMenu(null)">
 
-                    <!-- Searching files -->
+                    <!-- Library loading -->
                     <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                                 leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
                       <div v-if="libraryLoading" class="pointer-events-none absolute inset-0 z-10 overflow-hidden">
 
-                        <!-- Search loading -->
+                        <!-- Dot loader -->
                         <DotLoader :label="folderLoading ? 'Loading files' : 'Searching files'" view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice" start-at-edge/>
-
-                        <!-- Searching -->
-                        <Empty class="absolute inset-0">
-                          <EmptyHeader>
-                            <EmptyMedia>
-
-                              <!-- Searching -->
-                              <Spinner class="size-10"/>
-                            </EmptyMedia>
-                            <EmptyTitle>{{ folderLoading ? 'Loading files' : 'Searching' }}</EmptyTitle>
-                            <EmptyDescription>{{ folderLoading ? 'Getting the files in this folder.' : 'Looking for matching files in this folder.' }}</EmptyDescription>
-                          </EmptyHeader>
-                        </Empty>
                       </div>
                     </Transition>
 
@@ -1739,7 +1732,7 @@ function downloadSelectedFiles(): void {
                       <ContextMenuSubContent class="w-72 max-h-80 overflow-y-auto" @keydown.left.stop @keydown.right.stop @keydown.up.stop @keydown.down.stop @keydown.home.stop @keydown.end.stop>
 
                         <!-- Folder tree -->
-                        <Tree :data="folderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? '/'" @activate="moveContextItems">
+                        <Tree :data="moveFolderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? '/'" @activate="moveContextItems">
                         </Tree>
                       </ContextMenuSubContent>
                     </ContextMenuSub>
@@ -2164,3 +2157,32 @@ function downloadSelectedFiles(): void {
     </DialogContent>
   </Dialog>
 </template>
+
+<style>
+@supports selector(:active-view-transition) {
+  :root:active-view-transition .library-view-content {
+    view-transition-name: library-content;
+  }
+
+  :root:has(.library-view-content)::view-transition-old(root) {
+    display: none;
+  }
+
+  :root:has(.library-view-content)::view-transition-group(root),
+  :root:has(.library-view-content)::view-transition-new(root) {
+    animation: none;
+  }
+
+  ::view-transition-group(library-content) {
+    animation-duration: 200ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.library-view-content)::view-transition-group(*),
+  :root:has(.library-view-content)::view-transition-old(*),
+  :root:has(.library-view-content)::view-transition-new(*) {
+    animation: none;
+  }
+}
+</style>

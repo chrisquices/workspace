@@ -8,6 +8,7 @@ use App\Http\Resources\File\FileResource;
 use App\Services\FileService;
 use Inertia\Inertia;
 use Inertia\Response;
+use Inertia\Support\Header;
 
 class LibraryController extends Controller
 {
@@ -32,13 +33,13 @@ class LibraryController extends Controller
         $sortBy = $request->validated(key: 'sortBy', default: 'created_at');
         $sortDirection = $request->validated(key: 'sortDirection', default: 'desc');
 
-        $libraryItems = Inertia::defer(callback: function () use ($user, $currentFolder, $search, $isTrash): array {
+        $loadLibraryItems = function () use ($user, $currentFolder, $search, $isTrash): array {
             $filesRaw = $isTrash
                 ? $this->fileService->getTrash(userId: $user->id, search: $search)
                 : $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder, search: $search);
 
             return FileResource::collection(resource: $filesRaw)->resolve();
-        });
+        };
 
         $foldersRaw = $this->fileService->getFolders(userId: $user->id);
         $folders = FileResource::collection(resource: $foldersRaw)->resolve();
@@ -49,7 +50,9 @@ class LibraryController extends Controller
         $breadcrumbs = LibraryHelper::generateBreadcrumbs(folderPath: $folderPath, isTrash: $isTrash);
 
         return Inertia::render(component: 'Library/Index', props: [
-            'libraryItems' => $libraryItems,
+            'libraryItems' => $request->headers->has(Header::INERTIA)
+                ? $loadLibraryItems
+                : Inertia::defer(callback: $loadLibraryItems),
             'search' => $search,
             'folders' => $folders,
             'currentFolder' => $currentFolder,

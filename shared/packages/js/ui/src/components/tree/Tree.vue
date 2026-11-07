@@ -10,6 +10,7 @@ interface TreeItemData extends Record<string, unknown> {
   icon?: unknown;
   count?: number | string;
   defaultOpen?: boolean;
+  selectionDisabled?: boolean;
   children?: TreeItemData[];
 }
 

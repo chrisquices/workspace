@@ -7,6 +7,7 @@ export type LibraryFolderNode = {
   label: string;
   icon: unknown;
   children: LibraryFolderNode[];
+  selectionDisabled?: boolean;
 };
 
 export type LibraryResolution = {

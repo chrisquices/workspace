@@ -15,6 +15,7 @@ interface TreeItemData extends Record<string, unknown> {
   icon?: unknown;
   count?: number | string;
   defaultOpen?: boolean;
+  selectionDisabled?: boolean;
   children?: TreeItemData[];
 }
 
@@ -30,7 +31,13 @@ const paddingLeft = computed(function () {
   return `calc(var(--spacing) * 4 + ${(props.item.level - 1) * 1.25}rem)`;
 });
 
-function activateNode() {
+function activateNode(event: Event): void {
+  if (node.value.selectionDisabled) {
+    event.preventDefault();
+
+    return;
+  }
+
   emit('activate', node.value);
 }
 
@@ -51,8 +58,9 @@ function preventRowToggle(event: CustomEvent<{originalEvent: Event}>): void {
   >
     <li
         :data-tree-id="node.id"
+        :aria-disabled="node.selectionDisabled || undefined"
         :style="{ paddingLeft }"
-        :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2')"
+        :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2', node.selectionDisabled && 'cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto')"
     >
       <span
           v-for="depthLineIndex in item.level - 1"
