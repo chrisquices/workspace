@@ -70,6 +70,7 @@ export interface DropzoneEngine {
     replaceFile(oldFile: File, newFile: File): boolean
     getFileSize(file: File): {size: number; sizeFormatted: string}
     openFilePicker(): void
+    openFolderPicker(): void
     createThumbnail(file: File): Promise<string | null>
     createVideoPreview(file: File): string | null
     destroy(): void

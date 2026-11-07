@@ -17,7 +17,7 @@ class UploadController extends Controller
         $user = $request->user();
 
         try {
-            $this->fileService->uploadFile(file: $data['file'], userId: $user->id, clientId: $data['clientId'], parentUid: $data['parentUid'] ?? null);
+            $this->fileService->uploadFile(file: $data['file'], userId: $user->id, clientId: $data['clientId'], parentUid: $data['parentUid'] ?? null, folderPath: $data['folderPath'] ?? []);
         } catch (Throwable $exception) {
             report($exception);
 

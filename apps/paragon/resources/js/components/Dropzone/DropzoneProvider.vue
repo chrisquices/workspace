@@ -44,6 +44,11 @@ function openFilePicker(): void {
   engine.value?.openFilePicker();
 }
 
+function openFolderPicker(): void {
+  error.value = null;
+  engine.value?.openFolderPicker();
+}
+
 const dropzoneElement = computed(function () {
  return overlayTarget.value ?? target.value; 
 });
@@ -120,6 +125,7 @@ const context = {
   error: shallowReadonly(error),
   multiple: toRef(props, 'multipleEnabled'),
   openFilePicker: openFilePicker,
+  openFolderPicker: openFolderPicker,
   reportError: reportError,
 };
 provideDropzoneContext(context);

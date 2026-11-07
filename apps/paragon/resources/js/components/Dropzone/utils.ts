@@ -10,5 +10,6 @@ export const [useDropzone, provideDropzoneContext] = createContext<{
   error: Readonly<ShallowRef<DropzoneError | null>>;
   multiple: Readonly<Ref<boolean>>;
   openFilePicker: () => void;
+  openFolderPicker: () => void;
   reportError: (error: DropzoneError) => void;
 }>('Dropzone');

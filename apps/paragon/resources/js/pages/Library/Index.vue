@@ -67,7 +67,7 @@ import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
-type LibraryUploadFile = UploadFile & { file: globalThis.File; parentUid: string | null };
+type LibraryUploadFile = UploadFile & { file: globalThis.File; parentUid: string | null; folderPath: string[] };
 
 const props = defineProps<{
   libraryItems?: LibraryItem[];
@@ -110,12 +110,18 @@ const libraryItems = computed(function () {
 });
 
 const sortedLibraryItems = computed(function () {
-  return sort(libraryItems.value, {
+  const folders = sort(libraryItems.value.filter(function (item) {
+    return item.type === 'folder';
+  }), {by: function (item) { return item.name; }, direction: 'asc'});
+  const files = sort(libraryItems.value.filter(function (item) {
+    return item.type !== 'folder';
+  }), {
     by: function (item) {
       return props.sortBy === 'created_at' ? new Date(item.createdAt) : item[props.sortBy];
     },
     direction: props.sortDirection,
   });
+  return [...folders, ...files];
 });
 
 // region --- Search -----------------------------------------------------------------------------------------------------------------------
@@ -484,6 +490,20 @@ const selectedFileMetadata = computed(function (): Record<string, string | numbe
     Created: file.createdAtFormatted,
   };
 });
+const selectedSizeFormatted = computed(function () {
+  const selected = new Set(selectedUids.value);
+  let size = libraryItems.value.reduce(function (total, item) {
+    return total + (selected.has(item.uid) && item.type !== 'folder' ? item.size : 0);
+  }, 0);
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB'];
+  let unit = 0;
+  while (size >= 1000 && unit < units.length - 1) {
+    size /= 1000;
+    unit++;
+  }
+  return `${size.toFixed(1)} ${units[unit]}`;
+});
+
 const allSelected = computed(function () {
   return sortedLibraryItems.value.length > 0 && selectedUids.value.length === sortedLibraryItems.value.length;
 });
@@ -867,6 +887,7 @@ const uploadForm = useInertiaHelperForm({
     file: null as globalThis.File | null,
     clientId: '',
     parentUid: null as string | null,
+    folderPath: [] as string[],
 
     handleSubmit(): void {
       if (this.processing) return;
@@ -879,6 +900,7 @@ const uploadForm = useInertiaHelperForm({
       this.file = item.file;
       this.clientId = item.id;
       this.parentUid = item.parentUid;
+      this.folderPath = [...item.folderPath];
 
       this.clearErrors();
 
@@ -888,6 +910,8 @@ const uploadForm = useInertiaHelperForm({
     submit(item: LibraryUploadFile): void {
 
       this.post(UploadController.store().url, {
+        only: ['libraryItems', 'folders'],
+        showProgress: false,
         preserveScroll: true,
         preserveState: true,
         onProgress: function (progress) {
@@ -972,6 +996,7 @@ const upload = reactive({
         }).join(''),
         file: file,
         parentUid: props.currentFolder,
+        folderPath: file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(0, -1) : [],
         name: file.name,
         size: file.size,
         sizeFormatted: dropzone.value?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B`,
@@ -1138,7 +1163,7 @@ function downloadSelectedFiles(): void {
       <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
         <h1 class="font-semibold tracking-wide">Library</h1>
         <!-- Library actions -->
-        <LibraryActions @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()"/>
+        <LibraryActions @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()" @upload-folder="dropzone?.openFolderPicker()"/>
 
 
       </SidebarHeader>
@@ -1470,7 +1495,7 @@ function downloadSelectedFiles(): void {
                                   <!-- File thumbnail -->
                                   <Avatar class="rounded-[4px]">
                                     <AvatarImage :src="!item.thumbnailPending ? item.thumbnailUrl ?? undefined : undefined" :alt="item.name"/>
-                                    <AvatarFallback><component :is="mediaIcons[item.type]" class="size-4 text-foreground-muted"/></AvatarFallback>
+                                    <AvatarFallback><component :is="mediaIcons[item.type]" class="size-4"/></AvatarFallback>
                                   </Avatar>
                                   <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
                                 </div>
@@ -1691,6 +1716,8 @@ function downloadSelectedFiles(): void {
           <!-- Selection count -->
           <span role="status" class="px-2 text-xs font-medium whitespace-nowrap">
             {{ selectedUids.length }} of {{ libraryItems.length }} selected
+            <span aria-hidden="true" class="mx-1">·</span>
+            {{ selectedSizeFormatted }}
           </span>
 
           <!-- Deselect All -->

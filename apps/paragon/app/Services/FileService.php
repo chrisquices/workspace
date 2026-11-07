@@ -41,6 +41,8 @@ class FileService
         }
 
         return $files
+            ->orderByRaw('CASE WHEN mime_type = ? THEN 0 ELSE 1 END', ['inode/directory'])
+            ->orderByRaw('CASE WHEN mime_type = ? THEN LOWER(name) END ASC', ['inode/directory'])
             ->latest()
             ->orderByDesc('id')
             ->get();
@@ -182,7 +184,7 @@ class FileService
         $file->save();
     }
 
-    public function store(int $userId, string $name, ?string $parentUid = null): void
+    public function store(int $userId, string $name, ?string $parentUid = null): File
     {
         $parentId = null;
 
@@ -191,7 +193,7 @@ class FileService
             $parentId = $folderRaw->id;
         }
 
-        File::query()
+        return File::query()
             ->create([
                 'uid' => (string) Str::uuid(),
                 'user_id' => $userId,
@@ -394,7 +396,8 @@ class FileService
         ];
     }
 
-    public function uploadFile(UploadedFile $file, int $userId, string $clientId, ?string $parentUid = null): File
+    /** @param list<string> $folderPath */
+    public function uploadFile(UploadedFile $file, int $userId, string $clientId, ?string $parentUid = null, array $folderPath = []): File
     {
         $parentId = null;
 
@@ -421,6 +424,10 @@ class FileService
 
         if ($size === false) {
             throw new RuntimeException('Unable to determine the uploaded file size.');
+        }
+
+        if ($folderPath !== []) {
+            $parentId = $this->resolveUploadParentId(userId: $userId, parentId: $parentId, folderPath: $folderPath);
         }
 
         $uid = Str::uuid()->toString();
@@ -481,6 +488,30 @@ class FileService
         });
 
         return $storedFile;
+    }
+
+    /** @param list<string> $folderPath */
+    private function resolveUploadParentId(int $userId, ?int $parentId, array $folderPath): ?int
+    {
+        return Cache::lock('folder-upload:'.$userId, 30)->block(10, function () use ($userId, $parentId, $folderPath): ?int {
+            return DB::transaction(function () use ($userId, $parentId, $folderPath): ?int {
+                $parent = $parentId === null ? null : File::query()->where('user_id', $userId)->whereKey($parentId)->firstOrFail();
+
+                foreach ($folderPath as $name) {
+                    $folder = File::query()
+                        ->where('user_id', $userId)
+                        ->where('parent_id', $parent?->id)
+                        ->where('mime_type', 'inode/directory')
+                        ->where('name', $name)
+                        ->orderBy('id')
+                        ->first();
+
+                    $parent = $folder ?? $this->store(userId: $userId, name: $name, parentUid: $parent?->uid);
+                }
+
+                return $parent?->id;
+            });
+        });
     }
 
     public function deleteFile(int $userId, string $uid): void

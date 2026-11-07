@@ -16,7 +16,7 @@ function handleLoadingStatusChange(status: "idle" | "loading" | "loaded" | "erro
       data-slot="avatar-image"
       v-bind="props"
       :class="[
-        'aspect-square size-full object-cover',
+        'aspect-square size-full object-cover border border-border border-faint rounded-[inherit]',
         imageIsLoaded && 'avatar-image-loaded',
       ]"
       @loading-status-change="handleLoadingStatusChange"

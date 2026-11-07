@@ -332,6 +332,10 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
             openFilePicker();
         });
+        registerEventListener(folderPicker, "change", function () {
+            addFiles(folderPicker.files ?? []);
+            folderPicker.value = "";
+        });
         registerEventListener(filePicker, "change", function () {
             addFiles(filePicker.files ?? []);
             filePicker.value = ""; // reset so the same file can be picked again next time
@@ -608,7 +612,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     function getExistingNames() {
         const names = new Set();
         for (const file of acceptedFiles) {
-            names.add(file.name.toLowerCase());
+            names.add((file.webkitRelativePath || file.name).toLowerCase());
         }
         return names;
     }
@@ -617,7 +621,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     function getNameCounts(files: File[]) {
         const counts = new Map();
         for (const file of files) {
-            const name = file.name.toLowerCase();
+            const name = (file.webkitRelativePath || file.name).toLowerCase();
             counts.set(name, (counts.get(name) || 0) + 1);
         }
         return counts;
@@ -681,7 +685,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             const collidedByName = new Map(); // lowercased name -> the files that clashed on it
 
             for (const file of candidates) {
-                const name = file.name.toLowerCase();
+                const name = (file.webkitRelativePath || file.name).toLowerCase();
                 const collides = existingNames.has(name) || candidateNameCounts.get(name) > 1;
 
                 if (collides) {
@@ -743,6 +747,12 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         accept: configValues.accept ? configValues.accept.join(",") : "", // pass accepted extensions to the browser's picker filter
     });
 
+    const folderPicker = Object.assign(element.ownerDocument.createElement("input"), {
+        type: "file",
+        multiple: true,
+        webkitdirectory: true,
+    });
+
     // State Helpers
     function setDraggingOver(value: boolean) {
         if (isDraggingOver === value) return; // already in that state — don't re-fire
@@ -783,6 +793,11 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     }
 
     // endregion
+
+    function openFolderPicker(): void {
+        if (destroyed || configValues.disabled) return;
+        folderPicker.click();
+    }
 
     // region ----- Previews -----------------------------------------------------------------------------------------------
     const pendingThumbnails = new Map<File, (url: string | null) => void>(); // in-flight video-thumbnail finishers, so destroy() can cancel a decode mid-flight
@@ -1128,6 +1143,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         replaceFile: replaceFile,
         getFileSize: getFileSize,
         openFilePicker: openFilePicker,
+        openFolderPicker: openFolderPicker,
         createThumbnail: createThumbnail,
         createVideoPreview: createVideoPreview,
         destroy: destroy
