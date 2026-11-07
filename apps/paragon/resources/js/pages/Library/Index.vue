@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, router, usePoll} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, Pencil, List, Image, Info, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, ChevronDown, Download, Files, Folder, Grid2X2, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useMediaQuery, useTimeoutFn} from '@vueuse/core';
@@ -610,7 +610,38 @@ const fileDroppable = shallowRef<ReturnType<typeof createDroppable<string[], str
 const fileDragState = shallowRef<DroppableState<string[], string> | null>(null);
 const dragPreviewState = shallowRef<DroppableState<string[], string> | null>(null);
 const draggedPreviews = shallowRef<LibraryItem[]>([]);
-const movingFiles = ref(false);
+const moveFilesForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: false},
+  form: {
+    uids: [] as string[],
+    destinationFolderUid: null as string | null,
+
+    handleSubmit(uids: string[], targetUid: string): void {
+      if (this.processing) return;
+      if (!canMoveFiles(uids, targetUid)) return;
+
+      this.uids = [...uids];
+      this.destinationFolderUid = targetUid === '/' ? null : targetUid;
+      this.submit();
+    },
+
+    submit(): void {
+      const count = this.uids.length;
+      this.patch(FileController.move().url, {
+        only: ['libraryItems', 'folders'],
+        showProgress: false,
+        preserveState: true,
+        preserveScroll: true,
+        onSuccess: function () {
+          contextMenuOpen.value = false;
+          toast.success(count === 1 ? 'File moved.' : 'Files moved.');
+        },
+        onError: toastFirstValidationError,
+      });
+    },
+  },
+});
+const movingFiles = computed(function () { return moveFilesForm.processing; });
 const dropTargetCleanups: (() => void)[] = [];
 let folderObserver: MutationObserver | null = null;
 let suppressDragClick = false;
@@ -674,24 +705,18 @@ function containsFolder(folders: LibraryFolder[], uid: string): boolean {
 }
 
 function moveFiles(uids: string[], targetUid: string): void {
-  if (!canMoveFiles(uids, targetUid)) return;
+  moveFilesForm.handleSubmit(uids, targetUid);
+}
 
-  movingFiles.value = true;
+function moveContextItems(node: {id: string}): void {
+  if (!contextItem.value || movingFiles.value) return;
+  const uids = selectedUids.value.length ? [...selectedUids.value] : [contextItem.value.uid];
+  if (!canMoveFiles(uids, node.id)) {
+    toast.error('Choose a different destination folder.');
+    return;
+  }
 
-  router.patch(FileController.move().url, {
-    uids: uids,
-    destinationFolderUid: targetUid === '/' ? null : targetUid,
-  }, {
-    preserveState: true,
-    preserveScroll: true,
-    onSuccess: function () {
-      toast.success(uids.length === 1 ? 'File moved.' : 'Files moved.');
-    },
-    onError: toastFirstValidationError,
-    onFinish: function () {
-      movingFiles.value = false;
-    },
-  });
+  moveFilesForm.handleSubmit(uids, node.id);
 }
 
 function refreshDropTargets(): void {
@@ -769,6 +794,7 @@ const dropzone = ref<InstanceType<typeof DropzoneProvider> | null>(null);
 // region --- Preview ----------------------------------------------------------------------------------------------------------------------
 const preview = usePreview();
 const contextItem = ref<LibraryItem | null>(null);
+const contextMenuOpen = ref(false);
 
 function showContextMenu(item: LibraryItem | null): void {
   contextItem.value = item;
@@ -1217,7 +1243,7 @@ function downloadSelectedFiles(): void {
           <PageSectionContent class="flex-1 gap-0 overflow-hidden" content-class="px-4 pt-[2px] pb-2">
 
               <!-- Library area actions -->
-              <ContextMenu>
+              <ContextMenu v-model:open="contextMenuOpen">
                 <ContextMenuTrigger as-child>
                   <div class="relative flex flex-1 flex-col" @contextmenu.capture="showContextMenu(null)">
 
@@ -1470,6 +1496,19 @@ function downloadSelectedFiles(): void {
                     <Pencil/>
                     Rename
                   </ContextMenuItem>
+
+                  <!-- Move to -->
+                  <ContextMenuSub v-if="contextItem">
+                    <ContextMenuSubTrigger :disabled="movingFiles">
+                      <FolderInput/>
+                      Move to
+                    </ContextMenuSubTrigger>
+                    <!-- Destination folders -->
+                    <ContextMenuSubContent class="w-72 max-h-80 overflow-y-auto" @keydown.left.stop @keydown.right.stop @keydown.up.stop @keydown.down.stop @keydown.home.stop @keydown.end.stop>
+                      <!-- Folder tree -->
+                      <Tree :data="folderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? '/'" @activate="moveContextItems"/>
+                    </ContextMenuSubContent>
+                  </ContextMenuSub>
 
                   <!-- Download -->
                   <ContextMenuSub v-if="contextItem && contextItem.type !== 'folder' && !selectedUids.length">
