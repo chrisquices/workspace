@@ -2,9 +2,24 @@ import { cva, type VariantProps } from "workspace-packages/ui/utils"
 
 export { default as Input } from "#ui/components/input/Input.vue"
 
+export const inputHeights = {
+  '2xs': "h-control-height-2xs",
+  xs: "h-control-height-xs",
+  sm: "h-control-height-sm",
+  default: "h-control-height",
+  lg: "h-control-height-lg",
+  xl: "h-control-height-xl",
+  '2xl': "h-control-height-2xl",
+} as const
+
 export const inputSizes = {
-  default: "h-control-height px-3 text-base md:text-sm rounded-sm",
-  sm: "h-control-height-sm px-2 text-xs rounded-sm",
+  '2xs': `${inputHeights['2xs']} px-1.5 text-xs rounded-sm`,
+  xs: `${inputHeights.xs} px-2 text-xs rounded-sm`,
+  sm: `${inputHeights.sm} px-2 text-xs rounded-sm`,
+  default: `${inputHeights.default} px-3 text-base md:text-sm rounded-sm`,
+  lg: `${inputHeights.lg} px-4 text-base md:text-sm rounded-sm`,
+  xl: `${inputHeights.xl} px-5 text-base rounded-sm`,
+  '2xl': `${inputHeights['2xl']} px-6 text-base rounded-sm`,
 } as const
 
 export const inputVariants = cva(

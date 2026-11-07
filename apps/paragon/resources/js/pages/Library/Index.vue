@@ -14,6 +14,7 @@ import type {DroppableState} from 'workspace-packages/ui-engines/droppable';
 import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
 import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Badge} from 'workspace-packages/ui/badge';
+import {Avatar, AvatarFallback, AvatarImage} from 'workspace-packages/ui/avatar';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {Checkbox} from 'workspace-packages/ui/checkbox';
@@ -334,6 +335,28 @@ const selection = shallowRef<ReturnType<typeof createSelection<string>> | null>(
 const libraryView = useLocalPreference<'grid' | 'table'>('library.view-mode', 'grid', function (value): value is 'grid' | 'table' {
   return value === 'grid' || value === 'table';
 });
+const tableSizing = reactive({
+  steps: ['2xs', 'xs', 'sm', 'default', 'lg', 'xl', '2xl'] as const,
+  value: [3],
+});
+const tableControlSize = computed(function () {
+  return tableSizing.steps[tableSizing.value[0]] ?? 'default';
+});
+const tableThumbnailStyle = computed(function () {
+  const token = tableControlSize.value === 'default' ? '--control-height' : `--control-height-${tableControlSize.value}`;
+  const size = `calc(var(${token}) - var(--spacing) * 2)`;
+  return {width: size, height: size};
+});
+const viewSize = computed({
+  get: function () {
+    return libraryView.value === 'grid' ? thumbnails.thumbnailSize : tableSizing.value;
+  },
+  set: function (value: number[]) {
+    if (libraryView.value === 'grid') thumbnails.thumbnailSize = value;
+    else tableSizing.value = value;
+  },
+});
+
 const selectionTable = shallowRef<InstanceType<typeof TableBody> | null>(null);
 
 function setLibraryView(value: unknown): void {
@@ -1398,23 +1421,23 @@ function downloadSelectedFiles(): void {
                             <TableRow>
 
                               <!-- Selection -->
-                              <TableHead class="w-10">
+                              <TableHead :size="tableControlSize" class="w-10">
 
                                 <!-- Select all -->
                                 <Checkbox :model-value="allSelected" @update:model-value="allSelected ? selection?.clear() : selection?.selectAll()"/>
                               </TableHead>
 
                               <!-- Name -->
-                              <TableHead sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">Name</TableHead>
+                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">Name</TableHead>
 
                               <!-- Type -->
-                              <TableHead sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">Type</TableHead>
+                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">Type</TableHead>
 
                               <!-- Size -->
-                              <TableHead sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">Size</TableHead>
+                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">Size</TableHead>
 
                               <!-- Created -->
-                              <TableHead sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">Created</TableHead>
+                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">Created</TableHead>
                             </TableRow>
                           </TableHeader>
 
@@ -1426,32 +1449,36 @@ function downloadSelectedFiles(): void {
                                       @dblclick="showPreview(item)">
 
                               <!-- Selection -->
-                              <TableCell>
+                              <TableCell :size="tableControlSize">
 
                                 <!-- Select file -->
                                 <Checkbox :model-value="selectedUids.includes(item.uid)" @click.stop="stopSelectionClick" @dblclick.stop="stopSelectionClick" @update:model-value="selection?.toggle(index)"/>
                               </TableCell>
 
                               <!-- Name -->
-                              <TableCell class="max-w-80">
+                              <TableCell :size="tableControlSize" class="max-w-80">
                                 <div class="flex min-w-0 items-center gap-2">
-                                  <component :is="mediaIcons[item.type]" class="size-4 shrink-0 text-foreground-muted"/>
+                                  <!-- File thumbnail -->
+                                  <Avatar class="rounded-[4px]" :style="tableThumbnailStyle">
+                                    <AvatarImage :src="!item.thumbnailPending ? item.thumbnailUrl ?? undefined : undefined" :alt="item.name"/>
+                                    <AvatarFallback><component :is="mediaIcons[item.type]" class="size-4 text-foreground-muted"/></AvatarFallback>
+                                  </Avatar>
                                   <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
                                 </div>
                               </TableCell>
 
                               <!-- Type -->
-                              <TableCell class="capitalize">
+                              <TableCell :size="tableControlSize" class="capitalize">
                                 {{ item.type }}
                               </TableCell>
 
                               <!-- Size -->
-                              <TableCell class="whitespace-nowrap">
+                              <TableCell :size="tableControlSize" class="whitespace-nowrap">
                                 {{ item.type === 'folder' ? '—' : item.sizeFormatted }}
                               </TableCell>
 
                               <!-- Created -->
-                              <TableCell class="whitespace-nowrap">
+                              <TableCell :size="tableControlSize" class="whitespace-nowrap">
                                 {{ item.createdAtFormatted }}
                               </TableCell>
                             </TableRow>
@@ -1624,23 +1651,20 @@ function downloadSelectedFiles(): void {
           <TooltipContent>Items</TooltipContent>
         </Tooltip>
 
-        <!-- Grid size -->
+        <!-- Item size -->
         <Tooltip>
           <TooltipTrigger as-child>
 
-            <!-- Grid size -->
-            <Badge as="div" variant="ghost" size="default" :class="[
-              'gap-2',
-              {'opacity-50': libraryView === 'table'},
-          ]">
+            <!-- Item size -->
+            <Badge as="div" variant="ghost" size="default" class="gap-2">
               <Maximize2/>
 
-              <!-- Grid size slider -->
-              <Slider v-model="thumbnails.thumbnailSize" class="w-24" :min="8" :max="20" :step="1" size="sm" :disabled="libraryView === 'table'"/>
+              <!-- Item size slider -->
+              <Slider v-model="viewSize" class="w-24" :min="libraryView === 'grid' ? 8 : 0" :max="libraryView === 'grid' ? 20 : tableSizing.steps.length - 1" :step="1" size="sm" aria-label="Item size"/>
             </Badge>
           </TooltipTrigger>
 
-          <TooltipContent>{{ libraryView === 'table' ? 'Grid size (only for grid mode)' : 'Grid size' }}</TooltipContent>
+          <TooltipContent>Item size</TooltipContent>
         </Tooltip>
 
 

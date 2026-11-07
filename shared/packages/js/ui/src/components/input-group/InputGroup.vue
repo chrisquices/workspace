@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from "vue"
 import { provide, toRef } from "vue"
 import type { InputVariants } from "workspace-packages/ui/input"
+import {inputHeights} from "workspace-packages/ui/input"
 import { cn } from "workspace-packages/ui/utils"
 import { inputGroupSizeKey } from "#ui/components/input-group/context"
 
@@ -23,7 +24,8 @@ provide(inputGroupSizeKey, toRef(props, "size"))
     :class="cn(
       'group/input-group border-input-border bg-input noise-texture solid-surface relative flex w-full items-center overflow-hidden border shadow-xs transition-[color,box-shadow] outline-none',
       'min-w-0 has-[>textarea]:h-auto',
-      props.size === 'sm' ? 'h-control-height-sm rounded-sm' : 'h-control-height rounded-sm',
+      inputHeights[props.size ?? 'default'],
+      'rounded-sm',
 
       // Variants based on alignment.
       'has-[>[data-align=inline-start]]:[&>input]:pl-2',

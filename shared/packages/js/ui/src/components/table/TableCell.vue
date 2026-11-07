@@ -2,10 +2,15 @@
 import type { HTMLAttributes } from "vue"
 import { cn } from "workspace-packages/ui/utils"
 
-const props = defineProps<{
+import {tableSizes} from "#ui/components/table/index"
+
+const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]
+  size?: keyof typeof tableSizes
   sorted?: boolean
-}>()
+}>(), {
+  size: "default",
+})
 </script>
 
 <template>
@@ -13,7 +18,8 @@ const props = defineProps<{
     data-slot="table-cell"
     :class="
       cn(
-        'h-control-height-lg px-6 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5',
+        'px-6 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5',
+        tableSizes[props.size],
         props.class,
         props.sorted && 'font-bold! text-accent!',
       )

@@ -22,10 +22,14 @@ export const badgeVariants = cva(
         'sm': 'gap-1 px-1.5 py-0 text-xs [&>svg]:size-2.5',
         'default': 'gap-1 px-2 py-0.5 text-xs [&>svg]:size-3',
         'lg': 'gap-1.5 px-2.5 py-1 text-sm [&>svg]:size-3.5',
+        'xl': 'h-control-height-xl gap-2 px-3 text-base [&>svg]:size-4',
+        '2xl': 'h-control-height-2xl gap-2 px-4 text-base [&>svg]:size-5',
         'icon-xs': 'size-4 p-0 text-2xs [&>svg]:size-2 rounded-[4px]',
         'icon-sm': 'size-5 p-0 text-xs [&>svg]:size-2.5 rounded-xs',
         'icon': 'size-6 p-0 text-xs [&>svg]:size-3 rounded-xs',
-        'icon-lg': 'size-8 p-0 text-sm [&>svg]:size-3.5'
+        'icon-lg': 'size-8 p-0 text-sm [&>svg]:size-3.5',
+        'icon-xl': 'size-control-height-xl p-0 text-base [&>svg]:size-4',
+        'icon-2xl': 'size-control-height-2xl p-0 text-base [&>svg]:size-5'
       }
     },
     defaultVariants: {

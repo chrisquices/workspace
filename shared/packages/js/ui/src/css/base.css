@@ -56,7 +56,7 @@
   --overlay: oklch(0 0 0 / 0.5);
 
   --header-height: 3rem;
-  --control-height-2xs: 1.25rem;
+  --control-height-2xs: 1.5rem;
   --control-height-xs: 1.75rem;
   --control-height-sm: 2rem;
   --control-height: 2.25rem;
@@ -251,6 +251,8 @@
   --spacing-control-height-sm: var(--control-height-sm);
   --spacing-control-height: var(--control-height);
   --spacing-control-height-lg: var(--control-height-lg);
+  --spacing-control-height-xl: var(--control-height-xl);
+  --spacing-control-height-2xl: var(--control-height-2xl);
 
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);

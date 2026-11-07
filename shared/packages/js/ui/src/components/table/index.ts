@@ -15,3 +15,13 @@ export { default as TableHead } from "#ui/components/table/TableHead.vue"
 export { default as TableHeader } from "#ui/components/table/TableHeader.vue"
 
 export { default as TableRow } from "#ui/components/table/TableRow.vue"
+
+export const tableSizes = {
+  '2xs': 'h-control-height-2xs',
+  xs: 'h-control-height-xs',
+  sm: 'h-control-height-sm',
+  default: 'h-control-height',
+  lg: 'h-control-height-lg',
+  xl: 'h-control-height-xl',
+  '2xl': 'h-control-height-2xl',
+} as const
