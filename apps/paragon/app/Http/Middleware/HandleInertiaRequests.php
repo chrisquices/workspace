@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Resources\Library\SupportedFileFormatsResource;
 use App\Http\Resources\Preference\PreferenceResource;
 use App\Http\Resources\User\UserResource;
 use App\Services\PreferenceService;
@@ -48,9 +49,10 @@ class HandleInertiaRequests extends Middleware
             'user' => $user,
         ];
 
-        $extensions = config('uploads.extensions');
-        $maxSize = config('uploads.max_size');
-        $maxFiles = config('uploads.max_files');
+        $supportedFileFormats = SupportedFileFormatsResource::make(resource: config('paragon.supported_file_formats'))->resolve(request: $request);
+        $extensions = array_merge(...array_values($supportedFileFormats));
+        $maxSize = config('paragon.uploads.max_size');
+        $maxFiles = config('paragon.uploads.max_files');
         $upload = [
             'extensions' => $extensions,
             'maxSize' => $maxSize,
@@ -58,6 +60,7 @@ class HandleInertiaRequests extends Middleware
         ];
         $config = [
             'upload' => $upload,
+            'supportedFileFormats' => $supportedFileFormats,
         ];
 
         $preferences = function () use ($userRaw, $request): ?array {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {Head, router, usePoll} from '@inertiajs/vue3';
+import {Head, router, usePage, usePoll} from '@inertiajs/vue3';
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Download, Files, Folder, Grid2X2, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, Scan, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
@@ -38,6 +38,7 @@ import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Tree} from 'workspace-packages/ui/tree';
 import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import FileName from '@/components/FileName.vue';
+import FileTypeFilter from '@/pages/Library/partials/FileTypeFilter.vue';
 import Breadcrumbs from '@/pages/Library/partials/Breadcrumbs.vue';
 import LibraryActions from '@/pages/Library/partials/LibraryActions.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
@@ -93,8 +94,16 @@ function openFolder(uid: string): void {
   router.get(libraryIndex.url({mergeQuery: {folder: uid === '/' ? null : uid}}));
 }
 
+const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}}>();
+const selectedFileTypes = ref<string[] | null>(null);
 const libraryItems = computed(function () {
-  return props.libraryItems ?? [];
+  const items = props.libraryItems ?? [];
+  if (selectedFileTypes.value === null) return items;
+
+  const selected = new Set(selectedFileTypes.value);
+  return items.filter(function (item) {
+    return selected.has(item.type === 'folder' ? 'folder' : `extension:${item.extension.toLowerCase()}`);
+  });
 });
 
 const sortedLibraryItems = computed(function () {
@@ -151,6 +160,10 @@ const searchFilesForm = useInertiaHelperForm({
     },
   },
 });
+
+function clearSearch(): void {
+  searchFilesForm.search = '';
+}
 
 function focusLibrarySearch(event: KeyboardEvent): void {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') {
@@ -1259,6 +1272,8 @@ function downloadSelectedFiles(): void {
               <!-- Library sorting -->
               <div class="flex w-full basis-full items-center justify-start gap-4">
 
+                <FileTypeFilter v-model="selectedFileTypes" :formats="page.props.config.supportedFileFormats"/>
+
                 <!-- Sort -->
                 <Tooltip>
                   <TooltipTrigger as-child>
@@ -1366,12 +1381,12 @@ function downloadSelectedFiles(): void {
                       <div v-show="!libraryLoading" :inert="libraryLoading" class="flex min-w-0 flex-1 flex-col">
 
                         <!-- The Library is empty -->
-                        <Empty v-if="!libraryItems.length && !props.search">
+                        <Empty v-if="!libraryItems.length && !props.search && !props.libraryItems?.length">
                           <EmptyHeader>
                             <EmptyMedia>
                               <Image class="size-10"/>
                             </EmptyMedia>
-                            <EmptyTitle>The Library is empty</EmptyTitle>
+                            <EmptyTitle>{{ props.currentFolder ? 'The folder is empty' : 'The library is empty' }}</EmptyTitle>
                             <EmptyDescription>Upload files to get started</EmptyDescription>
                           </EmptyHeader>
 
@@ -1392,14 +1407,18 @@ function downloadSelectedFiles(): void {
                         </Empty>
 
                         <!-- No files found -->
-                        <Empty v-if="!libraryItems.length && props.search">
+                        <Empty v-if="!libraryItems.length && (props.search || props.libraryItems?.length)">
                           <EmptyHeader>
                             <EmptyMedia>
                               <Search class="size-10"/>
                             </EmptyMedia>
                             <EmptyTitle>No files found</EmptyTitle>
-                            <EmptyDescription>Nothing matches “{{ props.search }}” in this folder.</EmptyDescription>
+                            <EmptyDescription>{{ props.search && selectedFileTypes === null ? `Nothing matches “${props.search}” in this folder.` : 'No files match the current filters.' }}</EmptyDescription>
                           </EmptyHeader>
+                          <EmptyContent v-if="searchFilesForm.search">
+                            <!-- Clear search -->
+                            <Button type="button" variant="secondary" @click="clearSearch">Clear search</Button>
+                          </EmptyContent>
                         </Empty>
 
                         <!-- Library view transition -->

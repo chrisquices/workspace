@@ -11,8 +11,8 @@ class StoreUploadRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        $extensions = config('uploads.extensions');
-        $maxSize = config('uploads.max_size') / 1024;
+        $extensions = array_merge(...array_values(config('paragon.supported_file_formats')));
+        $maxSize = config('paragon.uploads.max_size') / 1024;
         $mimeTypes = [];
 
         foreach ($extensions as $extension) {
@@ -39,7 +39,7 @@ class StoreUploadRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        $maxSize = config('uploads.max_size') / (1024 * 1024);
+        $maxSize = config('paragon.uploads.max_size') / (1024 * 1024);
 
         $extensions = 'This file extension is not supported.';
         $mimeTypes = 'This file type is not supported.';
