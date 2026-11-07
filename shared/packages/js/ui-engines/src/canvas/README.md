@@ -1,5 +1,7 @@
 # Canvas engine
 
+Canvas is the reference implementation for the shared [UI engine configuration requirements](../../../../README.md#ui-engines). Those requirements define the standard for every engine.
+
 The canvas engine remains independent of application domains. Shape data, grouping, selection, drawing, splitting, and merging contain no application-specific identities or workflows. Shapes use the built-in types: draw, ellipse, polygon, line, arrow, text, and note, with rectangle, diamond, and triangle accepted as polygon presets. Documents and clipboard imports with unsupported shape types are rejected in full with an error; existing canvas content is retained.
 
 ## Configuration
