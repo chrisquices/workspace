@@ -1405,16 +1405,16 @@ function downloadSelectedFiles(): void {
                               </TableHead>
 
                               <!-- Name -->
-                              <TableHead sortable :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">Name</TableHead>
+                              <TableHead sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">Name</TableHead>
 
                               <!-- Type -->
-                              <TableHead sortable :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">Type</TableHead>
+                              <TableHead sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">Type</TableHead>
 
                               <!-- Size -->
-                              <TableHead sortable :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">Size</TableHead>
+                              <TableHead sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">Size</TableHead>
 
                               <!-- Created -->
-                              <TableHead sortable :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">Created</TableHead>
+                              <TableHead sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">Created</TableHead>
                             </TableRow>
                           </TableHeader>
 
