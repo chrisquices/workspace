@@ -50,6 +50,7 @@ import {Tree} from 'workspace-packages/ui/tree';
 import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import FileName from '@/components/FileName.vue';
 import Breadcrumbs from '@/pages/Library/partials/Breadcrumbs.vue';
+import LibraryActions from '@/pages/Library/partials/LibraryActions.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import {store} from '@/actions/App/Http/Controllers/FileController';
 import {index as libraryIndex} from '@/actions/App/Http/Controllers/LibraryController';
@@ -72,7 +73,7 @@ const props = defineProps<{
   folders: LibraryFolder[];
   currentFolder: string | null;
   search: string;
-  sortBy: 'name' | 'size' | 'created_at';
+  sortBy: 'name' | 'type' | 'size' | 'created_at';
   sortDirection: 'asc' | 'desc';
   folderPath: LibraryItem[];
   breadcrumbs: BreadcrumbItemData[];
@@ -195,7 +196,7 @@ onBeforeUnmount(function () {
 
 // region --- Sorting ----------------------------------------------------------------------------------------------------------------------
 function updateSort(sortBy: string, sortDirection: string): void {
-  if (!['name', 'size', 'created_at'].includes(sortBy) || !['asc', 'desc'].includes(sortDirection)) {
+  if (!['name', 'type', 'size', 'created_at'].includes(sortBy) || !['asc', 'desc'].includes(sortDirection)) {
     return;
   }
 
@@ -213,6 +214,14 @@ function setSortBy(value: unknown): void {
   if (typeof value !== 'string') return;
 
   updateSort(value, props.sortDirection);
+}
+
+function sortTableColumn(field: string): void {
+  const direction = props.sortBy === field
+    ? (props.sortDirection === 'asc' ? 'desc' : 'asc')
+    : props.sortDirection;
+
+  updateSort(field, direction);
 }
 
 function setSortDirection(value: unknown): void {
@@ -1096,8 +1105,10 @@ function downloadSelectedFiles(): void {
 
     <!-- Library sidebar -->
     <Sidebar collapsible="none" size="default" class="shrink-0 border-r border-border">
-      <SidebarHeader class="h-auto items-stretch gap-4 px-4 py-4">
+      <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
         <h1 class="font-semibold tracking-wide">Library</h1>
+        <!-- Library actions -->
+        <LibraryActions @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()"/>
 
 
       </SidebarHeader>
@@ -1130,7 +1141,6 @@ function downloadSelectedFiles(): void {
         <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
           <PageSectionHeading class="relative shrink-0 px-4 py-4 pb-4 sm:flex-wrap h-auto!">
             <PageSectionHeadingTitle as="div" class="h-auto min-w-0">
-              <!-- <Breadcrumbs :breadcrumbs="props.breadcrumbs" :sort-by="props.sortBy" :sort-direction="props.sortDirection" @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()"/> -->
               {{ props.breadcrumbs.at(-1)?.title }}
             </PageSectionHeadingTitle>
             <PageSectionHeadingActions class="contents">
@@ -1145,6 +1155,17 @@ function downloadSelectedFiles(): void {
 
                   <InputGroupInput id="library-search" v-model="searchFilesForm.search" type="search" maxlength="255" placeholder="Search files..."/>
                 </InputGroup>
+
+                <!-- Toggle details sidebar -->
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <!-- Details -->
+                    <Button type="button" variant="secondary" size="icon-xs" aria-label="Toggle details sidebar" :aria-expanded="detailsSidebarOpen" aria-controls="library-details-sidebar" @click="toggleDetailsSidebar">
+                      <Info/>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Details</TooltipContent>
+                </Tooltip>
 
 
               </div>
@@ -1164,7 +1185,7 @@ function downloadSelectedFiles(): void {
                         <!-- Sort -->
                         <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer">
                           <ArrowUpDown/>
-                          Sort by {{ {name: 'Name', size: 'Size', created_at: 'Date added'}[props.sortBy] }}
+                          Sort by {{ {name: 'Name', type: 'Type', size: 'Size', created_at: 'Created'}[props.sortBy] }}
                         </Button>
                       </DropdownMenuTrigger>
 
@@ -1178,8 +1199,9 @@ function downloadSelectedFiles(): void {
                         <!-- Sort field -->
                         <DropdownMenuRadioGroup :model-value="props.sortBy" @update:model-value="setSortBy">
                           <DropdownMenuRadioItem value="name" @select.prevent>Name</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="type" @select.prevent>Type</DropdownMenuRadioItem>
                           <DropdownMenuRadioItem value="size" @select.prevent>Size</DropdownMenuRadioItem>
-                          <DropdownMenuRadioItem value="created_at" @select.prevent>Date added</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="created_at" @select.prevent>Created</DropdownMenuRadioItem>
                         </DropdownMenuRadioGroup>
 
                       </DropdownMenuContent>
@@ -1220,16 +1242,7 @@ function downloadSelectedFiles(): void {
                   <TooltipContent>View mode</TooltipContent>
                 </Tooltip>
 
-                <!-- Toggle details sidebar -->
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <!-- Details -->
-                    <Button type="button" variant="secondary" size="icon-xs" class="ml-auto" aria-label="Toggle details sidebar" :aria-expanded="detailsSidebarOpen" aria-controls="library-details-sidebar" @click="toggleDetailsSidebar">
-                      <Info/>
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Details</TooltipContent>
-                </Tooltip>
+
 
 
 
@@ -1392,24 +1405,16 @@ function downloadSelectedFiles(): void {
                               </TableHead>
 
                               <!-- Name -->
-                              <TableHead>
-                                Name
-                              </TableHead>
+                              <TableHead sortable :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">Name</TableHead>
 
                               <!-- Type -->
-                              <TableHead>
-                                Type
-                              </TableHead>
+                              <TableHead sortable :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">Type</TableHead>
 
                               <!-- Size -->
-                              <TableHead>
-                                Size
-                              </TableHead>
+                              <TableHead sortable :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">Size</TableHead>
 
                               <!-- Created -->
-                              <TableHead>
-                                Created
-                              </TableHead>
+                              <TableHead sortable :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">Created</TableHead>
                             </TableRow>
                           </TableHeader>
 
@@ -1602,6 +1607,9 @@ function downloadSelectedFiles(): void {
 
       <!-- Library status bar -->
       <footer class="relative z-10 flex h-topbar-height-xs shrink-0 items-center justify-end gap-4 px-4">
+        <!-- Library path -->
+        <Breadcrumbs :breadcrumbs="props.breadcrumbs" :sort-by="props.sortBy" :sort-direction="props.sortDirection"/>
+
 
         <!-- Items -->
         <Tooltip>

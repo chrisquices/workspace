@@ -18,7 +18,7 @@ class IndexLibraryRequest extends FormRequest
     {
         $folder = ['nullable', 'uuid'];
         $search = ['nullable', 'string', 'max:255'];
-        $sortBy = ['sometimes', 'required', 'string', 'in:name,size,created_at'];
+        $sortBy = ['sometimes', 'required', 'string', 'in:name,type,size,created_at'];
         $sortDirection = ['sometimes', 'required', 'string', 'in:asc,desc'];
 
         return [
