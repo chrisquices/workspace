@@ -272,6 +272,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     function syncShortcutTarget() {
+
         // Keep the same active manager when its grid or table element is replaced.
         if (shortcutTarget && container && shortcutTarget.element.ownerDocument === container.ownerDocument) {
             shortcutTarget.element = container;
@@ -496,8 +497,14 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 if (destroyed || mutationVersion !== version) return;
 
                 if (selected.has(key)) nextSelected.add(key);
-                if (anchor !== null && Object.is(key, anchorKey)) nextAnchor = index;
-                if (focused !== null && Object.is(key, focusedKey)) nextFocused = index;
+
+                if (anchor !== null && Object.is(key, anchorKey)) {
+                    nextAnchor = index;
+                }
+
+                if (focused !== null && Object.is(key, focusedKey)) {
+                    nextFocused = index;
+                }
             }
         } catch (error) {
             handleSelectionError('collection', error);
@@ -958,6 +965,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 const item = configValues.getItemIndex
                     ? elements.find(function (element) {return configValues.getItemIndex!(element) === index;})
                     : elements[index];
+
                 if (item && 'focus' in item && typeof item.focus === 'function') {
                     item.focus();
                 }

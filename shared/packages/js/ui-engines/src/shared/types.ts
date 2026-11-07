@@ -21,6 +21,7 @@ export interface ConfigUpdate<TKey extends string = string> {
     key: TKey;
     value: unknown;
     path: readonly string[];
+
     /** Common ancestor of queued writes; application handlers receive it without changing the validation path. */
     applyPath?: readonly string[];
 }

@@ -51,7 +51,9 @@ function resolveTarget(coordinator: SelectionShortcutCoordinator): SelectionShor
     let eligibleCount = 0;
 
     for (const target of coordinator.targets) {
-        if (!target.element.isConnected || !target.isEnabled()) continue;
+        if (!target.element.isConnected || !target.isEnabled()) {
+            continue;
+        }
 
         soleTarget = target;
         eligibleCount++;
@@ -85,14 +87,18 @@ function createCoordinator(document: Document): SelectionShortcutCoordinator {
     }
 
     function handleKeydown(event: KeyboardEvent) {
-        if (event.defaultPrevented || event.altKey || event.shiftKey || blockedEvents.has(event)) return;
+        if (event.defaultPrevented || event.altKey || event.shiftKey || blockedEvents.has(event)) {
+            return;
+        }
 
         const selectAll = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a';
         if (event.key !== 'Escape' && !selectAll) return;
 
         const node = event.target as HTMLElement | null;
 
-        if (node?.isContentEditable || node?.closest?.(editableSelector)) return;
+        if (node?.isContentEditable || node?.closest?.(editableSelector)) {
+            return;
+        }
 
         // Container keyboard handlers already own events originating in any manager.
         if (findTarget(coordinator, node)) return;

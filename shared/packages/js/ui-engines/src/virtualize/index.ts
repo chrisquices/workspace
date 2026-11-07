@@ -535,7 +535,9 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     }
 
     function getIndicesInRect(rect: VirtualizerRect): number[] {
-        if (cellWidth <= 0 || cellHeight <= 0 || rect.width < 0 || rect.height < 0) return [];
+        if (cellWidth <= 0 || cellHeight <= 0 || rect.width < 0 || rect.height < 0) {
+            return [];
+        }
 
         const rowHeight = cellHeight + rowGap;
         const colWidth = cellWidth + colGap;
@@ -553,6 +555,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
                 if (index >= configValues.count) break;
 
                 const item = getItemRect(index);
+
                 if (right > item.left && rect.x < item.left + item.width &&
                     bottom > item.top && rect.y < item.top + item.height) {
                     indices.push(index);

@@ -8,7 +8,7 @@ import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
 
-type LibraryUploadFile = UploadFile & { file: globalThis.File; parentUid: string | null; folderPath: string[] };
+type LibraryUploadItem = UploadFile & { file: globalThis.File | null; parentUid: string | null; folderPath: string[] };
 
 const props = defineProps<{
   currentFolder: string | null;
@@ -43,8 +43,7 @@ const uploadForm = useInertiaHelperForm({
       this.submit(item);
     },
 
-    submit(item: LibraryUploadFile): void {
-
+    submit(item: LibraryUploadItem): void {
       this.post(UploadController.store().url, {
         invalidateCacheTags: ['library'],
         only: ['libraryItems', 'folders'],
@@ -92,8 +91,8 @@ const uploadForm = useInertiaHelperForm({
 });
 
 const upload = reactive({
-  files: [] as LibraryUploadFile[],
-  pendingUploads: [] as LibraryUploadFile[],
+  files: [] as LibraryUploadItem[],
+  pendingUploads: [] as LibraryUploadItem[],
 
   cancel(id: string): void {
     this.pendingUploads = this.pendingUploads.filter(function (file) {
@@ -126,28 +125,41 @@ const upload = reactive({
     if (!files.length) return;
 
     for (const file of files) {
-      const type = file.type.split('/')[0];
-      const item: LibraryUploadFile = {
-        id: Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
-          return byte.toString(16).padStart(2, '0');
-        }).join(''),
-        file: file,
-        parentUid: props.currentFolder,
-        folderPath: file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(0, -1) : [],
-        name: file.name,
-        size: file.size,
-        sizeFormatted: dropzone.value?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B`,
-        icon: markRaw(mediaIcons[type === 'image' || type === 'video' || type === 'audio' ? type : 'file']),
-        state: 'queued',
-        progress: 0,
-      };
-
-      upload.files.push(item);
-      upload.pendingUploads.push(item);
+      this.enqueue(file, dropzone.value?.engine?.getFolderPath(file) ?? []);
     }
 
     dropzone.value?.engine?.clearFiles();
     this.uploadForm.handleSubmit();
+  },
+
+  addFolders(paths: string[][]): void {
+    for (const path of paths) {
+      this.enqueue(null, path);
+    }
+
+    this.uploadForm.handleSubmit();
+  },
+
+  enqueue(file: globalThis.File | null, folderPath: string[]): void {
+    const type = file?.type.split('/')[0];
+    const icon = file ? (type === 'image' || type === 'video' || type === 'audio' ? type : 'file') : 'folder';
+    const item: LibraryUploadItem = {
+      id: Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
+        return byte.toString(16).padStart(2, '0');
+      }).join(''),
+      file: file,
+      parentUid: props.currentFolder,
+      folderPath: folderPath,
+      name: file?.name ?? folderPath[folderPath.length - 1],
+      size: file?.size ?? 0,
+      sizeFormatted: file ? dropzone.value?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B` : 'Folder',
+      icon: markRaw(mediaIcons[icon]),
+      state: 'queued',
+      progress: 0,
+    };
+
+    this.files.push(item);
+    this.pendingUploads.push(item);
   },
 
   uploadForm: uploadForm,
@@ -171,7 +183,8 @@ defineExpose({openFilePicker, openFolderPicker});
 
 <template>
   <!-- Library Dropzone -->
-  <DropzoneProvider v-if="!props.disabled" ref="dropzone" @files-added="upload.addFiles($event)" @error="error => toast.error(error.message)">
+  <DropzoneProvider v-if="!props.disabled" ref="dropzone" preserve-folders @files-added="upload.addFiles($event)"
+                    @folders-added="upload.addFolders($event)" @error="error => toast.error(error.message)">
     <DropzoneOverlay>
       <Dropzone/>
     </DropzoneOverlay>

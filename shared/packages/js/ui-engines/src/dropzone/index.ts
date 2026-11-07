@@ -28,6 +28,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         audioThumbnailsEnabled: audioThumbnailsEnabled = false,
         onChange: onChange,
         onError: onError,
+        onFoldersAdded: onFoldersAdded,
     } = config;
 
     validateConfig();
@@ -114,6 +115,10 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             if (values.onError !== undefined && typeof values.onError !== 'function') {
                 throw new TypeError(`onError must be a function when provided.`);
             }
+
+            if (values.onFoldersAdded !== undefined && typeof values.onFoldersAdded !== 'function') {
+                throw new TypeError(`onFoldersAdded must be a function when provided.`);
+            }
     
             if (values.minSize !== undefined && values.maxSize !== undefined && values.minSize > values.maxSize) {
                 throw new TypeError(`createDropzone: 'minSize' cannot exceed 'maxSize'.`);
@@ -186,6 +191,10 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             throw new TypeError(`onError must be a function when provided.`);
         }
 
+        if (onFoldersAdded !== undefined && typeof onFoldersAdded !== 'function') {
+            throw new TypeError(`onFoldersAdded must be a function when provided.`);
+        }
+
         if (minSize !== undefined && maxSize !== undefined && minSize > maxSize) {
             throw new TypeError(`createDropzone: 'minSize' cannot exceed 'maxSize'.`);
         }
@@ -211,8 +220,18 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         audioThumbnailsEnabled: audioThumbnailsEnabled,
         onChange: onChange,
         onError: onError,
+        onFoldersAdded: onFoldersAdded,
     };
     let destroyed = false; // once torn down, a late-resolving async walk must not still fire callbacks
+    const relativeFilePaths = new WeakMap<File, string>();
+
+    function getRelativeFilePath(file: File): string {
+        return relativeFilePaths.get(file) ?? file.webkitRelativePath ?? '';
+    }
+
+    function getFolderPath(file: File): string[] {
+        return getRelativeFilePath(file).split('/').slice(0, -1);
+    }
 
     function init() {
         removeOnChange = configValues.onChange ? subscribe(configValues.onChange) : null;
@@ -289,8 +308,11 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             const transfer = event.dataTransfer;
 
             if (transfer && transfer.items && transfer.items.length) { // prefer the items API because it supports dropped folders
-                collectDroppedFiles(transfer.items).then(
-                    addFiles, // walk entries + recover any entry-less files
+                const folders = configValues.onFoldersAdded ? {relativeFilePaths: relativeFilePaths, paths: []} : undefined;
+                collectDroppedFiles(transfer.items, folders).then(
+                    function (files) {
+                        addDirectoryContents(files, folders?.paths ?? []);
+                    },
                     function (error) {
                         if (destroyed) return; // do not report after teardown
 
@@ -612,7 +634,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     function getExistingNames() {
         const names = new Set();
         for (const file of acceptedFiles) {
-            names.add((file.webkitRelativePath || file.name).toLowerCase());
+            names.add((getRelativeFilePath(file) || file.name).toLowerCase());
         }
         return names;
     }
@@ -621,7 +643,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     function getNameCounts(files: File[]) {
         const counts = new Map();
         for (const file of files) {
-            const name = (file.webkitRelativePath || file.name).toLowerCase();
+            const name = (getRelativeFilePath(file) || file.name).toLowerCase();
             counts.set(name, (counts.get(name) || 0) + 1);
         }
         return counts;
@@ -685,7 +707,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             const collidedByName = new Map(); // lowercased name -> the files that clashed on it
 
             for (const file of candidates) {
-                const name = (file.webkitRelativePath || file.name).toLowerCase();
+                const name = (getRelativeFilePath(file) || file.name).toLowerCase();
                 const collides = existingNames.has(name) || candidateNameCounts.get(name) > 1;
 
                 if (collides) {
@@ -792,12 +814,50 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         filePicker.click();
     }
 
-    // endregion
-
     function openFolderPicker(): void {
         if (destroyed || configValues.disabled) return;
+
+        const view = element.ownerDocument.defaultView as (Window & {
+            showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle>
+        }) | null;
+
+        if (configValues.onFoldersAdded && view?.showDirectoryPicker) {
+            void openDirectoryPicker(view.showDirectoryPicker.bind(view));
+            return;
+        }
+
         folderPicker.click();
     }
+
+    async function openDirectoryPicker(pick: () => Promise<FileSystemDirectoryHandle>): Promise<void> {
+        try {
+            const directory = await pick();
+            if (destroyed || configValues.disabled) return;
+
+            const files: File[] = [];
+            const folders: FolderCollection = {relativeFilePaths: relativeFilePaths, paths: []};
+            await collectDirectoryHandle(directory, [directory.name], files, folders);
+            addDirectoryContents(files, folders.paths);
+        } catch (error) {
+            if (destroyed || configValues.disabled || (error instanceof DOMException && error.name === 'AbortError')) {
+                return;
+            }
+
+            reportError('collect-failed', error instanceof Error ? error.message : 'Unable to read the selected folder.', {files: []});
+        }
+    }
+
+    function addDirectoryContents(files: File[], paths: string[][]): void {
+        if (destroyed || configValues.disabled) return;
+
+        addFiles(files);
+
+        if (!destroyed && !configValues.disabled && configValues.onFoldersAdded && paths.length) {
+            callConsumer(configValues.onFoldersAdded, paths);
+        }
+    }
+
+    // endregion
 
     // region ----- Previews -----------------------------------------------------------------------------------------------
     const pendingThumbnails = new Map<File, (url: string | null) => void>(); // in-flight video-thumbnail finishers, so destroy() can cancel a decode mid-flight
@@ -1142,6 +1202,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         clearFiles: clearFiles,
         replaceFile: replaceFile,
         getFileSize: getFileSize,
+        getFolderPath: getFolderPath,
         openFilePicker: openFilePicker,
         openFolderPicker: openFolderPicker,
         createThumbnail: createThumbnail,
@@ -1167,7 +1228,31 @@ function formatBytes(bytes: number, base = 1024) {
 // endregion
 
 // region ----- File Collection ----------------------------------------------------------------------------------------
-async function collectDroppedFiles(dataTransferItems: DataTransferItemList): Promise<File[]> {
+type FolderCollection = {
+    relativeFilePaths: WeakMap<File, string>
+    paths: string[][]
+};
+
+async function collectDirectoryHandle(directory: FileSystemDirectoryHandle, path: string[], files: File[], folders: FolderCollection): Promise<void> {
+    const readableDirectory = directory as FileSystemDirectoryHandle & {
+        values(): AsyncIterable<FileSystemDirectoryHandle | FileSystemFileHandle>
+    };
+    folders.paths.push(path);
+
+    for await (const entry of readableDirectory.values()) {
+        const entryPath = [...path, entry.name];
+
+        if (entry.kind === 'directory') {
+            await collectDirectoryHandle(entry, entryPath, files, folders);
+        } else {
+            const file = await entry.getFile();
+            folders.relativeFilePaths.set(file, entryPath.join('/'));
+            files.push(file);
+        }
+    }
+}
+
+async function collectDroppedFiles(dataTransferItems: DataTransferItemList, folders?: FolderCollection): Promise<File[]> {
     const fileCollectionPromises = [];
 
     for (let index = 0; index < dataTransferItems.length; index++) {
@@ -1180,7 +1265,7 @@ async function collectDroppedFiles(dataTransferItems: DataTransferItemList): Pro
 
         if (fileSystemEntry) {
             fileCollectionPromises.push(
-                collectFilesFromFileSystemEntry(fileSystemEntry) // recursively collect every file contained by the entry
+                collectFilesFromFileSystemEntry(fileSystemEntry, folders) // recursively collect every file contained by the entry
             );
             continue;
         }
@@ -1200,11 +1285,17 @@ async function collectDroppedFiles(dataTransferItems: DataTransferItemList): Pro
     return collectedFileGroups.flat();
 }
 
-function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry): Promise<File[]> {
+function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry, folders?: FolderCollection, parentPath: string[] = []): Promise<File[]> {
+    const path = folders ? [...parentPath, fileSystemEntry.name] : parentPath;
+
     if (fileSystemEntry.isFile) {
         return new Promise(function (resolve) {
             (fileSystemEntry as FileSystemFileEntry).file(
                 function (file) {
+                    if (parentPath.length) {
+                        folders?.relativeFilePaths.set(file, path.join('/'));
+                    }
+
                     resolve([file]); // return the file inside an array to match the folder-extraction result shape
                 },
                 function () {
@@ -1216,6 +1307,7 @@ function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry): Prom
 
     const directoryReader = (fileSystemEntry as FileSystemDirectoryEntry).createReader(); // create a reader that retrieves the directory's child file-system entries in batches
     const collectedFiles: File[] = [];
+    folders?.paths.push(path);
 
     return new Promise(function (resolve) {
 
@@ -1231,7 +1323,7 @@ function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry): Prom
                     // Start recursive extraction for every file or folder in the current batch.
                     const extractionPromises = childFileSystemEntries.map(
                         function (childFileSystemEntry) {
-                            return collectFilesFromFileSystemEntry(childFileSystemEntry); // files resolve directly; folders recurse
+                            return collectFilesFromFileSystemEntry(childFileSystemEntry, folders, path); // files resolve directly; folders recurse
                         }
                     );
 

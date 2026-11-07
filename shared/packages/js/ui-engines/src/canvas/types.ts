@@ -35,6 +35,7 @@ export interface CanvasMeasurementConfig {
     baseUnit: CanvasMeasurementUnit;
     unitsPerGridSpace: number;
     display: "auto" | CanvasMeasurementUnit;
+
     /** Optional connector color; omitted values use the shape stroke. */
     connector?: string;
     precision: number;
@@ -77,6 +78,7 @@ export interface CanvasShape extends CanvasBounds {
     groupId: string | null;
     style: CanvasStyle;
     points: CanvasStrokePoint[];
+
     /** Freehand interpolation; omitted values retain smooth legacy strokes. */
     strokeSmoothing?: boolean;
     text: string;
@@ -93,6 +95,7 @@ export interface CanvasShape extends CanvasBounds {
 /** Rectangle, diamond, and triangle inputs are presets normalized to polygon records. */
 export type CanvasShapeConfig = Pick<CanvasShape, "type"> & Partial<Omit<CanvasShape, "type" | "style" | "points" | "text" | "bindings">> & {
     style?: Partial<CanvasStyle>;
+
     /** Null text normalizes to an empty string. */
     text?: string | null;
     points?: Array<CanvasPoint & {
@@ -110,6 +113,7 @@ export type CanvasShapeUpdate = Partial<Omit<CanvasShapeConfig, "id" | "type">>;
 export interface CanvasShapeLabel {
     text: string;
     groupText: string | null;
+
     /** Width of the native name and lock icon, independent of a wider group name. */
     nameWidth: number;
     groupWidth: number;
@@ -119,6 +123,7 @@ export interface CanvasShapeLabel {
     groupOffset: number;
     iconWidth: number;
     iconRise: number;
+
     /** Anchors the first visible row; a group row follows a visible native name or lock icon. */
     center: CanvasPoint;
     width: number;
@@ -196,6 +201,7 @@ export interface CanvasSerializedDocument {
 /** Older version 1 documents may omit labels or contain blanks; both normalize to "Label". Null text becomes empty; missing textColor inherits the saved stroke. */
 export type CanvasDocumentInput = Omit<CanvasSerializedDocument, "shapes" | "groups"> & {
     shapes: Array<Omit<CanvasShape, "label" | "text" | "style"> & {label?: string; text: string | null; style: Omit<CanvasStyle, "textColor"> & {textColor?: string}}>;
+
     /** Omission migrates legacy shape.groupId values into named groups. */
     groups?: CanvasGroup[];
 };
@@ -501,6 +507,7 @@ export interface CanvasEngine {
     }>): boolean;
     removeShapes(ids: string[]): boolean;
     clear(): boolean;
+
     /** Select only the supplied visible shape IDs. Pass a group's shapeIds to select its visible members. */
     setSelection(ids: string[]): boolean;
     selectAll(): boolean;
@@ -509,6 +516,7 @@ export interface CanvasEngine {
     addSelectionCopies(offset?: CanvasPoint): string[] | false;
     setSelectionGroup(): string | false;
     clearSelectionGroup(): boolean;
+
     /** Empty groups are retained for reuse; labels use maxTextLength and group count uses maxShapes. */
     createGroup(label: string, shapeIds?: string[]): string | false;
     renameGroup(id: string, label: string): boolean;
@@ -559,6 +567,7 @@ export interface CanvasEngine {
 
     /** Replace one ungrouped straight-edge shape with two fresh-ID polygons. Opaque data is copied to both; application identities are not remapped. */
     applyShapeSplit(id: string, start: CanvasPoint, end: CanvasPoint): [string, string] | false;
+
     /** Merge edge-connected polygons into one fresh default shape; failures report onError without changing the document. */
     applyShapeMerge(ids: string[]): string | false;
     resetInteraction(): boolean;

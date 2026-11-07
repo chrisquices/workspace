@@ -42,9 +42,10 @@ export interface DropzoneConfig {
     audioThumbnailsEnabled?: boolean
     onChange?: (state: DropzoneState) => void
     onError?: (error: DropzoneError) => void
+    onFoldersAdded?: (paths: string[][]) => void
 }
 
-export interface DropzoneReactiveConfig extends Required<Omit<DropzoneConfig, 'accept' | 'exclude' | 'minSize' | 'maxSize' | 'maxFiles' | 'maxTotalSize' | 'onChange' | 'onError'>> {
+export interface DropzoneReactiveConfig extends Required<Omit<DropzoneConfig, 'accept' | 'exclude' | 'minSize' | 'maxSize' | 'maxFiles' | 'maxTotalSize' | 'onChange' | 'onError' | 'onFoldersAdded'>> {
     accept: DropzoneConfig['accept']
     exclude: DropzoneConfig['exclude']
     minSize: DropzoneConfig['minSize']
@@ -53,6 +54,7 @@ export interface DropzoneReactiveConfig extends Required<Omit<DropzoneConfig, 'a
     maxTotalSize: DropzoneConfig['maxTotalSize']
     onChange: DropzoneConfig['onChange']
     onError: DropzoneConfig['onError']
+    onFoldersAdded: DropzoneConfig['onFoldersAdded']
 }
 
 export interface DropzoneOptions {
@@ -69,6 +71,7 @@ export interface DropzoneEngine {
     clearFiles(): void
     replaceFile(oldFile: File, newFile: File): boolean
     getFileSize(file: File): {size: number; sizeFormatted: string}
+    getFolderPath(file: File): string[]
     openFilePicker(): void
     openFolderPicker(): void
     createThumbnail(file: File): Promise<string | null>

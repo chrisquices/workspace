@@ -22,10 +22,10 @@ class StoreUploadRequest extends FormRequest
         }
 
         $parentUid = ['nullable', 'uuid'];
-        $folderPath = ['sometimes', 'array', 'list', 'max:64'];
+        $folderPath = ['required_without:file', 'array', 'list', 'max:64'];
         $folderPathName = ['required', 'string', 'max:255', 'not_in:.,..', 'not_regex:~[\x00-\x1F\x7F/\\\\]~'];
         $clientId = ['bail', 'required', 'string', 'regex:/\A[0-9a-f]{32}\z/'];
-        $file = ['bail', 'required', 'file', 'extensions:'.implode(',', $extensions), 'mimetypes:'.implode(',', array_unique($mimeTypes)), 'max:'.$maxSize];
+        $file = ['bail', 'required_without:folderPath', 'nullable', 'file', 'extensions:'.implode(',', $extensions), 'mimetypes:'.implode(',', array_unique($mimeTypes)), 'max:'.$maxSize];
 
         return [
             'clientId' => $clientId,
