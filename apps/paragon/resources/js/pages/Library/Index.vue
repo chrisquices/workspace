@@ -68,7 +68,7 @@ import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
 type LibraryUploadFile = UploadFile & { file: globalThis.File; parentUid: string | null };
 
 const props = defineProps<{
-  libraryItems: LibraryItem[];
+  libraryItems?: LibraryItem[];
   folders: LibraryFolder[];
   currentFolder: string | null;
   search: string;
@@ -103,8 +103,12 @@ function openFolder(uid: string): void {
   router.get(libraryIndex.url({mergeQuery: {folder: uid === '/' ? null : uid}}));
 }
 
+const libraryItems = computed(function () {
+  return props.libraryItems ?? [];
+});
+
 const sortedLibraryItems = computed(function () {
-  return sort(props.libraryItems, {
+  return sort(libraryItems.value, {
     by: function (item) {
       return props.sortBy === 'created_at' ? new Date(item.createdAt) : item[props.sortBy];
     },
@@ -169,6 +173,10 @@ const searchDelay = useTimeoutFn(function () {
 
 const searchLoading = computed(function () {
   return searchDelay.isPending.value || searchFilesForm.processing;
+});
+
+const libraryLoading = computed(function () {
+  return props.libraryItems === undefined || searchLoading.value;
 });
 
 watch(function () {
@@ -1186,53 +1194,27 @@ function downloadSelectedFiles(): void {
                   <TooltipContent>View mode</TooltipContent>
                 </Tooltip>
 
-                <!-- Items -->
-                <Tooltip>
-                  <TooltipTrigger as-child>
-
-                    <!-- Items -->
-                    <Badge role="status" variant="ghost" size="default" class="ml-auto">
-                      {{ libraryItems.length }} items
-                    </Badge>
-                  </TooltipTrigger>
-
-                  <TooltipContent>Items</TooltipContent>
-                </Tooltip>
-
-                <!-- Grid size -->
-                <Tooltip>
-                  <TooltipTrigger as-child>
-
-                    <!-- Grid size -->
-                    <Badge as="div" variant="ghost" size="default" :class="[
-                      'gap-2',
-                      {'opacity-50': libraryView === 'table'},
-                  ]">
-                      <Maximize2/>
-
-                      <!-- Grid size slider -->
-                      <Slider v-model="thumbnails.thumbnailSize" class="w-24" :min="8" :max="20" :step="1" size="sm" :disabled="libraryView === 'table'"/>
-                    </Badge>
-                  </TooltipTrigger>
-
-                  <TooltipContent>{{ libraryView === 'table' ? 'Grid size (only for grid mode)' : 'Grid size' }}</TooltipContent>
-                </Tooltip>
-
                 <!-- Toggle details sidebar -->
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <!-- Details -->
-                    <Button type="button" variant="secondary" size="icon-xs" aria-label="Toggle details sidebar" :aria-expanded="detailsSidebarOpen" aria-controls="library-details-sidebar" @click="toggleDetailsSidebar">
+                    <Button type="button" variant="secondary" size="icon-xs" class="ml-auto" aria-label="Toggle details sidebar" :aria-expanded="detailsSidebarOpen" aria-controls="library-details-sidebar" @click="toggleDetailsSidebar">
                       <Info/>
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>Details</TooltipContent>
                 </Tooltip>
+
+
+
+
+
+
               </div>
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="flex-1 gap-0 overflow-hidden" content-class="px-4 pt-[2px] pb-topbar-height-xs">
+          <PageSectionContent class="flex-1 gap-0 overflow-hidden" content-class="px-4 pt-[2px] pb-2">
 
               <!-- Library area actions -->
               <ContextMenu>
@@ -1242,9 +1224,9 @@ function downloadSelectedFiles(): void {
                     <!-- Searching files -->
                     <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                                 leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
-                      <div v-if="searchLoading" class="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-live="polite">
+                      <div v-if="libraryLoading" class="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-live="polite">
                         <!-- Search loading -->
-                        <DotLoader label="Searching files" view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice"/>
+                        <DotLoader :label="props.libraryItems === undefined ? 'Loading files' : 'Searching files'" view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice"/>
                         <!-- Searching -->
                         <Empty class="absolute inset-0">
                           <EmptyHeader>
@@ -1252,8 +1234,8 @@ function downloadSelectedFiles(): void {
                               <!-- Searching -->
                               <Spinner class="size-10"/>
                             </EmptyMedia>
-                            <EmptyTitle>Searching</EmptyTitle>
-                            <EmptyDescription>Looking for matching files in this folder.</EmptyDescription>
+                            <EmptyTitle>{{ props.libraryItems === undefined ? 'Loading files' : 'Searching' }}</EmptyTitle>
+                            <EmptyDescription>{{ props.libraryItems === undefined ? 'Getting the files in this folder.' : 'Looking for matching files in this folder.' }}</EmptyDescription>
                           </EmptyHeader>
                         </Empty>
                       </div>
@@ -1261,7 +1243,7 @@ function downloadSelectedFiles(): void {
 
                     <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                                 leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
-                      <div v-show="!searchLoading" :inert="searchLoading" class="flex min-w-0 flex-1 flex-col">
+                      <div v-show="!libraryLoading" :inert="libraryLoading" class="flex min-w-0 flex-1 flex-col">
                         <!-- The Library is empty -->
                         <Empty v-if="!libraryItems.length && !props.search">
                           <EmptyHeader>
@@ -1580,7 +1562,41 @@ function downloadSelectedFiles(): void {
       </Page>
 
       <!-- Library status bar -->
-      <footer class="absolute inset-x-0 bottom-0 z-10 flex h-topbar-height-xs items-center justify-between gap-4 bg-linear-to-t from-sidebar/50 to-transparent px-2">
+      <footer class="relative z-10 flex h-topbar-height-xs shrink-0 items-center justify-end gap-4 px-4">
+
+        <!-- Items -->
+        <Tooltip>
+          <TooltipTrigger as-child>
+
+            <!-- Items -->
+            <Badge role="status" variant="ghost" size="default" class="ml-auto">
+              {{ libraryItems.length }} items
+            </Badge>
+          </TooltipTrigger>
+
+          <TooltipContent>Items</TooltipContent>
+        </Tooltip>
+
+        <!-- Grid size -->
+        <Tooltip>
+          <TooltipTrigger as-child>
+
+            <!-- Grid size -->
+            <Badge as="div" variant="ghost" size="default" :class="[
+              'gap-2',
+              {'opacity-50': libraryView === 'table'},
+          ]">
+              <Maximize2/>
+
+              <!-- Grid size slider -->
+              <Slider v-model="thumbnails.thumbnailSize" class="w-24" :min="8" :max="20" :step="1" size="sm" :disabled="libraryView === 'table'"/>
+            </Badge>
+          </TooltipTrigger>
+
+          <TooltipContent>{{ libraryView === 'table' ? 'Grid size (only for grid mode)' : 'Grid size' }}</TooltipContent>
+        </Tooltip>
+
+
 
         <!-- Floating selection toolbar -->
         <div v-if="selectedUids.length" role="group" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg">

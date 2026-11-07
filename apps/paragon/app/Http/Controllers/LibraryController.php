@@ -23,8 +23,11 @@ class LibraryController extends Controller
         $sortBy = $request->validated(key: 'sortBy', default: 'created_at');
         $sortDirection = $request->validated(key: 'sortDirection', default: 'desc');
 
-        $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder, search: $search);
-        $libraryItems = FileResource::collection(resource: $filesRaw)->resolve();
+        $libraryItems = Inertia::defer(function () use ($user, $currentFolder, $search): array {
+            $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder, search: $search);
+
+            return FileResource::collection(resource: $filesRaw)->resolve();
+        });
 
         $foldersRaw = $this->fileService->getFolders(userId: $user->id);
         $folders = FileResource::collection(resource: $foldersRaw)->resolve();
