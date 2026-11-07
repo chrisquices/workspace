@@ -293,6 +293,9 @@ class FileService
             throw (new ModelNotFoundException)->setModel(File::class);
         }
 
+        $folderIds = $files->where('mime_type', 'inode/directory')->modelKeys();
+        $childrenByFolder = $this->getDownloadFolderChildren(userId: $userId, folderIds: $folderIds);
+
         $path = tempnam(sys_get_temp_dir(), 'paragon-files-');
 
         if ($path === false) {
@@ -307,40 +310,58 @@ class FileService
             }
 
             try {
-                $names = [];
+                $pending = [['prefix' => '', 'files' => $files->all(), 'ancestors' => []]];
 
-                foreach ($files as $file) {
-                    $disk = Storage::disk($file->disk);
+                while ($pending !== []) {
+                    ['prefix' => $prefix, 'files' => $siblings, 'ancestors' => $ancestors] = array_pop($pending);
+                    $names = [];
 
-                    if ($file->mime_type !== 'inode/directory' && ! $disk->exists($file->path)) {
-                        throw new FileNotFoundException;
-                    }
+                    foreach ($siblings as $file) {
+                        $name = basename(str_replace(['\\', "\0"], ['/', ''], $file->name));
 
-                    $name = basename(str_replace(['\\', "\0"], ['/', ''], $file->name));
-
-                    if (in_array($name, ['', '.', '..'], true)) {
-                        $name = $file->uid;
-                    }
-
-                    $originalName = $name;
-                    $suffix = 1;
-
-                    while (isset($names[strtolower($name)])) {
-                        $name = $suffix++.'-'.$originalName;
-                    }
-
-                    $names[strtolower($name)] = true;
-
-                    if ($file->mime_type === 'inode/directory') {
-                        if (! $archive->addEmptyDir($name)) {
-                            throw new RuntimeException('Unable to add a folder to the download archive.');
+                        if (rtrim($name, ' .') === '' || preg_match('/^[a-z]:/i', $name) === 1) {
+                            $name = $file->uid;
                         }
 
-                        continue;
-                    }
+                        $originalName = $name;
+                        $suffix = 1;
 
-                    if (! $archive->addFile($disk->path($file->path), $name)) {
-                        throw new RuntimeException('Unable to add a file to the download archive.');
+                        while (isset($names[strtolower($name)])) {
+                            $name = $suffix++.'-'.$originalName;
+                        }
+
+                        $names[strtolower($name)] = true;
+                        $archiveName = $prefix.$name;
+
+                        if ($file->mime_type === 'inode/directory') {
+                            if (isset($ancestors[$file->id])) {
+                                throw new RuntimeException('Unable to download a circular folder hierarchy.');
+                            }
+
+                            if (! $archive->addEmptyDir($archiveName)) {
+                                throw new RuntimeException('Unable to add a folder to the download archive.');
+                            }
+
+                            if ($childrenByFolder[$file->id] !== []) {
+                                $pending[] = [
+                                    'prefix' => $archiveName.'/',
+                                    'files' => $childrenByFolder[$file->id],
+                                    'ancestors' => $ancestors + [$file->id => true],
+                                ];
+                            }
+
+                            continue;
+                        }
+
+                        $disk = Storage::disk($file->disk);
+
+                        if (! $disk->exists($file->path)) {
+                            throw new FileNotFoundException;
+                        }
+
+                        if (! $archive->addFile($disk->path($file->path), $archiveName)) {
+                            throw new RuntimeException('Unable to add a file to the download archive.');
+                        }
                     }
                 }
             } finally {
@@ -353,10 +374,45 @@ class FileService
 
             return $path;
         } catch (Throwable $exception) {
-            unlink($path);
+            if (is_file($path)) {
+                unlink($path);
+            }
 
             throw $exception;
         }
+    }
+
+    /**
+     * @param  array<int, array-key>  $folderIds
+     * @return array<int, list<File>>
+     */
+    private function getDownloadFolderChildren(int $userId, array $folderIds): array
+    {
+        $childrenByFolder = [];
+
+        while ($folderIds !== []) {
+            foreach ($folderIds as $folderId) {
+                $childrenByFolder[$folderId] = [];
+            }
+
+            $children = File::query()
+                ->where('user_id', $userId)
+                ->whereIntegerInRaw('parent_id', $folderIds)
+                ->orderBy('id')
+                ->get();
+
+            $folderIds = [];
+
+            foreach ($children as $child) {
+                $childrenByFolder[(int) $child->parent_id][] = $child;
+
+                if ($child->mime_type === 'inode/directory' && ! isset($childrenByFolder[$child->id])) {
+                    $folderIds[] = $child->id;
+                }
+            }
+        }
+
+        return $childrenByFolder;
     }
 
     public function storeImageDimensions(int $fileId): void

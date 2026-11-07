@@ -1266,11 +1266,10 @@ const downloadFile = reactive({
   },
 });
 
-// Selected file downloads
-function downloadSelectedFiles(): void {
-  if (!selectedUids.value.length) return;
+function downloadArchive(uids: string[]): void {
+  if (!uids.length) return;
 
-  window.location.assign(FileController.downloadMultiple({query: {uids: [...selectedUids.value]}}).url);
+  window.location.assign(FileController.downloadMultiple({query: {uids: uids}}).url);
 }
 
 // endregion
@@ -1772,6 +1771,12 @@ function downloadSelectedFiles(): void {
                       </ContextMenuSubContent>
                     </ContextMenuSub>
 
+                    <!-- Download folder -->
+                    <ContextMenuItem v-if="contextItem?.type === 'folder' && !selectedUids.length" @select="downloadArchive([contextItem.uid])">
+                      <Download/>
+                      Download folder
+                    </ContextMenuItem>
+
                     <!-- Download -->
                     <ContextMenuSub v-if="contextItem && contextItem.type !== 'folder' && !selectedUids.length">
                       <ContextMenuSubTrigger>
@@ -1834,9 +1839,9 @@ function downloadSelectedFiles(): void {
                     </ContextMenuSub>
 
                     <!-- Download ZIP -->
-                    <ContextMenuItem v-if="contextItem && selectedUids.length" @select="downloadSelectedFiles">
+                    <ContextMenuItem v-if="contextItem && selectedUids.length" @select="downloadArchive(selectedUids)">
                       <Download/>
-                      Download ({{ selectedUids.length }}) files
+                      Download ({{ selectedUids.length }})
                     </ContextMenuItem>
 
                     <!-- Move to Trash -->
