@@ -17,10 +17,10 @@ export default createEngineRegionStructureRule({
 
         if (reporters.length !== 1 || call?.type !== 'CallExpression' || call.optional
             || call.arguments.length !== 1 || !isSharedFactory(call.callee)
-            || !['onError', 'events.onError'].includes(getPath(argument)?.join('.'))) {
+            || getPath(argument)?.join('.') !== 'events.onError') {
             context.report({
                 node: reporters[0] ?? region.opening,
-                message: 'Declare reportError inside Error Handling using the shared createErrorReporter(onError), passing this engine\'s configured onError callback (including events.onError). Use const, or let when the callback can change.',
+                message: 'Declare reportError inside Error Handling using the shared createErrorReporter factory and the callback from config.events.onError, directly or through a destructured alias. Move a flat config.onError callback into config.events. Use const, or let when the callback can change.',
             });
         }
     },

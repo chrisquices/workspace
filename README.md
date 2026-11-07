@@ -33,6 +33,8 @@ App-specific instructions follow that line. Read the [root instructions](AGENTS.
 
 For more information, see the [using-the-workspace skill](shared/skills/using-the-workspace/SKILL.md).
 
+For all shared engine work, follow the [UI engine configuration requirements](shared/packages/README.md#ui-engines), based on the Canvas engine's structure.
+
 ## Running Quality & Tests
 
 - Packages

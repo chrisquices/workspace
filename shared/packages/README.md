@@ -67,11 +67,64 @@
 
 ## UI Engines
 
-- An engine should have a tests folder, regardless of whether they have tests or not.
-- An engine should have a main ts file that's the entry point for the engine. it should be named `index.ts`
-- Types must go into a `types.ts` file, never inside the `index.ts`.
-- Every engine accepts one options object with the keys `element` and `config`. Apply this shape when migrating each engine.
-- 
+Canvas defines the configuration standard for every UI engine. Apply the following requirements to all engine work. Existing implementations do not create exceptions to this standard. Passing lint alone does not establish compliance.
+
+### Files and entry point
+
+- Every engine has an `index.ts` entry point, a separate `types.ts`, and a `tests/` folder, even when empty.
+- Declare types in `types.ts`, not `index.ts`.
+- Every engine accepts one options object containing `element` followed by `config`.
+- Keep engines framework-independent and application-specific workflows outside them.
+
+### Configuration groups and events
+
+- Group related settings by responsibility, such as Canvas's `viewport`, `tools`, `history`, and `limits`. Keep simple independent settings at the top level; do not introduce groups with no meaningful purpose.
+- Place notification and interaction callbacks under `config.events`, including `onChange` and `onError`. Do not expose flat aliases for these callbacks. Data providers and other callable inputs remain with the feature they configure.
+- Keep `events` last in configuration examples and consumer option objects, following the settings groups.
+- Use an `enabled` property inside a feature group rather than a flat feature-prefixed boolean. A disabled parent gates its nested behavior while preserving child settings and owned data, so re-enabling it restores those settings.
+- Separate document or content data from behavior and presentation settings. Canvas's `document` and `shapes` settings illustrate this distinction; engines without documents do not need a document group.
+
+### Defaults and reactive updates
+
+- Resolve omitted optional settings from documented defaults at initialization. Required inputs remain required.
+- Expose changes through the engine's reactive `config`. Nested settings-object assignments merge partial values into current settings, preserving omitted siblings. Assigning an empty settings object does not reset it.
+- Accept nested partial settings in input and assignment types, while reads expose resolved settings. Preserve valid optional values in those read types.
+- Omitted values and explicit `undefined` for required settings retain their current values during settings updates. Explicit `undefined` or deletion clears an optional setting, including an event callback. Reject deletion of required settings.
+- Own supplied mutable settings rather than relying on callers to mutate the original input. Retained nested config views must continue reading current values after updates.
+- Define separate replacement and validation semantics for document data, collections, or resource handles; the settings-object merge contract does not imply merging those values. Canvas replaces whole documents and defers document writes during active interactions or transactions.
+- Reuse the shared reactive-configuration helpers, but implement the engine's merge and validation contract explicitly. Using the shared proxy alone does not provide Canvas's partial-settings merge behavior.
+
+For example, with an existing Canvas instance:
+
+```ts
+canvas.config.viewport = {zoom: {max: 8}};
+canvas.config.viewport.camera = {x: 100};
+canvas.config.events = {onChange: handleCanvasChange};
+canvas.config.events.onChange = undefined;
+```
+
+The first two writes preserve other viewport and camera settings. Updating one event callback preserves the others; the last write clears only that callback.
+
+### Validation and ownership
+
+- Reject unknown configuration keys both at the top level and within settings groups. Removed flat keys have no compatibility aliases.
+- Validate configuration shapes, values, and cross-setting constraints before applying updates. Invalid settings must leave the applied configuration unchanged.
+- Reject malformed values rather than silently coercing them. Any intentional clamping or fallback must be part of the documented contract, as with Canvas's zoom limits and unavailable tools.
+- Return defensive snapshots of engine-owned settings and state. Preserve resource identities only where the API explicitly requires them.
+
+### Events and state
+
+- Expose complete operational state through `getState()`, subscriptions, and `events.onChange`.
+- Include `state.config` containing resolved settings, excluding `events` and document/content payloads. Expose operational state and content separately; document serialization and settings persistence are separate responsibilities.
+- Event callbacks can be replaced or cleared reactively and must remain exception-isolated through the shared callback helpers.
+- Report runtime errors through the shared reporter and `events.onError`; do not retain error payloads in state. Persistent failure conditions may still be state fields.
+- Suppress unchanged-state notifications. The shared notifier tracks revisions, so each engine must establish meaningful state-change detection itself.
+- Preserve the existing lifecycle requirements: track owned resources and listeners, make destruction idempotent, and prevent late asynchronous work or configuration writes from reviving a destroyed engine.
+
+See the [Canvas engine documentation](js/ui-engines/src/canvas/README.md) for the implemented reference and its domain-specific behavior. Its drawing tools, geometry, and document features are not requirements for unrelated engines.
+
+The generated provider and consumer `MORE_RULES.md` files describe their rule sources. Read them alongside this standard; their abbreviated examples illustrate individual rules, not complete engine schemas. Keep generated files synchronized through their source workflow rather than editing them directly.
+
 ## PHP
 
 - PHP packages live in `php/<package>/` and declare runtime requirements, autoloading, and scripts in `composer.json`.

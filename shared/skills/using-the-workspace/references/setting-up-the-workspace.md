@@ -98,6 +98,8 @@ No TypeScript aliases are needed with bundler module resolution.
 
 ## Maintaining Shared Packages and Tooling
 
+For all UI engine work, follow the [UI engine configuration requirements](../../../packages/README.md#ui-engines). Canvas supplies the reference structure for every engine.
+
 Use the Node and npm versions declared under `devEngines` in `shared/package.json`. npm checks these versions before installation and script commands; CI reads the same manifest.
 
 Run shared quality commands from `shared/`: `composer quality:check` or `composer quality:fix`. These wrappers explicitly call the configured package and tooling scripts; the shared root npm manifest has no quality scripts. Target one package with `npm run quality:fix --workspace=ui-engines` (or another workspace name). Keep package-specific scripts in the package's own `package.json`; do not add a root script per package.

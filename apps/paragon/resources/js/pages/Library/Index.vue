@@ -96,6 +96,50 @@ function openFolder(uid: string): void {
   router.get(folderUrl(uid), {}, {viewTransition: true});
 }
 
+function handleLibraryNavigationShortcut(event: KeyboardEvent): void {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+    return;
+  }
+
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.defaultPrevented) {
+    return;
+  }
+
+  const root = libraryRoot.value;
+  const target = event.target;
+
+  if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) {
+    return;
+  }
+
+  if (
+    preview.isOpen || contextMenuOpen.value || target.isContentEditable ||
+    target.closest('input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"]') ||
+    target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')
+  ) {
+    return;
+  }
+
+  if (event.key === 'ArrowDown' && target !== selectionElement.value && !target.matches('[data-library-item]')) {
+    return;
+  }
+
+  event.preventDefault();
+  if (event.repeat) return;
+
+  if (event.key === 'ArrowDown') {
+    openFocusedItem(selection.value?.getState().focused ?? null);
+
+    return;
+  }
+
+  if (props.currentFolder) {
+    openFolder(props.folderPath.at(-2)?.uid ?? '/');
+  }
+}
+
+useEventListener('keydown', handleLibraryNavigationShortcut, {capture: true});
+
 const folderPrefetch = useTimeoutFn(function (uid: string) {
   router.prefetch(folderUrl(uid), {}, {cacheTags: ['library']});
 }, 75, {immediate: false});
@@ -423,7 +467,7 @@ function mountSelection(): void {
         showFileDetails(index);
       },
       onEnter: function ({state}) {
-        if (state.focused !== null) activateItem(state.focused);
+        openFocusedItem(state.focused);
       },
       onFocusRequest: function ({index}) {
         showFileDetails(index);
@@ -461,6 +505,23 @@ watch([function () {
   });
   selection.value.setElement(container ?? null);
   selection.value.config.marqueeEnabled = libraryView.value === 'grid';
+}, {flush: 'post'});
+
+watch([selectionElement, libraryLoading], async function ([container, loading], [, wasLoading]) {
+  if (!container || loading) return;
+
+  // The loading transition can still have the item area hidden during this watcher.
+  await nextTick();
+
+  if (selectionElement.value !== container || libraryLoading.value) {
+    return;
+  }
+
+  const {activeElement, body} = container.ownerDocument;
+
+  if (activeElement === body || (wasLoading && activeElement?.id === 'library-search')) {
+    container.focus({preventScroll: true});
+  }
 }, {flush: 'post'});
 
 // endregion
@@ -514,6 +575,13 @@ async function focusRenameName(event: Event): Promise<void> {
 // region --- File Actions -----------------------------------------------------------------------------------------------------------------
 function activateItem(index: number, event?: MouseEvent): void {
   selection.value?.handleItemClick(index, event);
+}
+
+function openFocusedItem(index: number | null): void {
+  if (index === null) return;
+
+  const item = sortedLibraryItems.value[index];
+  if (item) showPreview(item);
 }
 
 // endregion

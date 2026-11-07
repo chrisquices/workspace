@@ -39,6 +39,10 @@ Paths below are relative to `shared/tooling/eslint`.
 
 Consumer rules enforce application usage; provider rules enforce library implementation. Package rule helpers stay in `rules/shared/`.
 
+### UI engine configuration standard
+
+The [shared UI engine documentation](../../../../packages/README.md#ui-engines) defines the Canvas-based configuration requirements for every engine. ESLint coverage is not a substitute for those requirements. Generated `MORE_RULES.md` files supplement the shared requirements; they are not a complete configuration specification.
+
 The native paragraph and preformatted element rule maps are loaded from `rules/html/require-element-p-structure.js` and `rules/html/require-element-pre-structure.js`.
 
 ### Component families
