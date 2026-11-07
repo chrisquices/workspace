@@ -1123,7 +1123,7 @@ function downloadArchive(uids: string[]): void {
                   </div>
                 </ContextMenuTrigger>
 
-                <ContextMenuContent class="w-56" @close-auto-focus="event => { if (renameDialog.isOpen || deleteFileAlertDialog.isOpen) event.preventDefault(); }">
+                <ContextMenuContent class="w-56" @close-auto-focus="event => { if (renameDialog.isOpen || deleteFileAlertDialog.isOpen || deleteMultipleFilesAlertDialog.isOpen) event.preventDefault(); }">
                   <ItemContextMenu :context-item="contextItem" :selected-uids="selectedUids" :is-trash="props.isTrash" :current-folder="props.currentFolder"
                                    :moving-files="movingFiles" :move-folder-nodes="moveFolderNodes" :expanded-folder-uids="expandedFolderUids" :move-context-items="moveContextItems"
                                    :show-preview="showPreview" :open-rename-dialog="openRenameDialog" :open-new-folder="() => librarySidebar?.openNewFolder()"

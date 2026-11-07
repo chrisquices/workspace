@@ -153,12 +153,15 @@ function hideAnimatedThumbnail(): void {
 
 defineExpose({element, columns, collectIndicesInRect, focusVirtualGridItem, hideAnimatedThumbnail});
 
-function stopSelectionClick(): void {
+function focusItemFromCheckbox(event: MouseEvent): void {
+  if (!event.detail || !(event.currentTarget instanceof HTMLElement)) return;
+
+  event.currentTarget.closest<HTMLElement>('[data-library-item]')?.focus({preventScroll: true});
 }
 </script>
 
 <template>
-  <Grid ref="grid" as="ul" :item-size="`${props.size}rem`" class="relative select-none" :style="virtualGridState?.containerStyle" tabindex="0">
+  <Grid ref="grid" as="ul" :item-size="`${props.size}rem`" class="relative flex-1 content-start select-none" :style="virtualGridState?.containerStyle" tabindex="0">
     <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
               class="group/grid-item relative" @contextmenu="props.showContextMenu(item)" interactive
               :selected="props.selectedUids.includes(item.uid) || props.detailsUid === item.uid"
@@ -214,7 +217,7 @@ function stopSelectionClick(): void {
       'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
       {'opacity-75': props.selectedUids.length > 0},
       {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !props.selectedUids.length},
-  ]" @click.stop="stopSelectionClick" @dblclick.stop="stopSelectionClick" @update:model-value="props.selection?.toggle(index)"/>
+  ]" @click.stop="focusItemFromCheckbox" @dblclick.stop @update:model-value="props.selection?.toggle(index)"/>
       </GridItemOverlay>
 
       <!-- Filename -->

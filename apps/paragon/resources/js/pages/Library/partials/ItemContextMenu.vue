@@ -27,6 +27,15 @@ const props = defineProps<{
   confirmDeleteFile: (item: LibraryItem) => void;
   showDeleteMultipleFilesAlertDialog: () => void;
 }>();
+
+function confirmTrashDeletion(item: LibraryItem): void {
+  if (props.selectedUids.length > 1 && props.selectedUids.includes(item.uid)) {
+    props.showDeleteMultipleFilesAlertDialog();
+    return;
+  }
+
+  props.confirmDeleteFile(item);
+}
 </script>
 
 <template>
@@ -60,7 +69,7 @@ const props = defineProps<{
   </ContextMenuLabelContainer>
 
   <!-- Preview -->
-  <ContextMenuItem v-if="props.contextItem && props.contextItem.type !== 'folder'" @select="props.showPreview(props.contextItem)">
+  <ContextMenuItem v-if="props.contextItem && props.contextItem.type !== 'folder' && props.selectedUids.length <= 1" @select="props.showPreview(props.contextItem)">
     <Scan/>
     Preview
   </ContextMenuItem>
@@ -70,7 +79,7 @@ const props = defineProps<{
       <RotateCcw/>
       Restore
     </ContextMenuItem>
-    <ContextMenuItem v-if="props.contextItem" :disabled="props.trashActionProcessing" @select="props.confirmDeleteFile(props.contextItem)">
+    <ContextMenuItem v-if="props.contextItem" :disabled="props.trashActionProcessing" @select="confirmTrashDeletion(props.contextItem)">
       <Trash2/>
       Delete permanently
     </ContextMenuItem>
@@ -78,7 +87,7 @@ const props = defineProps<{
 
   <template v-else>
     <!-- Rename -->
-    <ContextMenuItem v-if="props.contextItem" @select="props.openRenameDialog(props.contextItem)">
+    <ContextMenuItem v-if="props.contextItem && !props.selectedUids.length" @select="props.openRenameDialog(props.contextItem)">
       <Pencil/>
       Rename
     </ContextMenuItem>

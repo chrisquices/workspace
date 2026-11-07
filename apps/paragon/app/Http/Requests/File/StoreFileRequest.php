@@ -17,7 +17,7 @@ class StoreFileRequest extends FormRequest
     /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
     {
-        $name = ['required', 'string', 'max:255'];
+        $name = ['required', 'string', 'max:255', 'not_in:.,..', 'not_regex:~[\x00-\x1F\x7F/\\\\]~'];
         $parentUid = ['nullable', 'uuid'];
 
         return [

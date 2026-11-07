@@ -42,7 +42,10 @@ function sortTableColumn(field: SortField): void {
   props.updateSort(field, direction);
 }
 
-function stopSelectionClick(): void {
+function focusItemFromCheckbox(event: MouseEvent): void {
+  if (!event.detail || !(event.currentTarget instanceof HTMLElement)) return;
+
+  event.currentTarget.closest<HTMLElement>('[data-library-item]')?.focus({preventScroll: true});
 }
 </script>
 
@@ -91,7 +94,7 @@ function stopSelectionClick(): void {
         <TableCell :size="props.size">
 
           <!-- Select file -->
-          <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="stopSelectionClick" @dblclick.stop="stopSelectionClick" @update:model-value="props.selection?.toggle(index)"/>
+          <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox" @dblclick.stop @update:model-value="props.selection?.toggle(index)"/>
         </TableCell>
 
         <!-- Name -->
