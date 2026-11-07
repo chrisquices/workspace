@@ -27,8 +27,11 @@ return new class extends Migration
             $table->string('thumbnail_animated_path')->nullable();
             $table->boolean('thumbnail_pending')->default(false);
             $table->timestamps();
+            $table->softDeletes();
+            $table->uuid('trash_root_uid')->nullable();
 
             $table->index(['user_id', 'created_at']);
+            $table->index(['user_id', 'deleted_at', 'trash_root_uid']);
             $table->index('parent_id');
             $table->unique(['user_id', 'client_id']);
         });
