@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {Head, router, usePage, usePoll} from '@inertiajs/vue3';
+import {Head, Link, router, usePage, usePoll} from '@inertiajs/vue3';
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Download, Files, Folder, Grid2X2, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, Scan, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
 import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
@@ -36,14 +36,14 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from 'wor
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
 import {Tree} from 'workspace-packages/ui/tree';
-import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
+import {Sidebar, SidebarContent, SidebarFooter, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import FileName from '@/components/FileName.vue';
 import FileTypeFilter from '@/pages/Library/partials/FileTypeFilter.vue';
 import Breadcrumbs from '@/pages/Library/partials/Breadcrumbs.vue';
 import LibraryActions from '@/pages/Library/partials/LibraryActions.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
 import {store} from '@/actions/App/Http/Controllers/FileController';
-import {index as libraryIndex} from '@/actions/App/Http/Controllers/LibraryController';
+import {index as libraryIndex, trash as libraryTrash} from '@/actions/App/Http/Controllers/LibraryController';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {Dropzone, DropzoneOverlay, DropzoneProvider} from '@/components/Dropzone';
 import {MediaPreview, usePreview} from '@/components/Preview';
@@ -1079,6 +1079,8 @@ const deleteFileAlertDialog = useInertiaHelperForm({
     submit(): void {
 
       this.delete(FileController.deleteMethod(this.uid).url, {
+        only: ['libraryItems', 'folders'],
+        showProgress: false,
         preserveScroll: true,
         preserveState: true,
         onSuccess: function () {
@@ -1110,6 +1112,8 @@ const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
     submit(): void {
 
       this.delete(FileController.deleteMultiple().url, {
+        only: ['libraryItems', 'folders'],
+        showProgress: false,
         preserveScroll: true,
         preserveState: true,
         onSuccess: function () {
@@ -1220,6 +1224,15 @@ function downloadSelectedFiles(): void {
         <Tree :data="folderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? '/'" @activate="activateFolder">
         </Tree>
       </SidebarContent>
+
+      <SidebarFooter>
+        <Button as-child variant="ghost" class="w-full justify-start">
+          <Link :href="libraryTrash().url">
+            <Trash2/>
+            Trash
+          </Link>
+        </Button>
+      </SidebarFooter>
     </Sidebar>
 
     <!-- Library Dropzone -->
@@ -1719,16 +1732,16 @@ function downloadSelectedFiles(): void {
                     Download ({{ selectedUids.length }}) files
                   </ContextMenuItem>
 
-                  <!-- Delete -->
+                  <!-- Move to Trash -->
                   <ContextMenuItem v-if="contextItem && !selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
                     <Trash2/>
-                    Delete
+                    Move to Trash
                   </ContextMenuItem>
 
-                  <!-- Delete -->
+                  <!-- Move to Trash -->
                   <ContextMenuItem v-if="contextItem && selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
                     <Trash2/>
-                    Delete ({{ selectedUids.length }}) files
+                    Move to Trash ({{ selectedUids.length }})
                   </ContextMenuItem>
 
                   <!-- New Folder -->
@@ -1802,10 +1815,10 @@ function downloadSelectedFiles(): void {
           <!-- Selected Media Actions -->
           <ButtonGroup>
 
-            <!-- Delete -->
+            <!-- Move to Trash -->
             <Button type="button" variant="destructive" size="sm" :disabled="deleteMultipleFilesAlertDialog.processing" @click="showDeleteMultipleFilesAlertDialog()">
               <Trash2/>
-              <span class="sr-only sm:not-sr-only">Delete</span>
+              <span class="sr-only sm:not-sr-only">Move to Trash</span>
             </Button>
           </ButtonGroup>
 
@@ -1889,7 +1902,6 @@ function downloadSelectedFiles(): void {
     </Transition>
   </div>
 
-  <!-- This will permanently delete the file. This action cannot be undone. -->
   <AlertDialog
     :open="deleteFileAlertDialog.isOpen"
     :dismissible="!deleteFileAlertDialog.processing"
@@ -1897,20 +1909,20 @@ function downloadSelectedFiles(): void {
     @update:open="open => { if (!deleteFileAlertDialog.processing) deleteFileAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader class="min-w-0">
-        <AlertDialogTitle class="flex min-w-0 items-center justify-center"><span class="shrink-0">Delete&nbsp;</span>
+        <AlertDialogTitle class="flex min-w-0 items-center justify-center"><span class="shrink-0">Move to Trash&nbsp;</span>
           <FileName optimize class="max-w-56">"{{ deleteFileAlertDialog.name }}"?</FileName>
         </AlertDialogTitle>
-        <AlertDialogDescription> This will permanently delete the file. <br> This action cannot be undone.</AlertDialogDescription>
+        <AlertDialogDescription>You can restore this item from Trash.</AlertDialogDescription>
       </AlertDialogHeader>
 
       <AlertDialogFooter>
 
-        <!-- Delete -->
+        <!-- Move to Trash -->
         <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
 
-          <!-- Delete -->
+          <!-- Move to Trash -->
           <Button size="default" type="button" variant="destructive" :loading="deleteFileAlertDialog.processing">
-            Delete
+            Move to Trash
           </Button>
         </AlertDialogAction>
 
@@ -1922,7 +1934,6 @@ function downloadSelectedFiles(): void {
     </AlertDialogContent>
   </AlertDialog>
 
-  <!-- This will permanently delete the selected files. This action cannot be undone. -->
   <AlertDialog
     :open="deleteMultipleFilesAlertDialog.isOpen"
     :dismissible="!deleteMultipleFilesAlertDialog.processing"
@@ -1930,19 +1941,19 @@ function downloadSelectedFiles(): void {
     @update:open="open => { if (!deleteMultipleFilesAlertDialog.processing) deleteMultipleFilesAlertDialog.setOpen(open); }">
     <AlertDialogContent>
       <AlertDialogHeader>
-        <AlertDialogTitle>Delete {{ deleteMultipleCount }} selected {{ deleteMultipleCount === 1 ? 'file' : 'files' }}?</AlertDialogTitle>
-        <AlertDialogDescription> This will permanently delete the selected files. <br> This action cannot be undone.</AlertDialogDescription>
+        <AlertDialogTitle>Move {{ deleteMultipleCount }} selected {{ deleteMultipleCount === 1 ? 'item' : 'items' }} to Trash?</AlertDialogTitle>
+        <AlertDialogDescription>You can restore these items from Trash.</AlertDialogDescription>
       </AlertDialogHeader>
 
       <AlertDialogFooter>
 
-        <!-- Delete -->
+        <!-- Move to Trash -->
         <AlertDialogAction as-child variant="destructive" @click.prevent="deleteMultipleFilesAlertDialog.handleSubmit()">
 
-          <!-- Delete -->
+          <!-- Move to Trash -->
           <Button size="default" type="button" variant="destructive" :loading="deleteMultipleFilesAlertDialog.processing">
             <Trash2/>
-            Delete
+            Move to Trash
           </Button>
         </AlertDialogAction>
 

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Helpers\LibraryHelper;
 use App\Http\Requests\Library\IndexLibraryRequest;
 use App\Http\Resources\File\FileResource;
+use App\Http\Resources\File\TrashFileResource;
 use App\Services\FileService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,6 +48,16 @@ class LibraryController extends Controller
             'breadcrumbs' => $breadcrumbs,
             'sortBy' => $sortBy,
             'sortDirection' => $sortDirection,
+        ]);
+    }
+
+    public function trash(Request $request): Response
+    {
+        $user = $request->user();
+        $items = $this->fileService->getTrash(userId: $user->id);
+
+        return Inertia::render(component: 'Library/Trash', props: [
+            'items' => TrashFileResource::collection(resource: $items)->resolve(request: $request),
         ]);
     }
 }

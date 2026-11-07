@@ -74,6 +74,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Library routes
     Route::prefix('')->name('')->group(function () {
         Route::get('library', [LibraryController::class, 'index'])->name('library.index');
+        Route::get('library/trash', [LibraryController::class, 'trash'])->name('library.trash');
     });
 
     // Files
@@ -86,6 +87,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{uid}', [FileController::class, 'show'])->name('show');
         Route::get('/{uid}/download', [FileController::class, 'download'])->name('download');
         Route::delete('/{uid}/delete', [FileController::class, 'delete'])->name('delete');
+        Route::patch('/{uid}/restore', [FileController::class, 'restore'])->name('restore');
+        Route::delete('/{uid}/purge', [FileController::class, 'purge'])->name('purge');
         Route::get('/{uid}/thumbnail', [FileController::class, 'thumbnail'])->name('thumbnail');
         Route::get('/{uid}/thumbnail/animated', [FileController::class, 'thumbnail'])->defaults('animated', true)->name('thumbnail.animated');
     });

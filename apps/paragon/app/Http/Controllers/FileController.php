@@ -197,4 +197,38 @@ class FileController extends Controller
 
         return back();
     }
+
+    public function restore(Request $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->restore(userId: $user->id, uid: $uid);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: ['file' => 'This item is no longer in Trash.']);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: ['file' => 'Unable to restore this item. Please try again.']);
+        }
+
+        return back();
+    }
+
+    public function purge(Request $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->purge(userId: $user->id, uid: $uid);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: ['file' => 'This item is no longer in Trash.']);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: ['file' => 'Unable to permanently delete this item. Please try again.']);
+        }
+
+        return back();
+    }
 }

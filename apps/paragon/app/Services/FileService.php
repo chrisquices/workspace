@@ -186,18 +186,18 @@ class FileService
 
     public function store(int $userId, string $name, ?string $parentUid = null, ?string $uid = null): void
     {
-        $parentId = null;
+        DB::transaction(function () use ($userId, $name, $parentUid, $uid): void {
+            $parent = $parentUid === null ? null : File::query()
+                ->where('user_id', $userId)
+                ->where('mime_type', 'inode/directory')
+                ->where('uid', $parentUid)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($parentUid !== null) {
-            $folderRaw = $this->getFolder(userId: $userId, uid: $parentUid);
-            $parentId = $folderRaw->id;
-        }
-
-        File::query()
-            ->create([
+            File::query()->create([
                 'uid' => $uid ?? (string) Str::uuid(),
                 'user_id' => $userId,
-                'parent_id' => $parentId,
+                'parent_id' => $parent?->id,
                 'client_id' => Str::random(32),
                 'name' => $name,
                 'extension' => '',
@@ -206,6 +206,7 @@ class FileService
                 'mime_type' => 'inode/directory',
                 'size' => 0,
             ]);
+        }, attempts: 3);
     }
 
     /** @return array{path: string, name: string, mimeType: string} */
@@ -360,7 +361,7 @@ class FileService
 
     public function storeImageDimensions(int $fileId): void
     {
-        $file = File::findOrFail($fileId);
+        $file = File::withTrashed()->findOrFail($fileId);
         if (! str_starts_with($file->mime_type, 'image/') || ($file->width && $file->height)) {
             return;
         }
@@ -406,7 +407,7 @@ class FileService
             $parentId = $folderRaw->id;
         }
 
-        $existingFileQuery = File::query()
+        $existingFileQuery = File::withTrashed()
             ->where('user_id', $userId)
             ->where('client_id', $clientId)
             ->useWritePdo();
@@ -444,6 +445,10 @@ class FileService
             }
 
             $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size, $parentId): File {
+                if ($parentId !== null) {
+                    File::query()->where('user_id', $userId)->whereKey($parentId)->lockForUpdate()->firstOrFail();
+                }
+
                 return File::create([
                     'uid' => $uid,
                     'user_id' => $userId,
@@ -525,50 +530,137 @@ class FileService
 
     public function deleteFile(int $userId, string $uid): void
     {
-        $fileRaw = $this->getFile($userId, $uid);
-        Cache::lock('files:'.$fileRaw->getKey(), 120)->block(5, function () use ($fileRaw): void {
-            $fileRaw = $fileRaw->fresh();
-
-            if (! $fileRaw) {
-                return;
-            }
-
-            $disk = Storage::disk($fileRaw->disk);
-
-            foreach ([$fileRaw->thumbnail_path, $fileRaw->thumbnail_animated_path, $fileRaw->path] as $path) {
-                if ($path && ! $disk->delete($path)) {
-                    throw new RuntimeException('Unable to delete the stored file.');
-                }
-            }
-
-            if (! $fileRaw->delete()) {
-                throw new RuntimeException('Unable to delete the file record.');
-            }
-        });
+        $this->deleteMultiple(userId: $userId, uids: [$uid]);
     }
 
     /** @param list<string> $uids */
     public function deleteMultiple(int $userId, array $uids): void
     {
-        $files = File::query()
+        DB::transaction(function () use ($userId, $uids): void {
+            $folders = File::query()
+                ->where('user_id', $userId)
+                ->where('mime_type', 'inode/directory')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $files = File::query()
+                ->where('user_id', $userId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+            $selected = $files->whereIn('uid', $uids);
+            if ($selected->count() !== count($uids)) {
+                throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            $children = $files->groupBy('parent_id');
+            foreach ($selected as $root) {
+                $ancestor = $folders->get($root->parent_id);
+                $visited = [];
+                while ($ancestor !== null && ! $selected->has($ancestor->id)) {
+                    if (isset($visited[$ancestor->id])) {
+                        throw new RuntimeException('Unable to trash items in a circular folder hierarchy.');
+                    }
+
+                    $visited[$ancestor->id] = true;
+                    $ancestor = $folders->get($ancestor->parent_id);
+                }
+
+                if ($ancestor !== null) {
+                    continue;
+                }
+
+                $pending = [$root];
+                while ($pending !== []) {
+                    $file = array_pop($pending);
+                    foreach ($children->get($file->id, []) as $child) {
+                        $pending[] = $child;
+                    }
+
+                    $file->trash_root_uid = $file->id === $root->id ? null : $root->uid;
+                    $file->save();
+                    $file->delete();
+                }
+            }
+        }, attempts: 3);
+    }
+
+    /** @return Collection<int, File> */
+    public function getTrash(int $userId): Collection
+    {
+        return File::onlyTrashed()
             ->where('user_id', $userId)
-            ->whereIn('uid', $uids)
-            ->get()
-            ->keyBy('uid');
+            ->whereNull('trash_root_uid')
+            ->orderByDesc('deleted_at')
+            ->orderByDesc('id')
+            ->get();
+    }
 
-        if ($files->count() !== count($uids)) {
-            throw (new ModelNotFoundException)->setModel(File::class);
-        }
+    public function restore(int $userId, string $uid): void
+    {
+        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uid): void {
+            DB::transaction(function () use ($userId, $uid): void {
+                $root = $this->getTrashRoot(userId: $userId, uid: $uid);
+                if ($root->parent_id !== null && ! File::query()->where('user_id', $userId)->whereKey($root->parent_id)->lockForUpdate()->first()) {
+                    $root->parent_id = null;
+                }
 
-        foreach ($uids as $uid) {
-            $this->deleteFile($userId, $uid);
-        }
+                $root->restore();
+                File::onlyTrashed()->where('user_id', $userId)->where('trash_root_uid', $uid)->update([
+                    'deleted_at' => null,
+                    'trash_root_uid' => null,
+                ]);
+            }, attempts: 3);
+        });
+    }
+
+    public function purge(int $userId, string $uid): void
+    {
+        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uid): void {
+            $root = $this->getTrashRoot(userId: $userId, uid: $uid);
+            $descendants = File::onlyTrashed()
+                ->where('user_id', $userId)
+                ->where('trash_root_uid', $uid)
+                ->get();
+
+            foreach ($descendants->push($root) as $file) {
+                Cache::lock('files:'.$file->id, 120)->block(5, function () use ($file): void {
+                    $file = File::onlyTrashed()->find($file->id);
+                    if ($file === null) {
+                        return;
+                    }
+
+                    $disk = Storage::disk($file->disk);
+                    foreach ([$file->thumbnail_path, $file->thumbnail_animated_path, $file->path] as $path) {
+                        if ($path && ! $disk->delete($path)) {
+                            throw new RuntimeException('Unable to delete the stored file.');
+                        }
+                    }
+
+                    if (! $file->forceDelete()) {
+                        throw new RuntimeException('Unable to delete the file record.');
+                    }
+                });
+            }
+        });
+    }
+
+    private function getTrashRoot(int $userId, string $uid): File
+    {
+        return File::onlyTrashed()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->whereNull('trash_root_uid')
+            ->firstOrFail();
     }
 
     public function generateThumbnail(int $fileId): void
     {
         Cache::lock('files:'.$fileId, 120)->block(5, function () use ($fileId): void {
-            $file = File::find($fileId);
+            $file = File::withTrashed()->find($fileId);
 
             if (! $file || ! $file->thumbnail_pending) {
                 return;
@@ -623,7 +715,7 @@ class FileService
 
     public function completeThumbnail(int $fileId): void
     {
-        File::whereKey($fileId)->update([
+        File::withTrashed()->whereKey($fileId)->update([
             'thumbnail_pending' => false,
         ]);
     }
