@@ -1,61 +1,49 @@
 <script setup lang="ts">
-import {Head, Link, router, usePage, usePoll} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Download, Files, Folder, Grid2X2, House, Maximize2, FolderInput, Pencil, List, Image, Info, LibraryBig, Music, Plus, RotateCcw, Scan, Search, Square, SquareCheck, Trash2, Upload, Video, X,} from '@lucide/vue';
-import {computed, reactive, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+import {Head, router, usePage, usePoll} from '@inertiajs/vue3';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, Grid2X2, House, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X,} from '@lucide/vue';
+import {computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {toast} from 'vue-sonner';
-import {useEventListener, useMediaQuery, useTimeoutFn} from '@vueuse/core';
+import {useEventListener, useTimeoutFn} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';
-import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
-import type {VirtualizerEngine, VirtualizerState} from 'workspace-packages/ui-engines/virtualize';
 import {sort} from 'workspace-packages/utilities/sort';
 import {createDroppable} from 'workspace-packages/ui-engines/droppable';
 import type {DroppableState} from 'workspace-packages/ui-engines/droppable';
 import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
 import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
 import {Badge} from 'workspace-packages/ui/badge';
-import {Avatar, AvatarFallback, AvatarImage} from 'workspace-packages/ui/avatar';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup} from 'workspace-packages/ui/button-group';
-import {Checkbox} from 'workspace-packages/ui/checkbox';
-import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from 'workspace-packages/ui/context-menu';
+import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {DotLoader} from 'workspace-packages/ui/dot-loader';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
-import {Editable, EditableArea, EditableInput, EditablePreview} from 'workspace-packages/ui/editable';
-import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
 import {Input} from 'workspace-packages/ui/input';
-import {FileMetadata} from 'workspace-packages/ui/file-metadata';
-import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from 'workspace-packages/ui/table';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
-import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
-import {Tree} from 'workspace-packages/ui/tree';
-import {Sidebar, SidebarContent, SidebarFooter, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import FileName from '@/components/FileName.vue';
+import EmptyLibrary from '@/pages/Library/partials/EmptyLibrary.vue';
+import EmptyNoFilesFound from '@/pages/Library/partials/EmptyNoFilesFound.vue';
+import ItemContextMenu from '@/pages/Library/partials/ItemContextMenu.vue';
+import ItemGrid from '@/pages/Library/partials/ItemGrid.vue';
+import ItemTable from '@/pages/Library/partials/ItemTable.vue';
 import FileTypeFilter from '@/pages/Library/partials/FileTypeFilter.vue';
 import Breadcrumbs from '@/pages/Library/partials/Breadcrumbs.vue';
-import LibraryActions from '@/pages/Library/partials/LibraryActions.vue';
+import LibrarySidebar from '@/pages/Library/partials/LibrarySidebar.vue';
+import LibraryDetailsSidebar from '@/pages/Library/partials/LibraryDetailsSidebar.vue';
+import LibraryUploads from '@/pages/Library/partials/LibraryUploads.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
-import {store} from '@/actions/App/Http/Controllers/FileController';
 import {index as libraryIndex, trash as libraryTrash} from '@/actions/App/Http/Controllers/LibraryController';
-import UploadController from '@/actions/App/Http/Controllers/UploadController';
-import {Dropzone, DropzoneOverlay, DropzoneProvider} from '@/components/Dropzone';
-import {MediaPreview, usePreview} from '@/components/Preview';
-import {UploadPanel} from '@/components/Upload';
-import type {UploadFile} from '@/components/Upload';
+import {usePreview} from '@/components/Preview';
 import {mediaIcons} from '@/lib/media';
 import {useLocalPreference} from '@/lib/local-preferences';
 import type {LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
 import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
-
-type LibraryUploadFile = UploadFile & { file: globalThis.File; parentUid: string | null; folderPath: string[] };
 
 const props = defineProps<{
   libraryItems?: LibraryItem[];
@@ -76,8 +64,6 @@ const libraryRoute = computed(function () {
 
 onBeforeUnmount(function () {
   preview.close();
-  upload.pendingUploads.length = 0;
-  upload.uploadForm.cancel();
 });
 
 const folderNodes = computed(function () {
@@ -90,11 +76,8 @@ const expandedFolderUids = computed(function () {
   });
 });
 
-const sidebarExpandedFolderUids = useLocalPreference<string[]>('library.expanded-folder-uids', expandedFolderUids.value, function (value): value is string[] {
-  return Array.isArray(value) && value.every(function (uid) {
-    return typeof uid === 'string';
-  });
-});
+const librarySidebar = shallowRef<InstanceType<typeof LibrarySidebar> | null>(null);
+const libraryUploads = shallowRef<InstanceType<typeof LibraryUploads> | null>(null);
 
 function folderUrl(uid: string): string {
   return libraryIndex.url({
@@ -278,14 +261,6 @@ function setSortBy(value: unknown): void {
   updateSort(value, props.sortDirection);
 }
 
-function sortTableColumn(field: string): void {
-  const direction = props.sortBy === field
-    ? (props.sortDirection === 'asc' ? 'desc' : 'asc')
-    : props.sortDirection;
-
-  updateSort(field, direction);
-}
-
 function setSortDirection(value: unknown): void {
   if (typeof value !== 'string') return;
 
@@ -295,71 +270,11 @@ function setSortDirection(value: unknown): void {
 // endregion
 
 // region --- Folder Actions ---------------------------------------------------------------------------------------------------------------
-function activateFolder(node: { id: string }): void {
-  openFolder(node.id);
-}
-
 function buildFolderNodes(folders: LibraryFolder[]): LibraryFolderNode[] {
   return folders.map(function (folder) {
     return {id: folder.uid, label: folder.name, icon: folder.uid === '/' ? House : Folder, children: buildFolderNodes(folder.children)};
   });
 }
-
-const newFolderDialog = useInertiaHelperForm({
-  config: {openable: true, minimumLoading: true},
-  form: {
-    name: '',
-    parentUid: null as string | null,
-
-    handleSubmit(): void {
-      if (this.processing) return;
-      this.name = this.name.trim();
-      this.parentUid = props.currentFolder;
-      this.submit();
-    },
-
-    submit(): void {
-      this.post(store.url(), {
-        invalidateCacheTags: ['library'],
-        onSuccess() {
-          newFolderDialog.hide();
-        },
-      });
-    },
-  },
-});
-
-// endregion
-
-// region --- Thumbnails -------------------------------------------------------------------------------------------------------------------
-const thumbnails = reactive({
-  loadedAnimatedUrl: null as string | null,
-  activeThumbnailUid: null as string | null,
-  canAnimateThumbnails: useMediaQuery('(hover: hover) and (prefers-reduced-motion: no-preference)'),
-  thumbnailSize: useLocalPreference<number[]>('library.grid-size', [10], function (value): value is number[] {
-    return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 8 && value[0] <= 20;
-  }),
-
-  showAnimatedThumbnail(item: LibraryItem, event: PointerEvent): void {
-    if (!this.canAnimateThumbnails || event.pointerType === 'touch' || !item.thumbnailAnimatedUrl) {
-      return;
-    }
-
-    this.activeThumbnailUid = item.uid;
-    this.loadedAnimatedUrl = null;
-  },
-
-  hideAnimatedThumbnail(): void {
-    this.activeThumbnailUid = null;
-    this.loadedAnimatedUrl = null;
-  },
-});
-
-watch(function () {
-  return thumbnails.canAnimateThumbnails;
-}, function () {
-  return thumbnails.hideAnimatedThumbnail();
-});
 
 // endregion
 
@@ -397,6 +312,9 @@ const selection = shallowRef<ReturnType<typeof createSelection<string>> | null>(
 const libraryView = useLocalPreference<'grid' | 'table'>('library.view-mode', 'grid', function (value): value is 'grid' | 'table' {
   return value === 'grid' || value === 'table';
 });
+const gridSize = useLocalPreference<number[]>('library.grid-size', [10], function (value): value is number[] {
+  return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 8 && value[0] <= 20;
+});
 const tableSizing = reactive({
   steps: ['2xs', 'xs', 'sm', 'default', 'lg', 'xl', '2xl'] as const,
   value: useLocalPreference<number[]>('library.table-size', [3], function (value): value is number[] {
@@ -408,15 +326,13 @@ const tableControlSize = computed(function () {
 });
 const viewSize = computed({
   get: function () {
-    return libraryView.value === 'grid' ? thumbnails.thumbnailSize : tableSizing.value;
+    return libraryView.value === 'grid' ? gridSize.value : tableSizing.value;
   },
   set: function (value: number[]) {
-    if (libraryView.value === 'grid') thumbnails.thumbnailSize = value;
+    if (libraryView.value === 'grid') gridSize.value = value;
     else tableSizing.value = value;
   },
 });
-
-const selectionTable = shallowRef<InstanceType<typeof TableBody> | null>(null);
 
 const viewPaddingMode = ref(libraryView.value);
 
@@ -434,146 +350,22 @@ function setLibraryView(value: unknown): void {
   }
 }
 
-const selectionGrid = shallowRef<InstanceType<typeof Grid> | null>(null);
-const gridVirtualizer = shallowRef<VirtualizerEngine | null>(null);
-const virtualGridState = shallowRef<VirtualizerState | null>(null);
-let virtualizedGridElement: HTMLElement | null = null;
-
-const visibleGridItems = computed(function () {
-  const items = sortedLibraryItems.value;
-  const rendered = virtualGridState.value?.items ?? items.slice(0, 1).map(function (item, index) {
-    return {key: item.uid, index: index, style: {}};
-  });
-
-  return rendered.flatMap(function (entry) {
-    const item = items[entry.index];
-
-    return item ? [{item: item, index: entry.index, style: entry.style}] : [];
-  });
-});
-
-function unmountGridVirtualizer(): void {
-  gridVirtualizer.value?.destroy();
-  gridVirtualizer.value = null;
-  virtualGridState.value = null;
-  virtualizedGridElement = null;
-}
-
-const virtualizerElement = computed(function () {
-  return selectionGrid.value?.$el as HTMLElement | undefined;
-});
-
-function syncGridVirtualizer(): void {
-  if (!virtualizerElement.value) return;
-  const element = virtualizerElement.value;
-
-  const scrollElement = element.closest('[data-slot="page-section-content"]')?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
-  if (!scrollElement) return;
-  const items = sortedLibraryItems.value;
-  const getItemKey = function (index: number) {
- return items[index]?.uid ?? `pending-${index}`; 
-};
-
-  if (virtualizedGridElement === element && gridVirtualizer.value) {
-    gridVirtualizer.value.config.count = items.length;
-    gridVirtualizer.value.config.getItemKey = getItemKey;
-
-    return;
-  }
-
-  unmountGridVirtualizer();
-  virtualizedGridElement = element;
-  gridVirtualizer.value = createVirtualizer({
-    element: virtualizerElement.value,
-    config: {
-      count: items.length,
-      getItemKey: getItemKey,
-      strategy: 'virtual',
-      scrollElement: scrollElement,
-      onChange: function (state) {
- virtualGridState.value = state; 
-},
-      onError: function (error) {
- toast.error(error.message); 
-},
-    },
-  });
-}
-
-async function focusVirtualGridItem(index: number): Promise<void> {
-  const element = selectionGrid.value?.$el as HTMLElement | undefined;
-
-  if (!element || element.querySelector(`[data-library-index="${index}"]`)) {
-    return;
-  }
-
-  gridVirtualizer.value?.scrollToIndex(index);
-  await new Promise<void>(function (resolve) {
-    requestAnimationFrame(function () {
- requestAnimationFrame(function () {
- resolve(); 
-}); 
-});
-  });
-  await nextTick();
-  if (selection.value?.getState().focused !== index) return;
-  (selectionGrid.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`[data-library-index="${index}"]`)?.focus();
-}
-
-onMounted(syncGridVirtualizer);
-onBeforeUnmount(unmountGridVirtualizer);
-watch([function () {
- return selectionGrid.value?.$el; 
-}, sortedLibraryItems, function () {
- return thumbnails.thumbnailSize[0]; 
-}], function () {
-  if (!virtualizerElement.value) {
-    unmountGridVirtualizer();
-
-    return;
-  }
-
-  syncGridVirtualizer();
-}, {flush: 'post'});
+const itemGrid = shallowRef<InstanceType<typeof ItemGrid> | null>(null);
+const itemTable = shallowRef<InstanceType<typeof ItemTable> | null>(null);
 
 const selectionMarquee = shallowRef<SelectionRect | null>(null);
 const selectedUids = ref<string[]>([]);
 const detailsUid = ref<string | null>(null);
-const detailsSidebarOpen = useLocalPreference('library.details-sidebar-open', false, function (value): value is boolean {
-  return typeof value === 'boolean';
-});
+const detailsSidebar = shallowRef<InstanceType<typeof LibraryDetailsSidebar> | null>(null);
 
 function showFileDetails(index: number): void {
   detailsUid.value = sortedLibraryItems.value[index]?.uid ?? null;
-}
-
-function toggleDetailsSidebar(): void {
-  detailsSidebarOpen.value = !detailsSidebarOpen.value;
-}
-
-function closeDetailsSidebar(): void {
-  detailsSidebarOpen.value = false;
 }
 
 const selectedFile = computed(function () {
   return sortedLibraryItems.value.find(function (item) {
     return item.uid === detailsUid.value;
   }) ?? null;
-});
-const selectedFileMetadata = computed(function (): Record<string, string | number> {
-  const file = selectedFile.value;
-  if (!file) return {};
-
-  return {
-    Type: file.type.charAt(0).toUpperCase() + file.type.slice(1),
-    ...(file.type !== 'folder' ? {
-      Format: file.extension.toUpperCase() || file.mimeType,
-      Size: file.sizeFormatted,
-    } : {}),
-    ...(file.dimensions ? {Dimensions: file.dimensions} : {}),
-    ...(file.durationFormatted ? {Duration: file.durationFormatted} : {}),
-    Created: file.createdAtFormatted,
-  };
 });
 const selectedSizeFormatted = computed(function () {
   const selected = new Set(selectedUids.value);
@@ -596,7 +388,9 @@ const allSelected = computed(function () {
 });
 
 const selectionElement = computed(function () {
-  return (libraryView.value === 'grid' ? selectionGrid.value?.$el : selectionTable.value?.$el) as HTMLElement | undefined;
+  return libraryView.value === 'grid'
+    ? itemGrid.value?.element
+    : itemTable.value?.element;
 });
 
 function mountSelection(): void {
@@ -615,11 +409,11 @@ function mountSelection(): void {
       },
       mode: 'multi',
       calculateColumnCount: function () {
-        return libraryView.value === 'grid' ? virtualGridState.value?.columns ?? 1 : 1;
+        return libraryView.value === 'grid' ? itemGrid.value?.columns ?? 1 : 1;
       },
       marqueeEnabled: libraryView.value === 'grid',
       collectIndicesInRect: function (rect) {
-        return gridVirtualizer.value?.getIndicesInRect(rect) ?? [];
+        return itemGrid.value?.collectIndicesInRect(rect) ?? [];
       },
       itemSelector: '[data-library-item]',
       getItemIndex: function (element) {
@@ -635,7 +429,7 @@ function mountSelection(): void {
         showFileDetails(index);
 
         if (libraryView.value === 'grid') {
-          void focusVirtualGridItem(index);
+          void itemGrid.value?.focusVirtualGridItem(index);
         }
       },
       onChange: function (state) {
@@ -672,36 +466,6 @@ watch([function () {
 // endregion
 
 // region --- Rename File ------------------------------------------------------------------------------------------------------------------
-const renameFileForm = useInertiaHelperForm({
-  config: {openable: false, minimumLoading: false},
-  form: {
-    uid: '',
-    name: '',
-
-    handleSubmit(uid: string, name: string | null | undefined): void {
-      if (this.processing) return;
-
-      const file = sortedLibraryItems.value.find(function (item) {
-        return item.uid === uid;
-      });
-      if (!file || name === file.name) return;
-
-      this.uid = uid;
-      this.name = name ?? '';
-      this.submit();
-    },
-
-    submit(): void {
-      this.patch(FileController.update(this.uid).url, {
-        invalidateCacheTags: ['library'],
-        preserveScroll: true,
-        preserveState: true,
-        onError: toastFirstValidationError,
-      });
-    },
-  },
-});
-
 const renameDialog = useInertiaHelperForm({
   config: {openable: true, minimumLoading: true},
   form: {
@@ -959,11 +723,6 @@ onBeforeUnmount(function () {
 
 // endregion
 
-// region --- Dropzone ---------------------------------------------------------------------------------------------------------------------
-const dropzone = ref<InstanceType<typeof DropzoneProvider> | null>(null);
-
-// endregion
-
 // region --- Preview ----------------------------------------------------------------------------------------------------------------------
 const preview = usePreview();
 const contextItem = ref<LibraryItem | null>(null);
@@ -973,9 +732,6 @@ function showContextMenu(item: LibraryItem | null): void {
   contextItem.value = item;
 }
 
-function stopSelectionClick(): void {
-}
-
 function showPreview(item: LibraryItem) {
   if (item.type === 'folder') {
     if (!props.isTrash) openFolder(item.uid);
@@ -983,153 +739,13 @@ function showPreview(item: LibraryItem) {
     return;
   }
 
-  thumbnails.hideAnimatedThumbnail();
+  itemGrid.value?.hideAnimatedThumbnail();
   preview.open(function () {
     return sortedLibraryItems.value.filter(function (file): file is LibraryItem & { type: Exclude<LibraryItem['type'], 'folder'> } {
       return file.type !== 'folder';
     });
   }, item.uid);
 }
-
-// endregion
-
-// region --- Upload File ------------------------------------------------------------------------------------------------------------------
-
-const uploadForm = useInertiaHelperForm({
-  config: {openable: false, minimumLoading: false},
-  form: {
-    file: null as globalThis.File | null,
-    clientId: '',
-    parentUid: null as string | null,
-    folderPath: [] as string[],
-
-    handleSubmit(): void {
-      if (this.processing) return;
-
-      const item = upload.pendingUploads.shift();
-
-      if (!item) return;
-
-      item.state = 'uploading';
-      this.file = item.file;
-      this.clientId = item.id;
-      this.parentUid = item.parentUid;
-      this.folderPath = [...item.folderPath];
-
-      this.clearErrors();
-
-      this.submit(item);
-    },
-
-    submit(item: LibraryUploadFile): void {
-
-      this.post(UploadController.store().url, {
-        invalidateCacheTags: ['library'],
-        only: ['libraryItems', 'folders'],
-        showProgress: false,
-        preserveScroll: true,
-        preserveState: true,
-        onProgress: function (progress) {
-          item.progress = progress?.percentage ?? 0;
-        },
-        onSuccess: function () {
-          item.state = 'completed';
-          item.progress = 100;
-        },
-        onError: function (errors) {
-          item.state = 'failed';
-          item.error = Object.values(errors)[0];
-          toastFirstValidationError(errors);
-        },
-        onHttpException: function () {
-          item.state = 'failed';
-          item.error = 'Upload failed. Please try again.';
-          toast.error(item.error);
-
-          return false;
-        },
-        onNetworkError: function () {
-          item.state = 'failed';
-          item.error = 'Connection lost. Please try again.';
-          toast.error(item.error);
-
-          return false;
-        },
-        onCancel: function () {
-          upload.files = upload.files.filter(function (file) {
-            return file.id !== item.id;
-          });
-        },
-        onFinish: function () {
-          uploadForm.file = null;
-          uploadForm.handleSubmit();
-        },
-      });
-    },
-  },
-});
-
-const upload = reactive({
-  files: [] as LibraryUploadFile[],
-  pendingUploads: [] as LibraryUploadFile[],
-
-  cancel(id: string): void {
-    this.pendingUploads = this.pendingUploads.filter(function (file) {
-      return file.id !== id;
-    });
-    this.files = this.files.filter(function (file) {
-      return file.id !== id;
-    });
-
-    if (this.uploadForm.processing && this.uploadForm.clientId === id) {
-      this.uploadForm.cancel();
-    }
-  },
-
-  retry(id: string): void {
-    const file = this.files.find(function (file) {
-      return file.id === id && file.state === 'failed';
-    });
-
-    if (!file) return;
-
-    file.state = 'queued';
-    file.progress = 0;
-    file.error = undefined;
-    this.pendingUploads.push(file);
-    this.uploadForm.handleSubmit();
-  },
-
-  addFiles(files: globalThis.File[]): void {
-    if (!files.length) return;
-
-    for (const file of files) {
-      const type = file.type.split('/')[0];
-      const item: LibraryUploadFile = {
-        id: Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
-          return byte.toString(16).padStart(2, '0');
-        }).join(''),
-        file: file,
-        parentUid: props.currentFolder,
-        folderPath: file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(0, -1) : [],
-        name: file.name,
-        size: file.size,
-        sizeFormatted: dropzone.value?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B`,
-        icon: markRaw(mediaIcons[type === 'image' || type === 'video' || type === 'audio' ? type : 'file']),
-        state: 'queued',
-        progress: 0,
-      };
-
-      upload.files.push(item);
-      upload.pendingUploads.push(item);
-    }
-
-    dropzone.value?.engine?.clearFiles();
-    this.uploadForm.handleSubmit();
-  },
-
-  uploadForm: uploadForm,
-});
 
 // endregion
 
@@ -1314,42 +930,19 @@ function downloadArchive(uids: string[]): void {
     </Transition>
 
     <!-- Library sidebar -->
-    <Sidebar collapsible="none" size="default" class="shrink-0 border-r border-border">
-      <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
-        <h1 class="font-semibold tracking-wide">Library</h1>
+    <LibrarySidebar
+      ref="librarySidebar"
+      :folder-nodes="folderNodes"
+      :initial-expanded-folder-uids="expandedFolderUids"
+      :current-folder="props.currentFolder"
+      :is-trash="props.isTrash"
+      :sort-by="props.sortBy"
+      :sort-direction="props.sortDirection"
+      :open-folder="openFolder"
+      :upload-picker="libraryUploads"/>
 
-        <!-- Library actions -->
-        <LibraryActions :disabled="props.isTrash" @new-folder="newFolderDialog.show()" @upload-files="dropzone?.openFilePicker()" @upload-folder="dropzone?.openFolderPicker()"/>
-
-      </SidebarHeader>
-
-      <!-- Library content -->
-      <SidebarContent data-library-folder-tree>
-
-        <!-- Library folders -->
-        <Tree v-model:expanded-ids="sidebarExpandedFolderUids" :data="folderNodes" :selected-id="props.isTrash ? undefined : currentFolder ?? '/'" @activate="activateFolder">
-        </Tree>
-      </SidebarContent>
-
-      <SidebarFooter>
-        <Button as-child :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
-          <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" :aria-current="props.isTrash ? 'page' : undefined" view-transition prefetch cache-tags="library">
-            <Trash2/>
-            Trash
-          </Link>
-        </Button>
-      </SidebarFooter>
-    </Sidebar>
-
-    <!-- Library Dropzone -->
-    <DropzoneProvider v-if="!props.isTrash" ref="dropzone" @files-added="upload.addFiles($event)" @error="error => toast.error(error.message)">
-      <DropzoneOverlay>
-        <Dropzone/>
-      </DropzoneOverlay>
-    </DropzoneProvider>
-
-    <!-- Upload Panel -->
-    <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
+    <!-- Library uploads -->
+    <LibraryUploads ref="libraryUploads" :current-folder="props.currentFolder" :disabled="props.isTrash"/>
 
     <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
 
@@ -1378,7 +971,7 @@ function downloadArchive(uids: string[]): void {
                   <TooltipTrigger as-child>
 
                     <!-- Details -->
-                    <Button type="button" variant="secondary" size="icon-xs" @click="toggleDetailsSidebar">
+                    <Button type="button" variant="secondary" size="icon-xs" @click="detailsSidebar?.toggle()">
                       <Info/>
                     </Button>
                   </TooltipTrigger>
@@ -1487,46 +1080,14 @@ function downloadArchive(uids: string[]): void {
                       <div v-show="!libraryLoading" :inert="libraryLoading" class="flex min-w-0 flex-1 flex-col">
 
                         <!-- The Library is empty -->
-                        <Empty v-if="!libraryItems.length && !props.search && !props.libraryItems?.length">
-                          <EmptyHeader>
-                            <EmptyMedia>
-                              <Trash2 v-if="props.isTrash" class="size-10"/>
-                              <Image v-else class="size-10"/>
-                            </EmptyMedia>
-                            <EmptyTitle>{{ props.isTrash ? 'Trash is empty' : props.currentFolder ? 'The folder is empty' : 'The library is empty' }}</EmptyTitle>
-                            <EmptyDescription v-if="!props.isTrash">Upload files to get started</EmptyDescription>
-                          </EmptyHeader>
-
-                          <EmptyContent v-if="!props.isTrash" class="max-w-none flex-row justify-center">
-
-                            <!-- New Folder -->
-                            <Button type="button" variant="primary" size="default" @click="newFolderDialog.show()">
-                              <Plus/>
-                              New Folder
-                            </Button>
-
-                            <!-- Upload Files -->
-                            <Button type="button" variant="primary" size="default" @click="dropzone?.openFilePicker()">
-                              <Upload/>
-                              Upload Files
-                            </Button>
-                          </EmptyContent>
-                        </Empty>
+                        <EmptyLibrary v-if="!libraryItems.length && !props.search && !props.libraryItems?.length"
+                                      :is-trash="props.isTrash" :current-folder="props.currentFolder"
+                                      :open-new-folder="() => librarySidebar?.openNewFolder()" :open-file-picker="() => libraryUploads?.openFilePicker()"/>
 
                         <!-- No files found -->
-                        <Empty v-if="!libraryItems.length && (props.search || props.libraryItems?.length)">
-                          <EmptyHeader>
-                            <EmptyMedia>
-                              <Search class="size-10"/>
-                            </EmptyMedia>
-                            <EmptyTitle>No files found</EmptyTitle>
-                            <EmptyDescription>{{ props.search && selectedFileTypes === null ? `Nothing matches “${props.search}” in this folder.` : 'No files match the current filters.' }}</EmptyDescription>
-                          </EmptyHeader>
-                          <EmptyContent v-if="searchFilesForm.search">
-                            <!-- Clear search -->
-                            <Button type="button" variant="secondary" @click="clearSearch">Clear search</Button>
-                          </EmptyContent>
-                        </Empty>
+                        <EmptyNoFilesFound v-if="!libraryItems.length && (props.search || props.libraryItems?.length)"
+                                           :search="props.search" :has-file-type-filter="selectedFileTypes !== null"
+                                           :can-clear-search="Boolean(searchFilesForm.search)" :clear-search="clearSearch"/>
 
                         <!-- Library view transition -->
                         <Transition
@@ -1540,157 +1101,15 @@ function downloadArchive(uids: string[]): void {
                           leave-to-class="opacity-0">
 
                         <!-- Library files -->
-                        <Grid v-if="libraryItems.length && libraryView === 'grid'" key="grid" ref="selectionGrid" as="ul" :item-size="`${thumbnails.thumbnailSize[0]}rem`" class="relative select-none" :style="virtualGridState?.containerStyle" tabindex="0">
-                          <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
-                                    class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
-                                    :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
-                                    @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
-                                    @click="activateItem(index, $event)" @dblclick="showPreview(item)">
-
-                            <!-- File preview -->
-                            <GridItemContent>
-
-                              <!-- Thumbnail -->
-                              <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" width="500" height="500" loading="lazy"
-                                   decoding="async" draggable="false" class="size-full object-cover"/>
-
-                              <!-- Thumbnail Animated (if available) -->
-                              <img
-                                  v-if="!item.thumbnailPending && thumbnails.canAnimateThumbnails && thumbnails.activeThumbnailUid === item.uid && item.thumbnailAnimatedUrl"
-                                  :key="item.thumbnailAnimatedUrl"
-                                  :src="item.thumbnailAnimatedUrl"
-                                  alt=""
-                                  decoding="async"
-                                  draggable="false"
-                                  :class="[
-                                'pointer-events-none absolute inset-0 size-full object-cover',
-                                { 'opacity-0': thumbnails.loadedAnimatedUrl !== item.thumbnailAnimatedUrl },
-                            ]"
-                                  @load="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl; }"
-                                  @error="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.hideAnimatedThumbnail(); }"/>
-
-                              <!-- Fallback Thumbnail -->
-                              <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
-
-                                <!-- Thumbnail loading -->
-                                <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail"/>
-
-                                <div v-else class="relative flex size-28 items-center justify-center">
-
-                                  <!-- Type Icon -->
-                                  <component :is="mediaIcons[item.type]" class="size-10"/>
-                                </div>
-                              </div>
-                            </GridItemContent>
-
-                            <!-- File selection and duration -->
-                            <GridItemOverlay class="pointer-events-none">
-
-                              <!-- Media Duration -->
-                              <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
-                                {{ item.durationFormatted }}
-                              </Badge>
-
-                              <!-- Selection Checkbox -->
-                              <Checkbox :model-value="selectedUids.includes(item.uid)" :class="[
-                            'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
-                            {'opacity-75': selectedUids.length > 0},
-                            {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selectedUids.length},
-                        ]" @click.stop="stopSelectionClick" @dblclick.stop="stopSelectionClick" @update:model-value="selection?.toggle(index)"/>
-                            </GridItemOverlay>
-
-                            <!-- Filename -->
-                            <GridItemLabel truncate class="flex items-center gap-2 w-full">
-                              <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
-                              <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
-                              <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
-                              <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
-                              <FileName class="w-full" optimize>{{ item.name }}</FileName>
-                            </GridItemLabel>
-                          </GridItem>
-
-                        </Grid>
+                        <ItemGrid v-if="libraryItems.length && libraryView === 'grid'" key="grid" ref="itemGrid"
+                                  :items="sortedLibraryItems" :size="gridSize[0]" :selection="selection" :selected-uids="selectedUids" :details-uid="detailsUid"
+                                  :activate-item="activateItem" :show-preview="showPreview" :show-context-menu="showContextMenu"/>
 
                         <!-- Library table -->
-                        <Table v-else-if="libraryItems.length && libraryView === 'table'" key="table">
-                          <TableHeader>
-                            <TableRow>
-
-                              <!-- Selection -->
-                              <TableHead :size="tableControlSize" class="w-10">
-
-                                <!-- Select all -->
-                                <Checkbox :model-value="allSelected" @update:model-value="allSelected ? selection?.clear() : selection?.selectAll()"/>
-                              </TableHead>
-
-                              <!-- Name -->
-                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">
-                                Name
-                              </TableHead>
-
-                              <!-- Type -->
-                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">
-                                Type
-                              </TableHead>
-
-                              <!-- Size -->
-                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">
-                                Size
-                              </TableHead>
-
-                              <!-- Created -->
-                              <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">
-                                Created
-                              </TableHead>
-                            </TableRow>
-                          </TableHeader>
-
-                          <TableBody ref="selectionTable" tabindex="0">
-
-                            <!-- Files -->
-                            <TableRow v-for="(item, index) in sortedLibraryItems" :key="item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0"
-                                      :data-state="selectedUids.includes(item.uid) || detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @contextmenu="showContextMenu(item)" @click="activateItem(index, $event)"
-                                      @dblclick="showPreview(item)">
-
-                              <!-- Selection -->
-                              <TableCell :size="tableControlSize">
-
-                                <!-- Select file -->
-                                <Checkbox :model-value="selectedUids.includes(item.uid)" @click.stop="stopSelectionClick" @dblclick.stop="stopSelectionClick" @update:model-value="selection?.toggle(index)"/>
-                              </TableCell>
-
-                              <!-- Name -->
-                              <TableCell :size="tableControlSize" class="max-w-80">
-                                <div class="flex min-w-0 items-center gap-2">
-
-                                  <!-- File thumbnail -->
-                                  <Avatar class="rounded-[4px]">
-                                    <AvatarImage v-if="!item.thumbnailPending && item.thumbnailUrl" :src="item.thumbnailUrl" :alt="item.name"/>
-                                    <AvatarFallback>
-                                      <component :is="mediaIcons[item.type]" class="size-4"/>
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
-                                </div>
-                              </TableCell>
-
-                              <!-- Type -->
-                              <TableCell :size="tableControlSize" class="capitalize">
-                                {{ item.type }}
-                              </TableCell>
-
-                              <!-- Size -->
-                              <TableCell :size="tableControlSize" class="whitespace-nowrap">
-                                {{ item.type === 'folder' ? '—' : item.sizeFormatted }}
-                              </TableCell>
-
-                              <!-- Created -->
-                              <TableCell :size="tableControlSize" class="whitespace-nowrap">
-                                {{ item.createdAtFormatted }}
-                              </TableCell>
-                            </TableRow>
-                          </TableBody>
-                        </Table>
+                        <ItemTable v-else-if="libraryItems.length && libraryView === 'table'" key="table" ref="itemTable"
+                                   :items="sortedLibraryItems" :size="tableControlSize" :selection="selection" :all-selected="allSelected"
+                                   :selected-uids="selectedUids" :details-uid="detailsUid" :sort-by="props.sortBy" :sort-direction="props.sortDirection"
+                                   :update-sort="updateSort" :activate-item="activateItem" :show-preview="showPreview" :show-context-menu="showContextMenu"/>
                         </Transition>
 
                         <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
@@ -1701,167 +1120,15 @@ function downloadArchive(uids: string[]): void {
                 </ContextMenuTrigger>
 
                 <ContextMenuContent class="w-56" @close-auto-focus="event => { if (renameDialog.isOpen || deleteFileAlertDialog.isOpen) event.preventDefault(); }">
-
-                  <!-- Labels -->
-                  <ContextMenuLabelContainer v-if="contextItem">
-
-                    <!-- Label -->
-                    <ContextMenuLabel v-if="props.isTrash || !selectedUids.length">
-                      <component :is="mediaIcons[contextItem.type]"/>
-
-                      <!-- File name -->
-                      <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
-                    </ContextMenuLabel>
-
-                    <!-- Label -->
-                    <ContextMenuLabel v-else>
-                      <Files/>
-                      Selected ({{ selectedUids.length }}) files
-                    </ContextMenuLabel>
-
-                  </ContextMenuLabelContainer>
-
-                  <!-- Labels -->
-                  <ContextMenuLabelContainer v-if="!contextItem">
-
-                    <!-- Label -->
-                    <ContextMenuLabel>
-                      <LibraryBig/>
-                      {{ props.isTrash ? 'Trash' : 'Library Actions' }}
-                    </ContextMenuLabel>
-                  </ContextMenuLabelContainer>
-
-                  <!-- Preview -->
-                  <ContextMenuItem v-if="contextItem && contextItem.type !== 'folder'" @select="showPreview(contextItem)">
-                    <Scan/>
-                    Preview
-                  </ContextMenuItem>
-
-                  <template v-if="props.isTrash">
-                    <ContextMenuItem v-if="contextItem" :disabled="trashActionProcessing" @select="restoreFileForm.handleSubmit(contextItem.uid)">
-                      <RotateCcw/>
-                      Restore
-                    </ContextMenuItem>
-                    <ContextMenuItem v-if="contextItem" :disabled="trashActionProcessing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
-                      <Trash2/>
-                      Delete permanently
-                    </ContextMenuItem>
-                  </template>
-
-                  <template v-else>
-                    <!-- Rename -->
-                    <ContextMenuItem v-if="contextItem" @select="openRenameDialog(contextItem)">
-                      <Pencil/>
-                      Rename
-                    </ContextMenuItem>
-
-                    <!-- Move to -->
-                    <ContextMenuSub v-if="contextItem">
-                      <ContextMenuSubTrigger :disabled="movingFiles">
-                        <FolderInput/>
-                        Move to
-                      </ContextMenuSubTrigger>
-
-                      <!-- Destination folders -->
-                      <ContextMenuSubContent class="w-72 max-h-80 overflow-y-auto" @keydown.left.stop @keydown.right.stop @keydown.up.stop @keydown.down.stop @keydown.home.stop @keydown.end.stop>
-
-                        <!-- Folder tree -->
-                        <Tree :data="moveFolderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="currentFolder ?? '/'" @activate="moveContextItems">
-                        </Tree>
-                      </ContextMenuSubContent>
-                    </ContextMenuSub>
-
-                    <!-- Download folder -->
-                    <ContextMenuItem v-if="contextItem?.type === 'folder' && !selectedUids.length" @select="downloadArchive([contextItem.uid])">
-                      <Download/>
-                      Download folder
-                    </ContextMenuItem>
-
-                    <!-- Download -->
-                    <ContextMenuSub v-if="contextItem && contextItem.type !== 'folder' && !selectedUids.length">
-                      <ContextMenuSubTrigger>
-                        <Download/>
-                        Download
-                      </ContextMenuSubTrigger>
-
-                      <!-- Download Menu -->
-                      <ContextMenuSubContent class="w-80">
-
-                        <!-- Download Menu - Source -->
-                        <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
-                          <component :is="mediaIcons[contextItem.type]"/>
-                          Source
-                          <template v-if="contextItem.dimensions">
-                            &nbsp; · &nbsp;
-                            {{ contextItem.dimensions }}
-                          </template>
-                          &nbsp; · &nbsp;
-                          {{ contextItem.extension.toUpperCase() }}
-                        </ContextMenuItem>
-
-                        <!-- Separator -->
-                        <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
-
-                        <!-- Download Menu - Variants -->
-                        <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
-                                         @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
-                          <Image/>
-                          {{ resolution.value.toUpperCase() }}
-                          &nbsp; · &nbsp;
-                          {{ resolution.width }} × {{ resolution.height }}
-                          &nbsp; · &nbsp;
-                          {{ contextItem.extension.toUpperCase() }}
-                        </ContextMenuItem>
-
-                        <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
-
-                          <!-- Separator -->
-                          <ContextMenuSeparator/>
-
-                          <!-- Label -->
-                          <ContextMenuLabel>
-                            <Image/>
-                            JPG variants for max compatibility
-                          </ContextMenuLabel>
-
-                          <!-- Context Menu Item -->
-                          <ContextMenuItem v-for="resolution in contextItem.resolutions"
-                                           :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
-                            <Image/>
-                            {{ resolution.value.toUpperCase() }}
-                            &nbsp; · &nbsp;
-                            {{ resolution.width }} × {{ resolution.height }}
-                            &nbsp; · &nbsp;
-                            JPG
-                          </ContextMenuItem>
-                        </ContextMenuGroup>
-                      </ContextMenuSubContent>
-                    </ContextMenuSub>
-
-                    <!-- Download ZIP -->
-                    <ContextMenuItem v-if="contextItem && selectedUids.length" @select="downloadArchive(selectedUids)">
-                      <Download/>
-                      Download ({{ selectedUids.length }})
-                    </ContextMenuItem>
-
-                    <!-- Move to Trash -->
-                    <ContextMenuItem v-if="contextItem && !selectedUids.length" :disabled="deleteFileAlertDialog.processing" @select="deleteFileAlertDialog.show({uid: contextItem.uid, name: contextItem.name})">
-                      <Trash2/>
-                      Move to Trash
-                    </ContextMenuItem>
-
-                    <!-- Move to Trash -->
-                    <ContextMenuItem v-if="contextItem && selectedUids.length" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
-                      <Trash2/>
-                      Move to Trash ({{ selectedUids.length }})
-                    </ContextMenuItem>
-
-                    <!-- New Folder -->
-                    <ContextMenuItem v-if="!contextItem" @select="newFolderDialog.show()">
-                      <Plus/>
-                      New Folder
-                    </ContextMenuItem>
-                  </template>
+                  <ItemContextMenu :context-item="contextItem" :selected-uids="selectedUids" :is-trash="props.isTrash" :current-folder="props.currentFolder"
+                                   :moving-files="movingFiles" :move-folder-nodes="moveFolderNodes" :expanded-folder-uids="expandedFolderUids" :move-context-items="moveContextItems"
+                                   :show-preview="showPreview" :open-rename-dialog="openRenameDialog" :open-new-folder="() => librarySidebar?.openNewFolder()"
+                                   :download-file="(item, format) => downloadFile.submit(item, format)" :download-archive="downloadArchive"
+                                   :trash-action-processing="trashActionProcessing" :delete-file-processing="deleteFileAlertDialog.processing"
+                                   :delete-multiple-files-processing="deleteMultipleFilesAlertDialog.processing"
+                                   :restore-file="uid => restoreFileForm.handleSubmit(uid)"
+                                   :confirm-delete-file="item => deleteFileAlertDialog.show({uid: item.uid, name: item.name})"
+                                   :show-delete-multiple-files-alert-dialog="showDeleteMultipleFilesAlertDialog"/>
                 </ContextMenuContent>
               </ContextMenu>
           </PageSectionContent>
@@ -1955,74 +1222,7 @@ function downloadArchive(uids: string[]): void {
     </div>
 
     <!-- File details sidebar -->
-    <Transition
-        enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
-        enter-from-class="w-0! opacity-0"
-        enter-to-class="w-80 opacity-100"
-        leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
-        leave-from-class="w-80 opacity-100"
-        leave-to-class="w-0! opacity-0">
-      <div v-if="detailsSidebarOpen" id="library-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
-
-        <!-- File details -->
-        <Sidebar side="right" collapsible="none" size="default" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border">
-          <SidebarHeader class="flex-row items-center justify-end px-4">
-
-            <!-- Close details -->
-            <Button type="button" variant="ghost" size="icon-sm" @click="closeDetailsSidebar">
-              <X/>
-            </Button>
-          </SidebarHeader>
-
-          <!-- Selected file information -->
-          <SidebarContent class="gap-4 p-4">
-            <template v-if="selectedFile">
-
-              <!-- Media preview -->
-              <MediaPreview
-                  :key="selectedFile.uid"
-                  :file="selectedFile"
-                  :source="selectedFile.type === 'folder' ? '' : FileController.show(selectedFile.uid).url"
-                  :player-id="`sidebar-${selectedFile.uid}`"
-                  :interactive="false"
-                  :autoplay="false"
-                  class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg"/>
-
-              <!-- File name -->
-              <div class="flex min-w-0 items-center gap-2">
-
-                <!-- Editable file name -->
-                <Editable :key="selectedFile.uid + selectedFile.name" :default-value="selectedFile.name" activation-mode="focus" :readonly="props.isTrash" :disabled="renameFileForm.processing" class="min-w-0 flex-1" @submit="renameFileForm.handleSubmit(selectedFile.uid, $event)">
-                  <EditableArea>
-                    <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
-
-                      <!-- File name -->
-                      <TruncateMiddle optimize>{{ selectedFile.name }}</TruncateMiddle>
-                    </EditablePreview>
-                    <EditableInput class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!"/>
-                  </EditableArea>
-                </Editable>
-
-              </div>
-
-              <!-- File metadata -->
-              <FileMetadata :metadata="selectedFileMetadata"/>
-            </template>
-
-            <!-- No file selected -->
-            <Empty v-else class="p-4 md:p-4">
-              <EmptyHeader>
-                <EmptyMedia>
-                  <Files class="size-10"/>
-                </EmptyMedia>
-                <EmptyTitle>No file selected</EmptyTitle>
-                <EmptyDescription>Select a file to view its details.</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </SidebarContent>
-        </Sidebar>
-      </div>
-    </Transition>
+    <LibraryDetailsSidebar ref="detailsSidebar" :item="selectedFile" :read-only="props.isTrash"/>
   </div>
 
   <AlertDialog
@@ -2137,60 +1337,6 @@ function downloadArchive(uids: string[]): void {
 
         <!-- Save -->
         <Button type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameDialog.processing" :disabled="renameDialog.processing">
-          Save
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
-
-  <!-- New Folder -->
-  <Dialog
-    :open="newFolderDialog.isOpen"
-    :dismissible="!newFolderDialog.processing"
-    :processing="newFolderDialog.processing"
-    @update:open="newFolderDialog.setOpen">
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>New Folder</DialogTitle>
-      </DialogHeader>
-
-      <div>
-        <form id="new-folder-form" @submit.prevent="newFolderDialog.handleSubmit()">
-          <FieldGroup>
-
-            <!-- Folder Name -->
-            <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
-              <FieldLabel for="folder-name">Folder Name</FieldLabel>
-              <FieldContent>
-
-                <!-- Folder Name -->
-                <Input
-                  id="folder-name"
-                  type="text"
-                  v-model="newFolderDialog.name"
-                  required
-                  maxlength="255"
-                  :disabled="newFolderDialog.processing" />
-                <FieldError v-if="newFolderDialog.errors.name" :errors="[newFolderDialog.errors.name]"/>
-              </FieldContent>
-            </Field>
-          </FieldGroup>
-        </form>
-      </div>
-
-      <DialogFooter>
-
-        <!-- Cancel -->
-        <DialogClose as-child>
-
-          <!-- Cancel -->
-          <Button type="button" variant="outline" size="default" :disabled="newFolderDialog.processing">
-            Cancel
-          </Button>
-        </DialogClose>
-
-        <!-- Save -->
-        <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing">
           Save
         </Button>
       </DialogFooter>
