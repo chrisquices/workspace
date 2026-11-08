@@ -215,7 +215,7 @@ export function matchCommentByColumn({sourceCode, instance, candidates, scope}) 
     return matching.length === 1 ? matching[0] : undefined;
 }
 
-export function checkComment(context, instance, matchers = {}) {
+export function checkComment(context, instance, matchers = {}, commentPolicy) {
     const activeComment = hasActiveComment(context.sourceCode, instance);
     if (!activeComment && !instance.entry.noDirectChildComments) return;
 
@@ -261,7 +261,8 @@ export function checkComment(context, instance, matchers = {}) {
     if (!comment && !instance.entry.comment.required) return;
     const fixedText = instance.entry.comment.text;
     const from = instance.entry.comment.from;
-    const expected = from ? referencedComment(sourceCode, tokenStore, instance, matchers)
+    const policy = commentPolicy?.(instance);
+    const expected = policy ? policy.expected : from ? referencedComment(sourceCode, tokenStore, instance, matchers)
         : (fixedText ?? sourceText(sourceCode, instance))?.replace(/--|[<>]/g, (part) => (
         part === '--' ? '&#45;&#45;' : part === '<' ? '&lt;' : '&gt;'
     ));
@@ -281,9 +282,16 @@ export function checkComment(context, instance, matchers = {}) {
                 loc: comment.loc,
                 messageId: from ? 'commentReferenceMismatch' : fixedText === undefined ? 'commentMismatch' : 'commentFixed',
                 data: {element: node.rawName, expected, source: from?.name},
-                fix: fixedText !== undefined || from ? (fixer) => fixer.replaceText(comment, `<!-- ${expected} -->`) : undefined,
+                fix: fixedText !== undefined || from || policy ? (fixer) => fixer.replaceText(comment, `<!-- ${expected} -->`) : undefined,
             });
+        } else if (policy?.suffix && !comment.value.trim().endsWith(policy.suffix)) {
+            context.report({loc: comment.loc, messageId: 'commentSuffix', data: {element: node.rawName, suffix: policy.suffix}});
         }
+        return;
+    }
+
+    if (policy?.suffix && !expected) {
+        context.report({loc: node.startTag.loc, messageId: 'commentSuffix', data: {element: node.rawName, suffix: policy.suffix}});
         return;
     }
 

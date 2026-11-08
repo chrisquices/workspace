@@ -10,7 +10,7 @@ export const structure = [
                     Group: {
                         flags: ['required', 'one-of'],
                         children: [
-                            {InputGroupInput: {flags: ['required', 'single-liner']}},
+                            {InputGroupInput: {flags: ['required', 'multi-liner-attributes']}},
                             {InputGroupTextarea: {flags: ['required', 'single-liner']}},
                         ],
                     },

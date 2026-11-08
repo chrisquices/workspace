@@ -1,4 +1,26 @@
 import createComponentRules from '../../../../../tooling/eslint/helpers/element-create-rules.js';
+import {matchesComponent} from '../../../../../tooling/eslint/helpers/element-structure.js';
+
+function dialogObjectName(node, fallbackToProcessing = false) {
+    const attributes = node.startTag.attributes;
+    const binding = (name) => attributes.find((attribute) => attribute.directive
+        && attribute.key.name.name === 'bind' && attribute.key.argument?.type === 'VIdentifier'
+        && attribute.key.argument.rawName === name);
+    const attribute = binding('open') ?? binding('dismissible') ?? (fallbackToProcessing ? binding('processing') : undefined);
+    let expression = attribute?.value?.expression;
+
+    while (expression && ['UnaryExpression', 'ChainExpression', 'TSAsExpression', 'TSNonNullExpression', 'ParenthesizedExpression'].includes(expression.type)) {
+        expression = expression.type === 'UnaryExpression' ? (expression.operator === '!' ? expression.argument : undefined) : expression.expression;
+    }
+
+    if (expression?.type !== 'MemberExpression' || expression.computed || expression.object.type !== 'Identifier') return undefined;
+    return expression.object.name;
+}
+
+function splitName(name) {
+    return name.replace(/([a-z\d])([A-Z])/g, '$1 $2')
+        .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/[_$]+/g, ' ').trim();
+}
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -85,7 +107,81 @@ export const structure = [
     },
 ];
 
-export default createComponentRules(structure, {
+const componentRules = createComponentRules(structure, {
     propsScope: 'family',
+    commentPolicy(instance) {
+        if (instance.entry.name !== 'Dialog') return undefined;
+        const objectName = dialogObjectName(instance.node);
+        const words = objectName && splitName(objectName);
+        if (!words) return {suffix: 'Dialog'};
+        const name = words.split(/\s+/).map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
+        return {expected: /(?:^| )Dialog$/i.test(name) ? name.replace(/dialog$/i, 'Dialog') : `${name} Dialog`, suffix: 'Dialog'};
+    },
     forbiddenMessage: 'Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.',
 });
+
+export default {
+    ...componentRules,
+    'require-dialog-form-id': {
+        meta: {
+            type: 'problem',
+            docs: {description: 'Require Dialog form IDs to match the controlling object name.'},
+            fixable: 'code',
+            schema: [],
+            messages: {id: 'Set this <Form> ID to "{{ expected }}" and update any submit buttons that reference it.'},
+        },
+        create(context) {
+            const services = context.sourceCode.parserServices;
+            if (!services.defineTemplateBodyVisitor) return {};
+            return services.defineTemplateBodyVisitor({
+                VElement(node) {
+                    if (!matchesComponent(node, 'Form')) return;
+                    let dialog = node.parent;
+                    while (dialog?.type === 'VElement' && !matchesComponent(dialog, 'Dialog')) dialog = dialog.parent;
+                    if (!matchesComponent(dialog, 'Dialog')) return;
+                    const objectName = dialogObjectName(dialog, true);
+                    if (!objectName) return;
+                    const words = splitName(objectName);
+                    if (!words) return;
+                    const expected = `${words.toLowerCase().replace(/\s+/g, '-')}-form`;
+                    const id = node.startTag.attributes.find((attribute) => !attribute.directive && attribute.key.name === 'id');
+                    if (id?.value?.value === expected) return;
+                    context.report({
+                        node: node.startTag,
+                        messageId: 'id',
+                        data: {expected},
+                        fix(fixer) {
+                            const elements = [context.sourceCode.ast.templateBody].filter(Boolean);
+                            for (const element of elements) elements.push(...element.children.filter((child) => child.type === 'VElement'));
+                            const oldId = id?.value?.value;
+                            const uncertain = node.startTag.attributes.some((attribute) => attribute.directive
+                                && attribute.key.name.name === 'bind'
+                                && (!attribute.key.argument || attribute.key.argument.type !== 'VIdentifier' || attribute.key.argument.rawName === 'id'));
+                            if (uncertain || (id && !oldId)) return null;
+                            if (elements.some((element) => element !== node && element.startTag.attributes.some((attribute) => (
+                                !attribute.directive && attribute.key.name === 'id'
+                                && (attribute.value?.value === expected || (oldId && attribute.value?.value === oldId))
+                            )))) return null;
+                            if (oldId && elements.some((element) => element.startTag.attributes.some((attribute) => attribute.directive
+                                && attribute.key.name.name === 'bind' && (!attribute.key.argument
+                                    || attribute.key.argument.type !== 'VIdentifier' || attribute.key.argument.rawName === 'form')))) return null;
+                            const fixes = [id
+                                ? fixer.replaceText(id, `id="${expected}"`)
+                                : fixer.insertTextAfterRange([node.startTag.range[0], node.startTag.range[0] + node.rawName.length + 1], ` id="${expected}"`)];
+                            if (oldId) {
+                                for (const element of elements) {
+                                    for (const attribute of element.startTag.attributes) {
+                                        if (!attribute.directive && attribute.key.name === 'form' && attribute.value?.value === oldId) {
+                                            fixes.push(fixer.replaceText(attribute, `form="${expected}"`));
+                                        }
+                                    }
+                                }
+                            }
+                            return fixes;
+                        },
+                    });
+                },
+            });
+        },
+    },
+};

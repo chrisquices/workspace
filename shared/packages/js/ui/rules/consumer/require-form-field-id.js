@@ -1,0 +1,118 @@
+import {matchesComponent} from '../../../../../tooling/eslint/helpers/element-structure.js';
+import {unwrapScriptExpression} from '../../../../../tooling/eslint/helpers/script-props.js';
+
+const controls = ['Input', 'InputGroupInput', 'InputGroupTextarea', 'Textarea', 'Checkbox', 'Switch', 'Select', 'Combobox', 'DatePicker', 'NumberField', 'Slider', 'InputOTP', 'TagsInput'];
+
+function staticAttribute(node, name) {
+    return node.startTag.attributes.find((attribute) => !attribute.directive && attribute.key.name === name);
+}
+
+function hasDynamicAttribute(node, name) {
+    return node.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'bind'
+        && (!attribute.key.argument || attribute.key.argument.type !== 'VIdentifier' || attribute.key.argument.rawName === name));
+}
+
+function fieldElements(field) {
+    const nodes = [];
+    const pending = field.children.filter((child) => child.type === 'VElement');
+    while (pending.length) {
+        const node = pending.shift();
+        if (matchesComponent(node, 'Field') || matchesComponent(node, 'Form')) continue;
+        nodes.push(node);
+        pending.push(...node.children.filter((child) => child.type === 'VElement'));
+    }
+    return nodes;
+}
+
+function modelName(node) {
+    const models = node.startTag.attributes.filter((attribute) => attribute.directive && attribute.key.name.name === 'model'
+        && (!attribute.key.argument || (attribute.key.argument.type === 'VIdentifier' && attribute.key.argument.name === 'modelValue')));
+    if (models.length !== 1) return undefined;
+    const expression = unwrapScriptExpression(models[0].value?.expression);
+    if (expression?.type === 'Identifier') return expression.name;
+    if (expression?.type !== 'MemberExpression') return undefined;
+    if (!expression.computed && expression.property.type === 'Identifier') return expression.property.name;
+    if (expression.computed && expression.property.type === 'Literal' && typeof expression.property.value === 'string') return expression.property.value;
+    return undefined;
+}
+
+function kebab(name) {
+    return name.replace(/([a-z\d])([A-Z])/g, '$1-$2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+        .replace(/[_\s]+/g, '-').toLowerCase();
+}
+
+export default {
+    meta: {
+        type: 'problem',
+        docs: {description: 'Derive field control IDs and label associations from the form ID and model property.'},
+        fixable: 'code',
+        schema: [],
+        messages: {
+            ambiguous: 'Cannot determine the form field ID safely. Use a static Form ID and one unambiguous modelled input and associated FieldLabel.',
+            mismatch: 'Use "{{ expected }}" for the input ID and associated FieldLabel for. Preserve other references to the ID.',
+        },
+    },
+
+    create(context) {
+        const sourceCode = context.sourceCode;
+        const services = sourceCode.parserServices;
+        if (!services.defineTemplateBodyVisitor) return {};
+
+        return services.defineTemplateBodyVisitor({
+            VElement(field) {
+                if (!matchesComponent(field, 'Field')) return;
+                let form = field.parent;
+                while (form?.type === 'VElement' && !matchesComponent(form, 'Form')) form = form.parent;
+                if (!matchesComponent(form, 'Form')) return;
+
+                const elements = fieldElements(field);
+                const inputs = elements.filter((node) => controls.some((name) => matchesComponent(node, name)));
+                if (!inputs.length) return;
+                const labels = elements.filter((node) => matchesComponent(node, 'FieldLabel'));
+                const formId = staticAttribute(form, 'id')?.value?.value;
+                const name = inputs.length === 1 ? modelName(inputs[0]) : undefined;
+                if (!formId || hasDynamicAttribute(form, 'id') || !name || !/^[\w$]+$/u.test(name) || labels.length > 1) {
+                    context.report({node: field.startTag, messageId: 'ambiguous'});
+                    return;
+                }
+
+                const expected = `${formId}-${kebab(name)}`;
+                const input = inputs[0];
+                const label = labels[0];
+                const id = staticAttribute(input, 'id');
+                const labelFor = label && staticAttribute(label, 'for');
+                if (id?.value?.value === expected && (!label || labelFor?.value?.value === expected)
+                    && !hasDynamicAttribute(input, 'id') && (!label || !hasDynamicAttribute(label, 'for'))) return;
+
+                context.report({
+                    node: input.startTag,
+                    messageId: 'mismatch',
+                    data: {expected},
+                    fix(fixer) {
+                        if (hasDynamicAttribute(input, 'id') || (label && hasDynamicAttribute(label, 'for'))) return null;
+                        for (let parent = field; parent?.type === 'VElement'; parent = parent.parent) {
+                            if (parent.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'for')) return null;
+                        }
+                        const oldId = id?.value?.value;
+                        if (labelFor?.value?.value && labelFor.value.value !== oldId && labelFor.value.value !== expected) return null;
+
+                        const all = [sourceCode.ast.templateBody].filter(Boolean);
+                        for (const element of all) all.push(...element.children.filter((child) => child.type === 'VElement'));
+                        if (all.some((element) => element !== input && staticAttribute(element, 'id')?.value?.value === expected)) return null;
+                        if (oldId && all.some((element) => element !== input && element.startTag.attributes.some((attribute) => (
+                            !attribute.directive && attribute.value?.value === oldId && !(element === label && attribute === labelFor)
+                        )))) return null;
+
+                        const set = (node, attribute, key) => attribute
+                            ? fixer.replaceText(attribute, `${key}="${expected}"`)
+                            : fixer.insertTextAfterRange([node.startTag.range[0], node.startTag.range[0] + node.rawName.length + 1], ` ${key}="${expected}"`);
+                        const fixes = [];
+                        if (id?.value?.value !== expected) fixes.push(set(input, id, 'id'));
+                        if (label && labelFor?.value?.value !== expected) fixes.push(set(label, labelFor, 'for'));
+                        return fixes;
+                    },
+                });
+            },
+        });
+    },
+};

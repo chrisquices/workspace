@@ -9,7 +9,7 @@ import {checkAttributes, checkProps} from './component-props.js';
 const trailingComponents = new WeakMap();
 
 // One definition produces independently configurable rules for each concern.
-export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, allowAdditionalParent} = {}) {
+export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent} = {}) {
     if (!['all', 'root', 'family'].includes(propsScope)) throw new TypeError('propsScope must be all, root, or family.');
     if (!commentMatchers || typeof commentMatchers !== 'object' || Array.isArray(commentMatchers)
         || Object.values(commentMatchers).some((matcher) => typeof matcher !== 'function')) {
@@ -133,9 +133,10 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
                 commentFixed: 'Replace the comment above <{{ element }}> with <!-- {{ expected }} -->.',
                 commentReferenceMismatch: 'Replace the comment above <{{ element }}> with <!-- {{ expected }} --> to match the comment above <{{ source }}>.',
                 commentReferenceUnavailable: 'Cannot copy a comment for <{{ element }}>. Ensure one matching <{{ source }}> in this structure has a standalone comment; the source must be unambiguous.',
+                commentSuffix: 'Write a standalone comment immediately above <{{ element }}> ending in {{ suffix }}.',
                 directChildComment: 'Remove this comment directly inside <{{ element }}>; direct-child comments are forbidden.',
             },
-            (context, instance) => checkComment(context, instance, commentMatchers),
+            (context, instance) => checkComment(context, instance, commentMatchers, commentPolicy),
             {fixable: 'code', prepare: (context) => registerCommentBans(context.sourceCode, root)},
         ),
 
