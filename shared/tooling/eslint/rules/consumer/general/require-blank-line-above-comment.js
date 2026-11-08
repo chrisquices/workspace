@@ -1,0 +1,64 @@
+export default {
+    meta: {
+        type: 'layout',
+        docs: {
+            description: 'Require a blank line above each group of standalone JavaScript, TypeScript, or HTML comments. Keep consecutive comments together across comment styles and preserve inline comments beside code. Run in pass 2.',
+        },
+        fixable: 'whitespace',
+        schema: [],
+        messages: {
+            missing: 'Add a blank line above the first standalone comment in this group. Keep consecutive comments together, including mixed //, /* */, and <!-- --> styles. Pass 2 restores comment spacing after pass-1 cleanup.',
+        },
+    },
+
+    create(context) {
+        const sourceCode = context.sourceCode;
+        const services = sourceCode.parserServices;
+        const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
+
+        return {
+            'Program:exit'() {
+                const document = services.getDocumentFragment?.();
+                const templateTokens = services.getTemplateBodyTokenStore?.() ?? sourceCode;
+                const comments = [
+                    ...sourceCode.getAllComments().map(comment => ({ comment, tokens: sourceCode })),
+                    ...(document?.comments ?? []).map(comment => ({ comment, tokens: templateTokens })),
+                ].sort((left, right) => left.comment.range[0] - right.comment.range[0]);
+                let previousComment;
+
+                for (const { comment, tokens } of comments) {
+                    if (!['Line', 'Block', 'HTMLComment'].includes(comment.type)) {
+                        continue;
+                    }
+
+                    const before = tokens.getTokenBefore(comment, { filter: token => token.type !== 'HTMLWhitespace' });
+                    const after = tokens.getTokenAfter(comment, { filter: token => token.type !== 'HTMLWhitespace' });
+
+                    if (before?.loc.end.line === comment.loc.start.line || after?.loc.start.line === comment.loc.end.line) {
+                        continue;
+                    }
+
+                    const line = comment.loc.start.line;
+                    const continuesGroup = previousComment
+                        && line <= previousComment.loc.end.line + 1
+                        && sourceCode.text.slice(previousComment.range[1], comment.range[0]).trim() === '';
+                    previousComment = comment;
+
+                    if (continuesGroup || (line > 1 && sourceCode.lines[line - 2].trim() === '')) {
+                        continue;
+                    }
+
+                    context.report({
+                        loc: comment.loc,
+                        messageId: 'missing',
+                        fix(fixer) {
+                            const start = sourceCode.getIndexFromLoc({ line, column: 0 });
+
+                            return fixer.insertTextBeforeRange([start, start], newline);
+                        },
+                    });
+                }
+            },
+        };
+    },
+};

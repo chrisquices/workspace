@@ -43,18 +43,25 @@ async function loadCustomRules() {
         const segments = ruleName.split('/');
         const audience = segments[0];
         const isConsumerVueRule = audience === 'consumer' && segments[1] === 'vue';
+        const isConsumerGeneralRule = audience === 'consumer' && segments[1] === 'general';
+        const isConsumerJsRule = audience === 'consumer' && segments[1] === 'js';
         const sourceDirectory = segments.slice(1, -1).join('/');
         const sourcePattern = sourceDirectory
             ? `**/packages/js/${sourceDirectory}/**/*.{js,ts,vue}`
             : '**/packages/js/**/*.{js,ts,vue}';
         const config = {
-            files: audience === 'provider' ? [sourcePattern] : [isConsumerVueRule ? '**/*.vue' : '**/*.{js,ts,vue}'],
             rules: {
                 [`workspace/${ruleName}`]: 'error',
             },
         };
 
-        if (isConsumerVueRule) {
+        if (isConsumerJsRule) {
+            config.files = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'];
+        } else if (!isConsumerGeneralRule) {
+            config.files = audience === 'provider' ? [sourcePattern] : [isConsumerVueRule ? '**/*.vue' : '**/*.{js,ts,vue}'];
+        }
+
+        if (isConsumerVueRule || isConsumerGeneralRule || isConsumerJsRule) {
             config.ignores = ['**/packages/js/**'];
         } else if (audience === 'consumer' && sourceDirectory) {
             config.ignores = [sourcePattern];
@@ -86,14 +93,15 @@ const config = defineConfig([
         },
     },
     {
-        files: ['**/*.js'],
+        files: ['**/*.{js,mjs,cjs,jsx}'],
         extends: [js.configs.recommended],
         languageOptions: {
             globals: globals.node,
+            parserOptions: { ecmaFeatures: { jsx: true } },
         },
     },
     {
-        files: ['**/*.{ts,vue}'],
+        files: ['**/*.{ts,mts,cts,tsx,vue}'],
         extends: [ts.configs.recommended, vue.configs['flat/essential']],
         rules: {
             'vue/multi-word-component-names': 'off',
