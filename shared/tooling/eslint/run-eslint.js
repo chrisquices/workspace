@@ -43,7 +43,7 @@ async function run() {
     const targets = [target];
     const configUrl = import.meta.resolve('#eslint/eslint.config.js');
     const { priorities } = await import(configUrl);
-    let failed = false;
+    const pendingChecks = new Map();
 
     // Run lower priorities first, with one ESLint fix pass per discovered value.
     // Rules sharing a priority run together. Later priorities can refine earlier
@@ -56,21 +56,58 @@ async function run() {
 
         await ESLint.outputFixes(results);
 
-        const formatter = await eslint.loadFormatter('stylish');
-        const output = formatter.format(results);
+        for (const result of results) {
+            if (result.messages.length === 0) {
+                continue;
+            }
 
-        if (output) {
-            process.stdout.write(output);
-        }
+            const ruleIds = pendingChecks.get(result.filePath) ?? new Set();
 
-        if (results.some(function (result) {
-            return result.errorCount > 0;
-        })) {
-            failed = true;
+            for (const message of result.messages) {
+                ruleIds.add(message.ruleId);
+            }
+
+            pendingChecks.set(result.filePath, ruleIds);
         }
     }
 
-    process.exitCode = failed ? 1 : 0;
+    if (pendingChecks.size === 0) {
+        process.exitCode = 0;
+        return;
+    }
+
+    // Recheck unresolved rule/file pairs against the final saved source, without
+    // applying fixes. Later priorities intentionally override earlier cleanup,
+    // so a full final lint would reintroduce expected baseline violations.
+    // Fresh diagnostics also discard issues resolved by subsequent priorities.
+    delete process.env.ESLINT_PASS;
+    const { default: overrideConfig } = await import(`${configUrl}?report=final`);
+    const finalResults = [];
+    let formatter;
+
+    for (const [filePath, ruleIds] of pendingChecks) {
+        const eslint = new ESLint({
+            cwd: workspaceDirectory,
+            overrideConfigFile: true,
+            overrideConfig: overrideConfig,
+            fix: false,
+            ruleFilter({ ruleId }) {
+                return ruleIds.has(ruleId);
+            },
+        });
+        finalResults.push(...await eslint.lintFiles([filePath]));
+        formatter ??= await eslint.loadFormatter('stylish');
+    }
+
+    const output = formatter.format(finalResults);
+
+    if (output) {
+        process.stdout.write(output);
+    }
+
+    process.exitCode = finalResults.some(function (result) {
+        return result.errorCount > 0;
+    }) ? 1 : 0;
 }
 
 try {
