@@ -1,5 +1,5 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
-import {matchesComponent} from '#eslint/helpers/element-structure.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import {matchesComponent} from '#eslint/helpers/ui-structure.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -112,7 +112,7 @@ export const menuStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure, {
+    ...createUiRules(structure, {
         allowAdditionalParent(node) {
             if (!matchesComponent(node, 'SidebarSeparator')) {
                 return false;
@@ -124,10 +124,10 @@ export default {
             return matchesComponent(parent, 'SidebarContent');
         },
     }),
-    ...createComponentRules(providerStructure),
-    ...createComponentRules(insetStructure),
-    ...createComponentRules(triggerStructure),
-    ...createComponentRules(inputStructure),
-    ...createComponentRules(groupStructure),
-    ...createComponentRules(menuStructure),
+    ...createUiRules(providerStructure),
+    ...createUiRules(insetStructure),
+    ...createUiRules(triggerStructure),
+    ...createUiRules(inputStructure),
+    ...createUiRules(groupStructure),
+    ...createUiRules(menuStructure),
 };

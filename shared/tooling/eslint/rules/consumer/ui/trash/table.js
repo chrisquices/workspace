@@ -1,5 +1,5 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
-import {matchCommentByColumn} from '#eslint/helpers/element-comments.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import {matchCommentByColumn} from '#eslint/helpers/ui-comments.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -92,6 +92,6 @@ export const structure = [
     },
 ];
 
-export default createComponentRules(structure, {
+export default createUiRules(structure, {
     commentMatchers: {TableHead: matchCommentByColumn},
 });

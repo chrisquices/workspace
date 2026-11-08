@@ -1,5 +1,5 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
-import {matchesComponent} from '#eslint/helpers/element-structure.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import {matchesComponent} from '#eslint/helpers/ui-structure.js';
 
 function dialogObjectName(node, fallbackToProcessing = false) {
     const attributes = node.startTag.attributes;
@@ -110,7 +110,7 @@ export const structure = [
     },
 ];
 
-const componentRules = createComponentRules(structure, {
+const componentRules = createUiRules(structure, {
     propsScope: 'family',
     commentPolicy(instance) {
         if (instance.entry.name !== 'Dialog') {

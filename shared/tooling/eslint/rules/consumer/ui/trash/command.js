@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 // Command and CommandDialog share slotted input/list markup; CommandDialog creates its own Command internally.
 export const structure = [
@@ -45,9 +45,9 @@ export const shortcutStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure),
-    ...createComponentRules(dialogStructure),
-    ...createComponentRules(inputStructure),
-    ...createComponentRules(listStructure),
-    ...createComponentRules(shortcutStructure),
+    ...createUiRules(structure),
+    ...createUiRules(dialogStructure),
+    ...createUiRules(inputStructure),
+    ...createUiRules(listStructure),
+    ...createUiRules(shortcutStructure),
 };

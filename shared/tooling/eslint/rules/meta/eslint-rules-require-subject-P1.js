@@ -11,6 +11,7 @@ const subjectsByCategory = {
     js: ['exports', 'functions', 'ifs', 'imports', 'inertia-requests', 'objects'],
     vue: ['click-handlers', 'files', 'heads', 'props', 'scripts', 'styles', 'templates'],
     html: ['elements', 'opening-tags', 'closing-tags'],
+    ui: ['dropdown-menu'],
     general: ['code-regions', 'comments', 'navigation'],
     eslint: ['rules'],
 };

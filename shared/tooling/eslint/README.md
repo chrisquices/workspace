@@ -57,7 +57,7 @@ Place rule files directly in their audience folder under `rules/`. Use the filen
 
 ## General authoring guidance
 
-- Give each independently enforceable constraint its own rule file.
+- Treat each UI component as one atomic rule file containing its helper-generated checks and custom checks. Use [create-ui-rules.js](helpers/create-ui-rules.js) to generate and combine its checks. Give other independently enforceable constraints their own rule files.
 - Reuse existing parsers, bindings, and helpers. Explain proposed shared extractions before implementing them.
 - Autofixes must preserve valid syntax, behavior, comments, line endings, and unrelated code except for changes explicitly required by the rule. Account for aliases, shadowing, nested syntax, and repeated runs. Report a manual correction when a safe rewrite requires judgment.
 - Reuse ESLint's native checks for exports, message catalogs, schemas, and fixer metadata.

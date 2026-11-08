@@ -1,21 +1,22 @@
-import {compileStructure, matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/element-structure.js';
-import {checkComment, registerCommentBans} from '#eslint/helpers/element-comments.js';
-import {checkSpacing} from '#eslint/helpers/element-spacing.js';
-import {checkLayout} from '#eslint/helpers/element-layout.js';
-import {checkAttributeOrder, attributeOrderMessages} from '#eslint/helpers/element-attribute-order.js';
-import {checkAttributes, checkProps} from '#eslint/helpers/component-props.js';
+import {compileStructure, matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
+import {checkComment, registerCommentBans} from '#eslint/helpers/ui-comments.js';
+import {checkSpacing} from '#eslint/helpers/ui-blank-lines.js';
+import {checkLayout, registerUiLayout} from '#eslint/helpers/ui-line-layout.js';
+import {checkAttributeOrder, attributeOrderMessages} from '#eslint/helpers/ui-attribute-order.js';
+import {checkAttributes, checkProps} from '#eslint/helpers/ui-props.js';
 
 // Only active structure rules contribute to each file's trailing component group.
 const trailingComponents = new WeakMap();
 
 // One definition produces independently configurable rules for each concern.
-export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent} = {}) {
+export default function createUiRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent} = {}) {
     if (!['all', 'root', 'family'].includes(propsScope)) throw new TypeError('propsScope must be all, root, or family.');
     if (!commentMatchers || typeof commentMatchers !== 'object' || Array.isArray(commentMatchers)
         || Object.values(commentMatchers).some((matcher) => typeof matcher !== 'function')) {
         throw new TypeError('commentMatchers must map source component names to matching functions.');
     }
     const root = compileStructure(structure);
+    registerUiLayout(root);
     const family = root.name.toLowerCase();
     const analyses = new WeakMap();
     const allowedParents = new Map();
@@ -346,5 +347,56 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
             checkLayout,
             {fixable: 'code', type: 'layout'},
         ),
+    };
+}
+
+// A UI component is one rule. Its generated checks and custom checks share one
+// message catalog and run through the same ESLint context and template parser.
+// Reuse identical messages across checks and require unique IDs for other text.
+export function combineUiRules(description, checks) {
+    const rules = Object.values(checks);
+    const messages = {};
+
+    for (const rule of rules) {
+        for (const [id, message] of Object.entries(rule.meta.messages)) {
+            if (Object.hasOwn(messages, id) && messages[id] !== message) {
+                throw new TypeError(`UI checks define conflicting message text for ${id}. Use a unique message ID.`);
+            }
+
+            messages[id] = message;
+        }
+    }
+
+    return {
+        meta: {
+            type: 'problem',
+            docs: { description: description },
+            schema: [],
+            messages: messages,
+            hasSuggestions: rules.some(function (rule) { return rule.meta.hasSuggestions; }),
+            ...(rules.some(function (rule) { return rule.meta.fixable; }) ? { fixable: 'code' } : {}),
+        },
+
+        create(context) {
+            const listeners = new Map();
+
+            for (const rule of rules) {
+                for (const [event, listener] of Object.entries(rule.create(context))) {
+                    if (!listeners.has(event)) {
+                        listeners.set(event, []);
+                    }
+
+                    listeners.get(event).push(listener);
+                }
+            }
+
+            return Object.fromEntries([...listeners].map(function ([event, handlers]) {
+                return [event, function (...args) {
+                    for (const handler of handlers) {
+                        handler.apply(this, args);
+                    }
+                }];
+            }));
+        },
     };
 }

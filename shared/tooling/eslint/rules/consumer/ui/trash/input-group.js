@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {
@@ -31,7 +31,7 @@ export const textStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure),
-    ...createComponentRules(buttonStructure),
-    ...createComponentRules(textStructure),
+    ...createUiRules(structure),
+    ...createUiRules(buttonStructure),
+    ...createUiRules(textStructure),
 };

@@ -1,4 +1,4 @@
-import {matchesComponent} from '#eslint/helpers/element-structure.js';
+import {matchesComponent} from '#eslint/helpers/ui-structure.js';
 
 const lucideSources = new Set(['@lucide/vue', 'lucide-vue-next']);
 

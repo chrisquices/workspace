@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -73,7 +73,7 @@ export const setStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure, {propsScope: 'family'}),
-    ...createComponentRules(groupStructure, {propsScope: 'root'}),
-    ...createComponentRules(setStructure),
+    ...createUiRules(structure, {propsScope: 'family'}),
+    ...createUiRules(groupStructure, {propsScope: 'root'}),
+    ...createUiRules(setStructure),
 };

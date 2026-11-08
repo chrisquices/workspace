@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -45,9 +45,9 @@ export const groupStructure = [
 ];
 
 // The group checks membership; each Attachment's own rules check its props and contents.
-const groupRules = createComponentRules(groupStructure);
+const groupRules = createUiRules(groupStructure);
 
 export default {
-    ...createComponentRules(structure),
+    ...createUiRules(structure),
     'require-attachmentgroup-structure': groupRules['require-attachmentgroup-structure'],
 };

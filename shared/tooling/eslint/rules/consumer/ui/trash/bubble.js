@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {
@@ -26,8 +26,8 @@ export const groupStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure),
+    ...createUiRules(structure),
 
     // Each Bubble validates its own contents and props, including when grouped.
-    ...createComponentRules(groupStructure, {propsScope: 'root'}),
+    ...createUiRules(groupStructure, {propsScope: 'root'}),
 };

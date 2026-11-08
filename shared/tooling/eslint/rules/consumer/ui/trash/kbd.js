@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Kbd: {flags: ['required', 'single-liner', 'non-empty']}},
@@ -16,6 +16,6 @@ export const groupStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure),
-    ...createComponentRules(groupStructure, {propsScope: 'root'}),
+    ...createUiRules(structure),
+    ...createUiRules(groupStructure, {propsScope: 'root'}),
 };

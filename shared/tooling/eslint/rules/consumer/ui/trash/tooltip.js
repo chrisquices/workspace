@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -19,8 +19,8 @@ export const providerStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure),
-    ...createComponentRules(providerStructure, {
+    ...createUiRules(structure),
+    ...createUiRules(providerStructure, {
         oncePerFileMessage: 'Use <{{ element }}> only once per file. Multiple providers create separate tooltip contexts. Consolidate them into one provider, ideally in a top-level shell or layout.',
     }),
 };

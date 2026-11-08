@@ -6,6 +6,8 @@
 // Preserve text, interpolation spacing, comments, line directives, and preformatted
 // content through manual reports when a whitespace rewrite requires judgment.
 
+import { hasExplicitElementLayout } from '#eslint/helpers/ui-line-layout.js';
+
 const markupTokens = new Set([
     'HTMLTagOpen',
     'HTMLTagClose',
@@ -64,7 +66,8 @@ export default {
                     return child.type === 'VElement';
                 });
 
-                if (elements.length === 0 || !node.endTag || node.startTag.selfClosing) {
+                if (elements.length === 0 || !node.endTag || node.startTag.selfClosing
+                    || hasExplicitElementLayout(sourceCode, node)) {
                     return;
                 }
 

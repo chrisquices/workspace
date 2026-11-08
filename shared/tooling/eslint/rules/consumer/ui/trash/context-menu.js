@@ -1,6 +1,6 @@
-import {matchesComponent} from '#eslint/helpers/element-structure.js';
+import {matchesComponent} from '#eslint/helpers/ui-structure.js';
 import {hasIcon, importedIcons} from '#eslint/rules/consumer/shared/icons.js';
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 const labelContainer = {
     ContextMenuLabelContainer: {
@@ -162,8 +162,8 @@ export const shortcutStructure = [
 ];
 
 export default {
-    ...createComponentRules(structure),
-    ...createComponentRules(shortcutStructure),
+    ...createUiRules(structure),
+    ...createUiRules(shortcutStructure),
     'require-contextmenu-label-icon': {
         meta: {
             type: 'problem',

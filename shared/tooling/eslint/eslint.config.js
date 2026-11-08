@@ -146,7 +146,7 @@ async function loadCustomRules() {
 
             if (audience === 'provider') {
                 config.files = [sourcePattern];
-            } else if (category === 'vue' || category === 'html') {
+            } else if (category === 'vue' || category === 'html' || category === 'ui') {
                 // HTML rules use Vue's template visitor through the current parser
                 // integration. Add adapters and file scopes here for other formats.
                 config.files = [`${sourceRoot}/*.vue`];

@@ -1,4 +1,4 @@
-import {matchesComponent} from '#eslint/helpers/element-structure.js';
+import {matchesComponent} from '#eslint/helpers/ui-structure.js';
 import {unwrapScriptExpression} from '#eslint/helpers/script-props.js';
 
 const controls = ['Input', 'InputGroupInput', 'InputGroupTextarea', 'Textarea', 'Checkbox', 'Switch', 'Select', 'Combobox', 'DatePicker', 'NumberField', 'Slider', 'InputOTP', 'TagsInput'];

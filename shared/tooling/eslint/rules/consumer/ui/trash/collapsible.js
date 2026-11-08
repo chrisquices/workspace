@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -14,4 +14,4 @@ export const structure = [
     },
 ];
 
-export default createComponentRules(structure);
+export default createUiRules(structure);
