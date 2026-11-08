@@ -208,6 +208,7 @@ const config = defineConfig([
         extends: [ts.configs.recommended, vue.configs['flat/essential']],
         rules: {
             'vue/multi-word-component-names': 'off',
+            'vue/no-undef-components': 'error',
         },
         languageOptions: {
             parserOptions: { parser: ts.parser },
@@ -224,7 +225,9 @@ export default process.env.ESLINT_CUSTOM_ONLY === '1'
 
         return {
             ...entry,
-            rules: Object.fromEntries(Object.entries(entry.rules).filter(([name]) => name.startsWith('workspace/'))),
+
+            // Keep component resolution checks active in the sequential runner.
+            rules: Object.fromEntries(Object.entries(entry.rules).filter(([name]) => name.startsWith('workspace/') || name === 'vue/no-undef-components')),
         };
     }).concat({
         linterOptions: { reportUnusedDisableDirectives: 'off' },
