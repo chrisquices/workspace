@@ -8,9 +8,9 @@ import { ruleCategory } from '#eslint/rules/meta/eslint-rules-require-category-p
 import { matchRulePrefix, ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
 
 const subjectsByCategory = {
-    js: ['exports', 'functions', 'ifs', 'imports', 'objects'],
+    js: ['exports', 'functions', 'ifs', 'imports', 'inertia-requests', 'objects'],
     vue: ['click-handlers', 'files', 'heads', 'props', 'scripts', 'styles', 'templates'],
-    html: ['opening-tags', 'closing-tags'],
+    html: ['elements', 'opening-tags', 'closing-tags'],
     general: ['code-regions', 'comments', 'navigation'],
     eslint: ['rules'],
 };

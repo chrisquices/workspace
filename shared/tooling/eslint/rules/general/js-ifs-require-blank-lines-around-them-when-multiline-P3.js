@@ -1,4 +1,5 @@
-import { createIfFormatting, isLineDirective, isMultilineIf } from '#eslint/rules/shared/if-formatting.js';
+import { createIfFormatting, isMultilineIf } from '#eslint/rules/shared/if-formatting.js';
+import { isLineDirective } from '#eslint/rules/shared/comments.js';
 
 export default {
     meta: {

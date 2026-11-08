@@ -5,6 +5,22 @@ export const inertiaPackages = new Set(['@inertiajs/core', '@inertiajs/vue3', '@
 const unknownProperty = { unknown: true };
 const absentProperty = { absent: true };
 
+// Router verbs carrying data put request options after that payload. Form verbs
+// carry their own data and put options directly after the destination instead.
+const routerOptionIndexes = {
+    get: 2,
+    post: 2,
+    put: 2,
+    patch: 2,
+    query: 2,
+    delete: 1,
+    visit: 1,
+    prefetch: 1,
+    reload: 0,
+    poll: 1,
+};
+const formRequestMethods = new Set(['get', 'post', 'put', 'patch', 'delete', 'query']);
+
 export function createInertiaBindings(sourceCode) {
     const helperDefinitions = new WeakSet();
 
@@ -171,5 +187,69 @@ export function createInertiaBindings(sourceCode) {
         });
     }
 
-    return { resolve: resolve, objectProperty: objectProperty, registerForms: registerForms, receiverKind: receiverKind };
+    function request(call) {
+        const callee = unwrapExpression(call.callee);
+
+        if (callee?.type !== 'MemberExpression') {
+            return null;
+        }
+
+        const method = propertyName(callee);
+
+        if (!Object.hasOwn(routerOptionIndexes, method) && !formRequestMethods.has(method) && method !== 'submit') {
+            return null;
+        }
+
+        const kind = receiverKind(callee.object, method);
+
+        if ((kind === 'router' && Object.hasOwn(routerOptionIndexes, method))
+            || (kind === 'form' && (formRequestMethods.has(method) || method === 'submit'))) {
+            return { kind: kind, method: method };
+        }
+
+        return null;
+    }
+
+    function requestOptions(call) {
+        const info = request(call);
+
+        if (!info) {
+            return null;
+        }
+
+        const { kind, method } = info;
+        let index;
+
+        if (kind === 'router' && Object.hasOwn(routerOptionIndexes, method)) {
+            index = routerOptionIndexes[method];
+        } else if (kind === 'form' && formRequestMethods.has(method)) {
+            index = 1;
+        } else if (kind === 'form' && method === 'submit') {
+
+            // submit(method, url, options), submit(route, options), and
+            // configured-form submit(options) have different options positions.
+            index = Math.min(call.arguments.length - 1, 2);
+
+            if (index === 0 && ['url', 'method'].every(function (name) {
+                return objectProperty(call.arguments[0], name).some(function (value) {
+                    return !value.absent;
+                });
+            })) {
+                return null;
+            }
+        } else {
+            return null;
+        }
+
+        // A spread before the options makes its argument position uncertain.
+        if (call.arguments.slice(0, index + 1).some(function (argument) {
+            return argument.type === 'SpreadElement';
+        })) {
+            return null;
+        }
+
+        return unwrapExpression(call.arguments[index]);
+    }
+
+    return { resolve: resolve, objectProperty: objectProperty, registerForms: registerForms, receiverKind: receiverKind, request: request, requestOptions: requestOptions };
 }

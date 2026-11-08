@@ -1,11 +1,7 @@
-const lineDirective = /eslint-(?:disable|enable)-(?:next-line|line)\b|@ts-(?:ignore|expect-error)\b/u;
+import { isLineDirective } from '#eslint/rules/shared/comments.js';
 
 export function isMultilineIf(node) {
     return node.type === 'IfStatement' && node.loc.start.line !== node.loc.end.line;
-}
-
-export function isLineDirective(comment) {
-    return lineDirective.test(comment.value);
 }
 
 export function createIfFormatting(context) {
