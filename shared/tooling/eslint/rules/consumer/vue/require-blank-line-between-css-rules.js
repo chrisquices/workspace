@@ -1,4 +1,4 @@
-import { parseVueStyles } from '../shared/vue-styles.js';
+import { CssSyntaxError, parse } from 'postcss';
 
 export default {
     meta: {
@@ -16,15 +16,40 @@ export default {
 
     create(context) {
         const sourceCode = context.sourceCode;
+        const document = sourceCode.parserServices.getDocumentFragment?.();
+
+        if (!document) {
+            return {};
+        }
+
         return {
             Program() {
+                const styles = document.children.filter(node => node.type === 'VElement' && node.rawName === 'style' && node.endTag);
                 const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
 
-                for (const { style, root, offset, error } of parseVueStyles(context)) {
-                    if (error) {
+                for (const style of styles) {
+                    const language = style.startTag.attributes.find(attribute => !attribute.directive && attribute.key.name === 'lang')?.value?.value;
+
+                    if (language && language !== 'css' && language !== 'postcss') {
+                        continue;
+                    }
+
+                    const contentStart = style.startTag.range[1];
+                    const content = sourceCode.text.slice(contentStart, style.endTag.range[0]);
+                    let root;
+
+                    try {
+                        root = parse(content, { from: context.filename });
+                    } catch (error) {
+                        if (!(error instanceof CssSyntaxError)) {
+                            throw error;
+                        }
+
                         context.report({ loc: style.startTag.loc, messageId: 'invalidCss', data: { reason: error.reason } });
                         continue;
                     }
+
+                    const offset = contentStart + (root.source.input.hasBOM ? 1 : 0);
 
                     root.walk(node => {
                         if (node.type !== 'rule' && node.type !== 'atrule') {

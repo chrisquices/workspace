@@ -1,4 +1,4 @@
-import { parseVueStyles } from '../shared/vue-styles.js';
+import { CssSyntaxError, parse } from 'postcss';
 
 const bannerWidth = 120;
 
@@ -91,7 +91,7 @@ export default {
         docs: {
             description: 'Validate paired frontend region comments with 120-character opening banners, including indentation and comment delimiters. Autofix only trailing dash padding. Check each Vue script, template, expression, and style section independently in pass 2.',
         },
-        fixable: 'whitespace',
+        fixable: 'code',
         schema: [],
         messages: {
             format: 'Use a single standalone region opening with this syntax {{example}}. Keep exactly three dashes before a meaningful title and trailing dashes after it. Pad the whole line to 120 characters, including indentation and comment delimiters.',
@@ -134,12 +134,31 @@ export default {
                 checkRegions(context, markupComments.filter(comment => !templates.some(template => comment.range[0] >= template.range[0]
                     && comment.range[1] <= template.range[1])));
 
-                for (const { style, root, offset, error } of parseVueStyles(context)) {
-                    if (error) {
+                const styles = elements.filter(node => node.rawName === 'style' && node.endTag);
+
+                for (const style of styles) {
+                    const language = style.startTag.attributes.find(attribute => !attribute.directive && attribute.key.name === 'lang')?.value?.value;
+
+                    if (language && language !== 'css' && language !== 'postcss') {
+                        continue;
+                    }
+
+                    const contentStart = style.startTag.range[1];
+                    const content = sourceCode.text.slice(contentStart, style.endTag.range[0]);
+                    let root;
+
+                    try {
+                        root = parse(content, { from: context.filename });
+                    } catch (error) {
+                        if (!(error instanceof CssSyntaxError)) {
+                            throw error;
+                        }
+
                         context.report({ loc: style.startTag.loc, messageId: 'invalidCss', data: { reason: error.reason } });
                         continue;
                     }
 
+                    const offset = contentStart + (root.source.input.hasBOM ? 1 : 0);
                     const styleComments = [];
 
                     root.walkComments(node => {
