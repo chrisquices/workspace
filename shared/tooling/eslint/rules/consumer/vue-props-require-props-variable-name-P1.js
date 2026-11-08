@@ -16,7 +16,7 @@ export default {
                 const declaration = propsDeclaration(node);
 
                 if (declaration && (declaration.id.type !== 'Identifier' || declaration.id.name !== 'props')) {
-                    context.report({ node, messageId: 'name' });
+                    context.report({ node: node, messageId: 'name' });
                 }
             },
         });

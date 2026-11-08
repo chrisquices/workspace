@@ -16,7 +16,7 @@ export default {
                 ? context.sourceCode.text.slice(template.startTag.range[1], node.range[0]) : null;
 
             if (preceding === null || preceding.trim() !== '') {
-                context.report({ node, messageId: 'position', data: { name: node.rawName } });
+                context.report({ node: node, messageId: 'position', data: { name: node.rawName } });
             }
         });
     },

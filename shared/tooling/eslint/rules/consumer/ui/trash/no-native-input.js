@@ -1,3 +1,4 @@
+
 // Report only: choosing and importing a replacement component requires a manual edit.
 export default {
     meta: {

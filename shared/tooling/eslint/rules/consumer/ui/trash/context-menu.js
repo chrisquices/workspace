@@ -176,12 +176,19 @@ export default {
         create(context) {
             const sourceCode = context.sourceCode;
             const services = sourceCode.parserServices;
-            if (!services.defineTemplateBodyVisitor) return {};
+
+            if (!services.defineTemplateBodyVisitor) {
+                return {};
+            }
+
             const icons = importedIcons(sourceCode.ast);
 
             return services.defineTemplateBodyVisitor({
                 VElement(node) {
-                    if (!matchesComponent(node, 'ContextMenuLabel') || hasIcon(node, icons)) return;
+                    if (!matchesComponent(node, 'ContextMenuLabel') || hasIcon(node, icons)) {
+                        return;
+                    }
+
                     context.report({loc: node.startTag.loc, messageId: 'missingIcon'});
                 },
             });

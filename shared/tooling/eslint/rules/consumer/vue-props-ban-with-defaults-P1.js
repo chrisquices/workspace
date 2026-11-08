@@ -13,7 +13,7 @@ export default {
     create(context) {
         return createVuePropsVisitor(context, {
             withDefaults(node) {
-                context.report({ node, messageId: 'defaults' });
+                context.report({ node: node, messageId: 'defaults' });
             },
         });
     },

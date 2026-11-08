@@ -1,3 +1,4 @@
+
 // Replace relative module specifiers with aliases or package imports across all
 // source audiences. For Node-based ESLint tooling, use the imports map in
 // shared/package.json. Node import maps are scoped to the nearest package.json.
@@ -33,7 +34,7 @@ export default {
             const path = getPath(node);
 
             if (path !== null && /^\.{1,2}(?:[\\/]|$)/u.test(path)) {
-                context.report({ node, messageId: 'relative', data: { path } });
+                context.report({ node: node, messageId: 'relative', data: { path: path } });
             }
         }
 
@@ -43,10 +44,10 @@ export default {
             }
 
             let scope = sourceCode.getScope(node.callee);
-            const expression = sourceCode.getAncestors(node).findLast(ancestor => ancestor.type === 'VExpressionContainer');
+            const expression = sourceCode.getAncestors(node).findLast((function (ancestor) { return (ancestor.type === 'VExpressionContainer'); }));
 
             if (expression) {
-                const reference = expression.references.find(reference => reference.id === node.callee);
+                const reference = expression.references.find((function (reference) { return (reference.id === node.callee); }));
 
                 if (!reference || reference.variable) {
                     return;
@@ -76,18 +77,23 @@ export default {
             ImportDeclaration(node) {
                 check(node.source);
             },
+
             ExportNamedDeclaration(node) {
                 check(node.source);
             },
+
             ExportAllDeclaration(node) {
                 check(node.source);
             },
+
             ImportExpression(node) {
                 check(node.source);
             },
+
             TSImportType(node) {
                 check(node.source);
             },
+
             TSImportEqualsDeclaration(node) {
                 if (node.moduleReference.type === 'TSExternalModuleReference') {
                     check(node.moduleReference.expression);

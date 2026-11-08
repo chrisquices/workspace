@@ -16,10 +16,10 @@ export function createVueBlocks(context) {
     });
 
     return {
-        sourceCode,
-        blockNames,
-        blocks,
-        canFixStructure,
+        sourceCode: sourceCode,
+        blockNames: blockNames,
+        blocks: blocks,
+        canFixStructure: canFixStructure,
         newline: sourceCode.text.includes('\r\n') ? '\r\n' : '\n',
         canFixEmptyScript(block) {
             const contentEnd = block.endTag?.range[0] ?? block.startTag.range[1];

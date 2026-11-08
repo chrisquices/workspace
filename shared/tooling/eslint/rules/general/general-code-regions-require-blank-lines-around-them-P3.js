@@ -40,7 +40,7 @@ export default {
                     data: { side: region.isOpening ? 'before the region opening line' : 'after the endregion closing line' },
                     fix(fixer) {
                         if (needsBefore) {
-                            const start = sourceCode.getIndexFromLoc({ line, column: 0 });
+                            const start = sourceCode.getIndexFromLoc({ line: line, column: 0 });
 
                             return fixer.insertTextBeforeRange([start, start], newline);
                         }

@@ -49,7 +49,7 @@ export default {
             }
 
             if (expression?.type === 'CallExpression') {
-                context.report({ node, messageId: 'wrapper' });
+                context.report({ node: node, messageId: 'wrapper' });
             }
         }
 

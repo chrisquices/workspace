@@ -1,10 +1,10 @@
-const findContainingForm = (node) => {
+const findContainingForm = (function (node) {
   for (let parent = node.parent; parent?.type === 'VElement'; parent = parent.parent) {
     if (parent.rawName === 'form') return parent;
   }
 
   return undefined;
-};
+});
 
 export default {
   meta: {

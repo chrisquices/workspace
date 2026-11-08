@@ -17,7 +17,7 @@ export default {
                 const type = propsType(node);
 
                 if (statement && type && statement.loc.start.line !== type.loc.start.line) {
-                    context.report({ node, messageId: 'opening' });
+                    context.report({ node: node, messageId: 'opening' });
                 }
             },
         });

@@ -16,7 +16,7 @@ export default {
                 const statement = propsDeclaration(node)?.parent;
 
                 if (statement && statement.parent.type !== 'Program') {
-                    context.report({ node, messageId: 'placement' });
+                    context.report({ node: node, messageId: 'placement' });
                 }
             },
         });

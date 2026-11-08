@@ -136,7 +136,7 @@ export function createIfFormatting(context) {
             return null;
         }
 
-        return [{ range, text: ' ' }];
+        return [{ range: range, text: ' ' }];
     }
 
     function applyEdits(fixer, edits) {
@@ -154,16 +154,16 @@ export function createIfFormatting(context) {
     }
 
     return {
-        newline,
-        tokensFor,
-        indentation,
-        chainRoot,
-        branches,
-        singleLineLength,
-        wrapBranchEdits,
-        blockLineEdits,
-        inlinePlacementEdits,
-        applyEdits,
-        visitor,
+        newline: newline,
+        tokensFor: tokensFor,
+        indentation: indentation,
+        chainRoot: chainRoot,
+        branches: branches,
+        singleLineLength: singleLineLength,
+        wrapBranchEdits: wrapBranchEdits,
+        blockLineEdits: blockLineEdits,
+        inlinePlacementEdits: inlinePlacementEdits,
+        applyEdits: applyEdits,
+        visitor: visitor,
     };
 }

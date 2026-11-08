@@ -14,7 +14,7 @@ export default {
         return createVuePropsVisitor(context, {
             defineProps(node) {
                 if (node.arguments.length !== 0) {
-                    context.report({ node, messageId: 'arguments' });
+                    context.report({ node: node, messageId: 'arguments' });
                 }
             },
         });

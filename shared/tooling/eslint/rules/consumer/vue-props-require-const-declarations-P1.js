@@ -16,7 +16,7 @@ export default {
                 const statement = propsDeclaration(node)?.parent;
 
                 if (statement && (statement.type !== 'VariableDeclaration' || statement.kind !== 'const')) {
-                    context.report({ node, messageId: 'kind' });
+                    context.report({ node: node, messageId: 'kind' });
                 }
             },
         });

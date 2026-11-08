@@ -24,11 +24,11 @@ export default {
 
         return {
             Program() {
-                const styles = document.children.filter(node => node.type === 'VElement' && node.rawName === 'style' && node.endTag);
+                const styles = document.children.filter((function (node) { return (node.type === 'VElement' && node.rawName === 'style' && node.endTag); }));
                 const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
 
                 for (const style of styles) {
-                    const language = style.startTag.attributes.find(attribute => !attribute.directive && attribute.key.name === 'lang')?.value?.value;
+                    const language = style.startTag.attributes.find((function (attribute) { return (!attribute.directive && attribute.key.name === 'lang'); }))?.value?.value;
 
                     if (language && language !== 'css' && language !== 'postcss') {
                         continue;
@@ -51,7 +51,7 @@ export default {
 
                     const offset = contentStart + (root.source.input.hasBOM ? 1 : 0);
 
-                    root.walk(node => {
+                    root.walk((function (node) {
                         if (node.type !== 'rule' && node.type !== 'atrule') {
                             return;
                         }
@@ -87,7 +87,7 @@ export default {
                                 return fixer.replaceTextRange([start - whitespace.length, start], padding);
                             },
                         });
-                    });
+                    }));
                 }
             },
         };

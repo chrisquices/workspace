@@ -114,7 +114,9 @@ export const menuStructure = [
 export default {
     ...createComponentRules(structure, {
         allowAdditionalParent(node) {
-            if (!matchesComponent(node, 'SidebarSeparator')) return false;
+            if (!matchesComponent(node, 'SidebarSeparator')) {
+                return false;
+            }
 
             let parent = node.parent;
             while (parent?.type === 'VElement' && parent.rawName.toLowerCase() === 'template') parent = parent.parent;

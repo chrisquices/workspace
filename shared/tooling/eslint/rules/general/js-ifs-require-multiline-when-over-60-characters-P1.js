@@ -44,9 +44,9 @@ export default {
                 }
 
                 context.report({
-                    node,
+                    node: node,
                     messageId: safe ? 'length' : 'manual',
-                    data: { length },
+                    data: { length: length },
                     fix(fixer) {
                         return safe ? layout.applyEdits(fixer, edits) : null;
                     },

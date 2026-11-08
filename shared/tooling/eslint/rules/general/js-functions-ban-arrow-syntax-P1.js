@@ -103,7 +103,7 @@ export default {
                 }
 
                 context.report({
-                    node,
+                    node: node,
                     messageId: bindings.size ? 'lexical' : 'forbidden',
                     data: { bindings: [...bindings].join(', ') },
                     fix(fixer) {

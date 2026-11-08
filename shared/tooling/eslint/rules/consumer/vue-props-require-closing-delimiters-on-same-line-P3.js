@@ -16,7 +16,7 @@ export default {
                 const type = propsType(node);
 
                 if (type && type.loc.end.line !== node.loc.end.line) {
-                    context.report({ node, messageId: 'closing' });
+                    context.report({ node: node, messageId: 'closing' });
                 }
             },
         });

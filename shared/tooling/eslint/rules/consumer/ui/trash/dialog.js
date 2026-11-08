@@ -3,9 +3,9 @@ import {matchesComponent} from '../../../../../tooling/eslint/helpers/element-st
 
 function dialogObjectName(node, fallbackToProcessing = false) {
     const attributes = node.startTag.attributes;
-    const binding = (name) => attributes.find((attribute) => attribute.directive
+    const binding = (function (name) { return (attributes.find((function (attribute) { return (attribute.directive
         && attribute.key.name.name === 'bind' && attribute.key.argument?.type === 'VIdentifier'
-        && attribute.key.argument.rawName === name);
+        && attribute.key.argument.rawName === name); }))); });
     const attribute = binding('open') ?? binding('dismissible') ?? (fallbackToProcessing ? binding('processing') : undefined);
     let expression = attribute?.value?.expression;
 
@@ -13,7 +13,10 @@ function dialogObjectName(node, fallbackToProcessing = false) {
         expression = expression.type === 'UnaryExpression' ? (expression.operator === '!' ? expression.argument : undefined) : expression.expression;
     }
 
-    if (expression?.type !== 'MemberExpression' || expression.computed || expression.object.type !== 'Identifier') return undefined;
+    if (expression?.type !== 'MemberExpression' || expression.computed || expression.object.type !== 'Identifier') {
+        return undefined;
+    }
+
     return expression.object.name;
 }
 
@@ -110,11 +113,14 @@ export const structure = [
 const componentRules = createComponentRules(structure, {
     propsScope: 'family',
     commentPolicy(instance) {
-        if (instance.entry.name !== 'Dialog') return undefined;
+        if (instance.entry.name !== 'Dialog') {
+            return undefined;
+        }
+
         const objectName = dialogObjectName(instance.node);
         const words = objectName && splitName(objectName);
         if (!words) return {suffix: 'Dialog'};
-        const name = words.split(/\s+/).map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
+        const name = words.split(/\s+/).map((function (word) { return (word[0].toUpperCase() + word.slice(1)); })).join(' ');
         return {expected: /(?:^| )Dialog$/i.test(name) ? name.replace(/dialog$/i, 'Dialog') : `${name} Dialog`, suffix: 'Dialog'};
     },
     forbiddenMessage: 'Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.',
@@ -132,42 +138,64 @@ export default {
         },
         create(context) {
             const services = context.sourceCode.parserServices;
-            if (!services.defineTemplateBodyVisitor) return {};
+
+            if (!services.defineTemplateBodyVisitor) {
+                return {};
+            }
+
             return services.defineTemplateBodyVisitor({
                 VElement(node) {
-                    if (!matchesComponent(node, 'Form')) return;
+                    if (!matchesComponent(node, 'Form')) {
+                        return;
+                    }
+
                     let dialog = node.parent;
                     while (dialog?.type === 'VElement' && !matchesComponent(dialog, 'Dialog')) dialog = dialog.parent;
-                    if (!matchesComponent(dialog, 'Dialog')) return;
+
+                    if (!matchesComponent(dialog, 'Dialog')) {
+                        return;
+                    }
+
                     const objectName = dialogObjectName(dialog, true);
                     if (!objectName) return;
                     const words = splitName(objectName);
                     if (!words) return;
                     const expected = `${words.toLowerCase().replace(/\s+/g, '-')}-form`;
-                    const id = node.startTag.attributes.find((attribute) => !attribute.directive && attribute.key.name === 'id');
-                    if (id?.value?.value === expected) return;
+                    const id = node.startTag.attributes.find((function (attribute) { return (!attribute.directive && attribute.key.name === 'id'); }));
+
+                    if (id?.value?.value === expected) {
+                        return;
+                    }
+
                     context.report({
                         node: node.startTag,
                         messageId: 'id',
-                        data: {expected},
+                        data: {expected: expected},
                         fix(fixer) {
                             const elements = [context.sourceCode.ast.templateBody].filter(Boolean);
-                            for (const element of elements) elements.push(...element.children.filter((child) => child.type === 'VElement'));
+                            for (const element of elements) elements.push(...element.children.filter((function (child) { return (child.type === 'VElement'); })));
                             const oldId = id?.value?.value;
-                            const uncertain = node.startTag.attributes.some((attribute) => attribute.directive
+                            const uncertain = node.startTag.attributes.some((function (attribute) { return (attribute.directive
                                 && attribute.key.name.name === 'bind'
-                                && (!attribute.key.argument || attribute.key.argument.type !== 'VIdentifier' || attribute.key.argument.rawName === 'id'));
-                            if (uncertain || (id && !oldId)) return null;
-                            if (elements.some((element) => element !== node && element.startTag.attributes.some((attribute) => (
+                                && (!attribute.key.argument || attribute.key.argument.type !== 'VIdentifier' || attribute.key.argument.rawName === 'id')); }));
+
+                            if (uncertain || (id && !oldId)) {
+                                return null;
+                            }
+
+                            if (elements.some((function (element) { return (element !== node && element.startTag.attributes.some((function (attribute) { return ((
                                 !attribute.directive && attribute.key.name === 'id'
                                 && (attribute.value?.value === expected || (oldId && attribute.value?.value === oldId))
-                            )))) return null;
-                            if (oldId && elements.some((element) => element.startTag.attributes.some((attribute) => attribute.directive
+                            )); }))); }))) return null;
+
+                            if (oldId && elements.some((function (element) { return (element.startTag.attributes.some((function (attribute) { return (attribute.directive
                                 && attribute.key.name.name === 'bind' && (!attribute.key.argument
-                                    || attribute.key.argument.type !== 'VIdentifier' || attribute.key.argument.rawName === 'form')))) return null;
+                                    || attribute.key.argument.type !== 'VIdentifier' || attribute.key.argument.rawName === 'form')); }))); }))) return null;
+
                             const fixes = [id
                                 ? fixer.replaceText(id, `id="${expected}"`)
                                 : fixer.insertTextAfterRange([node.startTag.range[0], node.startTag.range[0] + node.rawName.length + 1], ` id="${expected}"`)];
+
                             if (oldId) {
                                 for (const element of elements) {
                                     for (const attribute of element.startTag.attributes) {
@@ -177,6 +205,7 @@ export default {
                                     }
                                 }
                             }
+
                             return fixes;
                         },
                     });

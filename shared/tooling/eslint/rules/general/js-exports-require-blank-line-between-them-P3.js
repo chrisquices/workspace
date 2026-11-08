@@ -32,20 +32,20 @@ export default {
                     continue;
                 }
 
-                const comments = sourceCode.getCommentsBefore(current).filter(comment => comment.range[0] >= previous.range[1]);
+                const comments = sourceCode.getCommentsBefore(current).filter((function (comment) { return (comment.range[0] >= previous.range[1]); }));
                 const boundaries = [previous, ...comments, current];
-                const needsSpacing = boundaries.slice(1).every((next, boundaryIndex) => {
+                const needsSpacing = boundaries.slice(1).every((function (next, boundaryIndex) {
                     const before = boundaries[boundaryIndex];
 
                     return next.loc.start.line <= before.loc.end.line + 1
                         && sourceCode.text.slice(before.range[1], next.range[0]).trim() === '';
-                });
+                }));
 
                 if (!needsSpacing) {
                     continue;
                 }
 
-                const anchor = comments.find(comment => comment.loc.start.line > previous.loc.end.line) ?? current;
+                const anchor = comments.find((function (comment) { return (comment.loc.start.line > previous.loc.end.line); })) ?? current;
                 const beforeAnchor = boundaries[boundaries.indexOf(anchor) - 1];
 
                 context.report({

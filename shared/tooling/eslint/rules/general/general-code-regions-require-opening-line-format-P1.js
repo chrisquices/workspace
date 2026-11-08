@@ -34,7 +34,7 @@ export default {
                 context.report({
                     loc: region.comment.loc,
                     messageId: 'length',
-                    data: { length },
+                    data: { length: length },
                     fix(fixer) {
                         return requiredDashes > 0
                             ? fixer.replaceTextRange([dashEnd - dashCount, dashEnd], '-'.repeat(requiredDashes)) : null;

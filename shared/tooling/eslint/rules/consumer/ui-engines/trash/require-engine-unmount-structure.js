@@ -29,7 +29,9 @@ export default {
                 return unwrap(parent.left);
             }
 
-            if (parent?.type === 'VariableDeclarator' && parent.init === expression) return unwrap(parent.id);
+            if (parent?.type === 'VariableDeclarator' && parent.init === expression) {
+                return unwrap(parent.id);
+            }
 
             return undefined;
         }
@@ -50,18 +52,23 @@ export default {
             const engine = getEngineReference(node);
 
             if (!engine || !['Identifier', 'MemberExpression'].includes(engine.type) || !isSameReference(engine, engine)) {
-                context.report({node, messageId: 'reference', data: {factory}});
+                context.report({node: node, messageId: 'reference', data: {factory: factory}});
                 return;
             }
 
             for (const callback of callbacks) {
-                if (callback.body.type !== 'BlockStatement') continue;
+                if (callback.body.type !== 'BlockStatement') {
+                    continue;
+                }
+
                 const statements = callback.body.body;
 
-                if (statements.some((statement, index) => isCleanupPair(statement, statements[index + 1], engine))) return;
+                if (statements.some((function (statement, index) { return (isCleanupPair(statement, statements[index + 1], engine)); }))) {
+                    return;
+                }
             }
 
-            context.report({node, messageId: 'cleanup', data: {engine: source.getText(engine)}});
+            context.report({node: node, messageId: 'cleanup', data: {engine: source.getText(engine)}});
         }
 
         return {
@@ -74,8 +81,12 @@ export default {
                 }
 
                 const factory = getFactory(node.callee);
-                if (factory) engines.push({node, factory});
+
+                if (factory) {
+                    engines.push({node: node, factory: factory});
+                }
             },
+
             'Program:exit'() {
                 for (const engine of engines) validateEngine(engine);
             },

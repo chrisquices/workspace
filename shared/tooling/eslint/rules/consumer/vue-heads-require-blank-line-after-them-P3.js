@@ -25,7 +25,7 @@ export default {
             }
 
             context.report({
-                node,
+                node: node,
                 messageId: 'spacing',
                 data: { name: node.rawName },
                 fix(fixer) {

@@ -27,6 +27,7 @@ export const groupStructure = [
 
 export default {
     ...createComponentRules(structure),
+
     // Each Bubble validates its own contents and props, including when grouped.
     ...createComponentRules(groupStructure, {propsScope: 'root'}),
 };

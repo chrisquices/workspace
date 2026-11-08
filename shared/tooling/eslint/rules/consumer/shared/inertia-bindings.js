@@ -171,5 +171,5 @@ export function createInertiaBindings(sourceCode) {
         });
     }
 
-    return { resolve, objectProperty, registerForms, receiverKind };
+    return { resolve: resolve, objectProperty: objectProperty, registerForms: registerForms, receiverKind: receiverKind };
 }

@@ -32,11 +32,11 @@ function readRegion(sourceCode, comment) {
     const ending = closing ? ` ${closing}` : '';
 
     return {
-        comment,
-        raw,
-        opening,
-        ending,
-        line,
+        comment: comment,
+        raw: raw,
+        opening: opening,
+        ending: ending,
+        line: line,
         isOpening: marker[1].toLowerCase() === 'region',
         standalone: comment.loc.start.line === comment.loc.end.line
             && line.slice(0, comment.loc.start.column).trim() === ''

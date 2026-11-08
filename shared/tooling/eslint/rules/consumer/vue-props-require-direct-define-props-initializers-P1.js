@@ -14,7 +14,7 @@ export default {
         return createVuePropsVisitor(context, {
             defineProps(node) {
                 if (!propsDeclaration(node)) {
-                    context.report({ node, messageId: 'initializer' });
+                    context.report({ node: node, messageId: 'initializer' });
                 }
             },
         });

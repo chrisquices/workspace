@@ -23,10 +23,10 @@ export default {
             }
 
             const tokens = sourceCode.getTokens(node, { includeComments: true });
-            const requiresManualFix = tokens.some(token => token.type === 'Line' || lineBreak.test(sourceCode.getText(token)));
+            const requiresManualFix = tokens.some((function (token) { return (token.type === 'Line' || lineBreak.test(sourceCode.getText(token))); }));
 
             context.report({
-                node,
+                node: node,
                 messageId: requiresManualFix ? 'manual' : 'singleLine',
                 fix(fixer) {
                     if (requiresManualFix) {

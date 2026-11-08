@@ -17,7 +17,7 @@ export default {
                 const example = `${region.opening} endregion${region.ending}`;
 
                 if (!region.isOpening && (!region.standalone || region.raw !== example)) {
-                    context.report({ loc: region.comment.loc, messageId: 'format', data: { example } });
+                    context.report({ loc: region.comment.loc, messageId: 'format', data: { example: example } });
                 }
             }
         });

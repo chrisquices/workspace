@@ -21,7 +21,10 @@ export default {
 
         function guardsElement(expression, element) {
             const node = unwrap(expression);
-            if (node?.type === 'UnaryExpression' && node.operator === '!') return isSameReference(node.argument, element);
+
+            if (node?.type === 'UnaryExpression' && node.operator === '!') {
+                return isSameReference(node.argument, element);
+            }
 
             return node?.type === 'LogicalExpression' && node.operator === '||'
                 && (guardsElement(node.left, element) || guardsElement(node.right, element));
@@ -35,19 +38,19 @@ export default {
             }
 
             if (!callbacks.has(callback) || callback.body.type !== 'BlockStatement') {
-                context.report({node, messageId: 'mounted', data: {factory}});
+                context.report({node: node, messageId: 'mounted', data: {factory: factory}});
                 return;
             }
 
             const options = unwrap(node.arguments[0]);
-            const properties = options?.type === 'ObjectExpression' ? options.properties.filter(property => property.type === 'Property'
+            const properties = options?.type === 'ObjectExpression' ? options.properties.filter((function (property) { return (property.type === 'Property'
                 && property.kind === 'init' && !property.method && !property.computed
-                && (property.key.name ?? property.key.value) === 'element') : [];
+                && (property.key.name ?? property.key.value) === 'element'); })) : [];
             const element = properties.length === 1 ? unwrap(properties[0].value) : undefined;
 
             if (!element || !['Identifier', 'MemberExpression'].includes(element.type) || !isSameReference(element, element)
-                || options.properties.some(property => property.type === 'SpreadElement')) {
-                context.report({node: properties[0] ?? node, messageId: 'element', data: {factory}});
+                || options.properties.some((function (property) { return (property.type === 'SpreadElement'); }))) {
+                context.report({node: properties[0] ?? node, messageId: 'element', data: {factory: factory}});
                 return;
             }
 
@@ -57,7 +60,7 @@ export default {
 
             if (first?.type !== 'IfStatement' || first.alternate || returned?.type !== 'ReturnStatement'
                 || returned.argument || first.range[1] > node.range[0] || !guardsElement(first.test, element)) {
-                context.report({node: first ?? callback, messageId: 'guard', data: {factory, element: source.getText(element)}});
+                context.report({node: first ?? callback, messageId: 'guard', data: {factory: factory, element: source.getText(element)}});
             }
         }
 
@@ -71,8 +74,12 @@ export default {
                 }
 
                 const factory = getFactory(node.callee);
-                if (factory) engines.push({node, factory});
+
+                if (factory) {
+                    engines.push({node: node, factory: factory});
+                }
             },
+
             'Program:exit'() {
                 for (const engine of engines) validateEngine(engine);
             },

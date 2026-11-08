@@ -92,7 +92,7 @@ export function constantValue(expression, sourceCode) {
         return null;
     }
 
-    return { variable, expression: definition.node.init };
+    return { variable: variable, expression: definition.node.init };
 }
 
 export function resolveImport(expression, sourceCode, seen = new Set()) {
@@ -126,7 +126,7 @@ export function resolveImport(expression, sourceCode, seen = new Set()) {
             name = '*';
         }
 
-        return { source: definition.parent.source.value, name };
+        return { source: definition.parent.source.value, name: name };
     }
 
     if (node && ['MemberExpression', 'JSXMemberExpression'].includes(node.type)) {

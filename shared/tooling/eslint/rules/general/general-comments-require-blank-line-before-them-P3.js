@@ -21,9 +21,9 @@ export default {
                 const document = services.getDocumentFragment?.();
                 const templateTokens = services.getTemplateBodyTokenStore?.() ?? sourceCode;
                 const comments = [
-                    ...sourceCode.getAllComments().map(comment => ({ comment, tokens: sourceCode })),
-                    ...(document?.comments ?? []).map(comment => ({ comment, tokens: templateTokens })),
-                ].sort((left, right) => left.comment.range[0] - right.comment.range[0]);
+                    ...sourceCode.getAllComments().map((function (comment) { return (({ comment: comment, tokens: sourceCode })); })),
+                    ...(document?.comments ?? []).map((function (comment) { return (({ comment: comment, tokens: templateTokens })); })),
+                ].sort((function (left, right) { return (left.comment.range[0] - right.comment.range[0]); }));
                 let previousComment;
 
                 for (const { comment, tokens } of comments) {
@@ -31,8 +31,8 @@ export default {
                         continue;
                     }
 
-                    const before = tokens.getTokenBefore(comment, { filter: token => token.type !== 'HTMLWhitespace' });
-                    const after = tokens.getTokenAfter(comment, { filter: token => token.type !== 'HTMLWhitespace' });
+                    const before = tokens.getTokenBefore(comment, { filter: (function (token) { return (token.type !== 'HTMLWhitespace'); }) });
+                    const after = tokens.getTokenAfter(comment, { filter: (function (token) { return (token.type !== 'HTMLWhitespace'); }) });
 
                     if (before?.loc.end.line === comment.loc.start.line || after?.loc.start.line === comment.loc.end.line) {
                         continue;
@@ -53,7 +53,7 @@ export default {
                         loc: comment.loc,
                         messageId: 'missing',
                         fix(fixer) {
-                            const start = sourceCode.getIndexFromLoc({ line, column: 0 });
+                            const start = sourceCode.getIndexFromLoc({ line: line, column: 0 });
 
                             return fixer.insertTextBeforeRange([start, start], newline);
                         },
