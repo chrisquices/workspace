@@ -109,13 +109,13 @@ const renameItemDialog = useInertiaHelperForm({
       </Button>
 
       <!-- Upload File -->
-      <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" @click="dropzone?.value?.openFilePicker()">
+      <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" >
         <FileUp/>
         <span class="sr-only">Upload File</span>
       </Button>
 
       <!-- Upload Folder -->
-      <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" @click="dropzone?.value?.openFolderPicker()">
+      <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash">
         <FolderUp/>
         <span class="sr-only">Upload Folder</span>
       </Button>
@@ -138,7 +138,7 @@ const renameItemDialog = useInertiaHelperForm({
             return folders.map(mapFolder);
           })()"
         :selectedNodeId="props.isTrash ? undefined : props.currentFolder ?? '/'"
-        @activate="openFolder($event.id)">
+        >
       </Tree>
     </SidebarContent>
 
@@ -181,10 +181,9 @@ const renameItemDialog = useInertiaHelperForm({
                   type="text"
                   v-model="renameItemDialog.name"
                   required
-                  :maxlength="255 - renameSuffix.length"
                   :disabled="renameItemDialog.processing" />
 
-                <InputGroupAddon v-if="renameSuffix" align="inline-end">{{ renameSuffix }}</InputGroupAddon>
+                <InputGroupAddon align="inline-end">asdf</InputGroupAddon>
               </InputGroup>
               <FieldError v-if="renameItemDialog.errors.name" :errors="[renameItemDialog.errors.name]"/>
             </FieldContent>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {Head, router, usePage, usePoll, Link} from '@inertiajs/vue3';
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, Grid2X2, House, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, FileUp, FolderPlus, FolderUp, Plus, Files, ChevronDown, Filter, Minus, Image, Music, Video, Download, FolderInput, LibraryBig, Pencil, Scan, Upload} from '@lucide/vue';
+import {router, usePage, usePoll, Link} from '@inertiajs/vue3';
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, Grid2X2, House, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, ChevronDown, Filter, Minus, Image, Music, Video, Download, FolderInput, LibraryBig, Pencil, Scan, Upload} from '@lucide/vue';
 import {computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, markRaw} from 'vue';
 import {toast} from 'vue-sonner';
 import {useEventListener, useTimeoutFn, useMediaQuery} from '@vueuse/core';
@@ -17,14 +17,14 @@ import {ButtonGroup} from 'workspace-packages/ui/button-group';
 import {ContextMenu, ContextMenuContent, ContextMenuTrigger, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger} from 'workspace-packages/ui/context-menu';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {DotLoader} from 'workspace-packages/ui/dot-loader';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuGroup} from 'workspace-packages/ui/dropdown-menu';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuGroup} from 'workspace-packages/ui/dropdown-menu';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
 import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from 'workspace-packages/ui/page';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Slider} from 'workspace-packages/ui/slider';
 import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
 import {Input} from 'workspace-packages/ui/input';
-import {Sidebar, SidebarContent, SidebarFooter, SidebarHeader} from 'workspace-packages/ui/sidebar';
+import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import {Tree} from 'workspace-packages/ui/tree';
 import {Editable, EditableArea, EditableInput, EditablePreview} from 'workspace-packages/ui/editable';
 import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, EmptyContent} from 'workspace-packages/ui/empty';
