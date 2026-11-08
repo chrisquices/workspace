@@ -1,0 +1,33 @@
+import { isSurfaceName, unwrapExpression, propertyName, factoryName, formConfig, consumingDeclarator } from '../shared/inertia-helper.js';
+
+export default {
+  meta: {
+    type: 'problem',
+    docs: { description: 'require openable: true for Inertia Helper surface forms' },
+    schema: [],
+    messages: { openable: 'Form names ending in Dialog, Sheet, or Drawer require openable: true.' },
+  },
+
+  create(context) {
+    return {
+      CallExpression(node) {
+        if (factoryName(context.sourceCode, node.callee) !== 'useInertiaHelperForm') return;
+
+        const declarator = consumingDeclarator(node);
+        if (declarator?.id.type !== 'Identifier' || !isSurfaceName(declarator.id.name)) return;
+
+        const options = formConfig(node);
+        if (options?.type !== 'ObjectExpression') return;
+
+        const property = options.properties
+          .filter((entry) => entry.type === 'Property' && propertyName(entry) === 'openable')
+          .at(-1);
+        const value = unwrapExpression(property?.value);
+
+        if (property?.kind !== 'init' || value?.type !== 'Literal' || value.value !== true) {
+          context.report({ node: property ?? options, messageId: 'openable' });
+        }
+      },
+    };
+  },
+};

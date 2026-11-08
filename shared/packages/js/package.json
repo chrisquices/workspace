@@ -2,7 +2,15 @@
   "name": "workspace-packages",
   "private": true,
   "type": "module",
+  "imports": {
+    "#ui/*.vue": "./ui/src/*.vue",
+    "#ui/*": "./ui/src/*.ts"
+  },
   "exports": {
+    "./inertia-helper": "./inertia-helper/src/index.ts",
+    "./ui/base.css": "./ui/src/css/base.css",
+    "./ui/utils": "./ui/src/utils.ts",
+    "./ui/*": "./ui/src/components/*/index.ts",
     "./ui-engines/*": "./ui-engines/*/index.ts",
     "./ui-engines/*/types": "./ui-engines/*/types.ts",
     "./ui-engines/shared/*": "./ui-engines/shared/*.ts",
