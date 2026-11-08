@@ -4,7 +4,7 @@
 // category before reading the subject. When adding a category, configure its
 // subjects in the subject rule and its source-file scope in eslint.config.js.
 
-import { matchRulePrefix, ruleFilename } from './shared/rule-filename.js';
+import { matchRulePrefix, ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
 
 const categories = ['js', 'vue', 'html', 'general', 'eslint'];
 

@@ -3,9 +3,9 @@
 // Follow it with the constraint. Resolve the complete allowed category and subject
 // first so their internal hyphens remain part of those values.
 
-import { ruleFilename } from './shared/rule-filename.js';
-import { ruleCategory } from './eslint-rules-require-category-prefix-P1.js';
-import { ruleSubject } from './eslint-rules-require-subject-P1.js';
+import { ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
+import { ruleCategory } from '#eslint/rules/meta/eslint-rules-require-category-prefix-P1.js';
+import { ruleSubject } from '#eslint/rules/meta/eslint-rules-require-subject-P1.js';
 
 export default {
     meta: {

@@ -7,7 +7,7 @@
 // P3 applies final whitespace, spacing, and indentation.
 // Numeric gaps allow intermediate priorities when ordering requires them.
 
-import { ruleFilename } from './shared/rule-filename.js';
+import { ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
 
 export default {
     meta: {

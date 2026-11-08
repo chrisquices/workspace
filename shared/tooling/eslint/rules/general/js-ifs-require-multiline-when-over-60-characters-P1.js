@@ -1,4 +1,4 @@
-import { createIfFormatting, isMultilineIf } from '../shared/if-formatting.js';
+import { createIfFormatting, isMultilineIf } from '#eslint/rules/shared/if-formatting.js';
 
 export default {
     meta: {

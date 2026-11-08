@@ -1,4 +1,4 @@
-import { propertyName, resolveImport, unwrapExpression } from '../shared/import-bindings.js';
+import { propertyName, resolveImport, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
 
 export default {
     meta: {

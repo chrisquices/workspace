@@ -1,4 +1,4 @@
-import { createVueHeadVisitor } from './shared/vue-heads.js';
+import { createVueHeadVisitor } from '#eslint/rules/consumer/shared/vue-heads.js';
 
 export default {
     meta: {

@@ -7,8 +7,8 @@ import js from '@eslint/js';
 import globals from 'globals';
 import vue from 'eslint-plugin-vue';
 import ts from 'typescript-eslint';
-import { ruleFilename } from './rules/meta/shared/rule-filename.js';
-import { ruleCategory } from './rules/meta/eslint-rules-require-category-prefix-P1.js';
+import { ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
+import { ruleCategory } from '#eslint/rules/meta/eslint-rules-require-category-prefix-P1.js';
 
 const selectedPass = process.env.ESLINT_PASS;
 

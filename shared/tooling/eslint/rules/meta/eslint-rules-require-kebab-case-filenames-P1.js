@@ -3,7 +3,7 @@
 // filename. Keep the P in the numeric priority suffix uppercase. The shared
 // filename parser separates that suffix before this rule checks kebab case.
 
-import { ruleFilename } from './shared/rule-filename.js';
+import { ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
 
 export default {
     meta: {

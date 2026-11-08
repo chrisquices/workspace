@@ -1,4 +1,4 @@
-import { createVueBlocks } from './shared/vue-blocks.js';
+import { createVueBlocks } from '#eslint/rules/consumer/shared/vue-blocks.js';
 
 export default {
     meta: {

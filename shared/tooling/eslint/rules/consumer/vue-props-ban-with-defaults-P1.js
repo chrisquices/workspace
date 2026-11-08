@@ -1,4 +1,4 @@
-import { createVuePropsVisitor } from './shared/vue-props.js';
+import { createVuePropsVisitor } from '#eslint/rules/consumer/shared/vue-props.js';
 
 export default {
     meta: {

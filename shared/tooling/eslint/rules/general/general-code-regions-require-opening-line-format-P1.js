@@ -1,4 +1,4 @@
-import { codeRegionMessages, createCodeRegionVisitor } from '../shared/code-regions.js';
+import { codeRegionMessages, createCodeRegionVisitor } from '#eslint/rules/shared/code-regions.js';
 
 const bannerWidth = 120;
 

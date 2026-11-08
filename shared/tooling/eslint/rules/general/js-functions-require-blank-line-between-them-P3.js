@@ -1,4 +1,4 @@
-import { propertyName, unwrapExpression } from '../shared/import-bindings.js';
+import { propertyName, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
 
 const functionTypes = new Set([
     'FunctionDeclaration',

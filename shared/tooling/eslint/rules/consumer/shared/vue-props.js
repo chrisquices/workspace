@@ -1,4 +1,4 @@
-import { resolveImport, unwrapExpression } from '../../shared/import-bindings.js';
+import { resolveImport, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
 
 const macroNames = new Set(['defineProps', 'withDefaults']);
 

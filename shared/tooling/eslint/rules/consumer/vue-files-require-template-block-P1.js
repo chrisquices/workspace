@@ -1,3 +1,3 @@
-import { createRequiredVueBlockRule } from './shared/vue-blocks.js';
+import { createRequiredVueBlockRule } from '#eslint/rules/consumer/shared/vue-blocks.js';
 
 export default createRequiredVueBlockRule('template');

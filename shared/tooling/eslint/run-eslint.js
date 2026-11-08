@@ -41,7 +41,8 @@ async function run() {
 
     process.env.ESLINT_CUSTOM_ONLY = '1';
     const targets = [target];
-    const { priorities } = await import('./eslint.config.js');
+    const configUrl = import.meta.resolve('#eslint/eslint.config.js');
+    const { priorities } = await import(configUrl);
     let failed = false;
 
     // Run lower priorities first, with one ESLint fix pass per discovered value.
@@ -49,7 +50,7 @@ async function run() {
     // cleanup. Avoid contradictory fixers within the same priority.
     for (const priority of priorities) {
         process.env.ESLINT_PASS = String(priority);
-        const { default: overrideConfig } = await import(`./eslint.config.js?priority=${priority}`);
+        const { default: overrideConfig } = await import(`${configUrl}?priority=${priority}`);
         const eslint = new ESLint({ cwd: workspaceDirectory, overrideConfigFile: true, overrideConfig: overrideConfig, fix: true });
         const results = await eslint.lintFiles(targets);
 

@@ -4,8 +4,8 @@
 // code-regions are single values, matched longest first. An empty list permits
 // no subjects for that category until approved values are added here.
 
-import { ruleCategory } from './eslint-rules-require-category-prefix-P1.js';
-import { matchRulePrefix, ruleFilename } from './shared/rule-filename.js';
+import { ruleCategory } from '#eslint/rules/meta/eslint-rules-require-category-prefix-P1.js';
+import { matchRulePrefix, ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
 
 const subjectsByCategory = {
     js: ['exports', 'functions', 'ifs', 'imports', 'objects'],
