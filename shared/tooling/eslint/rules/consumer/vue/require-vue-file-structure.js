@@ -11,6 +11,7 @@ export default {
         messages: {
             missingBlock: 'Missing required top-level <{{name}}> block. Add it even if empty. Keep the file ordered as <script setup lang="ts">, <template>, then <style>.',
             blockOrder: 'A top-level block is out of order. Move whole blocks with their contents so <script setup lang="ts"> comes first, <template> second, and <style> last.',
+            scriptSetup: 'The top-level <script> block requires both setup and lang="ts". Update its opening tag and adapt its code to Vue script setup with TypeScript, preserving component behavior and other applicable attributes.',
         },
     },
 
