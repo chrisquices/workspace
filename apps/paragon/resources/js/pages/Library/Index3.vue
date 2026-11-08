@@ -166,17 +166,23 @@ const renameItemDialog = useInertiaHelperForm({
       </DialogHeader>
 
       <!-- Rename item -->
-      <Form id="rename-item-form" @submit.prevent="renameItemDialog.handleSubmit()">
+      <Form id="rename-item-dialog-form" @submit.prevent="renameItemDialog.handleSubmit()">
         <FieldGroup>
 
           <!-- File name -->
           <Field orientation="vertical" :data-invalid="Boolean(renameItemDialog.errors.name)">
-            <FieldLabel for="rename-file-name">File name</FieldLabel>
+            <FieldLabel for="rename-item-dialog-form-name">File name</FieldLabel>
             <FieldContent>
 
               <!-- File name -->
               <InputGroup>
-                <InputGroupInput id="rename-file-name" type="text" v-model="renameItemDialog.name" required :maxlength="255 - renameSuffix.length" :disabled="renameItemDialog.processing"/>
+                <InputGroupInput
+                  id="rename-item-dialog-form-name"
+                  type="text"
+                  v-model="renameItemDialog.name"
+                  required
+                  :maxlength="255 - renameSuffix.length"
+                  :disabled="renameItemDialog.processing" />
 
                 <InputGroupAddon v-if="renameSuffix" align="inline-end">{{ renameSuffix }}</InputGroupAddon>
               </InputGroup>
