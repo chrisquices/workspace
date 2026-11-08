@@ -1,4 +1,4 @@
-import { moduleScope, propertyName, resolveImport, templateVariable, unwrapExpression } from './shared/import-bindings.js';
+import { moduleScope, propertyName, resolveImport, templateVariable, unwrapExpression } from '../shared/import-bindings.js';
 import { createInertiaBindings, inertiaPackages } from './shared/inertia-bindings.js';
 
 const routerMethods = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'visit', 'prefetch', 'push', 'replace']);

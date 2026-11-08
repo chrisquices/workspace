@@ -20,7 +20,7 @@ Read the relevant code and its header comments before creating or changing a rul
 
 ## Run ESLint
 
-Run these commands from the workspace root. Each run validates rule definitions and applies custom autofixes in priority order. The config determines which meta, provider, and consumer rules apply to each source file.
+Run these commands from the workspace root. Each run validates rule definitions and applies custom autofixes in priority order. The config determines which general, meta, provider, and consumer rules apply to each source file.
 
 Run against the entire workspace.
 
@@ -43,7 +43,7 @@ Keep chat output brief. When proposing a rule or changing its behavior, use this
 
 1. **Verdict** — one word, such as Recommended, Maybe, or Avoid.
 2. **Filename** — the complete filename, including its priority suffix.
-3. **Folder** — `consumer`, `provider`, `meta`, or another approved audience.
+3. **Folder** — `general`, `consumer`, `provider`, `meta`, or another approved audience.
 4. **Description** — the constraint, proposed behavior change, priority, and autofix or manual handling.
 5. **Example** — target code showing before → after, or the expected result. For report-only violations, show the intended manual correction.
 

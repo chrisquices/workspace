@@ -1,5 +1,5 @@
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
-import { resolveImport, templateVariable } from './import-bindings.js';
+import { resolveImport, templateVariable } from '../../shared/import-bindings.js';
 
 export function createVueHeadVisitor(context, check) {
     const sourceCode = context.sourceCode;

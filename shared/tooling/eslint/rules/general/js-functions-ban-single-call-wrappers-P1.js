@@ -1,4 +1,4 @@
-import { unwrapExpression } from './shared/import-bindings.js';
+import { unwrapExpression } from '../shared/import-bindings.js';
 
 export default {
     meta: {

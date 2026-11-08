@@ -1,4 +1,4 @@
-import { createIfFormatting, isLineDirective, isMultilineIf } from './shared/if-formatting.js';
+import { createIfFormatting, isLineDirective, isMultilineIf } from '../shared/if-formatting.js';
 
 export default {
     meta: {

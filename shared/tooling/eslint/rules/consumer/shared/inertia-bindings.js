@@ -1,4 +1,4 @@
-import { constantValue, propertyName, resolveImport, unwrapExpression } from './import-bindings.js';
+import { constantValue, propertyName, resolveImport, unwrapExpression } from '../../shared/import-bindings.js';
 
 export const inertiaPackages = new Set(['@inertiajs/core', '@inertiajs/vue3', '@inertiajs/react', '@inertiajs/svelte']);
 

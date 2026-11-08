@@ -57,6 +57,7 @@ async function validateRuleFiles(ruleFiles, rulesDirectory, ruleMetadata = {}) {
 
 async function loadCustomRules() {
     const rulesDirectory = fileURLToPath(new URL('./rules/', import.meta.url));
+    const workspaceDirectory = fileURLToPath(new URL('../../../', import.meta.url));
     const customRules = {};
     const customRuleConfigs = [];
     const ruleMetadata = {};
@@ -69,7 +70,7 @@ async function loadCustomRules() {
         exclude: ['**/trash/**', '**/shared/**', '**/node_modules/**'],
     })].sort();
 
-    // Check filenames and source constraints before importing consumer/provider
+    // Check filenames and source constraints before importing source-rule
     // modules. Checks needing resolved metadata run again after module loading.
     await validateRuleFiles(ruleFiles, rulesDirectory);
 
@@ -118,9 +119,7 @@ async function loadCustomRules() {
         const audience = segments[0];
         const category = ruleCategory(name);
         const isMetaRule = audience === 'meta';
-        const isConsumerVueRule = audience === 'consumer' && category === 'vue';
-        const isConsumerGeneralRule = audience === 'consumer' && category === 'general';
-        const isConsumerJsRule = audience === 'consumer' && category === 'js';
+        const isConsumerRule = audience === 'consumer';
         // Provider directories select the matching subtree under packages/js.
         const sourceDirectory = segments.slice(1, -1).join('/');
         const sourcePattern = sourceDirectory
@@ -132,28 +131,32 @@ async function loadCustomRules() {
             },
         };
 
-        // Consumer language scope follows the filename category. Configure the
-        // parser and matching files here when introducing a new language category.
+        // Consumer rules target apps/. General rules cover all source audiences.
+        // The filename category selects language scope. Configure the parser and
+        // matching files here when introducing a new language category.
         // Meta rules target rule files through an absolute basePath so the same
         // scope works from workspace, shared, and application working directories.
         if (isMetaRule) {
             config.basePath = rulesDirectory;
             config.files = ['**/*.js'];
             config.settings = { workspaceRuleMetadata: ruleMetadata };
-        } else if (isConsumerJsRule) {
-            config.files = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'];
-        } else if (!isConsumerGeneralRule) {
-            config.files = audience === 'provider' ? [sourcePattern] : [isConsumerVueRule ? '**/*.vue' : '**/*.{js,ts,vue}'];
+        } else {
+            config.basePath = workspaceDirectory;
+            const sourceRoot = isConsumerRule ? 'apps/**' : '**';
+
+            if (audience === 'provider') {
+                config.files = [sourcePattern];
+            } else if (category === 'vue') {
+                config.files = [`${sourceRoot}/*.vue`];
+            } else if (category === 'js' || isConsumerRule) {
+                config.files = [`${sourceRoot}/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}`];
+            }
         }
 
-        // Keep metadata helpers out of rule-file checks and keep consumer rules
-        // separate from provider package source through these scope exclusions.
+        // Keep metadata helpers out of rule-file checks. General policies also
+        // apply to helper implementations through their source-language scopes.
         if (isMetaRule) {
             config.ignores = ['**/shared/**', '**/trash/**'];
-        } else if (isConsumerVueRule || isConsumerGeneralRule || isConsumerJsRule) {
-            config.ignores = ['**/packages/js/**'];
-        } else if (audience === 'consumer' && sourceDirectory) {
-            config.ignores = [sourcePattern];
         }
 
         customRuleConfigs.push(config);

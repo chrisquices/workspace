@@ -6,7 +6,7 @@
 // Write message text for agents. Identify the violation, describe the expected
 // result, and give a concrete corrective action with relevant preservation details.
 
-import { constantValue, findVariable, propertyName, unwrapExpression } from '../consumer/shared/import-bindings.js';
+import { constantValue, findVariable, propertyName, unwrapExpression } from '../shared/import-bindings.js';
 
 export default {
     meta: {
