@@ -5,6 +5,7 @@ export function createVueHeadVisitor(context, check) {
     const sourceCode = context.sourceCode;
     const services = sourceCode.parserServices;
     const template = sourceCode.ast.templateBody;
+    const heads = [];
 
     if (!template || !services.defineTemplateBodyVisitor) {
         return {};
@@ -45,10 +46,20 @@ export function createVueHeadVisitor(context, check) {
         return node.rawName === 'Head';
     }
 
+    // Collect all matches before checking them so relocation rules can preserve
+    // ordering when several Head providers exist in the same template.
     return services.defineTemplateBodyVisitor({
         VElement(node) {
             if (isInertiaHead(node)) {
-                check(node, template);
+                heads.push(node);
+            }
+        },
+
+        'VElement:exit'(node) {
+            if (node === template) {
+                for (const head of heads) {
+                    check(head, template, heads);
+                }
             }
         },
     });
