@@ -25,6 +25,10 @@ export default defineConfig([
     },
     {
         files: ['**/*.{ts,vue}'],
+        extends: [ts.configs.recommended, vue.configs['flat/essential']],
+        rules: {
+            'vue/multi-word-component-names': 'off',
+        },
         languageOptions: {
             parserOptions: { parser: ts.parser },
         },
