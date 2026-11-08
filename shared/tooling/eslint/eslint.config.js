@@ -7,6 +7,12 @@ import globals from 'globals';
 import vue from 'eslint-plugin-vue';
 import ts from 'typescript-eslint';
 
+const selectedPass = process.env.ESLINT_PASS;
+
+if (selectedPass !== undefined && !['1', '2'].includes(selectedPass)) {
+    throw new TypeError('ESLINT_PASS must be 1 or 2.');
+}
+
 async function loadCustomRules() {
     const rulesDirectory = fileURLToPath(new URL('./rules/', import.meta.url));
     const customRules = {};
@@ -18,28 +24,39 @@ async function loadCustomRules() {
 
     for (const file of ruleFiles) {
         const ruleName = file.split(sep).join('/').slice(0, -3);
-        const { default: rule } = await import(pathToFileURL(resolve(rulesDirectory, file)).href);
+        const { default: rule, pass = 2 } = await import(pathToFileURL(resolve(rulesDirectory, file)).href);
 
         if (typeof rule?.create !== 'function') {
             throw new TypeError(`ESLint rule ${file} must default-export an object with a create function.`);
+        }
+
+        if (pass !== 1 && pass !== 2) {
+            throw new TypeError(`ESLint rule ${file} must export pass as 1 or 2, or omit it to use pass 2.`);
+        }
+
+        if (selectedPass !== undefined && pass !== Number(selectedPass)) {
+            continue;
         }
 
         customRules[ruleName] = rule;
 
         const segments = ruleName.split('/');
         const audience = segments[0];
+        const isConsumerVueRule = audience === 'consumer' && segments[1] === 'vue';
         const sourceDirectory = segments.slice(1, -1).join('/');
         const sourcePattern = sourceDirectory
             ? `**/packages/js/${sourceDirectory}/**/*.{js,ts,vue}`
             : '**/packages/js/**/*.{js,ts,vue}';
         const config = {
-            files: audience === 'provider' ? [sourcePattern] : ['**/*.{js,ts,vue}'],
+            files: audience === 'provider' ? [sourcePattern] : [isConsumerVueRule ? '**/*.vue' : '**/*.{js,ts,vue}'],
             rules: {
                 [`workspace/${ruleName}`]: 'error',
             },
         };
 
-        if (audience === 'consumer' && sourceDirectory) {
+        if (isConsumerVueRule) {
+            config.ignores = ['**/packages/js/**'];
+        } else if (audience === 'consumer' && sourceDirectory) {
             config.ignores = [sourcePattern];
         }
 
@@ -51,7 +68,7 @@ async function loadCustomRules() {
 
 const { customRules, customRuleConfigs } = await loadCustomRules();
 
-export default defineConfig([
+const config = defineConfig([
     {
         ignores: [
             '**/vendor/**',
@@ -87,3 +104,16 @@ export default defineConfig([
     },
     ...customRuleConfigs,
 ]);
+
+export default process.env.ESLINT_CUSTOM_ONLY === '1'
+    ? config.map(entry => {
+        if (!entry.rules) {
+            return entry;
+        }
+
+        return {
+            ...entry,
+            rules: Object.fromEntries(Object.entries(entry.rules).filter(([name]) => name.startsWith('workspace/'))),
+        };
+    })
+    : config;
