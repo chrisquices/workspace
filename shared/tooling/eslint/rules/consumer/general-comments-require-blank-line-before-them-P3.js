@@ -2,12 +2,12 @@ export default {
     meta: {
         type: 'layout',
         docs: {
-            description: 'Require a blank line above each group of standalone JavaScript, TypeScript, or HTML comments. Keep consecutive comments together across comment styles and preserve inline comments beside code. Run in pass 2.',
+            description: 'Require a blank line before each group of standalone JavaScript, TypeScript, or HTML comments. Keep consecutive comments together across comment styles and preserve inline comments beside code. Delegate region markers to the region-spacing rule.',
         },
         fixable: 'whitespace',
         schema: [],
         messages: {
-            missing: 'Add a blank line above the first standalone comment in this group. Keep consecutive comments together, including mixed //, /* */, and <!-- --> styles. Pass 2 restores comment spacing after pass-1 cleanup.',
+            missing: 'Add a blank line before the first standalone comment in this group. Keep consecutive comments together, including mixed //, /* */, and <!-- --> styles.',
         },
     },
 
@@ -43,8 +43,9 @@ export default {
                         && line <= previousComment.loc.end.line + 1
                         && sourceCode.text.slice(previousComment.range[1], comment.range[0]).trim() === '';
                     previousComment = comment;
+                    const isRegionMarker = /^(?:\/\/|\/\*+|<!--)\s*#?(?:region|endregion)\b/iu.test(sourceCode.getText(comment));
 
-                    if (continuesGroup || (line > 1 && sourceCode.lines[line - 2].trim() === '')) {
+                    if (isRegionMarker || continuesGroup || (line > 1 && sourceCode.lines[line - 2].trim() === '')) {
                         continue;
                     }
 

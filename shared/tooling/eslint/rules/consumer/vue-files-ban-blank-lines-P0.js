@@ -1,15 +1,13 @@
-export const pass = 1;
-
 export default {
     meta: {
         type: 'layout',
         docs: {
-            description: 'Remove every empty or whitespace-only line from the entire Vue file in pass 1, including script, template, style, comments, and literal content. Pass 2 adds required spacing.',
+            description: 'Remove every empty or whitespace-only line from the entire Vue file at P0, including script, template, style, comments, and literal content. Later priorities restore required spacing.',
         },
         fixable: 'whitespace',
         schema: [],
         messages: {
-            blankLine: 'Remove these blank or whitespace-only lines. Pass 1 covers the entire Vue file, including script, template, style, comments, and literal content. Pass 2 adds spacing required by other rules.',
+            blankLine: 'Remove these blank or whitespace-only lines. P0 covers the entire Vue file, including script, template, style, comments, and literal content. Later priorities restore spacing required by other rules.',
         },
     },
 

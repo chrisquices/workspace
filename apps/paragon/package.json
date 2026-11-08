@@ -12,6 +12,6 @@
         "lint:fix": "eslint --config ../../shared/tooling/eslint/eslint.config.js . --fix",
         "quality:check": "npm run lint:check && npm run types:check",
         "quality:fix": "npm run lint:fix && npm run types:check",
-        "quality:custom:fix": "ESLINT_CUSTOM_ONLY=1 ESLINT_PASS=1 npm run lint:fix && ESLINT_CUSTOM_ONLY=1 ESLINT_PASS=2 npm run lint:fix"
+        "quality:custom:fix": "node ../../shared/tooling/eslint/run-custom.js"
     }
 }

@@ -1,0 +1,55 @@
+import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
+import { resolveImport, templateVariable } from './import-bindings.js';
+
+export function createVueHeadVisitor(context, check) {
+    const sourceCode = context.sourceCode;
+    const services = sourceCode.parserServices;
+    const template = sourceCode.ast.templateBody;
+
+    if (!template || !services.defineTemplateBodyVisitor) {
+        return {};
+    }
+
+    function isInertiaHead(node) {
+        if (isHTMLTag(node.rawName) || isSVGTag(node.rawName) || isMathMLTag(node.rawName)) {
+            return false;
+        }
+
+        const parts = node.rawName.split('.');
+
+        if (parts.length > 2) {
+            return false;
+        }
+
+        const camelized = camelize(parts[0]);
+        const names = new Set([parts[0], camelized, capitalize(camelized)]);
+
+        for (const name of names) {
+            const variable = templateVariable(name, node, sourceCode);
+
+            if (!variable) {
+                continue;
+            }
+
+            const imported = resolveImport(variable.identifiers?.[0], sourceCode);
+
+            if (imported?.source !== '@inertiajs/vue3') {
+                return false;
+            }
+
+            return parts.length === 1
+                ? imported.name === 'Head'
+                : imported.name === '*' && parts[1] === 'Head';
+        }
+
+        return node.rawName === 'Head';
+    }
+
+    return services.defineTemplateBodyVisitor({
+        VElement(node) {
+            if (isInertiaHead(node)) {
+                check(node, template);
+            }
+        },
+    });
+}

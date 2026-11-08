@@ -59,6 +59,10 @@ export default {
                         let previous = node.prev();
 
                         while (previous?.type === 'comment') {
+                            if (/^(?:\s*\*)*\s*#?(?:region|endregion)\b/iu.test(previous.text)) {
+                                return;
+                            }
+
                             previous = previous.prev();
                         }
 
