@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\LibraryHelper;
 use App\Http\Requests\Library\IndexLibraryRequest;
 use App\Http\Resources\File\FileResource;
+use App\Http\Resources\Library\FolderResource;
 use App\Services\FileService;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -46,7 +47,7 @@ class LibraryController extends Controller
         };
 
         $foldersRaw = $this->fileService->getFolders(userId: $user->id);
-        $folders = FileResource::collection(resource: $foldersRaw)->resolve();
+        $folders = FolderResource::collection(resource: $foldersRaw)->resolve();
 
         $folderPathRaw = $this->fileService->getFolderPath(userId: $user->id, uid: $currentFolder);
         $folderPath = FileResource::collection(resource: $folderPathRaw)->resolve();

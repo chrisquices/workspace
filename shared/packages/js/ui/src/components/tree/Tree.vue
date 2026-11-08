@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed} from 'vue';
+import {computed, onMounted, watch} from 'vue';
 import type {PropType} from 'vue';
 import {TreeRoot} from 'reka-ui';
 import TreeNode from '#ui/components/tree/TreeNode.vue';
@@ -20,7 +20,7 @@ interface TreeState {
 }
 
 const props = defineProps({
-  data: {
+  nodes: {
     type: Array as PropType<TreeItemData[]>,
     default: function () {
       return [];
@@ -28,6 +28,10 @@ const props = defineProps({
   },
   defaultExpandedIds: {
     type: Array as PropType<string[]>,
+    default: undefined,
+  },
+  persistenceKey: {
+    type: String,
     default: undefined,
   },
 });
@@ -44,9 +48,50 @@ const treeState = computed(function () {
     defaultExpandedIds: props.defaultExpandedIds ? props.defaultExpandedIds.slice() : [],
   };
 
-  collectTreeState(props.data, 0, state, props.defaultExpandedIds === undefined);
+  collectTreeState(props.nodes, 0, state, props.defaultExpandedIds === undefined);
 
   return state;
+});
+
+onMounted(function () {
+  let initial = true;
+
+  watch(function () {
+    return props.persistenceKey;
+  }, function (key) {
+
+    // An explicitly supplied expansion model takes precedence on mount.
+    const preserveModel = initial && expandedIds.value !== undefined;
+    initial = false;
+    if (!key || preserveModel) return;
+
+    let restored = treeState.value.defaultExpandedIds.slice();
+
+    try {
+      const raw = window.localStorage.getItem(`workspace.tree.${key}.expanded`);
+      const saved: unknown = raw === null ? undefined : JSON.parse(raw);
+
+      if (Array.isArray(saved) && saved.every(function (id) {return typeof id === 'string';})) {
+        restored = saved;
+      }
+    } catch {
+
+      // Invalid or unavailable storage leaves the default expansion usable.
+    }
+
+    expandedIds.value = restored;
+  }, {immediate: true, flush: 'sync'});
+
+  watch(expandedIds, function (ids) {
+    if (!props.persistenceKey || ids === undefined) return;
+
+    try {
+      window.localStorage.setItem(`workspace.tree.${props.persistenceKey}.expanded`, JSON.stringify(ids));
+    } catch {
+
+      // Persistence is optional; storage failures must not block interaction.
+    }
+  }, {deep: true, immediate: true, flush: 'post'});
 });
 
 const selectedModel = computed<TreeItemData | undefined>({
@@ -97,7 +142,7 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
       v-model="selectedModel"
       v-model:expanded="expandedIds"
       :default-expanded="treeState.defaultExpandedIds"
-      :items="data"
+      :items="nodes"
       :get-key="getKey"
       :get-children="getChildren"
       selection-behavior="replace"

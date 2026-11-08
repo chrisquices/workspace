@@ -41,7 +41,7 @@ function activateNode(event: Event): void {
   emit('activate', node.value);
 }
 
-function preventRowToggle(event: CustomEvent<{originalEvent: Event}>): void {
+function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
   if (event.detail.originalEvent.type === 'click') {
     event.preventDefault();
   }

@@ -78,16 +78,6 @@ const expandedFolderUids = computed(function () {
   });
 });
 
-// region --- LibrarySidebar (inlined) -----------------------------------------------------------------------------------------------------
-
-const sidebarExpandedFolderUids = useLocalPreference<string[]>('library.expanded-folder-uids', expandedFolderUids.value, function (value): value is string[] {
-  return Array.isArray(value) && value.every(function (uid) {
-    return typeof uid === 'string';
-  });
-});
-
-// endregion
-
 // region --- LibraryUploads (inlined) -----------------------------------------------------------------------------------------------------
 
 const dropzone = ref<InstanceType<typeof DropzoneProvider> | null>(null);
@@ -1484,7 +1474,6 @@ function confirmContextFileDeletion(item: LibraryItem): void {
 <template>
   <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @pointerdown.capture="resetDragClick"
     @click.capture="preventDragClick" @dragstart.prevent @pointerover="scheduleFolderPrefetch" @pointerout="cancelFolderPrefetch">
-    <Head :title="props.isTrash ? 'Trash' : 'Library'"/>
 
     <!-- Dragged files -->
     <Transition enter-active-class="transition-[opacity,scale] duration-400 ease-out" enter-from-class="opacity-0 scale-90" enter-to-class="opacity-100 scale-100"
@@ -1516,8 +1505,6 @@ function confirmContextFileDeletion(item: LibraryItem): void {
         </Badge>
       </div>
     </Transition>
-
-    <!-- Library sidebar -->
 
     <!-- Library Dropzone -->
     <DropzoneProvider v-if="!props.isTrash" ref="dropzone"

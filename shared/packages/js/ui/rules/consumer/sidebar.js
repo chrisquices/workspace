@@ -6,6 +6,7 @@ export const structure = [
     {
         Sidebar: {
             flags: ['required', 'blank-line-between-children'],
+            attributes: {collapsible: ['required'], size: ['required']},
             children: [
                 {SidebarHeader: {flags: ['optional']}},
                 {Comment: {flags: ['required', 'text:Separator']}},
