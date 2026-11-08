@@ -15,9 +15,11 @@ const selectedPass = process.env.ESLINT_PASS;
 const jsSpacingRules = {
     '@stylistic/space-infix-ops': 'error',
     '@stylistic/comma-spacing': 'error',
+    '@stylistic/key-spacing': 'error',
     '@stylistic/type-annotation-spacing': 'error',
     '@stylistic/keyword-spacing': 'error',
     '@stylistic/space-before-blocks': 'error',
+    '@stylistic/brace-style': ['error', '1tbs', {allowSingleLine: false}],
 };
 const templateSpacingRules = {
     'vue/mustache-interpolation-spacing': 'error',

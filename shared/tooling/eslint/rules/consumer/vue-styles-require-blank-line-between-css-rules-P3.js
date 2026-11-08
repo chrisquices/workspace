@@ -1,4 +1,4 @@
-import { CssSyntaxError, parse } from 'postcss';
+import { cssStyleMessages, forEachVueStyle } from '#eslint/rules/consumer/shared/vue-styles.js';
 
 export default {
     meta: {
@@ -10,47 +10,17 @@ export default {
         schema: [],
         messages: {
             ruleSpacing: 'Separate this CSS rule from the preceding sibling rule with exactly one blank line. Preserve indentation, declarations, and intervening comments. This pass-2 rule restores CSS spacing after pass-1 cleanup.',
-            invalidCss: 'Unable to enforce CSS rule spacing because this <style> block contains invalid CSS. {{reason}}. Fix the CSS syntax and rerun pass 2.',
+            ...cssStyleMessages,
         },
     },
 
     create(context) {
         const sourceCode = context.sourceCode;
-        const document = sourceCode.parserServices.getDocumentFragment?.();
-
-        if (!document) {
-            return {};
-        }
-
         return {
             Program() {
-                const styles = document.children.filter((function (node) { return (node.type === 'VElement' && node.rawName === 'style' && node.endTag); }));
                 const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
 
-                for (const style of styles) {
-                    const language = style.startTag.attributes.find((function (attribute) { return (!attribute.directive && attribute.key.name === 'lang'); }))?.value?.value;
-
-                    if (language && language !== 'css' && language !== 'postcss') {
-                        continue;
-                    }
-
-                    const contentStart = style.startTag.range[1];
-                    const content = sourceCode.text.slice(contentStart, style.endTag.range[0]);
-                    let root;
-
-                    try {
-                        root = parse(content, { from: context.filename });
-                    } catch (error) {
-                        if (!(error instanceof CssSyntaxError)) {
-                            throw error;
-                        }
-
-                        context.report({ loc: style.startTag.loc, messageId: 'invalidCss', data: { reason: error.reason } });
-                        continue;
-                    }
-
-                    const offset = contentStart + (root.source.input.hasBOM ? 1 : 0);
-
+                forEachVueStyle(context, function ({ root, offset }) {
                     root.walk((function (node) {
                         if (node.type !== 'rule' && node.type !== 'atrule') {
                             return;
@@ -88,7 +58,7 @@ export default {
                             },
                         });
                     }));
-                }
+                });
             },
         };
     },
