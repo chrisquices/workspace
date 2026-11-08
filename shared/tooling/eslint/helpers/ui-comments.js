@@ -1,5 +1,6 @@
 import {matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
 import {readAttributes} from '#eslint/helpers/ui-props.js';
+import {isImportedIcon} from '#eslint/rules/consumer/shared/icons.js';
 
 const commentBans = new WeakMap();
 
@@ -27,7 +28,7 @@ const nativeTextElements = new Set([
     's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var',
 ]);
 
-function literalText(node, boundaries, owner) {
+function literalText(sourceCode, node, boundaries, owner) {
     const fragments = [];
 
     function collect(element) {
@@ -40,6 +41,22 @@ function literalText(node, boundaries, owner) {
             if (child.type === 'VText') fragments.push(child.value);
             else if (child.type === 'VExpressionContainer') return false;
             else if (child.type === 'VElement') {
+
+                // Imported Lucide icons without text content do not make an
+                // adjacent literal label dynamic. Preserve scoped-name checks.
+                if (isImportedIcon(child, sourceCode)) {
+                    const bindings = readAttributes(sourceCode, child);
+                    const textDirective = child.startTag.attributes.some((attribute) => attribute.directive
+                        && ['text', 'html'].includes(attribute.key.name.name));
+                    const textProperty = bindings && [...bindings.attributes.keys()].some((name) => (
+                        ['innerhtml', 'textcontent'].includes(name.toLowerCase())
+                    ));
+
+                    if (bindings && !bindings.uncertain && !textDirective && !textProperty && child.children.every((content) => (
+                        content.type === 'VText' && /^[\t \r\n\f]*$/u.test(content.value)
+                    ))) continue;
+                }
+
                 // Custom components and slots can render unknown text.
                 if (!nativeTextElements.has(child.rawName) || !collect(child)) return false;
                 if (child.rawName === 'br') fragments.push(' ');
@@ -111,7 +128,7 @@ function sourceText(sourceCode, instance) {
 
     for (const candidate of candidates) {
         for (const source of candidate.entry.commentSources) {
-            const text = source === 'comment-source' ? literalText(candidate.node, boundaries, instance.node)
+            const text = source === 'comment-source' ? literalText(sourceCode, candidate.node, boundaries, instance.node)
                 : attributeText(candidate.node, source.slice('comment-source:'.length), instance.node);
             if (text) return text;
         }

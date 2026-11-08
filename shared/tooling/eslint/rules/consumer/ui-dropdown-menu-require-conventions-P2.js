@@ -1,9 +1,8 @@
-
 // Keep DropdownMenu composition, props, comments, spacing, and layout together as
 // one component rule. The shared helpers interpret the definitions below. Add
 // DropdownMenu-specific checks to the combined check map at the end of this file.
 
-import createUiRules, { combineUiRules } from '#eslint/helpers/create-ui-rules.js';
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},

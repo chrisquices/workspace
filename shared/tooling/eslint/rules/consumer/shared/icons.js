@@ -1,6 +1,49 @@
+import {camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag} from '@vue/shared';
 import {matchesComponent} from '#eslint/helpers/ui-structure.js';
+import {resolveImport, templateVariable} from '#eslint/rules/shared/import-bindings.js';
 
 const lucideSources = new Set(['@lucide/vue', 'lucide-vue-next']);
+const nonIconExports = new Set(['createLucideIcon', 'icons']);
+
+// Resolve the actual template binding so aliased imports and namespaces work,
+// while local components and scoped bindings with the same name stay distinct.
+export function isImportedIcon(node, sourceCode) {
+    if (isHTMLTag(node.rawName) || isSVGTag(node.rawName) || isMathMLTag(node.rawName)) {
+        return false;
+    }
+
+    const [tag, member, extra] = node.rawName.split('.');
+
+    if (extra) {
+        return false;
+    }
+
+    const normalized = camelize(tag);
+
+    for (const name of new Set([tag, normalized, capitalize(normalized)])) {
+        const variable = templateVariable(name, node, sourceCode);
+
+        if (!variable) {
+            continue;
+        }
+
+        const binding = resolveImport(variable.identifiers?.[0], sourceCode);
+
+        if (!lucideSources.has(binding?.source)) {
+            return false;
+        }
+
+        if (member && binding.name !== '*') {
+            return false;
+        }
+
+        const icon = member ?? binding.name;
+
+        return icon !== '*' && icon !== 'default' && !nonIconExports.has(icon);
+    }
+
+    return false;
+}
 
 export function importedIcons(program) {
     const names = new Set();
@@ -18,7 +61,7 @@ export function importedIcons(program) {
             }
 
             if (specifier.type === 'ImportSpecifier'
-                && !['createLucideIcon', 'icons'].includes(specifier.imported.name ?? specifier.imported.value)) {
+                && !nonIconExports.has(specifier.imported.name ?? specifier.imported.value)) {
                 names.add(specifier.local.name);
             }
         }
@@ -41,7 +84,7 @@ export function hasIcon(label, icons) {
         const [namespace, member, extra] = node.rawName.split('.');
 
         if (icons.namespaces.has(namespace) && member && !extra
-            && !['createLucideIcon', 'icons'].includes(member)) return true;
+            && !nonIconExports.has(member)) return true;
 
         // Dynamic bindings are accepted syntactically; their runtime component cannot be proven here.
         if (node.rawName === 'component' && node.startTag.attributes.some((function (attribute) { return (attribute.directive
