@@ -3,11 +3,15 @@ import {Link} from '@inertiajs/vue3';
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from 'workspace-packages/ui/breadcrumb';
 import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
 
+// region --- Breadcrumbs ------------------------------------------------------------------------------------------------------------------
+
 const props = defineProps<{
   breadcrumbs: BreadcrumbItemData[];
   sortBy: string;
   sortDirection: string;
 }>();
+
+// endregion
 </script>
 
 <template>
@@ -19,7 +23,7 @@ const props = defineProps<{
 
         <!-- Parent folder -->
         <BreadcrumbItem>
-          <BreadcrumbLink as-child><Link :href="breadcrumb.href" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}" view-transition prefetch cache-tags="library">{{ breadcrumb.title }}</Link></BreadcrumbLink>
+              <BreadcrumbLink as-child><Link :href="breadcrumb.href" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}" view-transition prefetch cache-tags="library">{{ breadcrumb.title }}</Link></BreadcrumbLink>
         </BreadcrumbItem>
 
         <!-- Separator -->
@@ -28,7 +32,7 @@ const props = defineProps<{
 
       <!-- Current folder -->
       <BreadcrumbItem>
-        <BreadcrumbPage>{{ props.breadcrumbs.at(-1)?.title }}</BreadcrumbPage>
+          <BreadcrumbPage>{{ props.breadcrumbs.at(-1)?.title }}</BreadcrumbPage>
       </BreadcrumbItem>
 
     </BreadcrumbList>

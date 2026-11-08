@@ -11,6 +11,8 @@ class SupportedFileFormatsResource extends JsonResource
     /** @return array<string, list<string>> */
     public function toArray(Request $request): array
     {
-        return $this->resource;
+        $resource = $this->resource;
+
+        return $resource;
     }
 }

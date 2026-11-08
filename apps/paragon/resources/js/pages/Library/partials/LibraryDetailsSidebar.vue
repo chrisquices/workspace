@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Files, X} from '@lucide/vue';
-import {computed} from 'vue';
+import {computed, ref, watch} from 'vue';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {Button} from 'workspace-packages/ui/button';
 import {Editable, EditableArea, EditableInput, EditablePreview} from 'workspace-packages/ui/editable';
@@ -13,6 +13,8 @@ import {MediaPreview} from '@/components/Preview';
 import {splitRenameFileName} from '@/lib/file-name';
 import {useLocalPreference} from '@/lib/local-preferences';
 import type {LibraryItem} from '@/types/library';
+
+// region --- Library Details Sidebar ------------------------------------------------------------------------------------------------------
 
 const props = defineProps<{
   item: LibraryItem | null;
@@ -47,6 +49,13 @@ const metadata = computed(function (): Record<string, string | number> {
   };
 });
 
+const renameEditing = ref(false);
+watch(function () {
+  return props.item;
+}, function () {
+  renameEditing.value = false;
+});
+
 const renameName = computed(function () {
   return props.item ? splitRenameFileName(props.item) : {name: '', suffix: ''};
 });
@@ -58,8 +67,12 @@ const renameFileForm = useInertiaHelperForm({
     name: '',
 
     handleSubmit(name: string | null | undefined): void {
+      if (this.processing) return;
       const file = props.item;
-      if (this.processing || props.readOnly || !file || `${name}${renameName.value.suffix}` === file.name) return;
+
+      if (props.readOnly || !file || `${name}${renameName.value.suffix}` === file.name) {
+        return;
+      }
 
       this.uid = file.uid;
       this.name = name ?? '';
@@ -77,18 +90,21 @@ const renameFileForm = useInertiaHelperForm({
   },
 });
 
-defineExpose({toggle});
+defineExpose({toggle: toggle});
+
+// endregion
 </script>
 
 <template>
+
   <!-- File details sidebar -->
   <Transition
-      enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
-      enter-from-class="w-0! opacity-0"
-      enter-to-class="w-80 opacity-100"
-      leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
-      leave-from-class="w-80 opacity-100"
-      leave-to-class="w-0! opacity-0">
+    enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
+    enter-from-class="w-0! opacity-0"
+    enter-to-class="w-80 opacity-100"
+    leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
+    leave-from-class="w-80 opacity-100"
+    leave-to-class="w-0! opacity-0">
     <div v-if="open" id="library-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
 
       <!-- File details -->
@@ -107,29 +123,30 @@ defineExpose({toggle});
 
             <!-- Media preview -->
             <MediaPreview
-                :key="props.item.uid"
-                :file="props.item"
-                :source="props.item.type === 'folder' ? '' : FileController.show(props.item.uid).url"
-                :player-id="`sidebar-${props.item.uid}`"
-                :interactive="false"
-                :autoplay="false"
-                class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg"/>
+              :key="props.item.uid"
+              :file="props.item"
+              :source="props.item.type === 'folder' ? '' : FileController.show(props.item.uid).url"
+              :player-id="`sidebar-${props.item.uid}`"
+              :interactive="false"
+              :autoplay="false"
+            class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg"/>
 
             <!-- File name -->
             <div class="flex min-w-0 items-center gap-2">
 
               <!-- Editable file name -->
-              <Editable v-slot="{isEditing}" :key="props.item.uid + props.item.name" :default-value="renameName.name" activation-mode="focus" :readonly="props.readOnly" :disabled="renameFileForm.processing" class="min-w-0 flex-1" @submit="renameFileForm.handleSubmit">
+              <Editable @update:state="renameEditing = $event === 'edit'" :key="props.item.uid + props.item.name" :default-value="renameName.name" activation-mode="focus" :readonly="props.readOnly" :disabled="renameFileForm.processing" class="min-w-0 flex-1" @submit="renameFileForm.handleSubmit">
                 <EditableArea>
                   <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
 
                     <!-- File name -->
-                    <TruncateMiddle optimize>{{ props.item.name }}</TruncateMiddle>
+                      <TruncateMiddle optimize>{{ props.item.name }}</TruncateMiddle>
                   </EditablePreview>
                   <EditableInput :maxlength="255 - renameName.suffix.length" class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!"/>
+
                 </EditableArea>
-                <span v-if="isEditing && renameName.suffix" class="shrink-0 text-sm text-foreground-muted">{{ renameName.suffix }}</span>
               </Editable>
+                <span v-if="renameEditing && renameName.suffix" class="shrink-0 text-sm text-foreground-muted">{{ renameName.suffix }}</span>
 
             </div>
 
@@ -143,8 +160,8 @@ defineExpose({toggle});
               <EmptyMedia>
                 <Files class="size-10"/>
               </EmptyMedia>
-              <EmptyTitle>No file selected</EmptyTitle>
-              <EmptyDescription>Select a file to view its details.</EmptyDescription>
+                <EmptyTitle>No file selected</EmptyTitle>
+                <EmptyDescription>Select a file to view its details.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </SidebarContent>

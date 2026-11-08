@@ -14,6 +14,8 @@ import FileName from '@/components/FileName.vue';
 import {mediaIcons} from '@/lib/media';
 import type {LibraryItem} from '@/types/library';
 
+// region --- Item Grid --------------------------------------------------------------------------------------------------------------------
+
 const props = defineProps<{
   items: LibraryItem[];
   size: number;
@@ -81,8 +83,8 @@ const element = computed(function () {
 });
 
 function syncGridVirtualizer(): void {
+  if (!element.value) return;
   const gridElement = element.value;
-  if (!gridElement) return;
 
   const scrollElement = gridElement.closest('[data-slot="page-section-content"]')?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
   if (!scrollElement) return;
@@ -92,8 +94,7 @@ function syncGridVirtualizer(): void {
   };
 
   if (virtualizedGridElement === gridElement && gridVirtualizer.value) {
-    gridVirtualizer.value.config.count = items.length;
-    gridVirtualizer.value.config.getItemKey = getItemKey;
+    gridVirtualizer.value.config.items = {count: items.length, getItemKey: getItemKey};
 
     return;
   }
@@ -101,17 +102,25 @@ function syncGridVirtualizer(): void {
   unmountGridVirtualizer();
   virtualizedGridElement = gridElement;
   gridVirtualizer.value = createVirtualizer({
-    element: gridElement,
+    element: element.value,
     config: {
-      count: items.length,
-      getItemKey: getItemKey,
-      strategy: 'virtual',
-      scrollElement: scrollElement,
-      onChange: function (state) {
-        virtualGridState.value = state;
+      items: {
+        count: items.length,
+        getItemKey: getItemKey,
       },
-      onError: function (error) {
-        toast.error(error.message);
+      layout: {
+        strategy: 'virtual',
+      },
+      viewport: {
+        scrollElement: scrollElement,
+      },
+      events: {
+        onChange: function (state) {
+          virtualGridState.value = state;
+        },
+        onError: function (error) {
+          toast.error(error.message);
+        },
       },
     },
   });
@@ -139,9 +148,15 @@ async function focusVirtualGridItem(index: number): Promise<void> {
 
 onMounted(syncGridVirtualizer);
 onBeforeUnmount(unmountGridVirtualizer);
-watch([element, () => props.items, () => props.size], syncGridVirtualizer, {flush: 'post'});
+watch([element, function () {
+  return props.items;
+}, function () {
+  return props.size;
+}], syncGridVirtualizer, {flush: 'post'});
 
-const columns = computed(() => virtualGridState.value?.columns ?? 1);
+const columns = computed(function () {
+  return virtualGridState.value?.columns ?? 1;
+});
 
 function collectIndicesInRect(rect: SelectionRect): number[] {
   return gridVirtualizer.value?.getIndicesInRect(rect) ?? [];
@@ -151,44 +166,50 @@ function hideAnimatedThumbnail(): void {
   thumbnails.hideAnimatedThumbnail();
 }
 
-defineExpose({element, columns, collectIndicesInRect, focusVirtualGridItem, hideAnimatedThumbnail});
+defineExpose({element: element, columns: columns, collectIndicesInRect: collectIndicesInRect, focusVirtualGridItem: focusVirtualGridItem, hideAnimatedThumbnail: hideAnimatedThumbnail});
 
 function focusItemFromCheckbox(event: MouseEvent): void {
-  if (!event.detail || !(event.currentTarget instanceof HTMLElement)) return;
+  if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
+    return;
+  }
 
   event.currentTarget.closest<HTMLElement>('[data-library-item]')?.focus({preventScroll: true});
 }
+
+// endregion
 </script>
 
 <template>
+
+  <!-- Library files -->
   <Grid ref="grid" as="ul" :item-size="`${props.size}rem`" class="relative flex-1 content-start select-none" :style="virtualGridState?.containerStyle" tabindex="0">
     <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
-              class="group/grid-item relative" @contextmenu="props.showContextMenu(item)" interactive
-              :selected="props.selectedUids.includes(item.uid) || props.detailsUid === item.uid"
-              @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
-              @click="props.activateItem(index, $event)" @dblclick="props.showPreview(item)">
+      class="group/grid-item relative" @contextmenu="props.showContextMenu(item)" interactive
+      :selected="props.selectedUids.includes(item.uid) || props.detailsUid === item.uid"
+      @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
+      @click="props.activateItem(index, $event)" @dblclick="props.showPreview(item)">
 
       <!-- File preview -->
       <GridItemContent>
 
         <!-- Thumbnail -->
         <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" width="500" height="500" loading="lazy"
-             decoding="async" draggable="false" class="size-full object-cover"/>
+        decoding="async" draggable="false" class="size-full object-cover"/>
 
         <!-- Thumbnail Animated (if available) -->
         <img
-            v-if="!item.thumbnailPending && thumbnails.canAnimateThumbnails && thumbnails.activeThumbnailUid === item.uid && item.thumbnailAnimatedUrl"
-            :key="item.thumbnailAnimatedUrl"
-            :src="item.thumbnailAnimatedUrl"
-            alt=""
-            decoding="async"
-            draggable="false"
-            :class="[
+          v-if="!item.thumbnailPending && thumbnails.canAnimateThumbnails && thumbnails.activeThumbnailUid === item.uid && item.thumbnailAnimatedUrl"
+          :key="item.thumbnailAnimatedUrl"
+          :src="item.thumbnailAnimatedUrl"
+          alt=""
+          decoding="async"
+          draggable="false"
+          :class="[
           'pointer-events-none absolute inset-0 size-full object-cover',
           { 'opacity-0': thumbnails.loadedAnimatedUrl !== item.thumbnailAnimatedUrl },
-      ]"
-            @load="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl; }"
-            @error="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.hideAnimatedThumbnail(); }"/>
+          ]"
+          @load="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl; }"
+        @error="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.hideAnimatedThumbnail(); }"/>
 
         <!-- Fallback Thumbnail -->
         <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
@@ -214,10 +235,10 @@ function focusItemFromCheckbox(event: MouseEvent): void {
 
         <!-- Selection Checkbox -->
         <Checkbox :model-value="props.selectedUids.includes(item.uid)" :class="[
-      'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
-      {'opacity-75': props.selectedUids.length > 0},
-      {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !props.selectedUids.length},
-  ]" @click.stop="focusItemFromCheckbox" @dblclick.stop @update:model-value="props.selection?.toggle(index)"/>
+          'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
+          {'opacity-75': props.selectedUids.length > 0},
+          {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !props.selectedUids.length},
+        ]" @click.stop="focusItemFromCheckbox" @dblclick.stop @update:model-value="props.selection?.toggle(index)"/>
       </GridItemOverlay>
 
       <!-- Filename -->
@@ -226,7 +247,7 @@ function focusItemFromCheckbox(event: MouseEvent): void {
         <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
         <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
         <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
-        <FileName class="w-full" optimize>{{ item.name }}</FileName>
+          <FileName class="w-full" optimize>{{ item.name }}</FileName>
       </GridItemLabel>
     </GridItem>
 

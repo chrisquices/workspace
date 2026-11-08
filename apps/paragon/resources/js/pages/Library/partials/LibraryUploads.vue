@@ -8,7 +8,9 @@ import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
 
-type LibraryUploadItem = UploadFile & { file: globalThis.File | null; parentUid: string | null; folderPath: string[] };
+// region --- Library Uploads --------------------------------------------------------------------------------------------------------------
+
+type LibraryUploadItem = UploadFile & {file: globalThis.File | null; parentUid: string | null; folderPath: string[]};
 
 const props = defineProps<{
   currentFolder: string | null;
@@ -172,13 +174,16 @@ onBeforeUnmount(function () {
   uploadForm.cancel();
 });
 
-defineExpose({openFilePicker, openFolderPicker});
+defineExpose({openFilePicker: openFilePicker, openFolderPicker: openFolderPicker});
+
+// endregion
 </script>
 
 <template>
+
   <!-- Library Dropzone -->
   <DropzoneProvider v-if="!props.disabled" ref="dropzone"
-                    @files-added="(files, folderPaths) => upload.addFiles(files, folderPaths)" @error="error => toast.error(error.message)">
+    @files-added="(files, folderPaths) => upload.addFiles(files, folderPaths)" @error="error => toast.error(error.message)">
     <DropzoneOverlay>
       <Dropzone/>
     </DropzoneOverlay>

@@ -4,8 +4,7 @@
 </script>
 
 <template>
-
-
+  <div/>
 </template>
 
 <style>

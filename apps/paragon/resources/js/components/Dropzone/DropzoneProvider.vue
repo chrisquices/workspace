@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {usePage} from '@inertiajs/vue3';
-import {computed, onMounted, onBeforeUnmount, ref, shallowReadonly, shallowRef, toRef, watch} from 'vue';
+import {computed, onMounted, onBeforeUnmount, ref, shallowReadonly, shallowRef, watch} from 'vue';
 import {createDropzone} from 'workspace-packages/ui-engines/dropzone';
 import type {DropzoneEngine, DropzoneError, DropzoneState} from 'workspace-packages/ui-engines/dropzone';
 import type {UploadConfig} from '@/types/upload';
@@ -11,15 +11,9 @@ import type {DropzoneProviderProps} from '@/components/Dropzone/types';
 
 const props = withDefaults(defineProps<DropzoneProviderProps>(), {
   initialFiles: function () {
- return []; 
-},
-  multipleEnabled: true,
-  openOnClickEnabled: false,
-  disabled: false,
-  dedupeEnabled: true,
-  videoPreviewEnabled: false,
-  imageThumbnailsEnabled: false,
-  videoThumbnailsEnabled: false,
+    return [];
+  },
+  enabled: true,
 });
 const emit = defineEmits<{
   change: [state: DropzoneState];
@@ -31,8 +25,41 @@ const page = usePage<{config: {upload: UploadConfig}}>();
 const target = ref<HTMLElement | null>(null);
 const overlayTarget = ref<HTMLElement | null>(null);
 const engine = shallowRef<DropzoneEngine | null>(null);
-const state = shallowRef<DropzoneState>({files: [], count: 0, totalSize: 0, draggingOver: false, disabled: props.disabled});
+const state = shallowRef<DropzoneState>(emptyState());
 const error = shallowRef<DropzoneError | null>(null);
+
+function emptyState(): DropzoneState {
+  const uploadConfig = page.props.config.upload;
+  const accept = props.files?.accept ?? uploadConfig.extensions.map(function (extension) {
+    return `.${extension}`;
+  });
+
+  return {
+    files: [], count: 0, totalSize: 0, draggingOver: false, disabled: !props.enabled,
+    config: {
+      enabled: props.enabled,
+      files: {
+        accept: accept.length ? accept : undefined,
+        exclude: props.files?.exclude,
+        limits: {
+          minSize: props.files?.limits?.minSize,
+          maxSize: props.files?.limits?.maxSize ?? uploadConfig.maxSize,
+          maxFiles: props.files?.limits?.maxFiles ?? uploadConfig.maxFiles,
+          maxTotalSize: props.files?.limits?.maxTotalSize,
+        },
+        multiple: {enabled: props.files?.multiple?.enabled ?? true},
+        dedupe: {enabled: props.files?.dedupe?.enabled ?? true},
+      },
+      picker: {openOnClick: {enabled: props.picker?.openOnClick?.enabled ?? false}},
+      previews: {video: {enabled: props.previews?.video?.enabled ?? false}},
+      thumbnails: {
+        image: {enabled: props.thumbnails?.image?.enabled ?? false},
+        video: {enabled: props.thumbnails?.video?.enabled ?? false},
+        audio: {enabled: props.thumbnails?.audio?.enabled ?? false},
+      },
+    },
+  };
+}
 
 function reportError(failure: DropzoneError): void {
   error.value = failure;
@@ -50,47 +77,36 @@ function openFolderPicker(): void {
 }
 
 const dropzoneElement = computed(function () {
- return overlayTarget.value ?? target.value; 
+  return overlayTarget.value ?? target.value;
 });
 
 function mountDropzone(): void {
   if (!dropzoneElement.value) return;
   if (engine.value) return;
 
-  const uploadConfig = page.props.config.upload;
-  const accept = props.accept ?? uploadConfig.extensions.map(function (extension) {
- return `.${extension}`; 
-});
   engine.value = createDropzone({
     element: dropzoneElement.value,
     config: {
-      accept: accept.length ? accept : undefined,
-      exclude: props.exclude,
-      minSize: props.minSize,
-      maxSize: props.maxSize ?? uploadConfig.maxSize,
-      maxFiles: props.maxFiles ?? uploadConfig.maxFiles,
-      maxTotalSize: props.maxTotalSize,
-      multipleEnabled: props.multipleEnabled,
-      openOnClickEnabled: props.openOnClickEnabled,
-      disabled: props.disabled,
-      dedupeEnabled: props.dedupeEnabled,
-      videoPreviewEnabled: props.videoPreviewEnabled,
-      imageThumbnailsEnabled: props.imageThumbnailsEnabled,
-      videoThumbnailsEnabled: props.videoThumbnailsEnabled,
-      audioThumbnailsEnabled: props.audioThumbnailsEnabled,
-      onChange(value) {
-        const addedFiles = value.files.slice(state.value.files.length);
-        const addedFolderPaths = value.folderPaths?.slice(state.value.folderPaths?.length ?? 0) ?? [];
-        state.value = value;
-        emit('change', value);
+      enabled: props.enabled,
+      files: emptyState().config.files,
+      picker: {openOnClick: {enabled: props.picker?.openOnClick?.enabled ?? false}},
+      previews: props.previews,
+      thumbnails: props.thumbnails,
+      events: {
+        onChange(value) {
+          const addedFiles = value.files.slice(state.value.files.length);
+          const addedFolderPaths = value.folderPaths?.slice(state.value.folderPaths?.length ?? 0) ?? [];
+          state.value = value;
+          emit('change', value);
 
-        if (addedFiles.length || addedFolderPaths.length) {
-          emit('files-added', addedFiles.map(function (entry) {
-            return entry.file;
-          }), addedFolderPaths);
-        }
+          if (addedFiles.length || addedFolderPaths.length) {
+            emit('files-added', addedFiles.map(function (entry) {
+              return entry.file;
+            }), addedFolderPaths);
+          }
+        },
+        onError: reportError,
       },
-      onError: reportError,
     },
   });
   state.value = engine.value.getState();
@@ -100,7 +116,7 @@ function mountDropzone(): void {
 function unmountDropzone(): void {
   engine.value?.destroy();
   engine.value = null;
-  state.value = {files: [], count: 0, totalSize: 0, draggingOver: false, disabled: props.disabled};
+  state.value = emptyState();
   error.value = null;
 }
 
@@ -112,10 +128,10 @@ watch(dropzoneElement, function () {
 }, {flush: 'post'});
 
 watch(function () {
- return props.disabled; 
-}, function (disabled) {
-  if (engine.value) engine.value.config.disabled = disabled;
-  else state.value = {...state.value, disabled: disabled};
+  return props.enabled;
+}, function (enabled) {
+  if (engine.value) engine.value.config.enabled = enabled;
+  else state.value = emptyState();
 });
 
 const context = {
@@ -124,7 +140,9 @@ const context = {
   engine: shallowReadonly(engine),
   state: shallowReadonly(state),
   error: shallowReadonly(error),
-  multiple: toRef(props, 'multipleEnabled'),
+  multiple: computed(function () {
+    return props.files?.multiple?.enabled ?? true;
+  }),
   openFilePicker: openFilePicker,
   openFolderPicker: openFolderPicker,
   reportError: reportError,

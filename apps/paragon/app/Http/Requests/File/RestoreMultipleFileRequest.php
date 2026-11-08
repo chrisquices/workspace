@@ -10,9 +10,12 @@ class RestoreMultipleFileRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
+        $uids = ['required', 'array', 'list', 'min:1'];
+        $uidRules = ['bail', 'required', 'string', 'uuid', 'distinct'];
+
         return [
-            'uids' => ['required', 'array', 'list', 'min:1'],
-            'uids.*' => ['bail', 'required', 'string', 'uuid', 'distinct'],
+            'uids' => $uids,
+            'uids.*' => $uidRules,
         ];
     }
 }

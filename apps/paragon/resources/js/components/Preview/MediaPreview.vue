@@ -37,18 +37,18 @@ const mediaSources = computed(function () {
 
 const videoConfig = computed<Partial<VideoConfig>>(function () {
   return {
-    persistSettingsEnabled: true,
-    autoplayEnabled: props.autoplay ?? false,
-    keyboardShortcutsEnabled: props.interactive,
+    persistSettings: {enabled: true},
+    playback: {autoplay: {enabled: props.autoplay ?? false}},
+    shortcuts: {enabled: props.interactive},
   };
 });
 
 const audioConfig = computed<Partial<AudioConfig>>(function () {
   return {
     audioId: props.playerId,
-    autoplayEnabled: props.autoplay ?? true,
-    persistSettingsEnabled: true,
-    keyboardShortcutsEnabled: props.interactive,
+    playback: {autoplay: {enabled: props.autoplay ?? true}},
+    persistSettings: {enabled: true},
+    shortcuts: {enabled: props.interactive},
   };
 });
 
@@ -78,15 +78,33 @@ function mountImage(): void {
   imageEngine.value = createImage({
     element: imageElement.value,
     config: {
-      viewport: imageViewport.value,
       src: props.source,
-      wheelZoomEnabled: props.interactive,
-      dragPanEnabled: props.interactive,
-      pinchZoomEnabled: props.interactive,
-      doubleClickZoomEnabled: props.interactive,
-      keyboardShortcutsEnabled: props.interactive,
-      onChange: function () {
-        triggerRef(imageEngine);
+      viewport: {
+        element: imageViewport.value,
+        zoom: {
+          wheel: {
+            enabled: props.interactive,
+          },
+          pinch: {
+            enabled: props.interactive,
+          },
+          doubleClick: {
+            enabled: props.interactive,
+          },
+        },
+        pan: {
+          dragPan: {
+            enabled: props.interactive,
+          },
+        },
+      },
+      shortcuts: {
+        enabled: props.interactive,
+      },
+      events: {
+        onChange: function () {
+          triggerRef(imageEngine);
+        },
       },
     },
   });
@@ -105,7 +123,7 @@ onBeforeUnmount(unmountImage);
 
 function setImageFit(mode: ImageFitMode): void {
   if (imageEngine.value) {
-    imageEngine.value.config.fitMode = mode;
+    imageEngine.value.config.viewport.fit = mode;
   }
 }
 
@@ -150,8 +168,8 @@ defineExpose({imageEngine: imageEngine, imageState: imageState, setImageFit: set
       ref="imageViewport"
       :tabindex="interactive ? 0 : undefined"
       :class="[
-          'absolute inset-0 overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-          {'touch-none': interactive},
+      'absolute inset-0 overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+      {'touch-none': interactive},
       ]"
       @pointerdown.capture="handleImagePointerDown"
       @pointermove.capture="handleImagePointerMove"
@@ -162,19 +180,19 @@ defineExpose({imageEngine: imageEngine, imageState: imageState, setImageFit: set
         :alt="file.name"
         draggable="false"
         class="absolute top-1/2 left-1/2 max-w-none rounded-[inherit] select-none"
-        :style="{transform: `translate(-50%, -50%) ${imageState?.transform ?? ''}`, transformOrigin: 'center center'}"/>
+      :style="{transform: `translate(-50%, -50%) ${imageState?.transform ?? ''}`, transformOrigin: 'center center'}"/>
 
       <!-- Image loading -->
       <div v-if="imageState?.loading" role="status" class="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60">
 
         <!-- Loading -->
         <Spinner class="size-8"/>
-        <span class="sr-only">Loading image</span>
+          <span class="sr-only">Loading image</span>
       </div>
 
       <!-- Image error -->
       <div v-if="imageState?.error" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 p-4 text-center" @pointerdown.stop>
-        <p>{{ imageState.error }}</p>
+          <p>{{ imageState.error }}</p>
 
         <!-- Retry -->
         <Button type="button" variant="secondary" size="sm" @click="imageEngine?.retry()">
@@ -192,13 +210,13 @@ defineExpose({imageEngine: imageEngine, imageState: imageState, setImageFit: set
       :config="videoConfig"
       :sources="mediaSources"
       :poster="file.thumbnailUrl ?? undefined"
-      class="aspect-auto h-full max-h-full [&_video]:object-contain"/>
+    class="aspect-auto h-full max-h-full [&_video]:object-contain"/>
 
     <!-- Audio player -->
     <div v-else-if="file.type === 'audio'" :class="[
-        'max-w-full rounded-xl border bg-card p-4 text-card-foreground shadow-sm',
-        {'sm:p-6': interactive},
-    ]" @keydown.left.stop @keydown.right.stop>
+      'max-w-full rounded-xl border bg-card p-4 text-card-foreground shadow-sm',
+      {'sm:p-6': interactive},
+      ]" @keydown.left.stop @keydown.right.stop>
 
       <!-- Audio preview -->
       <MusicPlayer

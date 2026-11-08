@@ -221,7 +221,11 @@ class FileService
     /** @return array{path: string, name: string, mimeType: string} */
     public function prepareDisplay(int $userId, string $uid, bool $thumbnail = false, bool $animated = false): array
     {
-        $fileRaw = File::withTrashed()->where('user_id', $userId)->where('uid', $uid)->firstOrFail();
+        $fileRaw = File::query()
+            ->withTrashed()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->firstOrFail();
         $disk = Storage::disk($fileRaw->disk);
         $path = $thumbnail ? ($animated ? $fileRaw->thumbnail_animated_path : $fileRaw->thumbnail_path) : $fileRaw->path;
 
@@ -303,7 +307,7 @@ class FileService
         }
 
         $folderIds = $files->where('mime_type', 'inode/directory')->modelKeys();
-        $childrenByFolder = $this->getDownloadFolderChildren(userId: $userId, folderIds: $folderIds);
+        $downloadFolderChildrenRaw = $this->getDownloadFolderChildren(userId: $userId, folderIds: $folderIds);
 
         $path = tempnam(sys_get_temp_dir(), 'paragon-files-');
 
@@ -355,10 +359,10 @@ class FileService
                                 throw new RuntimeException('Unable to add a folder to the download archive.');
                             }
 
-                            if ($childrenByFolder[$file->id] !== []) {
+                            if ($downloadFolderChildrenRaw[$file->id] !== []) {
                                 $pending[] = [
                                     'prefix' => $archiveName.'/',
-                                    'files' => $childrenByFolder[$file->id],
+                                    'files' => $downloadFolderChildrenRaw[$file->id],
                                     'ancestors' => $ancestors + [
                                         $file->id => true,
                                     ],
@@ -403,11 +407,11 @@ class FileService
      */
     private function getDownloadFolderChildren(int $userId, array $folderIds): array
     {
-        $childrenByFolder = [];
+        $downloadFolderChildrenRaw = [];
 
         while ($folderIds !== []) {
             foreach ($folderIds as $folderId) {
-                $childrenByFolder[$folderId] = [];
+                $downloadFolderChildrenRaw[$folderId] = [];
             }
 
             $children = File::query()
@@ -419,20 +423,22 @@ class FileService
             $folderIds = [];
 
             foreach ($children as $child) {
-                $childrenByFolder[(int) $child->parent_id][] = $child;
+                $downloadFolderChildrenRaw[(int) $child->parent_id][] = $child;
 
-                if ($child->mime_type === 'inode/directory' && ! isset($childrenByFolder[$child->id])) {
+                if ($child->mime_type === 'inode/directory' && ! isset($downloadFolderChildrenRaw[$child->id])) {
                     $folderIds[] = $child->id;
                 }
             }
         }
 
-        return $childrenByFolder;
+        return $downloadFolderChildrenRaw;
     }
 
     public function storeImageDimensions(int $fileId): void
     {
-        $file = File::withTrashed()->findOrFail($fileId);
+        $file = File::query()
+            ->withTrashed()
+            ->findOrFail($fileId);
         if (! str_starts_with($file->mime_type, 'image/') || ($file->width && $file->height)) {
             return;
         }
@@ -482,7 +488,8 @@ class FileService
             return $this->resolveUploadFolder(userId: $userId, parentId: $parentId, folderPath: $folderPath);
         }
 
-        $existingFileQuery = File::withTrashed()
+        $existingFileQuery = File::query()
+            ->withTrashed()
             ->where('user_id', $userId)
             ->where('client_id', $clientId)
             ->useWritePdo();
@@ -676,7 +683,8 @@ class FileService
     /** @return Collection<int, File> */
     public function getTrash(int $userId, ?string $search = null): Collection
     {
-        $files = File::onlyTrashed()
+        $files = File::query()
+            ->onlyTrashed()
             ->where('user_id', $userId)
             ->whereNull('trash_root_uid');
 
@@ -700,7 +708,8 @@ class FileService
     {
         Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids): void {
             DB::transaction(function () use ($userId, $uids): void {
-                $roots = File::onlyTrashed()
+                $roots = File::query()
+                    ->onlyTrashed()
                     ->where('user_id', $userId)
                     ->whereNull('trash_root_uid')
                     ->whereIn('uid', $uids)
@@ -713,7 +722,8 @@ class FileService
                 }
 
                 $rootUids = $roots->pluck('uid')->all();
-                $parents = File::withTrashed()
+                $parents = File::query()
+                    ->withTrashed()
                     ->where('user_id', $userId)
                     ->whereIn('id', $roots->pluck('parent_id')->filter()->unique()->all())
                     ->orderBy('id')
@@ -732,10 +742,14 @@ class FileService
                     }
                 }
 
-                File::onlyTrashed()->where('user_id', $userId)->whereIn('trash_root_uid', $rootUids)->update([
-                    'deleted_at' => null,
-                    'trash_root_uid' => null,
-                ]);
+                File::query()
+                    ->onlyTrashed()
+                    ->where('user_id', $userId)
+                    ->whereIn('trash_root_uid', $rootUids)
+                    ->update([
+                        'deleted_at' => null,
+                        'trash_root_uid' => null,
+                    ]);
             }, attempts: 3);
         });
     }
@@ -749,7 +763,8 @@ class FileService
     public function purgeMultiple(int $userId, array $uids): void
     {
         Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids): void {
-            $roots = File::onlyTrashed()
+            $roots = File::query()
+                ->onlyTrashed()
                 ->where('user_id', $userId)
                 ->whereNull('trash_root_uid')
                 ->whereIn('uid', $uids)
@@ -761,14 +776,17 @@ class FileService
             }
 
             foreach ($roots as $root) {
-                $descendants = File::onlyTrashed()
+                $descendants = File::query()
+                    ->onlyTrashed()
                     ->where('user_id', $userId)
                     ->where('trash_root_uid', $root->uid)
                     ->get();
 
                 foreach ($descendants->push($root) as $file) {
                     Cache::lock('files:'.$file->id, 120)->block(5, function () use ($file): void {
-                        $file = File::onlyTrashed()->find($file->id);
+                        $file = File::query()
+                            ->onlyTrashed()
+                            ->find($file->id);
                         if ($file === null) {
                             return;
                         }
@@ -792,7 +810,9 @@ class FileService
     public function generateThumbnail(int $fileId): void
     {
         Cache::lock('files:'.$fileId, 120)->block(5, function () use ($fileId): void {
-            $file = File::withTrashed()->find($fileId);
+            $file = File::query()
+                ->withTrashed()
+                ->find($fileId);
 
             if (! $file || ! $file->thumbnail_pending) {
                 return;
@@ -847,8 +867,11 @@ class FileService
 
     public function completeThumbnail(int $fileId): void
     {
-        File::withTrashed()->whereKey($fileId)->update([
-            'thumbnail_pending' => false,
-        ]);
+        File::query()
+            ->withTrashed()
+            ->whereKey($fileId)
+            ->update([
+                'thumbnail_pending' => false,
+            ]);
     }
 }

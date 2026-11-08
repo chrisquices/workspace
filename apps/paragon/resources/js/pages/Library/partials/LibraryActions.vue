@@ -3,7 +3,7 @@ import {FileUp, FolderPlus, FolderUp, Plus} from '@lucide/vue';
 import {Button} from 'workspace-packages/ui/button';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
 
-defineProps<{disabled?: boolean}>();
+const props = defineProps<{disabled?: boolean}>();
 
 // region --- Events -----------------------------------------------------------------------------------------------------------------------
 const emit = defineEmits<{
@@ -19,10 +19,10 @@ const emit = defineEmits<{
 
   <!-- Library actions -->
   <DropdownMenu>
-    <DropdownMenuTrigger as-child :disabled="disabled">
+    <DropdownMenuTrigger as-child :disabled="props.disabled">
 
       <!-- New -->
-      <Button type="button" variant="ghost" size="icon" :disabled="disabled">
+      <Button type="button" variant="ghost" size="icon" :disabled="props.disabled">
         <Plus/>
       </Button>
     </DropdownMenuTrigger>

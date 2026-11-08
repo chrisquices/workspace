@@ -9,6 +9,8 @@ import FileName from '@/components/FileName.vue';
 import {mediaIcons} from '@/lib/media';
 import type {LibraryItem} from '@/types/library';
 
+// region --- Item Table -------------------------------------------------------------------------------------------------------------------
+
 type SortField = 'name' | 'type' | 'size' | 'created_at';
 type SortDirection = 'asc' | 'desc';
 
@@ -32,7 +34,7 @@ const element = computed(function () {
   return body.value?.$el as HTMLElement | undefined;
 });
 
-defineExpose({element});
+defineExpose({element: element});
 
 function sortTableColumn(field: SortField): void {
   const direction = props.sortBy === field
@@ -43,13 +45,19 @@ function sortTableColumn(field: SortField): void {
 }
 
 function focusItemFromCheckbox(event: MouseEvent): void {
-  if (!event.detail || !(event.currentTarget instanceof HTMLElement)) return;
+  if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
+    return;
+  }
 
   event.currentTarget.closest<HTMLElement>('[data-library-item]')?.focus({preventScroll: true});
 }
+
+// endregion
 </script>
 
 <template>
+
+  <!-- Library files -->
   <Table>
     <TableHeader>
       <TableRow>
@@ -62,22 +70,22 @@ function focusItemFromCheckbox(event: MouseEvent): void {
         </TableHead>
 
         <!-- Name -->
-        <TableHead :size="props.size" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">
+          <TableHead :size="props.size" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">
           Name
         </TableHead>
 
         <!-- Type -->
-        <TableHead :size="props.size" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">
+          <TableHead :size="props.size" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">
           Type
         </TableHead>
 
         <!-- Size -->
-        <TableHead :size="props.size" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">
+          <TableHead :size="props.size" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">
           Size
         </TableHead>
 
         <!-- Created -->
-        <TableHead :size="props.size" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">
+          <TableHead :size="props.size" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">
           Created
         </TableHead>
       </TableRow>
@@ -87,8 +95,8 @@ function focusItemFromCheckbox(event: MouseEvent): void {
 
       <!-- Files -->
       <TableRow v-for="(item, index) in props.items" :key="item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0"
-                :data-state="props.selectedUids.includes(item.uid) || props.detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @contextmenu="props.showContextMenu(item)" @click="props.activateItem(index, $event)"
-                @dblclick="props.showPreview(item)">
+        :data-state="props.selectedUids.includes(item.uid) || props.detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @contextmenu="props.showContextMenu(item)" @click="props.activateItem(index, $event)"
+        @dblclick="props.showPreview(item)">
 
         <!-- Selection -->
         <TableCell :size="props.size">
@@ -108,7 +116,7 @@ function focusItemFromCheckbox(event: MouseEvent): void {
                 <component :is="mediaIcons[item.type]" class="size-4"/>
               </AvatarFallback>
             </Avatar>
-            <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
+              <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
           </div>
         </TableCell>
 

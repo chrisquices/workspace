@@ -14,6 +14,8 @@ import {useLocalPreference} from '@/lib/local-preferences';
 import LibraryActions from '@/pages/Library/partials/LibraryActions.vue';
 import type {LibraryFolderNode} from '@/types/library';
 
+// region --- Library Sidebar --------------------------------------------------------------------------------------------------------------
+
 const props = defineProps<{
   folderNodes: LibraryFolderNode[];
   initialExpandedFolderUids: string[];
@@ -59,14 +61,17 @@ function openNewFolder(): void {
   newFolderDialog.show();
 }
 
-defineExpose({openNewFolder});
+defineExpose({openNewFolder: openNewFolder});
+
+// endregion
 </script>
 
 <template>
+
   <!-- Library sidebar -->
   <Sidebar collapsible="none" size="default" class="shrink-0 border-r border-border">
     <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
-      <h1 class="font-semibold tracking-wide">Library</h1>
+        <h1 class="font-semibold tracking-wide">Library</h1>
 
       <!-- Library actions -->
       <LibraryActions :disabled="props.isTrash" @new-folder="openNewFolder" @upload-files="props.uploadPicker?.openFilePicker()" @upload-folder="props.uploadPicker?.openFolderPicker()"/>
@@ -81,9 +86,12 @@ defineExpose({openNewFolder});
       </Tree>
     </SidebarContent>
 
+    <!-- Trash navigation -->
     <SidebarFooter>
-      <Button as-child :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
-        <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" :aria-current="props.isTrash ? 'page' : undefined" view-transition prefetch cache-tags="library">
+
+      <!-- Open Trash -->
+      <Button as-child type="button" size="default" :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
+        <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
           <Trash2/>
           Trash
         </Link>
@@ -99,7 +107,7 @@ defineExpose({openNewFolder});
     @update:open="newFolderDialog.setOpen">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>New Folder</DialogTitle>
+          <DialogTitle>New Folder</DialogTitle>
       </DialogHeader>
 
       <div>
@@ -108,7 +116,7 @@ defineExpose({openNewFolder});
 
             <!-- Folder Name -->
             <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
-              <FieldLabel for="folder-name">Folder Name</FieldLabel>
+                <FieldLabel for="folder-name">Folder Name</FieldLabel>
               <FieldContent>
 
                 <!-- Folder Name -->
@@ -132,13 +140,13 @@ defineExpose({openNewFolder});
         <DialogClose as-child>
 
           <!-- Cancel -->
-          <Button type="button" variant="outline" size="default" :disabled="newFolderDialog.processing">
+            <Button type="button" variant="outline" size="default" :disabled="newFolderDialog.processing">
             Cancel
           </Button>
         </DialogClose>
 
         <!-- Save -->
-        <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing">
+          <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing">
           Save
         </Button>
       </DialogFooter>
