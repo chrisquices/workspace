@@ -17,6 +17,39 @@ export function checkSpacing(context, instance) {
             break;
         }
     }
+    if (instance.entry.noBlankLineBetweenChildren && instance.node.endTag) {
+        const element = instance.node;
+        const start = element.startTag.range[1];
+        const end = element.endTag.range[0];
+        const content = sourceCode.text.slice(start, end);
+        const opening = content.match(/^(?:[\t ]*(?:\r\n|\r|\n)){2,}[\t ]*/u)?.[0];
+        const closing = content.match(/(?:[\t ]*(?:\r\n|\r|\n)){2,}[\t ]*$/u)?.[0];
+        const children = element.children.filter((child) => child.type !== 'VText' || !/^\s*$/u.test(child.value));
+
+        if (opening) {
+            const safe = !preservesWhitespace && children[0]?.type === 'VElement' && children[0].range[0] === start + opening.length;
+            const newline = opening.match(/\r\n|\r|\n/u)[0];
+            const indentation = opening.split(/\r\n|\r|\n/u).at(-1);
+            context.report({
+                node: element.startTag,
+                messageId: 'noEdgeSpacing',
+                data: {element: element.rawName},
+                fix: safe ? (fixer) => fixer.replaceTextRange([start, start + opening.length], newline + indentation) : undefined,
+            });
+        }
+
+        if (closing && closing.length !== content.length) {
+            const safe = !preservesWhitespace && children.at(-1)?.type === 'VElement' && children.at(-1).range[1] === end - closing.length;
+            const newline = closing.match(/\r\n|\r|\n/u)[0];
+            const indentation = closing.split(/\r\n|\r|\n/u).at(-1);
+            context.report({
+                node: element.endTag,
+                messageId: 'noEdgeSpacing',
+                data: {element: element.rawName},
+                fix: safe ? (fixer) => fixer.replaceTextRange([end - closing.length, end], newline + indentation) : undefined,
+            });
+        }
+    }
     if (instance.entry.blankLineBetweenChildren || instance.entry.noBlankLineBetweenChildren) {
         const children = instance.node.children.filter((child) => child.type === 'VElement');
         for (let index = 1; index < children.length; index++) {

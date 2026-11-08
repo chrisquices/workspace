@@ -326,6 +326,7 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
                 spacing: 'Keep exactly one blank line between <{{ before }}> and <{{ after }}>, before any leading comments attached to <{{ after }}>.',
                 spacingAbove: 'Keep exactly one blank line above <{{ after }}>, before any leading comments attached to it.',
                 noSpacing: 'Remove blank lines between <{{ before }}> and <{{ after }}>. Preserve content and bindings; move intervening comments if needed.',
+                noEdgeSpacing: 'Remove blank lines at the start or end of <{{ element }}> content. Preserve its content.',
             },
             checkSpacing,
             {fixable: 'whitespace'},

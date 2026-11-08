@@ -4,6 +4,7 @@ import {FileUp, FolderPlus, FolderUp, Trash2} from '@lucide/vue';
 import {Button} from 'workspace-packages/ui/button';
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
+import {Form} from 'workspace-packages/ui/form';
 import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
 import {Sidebar, SidebarContent, SidebarFooter, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import {Tree} from 'workspace-packages/ui/tree';
@@ -102,37 +103,27 @@ const renameItemDialog = useInertiaHelperForm({
       <h1 class="font-semibold tracking-wide">Library</h1>
 
       <!-- New Folder -->
-
-            <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" @click="newFolderDialog.show()">
-
-              <FolderPlus/>
-
-              <span class="sr-only">New Folder</span>
-
-            </Button>
+      <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" @click="newFolderDialog.show()">
+        <FolderPlus/>
+        <span class="sr-only">New Folder</span>
+      </Button>
 
       <!-- Upload File -->
-
-            <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" @click="dropzone?.value?.openFilePicker()">
-
-              <FileUp/>
-
-              <span class="sr-only">Upload File</span>
-
-            </Button>
+      <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" @click="dropzone?.value?.openFilePicker()">
+        <FileUp/>
+        <span class="sr-only">Upload File</span>
+      </Button>
 
       <!-- Upload Folder -->
-
-            <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" @click="dropzone?.value?.openFolderPicker()">
-
-              <FolderUp/>
-
-              <span class="sr-only">Upload Folder</span>
-
-            </Button>
+      <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash" @click="dropzone?.value?.openFolderPicker()">
+        <FolderUp/>
+        <span class="sr-only">Upload Folder</span>
+      </Button>
     </SidebarHeader>
 
     <SidebarContent data-library-folder-tree>
+
+      <!-- Folders -->
       <Tree
         persistenceKey="library.right-sidebar"
         :nodes="(function () {
@@ -152,6 +143,8 @@ const renameItemDialog = useInertiaHelperForm({
     </SidebarContent>
 
     <SidebarFooter>
+
+      <!-- Trash -->
       <Button as-child type="button" size="default" :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
         <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
           <Trash2/>
@@ -161,7 +154,7 @@ const renameItemDialog = useInertiaHelperForm({
     </SidebarFooter>
   </Sidebar>
 
-  <!-- Rename -->
+  <!-- Rename Item Dialog -->
   <Dialog
     :open="renameItemDialog.isOpen"
     :dismissible="!renameItemDialog.processing"
@@ -172,7 +165,8 @@ const renameItemDialog = useInertiaHelperForm({
         <DialogTitle>Rename {{ renameItemDialog.name }}</DialogTitle>
       </DialogHeader>
 
-      <form id="rename-item-form" @submit.prevent="renameItemDialog.handleSubmit()">
+      <!-- Rename item -->
+      <Form id="rename-item-form" @submit.prevent="renameItemDialog.handleSubmit()">
         <FieldGroup>
 
           <!-- File name -->
@@ -190,7 +184,7 @@ const renameItemDialog = useInertiaHelperForm({
             </FieldContent>
           </Field>
         </FieldGroup>
-      </form>
+      </Form>
 
       <DialogFooter>
 
