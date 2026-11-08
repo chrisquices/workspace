@@ -7,6 +7,7 @@
     "#ui/*": "./ui/src/*.ts"
   },
   "exports": {
+    "./utilities/sort": "./utilities/src/sort.ts",
     "./inertia-helper": "./inertia-helper/src/index.ts",
     "./ui/base.css": "./ui/src/css/base.css",
     "./ui/utils": "./ui/src/utils.ts",
