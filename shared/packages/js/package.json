@@ -1,0 +1,11 @@
+{
+  "name": "workspace-packages",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ui-engines/*": "./ui-engines/*/index.ts",
+    "./ui-engines/*/types": "./ui-engines/*/types.ts",
+    "./ui-engines/shared/*": "./ui-engines/shared/*.ts",
+    "./ui-engines/selection/page-shortcuts": "./ui-engines/selection/page-shortcuts.ts"
+  }
+}

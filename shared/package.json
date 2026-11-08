@@ -2,6 +2,9 @@
   "name": "workspace",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/js"
+  ],
   "scripts": {
     "lint:check": "eslint --config tooling/eslint/eslint.config.js . --max-warnings 0",
     "lint:fix": "eslint --config tooling/eslint/eslint.config.js . --max-warnings 0 --fix",
