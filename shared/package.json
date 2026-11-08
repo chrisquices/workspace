@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint:check": "eslint --config tooling/eslint/eslint.config.js tooling/eslint --max-warnings 0",
-    "lint:fix": "eslint --config tooling/eslint/eslint.config.js tooling/eslint --max-warnings 0 --fix",
+    "lint:check": "eslint --config tooling/eslint/eslint.config.js . --max-warnings 0",
+    "lint:fix": "eslint --config tooling/eslint/eslint.config.js . --max-warnings 0 --fix",
     "quality:check": "npm run lint:check",
     "quality:fix": "npm run lint:fix"
   },
