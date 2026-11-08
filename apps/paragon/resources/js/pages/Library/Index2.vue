@@ -60,19 +60,6 @@ type SortField = 'name' | 'type' | 'size' | 'created_at';
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
-const props = defineProps<{
-  libraryItems?: LibraryItem[];
-  folders: LibraryFolder[];
-  currentFolder: string | null;
-  isTrash: boolean;
-  search: string;
-  sortBy: 'name' | 'type' | 'size' | 'created_at';
-  sortDirection: 'asc' | 'desc';
-  folderPath: LibraryItem[];
-  breadcrumbs: BreadcrumbItemData[];
-  albumPath?: {label: string; href?: string}[];
-}>();
-
 const libraryRoute = computed(function () {
   return props.isTrash ? libraryTrash : libraryIndex;
 });
@@ -98,34 +85,6 @@ const sidebarExpandedFolderUids = useLocalPreference<string[]>('library.expanded
     return typeof uid === 'string';
   });
 });
-
-const newFolderDialog = useInertiaHelperForm({
-  config: {openable: true, minimumLoading: true},
-  form: {
-    name: '',
-    parentUid: null as string | null,
-
-    handleSubmit(): void {
-      if (this.processing) return;
-      this.name = this.name.trim();
-      this.parentUid = props.currentFolder;
-      this.submit();
-    },
-
-    submit(): void {
-      this.post(store.url(), {
-        invalidateCacheTags: ['library'],
-        onSuccess() {
-          newFolderDialog.hide();
-        },
-      });
-    },
-  },
-});
-
-function openNewFolder(): void {
-  newFolderDialog.show();
-}
 
 // endregion
 
@@ -162,7 +121,7 @@ const uploadForm = useInertiaHelperForm({
     submit(item: LibraryUploadItem): void {
       this.post(UploadController.store().url, {
         invalidateCacheTags: ['library'],
-        only: ['libraryItems', 'folders'],
+        only: ['items', 'folders'],
         showProgress: false,
         preserveScroll: true,
         preserveState: true,
@@ -274,14 +233,6 @@ const upload = reactive({
 
   uploadForm: uploadForm,
 });
-
-function openFilePicker(): void {
-  dropzone.value?.openFilePicker();
-}
-
-function openFolderPicker(): void {
-  dropzone.value?.openFolderPicker();
-}
 
 onBeforeUnmount(function () {
   upload.pendingUploads.length = 0;
@@ -429,8 +380,8 @@ function setAllFileTypes(): void {
 
 // endregion
 
-const libraryItems = computed(function () {
-  const items = props.libraryItems ?? [];
+const items = computed(function () {
+  const items = props.items ?? [];
   if (selectedFileTypes.value === null) return items;
 
   const selected = new Set(selectedFileTypes.value);
@@ -441,14 +392,14 @@ const libraryItems = computed(function () {
 });
 
 const sortedLibraryItems = computed(function () {
-  const folders = sort(libraryItems.value.filter(function (item) {
+  const folders = sort(items.value.filter(function (item) {
     return item.type === 'folder';
   }), {    
 by: function (item) {
       return item.name;
     }, direction: 'asc'  
 });
-  const files = sort(libraryItems.value.filter(function (item) {
+  const files = sort(items.value.filter(function (item) {
     return item.type !== 'folder';
   }), {
     by: function (item) {
@@ -482,7 +433,7 @@ const searchFilesForm = useInertiaHelperForm({
 
       this.get(libraryRoute.value.url({mergeQuery: {search: null}}), {
         showProgress: false,
-        only: ['libraryItems', 'search'],
+        only: ['items', 'search'],
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -541,7 +492,7 @@ onBeforeUnmount(function () {
 
 // region --- Folder Loading ---------------------------------------------------------------------------------------------------------------
 const folderLoading = computed(function () {
-  return props.libraryItems === undefined;
+  return props.items === undefined;
 });
 
 const libraryLoading = computed(function () {
@@ -597,7 +548,7 @@ const pendingThumbnails = reactive({
       return item.thumbnailPending;
     });
   }),
-  thumbnailPoll: usePoll(2000, {only: ['libraryItems']}, {autoStart: false}),
+  thumbnailPoll: usePoll(2000, {only: ['items']}, {autoStart: false}),
 
   startPolling(): void {
     onMounted(function () {
@@ -652,7 +603,7 @@ function syncViewSpacing(): void {
 }
 
 watch(libraryView, function () {
-  if (!libraryItems.value.length) syncViewSpacing();
+  if (!items.value.length) syncViewSpacing();
 });
 
 function setLibraryView(value: unknown): void {
@@ -935,7 +886,7 @@ watch(function () {
 
 const selectedSizeFormatted = computed(function () {
   const selected = new Set(selectedUids.value);
-  let size = libraryItems.value.reduce(function (total, item) {
+  let size = items.value.reduce(function (total, item) {
     return total + (selected.has(item.uid) && item.type !== 'folder' ? item.size : 0);
   }, 0);
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB'];
@@ -1140,7 +1091,7 @@ const moveFilesForm = useInertiaHelperForm({
 
       this.patch(FileController.move().url, {
         invalidateCacheTags: ['library'],
-        only: ['libraryItems', 'folders'],
+        only: ['items', 'folders'],
         showProgress: false,
         preserveState: true,
         preserveScroll: true,
@@ -1363,7 +1314,7 @@ const restoreFilesForm = useInertiaHelperForm({
     submit(): void {
       this.patch(FileController.restoreMultiple().url, {
         invalidateCacheTags: ['library'],
-        only: ['libraryItems', 'folders'],
+        only: ['items', 'folders'],
         showProgress: false,
         preserveScroll: true,
         onError: toastFirstValidationError,
@@ -1394,7 +1345,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
 
       this.delete(route(this.uid).url, {
         invalidateCacheTags: ['library'],
-        only: ['libraryItems', 'folders'],
+        only: ['items', 'folders'],
         showProgress: false,
         preserveScroll: true,
         preserveState: true,
@@ -1410,7 +1361,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
 const singleSelectedItem = computed(function () {
   if (selectedUids.value.length !== 1) return null;
 
-  return libraryItems.value.find(function (item) {
+  return items.value.find(function (item) {
     return item.uid === selectedUids.value[0];
   }) ?? null;
 });
@@ -1442,7 +1393,7 @@ const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
 
       this.delete(route.url, {
         invalidateCacheTags: ['library'],
-        only: ['libraryItems', 'folders'],
+        only: ['items', 'folders'],
         showProgress: false,
         preserveScroll: true,
         preserveState: true,
@@ -1567,72 +1518,6 @@ function confirmContextFileDeletion(item: LibraryItem): void {
     </Transition>
 
     <!-- Library sidebar -->
-
-    <!-- Library sidebar -->
-    <Sidebar collapsible="none" size="default" class="shrink-0 border-r border-border">
-      <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
-          <h1 class="font-semibold tracking-wide">Library</h1>
-
-        <!-- Library actions -->
-
-        <!-- Library actions -->
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child :disabled="props.isTrash">
-
-            <!-- New -->
-            <Button type="button" variant="ghost" size="icon" :disabled="props.isTrash">
-              <Plus/>
-            </Button>
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent align="end">
-
-            <!-- New Folder -->
-            <DropdownMenuItem @select="openNewFolder()">
-              <FolderPlus/>
-              New Folder
-            </DropdownMenuItem>
-
-            <!-- Upload File -->
-            <DropdownMenuItem @select="openFilePicker()">
-              <FileUp/>
-              Upload File
-            </DropdownMenuItem>
-
-            <!-- Upload Folder -->
-            <DropdownMenuItem @select="openFolderPicker()">
-              <FolderUp/>
-              Upload Folder
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-      </SidebarHeader>
-
-      <!-- Library content -->
-      <SidebarContent data-library-folder-tree>
-
-        <!-- Library folders -->
-        <Tree v-model:expanded-ids="sidebarExpandedFolderUids" :data="folderNodes" :selected-id="props.isTrash ? undefined : props.currentFolder ?? '/'" @activate="openFolder($event.id)">
-        </Tree>
-      </SidebarContent>
-
-      <!-- Trash navigation -->
-      <SidebarFooter>
-
-        <!-- Open Trash -->
-        <Button as-child type="button" size="default" :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
-          <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
-            <Trash2/>
-            Trash
-          </Link>
-        </Button>
-      </SidebarFooter>
-    </Sidebar>
-
-    <!-- New Folder -->
-
-    <!-- Library uploads -->
 
     <!-- Library Dropzone -->
     <DropzoneProvider v-if="!props.isTrash" ref="dropzone"
@@ -1817,7 +1702,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                     <div v-show="!libraryLoading" :inert="libraryLoading" class="flex min-w-0 flex-1 flex-col">
 
                       <!-- The Library is empty -->
-                      <Empty v-if="!libraryItems.length && !props.search && !props.libraryItems?.length">
+                      <Empty v-if="!items.length && !props.search && !props.items?.length">
                         <EmptyHeader>
                           <EmptyMedia>
                             <Trash2 v-if="props.isTrash" class="size-10"/>
@@ -1830,13 +1715,13 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                         <EmptyContent v-if="!props.isTrash" class="max-w-none flex-row justify-center">
 
                           <!-- New Folder -->
-                          <Button type="button" variant="primary" size="default" @click="openNewFolder">
+                          <Button type="button" variant="primary" size="default" @click="newFolderDialog.show()">
                             <Plus/>
                             New Folder
                           </Button>
 
                           <!-- Upload Files -->
-                          <Button type="button" variant="primary" size="default" @click="openFilePicker">
+                          <Button type="button" variant="primary" size="default" @click="dropzone?.value?.openFilePicker()">
                             <Upload/>
                             Upload Files
                           </Button>
@@ -1844,7 +1729,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                       </Empty>
 
                       <!-- No files found -->
-                      <Empty v-if="!libraryItems.length && (props.search || props.libraryItems?.length)">
+                      <Empty v-if="!items.length && (props.search || props.items?.length)">
                         <EmptyHeader>
                           <EmptyMedia>
                             <Search class="size-10"/>
@@ -1874,7 +1759,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                         leave-to-class="opacity-0">
 
                         <!-- Library files -->
-                        <Grid v-if="libraryItems.length && libraryView === 'grid'" key="grid" ref="itemGrid" as="ul" :item-size="`${gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="virtualGridState?.containerStyle" tabindex="0">
+                        <Grid v-if="items.length && libraryView === 'grid'" key="grid" ref="itemGrid" as="ul" :item-size="`${gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="virtualGridState?.containerStyle" tabindex="0">
                           <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
                             class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
                             :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
@@ -1946,7 +1831,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                         </Grid>
 
                         <!-- Library table -->
-                        <Table v-else-if="libraryItems.length && libraryView === 'table'" key="table">
+                        <Table v-else-if="items.length && libraryView === 'table'" key="table">
                           <TableHeader>
                             <TableRow>
 
@@ -2175,7 +2060,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                 </ContextMenuItem>
 
                 <!-- New Folder -->
-                <ContextMenuItem v-if="!props.isTrash && (!contextItem)" @select="openNewFolder">
+                <ContextMenuItem v-if="!props.isTrash && (!contextItem)" @select="newFolderDialog.show()">
                   <Plus/>
                   New Folder
                 </ContextMenuItem>
@@ -2218,7 +2103,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
 
             <!-- Items -->
             <Badge role="status" variant="ghost" size="default" class="ml-auto">
-              {{ libraryItems.length }} items
+              {{ items.length }} items
             </Badge>
           </TooltipTrigger>
 
@@ -2246,7 +2131,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
 
           <!-- Selection count -->
           <span role="status" class="px-2 text-xs font-medium whitespace-nowrap">
-            {{ selectedUids.length }} of {{ libraryItems.length }} selected
+            {{ selectedUids.length }} of {{ items.length }} selected
             <span class="mx-1">·</span>
             {{ selectedSizeFormatted }}
           </span>

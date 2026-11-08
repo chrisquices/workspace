@@ -53,12 +53,12 @@ class LibraryController extends Controller
 
         $breadcrumbs = LibraryHelper::generateBreadcrumbs(folderPath: $folderPath, isTrash: $isTrash);
 
-        $libraryItems = $request->headers->has(key: Header::INERTIA)
+        $items = $request->headers->has(key: Header::INERTIA)
             ? $loadLibraryItems
             : Inertia::defer(callback: $loadLibraryItems);
 
-        return Inertia::render(component: 'Library/Index', props: [
-            'libraryItems' => $libraryItems,
+        return Inertia::render(component: 'Library/Index3', props: [
+            'items' => $items,
             'search' => $search,
             'folders' => $folders,
             'currentFolder' => $currentFolder,

@@ -2,7 +2,7 @@ import createComponentRules from '../../../../../tooling/eslint/helpers/element-
 
 export const structure = [
     {Comment: {flags: ['required']}},
-    {Tree: {flags: ['required', 'multi-liner']}},
+    {Tree: {flags: ['required', 'multi-liner', 'multi-liner-attributes']}},
 ];
 
 export default createComponentRules(structure);

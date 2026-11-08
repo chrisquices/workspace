@@ -33,7 +33,7 @@ const { isMobile, state, openMobile, setOpenMobile } = useSidebar(props.collapsi
     v-if="collapsible === 'none'"
     data-slot="sidebar"
     :style="sidebarStyle"
-    :class="cn('bg-sidebar solid-surface noise-texture text-sidebar-foreground flex h-full w-(--sidebar-instance-width) flex-col', props.class)"
+    :class="cn('bg-sidebar solid-surface noise-texture text-sidebar-foreground flex h-full w-(--sidebar-instance-width) flex-col shrink-0', props.class)"
     v-bind="$attrs"
   >
     <slot />
