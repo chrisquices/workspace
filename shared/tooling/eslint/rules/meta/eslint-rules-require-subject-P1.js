@@ -9,8 +9,8 @@ import { matchRulePrefix, ruleFilename } from '#eslint/rules/meta/shared/rule-fi
 
 const subjectsByCategory = {
     js: ['exports', 'functions', 'ifs', 'imports', 'objects'],
-    vue: ['files', 'heads', 'props', 'scripts', 'styles', 'templates'],
-    html: [],
+    vue: ['click-handlers', 'files', 'heads', 'props', 'scripts', 'styles', 'templates'],
+    html: ['opening-tags', 'closing-tags'],
     general: ['code-regions', 'comments', 'navigation'],
     eslint: ['rules'],
 };

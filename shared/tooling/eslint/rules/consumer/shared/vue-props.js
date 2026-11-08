@@ -1,6 +1,18 @@
-import { resolveImport, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
+import { findVariable, resolveImport, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
 
 const macroNames = new Set(['defineProps', 'withDefaults']);
+
+export function propsMacroName(expression, sourceCode) {
+    const callee = unwrapExpression(expression);
+
+    if (callee?.type === 'Identifier' && macroNames.has(callee.name) && !findVariable(callee, sourceCode)?.defs.length) {
+        return callee.name;
+    }
+
+    const binding = resolveImport(callee, sourceCode);
+
+    return binding?.source === 'vue' && macroNames.has(binding.name) ? binding.name : null;
+}
 
 export function propsDeclaration(node) {
     const declaration = node.parent;
@@ -28,18 +40,6 @@ export function createVuePropsVisitor(context, handlers) {
         return {};
     }
 
-    function macroName(expression) {
-        const callee = unwrapExpression(expression);
-
-        if (callee?.type === 'Identifier' && macroNames.has(callee.name)) {
-            return callee.name;
-        }
-
-        const binding = resolveImport(callee, sourceCode);
-
-        return binding?.source === 'vue' && macroNames.has(binding.name) ? binding.name : null;
-    }
-
     return {
         CallExpression(node) {
             if (!scripts.some(function (script) {
@@ -48,7 +48,7 @@ export function createVuePropsVisitor(context, handlers) {
                 return;
             }
 
-            const name = macroName(node.callee);
+            const name = propsMacroName(node.callee, sourceCode);
 
             if (name === 'withDefaults') {
                 handlers.withDefaults?.(node);

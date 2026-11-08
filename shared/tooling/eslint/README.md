@@ -4,6 +4,8 @@
 
 Read the relevant code and its header comments before creating or changing a rule. Keep policy guidance and allowed values beside their implementation.
 
+Before suggesting, explaining, creating, or editing a rule, review existing rule files and enabled ESLint rules for duplicate coverage, overlapping constraints, and conflicting fixes. Mention relevant findings with the proposal.
+
 | Concern | Read |
 |---|---|
 | Filename structure and parsing | [rule-filename.js](rules/meta/shared/rule-filename.js) |
