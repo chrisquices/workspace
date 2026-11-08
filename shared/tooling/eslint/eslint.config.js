@@ -240,22 +240,4 @@ const config = defineConfig([
     ...customRuleConfigs,
 ]);
 
-export default process.env.ESLINT_CUSTOM_ONLY === '1'
-    ? config.map(entry => {
-        if (!entry.rules) {
-            return entry;
-        }
-
-        return {
-            ...entry,
-
-            // Keep component resolution and formatting active in the sequential runner.
-            rules: Object.fromEntries(Object.entries(entry.rules).filter(([name]) => name.startsWith('workspace/')
-                || Object.hasOwn(jsSpacingRules, name)
-                || Object.hasOwn(templateSpacingRules, name)
-                || ['vue/no-undef-components', 'vue/html-indent', 'vue/script-indent'].includes(name))),
-        };
-    }).concat({
-        linterOptions: { reportUnusedDisableDirectives: 'off' },
-    })
-    : config;
+export default config;

@@ -4,12 +4,12 @@ export default {
     meta: {
         type: 'layout',
         docs: {
-            description: 'Require exactly one blank line between sibling CSS rules and at-rules inside Vue style blocks, including nested rules. Run in pass 2 after blank-line cleanup.',
+            description: 'Require exactly one blank line between sibling CSS rules and at-rules inside Vue style blocks, including nested rules.',
         },
         fixable: 'whitespace',
         schema: [],
         messages: {
-            ruleSpacing: 'Separate this CSS rule from the preceding sibling rule with exactly one blank line. Preserve indentation, declarations, and intervening comments. This pass-2 rule restores CSS spacing after pass-1 cleanup.',
+            ruleSpacing: 'Separate this CSS rule from the preceding sibling rule with exactly one blank line. Preserve indentation, declarations, and intervening comments.',
             ...cssStyleMessages,
         },
     },

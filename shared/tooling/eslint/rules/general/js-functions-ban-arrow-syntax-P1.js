@@ -4,7 +4,7 @@ export default {
     meta: {
         type: 'suggestion',
         docs: {
-            description: 'Use ordinary functions except for Vue computed getters and setters. Autofix arrows with ordinary scope behavior and guide agents through lexical-binding conversions. Run in pass 2.',
+            description: 'Use ordinary functions except for Vue computed getters and setters. Autofix arrows with ordinary scope behavior and guide agents through lexical-binding conversions.',
         },
         fixable: 'code',
         schema: [],

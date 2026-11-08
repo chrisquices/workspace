@@ -10,12 +10,12 @@ export default {
     meta: {
         type: 'layout',
         docs: {
-            description: 'Require a blank line between consecutive export declarations, including re-exports and TypeScript export forms. Preserve leading documentation and trailing comments. Run in pass 2.',
+            description: 'Require a blank line between consecutive export declarations, including re-exports and TypeScript export forms. Preserve leading documentation and trailing comments.',
         },
         fixable: 'whitespace',
         schema: [],
         messages: {
-            spacing: 'Add a blank line between these consecutive export declarations. Keep leading documentation with the following export and trailing comments with the preceding export. Count only blank lines outside comments as separators. Run this spacing fix in pass 2.',
+            spacing: 'Add a blank line between these consecutive export declarations. Keep leading documentation with the following export and trailing comments with the preceding export. Count only blank lines outside comments as separators.',
         },
     },
 

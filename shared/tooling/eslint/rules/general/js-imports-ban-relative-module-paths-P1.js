@@ -19,7 +19,7 @@ export default {
     meta: {
         type: 'suggestion',
         docs: {
-            description: 'Require configured aliases or package imports for statically known module paths in imports, re-exports, dynamic imports, require calls, and TypeScript import forms. Run in pass 2.',
+            description: 'Require configured aliases or package imports for statically known module paths in imports, re-exports, dynamic imports, require calls, and TypeScript import forms.',
         },
         schema: [],
         messages: {

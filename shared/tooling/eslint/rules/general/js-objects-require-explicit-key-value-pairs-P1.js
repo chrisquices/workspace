@@ -2,12 +2,12 @@ export default {
     meta: {
         type: 'suggestion',
         docs: {
-            description: 'Require explicit key/value mappings for shorthand properties in object literals, including Vue script and template expressions. Run in pass 2.',
+            description: 'Require explicit key/value mappings for shorthand properties in object literals, including Vue script and template expressions.',
         },
         fixable: 'code',
         schema: [],
         messages: {
-            explicit: 'Expand this shorthand object property to {{mapping}}. Preserve its existing value and comments. This pass-2 rule requires explicit key/value mappings in object literals.',
+            explicit: 'Expand this shorthand object property to {{mapping}}. Preserve its existing value and comments.',
         },
     },
 

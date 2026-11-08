@@ -4,7 +4,7 @@ export default {
     meta: {
         type: 'layout',
         docs: {
-            description: 'Require every static import declaration, including TypeScript type and import-equals declarations, on one physical line regardless of length. Run in pass 2.',
+            description: 'Require every static import declaration, including TypeScript type and import-equals declarations, on one physical line regardless of length.',
         },
         fixable: 'whitespace',
         schema: [],

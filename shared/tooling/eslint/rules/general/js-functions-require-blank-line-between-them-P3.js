@@ -35,12 +35,12 @@ export default {
     meta: {
         type: 'layout',
         docs: {
-            description: 'Require a blank line between consecutive function definitions and methods, including exports and function-valued declarations. Keep documentation attached, treat TypeScript overloads as one function, and run in pass 2.',
+            description: 'Require a blank line between consecutive function definitions and methods, including exports and function-valued declarations. Keep documentation attached and treat TypeScript overloads as one function.',
         },
         fixable: 'whitespace',
         schema: [],
         messages: {
-            spacing: 'Add a blank line between these consecutive function definitions or methods. Keep leading documentation with the following function and trailing comments with the preceding function. Count blank lines outside comments as separators. Run this spacing fix in pass 2.',
+            spacing: 'Add a blank line between these consecutive function definitions or methods. Keep leading documentation with the following function and trailing comments with the preceding function. Count blank lines outside comments as separators.',
             manual: 'Separate these functions with a blank line while preserving the intervening next-line directive. Move the directive with its intended target function before inserting the blank line, keeping documentation attached.',
         },
     },

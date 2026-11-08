@@ -39,7 +39,6 @@ async function run() {
         }
     }
 
-    process.env.ESLINT_CUSTOM_ONLY = '1';
     const targets = [target];
     const configUrl = import.meta.resolve('#eslint/eslint.config.js');
     const { priorities } = await import(configUrl);
