@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint --config shared/tooling/eslint/eslint.config.js apps shared"
+  },
+  "devDependencies": {
+    "eslint": "^10.13.0",
+    "eslint-plugin-vue": "^10.12.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.72.1"
+  }
+}
