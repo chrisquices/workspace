@@ -1,40 +1,6 @@
-import {matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
-
-const explicitElementLayouts = new WeakMap();
-const uiLayouts = new Set();
-
-// Definitions register when their active UI rule module loads, before priorities
-// are selected. General formatting can therefore honor component layouts in P3
-// even when the component's own checks run at P2.
-export function registerUiLayout(root) {
-    uiLayouts.add(root);
-}
-
-export function hasExplicitElementLayout(sourceCode, node) {
-    if (!explicitElementLayouts.has(sourceCode)) {
-        const layouts = new WeakSet();
-        const pending = [sourceCode.ast.templateBody].filter(Boolean);
-
-        for (const element of pending) {
-            pending.push(...element.children.filter((child) => child.type === 'VElement'));
-
-            for (const root of uiLayouts) {
-                if (!matchesComponent(element, root.name)) continue;
-
-                for (const instance of walkStructure(matchStructure(root, element))) {
-                    if (instance.entry.layout || instance.entry.selfClosing) layouts.add(instance.node);
-                }
-            }
-        }
-
-        explicitElementLayouts.set(sourceCode, layouts);
-    }
-
-    return explicitElementLayouts.get(sourceCode)?.has(node) ?? false;
-}
-
-// Adapted from eslint-old's one-line and multiline helpers. Only change layout
-// when attribute values, expressions, comments, and whitespace-sensitive text survive.
+// The global child-element layout rule owns separation of nested elements.
+// Component single-line layouts apply to text-only content. Preserve attribute
+// values, expressions, comments, and whitespace-sensitive text during fixes.
 function preservesWhitespace(node) {
     for (let current = node; current?.type === 'VElement'; current = current.parent) {
         if (['pre', 'textarea', 'script', 'style'].includes(current.rawName)
@@ -301,11 +267,6 @@ function checkAttributeLayout(context, instance) {
 }
 
 export function checkLayout(context, instance) {
-    if (instance.entry.layout || instance.entry.selfClosing) {
-        hasExplicitElementLayout(context.sourceCode, instance.node);
-        explicitElementLayouts.get(context.sourceCode).add(instance.node);
-    }
-
     if (instance.entry.attributeLayout) checkAttributeLayout(context, instance);
     if (instance.entry.selfClosing && !instance.node.startTag.selfClosing) {
         const {node} = instance;
@@ -324,9 +285,8 @@ export function checkLayout(context, instance) {
     }
     if (instance.entry.layout === 'multi-liner') {
         checkMultiLine(context, instance.node);
-    } else if ((instance.entry.layout === 'single-liner'
-        || (instance.entry.layout === 'single-liner:unless-child-elements'
-            && !instance.node.children.some((child) => child.type === 'VElement')))
+    } else if (['single-liner', 'single-liner:unless-child-elements'].includes(instance.entry.layout)
+        && !instance.node.children.some((child) => child.type === 'VElement')
         && instance.node.loc.end.line - instance.node.loc.start.line > classArrayLines(instance.node)) {
         context.report({
             loc: instance.node.loc,

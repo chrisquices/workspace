@@ -23,7 +23,7 @@ export const structure = [
                                             TooltipTrigger: {
                                                 flags: ['required'],
                                                 children: [
-                                                    {DropdownMenuTrigger: {flags: ['required', 'non-empty']}},
+                                                    {DropdownMenuTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
                                                 ],
                                             },
                                         },

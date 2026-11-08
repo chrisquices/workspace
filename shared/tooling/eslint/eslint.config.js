@@ -7,10 +7,23 @@ import js from '@eslint/js';
 import globals from 'globals';
 import vue from 'eslint-plugin-vue';
 import ts from 'typescript-eslint';
+import stylistic from '@stylistic/eslint-plugin';
 import { ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
 import { ruleCategory } from '#eslint/rules/meta/eslint-rules-require-category-prefix-P1.js';
 
 const selectedPass = process.env.ESLINT_PASS;
+const jsSpacingRules = {
+    '@stylistic/space-infix-ops': 'error',
+    '@stylistic/comma-spacing': 'error',
+    '@stylistic/type-annotation-spacing': 'error',
+    '@stylistic/keyword-spacing': 'error',
+    '@stylistic/space-before-blocks': 'error',
+};
+const templateSpacingRules = {
+    'vue/mustache-interpolation-spacing': 'error',
+    'vue/space-infix-ops': 'error',
+    'vue/comma-spacing': 'error',
+};
 
 if (selectedPass !== undefined && (!/^\d+$/u.test(selectedPass) || !Number.isSafeInteger(Number(selectedPass)))) {
     throw new TypeError('ESLINT_PASS must be a nonnegative numeric priority from a rule filename, such as 0 or 10.');
@@ -193,7 +206,12 @@ const config = defineConfig([
     {
         plugins: {
             workspace: { rules: customRules },
+            '@stylistic': stylistic,
         },
+    },
+    {
+        files: ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'],
+        rules: jsSpacingRules,
     },
     {
         files: ['**/*.{js,mjs,cjs,jsx}'],
@@ -209,6 +227,9 @@ const config = defineConfig([
         rules: {
             'vue/multi-word-component-names': 'off',
             'vue/no-undef-components': 'error',
+            'vue/html-indent': ['error', 4],
+            'vue/script-indent': ['error', 4],
+            ...templateSpacingRules,
         },
         languageOptions: {
             parserOptions: { parser: ts.parser },
@@ -226,8 +247,11 @@ export default process.env.ESLINT_CUSTOM_ONLY === '1'
         return {
             ...entry,
 
-            // Keep component resolution checks active in the sequential runner.
-            rules: Object.fromEntries(Object.entries(entry.rules).filter(([name]) => name.startsWith('workspace/') || name === 'vue/no-undef-components')),
+            // Keep component resolution and formatting active in the sequential runner.
+            rules: Object.fromEntries(Object.entries(entry.rules).filter(([name]) => name.startsWith('workspace/')
+                || Object.hasOwn(jsSpacingRules, name)
+                || Object.hasOwn(templateSpacingRules, name)
+                || ['vue/no-undef-components', 'vue/html-indent', 'vue/script-indent'].includes(name))),
         };
     }).concat({
         linterOptions: { reportUnusedDisableDirectives: 'off' },

@@ -22,8 +22,8 @@ export function checkSpacing(context, instance) {
         const start = element.startTag.range[1];
         const end = element.endTag.range[0];
         const content = sourceCode.text.slice(start, end);
-        const opening = content.match(/^(?:[\t ]*(?:\r\n|\r|\n)){2,}[\t ]*/u)?.[0];
-        const closing = content.match(/(?:[\t ]*(?:\r\n|\r|\n)){2,}[\t ]*$/u)?.[0];
+        const opening = content.match(/^(?:[\t ]*(?:\r?\n|\r(?!\n))){2,}[\t ]*/u)?.[0];
+        const closing = content.match(/(?:[\t ]*(?:\r?\n|\r(?!\n))){2,}[\t ]*$/u)?.[0];
         const children = element.children.filter((child) => child.type !== 'VText' || !/^\s*$/u.test(child.value));
 
         if (opening) {
