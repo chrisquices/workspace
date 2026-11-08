@@ -202,18 +202,19 @@ class FileService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            File::query()->create([
-                'uid' => $uid ?? (string) Str::uuid(),
-                'user_id' => $userId,
-                'parent_id' => $parent?->id,
-                'client_id' => Str::random(32),
-                'name' => $name,
-                'extension' => '',
-                'disk' => 'local',
-                'path' => '',
-                'mime_type' => 'inode/directory',
-                'size' => 0,
-            ]);
+            File::query()
+                ->create([
+                    'uid' => $uid ?? (string) Str::uuid(),
+                    'user_id' => $userId,
+                    'parent_id' => $parent?->id,
+                    'client_id' => Str::random(32),
+                    'name' => $name,
+                    'extension' => '',
+                    'disk' => 'local',
+                    'path' => '',
+                    'mime_type' => 'inode/directory',
+                    'size' => 0,
+                ]);
         }, attempts: 3);
     }
 
@@ -318,7 +319,11 @@ class FileService
             }
 
             try {
-                $pending = [['prefix' => '', 'files' => $files->all(), 'ancestors' => []]];
+                $pending = [[
+                    'prefix' => '',
+                    'files' => $files->all(),
+                    'ancestors' => [],
+                ]];
 
                 while ($pending !== []) {
                     ['prefix' => $prefix, 'files' => $siblings, 'ancestors' => $ancestors] = array_pop($pending);
@@ -354,7 +359,9 @@ class FileService
                                 $pending[] = [
                                     'prefix' => $archiveName.'/',
                                     'files' => $childrenByFolder[$file->id],
-                                    'ancestors' => $ancestors + [$file->id => true],
+                                    'ancestors' => $ancestors + [
+                                        $file->id => true,
+                                    ],
                                 ];
                             }
 
@@ -514,7 +521,11 @@ class FileService
 
             $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size, $parentId): File {
                 if ($parentId !== null) {
-                    File::query()->where('user_id', $userId)->whereKey($parentId)->lockForUpdate()->firstOrFail();
+                    File::query()
+                        ->where('user_id', $userId)
+                        ->whereKey($parentId)
+                        ->lockForUpdate()
+                        ->firstOrFail();
                 }
 
                 return File::create([

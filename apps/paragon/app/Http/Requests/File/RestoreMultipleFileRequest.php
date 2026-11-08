@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class RestoreMultipleFileRequest extends FormRequest
 {
+
     /** @return array<string, list<string>> */
     public function rules(): array
     {

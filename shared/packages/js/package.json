@@ -41,6 +41,10 @@
       "types": "./ui-engines/src/image/index.ts",
       "default": "./ui-engines/src/image/index.ts"
     },
+    "./ui-engines/keyboard-shortcuts": {
+      "types": "./ui-engines/src/keyboard-shortcuts/index.ts",
+      "default": "./ui-engines/src/keyboard-shortcuts/index.ts"
+    },
     "./ui-engines/partigen": {
       "types": "./ui-engines/src/partigen/index.ts",
       "default": "./ui-engines/src/partigen/index.ts"

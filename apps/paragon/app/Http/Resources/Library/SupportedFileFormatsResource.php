@@ -7,6 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class SupportedFileFormatsResource extends JsonResource
 {
+
     /** @return array<string, list<string>> */
     public function toArray(Request $request): array
     {
