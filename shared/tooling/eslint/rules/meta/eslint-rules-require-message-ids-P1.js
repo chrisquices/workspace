@@ -1,3 +1,11 @@
+
+// Use one object descriptor with messageId in each context.report call.
+// Declare every possible ID in meta.messages. Literal IDs, constant aliases, and
+// conditional choices between known IDs keep reports statically identifiable.
+// Keep node or loc, data, and fix information in the descriptor.
+// Write message text for agents. Identify the violation, describe the expected
+// result, and give a concrete corrective action with relevant preservation details.
+
 import { constantValue, findVariable, propertyName, unwrapExpression } from '../consumer/shared/import-bindings.js';
 
 export default {
@@ -155,14 +163,14 @@ export default {
                 const message = reportProperty(node.arguments[0], 'message');
 
                 if (node.arguments.length !== 1 || message !== undefined || id === undefined || id === unknown) {
-                    context.report({ node, messageId: 'descriptor' });
+                    context.report({ node: node, messageId: 'descriptor' });
                     return;
                 }
 
                 const ids = messageIds(id);
 
                 if (!ids || ids.some(function (value) { return !value?.trim(); })) {
-                    context.report({ node, messageId: 'staticId' });
+                    context.report({ node: node, messageId: 'staticId' });
                     return;
                 }
 
@@ -170,7 +178,7 @@ export default {
                 const missing = metadata && ids.filter(function (value) { return !metadata.messageIds.includes(value); });
 
                 if (missing?.length) {
-                    context.report({ node, messageId: 'unknownId', data: { ids: [...new Set(missing)].join(', ') } });
+                    context.report({ node: node, messageId: 'unknownId', data: { ids: [...new Set(missing)].join(', ') } });
                 }
             },
         };

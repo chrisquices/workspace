@@ -1,3 +1,9 @@
+
+// Put an allowed subject immediately after its category and before the policy.
+// Maintain the category-to-subject allowlist below. Multiword subjects such as
+// code-regions are single values, matched longest first. An empty list permits
+// no subjects for that category until approved values are added here.
+
 import { ruleCategory } from './eslint-rules-require-category-prefix-P1.js';
 import { matchRulePrefix, ruleFilename } from './shared/rule-filename.js';
 
@@ -34,8 +40,8 @@ export default {
                         loc: { line: 1, column: 0 },
                         messageId: 'subject',
                         data: {
-                            filename,
-                            category,
+                            filename: filename,
+                            category: category,
                             subjects: subjectsByCategory[category]?.join(', ') || 'none configured for this category',
                         },
                     });

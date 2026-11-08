@@ -1,70 +1,61 @@
-# ESLint rule authoring
+# ESLint
 
-## Naming
+## Read the owning code
 
-Use `category-subject-policy-constraint-P<number>.js`.
+Read the relevant code and its header comments before creating or changing a rule. Keep policy guidance and allowed values beside their implementation.
 
-Example `vue-props-require-const-declarations-P1.js`.
-
-- Categories and subjects can contain multiple hyphenated words. Match the longest allowed category, then its longest allowed subject.
-- Maintain allowed categories in `rules/meta/eslint-rules-require-category-prefix-P1.js`.
-- Maintain subjects per category in `rules/meta/eslint-rules-require-subject-P1.js`.
-- Use exactly one `require` or `ban` policy keyword, immediately after the subject.
-- Describe the constraint in lowercase kebab case.
-- Set priority through the numeric filename suffix. Remove named `pass` exports.
-- The loader discovers rules recursively. Put reusable helpers under a `shared/` directory.
-
-## Scope
-
-Consumer rules live in `rules/consumer/`. Their filename category determines language scope.
-
-| Category | Current scope |
+| Concern | Read |
 |---|---|
-| `js` | JavaScript and TypeScript variants, JSX, TSX, and Vue files. |
-| `vue` | Vue files. |
-| `general` | Every supported source type. |
-| `html` | Available category with an empty subject list. Configure a parser, file scope, and approved subjects when adding HTML support. |
-| `eslint` | Meta rules in `rules/meta/` target discovered rule files, including themselves. |
+| Filename structure and parsing | [rule-filename.js](rules/meta/shared/rule-filename.js) |
+| Allowed categories | [Category rule](rules/meta/eslint-rules-require-category-prefix-P1.js) |
+| Allowed subjects per category | [Subject rule](rules/meta/eslint-rules-require-subject-P1.js) |
+| Policy keyword | [Policy rule](rules/meta/eslint-rules-require-policy-keyword-P1.js) |
+| Filename casing | [Kebab-case rule](rules/meta/eslint-rules-require-kebab-case-filenames-P1.js) |
+| Priority suffix and priority responsibilities | [Priority rule](rules/meta/eslint-rules-require-priority-suffix-P1.js) |
+| Exported scheduling values | [Pass-export rule](rules/meta/eslint-rules-ban-exported-pass-values-P1.js) |
+| Rule descriptions | [Description rule](rules/meta/eslint-rules-require-descriptions-P1.js) |
+| Reports and agent-facing messages | [Message-ID rule](rules/meta/eslint-rules-require-message-ids-P1.js) |
+| Discovery, validation, parsers, and file scope | [eslint.config.js](eslint.config.js) |
+| Sequential fixing | [run-eslint.js](run-eslint.js) |
 
-Consumer rules exclude `packages/js` provider source. Provider rules live in `rules/provider/` and target package source paths corresponding to their directories. Check `eslint.config.js` when changing file scope.
+## Run ESLint
 
-## Priority
+Run these commands from the workspace root. Each run validates rule definitions and applies custom autofixes in priority order. The config determines which meta, provider, and consumer rules apply to each source file.
 
-Lower numbers run first. Numeric gaps allow intermediate priorities.
+Run against the entire workspace.
 
-| Priority | Responsibility |
-|---|---|
-| P0 | Baseline cleanup. |
-| P1 | Code transformations and token-level formatting. |
-| P2 | Code organization and placement. |
-| P3 | Final whitespace, spacing, and indentation. |
+```sh
+./run-eslint.js
+```
 
-Rules at the same priority run together. Later priorities can refine earlier cleanup. Avoid contradictory fixes within one priority. Every fix must leave valid syntax.
+Select one file or folder using an absolute path or a path relative to the current working directory. Use one target option per run.
 
-## Atomicity and reuse
+```sh
+./run-eslint.js --file=apps/paragon/resources/js/pages/Library/Index2.vue
+./run-eslint.js --folder=shared/packages/js
+```
 
-Each rule owns one independently enforceable constraint. Give separate constraints separate rule files, even when they target the same subject.
+The workspace-root entry is a symlink to the runner linked above. Running the underlying script directly also defaults to the entire workspace.
 
-Reuse existing parsers, bindings, and helpers. Explain proposed shared extractions before implementing them. Keep shared factories compatible with the same metadata requirements as directly exported rule objects.
+## Agent chat format
 
-## Descriptions and reports
+Keep chat output brief. When proposing a rule or changing its behavior, use this numbered format.
 
-Every resolved rule requires a nonempty `meta.docs.description` describing its constraint.
+1. **Verdict** — one word, such as Recommended, Maybe, or Avoid.
+2. **Filename** — the complete filename, including its priority suffix.
+3. **Folder** — `consumer`, `provider`, `meta`, or another approved audience.
+4. **Description** — the constraint, proposed behavior change, priority, and autofix or manual handling.
+5. **Example** — target code showing before → after, or the expected result. For report-only violations, show the intended manual correction.
 
-Use `messageId` in `context.report` descriptors and declare every possible ID in `meta.messages`. Use literal IDs, constant aliases, or conditional choices between known IDs. Keep report descriptors statically identifiable.
+Use a current → proposed filename table for bulk renames. Keep completion messages brief, naming changed files and relevant verification.
 
-Write messages for agents. Identify the violation, describe the expected result, and give a concrete corrective action. Include relevant context, such as preserving conditional behavior during a manual move.
+## Rule placement
 
-Use ESLint's existing checks for rule exports, message catalogs, schemas, and fixer metadata. Declare `meta.fixable` when providing fixes and `meta.hasSuggestions` when providing suggestions.
+Place rule files directly in their audience folder under `rules/`. Use the filename category string to group rules until further notice. Categories and subjects follow the allowlists in the owning meta rules.
 
-## Autofix and examples
+## General authoring guidance
 
-Preserve behavior, comments, line endings, and unrelated code except for changes explicitly required by the rule. Account for aliases, shadowing, nested syntax, and repeated fix runs where relevant.
-
-When a safe rewrite requires judgment, report the required manual correction. Keep changes scoped to the requested rule and its integration.
-
-Include concise valid, violating, and expected fixed examples when proposing a rule. For report-only violations, show the intended manual correction.
-
-Verify syntax, config loading, category scope, and priority selection through the existing entry points. Exercise the intended lint command with focused targets.
-
-Atomicity, message clarity, and behavior preservation require review in addition to deterministic checks.
+- Give each independently enforceable constraint its own rule file.
+- Reuse existing parsers, bindings, and helpers. Explain proposed shared extractions before implementing them.
+- Autofixes must preserve valid syntax, behavior, comments, line endings, and unrelated code except for changes explicitly required by the rule. Account for aliases, shadowing, nested syntax, and repeated runs. Report a manual correction when a safe rewrite requires judgment.
+- Reuse ESLint's native checks for exports, message catalogs, schemas, and fixer metadata.

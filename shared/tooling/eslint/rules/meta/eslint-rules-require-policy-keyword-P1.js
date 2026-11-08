@@ -1,3 +1,8 @@
+
+// Use exactly one `require` or `ban` policy keyword, immediately after the subject.
+// Follow it with the constraint. Resolve the complete allowed category and subject
+// first so their internal hyphens remain part of those values.
+
 import { ruleFilename } from './shared/rule-filename.js';
 import { ruleCategory } from './eslint-rules-require-category-prefix-P1.js';
 import { ruleSubject } from './eslint-rules-require-subject-P1.js';
@@ -27,7 +32,7 @@ export default {
                 const policies = words.filter(function (word) { return word === 'require' || word === 'ban'; });
 
                 if (policies.length !== 1 || !['require', 'ban'].includes(words[0]) || words.length < 2) {
-                    context.report({ loc: { line: 1, column: 0 }, messageId: 'policy', data: { filename } });
+                    context.report({ loc: { line: 1, column: 0 }, messageId: 'policy', data: { filename: filename } });
                 }
             },
         };

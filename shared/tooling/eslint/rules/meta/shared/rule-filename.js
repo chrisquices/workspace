@@ -1,3 +1,8 @@
+
+// Filename shape is category-subject-policy-constraint-P<number>.js.
+// This helper separates the descriptive name from its numeric priority suffix.
+// The owning meta rules define allowed categories, subjects, and policy keywords.
+
 import { basename } from 'node:path';
 
 export function matchRulePrefix(name, values) {
@@ -14,7 +19,7 @@ export function ruleFilename(path) {
     const match = /^(.+)-P(\d+)$/u.exec(stem);
 
     return {
-        filename,
+        filename: filename,
         name: match ? match[1] : stem,
         priority: match ? Number(match[2]) : null,
     };

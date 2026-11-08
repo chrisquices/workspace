@@ -19,6 +19,8 @@ if (selectedPass !== undefined && (!/^\d+$/u.test(selectedPass) || !Number.isSaf
 async function validateRuleFiles(ruleFiles, rulesDirectory, ruleMetadata = {}) {
     const metaRules = {};
 
+    // Bootstrap meta rules independently of their filenames so they can report
+    // their own naming violations before normal priority parsing takes place.
     for (const file of ruleFiles) {
         if (file.split(sep)[0] !== 'meta') {
             continue;
@@ -60,11 +62,15 @@ async function loadCustomRules() {
     const ruleMetadata = {};
     const priorities = new Set();
     const ruleNames = new Set();
+    // Discover rule modules recursively. Reusable helpers belong under shared/
+    // and are excluded from discovery through the patterns here.
     const ruleFiles = [...globSync('**/*.js', {
         cwd: rulesDirectory,
         exclude: ['**/trash/**', '**/shared/**', '**/node_modules/**'],
     })].sort();
 
+    // Check filenames and source constraints before importing consumer/provider
+    // modules. Checks needing resolved metadata run again after module loading.
     await validateRuleFiles(ruleFiles, rulesDirectory);
 
     for (const file of ruleFiles) {
@@ -94,6 +100,8 @@ async function loadCustomRules() {
             throw new TypeError(`ESLint rule ${file} must default-export an object with a create function.`);
         }
 
+        // Project serializable metadata for both loading-time validation and
+        // ordinary ESLint runs, including rules returned by shared factories.
         ruleMetadata[resolve(rulesDirectory, file)] = {
             description: typeof rule.meta?.docs?.description === 'string' ? rule.meta.docs.description : null,
             messageIds: Object.keys(rule.meta?.messages ?? {}),
@@ -113,6 +121,7 @@ async function loadCustomRules() {
         const isConsumerVueRule = audience === 'consumer' && category === 'vue';
         const isConsumerGeneralRule = audience === 'consumer' && category === 'general';
         const isConsumerJsRule = audience === 'consumer' && category === 'js';
+        // Provider directories select the matching subtree under packages/js.
         const sourceDirectory = segments.slice(1, -1).join('/');
         const sourcePattern = sourceDirectory
             ? `**/packages/js/${sourceDirectory}/**/*.{js,ts,vue}`
@@ -123,6 +132,10 @@ async function loadCustomRules() {
             },
         };
 
+        // Consumer language scope follows the filename category. Configure the
+        // parser and matching files here when introducing a new language category.
+        // Meta rules target rule files through an absolute basePath so the same
+        // scope works from workspace, shared, and application working directories.
         if (isMetaRule) {
             config.basePath = rulesDirectory;
             config.files = ['**/*.js'];
@@ -133,6 +146,8 @@ async function loadCustomRules() {
             config.files = audience === 'provider' ? [sourcePattern] : [isConsumerVueRule ? '**/*.vue' : '**/*.{js,ts,vue}'];
         }
 
+        // Keep metadata helpers out of rule-file checks and keep consumer rules
+        // separate from provider package source through these scope exclusions.
         if (isMetaRule) {
             config.ignores = ['**/shared/**', '**/trash/**'];
         } else if (isConsumerVueRule || isConsumerGeneralRule || isConsumerJsRule) {
@@ -149,6 +164,7 @@ async function loadCustomRules() {
     return {
         customRules,
         customRuleConfigs,
+        // Numeric sorting determines execution order for the sequential runner.
         priorities: [...priorities].sort(function (left, right) { return left - right; }),
     };
 }

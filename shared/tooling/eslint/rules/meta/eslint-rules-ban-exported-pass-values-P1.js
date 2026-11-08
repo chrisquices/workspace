@@ -1,3 +1,9 @@
+
+// Set scheduling priority exclusively through the filename suffix.
+// Remove named pass exports, including aliased exports and re-exports.
+// Source inspection catches explicit exports. Resolved module metadata also
+// exposes pass values forwarded through export-star declarations.
+
 export default {
     meta: {
         type: 'suggestion',

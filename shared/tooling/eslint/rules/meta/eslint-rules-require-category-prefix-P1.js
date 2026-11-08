@@ -1,3 +1,9 @@
+
+// Begin each rule filename with a category from the allowlist below.
+// Categories can contain multiple hyphenated words. Match the longest allowed
+// category before reading the subject. When adding a category, configure its
+// subjects in the subject rule and its source-file scope in eslint.config.js.
+
 import { matchRulePrefix, ruleFilename } from './shared/rule-filename.js';
 
 const categories = ['js', 'vue', 'html', 'general', 'eslint'];
@@ -25,7 +31,7 @@ export default {
                     context.report({
                         loc: { line: 1, column: 0 },
                         messageId: 'category',
-                        data: { filename, categories: categories.join(', ') },
+                        data: { filename: filename, categories: categories.join(', ') },
                     });
                 }
             },

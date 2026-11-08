@@ -1,3 +1,8 @@
+
+// Use lowercase words and numbers separated by single hyphens in the descriptive
+// filename. Keep the P in the numeric priority suffix uppercase. The shared
+// filename parser separates that suffix before this rule checks kebab case.
+
 import { ruleFilename } from './shared/rule-filename.js';
 
 export default {
@@ -16,7 +21,7 @@ export default {
                 const { filename, name } = ruleFilename(context.filename);
 
                 if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(name)) {
-                    context.report({ loc: { line: 1, column: 0 }, messageId: 'kebabCase', data: { filename } });
+                    context.report({ loc: { line: 1, column: 0 }, messageId: 'kebabCase', data: { filename: filename } });
                 }
             },
         };
