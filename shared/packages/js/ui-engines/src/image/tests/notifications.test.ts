@@ -1,27 +1,26 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createImage} from '../index.ts';
-import {createFixture, addTestLayer, createOperation, modifiers, validateFrozen, validatePoint} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createImage } from '../index.ts';
+import { createFixture, addTestLayer, createOperation, modifiers, validateFrozen, validatePoint } from './helpers.ts';
 const changes = [
     ["canvas size", function (f) { f.engine.setCanvasSize(600, 400); }],
     ["document resize", function (f) { f.engine.resizeDocument(2000, 1600); }],
-    ["background", function (f) { (f.engine.config.canvasBackgroundColor = "white"); }],
+    ["background", function (f) { (f.engine.config.document.background = "white"); }],
     ["add layer", function (f) { addTestLayer(f); }],
     ["resolve source", function (f) { f.engine.resolveLayerSource(f.id, f.createCanvas()); }],
     ["remove layer", function (f) { f.engine.removeLayer(f.id); }],
     ["rasterize", function (f) { f.engine.rasterizeLayer(f.id); }, function (f) { f.engine.resolveLayerSource(f.id, f.createCanvas()); }],
     ["visibility", function (f) { f.engine.setLayerVisibility(f.id, false); }],
     ["opacity", function (f) { f.engine.setLayerOpacity(f.id, 0.5); }],
-    ["transform", function (f) { f.engine.setLayerTransform(f.id, {x: 10, y: 20, scaleX: 2, rotation: 30}); }],
-    ["perspective", function (f) { f.engine.setLayerPerspective(f.id, {topLeft: {x: 0, y: 0}, topRight: {x: 32, y: 1}, bottomRight: {x: 30, y: 24}, bottomLeft: {x: 1, y: 23}}); }],
-    ["clear perspective", function (f) { f.engine.clearLayerPerspective(f.id); }, function (f) { f.engine.setLayerPerspective(f.id, {topLeft: {x: 0, y: 0}, topRight: {x: 32, y: 1}, bottomRight: {x: 30, y: 24}, bottomLeft: {x: 1, y: 23}}); }],
+    ["transform", function (f) { f.engine.setLayerTransform(f.id, { x: 10, y: 20, scaleX: 2, rotation: 30 }); }],
+    ["perspective", function (f) { f.engine.setLayerPerspective(f.id, { topLeft: { x: 0, y: 0 }, topRight: { x: 32, y: 1 }, bottomRight: { x: 30, y: 24 }, bottomLeft: { x: 1, y: 23 } }); }],
+    ["clear perspective", function (f) { f.engine.clearLayerPerspective(f.id); }, function (f) { f.engine.setLayerPerspective(f.id, { topLeft: { x: 0, y: 0 }, topRight: { x: 32, y: 1 }, bottomRight: { x: 30, y: 24 }, bottomLeft: { x: 1, y: 23 } }); }],
     ["resize layer", function (f) { f.engine.resizeLayer(f.id, 100, 150); }, function (f) { f.engine.resolveLayerSource(f.id, f.createCanvas()); }],
     ["reorder", function (f) { f.engine.moveLayer(f.id, 1); }, function (f) { addTestLayer(f); }],
-    ["selection", function (f) { f.engine.setSelection({type: "rectangle", x: 1, y: 2, width: 10, height: 20}); }],
-    ["clear selection", function (f) { f.engine.clearSelection(); }, function (f) { f.engine.setSelection({type: "rectangle", x: 1, y: 2, width: 10, height: 20}); }],
-    ["crop", function (f) { f.engine.setCrop({x: 1, y: 2, width: 30, height: 40}); }],
-    ["clear crop", function (f) { f.engine.clearCrop(); }, function (f) { f.engine.setCrop({x: 1, y: 2, width: 30, height: 40}); }],
+    ["selection", function (f) { f.engine.setSelection({ type: "rectangle", x: 1, y: 2, width: 10, height: 20 }); }],
+    ["clear selection", function (f) { f.engine.clearSelection(); }, function (f) { f.engine.setSelection({ type: "rectangle", x: 1, y: 2, width: 10, height: 20 }); }],
+    ["crop", function (f) { f.engine.setCrop({ x: 1, y: 2, width: 30, height: 40 }); }],
+    ["clear crop", function (f) { f.engine.clearCrop(); }, function (f) { f.engine.setCrop({ x: 1, y: 2, width: 30, height: 40 }); }],
     ["straighten", function (f) { f.engine.setStraighten(15); }],
     ["reset straighten", function (f) { f.engine.resetStraighten(); }, function (f) { f.engine.setStraighten(15); }],
     ["adjustments", function (f) { f.engine.setLayerAdjustment(f.id, "exposure", 0.5); }],
@@ -29,29 +28,21 @@ const changes = [
     ["disable adjustments", function (f) { f.engine.setLayerAdjustmentsEnabled(f.id, false); }, function (f) { f.engine.createLayerAdjustments(f.id); }],
     ["remove adjustments", function (f) { f.engine.removeLayerAdjustments(f.id); }, function (f) { f.engine.createLayerAdjustments(f.id); }],
     ["load", function (f) { const data = f.engine.serialize(); data.layers[0].name = "Loaded"; f.engine.load(data); }],
-    ["undo", function (f) { f.engine.undo(); }, function (f) { (f.engine.config.canvasBackgroundColor = "white"); }],
-    ["redo", function (f) { f.engine.redo(); }, function (f) { (f.engine.config.canvasBackgroundColor = "white"); f.engine.undo(); }],
-    ["cancel transaction", function (f) { f.engine.cancelTransaction(); }, function (f) { f.engine.beginTransaction(); (f.engine.config.canvasBackgroundColor = "white"); }]
+    ["undo", function (f) { f.engine.undo(); }, function (f) { (f.engine.config.document.background = "white"); }],
+    ["redo", function (f) { f.engine.redo(); }, function (f) { (f.engine.config.document.background = "white"); f.engine.undo(); }],
+    ["cancel transaction", function (f) { f.engine.cancelTransaction(); }, function (f) { f.engine.beginTransaction(); (f.engine.config.document.background = "white"); }]
 ];
-
 for (const modifier of modifiers) {
     const create = function (f) { f.engine["createLayer" + modifier.name](f.id); };
     const add = function (f) { create(f); f.engine["addLayer" + modifier.name + "Operation"](f.id, createOperation(modifier.type)); };
-    changes.push(
-        ["create " + modifier.name, create],
-        ["remove " + modifier.name, function (f) { f.engine["removeLayer" + modifier.name](f.id); }, create],
-        ["disable " + modifier.name, function (f) { f.engine["setLayer" + modifier.name + "Enabled"](f.id, false); }, create],
-        ["add " + modifier.name + " operation", function (f) { f.engine["addLayer" + modifier.name + "Operation"](f.id, createOperation(modifier.type)); }, modifier.name === "Mask" ? create : undefined],
-        ["undo " + modifier.name, function (f) { f.engine["undoLayer" + modifier.name](f.id); }, add],
-        ["redo " + modifier.name, function (f) { f.engine["redoLayer" + modifier.name](f.id); }, function (f) { add(f); f.engine["undoLayer" + modifier.name](f.id); }]
-    );
+    changes.push(["create " + modifier.name, create], ["remove " + modifier.name, function (f) { f.engine["removeLayer" + modifier.name](f.id); }, create], ["disable " + modifier.name, function (f) { f.engine["setLayer" + modifier.name + "Enabled"](f.id, false); }, create], ["add " + modifier.name + " operation", function (f) { f.engine["addLayer" + modifier.name + "Operation"](f.id, createOperation(modifier.type)); }, modifier.name === "Mask" ? create : undefined], ["undo " + modifier.name, function (f) { f.engine["undoLayer" + modifier.name](f.id); }, add], ["redo " + modifier.name, function (f) { f.engine["redoLayer" + modifier.name](f.id); }, function (f) { add(f); f.engine["undoLayer" + modifier.name](f.id); }]);
 }
-
 for (const [name, change, setup] of changes) {
     test(name + " emits exactly once with fresh document data", function (t) {
         const f = createFixture(t);
-        f.id = addTestLayer(f, {source: "asset:source"});
-        if (setup) setup(f);
+        f.id = addTestLayer(f, { source: "asset:source" });
+        if (setup)
+            setup(f);
         const previous = f.events.at(-1);
         f.events.length = 0;
         change(f);
@@ -62,12 +53,11 @@ for (const [name, change, setup] of changes) {
         validateFrozen(state.layers);
     });
 }
-
 test("public state remains a fresh mutable copy while notifications share frozen owned data", function (t) {
     const f = createFixture(t);
     const source = f.createCanvas();
-    const id = addTestLayer(f, {source: source});
-    f.engine.setSelection({type: "lasso", points: [{x: 0, y: 0}, {x: 20, y: 0}, {x: 10, y: 20}]});
+    const id = addTestLayer(f, { source: source });
+    f.engine.setSelection({ type: "lasso", points: [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 10, y: 20 }] });
     for (const modifier of modifiers) {
         f.engine["createLayer" + modifier.name](id);
         f.engine["addLayer" + modifier.name + "Operation"](id, createOperation(modifier.type));
@@ -90,15 +80,15 @@ test("public state remains a fresh mutable copy while notifications share frozen
         assert.equal(Reflect.set(cached.selection.points[0], "y", 999), false);
     }
     assert.deepEqual(f.engine.getState(), b);
-    (f.engine.config.pan = {x: 10, y: 20});
+    (f.engine.config.viewport.pan.offset = { x: 10, y: 20 });
     assert.equal(f.events.at(-1).layers, notification.layers);
     assert.equal(f.events.at(-1).selection, notification.selection);
 });
-
 test("no-op setters do not emit or replace cached document data", function (t) {
     const f = createFixture(t);
     const id = addTestLayer(f);
-    for (const modifier of modifiers) f.engine["createLayer" + modifier.name](id);
+    for (const modifier of modifiers)
+        f.engine["createLayer" + modifier.name](id);
     f.engine.createLayerAdjustments(id);
     const cached = f.events.at(-1).layers;
     f.events.length = 0;
@@ -107,14 +97,15 @@ test("no-op setters do not emit or replace cached document data", function (t) {
         ["setStraighten", [0]], ["setLayerVisibility", [id, true]], ["setLayerOpacity", [id, 1]], ["setLayerTransform", [id, {}]],
         ["moveLayer", [id, 0]], ["reset", []],
         ["setLayerAdjustment", [id, "exposure", 0]], ["clearCrop", []], ["clearSelection", []], ["removeLayer", ["missing"]]
-    ]) f.engine[method](...args);
-    f.engine.config.canvasBackgroundColor = "transparent";
-    f.engine.config.pan = {x: 0, y: 0};
-    f.engine.config.zoom = f.engine.config.zoom;
-    f.engine.config.rotation = 0;
-    f.engine.config.flipHorizontalEnabled = false;
-    f.engine.config.flipVerticalEnabled = false;
-    f.engine.config.fitMode = "contain";
+    ])
+        f.engine[method](...args);
+    f.engine.config.document.background = "transparent";
+    f.engine.config.viewport.pan.offset = { x: 0, y: 0 };
+    f.engine.config.viewport.zoom.value = f.engine.config.viewport.zoom.value;
+    f.engine.config.viewport.rotation.value = 0;
+    f.engine.config.viewport.flip.horizontal.enabled = false;
+    f.engine.config.viewport.flip.vertical.enabled = false;
+    f.engine.config.viewport.fit = "contain";
     for (const modifier of modifiers) {
         f.engine["createLayer" + modifier.name](id);
         f.engine["setLayer" + modifier.name + "Enabled"](id, true);
@@ -122,87 +113,87 @@ test("no-op setters do not emit or replace cached document data", function (t) {
         f.engine["redoLayer" + modifier.name](id);
     }
     assert.equal(f.events.length, 0);
-    (f.engine.config.pan = {x: 1, y: 2});
+    (f.engine.config.viewport.pan.offset = { x: 1, y: 2 });
     assert.equal(f.events.at(-1).layers, cached);
 });
-
-test("rounded-away view changes do not notify, including the first change", function (t) {
+test("raw view settings notify even when rendered coordinates round to the same value", function (t) {
     const f = createFixture(t);
     const before = f.engine.getState();
-    (f.engine.config.pan = {x: 0.001, y: 0});
-    assert.deepEqual(f.engine.getState(), before);
-    assert.equal(f.events.length, 0);
-    (f.engine.config.pan = {x: 0.06, y: 0});
+    f.engine.config.viewport.pan.offset = {x: 0.001, y: 0};
+    assert.equal(f.engine.getState().offsetX, before.offsetX);
+    assert.equal(f.engine.getState().config.viewport.pan.offset.x, 0.001);
     assert.equal(f.events.length, 1);
-    assert.deepEqual(f.events[0], f.engine.getState());
+    f.engine.config.viewport.pan.offset = {x: 0.001, y: 0};
+    assert.equal(f.events.length, 1);
+    f.engine.config.viewport.pan.offset = {x: 0.06, y: 0};
+    assert.equal(f.events.length, 2);
+    assert.deepEqual(f.events[1], f.engine.getState());
 });
-
 for (const immediate of [false, true]) {
     test("returning to the last public view " + (immediate ? "with an immediate command" : "before the next frame") + " does not notify", function (t) {
         const f = createFixture(t);
         const before = f.engine.getState();
         f.dispatchPointer("pointerdown", 1, 100, 100);
         f.dispatchPointer("pointermove", 1, 125, 110);
-        if (immediate) (f.engine.config.pan = {x: 0, y: 0});
-        else f.dispatchPointer("pointermove", 1, 100, 100);
+        if (immediate)
+            (f.engine.config.viewport.pan.offset = { x: 0, y: 0 });
+        else
+            f.dispatchPointer("pointermove", 1, 100, 100);
         f.dispatchPointer("pointerup", 1, 100, 100);
         assert.deepEqual(f.engine.getState(), before);
         f.flushFrames();
         assert.equal(f.events.length, 0);
         assert.equal(f.pending.size, 0);
-        (f.engine.config.pan = {x: 10, y: 0});
+        (f.engine.config.viewport.pan.offset = { x: 10, y: 0 });
         assert.equal(f.events.length, 1);
     });
 }
-
-test("a rounded-away reentrant change does not duplicate or starve subscriber deliveries", function (t) {
+test("a reentrant raw setting change replaces stale delivery and leaves later subscribers current", function (t) {
     const f = createFixture(t);
     const id = addTestLayer(f);
     const deliveries = [];
     f.engine.subscribe(function (state) {
         deliveries.push(["first", state.layers[0].opacity]);
-        (f.engine.config.pan = {x: 0.001, y: 0});
+        (f.engine.config.viewport.pan.offset = { x: 0.001, y: 0 });
     });
     f.engine.subscribe(function (state) { deliveries.push(["second", state.layers[0].opacity]); });
     f.events.length = 0;
     f.engine.setLayerOpacity(id, 0.5);
-    assert.deepEqual(deliveries, [["first", 0.5], ["second", 0.5]]);
-    assert.equal(f.events.length, 1);
+    assert.deepEqual(deliveries, [["first", 0.5], ["first", 0.5], ["second", 0.5]]);
+    assert.equal(f.events.length, 2);
+    assert.equal(f.events.at(-1).config.viewport.pan.offset.x, 0.001);
 });
-
 test("subscriber mutation cannot change another subscriber's snapshot or deduplication baseline", function (t) {
     const f = createFixture(t);
     const seen = [];
     f.engine.subscribe(function (state) { state.offsetX = 999; });
     f.engine.subscribe(function (state) { seen.push(state.offsetX); });
-    (f.engine.config.pan = {x: 1, y: 0});
-    (f.engine.config.pan = {x: 1.001, y: 0});
-    assert.deepEqual(seen, [1]);
-    (f.engine.config.pan = {x: 2, y: 0});
-    assert.deepEqual(seen, [1, 2]);
+    (f.engine.config.viewport.pan.offset = { x: 1, y: 0 });
+    (f.engine.config.viewport.pan.offset = { x: 1.001, y: 0 });
+    assert.deepEqual(seen, [1, 1]);
+    (f.engine.config.viewport.pan.offset = { x: 2, y: 0 });
+    assert.deepEqual(seen, [1, 1, 2]);
 });
-
 test("duplicate subscriptions retain one delivery and unsubscribe together", function (t) {
     const f = createFixture(t);
     const seen = [];
     const listener = function (state) { seen.push(state.offsetX); };
     const first = f.engine.subscribe(listener);
     const second = f.engine.subscribe(listener);
-    (f.engine.config.pan = {x: 1, y: 0});
+    (f.engine.config.viewport.pan.offset = { x: 1, y: 0 });
     assert.deepEqual(seen, [1]);
     first();
-    (f.engine.config.pan = {x: 2, y: 0});
+    (f.engine.config.viewport.pan.offset = { x: 2, y: 0 });
     assert.deepEqual(seen, [1]);
     second();
     const third = f.engine.subscribe(listener);
-    (f.engine.config.pan = {x: 3, y: 0});
+    (f.engine.config.viewport.pan.offset = { x: 3, y: 0 });
     assert.deepEqual(seen, [1, 3]);
     third();
 });
-
 test("history-only notifications update availability without rebuilding the document cache", function (t) {
     const f = createFixture(t);
-    addTestLayer(f, {source: "asset:source"});
+    addTestLayer(f, { source: "asset:source" });
     const cached = f.events.at(-1).layers;
     f.engine.beginTransaction();
     assert.equal(f.events.at(-1).canUndo, false);
@@ -214,11 +205,10 @@ test("history-only notifications update availability without rebuilding the docu
     assert.equal(f.events.at(-1).canUndo, false);
     assert.equal(f.events.at(-1).layers, cached);
 });
-
 for (const modifier of modifiers) {
     test(modifier.name + " loaded inactive operations become visible correctly on local redo", function (t) {
         const f = createFixture(t);
-        const id = addTestLayer(f, {source: "asset:source"});
+        const id = addTestLayer(f, { source: "asset:source" });
         f.engine["createLayer" + modifier.name](id);
         f.engine["addLayer" + modifier.name + "Operation"](id, createOperation(modifier.type));
         f.engine["undoLayer" + modifier.name](id);
@@ -234,17 +224,22 @@ for (const modifier of modifiers) {
         assert.deepEqual(f.events[0], f.engine.getState());
     });
 }
-
 test("free dragging uses an explicitly sized document before the host image loads or after it fails", function (t) {
-    const f = createFixture(t, {canvasWidth: 100, canvasHeight: 80, panBounds: "free"}, {
-        image: {complete: false, naturalWidth: 0, naturalHeight: 0}
+    const f = createFixture(t, { document: {
+            width: 100, height: 80
+        }, viewport: {
+            pan: {
+                bounds: "free"
+            }
+        } }, {
+        image: { complete: false, naturalWidth: 0, naturalHeight: 0 }
     });
     addTestLayer(f);
     const document = f.engine.serialize();
-
     for (const failed of [false, true]) {
-        if (failed) f.dispatch(f.image, "error");
-        (f.engine.config.pan = {x: 0, y: 0});
+        if (failed)
+            f.dispatch(f.image, "error");
+        (f.engine.config.viewport.pan.offset = { x: 0, y: 0 });
         f.events.length = 0;
         assert.equal(f.engine.getState().loaded, false);
         assert.equal(f.engine.getState().canPan, true);
@@ -261,12 +256,17 @@ test("free dragging uses an explicitly sized document before the host image load
         f.dispatchPointer("pointerup", 1, 135, 80);
         assert.deepEqual(f.engine.serialize(), document);
     }
-
 });
-
 test("free panning availability does not override disabled dragging", function (t) {
-    const f = createFixture(t, {panBounds: "free", dragPanEnabled: false}, {
-        image: {complete: false, naturalWidth: 0, naturalHeight: 0}
+    const f = createFixture(t, { viewport: {
+            pan: {
+                bounds: "free",
+                dragPan: {
+                    enabled: false
+                }
+            }
+        } }, {
+        image: { complete: false, naturalWidth: 0, naturalHeight: 0 }
     });
     assert.equal(f.engine.getState().canPan, true);
     f.dispatchPointer("pointerdown", 1, 100, 100);
@@ -277,14 +277,20 @@ test("free panning availability does not override disabled dragging", function (
     assert.equal(f.pending.size, 0);
     assert.equal(f.events.length, 0);
 });
-
 test("native image dragging is suppressed only while drag panning is available", function (t) {
     for (const dragPan of [true, false]) {
-        const f = createFixture(t, {dragPanEnabled: dragPan, panBounds: "contain"});
+        const f = createFixture(t, { viewport: {
+                pan: {
+                    dragPan: {
+                        enabled: dragPan
+                    },
+                    bounds: "contain"
+                }
+            } });
         f.dispatchPointer("pointerdown", 1, 100, 100);
         assert.equal(f.dispatch(f.image, "dragstart").defaultPrevented, false);
         f.dispatchPointer("pointerup", 1, 100, 100);
-        (f.engine.config.zoom = 2);
+        (f.engine.config.viewport.zoom.value = 2);
         const before = f.engine.getState();
         f.dispatchPointer("pointerdown", 1, 100, 100);
         assert.equal(f.dispatch(f.image, "dragstart").defaultPrevented, dragPan);
@@ -296,17 +302,16 @@ test("native image dragging is suppressed only while drag panning is available",
         assert.equal(f.dispatch(f.image, "dragstart").defaultPrevented, false);
     }
 });
-
 test("pointer gestures leave interactive descendants alone and still pan ordinary content", function (t) {
     const f = createFixture(t);
     const captures = [];
     f.viewport.setPointerCapture = function (id) { captures.push(id); };
     const paths = [
-        [{tagName: "BUTTON"}], [{tagName: "SPAN"}, {tagName: "BUTTON"}],
-        [{tagName: "path"}, {tagName: "svg"}, {tagName: "A"}],
-        [{tagName: "INPUT"}], [{tagName: "SELECT"}], [{tagName: "TEXTAREA"}],
-        [{tagName: "SPAN"}, {tagName: "LABEL"}], [{tagName: "SUMMARY"}],
-        [{tagName: "SPAN"}, {tagName: "DIV", isContentEditable: true}]
+        [{ tagName: "BUTTON" }], [{ tagName: "SPAN" }, { tagName: "BUTTON" }],
+        [{ tagName: "path" }, { tagName: "svg" }, { tagName: "A" }],
+        [{ tagName: "INPUT" }], [{ tagName: "SELECT" }], [{ tagName: "TEXTAREA" }],
+        [{ tagName: "SPAN" }, { tagName: "LABEL" }], [{ tagName: "SUMMARY" }],
+        [{ tagName: "SPAN" }, { tagName: "DIV", isContentEditable: true }]
     ];
     const before = f.engine.getState();
     for (const path of paths) {
@@ -323,27 +328,40 @@ test("pointer gestures leave interactive descendants alone and still pan ordinar
     assert.deepEqual(f.engine.getState(), before);
     assert.equal(f.events.length, 0);
     assert.equal(f.pending.size, 0);
-
     f.dispatch(f.viewport, "pointerdown", {
         pointerId: 2, clientX: 100, clientY: 100, pointerType: "mouse", button: 0,
-        composedPath: function () { return [{tagName: "SPAN"}, {tagName: "DIV"}, f.viewport, {tagName: "FORM"}]; }
+        composedPath: function () { return [{ tagName: "SPAN" }, { tagName: "DIV" }, f.viewport, { tagName: "FORM" }]; }
     });
     f.dispatchPointer("pointermove", 2, 130, 120);
     assert.deepEqual(captures, [2]);
     assert.equal(f.engine.getState().offsetX, 30);
     assert.equal(f.engine.getState().offsetY, 20);
 });
-
 test("disabled gestures and already handled presses do not capture pointers", function (t) {
     for (const disabled of [true, false]) {
-        const f = createFixture(t, {dragPanEnabled: !disabled, pinchZoomEnabled: !disabled, doubleClickZoomEnabled: !disabled});
+        const f = createFixture(t, { viewport: {
+                pan: {
+                    dragPan: {
+                        enabled: !disabled
+                    }
+                },
+                zoom: {
+                    pinch: {
+                        enabled: !disabled
+                    },
+                    doubleClick: {
+                        enabled: !disabled
+                    }
+                }
+            } });
         const captures = [];
         f.viewport.setPointerCapture = function (id) { captures.push(id); };
         const before = f.engine.getState();
         for (let press = 0; press < 2; press++) {
-            const event = new Event("pointerdown", {cancelable: true});
-            Object.assign(event, {pointerId: 1, clientX: 100, clientY: 100, pointerType: "mouse", button: 0});
-            if (!disabled) event.preventDefault();
+            const event = new Event("pointerdown", { cancelable: true });
+            Object.assign(event, { pointerId: 1, clientX: 100, clientY: 100, pointerType: "mouse", button: 0 });
+            if (!disabled)
+                event.preventDefault();
             f.viewport.dispatchEvent(event);
             f.dispatchPointer("pointermove", 1, 130, 120);
             f.dispatchPointer("pointerup", 1, 130, 120);
@@ -353,31 +371,29 @@ test("disabled gestures and already handled presses do not capture pointers", fu
         assert.equal(f.pending.size, 0);
     }
 });
-
 test("keyboard shortcuts preserve typing in controls across composed event paths", function (t) {
     const f = createFixture(t);
     const before = f.engine.getState();
     for (const control of [
-        {tagName: "INPUT"}, {tagName: "TEXTAREA"}, {tagName: "SELECT"}, {tagName: "BUTTON"},
-        {tagName: "DIV", isContentEditable: true}
+        { tagName: "INPUT" }, { tagName: "TEXTAREA" }, { tagName: "SELECT" }, { tagName: "BUTTON" },
+        { tagName: "DIV", isContentEditable: true }
     ]) {
         for (const key of ["r", "R", "+", "=", "-", "0", "f"]) {
             const event = f.dispatch(f.viewport, "keydown", {
                 key: key,
-                composedPath: function () { return [control, {}, {tagName: "IMAGE-FIELD"}, f.viewport]; }
+                composedPath: function () { return [control, {}, { tagName: "IMAGE-FIELD" }, f.viewport]; }
             });
             assert.equal(event.defaultPrevented, false, "editing must retain the " + key + " key");
             assert.deepEqual(f.engine.getState(), before);
         }
     }
     f.viewport.isContentEditable = true;
-    assert.equal(f.dispatch(f.viewport, "keydown", {key: "r"}).defaultPrevented, false);
+    assert.equal(f.dispatch(f.viewport, "keydown", { key: "r" }).defaultPrevented, false);
     assert.deepEqual(f.engine.getState(), before);
     f.viewport.isContentEditable = false;
-    assert.equal(f.dispatch(f.viewport, "keydown", {key: "r"}).defaultPrevented, true);
+    assert.equal(f.dispatch(f.viewport, "keydown", { key: "r" }).defaultPrevented, true);
     assert.equal(f.engine.getState().rotation, 90, "viewer keyboard shortcuts remain available");
 });
-
 test("losing pointer capture ends dragging without releasing another element's capture", function (t) {
     const f = createFixture(t);
     let releases = 0;
@@ -389,7 +405,7 @@ test("losing pointer capture ends dragging without releasing another element's c
     const count = f.events.length;
     f.dispatchPointer("lostpointercapture", 1, 125, 130);
     assert.equal(releases, 0);
-    f.dispatch(f.viewport, "pointermove", {pointerId: 1, clientX: 300, clientY: 350, pointerType: "mouse", buttons: 0});
+    f.dispatch(f.viewport, "pointermove", { pointerId: 1, clientX: 300, clientY: 350, pointerType: "mouse", buttons: 0 });
     assert.deepEqual(f.engine.getState(), before);
     assert.equal(f.pending.size, 0);
     assert.equal(f.events.length, count);
@@ -398,7 +414,6 @@ test("losing pointer capture ends dragging without releasing another element's c
     assert.equal(f.engine.getState().offsetX, before.offsetX + 10);
     assert.equal(f.engine.getState().offsetY, before.offsetY + 20);
 });
-
 test("capture loss cancels taps but the normal capture loss after release preserves double taps", function (t) {
     const f = createFixture(t);
     t.mock.method(Date, "now", function () { return 1000; });
@@ -411,7 +426,6 @@ test("capture loss cancels taps but the normal capture loss after release preser
     f.dispatchPointer("lostpointercapture", 1, 100, 100);
     f.dispatchPointer("pointerup", 1, 100, 100);
     assert.equal(f.engine.getState().scale, scale);
-
     for (let tap = 0; tap < 2; tap++) {
         f.dispatchPointer("pointerdown", 1, 100, 100);
         f.dispatchPointer("pointerup", 1, 100, 100);
@@ -419,14 +433,15 @@ test("capture loss cancels taps but the normal capture loss after release preser
         assert.equal(f.engine.getState().scale, tap === 0 ? scale : 1);
     }
 });
-
 test("initialization recognizes an already failed image and retry can recover", function (t) {
     const errors = [];
     const changes = [];
     const f = createFixture(t, {
-        onError: function (error) { errors.push(error); },
-        onChange: function (state) { changes.push(state); }
-    }, {image: {complete: true, naturalWidth: 0, naturalHeight: 0}});
+        events: {
+            onError: function (error) { errors.push(error); },
+            onChange: function (state) { changes.push(state); }
+        }
+    }, { image: { complete: true, naturalWidth: 0, naturalHeight: 0 } });
     const failed = f.engine.getState();
     assert.equal(failed.loading, false);
     assert.equal(failed.loaded, false);
@@ -437,31 +452,33 @@ test("initialization recognizes an already failed image and retry can recover", 
     assert.equal(f.engine.retry(), true);
     assert.equal(f.engine.getState().loading, true);
     assert.equal(f.engine.getState().error, null);
-    Object.assign(f.image, {complete: true, naturalWidth: 100, naturalHeight: 80});
+    Object.assign(f.image, { complete: true, naturalWidth: 100, naturalHeight: 80 });
     f.dispatch(f.image, "load");
     assert.equal(f.engine.getState().loaded, true);
     assert.equal(f.engine.getState().loading, false);
     assert.equal(f.engine.getState().error, null);
     assert.equal(errors.length, 0);
 });
-
 test("initialization does not mistake an empty or pending image for a failed image", function (t) {
     for (const image of [
-        {complete: true, src: "", currentSrc: "", naturalWidth: 0, naturalHeight: 0},
-        {complete: false, src: "asset:pending", naturalWidth: 0, naturalHeight: 0}
+        { complete: true, src: "", currentSrc: "", naturalWidth: 0, naturalHeight: 0 },
+        { complete: false, src: "asset:pending", naturalWidth: 0, naturalHeight: 0 }
     ]) {
         const errors = [];
-        const f = createFixture(t, {onError: function (error) { errors.push(error); }}, {image: image});
+        const f = createFixture(t, { events: {
+                onError: function (error) { errors.push(error); }
+            } }, { image: image });
         assert.equal(f.engine.getState().error, null);
         assert.equal(f.engine.getState().loading, Boolean(image.src));
         assert.equal(errors.length, 0);
     }
 });
-
 test("a newly configured source waits for its own result after an earlier image failure", function (t) {
     const errors = [];
-    const f = createFixture(t, {src: "asset:new", onError: function (error) { errors.push(error); }}, {
-        image: {complete: true, naturalWidth: 0, naturalHeight: 0}
+    const f = createFixture(t, { src: "asset:new", events: {
+            onError: function (error) { errors.push(error); }
+        } }, {
+        image: { complete: true, naturalWidth: 0, naturalHeight: 0 }
     });
     assert.equal(f.engine.getState().src, "asset:new");
     assert.equal(f.engine.getState().loading, true);
@@ -472,10 +489,15 @@ test("a newly configured source waits for its own result after an earlier image 
     assert.equal(f.engine.getState().error, "The image could not be loaded.");
     assert.equal(errors.length, 1);
 });
-
 test("free dragging stays unavailable until a document has dimensions", function (t) {
-    const f = createFixture(t, {canvasWidth: undefined, canvasHeight: undefined, panBounds: "free"}, {
-        image: {complete: false, naturalWidth: 0, naturalHeight: 0}
+    const f = createFixture(t, { document: {
+            width: undefined, height: undefined
+        }, viewport: {
+            pan: {
+                bounds: "free"
+            }
+        } }, {
+        image: { complete: false, naturalWidth: 0, naturalHeight: 0 }
     });
     assert.equal(f.engine.getState().canPan, false);
     f.dispatchPointer("pointerdown", 1, 100, 100);
@@ -485,7 +507,6 @@ test("free dragging stays unavailable until a document has dimensions", function
     assert.equal(f.engine.getState().offsetY, 0);
     assert.equal(f.pending.size, 0);
     assert.equal(f.events.length, 0);
-
     f.engine.setCanvasSize(100, 80);
     assert.equal(f.events.at(-1).canPan, true);
     assert.equal(f.engine.getState().loaded, false);
@@ -496,7 +517,6 @@ test("free dragging stays unavailable until a document has dimensions", function
     assert.equal(f.events.at(-1).offsetX, 35);
     assert.equal(f.events.at(-1).offsetY, -20);
 });
-
 for (const [name, endings] of [
     ["before a tap", ["pointercancel"]],
     ["after a tap", ["pointerup", "pointercancel"]],
@@ -511,7 +531,6 @@ for (const [name, endings] of [
         f.viewport.releasePointerCapture = function (id) { captured.delete(id); released.push(id); };
         const before = f.engine.getState();
         let id = 0;
-
         for (const ending of endings) {
             id++;
             f.dispatchPointer("pointerdown", id, 100, 100);
@@ -524,7 +543,6 @@ for (const [name, endings] of [
             assert.equal(f.events.length, 0);
             assert.equal(f.pending.size, 0);
         }
-
         f.dispatchPointer("pointerdown", ++id, 100, 100);
         f.dispatchPointer("pointerup", id, 100, 100);
         assert.deepEqual(f.engine.getState(), before, "one new tap must not join an interrupted sequence");
@@ -532,7 +550,6 @@ for (const [name, endings] of [
         f.dispatchPointer("pointerup", id, 100, 100);
         assert.equal(f.engine.getState().scale, 1, "two new taps still zoom to actual size");
         assert.equal(f.events.length, 1);
-
         for (let tap = 0; tap < 2; tap++) {
             f.dispatchPointer("pointerdown", ++id, 100, 100);
             f.dispatchPointer("pointerup", id, 100, 100);
@@ -543,7 +560,6 @@ for (const [name, endings] of [
         assert.equal(released.length, id);
     });
 }
-
 test("cancelling one pointer clears pending taps without turning the surviving release into a tap", function (t) {
     const f = createFixture(t);
     t.mock.method(Date, "now", function () { return 1000; });
@@ -557,7 +573,6 @@ test("cancelling one pointer clears pending taps without turning the surviving r
     f.dispatchPointer("pointerup", 3, 120, 100);
     assert.deepEqual(f.engine.getState(), before);
     assert.equal(f.pending.size, 0);
-
     f.dispatchPointer("pointerdown", 4, 100, 100);
     f.dispatchPointer("pointerup", 4, 100, 100);
     assert.deepEqual(f.engine.getState(), before);
@@ -567,7 +582,6 @@ test("cancelling one pointer clears pending taps without turning the surviving r
     assert.equal(f.engine.getState().scale, 1);
     assert.equal(f.events.length, 1);
 });
-
 for (const gesture of ["drag", "pinch", "two-finger press", "control press"]) {
     test(gesture + " interrupts double-tap detection without disabling the next double tap", function (t) {
         const f = createFixture(t);
@@ -579,17 +593,22 @@ for (const gesture of ["drag", "pinch", "two-finger press", "control press"]) {
         if (gesture === "control press") {
             f.dispatch(f.viewport, "pointerdown", {
                 pointerId: 2, clientX: 100, clientY: 100, pointerType: "touch", button: 0,
-                composedPath: function () { return [{tagName: "BUTTON"}, f.viewport]; }
+                composedPath: function () { return [{ tagName: "BUTTON" }, f.viewport]; }
             });
-        } else {
+        }
+        else {
             f.dispatchPointer("pointerdown", 2, 100, 100);
         }
-        if (gesture === "pinch" || gesture === "two-finger press") f.dispatchPointer("pointerdown", 3, 200, 100);
+        if (gesture === "pinch" || gesture === "two-finger press")
+            f.dispatchPointer("pointerdown", 3, 200, 100);
         now += 30;
-        if (gesture === "drag") f.dispatchPointer("pointermove", 2, 120, 100);
-        if (gesture === "pinch") f.dispatchPointer("pointermove", 3, 220, 100);
+        if (gesture === "drag")
+            f.dispatchPointer("pointermove", 2, 120, 100);
+        if (gesture === "pinch")
+            f.dispatchPointer("pointermove", 3, 220, 100);
         now += 30;
-        if (gesture === "pinch" || gesture === "two-finger press") f.dispatchPointer("pointerup", 3, 220, 100);
+        if (gesture === "pinch" || gesture === "two-finger press")
+            f.dispatchPointer("pointerup", 3, 220, 100);
         f.dispatchPointer("pointerup", 2, 120, 100);
         const before = f.engine.getState();
         now += 50;
@@ -602,15 +621,15 @@ for (const gesture of ["drag", "pinch", "two-finger press", "control press"]) {
         assert.equal(f.engine.getState().scale, 1, "a fresh pair of consecutive taps still zooms");
     });
 }
-
 test("pan, wheel and pinch coalesce to one latest-state delivery per frame", function (t) {
     const f = createFixture(t);
     addTestLayer(f);
-    (f.engine.config.zoom = 2);
+    (f.engine.config.viewport.zoom.value = 2);
     const cached = f.events.at(-1).layers;
     f.events.length = 0;
     f.dispatchPointer("pointerdown", 1, 100, 100);
-    for (let index = 1; index <= 30; index++) f.dispatchPointer("pointermove", 1, 100 + index, 100 + index);
+    for (let index = 1; index <= 30; index++)
+        f.dispatchPointer("pointermove", 1, 100 + index, 100 + index);
     assert.equal(f.events.length, 0);
     assert.equal(f.pending.size, 1);
     f.flushFrames();
@@ -618,7 +637,8 @@ test("pan, wheel and pinch coalesce to one latest-state delivery per frame", fun
     assert.equal(f.events[0].offsetX, 30);
     assert.equal(f.events[0].layers, cached);
     f.dispatchPointer("pointerup", 1, 130, 130);
-    for (let index = 0; index < 8; index++) f.dispatch(f.viewport, "wheel", {deltaY: -100, clientX: 300, clientY: 250});
+    for (let index = 0; index < 8; index++)
+        f.dispatch(f.viewport, "wheel", { deltaY: -100, clientX: 300, clientY: 250 });
     assert.equal(f.events.length, 1);
     assert.equal(f.pending.size, 1);
     f.flushFrames();
@@ -626,27 +646,27 @@ test("pan, wheel and pinch coalesce to one latest-state delivery per frame", fun
     assert.deepEqual(f.events.at(-1), f.engine.getState());
     f.dispatchPointer("pointerdown", 1, 100, 100);
     f.dispatchPointer("pointerdown", 2, 300, 100);
-    for (let index = 1; index <= 20; index++) f.dispatchPointer("pointermove", 2, 300 - index, 100);
+    for (let index = 1; index <= 20; index++)
+        f.dispatchPointer("pointermove", 2, 300 - index, 100);
     assert.equal(f.pending.size, 1);
     f.flushFrames();
     assert.equal(f.events.length, 3);
     assert.equal(f.events.at(-1).layers, cached);
     assert.deepEqual(f.events.at(-1), f.engine.getState());
 });
-
 test("explicit view commands emit immediately and cancel pending gesture delivery", function (t) {
     const f = createFixture(t);
-    f.dispatch(f.viewport, "wheel", {deltaY: -100, clientX: 300, clientY: 250});
+    f.dispatch(f.viewport, "wheel", { deltaY: -100, clientX: 300, clientY: 250 });
     assert.equal(f.pending.size, 1);
     assert.equal(f.events.length, 0);
-    (f.engine.config.pan = {x: 15, y: 20});
+    (f.engine.config.viewport.pan.offset = { x: 15, y: 20 });
     assert.equal(f.events.length, 1);
     assert.equal(f.pending.size, 0);
     assert.equal(f.cancelled.length, 1);
     f.flushFrames();
     assert.equal(f.events.length, 1);
     const count = f.events.length;
-    f.engine.config.zoom = 2;
+    f.engine.config.viewport.zoom.value = 2;
     assert.equal(f.events.length, count + 1);
     assert.equal(f.pending.size, 0);
     for (const [method, args] of [["zoomIn", []], ["zoomOut", []], ["zoomToPoint", [3, 200, 300]]]) {
@@ -656,13 +676,12 @@ test("explicit view commands emit immediately and cancel pending gesture deliver
         assert.equal(f.pending.size, 0);
     }
 });
-
 test("an image document without a window initializes and cleans up safely", function (t) {
     const document = new EventTarget();
     document.defaultView = null;
     const viewport = new EventTarget();
     viewport.ownerDocument = document;
-    viewport.getBoundingClientRect = function () { return {left: 0, top: 0, width: 100, height: 80}; };
+    viewport.getBoundingClientRect = function () { return { left: 0, top: 0, width: 100, height: 80 }; };
     const image = new EventTarget();
     Object.assign(image, {
         ownerDocument: document,
@@ -671,14 +690,21 @@ test("an image document without a window initializes and cleans up safely", func
         complete: true,
         naturalWidth: 100,
         naturalHeight: 80,
-        src: "asset:image"
+        src: "asset:image",
+        getAttribute(name) {return name === "src" ? this.src : null;}
     });
     const events = [];
-    const engine = createImage({element: image, config: {panBounds: "free", onChange: function (state) { events.push(state); }}});
+    const engine = createImage({ element: image, config: { viewport: {
+                pan: {
+                    bounds: "free"
+                }
+            }, events: {
+                onChange: function (state) { events.push(state); }
+            } } });
     t.after(function () { engine.destroy(); });
     events.length = 0;
     assert.equal(engine.getState().loaded, true);
-    engine.config.pan = {x: 3, y: -4};
+    engine.config.viewport.pan.offset = { x: 3, y: -4 };
     assert.equal(events.length, 1);
     assert.equal(events[0].offsetX, 3);
     assert.equal(events[0].offsetY, -4);
@@ -686,26 +712,30 @@ test("an image document without a window initializes and cleans up safely", func
     image.dispatchEvent(new Event("load"));
     assert.equal(events.length, 1);
 });
-
 test("gesture notifications fall back to immediate delivery without animation frames", function (t) {
-    const f = createFixture(t, {}, {frames: false});
-    f.dispatch(f.viewport, "wheel", {deltaY: -100, clientX: 300, clientY: 250});
+    const f = createFixture(t, {}, { frames: false });
+    f.dispatch(f.viewport, "wheel", { deltaY: -100, clientX: 300, clientY: 250 });
     assert.equal(f.events.length, 1);
     f.dispatchPointer("pointerdown", 1, 100, 100);
     f.dispatchPointer("pointermove", 1, 120, 130);
     assert.equal(f.events.length, 2);
 });
-
 for (const panBounds of ["contain", "free"]) {
     test("viewport resize reapplies manual zoom limits with " + panBounds + " panning", function (t) {
-        const f = createFixture(t, {minZoom: "fit", maxZoom: 2, panBounds: panBounds});
+        const f = createFixture(t, { viewport: {
+                zoom: {
+                    min: "fit", max: 2
+                },
+                pan: {
+                    bounds: panBounds
+                }
+            } });
         addTestLayer(f);
-        (f.engine.config.zoom = 1);
-        (f.engine.config.pan = {x: 50, y: -25});
+        (f.engine.config.viewport.zoom.value = 1);
+        (f.engine.config.viewport.pan.offset = { x: 50, y: -25 });
         const document = f.engine.serialize();
         const canUndo = f.engine.canUndo();
         f.events.length = 0;
-
         for (const [width, height, expectedScale, expectedMin, expectedMax] of [
             [1800, 1400, 1.75, 1.75, 2],
             [1200, 900, 1.75, 1.125, 2],
@@ -732,13 +762,18 @@ for (const panBounds of ["contain", "free"]) {
         }
     });
 }
-
 test("viewport resize preserves valid manual zoom with a fixed minimum", function (t) {
-    const f = createFixture(t, {minZoom: 0.5, maxZoom: 2, panBounds: "free"});
-    (f.engine.config.zoom = 1);
-    (f.engine.config.pan = {x: 50, y: -25});
+    const f = createFixture(t, { viewport: {
+            zoom: {
+                min: 0.5, max: 2
+            },
+            pan: {
+                bounds: "free"
+            }
+        } });
+    (f.engine.config.viewport.zoom.value = 1);
+    (f.engine.config.viewport.pan.offset = { x: 50, y: -25 });
     f.events.length = 0;
-
     for (const [width, height] of [[1800, 1400], [450, 350]]) {
         f.rect.width = width;
         f.rect.height = height;
@@ -749,13 +784,14 @@ test("viewport resize preserves valid manual zoom with a fixed minimum", functio
         assert.equal(state.offsetX, 50);
         assert.equal(state.offsetY, -25);
     }
-
     assert.equal(f.events.length, 2);
 });
-
 test("viewport resize keeps an automatically fitted view fitted", function (t) {
-    const f = createFixture(t, {minZoom: "fit"});
-
+    const f = createFixture(t, { viewport: {
+            zoom: {
+                min: "fit"
+            }
+        } });
     for (const [width, height, expectedScale] of [[1800, 1400, 1.75], [450, 350, 0.4375]]) {
         f.rect.width = width;
         f.rect.height = height;
@@ -766,10 +802,8 @@ test("viewport resize keeps an automatically fitted view fitted", function (t) {
         assert.equal(state.offsetX, 0);
         assert.equal(state.offsetY, 0);
     }
-
     assert.equal(f.events.length, 2);
 });
-
 test("fullscreen, resize and load event echoes do not cause duplicate notifications", async function (t) {
     const f = createFixture(t);
     addTestLayer(f);
@@ -796,13 +830,13 @@ test("fullscreen, resize and load event echoes do not cause duplicate notificati
     const loaded = f.events.length;
     f.dispatch(f.image, "load");
     assert.equal(f.events.length, loaded);
-    for (const state of f.events) assert.equal(state.layers, cached);
+    for (const state of f.events)
+        assert.equal(state.layers, cached);
 });
-
 test("fullscreen state, exit and toggle use the viewport shadow root", async function (t) {
     const f = createFixture(t);
     const host = new EventTarget();
-    const root = {fullscreenElement: null};
+    const root = { fullscreenElement: null };
     f.viewport.getRootNode = function () { return root; };
     let requests = 0;
     let exits = 0;
@@ -818,7 +852,6 @@ test("fullscreen state, exit and toggle use the viewport shadow root", async fun
         f.document.fullscreenElement = null;
         f.dispatch(f.document, "fullscreenchange");
     };
-
     assert.equal(await f.engine.enterFullscreen(), true);
     assert.equal(f.engine.getState().isFullscreen, true);
     assert.deepEqual(f.events.map(function (state) { return state.isFullscreen; }), [true]);
@@ -828,7 +861,6 @@ test("fullscreen state, exit and toggle use the viewport shadow root", async fun
     assert.equal(exits, 1);
     assert.equal(root.fullscreenElement, null);
     assert.equal(f.engine.getState().isFullscreen, false);
-
     f.engine.toggleFullscreen();
     await Promise.resolve();
     assert.equal(requests, 2);
@@ -837,12 +869,10 @@ test("fullscreen state, exit and toggle use the viewport shadow root", async fun
     await Promise.resolve();
     assert.equal(exits, 2);
     assert.equal(f.engine.getState().isFullscreen, false);
-
     // Browser-initiated transitions also update state without an engine method call.
     await f.viewport.requestFullscreen();
     await f.document.exitFullscreen();
     assert.deepEqual(f.events.map(function (state) { return state.isFullscreen; }), [true, false, true, false, true, false]);
-
     root.fullscreenElement = new EventTarget();
     f.document.fullscreenElement = host;
     f.dispatch(f.document, "fullscreenchange");
@@ -851,7 +881,6 @@ test("fullscreen state, exit and toggle use the viewport shadow root", async fun
     assert.equal(exits, 3, "another element's fullscreen session is left alone");
     assert.equal(f.events.length, 6);
 });
-
 test("document fullscreen detection retains the WebKit fallback", async function (t) {
     const f = createFixture(t);
     f.viewport.getRootNode = function () { return f.document; };
@@ -866,14 +895,12 @@ test("document fullscreen detection retains the WebKit fallback", async function
         f.document.webkitFullscreenElement = null;
         f.dispatch(f.document, "webkitfullscreenchange");
     };
-
     assert.equal(await f.engine.enterFullscreen(), true);
     assert.equal(f.engine.getState().isFullscreen, true);
     assert.equal(await f.engine.exitFullscreen(), true);
     assert.equal(f.engine.getState().isFullscreen, false);
     assert.deepEqual(f.events.map(function (state) { return state.isFullscreen; }), [true, false]);
 });
-
 test("subscriber failures are isolated and reentrant edits stop stale deliveries", function (t) {
     const f = createFixture(t);
     const id = addTestLayer(f);
@@ -883,7 +910,8 @@ test("subscriber failures are isolated and reentrant edits stop stale deliveries
     const unsubscribe = f.engine.subscribe(function () { throw new Error("consumer failure"); });
     f.engine.subscribe(function (state) {
         deliveries.push(["first", state.layers[0].opacity]);
-        if (state.layers[0].opacity === 0.5) f.engine.setLayerOpacity(id, 0.25);
+        if (state.layers[0].opacity === 0.5)
+            f.engine.setLayerOpacity(id, 0.25);
     });
     f.engine.subscribe(function (state) { deliveries.push(["second", state.layers[0].opacity]); });
     assert.equal(deliveries.length, 0, "subscribe does not emit immediately");
@@ -895,12 +923,14 @@ test("subscriber failures are isolated and reentrant edits stop stale deliveries
     f.engine.setLayerOpacity(id, 0.75);
     assert.equal(errors.length, 2);
 });
-
 test("destroying the engine during an error notification stops later callbacks", function (t) {
     const calls = [];
-    const f = createFixture(t, {onError: function () { calls.push("error"); }});
+    const f = createFixture(t, { events: {
+            onError: function () { calls.push("error"); }
+        } });
     f.engine.subscribe(function (state) {
-        if (!state.error) return;
+        if (!state.error)
+            return;
         calls.push("change");
         f.engine.destroy();
     });
@@ -911,12 +941,14 @@ test("destroying the engine during an error notification stops later callbacks",
     f.flushFrames();
     assert.deepEqual(calls, ["change"]);
 });
-
 test("retrying during an error notification preserves the reported error message", function (t) {
     const errors = [];
-    const f = createFixture(t, {onError: function (error) { errors.push(error); }});
+    const f = createFixture(t, { events: {
+            onError: function (error) { errors.push(error); }
+        } });
     f.engine.subscribe(function (state) {
-        if (state.error) f.engine.retry();
+        if (state.error)
+            f.engine.retry();
     });
     f.dispatch(f.image, "error");
     assert.equal(f.engine.getState().error, null);
@@ -925,12 +957,11 @@ test("retrying during an error notification preserves the reported error message
     assert.equal(errors[0].id, "image-load-failed");
     assert.equal(errors[0].message, "The image could not be loaded.");
 });
-
 test("destroy cancels frames, detaches events and leaves read snapshots safe", async function (t) {
     const f = createFixture(t);
     const id = addTestLayer(f);
     f.engine.addLayerPaintOperation(id, createOperation("brush"));
-    f.dispatch(f.viewport, "wheel", {deltaY: -100, clientX: 300, clientY: 250});
+    f.dispatch(f.viewport, "wheel", { deltaY: -100, clientX: 300, clientY: 250 });
     assert.equal(f.pending.size, 1);
     const count = f.events.length;
     f.engine.destroy();
@@ -940,12 +971,12 @@ test("destroy cancels frames, detaches events and leaves read snapshots safe", a
     f.dispatch(f.image, "load");
     f.dispatch(f.image, "error");
     f.dispatch(f.document, "fullscreenchange");
-    f.dispatch(f.viewport, "wheel", {deltaY: -100, clientX: 300, clientY: 250});
+    f.dispatch(f.viewport, "wheel", { deltaY: -100, clientX: 300, clientY: 250 });
     f.rect.width = 500;
     f.notifyResize();
     assert.equal(f.events.length, count);
     assert.equal(f.engine.setCanvasSize(20, 20), false);
-    f.engine.config.pan = {x: 1, y: 2};
+    f.engine.config.viewport.pan.offset = { x: 1, y: 2 };
     assert.equal(f.engine.addLayerPaintOperation(id, createOperation("brush")), false);
     assert.equal(f.engine.undo(), false);
     assert.equal(f.engine.redo(), false);
@@ -961,34 +992,45 @@ test("destroy cancels frames, detaches events and leaves read snapshots safe", a
     assert.notEqual(f.engine.getState().layers[0].paint.operations[0].points[0].x, 999);
     await assert.rejects(f.engine.exportImage(), /destroyed/);
 });
-
 for (const method of ["setCanvasSize", "resizeDocument", "load"]) {
     test("manual zoom stays within limits after " + method, function (t) {
         for (const panBounds of ["free", "contain"]) {
-            const f = createFixture(t, {minZoom: "fit", maxZoom: 2, panBounds: panBounds});
-            (f.engine.config.zoom = 1);
-            (f.engine.config.pan = {x: 25, y: -30});
+            const f = createFixture(t, { viewport: {
+                    zoom: {
+                        min: "fit", max: 2
+                    },
+                    pan: {
+                        bounds: panBounds
+                    }
+                } });
+            (f.engine.config.viewport.zoom.value = 1);
+            (f.engine.config.viewport.pan.offset = { x: 25, y: -30 });
             for (const [width, height, expected] of [[100, 80, 8.75], [1000, 800, 2]]) {
                 if (method === "load") {
-                    f.engine.load({...f.engine.serialize(), canvasWidth: width, canvasHeight: height});
-                } else {
+                    f.engine.load({ ...f.engine.serialize(), canvasWidth: width, canvasHeight: height });
+                }
+                else {
                     f.engine[method](width, height);
                 }
                 const state = f.engine.getState();
                 assert.equal(state.scale, expected);
                 assert.ok(state.scale >= state.minScale && state.scale <= state.maxScale);
-                if (panBounds === "free") assert.deepEqual([state.offsetX, state.offsetY], [25, -30]);
+                if (panBounds === "free")
+                    assert.deepEqual([state.offsetX, state.offsetY], [25, -30]);
                 assert.deepEqual(f.events.at(-1), state);
             }
         }
     });
 }
-
 test("rotation and history restoration reapply manual zoom limits", function (t) {
-    const f = createFixture(t, {minZoom: "fit", maxZoom: 2});
-    (f.engine.config.rotation = 90);
-    (f.engine.config.zoom = 0.8);
-    (f.engine.config.rotation = 0);
+    const f = createFixture(t, { viewport: {
+            zoom: {
+                min: "fit", max: 2
+            }
+        } });
+    (f.engine.config.viewport.rotation.value = 90);
+    (f.engine.config.viewport.zoom.value = 0.8);
+    (f.engine.config.viewport.rotation.value = 0);
     assert.equal(f.engine.getState().scale, 0.875);
     f.engine.setCanvasSize(100, 80);
     assert.equal(f.engine.getState().scale, 8.75);
@@ -1003,22 +1045,25 @@ test("rotation and history restoration reapply manual zoom limits", function (t)
     assert.equal(f.engine.getState().scale, 8.75);
     assert.equal(f.engine.zoomOut(), false, "zooming out at the minimum must not zoom in");
 });
-
 test("pinch keeps both fingers on their content while the midpoint moves", function (t) {
     for (const panBounds of ["free", "contain"]) {
-        const f = createFixture(t, {panBounds: panBounds});
-        (f.engine.config.zoom = 2);
+        const f = createFixture(t, { viewport: {
+                pan: {
+                    bounds: panBounds
+                }
+            } });
+        (f.engine.config.viewport.zoom.value = 2);
         const first = f.engine.viewportToCanvas(400, 350);
         const second = f.engine.viewportToCanvas(500, 350);
         f.events.length = 0;
         f.dispatchPointer("pointerdown", 1, 410, 370);
         f.dispatchPointer("pointerdown", 2, 510, 370);
         f.dispatchPointer("pointermove", 2, 610, 370);
-        validatePoint(f.engine.canvasToViewport(first.x, first.y), {x: 400, y: 350});
-        validatePoint(f.engine.canvasToViewport(second.x, second.y), {x: 600, y: 350});
+        validatePoint(f.engine.canvasToViewport(first.x, first.y), { x: 400, y: 350 });
+        validatePoint(f.engine.canvasToViewport(second.x, second.y), { x: 600, y: 350 });
         f.dispatchPointer("pointermove", 1, 510, 370);
-        validatePoint(f.engine.canvasToViewport(first.x, first.y), {x: 500, y: 350});
-        validatePoint(f.engine.canvasToViewport(second.x, second.y), {x: 600, y: 350});
+        validatePoint(f.engine.canvasToViewport(first.x, first.y), { x: 500, y: 350 });
+        validatePoint(f.engine.canvasToViewport(second.x, second.y), { x: 600, y: 350 });
         assert.equal(f.engine.getState().scale, 2);
         assert.equal(f.events.length, 0);
         assert.equal(f.pending.size, 1);
@@ -1027,19 +1072,31 @@ test("pinch keeps both fingers on their content while the midpoint moves", funct
         assert.deepEqual(f.events[0], f.engine.getState());
     }
 });
-
 test("a pinch at the zoom limit still follows its midpoint and respects pan bounds", function (t) {
-    const f = createFixture(t, {maxZoom: 2, panBounds: "contain"});
-    (f.engine.config.zoom = 2);
+    const f = createFixture(t, { viewport: {
+            zoom: {
+                max: 2
+            },
+            pan: {
+                bounds: "contain"
+            }
+        } });
+    (f.engine.config.viewport.zoom.value = 2);
     f.dispatchPointer("pointerdown", 1, 410, 370);
     f.dispatchPointer("pointerdown", 2, 510, 370);
     f.dispatchPointer("pointermove", 2, 610, 370);
     assert.equal(f.engine.getState().scale, 2);
     assert.equal(f.engine.getState().offsetX, 50);
-    (f.engine.config.pan = {x: 550, y: 0});
+    (f.engine.config.viewport.pan.offset = { x: 550, y: 0 });
     f.dispatchPointer("pointermove", 2, 710, 370);
     assert.equal(f.engine.getState().offsetX, 550);
-    const disabled = createFixture(t, {pinchZoomEnabled: false});
+    const disabled = createFixture(t, { viewport: {
+            zoom: {
+                pinch: {
+                    enabled: false
+                }
+            }
+        } });
     const before = disabled.engine.getState();
     disabled.dispatchPointer("pointerdown", 1, 410, 370);
     disabled.dispatchPointer("pointerdown", 2, 510, 370);
@@ -1047,7 +1104,6 @@ test("a pinch at the zoom limit still follows its midpoint and respects pan boun
     assert.deepEqual(disabled.engine.getState(), before);
     assert.equal(disabled.pending.size, 0);
 });
-
 for (const ending of ["pointerup", "pointercancel", "lostpointercapture"]) {
     test("three pointers returning to two reset the pinch distance after " + ending, function (t) {
         const f = createFixture(t);
@@ -1062,22 +1118,23 @@ for (const ending of ["pointerup", "pointercancel", "lostpointercapture"]) {
         assert.ok(Math.abs(f.engine.getState().scale - before * 299 / 300) < 0.0001);
     });
 }
-
 test("late image loads and retries preserve an explicitly sized manual view", function (t) {
     for (const navigation of ["zoom", "pan", "drag"]) {
-        const f = createFixture(t, {}, {image: {complete: false, naturalWidth: 0, naturalHeight: 0}});
-        if (navigation === "zoom") (f.engine.config.zoom = 2);
+        const f = createFixture(t, {}, { image: { complete: false, naturalWidth: 0, naturalHeight: 0 } });
+        if (navigation === "zoom")
+            (f.engine.config.viewport.zoom.value = 2);
         if (navigation === "drag") {
             f.dispatchPointer("pointerdown", 1, 100, 100);
             f.dispatchPointer("pointermove", 1, 125, 70);
             f.dispatchPointer("pointerup", 1, 125, 70);
             f.flushFrames();
-        } else {
-            (f.engine.config.pan = {x: 25, y: -30});
+        }
+        else {
+            (f.engine.config.viewport.pan.offset = { x: 25, y: -30 });
         }
         const before = f.engine.getState();
         const document = f.engine.serialize();
-        Object.assign(f.image, {complete: true, naturalWidth: 2880, naturalHeight: 5120});
+        Object.assign(f.image, { complete: true, naturalWidth: 2880, naturalHeight: 5120 });
         for (let attempt = 0; attempt < 2; attempt++) {
             f.dispatch(f.image, "load");
             const state = f.engine.getState();
@@ -1087,24 +1144,29 @@ test("late image loads and retries preserve an explicitly sized manual view", fu
             const count = f.events.length;
             f.dispatch(f.image, "load");
             assert.equal(f.events.length, count);
-            if (attempt === 0) f.engine.retry();
+            if (attempt === 0)
+                f.engine.retry();
         }
     }
 });
-
 test("first implicit image dimensions still initialize the fitted view", function (t) {
-    const f = createFixture(t, {canvasWidth: undefined, canvasHeight: undefined}, {image: {complete: false, naturalWidth: 0, naturalHeight: 0}});
-    (f.engine.config.zoom = 2);
-    (f.engine.config.pan = {x: 25, y: -30});
-    Object.assign(f.image, {complete: true, naturalWidth: 1000, naturalHeight: 800});
+    const f = createFixture(t, { document: {
+            width: undefined, height: undefined
+        } }, { image: { complete: false, naturalWidth: 0, naturalHeight: 0 } });
+    (f.engine.config.viewport.zoom.value = 2);
+    (f.engine.config.viewport.pan.offset = { x: 25, y: -30 });
+    Object.assign(f.image, { complete: true, naturalWidth: 1000, naturalHeight: 800 });
     f.dispatch(f.image, "load");
     const state = f.engine.getState();
     assert.deepEqual([state.canvasWidth, state.canvasHeight, state.scale, state.offsetX, state.offsetY], [1000, 800, 0.875, 0, 0]);
 });
-
 test("clamped no-op panning keeps automatic fitting active", function (t) {
-    const f = createFixture(t, {panBounds: "contain"});
-    (f.engine.config.pan = {x: 25, y: -30});
+    const f = createFixture(t, { viewport: {
+            pan: {
+                bounds: "contain"
+            }
+        } });
+    (f.engine.config.viewport.pan.offset = { x: 25, y: -30 });
     f.dispatchPointer("pointerdown", 1, 100, 100);
     f.dispatchPointer("pointermove", 1, 125, 70);
     f.dispatchPointer("pointerup", 1, 125, 70);
@@ -1115,22 +1177,20 @@ test("clamped no-op panning keeps automatic fitting active", function (t) {
     assert.equal(f.engine.getState().scale, 1.75);
     assert.equal(f.engine.getState().isFitted, true);
 });
-
 test("horizontal-only wheel events leave navigation and page scrolling alone", function (t) {
     const f = createFixture(t);
     const before = f.engine.getState();
     for (const deltaX of [25, -25, 0]) {
-        const event = f.dispatch(f.viewport, "wheel", {deltaX: deltaX, deltaY: 0, clientX: 460, clientY: 370});
+        const event = f.dispatch(f.viewport, "wheel", { deltaX: deltaX, deltaY: 0, clientX: 460, clientY: 370 });
         assert.equal(event.defaultPrevented, false);
         assert.deepEqual(f.engine.getState(), before);
     }
     assert.equal(f.pending.size, 0);
     assert.equal(f.events.length, 0);
-    const event = f.dispatch(f.viewport, "wheel", {deltaX: 0, deltaY: -25, clientX: 460, clientY: 370});
+    const event = f.dispatch(f.viewport, "wheel", { deltaX: 0, deltaY: -25, clientX: 460, clientY: 370 });
     assert.equal(event.defaultPrevented, true);
     assert.ok(f.engine.getState().scale > before.scale);
 });
-
 test("rounded-away viewport resize is silent without losing pending gesture changes", function (t) {
     const f = createFixture(t);
     addTestLayer(f);
@@ -1140,7 +1200,7 @@ test("rounded-away viewport resize is silent without losing pending gesture chan
     f.notifyResize();
     assert.deepEqual(f.engine.getState(), before);
     assert.equal(f.events.length, 0);
-    f.dispatch(f.viewport, "wheel", {deltaY: -25, clientX: 460, clientY: 370});
+    f.dispatch(f.viewport, "wheel", { deltaY: -25, clientX: 460, clientY: 370 });
     assert.equal(f.pending.size, 1);
     f.rect.width = 900.002;
     f.notifyResize();

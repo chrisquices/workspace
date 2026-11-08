@@ -17,42 +17,59 @@ function createCode(config: string) {
 tester.run('require-video-structure', rule, {
     valid: [
         createCode(''),
-        createCode(`
-            videoId: 'episode',
-            playerContainer: container,
-            sources: [{src: '/episode.mp4', type: 'video/mp4'}],
-            volume: 0.8,
-            muted: false,
-            playbackRate: 1,
-            autoplayEnabled: false,
-            autoplayMutedEnabled: false,
-            loopEnabled: false,
-            poster: '/cover.png',
-            thumbnails: '/previews.vtt',
-            thumbnailScale: 1,
-            captions: [{src: '/en.vtt', language: 'en', label: 'English', kind: 'subtitles', default: true}],
-            caption: null,
-            keyboardShortcutsEnabled: true,
-            keyboardSeekStep: 5,
-            keyboardVolumeStep: 0.05,
-            touchGesturesEnabled: true,
-            mediaSession: {title: 'Episode', artist: 'Artist', album: 'Album', artwork: [{src: '/cover.png', sizes: '64x64', type: 'image/png'}]},
-            watchProgressEnabled: true,
-            watchProgressSaveInterval: 1000,
-            persistSettingsEnabled: true,
-            onSingleClick(tap) {},
-            onDoubleClick(tap) {},
-            onSingleTap(tap) {},
-            onDoubleTap(tap) {},
-            onChange(state) {},
-            onError(error) {},
-        `),
+        createCode(`videoId: 'episode',
+    playerContainer: container,
+    sources: [{ src: '/episode.mp4', type: 'video/mp4' }],
+    playback: {
+        volume: 0.8,
+        muted: false,
+        rate: 1,
+        autoplay: {
+            enabled: false,
+            muted: false
+        },
+        loop: {
+            enabled: false
+        }
+    },
+    poster: '/cover.png',
+    thumbnails: {
+        src: '/previews.vtt',
+        scale: 1
+    },
+    captions: [{ src: '/en.vtt', language: 'en', label: 'English', kind: 'subtitles', default: true }],
+    caption: null,
+    shortcuts: {
+        enabled: true,
+        seekStep: 5,
+        volumeStep: 0.05
+    },
+    touchGestures: {
+        enabled: true
+    },
+    mediaSession: { title: 'Episode', artist: 'Artist', album: 'Album', artwork: [{ src: '/cover.png', sizes: '64x64', type: 'image/png' }] },
+    watchProgress: {
+        enabled: true,
+        saveInterval: 1000
+    },
+    persistSettings: {
+        enabled: true
+    },
+    events: {
+        onChange(state) { },
+        onError(error) { },
+        onSingleClick(tap) { },
+        onDoubleClick(tap) { },
+        onSingleTap(tap) { },
+        onDoubleTap(tap) { }
+    }`),
     ],
     invalid: [
+        {code: createCode('onChange() {}, onError() {}'), errors: [{messageId: 'unlisted', data: {name: 'onChange', path: 'config'}}, {messageId: 'unlisted', data: {name: 'onError', path: 'config'}}], output: null},
         {
-            code: createCode('onError(error) {}, onChange(state) {}'),
-            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
-            output: createCode('onChange(state) {}, onError(error) {}'),
+            code: createCode('events: {onError(error) {}, onChange(state) {}}'),
+            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config.events'}}],
+            output: createCode('events: {onChange(state) {}, onError(error) {}}'),
         },
         {
             code: createCode("captions: [{label: 'English', src: '/en.vtt', language: 'en'}]"),
@@ -60,8 +77,8 @@ tester.run('require-video-structure', rule, {
             output: createCode("captions: [{src: '/en.vtt', language: 'en', label: 'English'}]"),
         },
         {
-            code: createCode('autoplay: true, autoplayMuted: true, loop: false, keyboardShortcuts: true, touchGestures: true, watchProgress: true, persistSettings: true'),
-            errors: ['autoplay', 'autoplayMuted', 'loop', 'keyboardShortcuts', 'touchGestures', 'watchProgress', 'persistSettings'].map(function (name) {
+            code: createCode('autoplay: true, autoplayMuted: true, loop: false, keyboardShortcuts: true, touchGesturesEnabled: true, watchProgressEnabled: true, persistSettingsEnabled: true'),
+            errors: ['autoplay', 'autoplayMuted', 'loop', 'keyboardShortcuts', 'touchGesturesEnabled', 'watchProgressEnabled', 'persistSettingsEnabled'].map(function (name) {
                 return {messageId: 'unlisted', data: {name, path: 'config'}};
             }),
             output: null,

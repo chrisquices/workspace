@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createFixture, addTestLayer, createOperation, modifiers} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createFixture, addTestLayer, createOperation, modifiers } from './helpers.ts';
 function createLargeOperation(type, count, y = 0) {
-    return {...createOperation(type), points: Array.from({length: count}, function (_, x) { return {x: x, y: y}; })};
+    return { ...createOperation(type), points: Array.from({ length: count }, function (_, x) { return { x: x, y: y }; }) };
 }
-
 function validateCheapUpdates(pointCount, update) {
     const map = Array.prototype.map;
     const stringify = JSON.stringify;
@@ -17,38 +15,39 @@ function validateCheapUpdates(pointCount, update) {
     JSON.stringify = function () {
         assert.fail("routine notifications must not serialize document history");
     };
-
     try {
         update();
-    } finally {
+    }
+    finally {
         Array.prototype.map = map;
         JSON.stringify = stringify;
     }
 }
-
 test("120 pan/zoom frames reuse 160,000 operation points and frozen selections", function (t) {
     const f = createFixture(t);
     const id = addTestLayer(f);
-    f.engine.setSelection({type: "rectangle", x: 0, y: 0, width: 20, height: 20});
+    f.engine.setSelection({ type: "rectangle", x: 0, y: 0, width: 20, height: 20 });
     for (const modifier of modifiers) {
         f.engine["createLayer" + modifier.name](id);
         f.engine["addLayer" + modifier.name + "Operation"](id, createLargeOperation(modifier.type, 20000));
         f.engine["addLayer" + modifier.name + "Operation"](id, createLargeOperation(modifier.type, 20000, 1));
     }
-    (f.engine.config.zoom = 2);
+    (f.engine.config.viewport.zoom.value = 2);
     const before = f.events.at(-1);
     f.events.length = 0;
     f.dispatchPointer("pointerdown", 1, 100, 100);
     validateCheapUpdates(20000, function () {
         for (let frame = 0; frame < 120; frame++) {
-            for (let move = 1; move <= 25; move++) f.dispatchPointer("pointermove", 1, 100 + frame * 25 + move, 100 + frame * 25 + move);
+            for (let move = 1; move <= 25; move++)
+                f.dispatchPointer("pointermove", 1, 100 + frame * 25 + move, 100 + frame * 25 + move);
             assert.equal(f.pending.size, 1);
             f.flushFrames();
             assert.equal(f.events.at(-1).layers, before.layers);
             assert.equal(f.events.at(-1).selection, before.selection);
         }
         assert.equal(f.events.length, 120);
-        for (let index = 0; index < 5; index++) f.dispatch(f.viewport, "wheel", {deltaY: 100, clientX: 300, clientY: 250});
+        for (let index = 0; index < 5; index++)
+            f.dispatch(f.viewport, "wheel", { deltaY: 100, clientX: 300, clientY: 250 });
         f.flushFrames();
         assert.equal(f.events.length, 121);
         assert.equal(f.events.at(-1).layers, before.layers);
@@ -64,11 +63,10 @@ test("120 pan/zoom frames reuse 160,000 operation points and frozen selections",
     assert.notEqual(state.layers, before.layers);
     assert.notEqual(state.layers[0].paint.operations[0].points, before.layers[0].paint.operations[0].points);
 });
-
 test("stroke 500 copies only the new payload and branching retains the correct frozen prefix", function (t) {
     const f = createFixture(t);
     const id = addTestLayer(f);
-    f.engine.setSelection({type: "lasso", points: [{x: 0, y: 0}, {x: 30, y: 0}, {x: 10, y: 30}]});
+    f.engine.setSelection({ type: "lasso", points: [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 10, y: 30 }] });
     for (let index = 0; index < 499; index++) {
         f.engine.addLayerPaintOperation(id, createLargeOperation("brush", 200, index));
         f.events.splice(0, f.events.length - 1);
@@ -99,10 +97,9 @@ test("stroke 500 copies only the new payload and branching retains the correct f
         assert.equal(after[499].type, "brush");
     });
 });
-
 test("large committed sessions restore cached payloads and a load creates independent replacements", function (t) {
     const f = createFixture(t);
-    const id = addTestLayer(f, {source: "asset:source"});
+    const id = addTestLayer(f, { source: "asset:source" });
     f.engine.load(f.engine.serialize());
     f.engine.beginTransaction();
     for (let index = 0; index < 64; index++) {
@@ -116,7 +113,8 @@ test("large committed sessions restore cached payloads and a load creates indepe
         assert.equal(f.events.at(-1).layers[0].liquify, null);
         assert.equal(f.engine.canUndo(), false);
         f.engine.redo();
-        for (let index = 0; index < operations.length; index++) assert.equal(f.events.at(-1).layers[0].liquify.operations[index], operations[index]);
+        for (let index = 0; index < operations.length; index++)
+            assert.equal(f.events.at(-1).layers[0].liquify.operations[index], operations[index]);
         f.engine.beginTransaction();
         f.engine.addLayerLiquifyOperation(id, createOperation("bloat"));
         f.engine.cancelTransaction();

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createHost, createFixture} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createHost, createFixture } from './helpers.ts';
 test('draggable captures a press immediately and crosses the radial threshold inclusively', function (t) {
     const f = createFixture(t);
     f.handlePointer('pointerdown', 70, 70, 7);
@@ -21,9 +20,10 @@ test('draggable captures a press immediately and crosses the radial threshold in
     assert.deepEqual(f.target.releaseCalls, [7]);
     assert.equal(f.target.captures.size, 0);
 });
-
 test('draggable zero threshold still waits for a move, including a stationary move', function (t) {
-    const f = createFixture(t, {threshold: 0});
+    const f = createFixture(t, { drag: {
+            threshold: 0
+        } });
     f.handlePointer('pointerdown');
     assert.equal(f.engine.getState().dragging, false);
     f.handlePointer('pointermove');
@@ -32,10 +32,11 @@ test('draggable zero threshold still waits for a move, including a stationary mo
     f.handlePointer('pointerup');
     assert.equal(f.events.length, 3);
 });
-
 for (const axis of ['x', 'y']) {
     test(`draggable ${axis} axis ignores perpendicular movement for threshold and position`, function (t) {
-        const f = createFixture(t, {axis});
+        const f = createFixture(t, { drag: {
+                axis: axis
+            } });
         f.handlePointer('pointerdown', 70, 70);
         f.handlePointer('pointermove', axis === 'x' ? 74 : 170, axis === 'y' ? 74 : 170);
         assert.equal(f.events.length, 1);
@@ -44,14 +45,13 @@ for (const axis of ['x', 'y']) {
         assert.equal(f.engine.getState().x, axis === 'x' ? 5 : 0);
         assert.equal(f.engine.getState().y, axis === 'y' ? 5 : 0);
         f.handlePointer('pointerup');
-        (f.engine.config.position = {x: 20, y: 30});
+        (f.engine.config.position = { x: 20, y: 30 });
         assert.equal(f.engine.getState().x, axis === 'x' ? 20 : 0);
         assert.equal(f.engine.getState().y, axis === 'y' ? 30 : 0);
         f.engine.reset();
         assert.equal(f.engine.getState().transform, 'translate(0px, 0px)');
     });
 }
-
 test('draggable ignores competing presses, moves and releases until the owning pointer ends', function (t) {
     const f = createFixture(t);
     f.handlePointer('pointerdown', 70, 70, 1);
@@ -72,7 +72,6 @@ test('draggable ignores competing presses, moves and releases until the owning p
     assert.equal(f.engine.getState().y, 25);
     assert.deepEqual(f.target.captureCalls, [1, 2]);
 });
-
 for (const event of ['pointerup', 'pointercancel']) {
     test(`draggable ${event} settles a drag without resetting its position`, function (t) {
         const f = createFixture(t);
@@ -87,7 +86,6 @@ for (const event of ['pointerup', 'pointercancel']) {
         assert.equal(f.events.length, 3);
         assert.deepEqual(f.target.releaseCalls, [1]);
     });
-
     test(`draggable ${event} ends a below-threshold press silently`, function (t) {
         const f = createFixture(t);
         f.handlePointer('pointerdown');
@@ -97,7 +95,6 @@ for (const event of ['pointerup', 'pointercancel']) {
         assert.equal(f.target.captures.size, 0);
     });
 }
-
 test('draggable tolerates capture already released before pointerup', function (t) {
     const f = createFixture(t);
     f.handlePointer('pointerdown');
@@ -107,12 +104,13 @@ test('draggable tolerates capture already released before pointerup', function (
     assert.deepEqual(f.target.releaseCalls, []);
     assert.equal(f.engine.getState().dragging, false);
 });
-
 for (const handleKind of ['selector', 'element', 'missing selector']) {
     test(`draggable routes all pointer events and capture through a ${handleKind} handle`, function (t) {
         const host = createHost();
         const handle = handleKind === 'selector' ? '.handle' : handleKind === 'element' ? host.handle : '.missing';
-        const f = createFixture(t, {handle}, host);
+        const f = createFixture(t, { drag: {
+                handle: handle
+            } }, host);
         const expected = handleKind === 'missing selector' ? host.element : host.handle;
         const inactive = expected === host.element ? host.handle : host.element;
         assert.equal(f.target, expected);
@@ -128,14 +126,15 @@ for (const handleKind of ['selector', 'element', 'missing selector']) {
         assert.deepEqual(expected.captureCalls, [1]);
     });
 }
-
 for (const phase of ['idle', 'pressed', 'dragging']) {
     test(`draggable disabling while ${phase} cancels capture and can resume`, function (t) {
         const f = createFixture(t);
-        if (phase !== 'idle') f.handlePointer('pointerdown');
-        if (phase === 'dragging') f.handlePointer('pointermove', 80, 90);
-        const {x, y} = f.engine.getState();
-        (f.engine.config.disabled = true);
+        if (phase !== 'idle')
+            f.handlePointer('pointerdown');
+        if (phase === 'dragging')
+            f.handlePointer('pointermove', 80, 90);
+        const { x, y } = f.engine.getState();
+        (f.engine.config.enabled = false);
         assert.equal(f.engine.getState().disabled, true);
         assert.equal(f.engine.getState().canDrag, false);
         assert.equal(f.engine.getState().dragging, false);
@@ -144,39 +143,39 @@ for (const phase of ['idle', 'pressed', 'dragging']) {
         f.handlePointer('pointerdown');
         f.handlePointer('pointermove', 100, 100);
         f.handlePointer('pointerup');
-        (f.engine.config.disabled = true);
+        (f.engine.config.enabled = false);
         assert.equal(f.events.length, count);
-        (f.engine.config.disabled = false);
+        (f.engine.config.enabled = true);
         f.handlePointer('pointerdown');
         f.handlePointer('pointermove', 75, 76);
         assert.equal(f.engine.getState().x, x + 5);
         assert.equal(f.engine.getState().y, y + 6);
     });
 }
-
 test('draggable setPosition and reset render rounded offsets and remain usable while disabled', function (t) {
-    const f = createFixture(t, {disabled: true});
-    (f.engine.config.position = {x: 12.346, y: -5.674});
+    const f = createFixture(t, { enabled: false });
+    (f.engine.config.position = { x: 12.346, y: -5.674 });
     assert.equal(f.engine.getState().transform, 'translate(12.35px, -5.67px)');
     assert.equal(f.element.getBoundingClientRect().left, 32.35);
     f.engine.reset();
     assert.equal(f.engine.getState().transform, 'translate(0px, 0px)');
     assert.equal(f.element.getBoundingClientRect().left, 20);
 });
-
 for (const mode of ['none', 'parent', 'viewport', 'element', 'rect']) {
     test(`draggable clamps programmatic and pointer movement using ${mode} bounds`, function (t) {
         const host = createHost();
-        const rect = {left: 10, top: 15, right: 240, bottom: 180};
-        const bounds = mode === 'element' ? {getBoundingClientRect: () => rect} : mode === 'rect' ? rect : mode;
-        const f = createFixture(t, {bounds}, host);
+        const rect = { left: 10, top: 15, right: 240, bottom: 180 };
+        const bounds = mode === 'element' ? Object.assign(new EventTarget(), {getBoundingClientRect: () => rect}) : mode === 'rect' ? rect : mode;
+        const f = createFixture(t, { drag: {
+                bounds: bounds
+            } }, host);
         const min = mode === 'none' ? [-1000, -1000] : mode === 'parent' || mode === 'viewport' ? [-20, -30] : [-10, -15];
         const max = mode === 'none' ? [1000, 1000] : mode === 'parent' ? [180, 110] : mode === 'viewport' ? [200, 130] : [120, 70];
         assert.equal(f.engine.getState().boundsMode, ['element', 'rect'].includes(mode) ? 'custom' : mode);
-        (f.engine.config.position = {x: -1000, y: -1000});
+        (f.engine.config.position = { x: -1000, y: -1000 });
         assert.equal(f.engine.getState().x, min[0]);
         assert.equal(f.engine.getState().y, min[1]);
-        (f.engine.config.position = {x: 1000, y: 1000});
+        (f.engine.config.position = { x: 1000, y: 1000 });
         assert.equal(f.engine.getState().x, max[0]);
         assert.equal(f.engine.getState().y, max[1]);
         f.engine.reset();
@@ -189,16 +188,18 @@ for (const mode of ['none', 'parent', 'viewport', 'element', 'rect']) {
         assert.equal(f.engine.getState().y, min[1]);
     });
 }
-
 test('draggable reads changing parent and host document viewport bounds', function (t) {
     for (const bounds of ['parent', 'viewport']) {
-        const f = createFixture(t, {bounds});
+        const f = createFixture(t, { drag: {
+                bounds: bounds
+            } });
         f.handlePointer('pointerdown');
         f.handlePointer('pointermove', 1000, 1000);
         if (bounds === 'parent') {
             f.parentRect.right = 160;
             f.parentRect.bottom = 140;
-        } else {
+        }
+        else {
             f.viewport.innerWidth = 160;
             f.viewport.innerHeight = 140;
         }
@@ -210,20 +211,22 @@ test('draggable reads changing parent and host document viewport bounds', functi
         assert.equal(f.engine.getState().y, 10);
     }
 });
-
 test('draggable falls back to unbounded movement when parent bounds have no parent', function (t) {
     const host = createHost();
     host.element.parentElement = null;
-    const f = createFixture(t, {bounds: 'parent'}, host);
-    (f.engine.config.position = {x: -1000, y: 1000});
+    const f = createFixture(t, { drag: {
+            bounds: 'parent'
+        } }, host);
+    (f.engine.config.position = { x: -1000, y: 1000 });
     assert.equal(f.engine.getState().x, -1000);
     assert.equal(f.engine.getState().y, 1000);
 });
-
 test('draggable aligns an oversized element with the bounds top-left', function (t) {
-    const f = createFixture(t, {bounds: 'parent'}, createHost({width: 400, height: 300}));
+    const f = createFixture(t, { drag: {
+            bounds: 'parent'
+        } }, createHost({ width: 400, height: 300 }));
     assert.equal(f.events.length, 1);
-    (f.engine.config.position = {x: 1000, y: 1000});
+    (f.engine.config.position = { x: 1000, y: 1000 });
     assert.equal(f.engine.getState().x, -20);
     assert.equal(f.engine.getState().y, -30);
     assert.equal(f.element.getBoundingClientRect().left, 0);

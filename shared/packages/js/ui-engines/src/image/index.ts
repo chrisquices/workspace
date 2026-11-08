@@ -1,41 +1,70 @@
 import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
-import type {ConfigUpdate, ReactiveConfigController} from 'workspace-packages/ui-engines/shared/types';
-import type {ImageReactiveConfig, ImageConfigValues, ImageFitMode, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerPaintFillOperation, ImageLayerRetouchOperation, ImageLayerConfig, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedDocument, ImageState, ImageExportOptions, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
+import type {ImageReactiveConfig} from 'workspace-packages/ui-engines/image/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
+import type {ConfigUpdate, EngineConfigController} from 'workspace-packages/ui-engines/shared/types';
+import type {ImageConfigFields, ImageConfigValues, ImageFitMode, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerPaintFillOperation, ImageLayerRetouchOperation, ImageLayerConfig, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedDocument, ImageState, ImageExportOptions, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
 import type * as ImageTypes from 'workspace-packages/ui-engines/image/types';
 
-export type {ImageReactiveConfig, ImageFitMode, ImageMinZoom, ImagePanBounds, ImageLayerSource, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerMask, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerLiquify, ImageLayerPaintBrushOperation, ImageLayerPaintPencilOperation, ImageLayerPaintFillOperation, ImageLayerPaintGradientOperation, ImageLayerPaint, ImageLayerRetouchOperation, ImageLayerRetouch, ImageLayer, ImageLayerConfig, ImageRectangleSelection, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedLayer, ImageSerializedDocument, ImageState, ImageError, ImageShortcut, ImageExportOptions, ImageConfig, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
+export type {ImageConfigSnapshot, ImageReactiveConfig, ImageFitMode, ImageMinZoom, ImagePanBounds, ImageLayerSource, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerMask, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerLiquify, ImageLayerPaintBrushOperation, ImageLayerPaintPencilOperation, ImageLayerPaintFillOperation, ImageLayerPaintGradientOperation, ImageLayerPaint, ImageLayerRetouchOperation, ImageLayerRetouch, ImageLayer, ImageLayerConfig, ImageRectangleSelection, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedLayer, ImageSerializedDocument, ImageState, ImageError, ImageShortcut, ImageExportOptions, ImageConfig, ImageOptions, ImageEngine} from 'workspace-packages/ui-engines/image/types';
 
 export function createImage(options: ImageOptions): ImageEngine {
 
     // region ----- Configuration ------------------------------------------------------------------------------------------
-validateOptions();
+    validateOptions();
 
     const {element: image, config: config} = options;
     const {
-        viewport: viewport = image.parentElement as ImageTypes.FullscreenViewport,
+        viewport: {
+            element: viewport = image.parentElement as ImageTypes.FullscreenViewport,
+            fit: fitMode = "contain",
+            zoom: {
+                value: initialZoom,
+                min: minZoom = "fit",
+                max: maxZoom = 8,
+                step: zoomStep = 1.25,
+                wheel: {
+                    enabled: wheelZoomEnabled = true,
+                } = {},
+                pinch: {
+                    enabled: pinchZoomEnabled = true,
+                } = {},
+                doubleClick: {
+                    enabled: doubleClickZoomEnabled = true,
+                } = {},
+            } = {},
+            pan: {
+                offset: initialPan = {x: 0, y: 0},
+                bounds: panBounds = "contain",
+                dragPan: {
+                    enabled: dragPanEnabled = true,
+                } = {},
+            } = {},
+            rotation: {
+                value: initialRotation = 0,
+                step: rotationStep = 90,
+            } = {},
+            flip: {
+                horizontal: {
+                    enabled: flipHorizontalEnabled = false,
+                } = {},
+                vertical: {
+                    enabled: flipVerticalEnabled = false,
+                } = {},
+            } = {},
+        } = {},
         src: initialSrc,
-        canvasWidth: initialCanvasWidth,
-        canvasHeight: initialCanvasHeight,
-        canvasBackgroundColor: canvasBackgroundColor = "transparent",
-        fitMode: fitMode = "contain",
-        zoom: initialZoom,
-        pan: initialPan = {x: 0, y: 0},
-        rotation: initialRotation = 0,
-        flipHorizontalEnabled: flipHorizontalEnabled = false,
-        flipVerticalEnabled: flipVerticalEnabled = false,
-        minZoom: minZoom = "fit",
-        maxZoom: maxZoom = 8,
-        zoomStep: zoomStep = 1.25,
-        panBounds: panBounds = "contain",
-        rotationStep: rotationStep = 90,
-        wheelZoomEnabled: wheelZoomEnabled = true,
-        dragPanEnabled: dragPanEnabled = true,
-        pinchZoomEnabled: pinchZoomEnabled = true,
-        doubleClickZoomEnabled: doubleClickZoomEnabled = true,
-        keyboardShortcutsEnabled: keyboardShortcutsEnabled = true,
-        onChange: onChange,
-        onError: onError,
+        document: {
+            width: initialCanvasWidth,
+            height: initialCanvasHeight,
+            background: canvasBackgroundColor = "transparent",
+        } = {},
+        shortcuts: {
+            enabled: keyboardShortcutsEnabled = true,
+        } = {},
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -52,110 +81,112 @@ validateOptions();
         if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createImage: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof ImageReactiveConfig>) {
+    function validateConfig(update?: ConfigUpdate<keyof ImageConfigFields>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, src: getSource(), [update.key]: update.value};
+            const values = {...configValues, src: getSource(), ...(update.values as Partial<ImageConfigFields>), [update.key]: update.value};
 
             if (!values.viewport || typeof values.viewport.addEventListener !== 'function' || typeof values.viewport.removeEventListener !== 'function' || typeof values.viewport.getBoundingClientRect !== 'function' || values.viewport.ownerDocument !== image.ownerDocument) {
-                throw new TypeError(`viewport must be a DOM element in the image's document.`);
+                throw new TypeError(`viewport.element must be a DOM element in the image's document.`);
             }
-    
+
             if (typeof values.src !== 'string') {
                 throw new TypeError(`src must be a string when provided.`);
             }
-    
+
             if ((update.key === 'canvasWidth' || values.canvasWidth !== 0) && (typeof values.canvasWidth !== 'number' || !Number.isFinite(values.canvasWidth) || values.canvasWidth <= 0)) {
-                throw new TypeError(`canvasWidth must be a positive number when provided.`);
+                throw new TypeError(`document.width must be a positive number when provided.`);
             }
-    
+
             if ((update.key === 'canvasHeight' || values.canvasHeight !== 0) && (typeof values.canvasHeight !== 'number' || !Number.isFinite(values.canvasHeight) || values.canvasHeight <= 0)) {
-                throw new TypeError(`canvasHeight must be a positive number when provided.`);
+                throw new TypeError(`document.height must be a positive number when provided.`);
             }
-    
+
             if (typeof values.canvasBackgroundColor !== 'string') {
-                throw new TypeError(`canvasBackgroundColor must be a string.`);
+                throw new TypeError(`document.background must be a string.`);
             }
-    
+
             if (!['contain', 'cover', 'actual'].includes(values.fitMode)) {
-                throw new TypeError(`fitMode must be 'contain', 'cover', or 'actual'.`);
+                throw new TypeError(`viewport.fit must be 'contain', 'cover', or 'actual'.`);
             }
-    
+
             if ((typeof values.zoom !== 'number' || !Number.isFinite(values.zoom) || values.zoom <= 0)) {
-                throw new TypeError(`zoom must be a positive number when provided.`);
+                throw new TypeError(`viewport.zoom.value must be a positive number when provided.`);
             }
-    
+
             if (!values.pan || typeof values.pan !== 'object' || Array.isArray(values.pan) || typeof values.pan.x !== 'number' || !Number.isFinite(values.pan.x) || typeof values.pan.y !== 'number' || !Number.isFinite(values.pan.y)) {
-                throw new TypeError(`pan must contain finite x and y offsets.`);
+                throw new TypeError(`viewport.pan.offset must contain finite x and y offsets.`);
             }
-    
+
             if (typeof values.rotation !== 'number' || !Number.isFinite(values.rotation)) {
-                throw new TypeError(`rotation must be a finite number of degrees.`);
+                throw new TypeError(`viewport.rotation.value must be a finite number of degrees.`);
             }
-    
+
             if (typeof values.flipHorizontalEnabled !== 'boolean') {
-                throw new TypeError(`flipHorizontalEnabled must be a boolean.`);
+                throw new TypeError(`viewport.flip.horizontal.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.flipVerticalEnabled !== 'boolean') {
-                throw new TypeError(`flipVerticalEnabled must be a boolean.`);
+                throw new TypeError(`viewport.flip.vertical.enabled must be a boolean.`);
             }
-    
+
             if (values.minZoom !== 'fit' && (typeof values.minZoom !== 'number' || !Number.isFinite(values.minZoom) || values.minZoom <= 0)) {
-                throw new TypeError(`minZoom must be 'fit' or a positive number.`);
+                throw new TypeError(`viewport.zoom.min must be 'fit' or a positive number.`);
             }
-    
+
             if (typeof values.maxZoom !== 'number' || !Number.isFinite(values.maxZoom) || values.maxZoom <= 0) {
-                throw new TypeError(`maxZoom must be a positive number.`);
+                throw new TypeError(`viewport.zoom.max must be a positive number.`);
             }
-    
+
             if (typeof values.zoomStep !== 'number' || !Number.isFinite(values.zoomStep) || values.zoomStep <= 1) {
-                throw new TypeError(`zoomStep must be a number greater than 1.`);
+                throw new TypeError(`viewport.zoom.step must be a number greater than 1.`);
             }
-    
+
             if (!['contain', 'free'].includes(values.panBounds)) {
-                throw new TypeError(`panBounds must be 'contain' or 'free'.`);
+                throw new TypeError(`viewport.pan.bounds must be 'contain' or 'free'.`);
             }
-    
+
             if (typeof values.rotationStep !== 'number' || !Number.isFinite(values.rotationStep) || values.rotationStep <= 0) {
-                throw new TypeError(`rotationStep must be a positive number of degrees.`);
+                throw new TypeError(`viewport.rotation.step must be a positive number of degrees.`);
             }
-    
+
             if (typeof values.wheelZoomEnabled !== 'boolean') {
-                throw new TypeError(`wheelZoomEnabled must be a boolean.`);
+                throw new TypeError(`viewport.zoom.wheel.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.dragPanEnabled !== 'boolean') {
-                throw new TypeError(`dragPanEnabled must be a boolean.`);
+                throw new TypeError(`viewport.pan.dragPan.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.pinchZoomEnabled !== 'boolean') {
-                throw new TypeError(`pinchZoomEnabled must be a boolean.`);
+                throw new TypeError(`viewport.zoom.pinch.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.doubleClickZoomEnabled !== 'boolean') {
-                throw new TypeError(`doubleClickZoomEnabled must be a boolean.`);
+                throw new TypeError(`viewport.zoom.doubleClick.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.keyboardShortcutsEnabled !== 'boolean') {
-                throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+                throw new TypeError(`shortcuts.enabled must be a boolean.`);
             }
-    
+
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
-    
+
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             return !destroyed;
         }
 
         if (!viewport || typeof viewport.addEventListener !== 'function' || typeof viewport.removeEventListener !== 'function' || typeof viewport.getBoundingClientRect !== 'function' || viewport.ownerDocument !== image.ownerDocument) {
-            throw new TypeError(`viewport must be a DOM element in the image's document.`);
+            throw new TypeError(`viewport.element must be a DOM element in the image's document.`);
         }
 
         if (initialSrc !== undefined && typeof initialSrc !== 'string') {
@@ -163,91 +194,91 @@ validateOptions();
         }
 
         if (initialCanvasWidth !== undefined && (typeof initialCanvasWidth !== 'number' || !Number.isFinite(initialCanvasWidth) || initialCanvasWidth <= 0)) {
-            throw new TypeError(`canvasWidth must be a positive number when provided.`);
+            throw new TypeError(`document.width must be a positive number when provided.`);
         }
 
         if (initialCanvasHeight !== undefined && (typeof initialCanvasHeight !== 'number' || !Number.isFinite(initialCanvasHeight) || initialCanvasHeight <= 0)) {
-            throw new TypeError(`canvasHeight must be a positive number when provided.`);
+            throw new TypeError(`document.height must be a positive number when provided.`);
         }
 
         if (typeof canvasBackgroundColor !== 'string') {
-            throw new TypeError(`canvasBackgroundColor must be a string.`);
+            throw new TypeError(`document.background must be a string.`);
         }
 
         if (!['contain', 'cover', 'actual'].includes(fitMode)) {
-            throw new TypeError(`fitMode must be 'contain', 'cover', or 'actual'.`);
+            throw new TypeError(`viewport.fit must be 'contain', 'cover', or 'actual'.`);
         }
 
         if (initialZoom !== undefined && (typeof initialZoom !== 'number' || !Number.isFinite(initialZoom) || initialZoom <= 0)) {
-            throw new TypeError(`zoom must be a positive number when provided.`);
+            throw new TypeError(`viewport.zoom.value must be a positive number when provided.`);
         }
 
         if (!initialPan || typeof initialPan !== 'object' || Array.isArray(initialPan) || typeof initialPan.x !== 'number' || !Number.isFinite(initialPan.x) || typeof initialPan.y !== 'number' || !Number.isFinite(initialPan.y)) {
-            throw new TypeError(`pan must contain finite x and y offsets.`);
+            throw new TypeError(`viewport.pan.offset must contain finite x and y offsets.`);
         }
 
         if (typeof initialRotation !== 'number' || !Number.isFinite(initialRotation)) {
-            throw new TypeError(`rotation must be a finite number of degrees.`);
+            throw new TypeError(`viewport.rotation.value must be a finite number of degrees.`);
         }
 
         if (typeof flipHorizontalEnabled !== 'boolean') {
-            throw new TypeError(`flipHorizontalEnabled must be a boolean.`);
+            throw new TypeError(`viewport.flip.horizontal.enabled must be a boolean.`);
         }
 
         if (typeof flipVerticalEnabled !== 'boolean') {
-            throw new TypeError(`flipVerticalEnabled must be a boolean.`);
+            throw new TypeError(`viewport.flip.vertical.enabled must be a boolean.`);
         }
 
         if (minZoom !== 'fit' && (typeof minZoom !== 'number' || !Number.isFinite(minZoom) || minZoom <= 0)) {
-            throw new TypeError(`minZoom must be 'fit' or a positive number.`);
+            throw new TypeError(`viewport.zoom.min must be 'fit' or a positive number.`);
         }
 
         if (typeof maxZoom !== 'number' || !Number.isFinite(maxZoom) || maxZoom <= 0) {
-            throw new TypeError(`maxZoom must be a positive number.`);
+            throw new TypeError(`viewport.zoom.max must be a positive number.`);
         }
 
         if (typeof zoomStep !== 'number' || !Number.isFinite(zoomStep) || zoomStep <= 1) {
-            throw new TypeError(`zoomStep must be a number greater than 1.`);
+            throw new TypeError(`viewport.zoom.step must be a number greater than 1.`);
         }
 
         if (!['contain', 'free'].includes(panBounds)) {
-            throw new TypeError(`panBounds must be 'contain' or 'free'.`);
+            throw new TypeError(`viewport.pan.bounds must be 'contain' or 'free'.`);
         }
 
         if (typeof rotationStep !== 'number' || !Number.isFinite(rotationStep) || rotationStep <= 0) {
-            throw new TypeError(`rotationStep must be a positive number of degrees.`);
+            throw new TypeError(`viewport.rotation.step must be a positive number of degrees.`);
         }
 
         if (typeof wheelZoomEnabled !== 'boolean') {
-            throw new TypeError(`wheelZoomEnabled must be a boolean.`);
+            throw new TypeError(`viewport.zoom.wheel.enabled must be a boolean.`);
         }
 
         if (typeof dragPanEnabled !== 'boolean') {
-            throw new TypeError(`dragPanEnabled must be a boolean.`);
+            throw new TypeError(`viewport.pan.dragPan.enabled must be a boolean.`);
         }
 
         if (typeof pinchZoomEnabled !== 'boolean') {
-            throw new TypeError(`pinchZoomEnabled must be a boolean.`);
+            throw new TypeError(`viewport.zoom.pinch.enabled must be a boolean.`);
         }
 
         if (typeof doubleClickZoomEnabled !== 'boolean') {
-            throw new TypeError(`doubleClickZoomEnabled must be a boolean.`);
+            throw new TypeError(`viewport.zoom.doubleClick.enabled must be a boolean.`);
         }
 
         if (typeof keyboardShortcutsEnabled !== 'boolean') {
-            throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+            throw new TypeError(`shortcuts.enabled must be a boolean.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
 
         if ((initialCanvasWidth === undefined) !== (initialCanvasHeight === undefined)) {
-            throw new TypeError(`createImage: the 'canvasWidth' and 'canvasHeight' options must be provided together.`);
+            throw new TypeError(`createImage: the 'document.width' and 'document.height' options must be provided together.`);
         }
     }
 
@@ -318,7 +349,7 @@ validateOptions();
             fitted = false;
         }
 
-        setPan(initialPan.x, initialPan.y);
+        setPan(initialPan.x ?? 0, initialPan.y ?? 0);
 
         // Subscriptions start from the initialized snapshot; the consumer reads it for the first paint.
         lastNotificationState = getStateSnapshot(getCachedDocumentSnapshot());
@@ -529,6 +560,7 @@ validateOptions();
     }
 
     function notify() {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
         if (!destroyed) notifier.notify();
@@ -541,7 +573,11 @@ validateOptions();
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration: ReactiveConfigController<ImageReactiveConfig> = createReactiveConfig<ImageReactiveConfig>({
+    const configuration: EngineConfigController<ImageReactiveConfig> = createEngineConfig<ImageConfigFields, ImageReactiveConfig>({
+        layout: configurationLayout,
+        applyOrder: ['viewport', 'minZoom', 'maxZoom', 'rotation', 'flipHorizontalEnabled', 'flipVerticalEnabled', 'panBounds', 'fitMode', 'zoom', 'pan'],
+        applyTogether: [['canvasWidth', 'canvasHeight']],
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -549,8 +585,8 @@ validateOptions();
         apply: {
             viewport: setViewport,
             src: setSource,
-            canvasWidth: function (value) {setCanvasSize(value, reactiveConfig.canvasHeight);},
-            canvasHeight: function (value) {setCanvasSize(reactiveConfig.canvasWidth, value);},
+            canvasWidth: function (value, update) {setCanvasSize(value, update.values?.canvasHeight as number ?? configValues.canvasHeight);},
+            canvasHeight: function (value, update) {setCanvasSize(update.values?.canvasWidth as number ?? configValues.canvasWidth, value);},
             canvasBackgroundColor: setCanvasBackground,
             fitMode: setFitMode,
             zoom: setZoom,
@@ -558,8 +594,8 @@ validateOptions();
             rotation: setRotation,
             flipHorizontalEnabled: setFlipHorizontal,
             flipVerticalEnabled: setFlipVertical,
-            minZoom: function (value) {configValues.minZoom = value; applyFitIfFitted(); notify();},
-            maxZoom: function (value) {configValues.maxZoom = value; applyFitIfFitted(); notify();},
+            minZoom: function (value, update) {setZoomBounds(value, update.values?.maxZoom as number ?? configValues.maxZoom);},
+            maxZoom: function (value, update) {setZoomBounds(update.values?.minZoom as ImageTypes.ImageMinZoom ?? configValues.minZoom, value);},
             panBounds: function (value) {configValues.panBounds = value; clampPan(); notify();},
             dragPanEnabled: function (value) {
                 if (configValues.dragPanEnabled === value) return;
@@ -581,8 +617,8 @@ validateOptions();
         blocked: {
             viewport: function () {return activePointers.size > 0 || fullscreenPending > 0 || isFullscreenActive();},
             src: function () {return activePointers.size > 0 || transactionState !== null;},
-            canvasWidth: function () {return !configValues.canvasHeight && !configuration.config.canvasHeight;},
-            canvasHeight: function () {return !configValues.canvasWidth && !configuration.config.canvasWidth;},
+            canvasWidth: function () {return !configValues.canvasHeight && !configuration.config.document.height;},
+            canvasHeight: function () {return !configValues.canvasWidth && !configuration.config.document.width;},
         },
         notify: notify,
         reportFailure: function (update, error) {
@@ -618,6 +654,7 @@ validateOptions();
 
     // region ----- State Snapshots ----------------------------------------------------------------------------------------
     function notifyFrame() {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
         if (!destroyed) notifier.notifyFrame();
@@ -752,6 +789,7 @@ validateOptions();
         const maxScale = getMaxScale(fitScale);
 
         return {
+            config: configuration.getSnapshot(),
             src: getSource(),
             loading: isLoading(),
             loaded: isLoaded(),
@@ -1309,7 +1347,7 @@ validateOptions();
         }
 
         if (typeof rotation !== "number" || !Number.isFinite(rotation)) {
-            throw new TypeError(`createImage: layer rotation must be a finite number of degrees.`);
+            throw new TypeError(`createImage: layer viewport.rotation.value must be a finite number of degrees.`);
         }
 
         if (typeof flipX !== "boolean" || typeof flipY !== "boolean") {
@@ -3325,7 +3363,7 @@ validateOptions();
             }
 
             if (typeof rotation !== "number" || !Number.isFinite(rotation)) {
-                throw new TypeError(`createImage: layer rotation must be a finite number of degrees.`);
+                throw new TypeError(`createImage: layer viewport.rotation.value must be a finite number of degrees.`);
             }
 
             if (typeof flipX !== "boolean" || typeof flipY !== "boolean") {
@@ -5590,6 +5628,17 @@ validateOptions();
         return Math.max((viewportSize.width * cos + viewportSize.height * sin) / canvasWidth, (viewportSize.width * sin + viewportSize.height * cos) / canvasHeight);
     }
 
+    function setZoomBounds(minimum: ImageTypes.ImageMinZoom, maximum: number) {
+        if (minimum === configValues.minZoom && maximum === configValues.maxZoom) {
+            return;
+        }
+
+        configValues.minZoom = minimum;
+        configValues.maxZoom = maximum;
+        applyFitIfFitted();
+        notify();
+    }
+
     function getMinScale(fitScale: number) {
         if (configValues.minZoom === "fit") return fitScale;
 
@@ -5662,7 +5711,7 @@ validateOptions();
         const nextY = Number(y);
 
         if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
-            throw new TypeError(`createImage: viewport coordinates must be finite numbers.`);
+            throw new TypeError(`createImage: viewport.element coordinates must be finite numbers.`);
         }
 
         const viewportSize = getViewportSize();
@@ -5931,7 +5980,7 @@ validateOptions();
         const next = Number(value);
 
         if (!Number.isFinite(next) || next <= 0) {
-            throw new TypeError(`createImage: zoom scale must be a positive number.`);
+            throw new TypeError(`createImage: viewport.zoom.value scale must be a positive number.`);
         }
 
         return next;
@@ -5941,7 +5990,7 @@ validateOptions();
         const factor = Number(value);
 
         if (!Number.isFinite(factor) || factor <= 0) {
-            throw new TypeError(`createImage: the zoom factor must be a positive number.`);
+            throw new TypeError(`createImage: the viewport.zoom.value factor must be a positive number.`);
         }
 
         return factor;
@@ -6048,7 +6097,7 @@ validateOptions();
         const nextY = Number(y);
 
         if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
-            throw new TypeError(`createImage: pan offsets must be finite numbers.`);
+            throw new TypeError(`createImage: viewport.pan.offset offsets must be finite numbers.`);
         }
 
         const previousX = configValues.pan.x;
@@ -6093,7 +6142,7 @@ validateOptions();
         const next = Number(degrees);
 
         if (!Number.isFinite(next)) {
-            throw new TypeError(`createImage: rotation must be a finite number of degrees.`);
+            throw new TypeError(`createImage: viewport.rotation.value must be a finite number of degrees.`);
         }
 
         const previousRotation = configValues.rotation;
@@ -6758,3 +6807,29 @@ function getRoundedValue(value: number, places: number) {
 
     return Math.round(value * factor) / factor;
 }
+
+const configurationLayout = {
+    viewport: {path: ["viewport","element"]},
+    src: {path: ["src"]},
+    canvasWidth: {path: ["document","width"]},
+    canvasHeight: {path: ["document","height"]},
+    canvasBackgroundColor: {path: ["document","background"]},
+    fitMode: {path: ["viewport","fit"]},
+    zoom: {path: ["viewport","zoom","value"]},
+    pan: {path: ["viewport","pan","offset"], keys: ["x","y"], defaults: {x: 0, y: 0}},
+    rotation: {path: ["viewport","rotation","value"]},
+    flipHorizontalEnabled: {path: ["viewport","flip","horizontal","enabled"]},
+    flipVerticalEnabled: {path: ["viewport","flip","vertical","enabled"]},
+    minZoom: {path: ["viewport","zoom","min"]},
+    maxZoom: {path: ["viewport","zoom","max"]},
+    zoomStep: {path: ["viewport","zoom","step"]},
+    panBounds: {path: ["viewport","pan","bounds"]},
+    rotationStep: {path: ["viewport","rotation","step"]},
+    wheelZoomEnabled: {path: ["viewport","zoom","wheel","enabled"]},
+    dragPanEnabled: {path: ["viewport","pan","dragPan","enabled"]},
+    pinchZoomEnabled: {path: ["viewport","zoom","pinch","enabled"]},
+    doubleClickZoomEnabled: {path: ["viewport","zoom","doubleClick","enabled"]},
+    keyboardShortcutsEnabled: {path: ["shortcuts","enabled"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

@@ -10,7 +10,10 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
     let destroyed = false;
     let revision = 0;
     const updates = createConfigUpdater<Extract<keyof T, string>>({
-        validate: options.validate,
+        validate: function (update) {
+            update.previous = readValue(update.key);
+            return options.validate(update);
+        },
         apply: applyUpdate,
         getGroup: function (key) {return key;},
         reportFailure: function (update, error) {
@@ -80,6 +83,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
         }
 
         updates.apply({key: name, value: value, path: path, applyPath: applyPath});
+        syncProtection();
     }
 
     function readValue(key: string): unknown {
@@ -126,6 +130,7 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
     }
 
     function applyValue(path: readonly string[], value: unknown, remove = false) {
+        if (destroyed || options.canApply?.() === false) return;
         const revision = getRevision();
         const key = path[0];
 
@@ -133,11 +138,11 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
             throw new TypeError(`Unknown reactive configuration property '${key}'.`);
         }
 
-        if (path.length === 1) {
-            if (remove) {
-                throw new TypeError(`Reactive configuration properties cannot be deleted.`);
-            }
+        if (remove && (options.canDelete ? !options.canDelete(path) : path.length === 1)) {
+            throw new TypeError(`Configuration '${path.join('.')}' cannot be deleted.`);
+        }
 
+        if (path.length === 1) {
             const next = getCopy(value, new WeakMap(), path);
             validateRevision(revision);
             applyValueUpdate(key, next, path);

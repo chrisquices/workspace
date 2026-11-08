@@ -69,6 +69,7 @@ export type TextToSpeechBoundary = {
 };
 
 export type TextToSpeechState = {
+    config: TextToSpeechConfigSnapshot;
 
     /** Required native API presence in the current captured host, not permission or successful playback. */
     supported: boolean;
@@ -98,7 +99,7 @@ export type TextToSpeechError = {
     metadata: unknown;
 };
 
-export type TextToSpeechConfig = Partial<TextToSpeechSettings> & {
+export type TextToSpeechConfigInputFields = Partial<TextToSpeechSettings> & {
 
     /** Positive integer milliseconds, at most 2147483647; default 5000. Captured per discovery pass. */
     voiceLoadTimeoutMs?: number;
@@ -114,11 +115,11 @@ export type TextToSpeechConfig = Partial<TextToSpeechSettings> & {
 };
 
 /** Settings affect future admissions; callback replacement affects subsequent delivery for existing requests too. */
-export type TextToSpeechReactiveConfig = TextToSpeechSettings & {
+export type TextToSpeechConfigFields = TextToSpeechSettings & {
     voiceLoadTimeoutMs: number;
-    onChange: TextToSpeechConfig['onChange'];
-    onBoundary: TextToSpeechConfig['onBoundary'];
-    onError: TextToSpeechConfig['onError'];
+    onChange: TextToSpeechConfigInputFields['onChange'];
+    onBoundary: TextToSpeechConfigInputFields['onBoundary'];
+    onError: TextToSpeechConfigInputFields['onError'];
 };
 
 export type TextToSpeechOptions = {
@@ -282,3 +283,62 @@ export type TextToSpeechHostOptions = TextToSpeechOptions & {
     hostDocument: Document;
     hostWindow: Window;
 };
+
+export type TextToSpeechConfig = {
+    voice?: {
+        uri?: TextToSpeechConfigInputFields['voiceURI'];
+        lang?: TextToSpeechConfigInputFields['lang'];
+        loadTimeoutMs?: TextToSpeechConfigInputFields['voiceLoadTimeoutMs'];
+    };
+    speech?: {
+        rate?: TextToSpeechConfigInputFields['rate'];
+        pitch?: TextToSpeechConfigInputFields['pitch'];
+        volume?: TextToSpeechConfigInputFields['volume'];
+    };
+    events?: {
+        onChange?: TextToSpeechConfigInputFields['onChange'];
+        onBoundary?: TextToSpeechConfigInputFields['onBoundary'];
+        onError?: TextToSpeechConfigInputFields['onError'];
+    };
+};
+
+export interface TextToSpeechReactiveConfigVoice {
+    uri: TextToSpeechConfigFields['voiceURI'];
+    lang: TextToSpeechConfigFields['lang'];
+    loadTimeoutMs: TextToSpeechConfigFields['voiceLoadTimeoutMs'];
+}
+
+export interface TextToSpeechReactiveConfigSpeech {
+    rate: TextToSpeechConfigFields['rate'];
+    pitch: TextToSpeechConfigFields['pitch'];
+    volume: TextToSpeechConfigFields['volume'];
+}
+
+export interface TextToSpeechReactiveConfigEvents {
+    onChange?: TextToSpeechConfigFields['onChange'];
+    onBoundary?: TextToSpeechConfigFields['onBoundary'];
+    onError?: TextToSpeechConfigFields['onError'];
+}
+
+export interface TextToSpeechReactiveConfig {
+    get voice(): TextToSpeechReactiveConfigVoice;
+    set voice(value: {
+        uri?: TextToSpeechConfigInputFields['voiceURI'];
+        lang?: TextToSpeechConfigInputFields['lang'];
+        loadTimeoutMs?: TextToSpeechConfigInputFields['voiceLoadTimeoutMs'];
+    });
+    get speech(): TextToSpeechReactiveConfigSpeech;
+    set speech(value: {
+        rate?: TextToSpeechConfigInputFields['rate'];
+        pitch?: TextToSpeechConfigInputFields['pitch'];
+        volume?: TextToSpeechConfigInputFields['volume'];
+    });
+    get events(): TextToSpeechReactiveConfigEvents;
+    set events(value: {
+        onChange?: TextToSpeechConfigInputFields['onChange'];
+        onBoundary?: TextToSpeechConfigInputFields['onBoundary'];
+        onError?: TextToSpeechConfigInputFields['onError'];
+    });
+}
+
+export type TextToSpeechConfigSnapshot = Readonly<Omit<TextToSpeechReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

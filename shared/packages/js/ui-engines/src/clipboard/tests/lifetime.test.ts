@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
-import {test} from 'node:test';
-
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
 test('releases original options and callbacks after destruction while its handle remains reachable', function () {
     const child = spawnSync(process.execPath, ['--expose-gc', '--input-type=module'], {
         encoding: 'utf8',
@@ -15,7 +14,7 @@ test('releases original options and callbacks after destruction while its handle
                 function initialOnError() {}
                 function replacementOnChange() {}
                 function replacementOnError() {}
-                const config = Object.freeze({onChange: initialOnChange, onError: initialOnError});
+                const config = Object.freeze({events: {onChange: initialOnChange, onError: initialOnError}});
                 const options = Object.freeze({element: createHost().element, config});
                 const references = [
                     {name: 'original options', reference: new WeakRef(options)},
@@ -26,8 +25,8 @@ test('releases original options and callbacks after destruction while its handle
                     {name: 'replacement onError', reference: new WeakRef(replacementOnError)},
                 ];
                 const engine = createClipboard(options);
-                engine.config.onChange = replacementOnChange;
-                engine.config.onError = replacementOnError;
+                engine.config.events.onChange = replacementOnChange;
+                engine.config.events.onError = replacementOnError;
                 engine.destroy();
                 return {engine, references};
             }
@@ -41,7 +40,6 @@ test('releases original options and callbacks after destruction while its handle
             console.log(JSON.stringify({destroyed: engine.getState().destroyed, retained}));
         `,
     });
-
     assert.equal(child.error, undefined);
     assert.equal(child.status, 0, child.stderr);
     const result = JSON.parse(child.stdout);

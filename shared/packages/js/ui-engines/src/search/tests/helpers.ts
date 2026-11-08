@@ -1,5 +1,4 @@
-import {createSearch} from 'workspace-packages/ui-engines/search';
-
+import { createSearch } from 'workspace-packages/ui-engines/search';
 export function createHost() {
     const timers = new Map();
     const listeners = new Map();
@@ -16,90 +15,91 @@ export function createHost() {
     }
     const defaultView = {
         AbortController: HostAbortController,
-        performance: {now() { return time; }},
+        performance: { now() { return time; } },
         setTimeout(callback, delay) {
             const id = ++timerId;
-            timers.set(id, {at: time + delay, callback});
+            timers.set(id, { at: time + delay, callback });
             return id;
         },
         clearTimeout(id) { timers.delete(id); },
     };
     const input = {
         value: '',
-        ownerDocument: {defaultView},
+        ownerDocument: { defaultView },
         addEventListener(type, listener) {
-            registrations.push({type, listener});
-            if (!listeners.has(type)) listeners.set(type, new Set());
+            registrations.push({ type, listener });
+            if (!listeners.has(type))
+                listeners.set(type, new Set());
             listeners.get(type).add(listener);
         },
         removeEventListener(type, listener) {
-            removals.push({type, listener});
+            removals.push({ type, listener });
             listeners.get(type)?.delete(listener);
         },
     };
     function dispatch(type, extra = {}) {
-        const event = {type, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...extra};
-        for (const listener of listeners.get(type) ?? []) listener(event);
+        const event = { type, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...extra };
+        for (const listener of listeners.get(type) ?? [])
+            listener(event);
         return event;
     }
     function advance(milliseconds) {
         time += milliseconds;
         for (const [id, timer] of [...timers]) {
-            if (timer.at > time || !timers.delete(id)) continue;
+            if (timer.at > time || !timers.delete(id))
+                continue;
             timer.callback();
         }
     }
-    return {input, defaultView, timers, listeners, registrations, removals, controllers, dispatch, advance};
+    return { input, defaultView, timers, listeners, registrations, removals, controllers, dispatch, advance };
 }
-
 export function createItem(id, title = id, attributes = {}, fields = {}) {
-    return {id, fields: {title, ...fields}, attributes, data: {id}};
+    return { id, fields: { title, ...fields }, attributes, data: { id } };
 }
-
 export function createBatch(items, nextCursor = null, totalCount = undefined, score = 0.8) {
-    return {results: items.map(item => ({item, score, matches: []})), nextCursor, totalCount};
+    return { results: items.map(item => ({ item, score, matches: [] })), nextCursor, totalCount };
 }
-
 export function createFixture(t, config = {}, host = createHost()) {
     const events = [];
     const errors = [];
-    const {onChange, onError, ...rest} = config;
+    const { events: callbacks = {}, ...rest } = config;
+    const { onChange, onError } = callbacks;
     const engine = createSearch({
         element: host.input,
         config: {
-            sources: [{id: 'local', label: 'Local', type: 'static', items: []}],
-            fields: [{name: 'title'}],
+            sources: [{ id: 'local', label: 'Local', type: 'static', items: [] }],
+            fields: [{ name: 'title' }],
             ...rest,
-            onChange(state) { events.push(state); onChange?.(state); },
-            onError(error) { errors.push(error); onError?.(error); },
+            events: {
+                ...callbacks,
+                onChange(state) { events.push(state); onChange?.(state); },
+                onError(error) { errors.push(error); onError?.(error); }
+            }
         },
     });
     t.after(() => engine.destroy());
-    return {...host, engine, events, errors};
+    return { ...host, engine, events, errors };
 }
-
 export function createDeferred() {
     let resolve;
     let reject;
     const promise = new Promise((success, failure) => { resolve = success; reject = failure; });
-    return {promise, resolve, reject};
+    return { promise, resolve, reject };
 }
-
 export async function settle() {
     await new Promise(resolve => setImmediate(resolve));
 }
-
 export async function settlePromptly(promise) {
     let timeout;
     try {
         return await Promise.race([promise, new Promise((_, reject) => {
-            timeout = setTimeout(() => reject(new Error('The operation did not settle after cancellation.')), 500);
-        })]);
-    } finally {
+                timeout = setTimeout(() => reject(new Error('The operation did not settle after cancellation.')), 500);
+            })]);
+    }
+    finally {
         clearTimeout(timeout);
     }
 }
-
 export function getIds(state) {
     return state.results.map(result => result.item.id);
 }

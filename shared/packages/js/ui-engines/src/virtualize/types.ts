@@ -9,6 +9,7 @@ export type VirtualizerItem = {
 };
 
 export type VirtualizerState = {
+    config: VirtualizerConfigSnapshot;
     strategy: "css" | "virtual";
     items: VirtualizerItem[];
     totalSize: number | null;
@@ -23,7 +24,7 @@ export type VirtualizerState = {
     };
 };
 
-export type VirtualizerConfig = {
+export type VirtualizerConfigInputFields = {
     count?: number;
     getItemKey?: (index: number) => string | number;
     strategy?: VirtualizerStrategy;
@@ -40,9 +41,9 @@ export type VirtualizerError = {
     metadata: unknown;
 };
 
-export type VirtualizerReactiveConfig = Required<Omit<VirtualizerConfig, 'onChange' | 'onError'>> & {
-    onChange: VirtualizerConfig['onChange'];
-    onError: VirtualizerConfig['onError'];
+export type VirtualizerConfigFields = Required<Omit<VirtualizerConfigInputFields, 'onChange' | 'onError'>> & {
+    onChange: VirtualizerConfigInputFields['onChange'];
+    onError: VirtualizerConfigInputFields['onError'];
 };
 
 export type VirtualizerEngine = {
@@ -65,3 +66,66 @@ export type VirtualizerItemRect = {top: number; left: number; width: number; hei
 
 export type VirtualizerRect = {x: number; y: number; width: number; height: number};
 
+export type VirtualizerConfig = {
+    items?: {
+        count?: VirtualizerConfigInputFields['count'];
+        getItemKey?: VirtualizerConfigInputFields['getItemKey'];
+    };
+    layout?: {
+        strategy?: VirtualizerConfigInputFields['strategy'];
+        threshold?: VirtualizerConfigInputFields['threshold'];
+    };
+    viewport?: {
+        scrollElement?: VirtualizerConfigInputFields['scrollElement'];
+        overscan?: VirtualizerConfigInputFields['overscan'];
+    };
+    events?: {
+        onChange?: VirtualizerConfigInputFields['onChange'];
+        onError?: VirtualizerConfigInputFields['onError'];
+    };
+};
+
+export interface VirtualizerReactiveConfigItems {
+    count: VirtualizerConfigFields['count'];
+    getItemKey: VirtualizerConfigFields['getItemKey'];
+}
+
+export interface VirtualizerReactiveConfigLayout {
+    strategy: VirtualizerConfigFields['strategy'];
+    threshold: VirtualizerConfigFields['threshold'];
+}
+
+export interface VirtualizerReactiveConfigViewport {
+    scrollElement: VirtualizerConfigFields['scrollElement'];
+    overscan: VirtualizerConfigFields['overscan'];
+}
+
+export interface VirtualizerReactiveConfigEvents {
+    onChange?: VirtualizerConfigFields['onChange'];
+    onError?: VirtualizerConfigFields['onError'];
+}
+
+export interface VirtualizerReactiveConfig {
+    get items(): VirtualizerReactiveConfigItems;
+    set items(value: {
+        count?: VirtualizerConfigInputFields['count'];
+        getItemKey?: VirtualizerConfigInputFields['getItemKey'];
+    });
+    get layout(): VirtualizerReactiveConfigLayout;
+    set layout(value: {
+        strategy?: VirtualizerConfigInputFields['strategy'];
+        threshold?: VirtualizerConfigInputFields['threshold'];
+    });
+    get viewport(): VirtualizerReactiveConfigViewport;
+    set viewport(value: {
+        scrollElement?: VirtualizerConfigInputFields['scrollElement'];
+        overscan?: VirtualizerConfigInputFields['overscan'];
+    });
+    get events(): VirtualizerReactiveConfigEvents;
+    set events(value: {
+        onChange?: VirtualizerConfigInputFields['onChange'];
+        onError?: VirtualizerConfigInputFields['onError'];
+    });
+}
+
+export type VirtualizerConfigSnapshot = Readonly<Omit<VirtualizerReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

@@ -224,16 +224,16 @@ test('destroy discards a pending document without delivering or applying it', fu
     assert.equal(f.events.length, events);
 });
 test('nested partial updates retain sibling settings and reject obsolete or unknown keys', function (t) {
-    const f = createFixture(t, {viewport: {camera: {x: 14}, zoom: {min: 0.2}}, shapes: {hover: {fill: '#123456', pulsate: true}}});
+    const f = createFixture(t, {viewport: {camera: {x: 14}, zoom: {min: 0.2}}, shapes: {hover: {fill: '#123456', pulse: {duration: 1600, minOpacity: 0.82}}}});
     const zoom = f.engine.config.viewport.zoom;
     const hover = f.engine.config.shapes.hover;
     f.engine.config.viewport = {zoom: {max: 8}, pan: {enabled: false}};
-    f.engine.config.shapes = {hover: {pulsate: false}, stroke: {width: 5}};
+    f.engine.config.shapes = {hover: {pulse: {minOpacity: 1}}, stroke: {width: 5}};
     assert.equal(zoom.min, 0.2);
     assert.equal(zoom.max, 8);
     assert.equal(f.engine.config.viewport.camera.x, 14);
     assert.equal(hover.fill, '#123456');
-    assert.equal(hover.pulsate, false);
+    assert.equal(hover.pulse.minOpacity, 1);
     assert.equal(f.engine.config.shapes.stroke.color, '#1f2937');
     assert.throws(() => {f.engine.config.viewport.zoom.extra = 1;}, /unknown config property/);
     assert.throws(() => {delete f.engine.config.viewport.zoom.enabled;}, /cannot be deleted/);
@@ -349,7 +349,7 @@ test('nested shape defaults affect future shapes without rewriting saved styles 
     f.engine.config.shapes = {stroke: {color: '#123456', width: 4, dash: 'dotted'}, fill: '#abcdef', text: {fontFamily: 'monospace', fontSize: 18, fontWeight: 'bold', align: 'right', lineHeight: 1.5}};
     const next = f.engine.addShape({type: 'text', text: 'After'});
     assert.equal(f.engine.getShape(original).style.fontSize, 24);
-    assert.deepEqual(f.engine.getShape(next).style, {stroke: '#123456', strokeWidth: 4, dash: 'dotted', fill: '#abcdef', fontFamily: 'monospace', fontSize: 18, fontWeight: 'bold', textAlign: 'right', lineHeight: 1.5});
+    assert.deepEqual(f.engine.getShape(next).style, {stroke: '#123456', strokeWidth: 4, dash: 'dotted', fill: '#abcdef', fontFamily: 'monospace', fontSize: 18, fontWeight: 'bold', textAlign: 'right', lineHeight: 1.5, textColor: '#1f2937'});
     assert.equal(f.engine.getState().undoCount, 2);
 });
 

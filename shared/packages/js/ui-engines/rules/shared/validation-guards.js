@@ -1,4 +1,5 @@
 import {isEngineFactory} from './engine.js';
+import {getConfigBindingFields} from './config-references.js';
 
 function unwrap(node) {
     while (node && ['TSAsExpression', 'TSTypeAssertion', 'TSNonNullExpression', 'TSSatisfiesExpression', 'ChainExpression'].includes(node.type)) node = node.expression;
@@ -50,14 +51,14 @@ export function createValidationGuardsRule(objectName, validationName, useRawPro
                 const declaration = declarations[0];
                 const variables = source.getDeclaredVariables(declaration);
                 const fields = [];
-                for (const property of declaration.id.properties) {
+                for (const field of getConfigBindingFields(declaration.id)) {
+                    const {property, path, value} = field;
                     if (property.type === 'RestElement') {
                         context.report({node: property, messageId: 'rest'});
                         continue;
                     }
-                    const bindings = variables.filter(variable => variable.identifiers.some(identifier => contains(property.value, identifier)));
-                    const name = property.key.type === 'Identifier' && !property.computed
-                        ? property.key.name : property.key.type === 'Literal' ? String(property.key.value) : null;
+                    const bindings = variables.filter(variable => variable.identifiers.some(identifier => contains(value, identifier)));
+                    const name = path.every(part => typeof part === 'string') ? path.join('.') : null;
                     if ((useRawProperties || requireFieldPrefix) && name === null) {
                         context.report({node: property, messageId: 'rest'});
                         continue;
@@ -72,7 +73,7 @@ export function createValidationGuardsRule(objectName, validationName, useRawPro
                     });
                     fields.push({
                         node: property,
-                        name: source.getText(property.key),
+                        name: name ?? source.getText(property.key),
                         propertyName: name,
                         references: useRawProperties ? rawReferences : bindings.flatMap(variable => variable.references)
                             .filter(reference => reference.isValueReference !== false && reference.isRead())

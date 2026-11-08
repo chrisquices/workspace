@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createFixture, createHost} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createFixture, createHost } from './helpers.ts';
 test('virtualize subscriptions and reads stay silent until a synchronous resize change', function (t) {
-    const f = createFixture(t, {count: 4});
+    const f = createFixture(t, { items: {
+            count: 4
+        } });
     const received = [];
     f.engine.subscribe(state => received.push(state));
     assert.deepEqual(f.engine.getState(), f.events[0]);
@@ -17,12 +18,20 @@ test('virtualize subscriptions and reads stay silent until a synchronous resize 
     f.resize();
     assert.equal(received.length, 1);
 });
-
 test('virtualize suppresses repeated events and geometry changes with identical published rounding', function (t) {
     for (const strategy of ['css', 'virtual']) {
-        const f = createFixture(t, {count: 40, strategy, overscan: 0});
+        const f = createFixture(t, { items: {
+                count: 40
+            }, layout: {
+                strategy: strategy
+            }, viewport: {
+                overscan: 0
+            } });
         f.resize();
-        for (const offset of [1, 2, 2]) { f.scrollTo(offset); f.flushFrames(); }
+        for (const offset of [1, 2, 2]) {
+            f.scrollTo(offset);
+            f.flushFrames();
+        }
         f.style.gridTemplateColumns = '100.0001px 100.0001px';
         f.resize();
         assert.equal(f.events.length, 1);
@@ -31,14 +40,17 @@ test('virtualize suppresses repeated events and geometry changes with identical 
         f.resize();
         assert.equal(f.events.length, 2);
     }
-    const empty = createFixture(t, {count: 0}, createHost({hasCell: false, style: {gridTemplateColumns: 'none'}}));
+    const empty = createFixture(t, { items: {
+            count: 0
+        } }, createHost({ hasCell: false, style: { gridTemplateColumns: 'none' } }));
     empty.style.gridTemplateColumns = '0.004px';
     empty.resize();
     assert.equal(empty.events.length, 1);
 });
-
 test('virtualize notices style presence even when tiny dimensions round to zero', function (t) {
-    const f = createFixture(t, {count: 1}, createHost({hasCell: false, style: {gridTemplateColumns: 'none'}}));
+    const f = createFixture(t, { items: {
+            count: 1
+        } }, createHost({ hasCell: false, style: { gridTemplateColumns: 'none' } }));
     f.style.gridTemplateColumns = '0.004px';
     f.resize();
     assert.equal(f.events.length, 2);
@@ -51,9 +63,14 @@ test('virtualize notices style presence even when tiny dimensions round to zero'
     assert.equal(f.events.length, 3);
     assert.equal(f.events[2].containerStyle.gridAutoRows, '0px');
 });
-
 test('virtualize compares virtual padding and height without treating column gaps as published state', function (t) {
-    const f = createFixture(t, {count: 40, strategy: 'virtual', overscan: 0}, createHost({scrollTop: 220}));
+    const f = createFixture(t, { items: {
+            count: 40
+        }, layout: {
+            strategy: 'virtual'
+        }, viewport: {
+            overscan: 0
+        } }, createHost({ scrollTop: 220 }));
     f.style.columnGap = '30px';
     f.resize();
     assert.equal(f.events.length, 1);
@@ -63,19 +80,22 @@ test('virtualize compares virtual padding and height without treating column gap
     assert.equal(f.events.length, 2);
     assert.equal(f.events[1].totalSize, 2285);
     assert.equal(f.events[1].containerStyle.paddingTop, '115px');
-    assert.deepEqual(f.events[1].range, {startIndex: 2, endIndex: 7});
+    assert.deepEqual(f.events[1].range, { startIndex: 2, endIndex: 7 });
 });
-
 test('virtualize preserves opaque key order without serialization and reads keys once per attempted delivery', function (t) {
     const stringify = t.mock.method(JSON, 'stringify', () => { throw new Error('state serialization'); });
     for (const strategy of ['css', 'virtual']) {
         let calls = 0;
         const keys = ['0', 7, 'a', -1, NaN, Infinity];
-        const f = createFixture(t, {count: keys.length, strategy, getItemKey(index) { calls++; return keys[index]; }});
+        const f = createFixture(t, { items: {
+                count: keys.length, getItemKey(index) { calls++; return keys[index]; }
+            }, layout: {
+                strategy: strategy
+            } });
         assert.equal(calls, 6);
         assert.deepEqual(f.events[0].items.map(item => item.key), keys);
-        f.engine.subscribe(() => {});
-        f.engine.subscribe(() => {});
+        f.engine.subscribe(() => { });
+        f.engine.subscribe(() => { });
         f.resize();
         assert.equal(calls, 12);
         assert.equal(f.events.length, 1);
@@ -96,10 +116,15 @@ test('virtualize preserves opaque key order without serialization and reads keys
     assert.equal(stringify.mock.callCount(), 0);
     stringify.mock.restore();
 });
-
 test('virtualize leaves off-window key changes silent until those items enter the window', function (t) {
-    const keys = Array.from({length: 20}, (_, index) => index);
-    const f = createFixture(t, {count: 20, strategy: 'virtual', overscan: 0, getItemKey: index => keys[index]});
+    const keys = Array.from({ length: 20 }, (_, index) => index);
+    const f = createFixture(t, { items: {
+            count: 20, getItemKey: index => keys[index]
+        }, layout: {
+            strategy: 'virtual'
+        }, viewport: {
+            overscan: 0
+        } });
     keys[15] = 'later';
     f.resize();
     assert.equal(f.events.length, 1);
@@ -108,17 +133,21 @@ test('virtualize leaves off-window key changes silent until those items enter th
     assert.equal(f.events.length, 2);
     assert.equal(f.events[1].items.find(item => item.index === 15).key, 'later');
 });
-
 test('virtualize isolates throwing initial and later consumers without rerouting provider failures', function (t) {
-    const errors = t.mock.method(console, 'error', () => {});
+    const errors = t.mock.method(console, 'error', () => { });
     const reported = [];
     let failKeys = false;
     const failure = new Error('key provider failed');
     const f = createFixture(t, {
-        count: 4,
-        onChange() { throw new Error('onChange failed'); },
-        onError: error => reported.push(error),
-        getItemKey(index) { if (failKeys) throw failure; return index; },
+        items: {
+            count: 4,
+            getItemKey(index) { if (failKeys)
+                throw failure; return index; }
+        },
+        events: {
+            onChange() { throw new Error('onChange failed'); },
+            onError: error => reported.push(error)
+        }
     });
     assert.equal(errors.mock.callCount(), 1);
     f.engine.subscribe(() => { throw new Error('subscriber failed'); });
@@ -143,9 +172,10 @@ test('virtualize isolates throwing initial and later consumers without rerouting
     assert.equal(received.at(-1).cellWidth, 140);
     assert.equal(received.length, 2);
 });
-
 test('virtualize stable duplicate subscriptions and unsubscribe handles preserve listener identity', function (t) {
-    const f = createFixture(t, {count: 4});
+    const f = createFixture(t, { items: {
+            count: 4
+        } });
     const received = [];
     const listener = state => received.push(state);
     const first = f.engine.subscribe(listener);
@@ -167,9 +197,10 @@ test('virtualize stable duplicate subscriptions and unsubscribe handles preserve
     f.resize();
     assert.equal(received.length, 2);
 });
-
 test('virtualize honors unsubscription during delivery', function (t) {
-    const f = createFixture(t, {count: 4});
+    const f = createFixture(t, { items: {
+            count: 4
+        } });
     let detach;
     let received = 0;
     const stop = f.engine.subscribe(() => detach());
@@ -184,10 +215,11 @@ test('virtualize honors unsubscription during delivery', function (t) {
     f.resize();
     assert.equal(received, 1);
 });
-
 test('virtualize reentrant resize supersedes stale deliveries, including returning to the preceding state', function (t) {
     for (const finalWidth of [100, 200]) {
-        const f = createFixture(t, {count: 4});
+        const f = createFixture(t, { items: {
+                count: 4
+            } });
         const received = [];
         f.engine.subscribe(state => {
             if (state.cellWidth === 150) {
@@ -203,9 +235,10 @@ test('virtualize reentrant resize supersedes stale deliveries, including returni
         assert.deepEqual(received[0], f.engine.getState());
     }
 });
-
 test('virtualize reentrant no-op resize does not recurse or starve later subscribers', function (t) {
-    const f = createFixture(t, {count: 4});
+    const f = createFixture(t, { items: {
+            count: 4
+        } });
     let received = 0;
     f.engine.subscribe(() => f.resize());
     f.engine.subscribe(() => received++);
@@ -214,18 +247,19 @@ test('virtualize reentrant no-op resize does not recurse or starve later subscri
     assert.equal(f.events.length, 2);
     assert.equal(received, 1);
 });
-
 test('virtualize discards notification preparation superseded by a key provider resize', function (t) {
     const host = createHost();
     let armed = false;
-    const f = createFixture(t, {count: 6, getItemKey(index) {
-        if (armed && index === 0) {
-            armed = false;
-            host.style.gridTemplateColumns = '50px 50px 50px 50px';
-            host.resize();
-        }
-        return index;
-    }}, host);
+    const f = createFixture(t, { items: {
+            count: 6, getItemKey(index) {
+                if (armed && index === 0) {
+                    armed = false;
+                    host.style.gridTemplateColumns = '50px 50px 50px 50px';
+                    host.resize();
+                }
+                return index;
+            }
+        } }, host);
     armed = true;
     f.resize();
     assert.deepEqual(f.events.map(state => state.columns), [2, 4]);
@@ -233,23 +267,32 @@ test('virtualize discards notification preparation superseded by a key provider 
     f.resize();
     assert.equal(f.events.length, 2);
 });
-
 test('virtualize owns independent item arrays, item objects, styles, container styles and ranges for every reader', function (t) {
     for (const strategy of ['css', 'virtual']) {
-        const f = createFixture(t, {count: 20, strategy, overscan: 0, onChange(state) {
-            state.items[0].key = 'corrupt';
-            state.items[0].style.color = 'corrupt';
-            state.items.pop();
-            state.containerStyle.gridAutoRows = 'corrupt';
-            if (state.range) state.range.startIndex = 999;
-        }});
+        const f = createFixture(t, { items: {
+                count: 20
+            }, layout: {
+                strategy: strategy
+            }, viewport: {
+                overscan: 0
+            }, events: {
+                onChange(state) {
+                    state.items[0].key = 'corrupt';
+                    state.items[0].style.color = 'corrupt';
+                    state.items.pop();
+                    state.containerStyle.gridAutoRows = 'corrupt';
+                    if (state.range)
+                        state.range.startIndex = 999;
+                }
+            } });
         const received = [];
         f.engine.subscribe(state => {
             state.items[0].index = 999;
             state.items[0].style.color = 'corrupt';
             state.items.length = 0;
             state.containerStyle.gridAutoRows = 'corrupt';
-            if (state.range) state.range.endIndex = 999;
+            if (state.range)
+                state.range.endIndex = 999;
             state.columns = 999;
         });
         f.engine.subscribe(state => received.push(state));
@@ -267,12 +310,14 @@ test('virtualize owns independent item arrays, item objects, styles, container s
         assert.notEqual(received[0].items[0], state.items[0]);
         assert.notEqual(received[0].items[0].style, state.items[0].style);
         assert.notEqual(received[0].containerStyle, state.containerStyle);
-        if (state.range) assert.notEqual(received[0].range, state.range);
+        if (state.range)
+            assert.notEqual(received[0].range, state.range);
         state.items[0].style.color = 'red';
         assert.equal(state.items[1].style.color, undefined);
         state.items.length = 0;
         state.containerStyle.gridAutoRows = '0px';
-        if (state.range) state.range.endIndex = 999;
+        if (state.range)
+            state.range.endIndex = 999;
         assert.deepEqual(f.engine.getState(), received[0]);
         f.resize();
         assert.equal(f.events.length, 2);

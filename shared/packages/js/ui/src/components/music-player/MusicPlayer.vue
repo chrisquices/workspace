@@ -54,27 +54,43 @@ function createAudioEngine() {
       audioId: props.config.audioId ?? `music-player-${props.title}`,
       playerContainer: playerContainer.value,
       sources: props.config.sources ?? props.sources,
-      volume: props.config.volume ?? 1,
-      muted: props.config.muted ?? false,
-      playbackRate: props.config.playbackRate ?? 1,
-      autoplayEnabled: props.config.autoplayEnabled ?? false,
-      loopEnabled: props.config.loopEnabled ?? false,
-      keyboardShortcutsEnabled: props.config.keyboardShortcutsEnabled ?? true,
-      keyboardSeekStep: props.config.keyboardSeekStep ?? 5,
-      keyboardVolumeStep: props.config.keyboardVolumeStep ?? 0.05,
-      mediaSession: props.config.mediaSession ?? mediaSession.value,
-      pitchShiftEnabled: props.config.pitchShiftEnabled ?? true,
-      pitchSemitones: props.config.pitchSemitones ?? 0,
-      watchProgressEnabled: props.config.watchProgressEnabled ?? true,
-      watchProgressSaveInterval: props.config.watchProgressSaveInterval ?? 1000,
-      persistSettingsEnabled: props.config.persistSettingsEnabled ?? true,
-      onChange(state) {
-        triggerRef(audioEngine)
-        props.config.onChange?.(state)
+      playback: {
+        volume: props.config.playback?.volume ?? 1,
+        muted: props.config.playback?.muted ?? false,
+        rate: props.config.playback?.rate ?? 1,
+        autoplay: {
+          enabled: props.config.playback?.autoplay?.enabled ?? false,
+        },
+        loop: {
+          enabled: props.config.playback?.loop?.enabled ?? false,
+        },
       },
-      onError(error: AudioError) {
-        audioError.value = error
-        props.config.onError?.(error)
+      shortcuts: {
+        enabled: props.config.shortcuts?.enabled ?? true,
+        seekStep: props.config.shortcuts?.seekStep ?? 5,
+        volumeStep: props.config.shortcuts?.volumeStep ?? 0.05,
+      },
+      mediaSession: props.config.mediaSession ?? mediaSession.value,
+      pitch: {
+        enabled: props.config.pitch?.enabled ?? true,
+        semitones: props.config.pitch?.semitones ?? 0,
+      },
+      watchProgress: {
+        enabled: props.config.watchProgress?.enabled ?? true,
+        saveInterval: props.config.watchProgress?.saveInterval ?? 1000,
+      },
+      persistSettings: {
+        enabled: props.config.persistSettings?.enabled ?? true,
+      },
+      events: {
+        onChange(state) {
+          triggerRef(audioEngine)
+          props.config.events?.onChange?.(state)
+        },
+        onError(error: AudioError) {
+          audioError.value = error
+          props.config.events?.onError?.(error)
+        },
       },
     },
   })
@@ -150,7 +166,7 @@ const volume = computed({
   },
   set(val) {
     if (audioEngine.value) {
-      audioEngine.value.config.volume = val[0] / 100
+      audioEngine.value.config.playback.volume = val[0] / 100
     }
   },
 })
@@ -161,7 +177,7 @@ const playbackRate = computed({
   },
   set(val) {
     if (audioEngine.value) {
-      audioEngine.value.config.playbackRate = val[0]
+      audioEngine.value.config.playback.rate = val[0]
     }
   },
 })
@@ -172,7 +188,7 @@ const pitch = computed({
   },
   set(val) {
     if (audioEngine.value) {
-      audioEngine.value.config.pitchSemitones = val[0]
+      audioEngine.value.config.pitch.semitones = val[0]
     }
   },
 })

@@ -1,9 +1,10 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {SpeechToTextReactiveConfig} from 'workspace-packages/ui-engines/speech-to-text/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {SpeechToTextEngine, SpeechToTextFailure, SpeechToTextFailureId, SpeechToTextHostOptions, SpeechToTextNativeConstructor, SpeechToTextNativeErrorEvent, SpeechToTextNativeResultEvent, SpeechToTextNativeWindow, SpeechToTextOptions, SpeechToTextReactiveConfig, SpeechToTextResult, SpeechToTextSession, SpeechToTextState, SpeechToTextStatus} from 'workspace-packages/ui-engines/speech-to-text/types';
+import type {SpeechToTextEngine, SpeechToTextFailure, SpeechToTextFailureId, SpeechToTextHostOptions, SpeechToTextNativeConstructor, SpeechToTextNativeErrorEvent, SpeechToTextNativeResultEvent, SpeechToTextNativeWindow, SpeechToTextOptions, SpeechToTextConfigFields, SpeechToTextResult, SpeechToTextSession, SpeechToTextState, SpeechToTextStatus} from 'workspace-packages/ui-engines/speech-to-text/types';
 
-export type {SpeechToTextAlternative, SpeechToTextConfig, SpeechToTextEngine, SpeechToTextError, SpeechToTextOptions, SpeechToTextReactiveConfig, SpeechToTextResult, SpeechToTextSettings, SpeechToTextState, SpeechToTextStatus} from 'workspace-packages/ui-engines/speech-to-text/types';
+export type {SpeechToTextConfigSnapshot, SpeechToTextAlternative, SpeechToTextConfig, SpeechToTextEngine, SpeechToTextError, SpeechToTextOptions, SpeechToTextReactiveConfig, SpeechToTextResult, SpeechToTextSettings, SpeechToTextState, SpeechToTextStatus} from 'workspace-packages/ui-engines/speech-to-text/types';
 
 /**
  * One controller owns one fresh native microphone recognizer per session.
@@ -18,12 +19,20 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     const {element: element, config: config} = options;
     let {
-        lang: lang = null,
-        continuous: continuous = false,
-        interimResults: interimResults = true,
-        maxAlternatives: maxAlternatives = 1,
-        onChange: onChange,
-        onError: onError,
+        recognition: {
+            lang: lang = null,
+            continuous: {
+                enabled: continuous = false,
+            } = {},
+            interimResults: {
+                enabled: interimResults = true,
+            } = {},
+            maxAlternatives: maxAlternatives = 1,
+        } = {},
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -48,20 +57,13 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         }
 
         // Own scalar settings and callback captures; read each supplied getter exactly once, without native access.
-        options = {element: options.element, config: {
-            lang: options.config.lang,
-            continuous: options.config.continuous,
-            interimResults: options.config.interimResults,
-            maxAlternatives: options.config.maxAlternatives,
-            onChange: options.config.onChange,
-            onError: options.config.onError,
-        }, hostDocument: capturedDocument, hostWindow: capturedWindow} as SpeechToTextHostOptions;
+        options = {element: options.element, config: captureEngineConfig(options.config, configurationLayout), hostDocument: capturedDocument, hostWindow: capturedWindow} as SpeechToTextHostOptions;
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof SpeechToTextReactiveConfig>): boolean | void {
+    function validateConfig(update?: ConfigUpdate<keyof SpeechToTextConfigFields>): boolean | void {
         if (update) {
             if (destroyed || hostLost) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<SpeechToTextConfigFields>), [update.key]: update.value};
             validateSpeechSettings(values);
 
             for (const key of ['onChange', 'onError'] as const) {
@@ -73,27 +75,27 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         }
 
         if (lang !== null && (typeof lang !== 'string' || lang.length === 0 || /\s/u.test(lang))) {
-            throw new TypeError(`lang must be null or a nonempty language tag without whitespace.`);
+            throw new TypeError(`recognition.lang must be null or a nonempty language tag without whitespace.`);
         }
 
         if (typeof continuous !== 'boolean') {
-            throw new TypeError(`continuous must be a boolean.`);
+            throw new TypeError(`recognition.continuous.enabled must be a boolean.`);
         }
 
         if (typeof interimResults !== 'boolean') {
-            throw new TypeError(`interimResults must be a boolean.`);
+            throw new TypeError(`recognition.interimResults.enabled must be a boolean.`);
         }
 
         if (!Number.isInteger(maxAlternatives) || maxAlternatives < 1 || maxAlternatives > 4294967295) {
-            throw new TypeError(`maxAlternatives must be an integer from 1 through 4294967295.`);
+            throw new TypeError(`recognition.maxAlternatives must be an integer from 1 through 4294967295.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
     }
 
@@ -102,7 +104,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     // region ----- Init ---------------------------------------------------------------------------------------------------
     const ownerDocument = (options as SpeechToTextHostOptions).hostDocument;
     const defaultView = (options as SpeechToTextHostOptions).hostWindow;
-    const configValues: SpeechToTextReactiveConfig = {
+    const configValues: SpeechToTextConfigFields = {
         lang: lang, continuous: continuous, interimResults: interimResults, maxAlternatives: maxAlternatives,
         onChange: onChange, onError: onError,
     };
@@ -275,8 +277,10 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     }
 
     function notify(): void {
+        if (configuration.isApplying()) return;
         if (destroyed || mutationDepth > 0) return;
         configuration.sync();
+        const configChanged = configuration.hasChanges();
         while (pendingFailures.length && !destroyed) {
             const failure = pendingFailures.shift()!;
             reportError(failure.id, failure.message, failure.metadata);
@@ -288,7 +292,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             && state.session.lang === previous.session.lang && state.session.continuous === previous.session.continuous
             && state.session.interimResults === previous.session.interimResults && state.session.maxAlternatives === previous.session.maxAlternatives;
 
-        if (!previous || state.supported !== previous.supported || state.status !== previous.status
+        if (configChanged || !previous || state.supported !== previous.supported || state.status !== previous.status
             || state.audioActive !== previous.audioActive || state.speechActive !== previous.speechActive
             || state.destroyed !== previous.destroyed || !sameSession || !isSameResults(state.results, previous.results)) {
             lastEmittedState = state;
@@ -304,6 +308,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         const finalTranscript = copies.filter(function (result) {return result.isFinal;}).map(function (result) {return result.alternatives[0].transcript;}).join('');
         const interimTranscript = copies.filter(function (result) {return !result.isFinal;}).map(function (result) {return result.alternatives[0].transcript;}).join('');
         return {
+            config: configuration.getSnapshot(),
             supported: supported,
             status: status,
             session: active ? {...active.settings} : null,
@@ -320,7 +325,9 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<SpeechToTextReactiveConfig>({
+    const configuration = createEngineConfig<SpeechToTextConfigFields, SpeechToTextReactiveConfig>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed && !hostLost;},
@@ -342,12 +349,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     });
     const reactiveConfig = configuration.config;
 
-    // createReactiveConfig with configValues, validateConfig, canApply (!destroyed && !hostLost), cleanups.
-    // Settings setters affect future sessions only. Callback setters replace callbacks immediately; onError rebuilds
-    // createErrorReporter. No native mutation/restart or notification for a config-only change absent state change.
-    // Opaque writes after destruction prevent traversing user object getters. Clear callback captures at teardown.
-
-    function setLang(value: SpeechToTextReactiveConfig['lang']): void {
+    function setLang(value: SpeechToTextConfigFields['lang']): void {
         lang = value;
         configValues.lang = value;
     }
@@ -367,12 +369,12 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         configValues.maxAlternatives = value;
     }
 
-    function setOnChange(value: SpeechToTextReactiveConfig['onChange']): void {
+    function setOnChange(value: SpeechToTextConfigFields['onChange']): void {
         onChange = value;
         configValues.onChange = value;
     }
 
-    function setOnError(value: SpeechToTextReactiveConfig['onError']): void {
+    function setOnError(value: SpeechToTextConfigFields['onError']): void {
         onError = value;
         configValues.onError = value;
         reportError = createErrorReporter(value);
@@ -1004,20 +1006,29 @@ function isSameResults(left: SpeechToTextResult[], right: SpeechToTextResult[]):
     });
 }
 
-function validateSpeechSettings(settings: SpeechToTextReactiveConfig): void {
+function validateSpeechSettings(settings: SpeechToTextConfigFields): void {
     if (settings.lang !== null && (typeof settings.lang !== 'string' || settings.lang.length === 0 || /\s/u.test(settings.lang))) {
-        throw new TypeError(`lang must be null or a nonempty language tag without whitespace.`);
+        throw new TypeError(`recognition.lang must be null or a nonempty language tag without whitespace.`);
     }
 
     if (typeof settings.continuous !== 'boolean') {
-        throw new TypeError(`continuous must be a boolean.`);
+        throw new TypeError(`recognition.continuous.enabled must be a boolean.`);
     }
 
     if (typeof settings.interimResults !== 'boolean') {
-        throw new TypeError(`interimResults must be a boolean.`);
+        throw new TypeError(`recognition.interimResults.enabled must be a boolean.`);
     }
 
     if (!Number.isInteger(settings.maxAlternatives) || settings.maxAlternatives < 1 || settings.maxAlternatives > 4294967295) {
-        throw new TypeError(`maxAlternatives must be an integer from 1 through 4294967295.`);
+        throw new TypeError(`recognition.maxAlternatives must be an integer from 1 through 4294967295.`);
     }
 }
+
+const configurationLayout = {
+    lang: {path: ["recognition","lang"]},
+    continuous: {path: ["recognition","continuous","enabled"]},
+    interimResults: {path: ["recognition","interimResults","enabled"]},
+    maxAlternatives: {path: ["recognition","maxAlternatives"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

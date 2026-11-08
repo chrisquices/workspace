@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createDeferred, createFixture, settle} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createDeferred, createFixture, settle } from './helpers.ts';
 function createVtt(sprite = 'sprites.jpg') {
     return `WEBVTT\r\n\r\n1\r\n00:00:00.000 --> 00:01:00.000\r\n${sprite}#xywh=10,20,100,50\r\n\r\n2\r\n01:00.000 --> 02:00.000\r\n${sprite}#xywh=110,20,100,50\r\n`;
 }
-
-function createResponse(text) { return {ok: true, text: async () => text}; }
-
+function createResponse(text) { return { ok: true, text: async () => text }; }
 test('video reactive thumbnail URLs cancel obsolete loads and use the current URL for relative sprites', async function (t) {
-    const f = createFixture(t, {thumbnails: 'old/index.vtt'});
-    f.engine.config.thumbnails = 'new/index.vtt';
+    const f = createFixture(t, { thumbnails: {
+            src: 'old/index.vtt'
+        } });
+    f.engine.config.thumbnails.src = 'new/index.vtt';
     assert.equal(f.fetches[0].options.signal.aborted, true);
     assert.equal(f.fetches[1].url, 'new/index.vtt');
     f.fetches[1].resolve(createResponse(createVtt()));
@@ -18,19 +17,20 @@ test('video reactive thumbnail URLs cancel obsolete loads and use the current UR
     f.fetches[0].resolve(createResponse(createVtt('old.jpg')));
     await settle();
     assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail.src, 'https://video.test/player/new/sprites.jpg');
-    f.engine.config.thumbnailScale = 0.5;
+    f.engine.config.thumbnails.scale = 0.5;
     assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail.style.width, '50px');
-    f.engine.config.thumbnails = 'pending/index.vtt';
-    f.engine.config.thumbnails = undefined;
+    f.engine.config.thumbnails.src = 'pending/index.vtt';
+    f.engine.config.thumbnails.src = undefined;
     assert.equal(f.fetches[2].options.signal.aborted, true);
     f.fetches[2].reject(new Error('obsolete failure'));
     await settle();
     assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail, null);
     assert.deepEqual(f.errors, []);
 });
-
 test('video VTT previews resolve relative sprite URLs and retain the existing scale and last-cue fallback', async function (t) {
-    const f = createFixture(t, {thumbnails: 'previews/index.vtt', thumbnailScale: 0.5});
+    const f = createFixture(t, { thumbnails: {
+            src: 'previews/index.vtt', scale: 0.5
+        } });
     assert.equal(f.fetches[0].url, 'previews/index.vtt');
     assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail, null);
     f.fetches[0].resolve(createResponse(createVtt()));
@@ -38,7 +38,7 @@ test('video VTT previews resolve relative sprite URLs and retain the existing sc
     const thumbnail = f.engine.getSeekPreviewAtPercent(25).thumbnail;
     assert.deepEqual(thumbnail, {
         src: 'https://video.test/player/previews/sprites.jpg', x: 10, y: 20, width: 100, height: 50,
-        style: {backgroundImage: 'url(https://video.test/player/previews/sprites.jpg)', backgroundPosition: '-5px -10px', backgroundSize: '500px 250px', width: '50px', height: '25px'},
+        style: { backgroundImage: 'url(https://video.test/player/previews/sprites.jpg)', backgroundPosition: '-5px -10px', backgroundSize: '500px 250px', width: '50px', height: '25px' },
     });
     assert.equal(f.engine.getSeekPreviewAtPercent(50).thumbnail.x, 110);
     assert.equal(f.engine.getSeekPreviewAtPercent(100).thumbnail.x, 110);
@@ -47,9 +47,10 @@ test('video VTT previews resolve relative sprite URLs and retain the existing sc
     // Preview data is read through preview helpers; it is not a field of VideoState.
     assert.deepEqual(f.events, []);
 });
-
 test('video VTT parsing skips missing and unsupported payloads without expanding the supported format', async function (t) {
-    const f = createFixture(t, {thumbnails: 'https://cdn.test/path/index.vtt'});
+    const f = createFixture(t, { thumbnails: {
+            src: 'https://cdn.test/path/index.vtt'
+        } });
     f.fetches[0].resolve(createResponse(`WEBVTT\n\n00:00 --> 00:10\n\n00:10 --> 00:20\ninvalid.jpg\n\n00:20 --> 00:30\na.jpg#xywh=-1,0,100,50\n\n00:30 --> 00:40\n00:40 --> 00:50\n/sprite.png#xywh=0,0,80,40\n`));
     await settle();
     assert.equal(f.engine.getSeekPreviewAtPercent(0).thumbnail.src, 'https://cdn.test/sprite.png');
@@ -61,37 +62,45 @@ test('video VTT parsing skips missing and unsupported payloads without expanding
     assert.equal(f.engine.getSeekPreviewAtPercent(10).thumbnail, null);
     assert.deepEqual(f.errors, []);
 });
-
 test('video thumbnail fetch, HTTP and body failures report the existing error contract', async function (t) {
     for (const failure of ['fetch', 'http', 'text']) {
-        const f = createFixture(t, {thumbnails: 'index.vtt'});
-        if (failure === 'fetch') f.fetches[0].reject(new Error('offline'));
-        else f.fetches[0].resolve(failure === 'http' ? {ok: false, status: 404} : {ok: true, text: () => Promise.reject(new Error('body'))});
+        const f = createFixture(t, { thumbnails: {
+                src: 'index.vtt'
+            } });
+        if (failure === 'fetch')
+            f.fetches[0].reject(new Error('offline'));
+        else
+            f.fetches[0].resolve(failure === 'http' ? { ok: false, status: 404 } : { ok: true, text: () => Promise.reject(new Error('body')) });
         await settle();
-        assert.deepEqual(f.errors, [{id: 'preview-thumbnails-load-failed', message: 'Preview thumbnails could not be loaded.', metadata: null}]);
+        assert.deepEqual(f.errors, [{ id: 'preview-thumbnails-load-failed', message: 'Preview thumbnails could not be loaded.', metadata: null }]);
         assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail, null);
         assert.deepEqual(f.events, []);
     }
 });
-
 test('video new thumbnail loads supersede pending responses and pending bodies', async function (t) {
     for (const pendingStage of ['response', 'body']) {
-        const f = createFixture(t, {thumbnails: 'index.vtt'});
+        const f = createFixture(t, { thumbnails: {
+                src: 'index.vtt'
+            } });
         const body = createDeferred();
         if (pendingStage === 'body') {
-            f.fetches[0].resolve({ok: true, text: () => body.promise});
+            f.fetches[0].resolve({ ok: true, text: () => body.promise });
             await settle();
         }
         f.engine.load();
         f.fetches[1].resolve(createResponse(createVtt('new.jpg')));
         await settle();
-        if (pendingStage === 'response') f.fetches[0].resolve(createResponse(createVtt('old.jpg')));
-        else body.resolve(createVtt('old.jpg'));
+        if (pendingStage === 'response')
+            f.fetches[0].resolve(createResponse(createVtt('old.jpg')));
+        else
+            body.resolve(createVtt('old.jpg'));
         await settle();
         assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail.src, 'https://video.test/player/new.jpg');
         assert.deepEqual(f.errors, []);
     }
-    const f = createFixture(t, {thumbnails: 'index.vtt'});
+    const f = createFixture(t, { thumbnails: {
+            src: 'index.vtt'
+        } });
     f.engine.load();
     f.fetches[1].resolve(createResponse(createVtt('new.jpg')));
     await settle();
@@ -100,24 +109,32 @@ test('video new thumbnail loads supersede pending responses and pending bodies',
     assert.deepEqual(f.errors, []);
     assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail.src, 'https://video.test/player/new.jpg');
 });
-
 test('video thumbnail response and body completions are inert after destruction', async function (t) {
     for (const stage of ['response', 'body']) {
         for (const outcome of ['resolve', 'reject']) {
-            const f = createFixture(t, {thumbnails: 'index.vtt'});
+            const f = createFixture(t, { thumbnails: {
+                    src: 'index.vtt'
+                } });
             const body = createDeferred();
-            if (stage === 'body') { f.fetches[0].resolve({ok: true, text: () => body.promise}); await settle(); }
+            if (stage === 'body') {
+                f.fetches[0].resolve({ ok: true, text: () => body.promise });
+                await settle();
+            }
             f.engine.destroy();
             const pending = stage === 'body' ? body : f.fetches[0];
-            if (outcome === 'reject') pending.reject(new Error('late'));
-            else pending.resolve(stage === 'body' ? createVtt() : createResponse(createVtt()));
+            if (outcome === 'reject')
+                pending.reject(new Error('late'));
+            else
+                pending.resolve(stage === 'body' ? createVtt() : createResponse(createVtt()));
             await settle();
             assert.equal(f.engine.getSeekPreviewAtPercent(25).thumbnail, null);
             assert.deepEqual(f.errors, []);
             assert.deepEqual(f.events, []);
         }
     }
-    const loaded = createFixture(t, {thumbnails: 'index.vtt'});
+    const loaded = createFixture(t, { thumbnails: {
+            src: 'index.vtt'
+        } });
     loaded.fetches[0].resolve(createResponse(createVtt()));
     await settle();
     assert.ok(loaded.engine.getSeekPreviewAtPercent(25).thumbnail);

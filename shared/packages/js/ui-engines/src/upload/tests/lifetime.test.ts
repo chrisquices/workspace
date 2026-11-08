@@ -1,18 +1,21 @@
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
-import {test} from 'node:test';
-import {createFixture, file, flush} from './helpers.ts';
-
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+import { createFixture, file, flush } from './helpers.ts';
 test('destroy exposes empty state before cleanup, emits no final callbacks, and makes mutations inert', async function (t) {
     const contexts = [];
     const observations = [];
-    const {engine, requests, changes, errors, successes, clock} = createFixture(t, {autoStart: true, request: context => {
-        contexts.push(context);
-        context.signal.addEventListener('abort', () => observations.push(engine.getState()));
-        return {url: '/upload'};
-    }});
-    engine.add({file: file()});
-    engine.add({file: file()});
+    const { engine, requests, changes, errors, successes, clock } = createFixture(t, { queue: {
+            autoStart: {
+                enabled: true
+            }
+        }, request: context => {
+            contexts.push(context);
+            context.signal.addEventListener('abort', () => observations.push(engine.getState()));
+            return { url: '/upload' };
+        } });
+    engine.add({ file: file() });
+    engine.add({ file: file() });
     await flush();
     const count = changes.length;
     engine.destroy();
@@ -21,14 +24,15 @@ test('destroy exposes empty state before cleanup, emits no final callbacks, and 
     assert.equal(observations.length, 2);
     for (const state of observations) {
         assert.deepEqual(state, {
+            config: engine.getState().config,
             uploads: [], active: 0, queued: 0, retrying: 0, concurrency: 3, autoStart: true,
-            progress: {totalBytes: 0, estimatedSentBytes: 0, ratio: null}, destroyed: true,
+            progress: { totalBytes: 0, estimatedSentBytes: 0, ratio: null }, destroyed: true,
         });
     }
     assert.ok(contexts.every(context => context.signal.aborted));
     assert.ok(requests.every(xhr => xhr.count() + xhr.upload.count() === 0));
     assert.deepEqual(clock.pending(), []);
-    const input = new Proxy({}, {get() { throw new Error('Inspected dead input'); }, ownKeys() { throw new Error('Inspected dead input'); }});
+    const input = new Proxy({}, { get() { throw new Error('Inspected dead input'); }, ownKeys() { throw new Error('Inspected dead input'); } });
     assert.equal(engine.add(input), null);
     assert.equal(engine.start(input), 0);
     assert.equal(engine.retry(input), 0);
@@ -37,27 +41,32 @@ test('destroy exposes empty state before cleanup, emits no final callbacks, and 
     assert.equal(engine.clear(), 0);
     assert.equal(engine.getUpload(input), null);
     engine.subscribe(input)();
-    engine.config.onSuccess = () => assert.fail('Revived callback');
-    assert.equal(engine.config.onSuccess, undefined);
-    for (const xhr of requests) { xhr.emitStale('load'); xhr.emitStale('error'); }
+    engine.config.events.onSuccess = () => assert.fail('Revived callback');
+    assert.equal(engine.config.events.onSuccess, undefined);
+    for (const xhr of requests) {
+        xhr.emitStale('load');
+        xhr.emitStale('error');
+    }
     assert.deepEqual(errors, []);
     assert.deepEqual(successes, []);
 });
-
 test('late resolver descriptors are ignored without invoking their getters after destruction', async function (t) {
     let reads = 0;
     const gate = Promise.withResolvers();
-    const {engine, requests, errors} = createFixture(t, {autoStart: true, request: () => gate.promise});
-    engine.add({file: file()});
+    const { engine, requests, errors } = createFixture(t, { queue: {
+            autoStart: {
+                enabled: true
+            }
+        }, request: () => gate.promise });
+    engine.add({ file: file() });
     await flush();
     engine.destroy();
-    gate.resolve({get url() { reads++; return '/stale'; }});
+    gate.resolve({ get url() { reads++; return '/stale'; } });
     await flush();
     assert.deepEqual(requests, []);
     assert.deepEqual(errors, []);
     assert.equal(reads, 0);
 });
-
 test('releases options, callbacks, policy and sources while destroyed handles and unresolved promises stay reachable', function () {
     const child = spawnSync(process.execPath, ['--expose-gc', '--input-type=module'], {
         encoding: 'utf8',
@@ -77,7 +86,7 @@ test('releases options, callbacks, policy and sources while destroyed handles an
                 function initialRequest() { return pending.promise; }
                 function replacementRequest() { return {url: '/replacement'}; }
                 const source = file();
-                const config = Object.freeze({request: initialRequest, onChange: initialOnChange, onSuccess: initialOnSuccess, onError: initialOnError});
+                const config = Object.freeze({request: initialRequest, events: {onChange: initialOnChange, onSuccess: initialOnSuccess, onError: initialOnError}});
                 const options = Object.freeze({element: host.element, config});
                 const references = Object.entries({options, config, initialOnChange, initialOnSuccess, initialOnError,
                     replacementOnChange, replacementOnSuccess, replacementOnError, initialRequest, replacementRequest, source})
@@ -87,9 +96,9 @@ test('releases options, callbacks, policy and sources while destroyed handles an
                 engine.start();
                 await flush();
                 engine.config.request = replacementRequest;
-                engine.config.onChange = replacementOnChange;
-                engine.config.onSuccess = replacementOnSuccess;
-                engine.config.onError = replacementOnError;
+                engine.config.events.onChange = replacementOnChange;
+                engine.config.events.onSuccess = replacementOnSuccess;
+                engine.config.events.onError = replacementOnError;
                 engine.destroy();
                 return {engine, references};
             }
@@ -103,11 +112,10 @@ test('releases options, callbacks, policy and sources while destroyed handles an
     });
     assert.equal(child.error, undefined);
     assert.equal(child.status, 0, child.stderr);
-    assert.deepEqual(JSON.parse(child.stdout), {destroyed: true, retained: []});
+    assert.deepEqual(JSON.parse(child.stdout), { destroyed: true, retained: [] });
 });
-
 test('destroyed reactive mutations do not inspect replacement request containers', function (t) {
-    const {engine} = createFixture(t);
+    const { engine } = createFixture(t);
     engine.destroy();
     const input = new Proxy({}, {
         get() { assert.fail('Read replacement after destruction'); },
@@ -115,7 +123,7 @@ test('destroyed reactive mutations do not inspect replacement request containers
         getPrototypeOf() { assert.fail('Inspected replacement after destruction'); },
     });
     engine.config.request = input;
-    engine.config.retryDelaysMs = input;
+    engine.config.retry.delaysMs = input;
     assert.equal(engine.config.request.url, '');
-    assert.deepEqual([...engine.config.retryDelaysMs], []);
+    assert.deepEqual([...engine.config.retry.delaysMs], []);
 });

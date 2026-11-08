@@ -1,9 +1,10 @@
 import {createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {DropzoneReactiveConfig} from 'workspace-packages/ui-engines/dropzone/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {DropzoneReactiveConfig, DropzoneState, DropzoneError, DropzoneAddResult, DropzoneOptions, DropzoneEngine} from 'workspace-packages/ui-engines/dropzone/types';
+import type {DropzoneConfigFields, DropzoneState, DropzoneError, DropzoneAddResult, DropzoneOptions, DropzoneEngine} from 'workspace-packages/ui-engines/dropzone/types';
 
-export type {DropzoneReactiveConfig, DropzoneFile, DropzoneState, DropzoneError, DropzoneAddResult, DropzoneConfig, DropzoneOptions, DropzoneEngine} from 'workspace-packages/ui-engines/dropzone/types';
+export type {DropzoneConfigSnapshot, DropzoneReactiveConfig, DropzoneFile, DropzoneState, DropzoneError, DropzoneAddResult, DropzoneConfig, DropzoneOptions, DropzoneEngine} from 'workspace-packages/ui-engines/dropzone/types';
 
 export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
@@ -12,22 +13,48 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     const {element: element, config: config} = options;
     const {
-        accept: accept,
-        exclude: exclude,
-        minSize: minSize,
-        maxSize: maxSize,
-        maxFiles: maxFiles,
-        maxTotalSize: maxTotalSize,
-        multipleEnabled: multipleEnabled = true,
-        openOnClickEnabled: openOnClickEnabled = true,
-        disabled: disabled = false,
-        dedupeEnabled: dedupeEnabled = true,
-        videoPreviewEnabled: videoPreviewEnabled = false,
-        imageThumbnailsEnabled: imageThumbnailsEnabled = false,
-        videoThumbnailsEnabled: videoThumbnailsEnabled = false,
-        audioThumbnailsEnabled: audioThumbnailsEnabled = false,
-        onChange: onChange,
-        onError: onError,
+        files: {
+            accept: accept,
+            exclude: exclude,
+            limits: {
+                minSize: minSize,
+                maxSize: maxSize,
+                maxFiles: maxFiles,
+                maxTotalSize: maxTotalSize,
+            } = {},
+            multiple: {
+                enabled: multipleEnabled = true,
+            } = {},
+            dedupe: {
+                enabled: dedupeEnabled = true,
+            } = {},
+        } = {},
+        picker: {
+            openOnClick: {
+                enabled: openOnClickEnabled = true,
+            } = {},
+        } = {},
+        enabled: disabled = true,
+        previews: {
+            video: {
+                enabled: videoPreviewEnabled = false,
+            } = {},
+        } = {},
+        thumbnails: {
+            image: {
+                enabled: imageThumbnailsEnabled = false,
+            } = {},
+            video: {
+                enabled: videoThumbnailsEnabled = false,
+            } = {},
+            audio: {
+                enabled: audioThumbnailsEnabled = false,
+            } = {},
+        } = {},
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -44,157 +71,159 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createDropzone: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof DropzoneReactiveConfig>) {
+    function validateConfig(update?: ConfigUpdate<keyof DropzoneConfigFields>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<DropzoneConfigFields>), [update.key]: update.value};
 
             if (values.accept !== undefined && !isValidExtensionList(values.accept)) {
-                throw new TypeError(`accept must be a non-empty array of dotted extension strings without surrounding whitespace.`);
+                throw new TypeError(`files.accept must be a non-empty array of dotted extension strings without surrounding whitespace.`);
             }
-    
+
             if (values.exclude !== undefined && !isValidExtensionList(values.exclude)) {
-                throw new TypeError(`exclude must be a non-empty array of dotted extension strings without surrounding whitespace.`);
+                throw new TypeError(`files.exclude must be a non-empty array of dotted extension strings without surrounding whitespace.`);
             }
-    
+
             if (values.minSize !== undefined && (!Number.isFinite(values.minSize) || values.minSize <= 0)) {
-                throw new TypeError(`minSize must be a positive number of bytes.`);
+                throw new TypeError(`files.limits.minSize must be a positive number of bytes.`);
             }
-    
+
             if (values.maxSize !== undefined && (!Number.isFinite(values.maxSize) || values.maxSize <= 0)) {
-                throw new TypeError(`maxSize must be a positive number of bytes.`);
+                throw new TypeError(`files.limits.maxSize must be a positive number of bytes.`);
             }
-    
+
             if (values.maxFiles !== undefined && (!Number.isInteger(values.maxFiles) || values.maxFiles <= 0)) {
-                throw new TypeError(`maxFiles must be a positive whole number.`);
+                throw new TypeError(`files.limits.maxFiles must be a positive whole number.`);
             }
-    
+
             if (values.maxTotalSize !== undefined && (!Number.isFinite(values.maxTotalSize) || values.maxTotalSize <= 0)) {
-                throw new TypeError(`maxTotalSize must be a positive number of bytes.`);
+                throw new TypeError(`files.limits.maxTotalSize must be a positive number of bytes.`);
             }
-    
+
             if (typeof values.multipleEnabled !== 'boolean') {
-                throw new TypeError(`multipleEnabled must be a boolean.`);
+                throw new TypeError(`files.multiple.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.openOnClickEnabled !== 'boolean') {
-                throw new TypeError(`openOnClickEnabled must be a boolean.`);
+                throw new TypeError(`picker.openOnClick.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.disabled !== 'boolean') {
-                throw new TypeError(`disabled must be a boolean.`);
+                throw new TypeError(`enabled must be a boolean.`);
             }
-    
+
             if (typeof values.dedupeEnabled !== 'boolean') {
-                throw new TypeError(`dedupeEnabled must be a boolean.`);
+                throw new TypeError(`files.dedupe.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.videoPreviewEnabled !== 'boolean') {
-                throw new TypeError(`videoPreviewEnabled must be a boolean.`);
+                throw new TypeError(`previews.video.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.imageThumbnailsEnabled !== 'boolean') {
-                throw new TypeError(`imageThumbnailsEnabled must be a boolean.`);
+                throw new TypeError(`thumbnails.image.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.videoThumbnailsEnabled !== 'boolean') {
-                throw new TypeError(`videoThumbnailsEnabled must be a boolean.`);
+                throw new TypeError(`thumbnails.video.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.audioThumbnailsEnabled !== 'boolean') {
-                throw new TypeError(`audioThumbnailsEnabled must be a boolean.`);
+                throw new TypeError(`thumbnails.audio.enabled must be a boolean.`);
             }
-    
+
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
-    
+
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             if (values.minSize !== undefined && values.maxSize !== undefined && values.minSize > values.maxSize) {
-                throw new TypeError(`createDropzone: 'minSize' cannot exceed 'maxSize'.`);
+                throw new TypeError(`createDropzone: 'files.limits.minSize' cannot exceed 'files.limits.maxSize'.`);
             }
 
             return !destroyed;
         }
 
         if (accept !== undefined && !isValidExtensionList(accept)) {
-            throw new TypeError(`accept must be a non-empty array of dotted extension strings without surrounding whitespace.`);
+            throw new TypeError(`files.accept must be a non-empty array of dotted extension strings without surrounding whitespace.`);
         }
 
         if (exclude !== undefined && !isValidExtensionList(exclude)) {
-            throw new TypeError(`exclude must be a non-empty array of dotted extension strings without surrounding whitespace.`);
+            throw new TypeError(`files.exclude must be a non-empty array of dotted extension strings without surrounding whitespace.`);
         }
 
         if (minSize !== undefined && (!Number.isFinite(minSize) || minSize <= 0)) {
-            throw new TypeError(`minSize must be a positive number of bytes.`);
+            throw new TypeError(`files.limits.minSize must be a positive number of bytes.`);
         }
 
         if (maxSize !== undefined && (!Number.isFinite(maxSize) || maxSize <= 0)) {
-            throw new TypeError(`maxSize must be a positive number of bytes.`);
+            throw new TypeError(`files.limits.maxSize must be a positive number of bytes.`);
         }
 
         if (maxFiles !== undefined && (!Number.isInteger(maxFiles) || maxFiles <= 0)) {
-            throw new TypeError(`maxFiles must be a positive whole number.`);
+            throw new TypeError(`files.limits.maxFiles must be a positive whole number.`);
         }
 
         if (maxTotalSize !== undefined && (!Number.isFinite(maxTotalSize) || maxTotalSize <= 0)) {
-            throw new TypeError(`maxTotalSize must be a positive number of bytes.`);
+            throw new TypeError(`files.limits.maxTotalSize must be a positive number of bytes.`);
         }
 
         if (typeof multipleEnabled !== 'boolean') {
-            throw new TypeError(`multipleEnabled must be a boolean.`);
+            throw new TypeError(`files.multiple.enabled must be a boolean.`);
         }
 
         if (typeof openOnClickEnabled !== 'boolean') {
-            throw new TypeError(`openOnClickEnabled must be a boolean.`);
+            throw new TypeError(`picker.openOnClick.enabled must be a boolean.`);
         }
 
         if (typeof disabled !== 'boolean') {
-            throw new TypeError(`disabled must be a boolean.`);
+            throw new TypeError(`enabled must be a boolean.`);
         }
 
         if (typeof dedupeEnabled !== 'boolean') {
-            throw new TypeError(`dedupeEnabled must be a boolean.`);
+            throw new TypeError(`files.dedupe.enabled must be a boolean.`);
         }
 
         if (typeof videoPreviewEnabled !== 'boolean') {
-            throw new TypeError(`videoPreviewEnabled must be a boolean.`);
+            throw new TypeError(`previews.video.enabled must be a boolean.`);
         }
 
         if (typeof imageThumbnailsEnabled !== 'boolean') {
-            throw new TypeError(`imageThumbnailsEnabled must be a boolean.`);
+            throw new TypeError(`thumbnails.image.enabled must be a boolean.`);
         }
 
         if (typeof videoThumbnailsEnabled !== 'boolean') {
-            throw new TypeError(`videoThumbnailsEnabled must be a boolean.`);
+            throw new TypeError(`thumbnails.video.enabled must be a boolean.`);
         }
 
         if (typeof audioThumbnailsEnabled !== 'boolean') {
-            throw new TypeError(`audioThumbnailsEnabled must be a boolean.`);
+            throw new TypeError(`thumbnails.audio.enabled must be a boolean.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
 
         if (minSize !== undefined && maxSize !== undefined && minSize > maxSize) {
-            throw new TypeError(`createDropzone: 'minSize' cannot exceed 'maxSize'.`);
+            throw new TypeError(`createDropzone: 'files.limits.minSize' cannot exceed 'files.limits.maxSize'.`);
         }
     }
 
     // endregion
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
-    const configValues: DropzoneReactiveConfig = {
+    const configValues: DropzoneConfigFields = {
         accept: accept?.slice(),
         exclude: exclude?.slice(),
         minSize: minSize,
@@ -203,7 +232,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         maxTotalSize: maxTotalSize,
         multipleEnabled: multipleEnabled,
         openOnClickEnabled: openOnClickEnabled,
-        disabled: disabled,
+        disabled: !disabled,
         dedupeEnabled: dedupeEnabled,
         videoPreviewEnabled: videoPreviewEnabled,
         imageThumbnailsEnabled: imageThumbnailsEnabled,
@@ -374,6 +403,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // region ----- State --------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
+    let lastState: DropzoneState | null = null;
     let removeOnChange: (() => void) | null = null;
 
     const subscriptions = new WeakMap<(state: DropzoneState) => void, (state: DropzoneState) => void>();
@@ -406,14 +436,32 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     }
 
     function notify() {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
-        if (!destroyed) notifier.notify();
+        if (destroyed) return;
+        const state = getState();
+        const previous = lastState;
+
+        if (previous && state.config === previous.config && state.draggingOver === previous.draggingOver && state.disabled === previous.disabled
+            && state.count === previous.count && state.totalSize === previous.totalSize
+            && state.files.every(function (entry, index) {
+                const other = previous.files[index];
+                return other && entry.file === other.file && entry.thumbnail === other.thumbnail && entry.videoPreview === other.videoPreview;
+            }) && state.folderPaths?.length === previous.folderPaths?.length
+            && (state.folderPaths ?? []).every(function (path, index) {
+                const other = previous.folderPaths![index];
+                return path.length === other.length && path.every(function (part, index) {return part === other[index];});
+            })) return;
+
+        lastState = state;
+        notifier.notify();
     }
 
     // A snapshot of what the dropzone currently holds — consumers render from this.
     function getState(): DropzoneState {
         return {
+            config: configuration.getSnapshot(),
             files: acceptedFiles.map(function (file) {
                 return {
                     file: file,
@@ -434,7 +482,9 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<DropzoneReactiveConfig>({
+    const configuration = createEngineConfig<DropzoneConfigFields, DropzoneReactiveConfig>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -455,7 +505,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             },
             onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
         },
-        notify: function () {},
+        notify: notify,
         reportFailure: function (_update, error) {if (!destroyed) {
             reportError('config-update-failed', error instanceof Error ? error.message : 'A dropzone setting could not be updated.', {files: []});
         }},
@@ -1353,3 +1403,22 @@ function isValidExtensionList(value: unknown): value is string[] {
         return typeof extension === "string" && Boolean(extension.trim()) && extension === extension.trim() && extension.startsWith(".");
     });
 }
+
+const configurationLayout = {
+    accept: {path: ["files","accept"], optional: true},
+    exclude: {path: ["files","exclude"], optional: true},
+    minSize: {path: ["files","limits","minSize"], optional: true},
+    maxSize: {path: ["files","limits","maxSize"], optional: true},
+    maxFiles: {path: ["files","limits","maxFiles"], optional: true},
+    maxTotalSize: {path: ["files","limits","maxTotalSize"], optional: true},
+    multipleEnabled: {path: ["files","multiple","enabled"]},
+    openOnClickEnabled: {path: ["picker","openOnClick","enabled"]},
+    disabled: {path: ["enabled"], inverted: true},
+    dedupeEnabled: {path: ["files","dedupe","enabled"]},
+    videoPreviewEnabled: {path: ["previews","video","enabled"]},
+    imageThumbnailsEnabled: {path: ["thumbnails","image","enabled"]},
+    videoThumbnailsEnabled: {path: ["thumbnails","video","enabled"]},
+    audioThumbnailsEnabled: {path: ["thumbnails","audio","enabled"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

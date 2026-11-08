@@ -37,6 +37,7 @@ export type SpeechToTextResult = {
 };
 
 export type SpeechToTextState = {
+    config: SpeechToTextConfigSnapshot;
 
     /** API presence, never a promise of microphone permission, language support, connectivity, or offline processing. */
     supported: boolean;
@@ -61,7 +62,7 @@ export type SpeechToTextState = {
 
 export type SpeechToTextError = {id: string; message: string; metadata: unknown};
 
-export type SpeechToTextConfig = Partial<SpeechToTextSettings> & {
+export type SpeechToTextConfigInputFields = Partial<SpeechToTextSettings> & {
 
     /** Initial construction snapshot, then meaningful state changes; independent copies for every recipient. */
     onChange?: (state: SpeechToTextState) => void;
@@ -70,9 +71,9 @@ export type SpeechToTextConfig = Partial<SpeechToTextSettings> & {
     onError?: (error: SpeechToTextError) => void;
 };
 
-export type SpeechToTextReactiveConfig = SpeechToTextSettings & {
-    onChange: SpeechToTextConfig['onChange'];
-    onError: SpeechToTextConfig['onError'];
+export type SpeechToTextConfigFields = SpeechToTextSettings & {
+    onChange: SpeechToTextConfigInputFields['onChange'];
+    onError: SpeechToTextConfigInputFields['onError'];
 };
 
 export type SpeechToTextOptions = {
@@ -193,3 +194,67 @@ export type SpeechToTextSession = {
 export type SpeechToTextFailureId = 'recognition-unavailable' | 'recognition-start-failed' | 'recognition-failed' | 'recognition-control-failed' | 'recognition-result-invalid';
 
 export type SpeechToTextFailure = {id: SpeechToTextFailureId; message: string; metadata: unknown};
+
+export type SpeechToTextConfig = {
+    recognition?: {
+        lang?: SpeechToTextConfigInputFields['lang'];
+        continuous?: {
+            enabled?: SpeechToTextConfigInputFields['continuous'];
+        };
+        interimResults?: {
+            enabled?: SpeechToTextConfigInputFields['interimResults'];
+        };
+        maxAlternatives?: SpeechToTextConfigInputFields['maxAlternatives'];
+    };
+    events?: {
+        onChange?: SpeechToTextConfigInputFields['onChange'];
+        onError?: SpeechToTextConfigInputFields['onError'];
+    };
+};
+
+export interface SpeechToTextReactiveConfigRecognitionContinuous {
+    enabled: SpeechToTextConfigFields['continuous'];
+}
+
+export interface SpeechToTextReactiveConfigRecognitionInterimResults {
+    enabled: SpeechToTextConfigFields['interimResults'];
+}
+
+export interface SpeechToTextReactiveConfigRecognition {
+    lang: SpeechToTextConfigFields['lang'];
+    get continuous(): SpeechToTextReactiveConfigRecognitionContinuous;
+    set continuous(value: {
+        enabled?: SpeechToTextConfigInputFields['continuous'];
+    });
+    get interimResults(): SpeechToTextReactiveConfigRecognitionInterimResults;
+    set interimResults(value: {
+        enabled?: SpeechToTextConfigInputFields['interimResults'];
+    });
+    maxAlternatives: SpeechToTextConfigFields['maxAlternatives'];
+}
+
+export interface SpeechToTextReactiveConfigEvents {
+    onChange?: SpeechToTextConfigFields['onChange'];
+    onError?: SpeechToTextConfigFields['onError'];
+}
+
+export interface SpeechToTextReactiveConfig {
+    get recognition(): SpeechToTextReactiveConfigRecognition;
+    set recognition(value: {
+        lang?: SpeechToTextConfigInputFields['lang'];
+        continuous?: {
+            enabled?: SpeechToTextConfigInputFields['continuous'];
+        };
+        interimResults?: {
+            enabled?: SpeechToTextConfigInputFields['interimResults'];
+        };
+        maxAlternatives?: SpeechToTextConfigInputFields['maxAlternatives'];
+    });
+    get events(): SpeechToTextReactiveConfigEvents;
+    set events(value: {
+        onChange?: SpeechToTextConfigInputFields['onChange'];
+        onError?: SpeechToTextConfigInputFields['onError'];
+    });
+}
+
+export type SpeechToTextConfigSnapshot = Readonly<Omit<SpeechToTextReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

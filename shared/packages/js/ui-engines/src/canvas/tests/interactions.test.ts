@@ -25,7 +25,7 @@ test('rotated shape coordinates and hit tests use its local geometry', function 
 });
 
 test('hollow shapes, ellipses and strokes are hit by painted geometry instead of bounding boxes', function (t) {
-    const f = createFixture(t, {shapes: {label: {enabled: false}, groupLabel: {enabled: false}}});
+    const f = createFixture(t, {shapes: {lock: {icon: {enabled: false}}, label: {enabled: false}, groupLabel: {enabled: false}}});
     const rectangle = addRectangle(f, {style: {fill: 'transparent'}});
     assert.equal(f.engine.getShapeAtPoint(150, 140, 0), null);
     assert.equal(f.engine.getShapeAtPoint(100, 140, 0), rectangle);
@@ -702,7 +702,7 @@ test('overlapping arrow keys share one history transaction until every direction
 });
 
 test('transparent CSS fills and strokes do not intercept painted shapes below them', function (t) {
-    const f = createFixture(t, {tools: {activeTool: 'eraser'}});
+    const f = createFixture(t, {tools: {activeTool: 'eraser'}, shapes: {lock: {icon: {enabled: false}}, label: {enabled: false}}});
     const below = addRectangle(f);
     const outline = addRectangle(f, {style: {fill: 'rgba(0, 0, 0, 0)'}});
     assert.equal(f.engine.getShapeAtPoint(150, 140, 0), below);
@@ -935,7 +935,7 @@ test('keyboard movement preserves arrow bindings to targets inside the selection
 });
 
 test('hollow elongated ellipses use the actual outline distance and viewport tolerance', function (t) {
-    const f = createFixture(t, {shapes: {label: {enabled: false}, groupLabel: {enabled: false}}});
+    const f = createFixture(t, {shapes: {lock: {icon: {enabled: false}}, label: {enabled: false}, groupLabel: {enabled: false}}});
     const id = f.engine.addShape({type: 'ellipse', width: 1000, height: 200, style: {fill: 'transparent', strokeWidth: 2}});
 
     assert.equal(f.engine.getShapeAtPoint(996, 100, 0), null);

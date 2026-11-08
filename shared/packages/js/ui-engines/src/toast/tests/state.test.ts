@@ -1,11 +1,11 @@
+import { setConfigPath } from '../../shared/tests/config-path.ts';
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createToaster} from 'workspace-packages/ui-engines/toast';
-import {createClock, createFixture, getIds} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createToaster } from 'workspace-packages/ui-engines/toast';
+import { createClock, createFixture, getIds } from './helpers.ts';
 test('initializes a complete empty snapshot without requiring a host or renderer', function (t) {
-    const {engine, changes, clock} = createFixture(t);
-    assert.deepEqual(changes, [{visible: [], queued: [], maxVisible: 3, paused: false, destroyed: false}]);
+    const { engine, changes, clock } = createFixture(t);
+    assert.deepEqual(changes, [{ config: engine.getState().config, visible: [], queued: [], maxVisible: 3, paused: false, destroyed: false }]);
     assert.deepEqual(engine.getState(), changes[0]);
     assert.deepEqual(clock.pending(), []);
     assert.deepEqual(Object.keys(engine), [
@@ -14,55 +14,79 @@ test('initializes a complete empty snapshot without requiring a host or renderer
         'createPromiseToast', 'destroy',
     ]);
 });
-
 test('validates construction and reactive config before mutation while keeping the host inert', function (t) {
     const clock = createClock(t);
-    for (const options of [null, [], 1, {element: {}}, {element: null, config: null}, {element: null, config: []}]) {
+    for (const options of [null, [], 1, { element: {} }, { element: null, config: null }, { element: null, config: [] }]) {
         assert.throws(() => createToaster(options), TypeError);
     }
     for (const invalid of [
-        {maxVisible: 0}, {maxVisible: 1.5}, {maxVisible: Number.MAX_SAFE_INTEGER + 1},
-        {durationMs: -1}, {durationMs: Infinity}, {durationMs: 2 ** 31}, {durationMs: '1'},
-        {removalDelayMs: -1}, {removalDelayMs: NaN}, {removalDelayMs: 2 ** 31},
-        {onChange: null}, {onError: true},
+        { limits: {
+                maxVisible: 0
+            } }, { limits: {
+                maxVisible: 1.5
+            } }, { limits: {
+                maxVisible: Number.MAX_SAFE_INTEGER + 1
+            } },
+        { timing: {
+                durationMs: -1
+            } }, { timing: {
+                durationMs: Infinity
+            } }, { timing: {
+                durationMs: 2 ** 31
+            } }, { timing: {
+                durationMs: '1'
+            } },
+        { timing: {
+                removalDelayMs: -1
+            } }, { timing: {
+                removalDelayMs: NaN
+            } }, { timing: {
+                removalDelayMs: 2 ** 31
+            } },
+        { events: {
+                onChange: null
+            } }, { events: {
+                onError: true
+            } },
     ]) {
-        assert.throws(() => createToaster({element: null, config: invalid}), TypeError);
+        assert.throws(() => createToaster({ element: null, config: invalid }), TypeError);
     }
     const host = {
         nodeType: 1,
-        ownerDocument: {get defaultView() { throw new Error('The host must not choose the runtime'); }},
+        ownerDocument: { get defaultView() { throw new Error('The host must not choose the runtime'); } },
         addEventListener() { throw new Error('No listeners belong on the host'); },
     };
-    const engine = createToaster({element: host, config: {}});
+    const engine = createToaster({ element: host, config: {} });
     t.after(() => engine.destroy());
     const reference = engine.createToast({});
     const before = engine.getState();
-
     for (const [key, value] of [
-        ['maxVisible', 0], ['durationMs', undefined], ['removalDelayMs', Infinity], ['onChange', 1], ['onError', 'invalid'],
+        ["limits.maxVisible", 0], ["timing.durationMs", NaN], ["timing.removalDelayMs", Infinity], ["events.onChange", 1], ["events.onError", 'invalid'],
     ]) {
-        assert.throws(() => { engine.config[key] = value; }, TypeError);
+        assert.throws(() => { setConfigPath(engine.config, key, value); }, TypeError);
     }
     assert.deepEqual(engine.getState(), before);
     clock.advance(5000);
     assert.equal(engine.hasToast(reference!), false);
 });
-
 test('captures new-record defaults while preserving existing visible and queued settings', function (t) {
-    const {engine, clock, changes} = createFixture(t, {maxVisible: 1, durationMs: 100, removalDelayMs: 10});
-    engine.createToast({id: 'first'});
-    engine.createToast({id: 'queued'});
+    const { engine, clock, changes } = createFixture(t, { limits: {
+            maxVisible: 1
+        }, timing: {
+            durationMs: 100, removalDelayMs: 10
+        } });
+    engine.createToast({ id: 'first' });
+    engine.createToast({ id: 'queued' });
     const count = changes.length;
-    engine.config.durationMs = 20;
-    engine.config.removalDelayMs = 30;
-    assert.equal(changes.length, count);
-    engine.createToast({id: 'new'});
+    engine.config.timing.durationMs = 20;
+    engine.config.timing.removalDelayMs = 30;
+    assert.equal(changes.length, count + 2);
+    engine.createToast({ id: 'new' });
     assert.equal(engine.getToast('first')!.durationMs, 100);
     assert.equal(engine.getToast('queued')!.durationMs, 100);
     assert.equal(engine.getToast('queued')!.removalDelayMs, 10);
     assert.equal(engine.getToast('new')!.durationMs, 20);
     assert.equal(engine.getToast('new')!.removalDelayMs, 30);
-
     engine.removeToast('first');
     clock.advance(100);
     assert.equal(engine.getToast('queued')!.status, 'dismissing');
@@ -73,11 +97,10 @@ test('captures new-record defaults while preserving existing visible and queued 
     clock.advance(30);
     assert.equal(engine.getToast('new'), null);
 });
-
 test('isolates each snapshot and consumer failure while retaining only opaque data identity', function (t) {
-    const consoleError = t.mock.method(console, 'error', () => {});
-    const {engine, changes} = createFixture(t);
-    const data = {value: 1};
+    const consoleError = t.mock.method(console, 'error', () => { });
+    const { engine, changes } = createFixture(t);
+    const data = { value: 1 };
     let laterState;
     engine.subscribe(state => {
         state.visible[0].title = 'corrupted';
@@ -86,8 +109,7 @@ test('isolates each snapshot and consumer failure while retaining only opaque da
         throw new Error('consumer failed');
     });
     engine.subscribe(state => { laterState = state; });
-    const reference = engine.createToast({title: 'Original', data});
-
+    const reference = engine.createToast({ title: 'Original', data });
     assert.equal(laterState.visible[0].title, 'Original');
     assert.equal(laterState.maxVisible, 3);
     assert.equal(consoleError.mock.callCount(), 1);
@@ -104,87 +126,88 @@ test('isolates each snapshot and consumer failure while retaining only opaque da
     data.value = 2;
     assert.equal(engine.getToast(reference!)!.data.value, 2);
 });
-
 test('deduplicates subscriber identity and makes old unsubscribe handles idempotent', function (t) {
-    const {engine} = createFixture(t);
+    const { engine } = createFixture(t);
     let calls = 0;
     function listener() { calls++; }
     const first = engine.subscribe(listener);
     const duplicate = engine.subscribe(listener);
     assert.equal(calls, 0);
-    engine.createToast({id: 'task'});
+    engine.createToast({ id: 'task' });
     assert.equal(calls, 1);
     first();
-    engine.updateToast('task', {title: 'unobserved'});
+    engine.updateToast('task', { title: 'unobserved' });
     assert.equal(calls, 1);
     const later = engine.subscribe(listener);
     duplicate();
     first();
-    engine.updateToast('task', {title: 'observed'});
+    engine.updateToast('task', { title: 'observed' });
     assert.equal(calls, 2);
     later();
     later();
     assert.throws(() => engine.subscribe(null), TypeError);
 });
-
 test('nested mutations supersede remaining stale delivery and no-ops do not emit', function (t) {
-    const {engine, clock, changes} = createFixture(t, {maxVisible: 1});
+    const { engine, clock, changes } = createFixture(t, { limits: {
+            maxVisible: 1
+        } });
     const received: string[] = [];
     engine.subscribe(state => {
-        if (state.visible[0]?.title === 'outer') engine.updateToast('task', {title: 'nested'});
+        if (state.visible[0]?.title === 'outer')
+            engine.updateToast('task', { title: 'nested' });
     });
     engine.subscribe(state => { received.push(state.visible[0]?.title ?? 'empty'); });
-    engine.createToast({id: 'task', title: 'outer'});
+    engine.createToast({ id: 'task', title: 'outer' });
     assert.deepEqual(received, ['nested']);
     const count = changes.length;
-    assert.equal(engine.updateToast('task', {title: 'nested'}), false);
-    engine.config.maxVisible = 1;
+    assert.equal(engine.updateToast('task', { title: 'nested' }), false);
+    engine.config.limits.maxVisible = 1;
     clock.elapse(1);
     engine.getState();
     assert.equal(changes.length, count);
-
-    engine.createToast({id: 'queued'});
+    engine.createToast({ id: 'queued' });
     assert.equal(changes.length, count + 1);
     engine.dismissToast('queued');
     assert.equal(changes.length, count + 2);
     engine.dismissToast('queued');
     assert.equal(changes.length, count + 2);
 });
-
 test('uses current onChange and onError configuration for subsequent notifications', async function (t) {
-    const {engine, changes, errors} = createFixture(t);
+    const { engine, changes, errors } = createFixture(t);
     const currentChanges = [];
     const currentErrors = [];
-    engine.config.onChange = state => currentChanges.push(state);
-    engine.config.onError = error => currentErrors.push(error);
+    engine.config.events.onChange = state => currentChanges.push(state);
+    engine.config.events.onError = error => currentErrors.push(error);
     assert.equal(currentChanges.length, 0);
     const handle = engine.createPromiseToast(Promise.resolve('done'), {
-        loading: {id: 'task'},
+        loading: { id: 'task' },
         success() { throw new Error('format failed'); },
         error: {},
     })!;
-
     await handle.promise;
     assert.equal(changes.length, 1);
     assert.equal(currentChanges.length, 2);
     assert.equal(currentErrors[0].id, 'promise-content-failed');
     assert.deepEqual(errors, []);
-    engine.config.onChange = undefined;
-    engine.config.onError = undefined;
+    engine.config.events.onChange = undefined;
+    engine.config.events.onError = undefined;
     engine.createToast({});
     assert.equal(currentChanges.length, 2);
 });
-
 test('destruction releases timers and subscribers and leaves neutral actions without reading inputs', async function (t) {
-    const {engine, clock, changes, errors} = createFixture(t, {maxVisible: 2, removalDelayMs: 10});
-    const reference = engine.createToast({id: 'finite'})!;
+    const { engine, clock, changes, errors } = createFixture(t, { limits: {
+            maxVisible: 2
+        }, timing: {
+            removalDelayMs: 10
+        } });
+    const reference = engine.createToast({ id: 'finite' })!;
     const staleExpiry = clock.pending()[0].id;
     engine.dismissToast(reference);
     const staleRemoval = clock.pending()[0].id;
     const operation = Promise.withResolvers();
     let formatterCalls = 0;
     const handle = engine.createPromiseToast(operation.promise, {
-        loading: {id: 'promise'},
+        loading: { id: 'promise' },
         success() { formatterCalls++; return {}; },
         error: {},
     })!;
@@ -192,10 +215,9 @@ test('destruction releases timers and subscribers and leaves neutral actions wit
     const count = changes.length;
     let listenerCalls = 0;
     const unsubscribe = engine.subscribe(() => { listenerCalls++; });
-
     engine.destroy();
     engine.destroy();
-    assert.deepEqual(engine.getState(), {visible: [], queued: [], maxVisible: 2, paused: false, destroyed: true});
+    assert.deepEqual(engine.getState(), { config: engine.getState().config, visible: [], queued: [], maxVisible: 2, paused: false, destroyed: true });
     assert.deepEqual(clock.pending(), []);
     const unreadable = new Proxy({}, {
         get() { throw new Error('Do not read input after destroy'); },
@@ -216,8 +238,8 @@ test('destruction releases timers and subscribers and leaves neutral actions wit
     assert.equal(engine.createPromiseToast(unreadable, unreadable), null);
     engine.subscribe(unreadable)();
     unsubscribe();
-    engine.config.maxVisible = 5;
-    assert.equal(engine.config.maxVisible, 2);
+    engine.config.limits.maxVisible = 5;
+    assert.equal(engine.config.limits.maxVisible, 2);
     clock.elapse(10000);
     clock.fire(staleExpiry);
     clock.fire(staleRemoval);
@@ -227,5 +249,5 @@ test('destruction releases timers and subscribers and leaves neutral actions wit
     assert.equal(listenerCalls, 0);
     assert.equal(changes.length, count);
     assert.deepEqual(errors, []);
-    assert.deepEqual(getIds(engine.getState()), {visible: [], queued: []});
+    assert.deepEqual(getIds(engine.getState()), { visible: [], queued: [] });
 });

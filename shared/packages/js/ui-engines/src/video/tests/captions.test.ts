@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createVideo} from 'workspace-packages/ui-engines/video';
-import {createFixture, createHost} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createVideo } from 'workspace-packages/ui-engines/video';
+import { createFixture, createHost } from './helpers.ts';
 const captions = [
-    {src: 'en.vtt', language: 'en', label: 'English', default: true},
-    {src: 'es.vtt', language: 'es', label: 'Español', kind: 'captions'},
+    { src: 'en.vtt', language: 'en', label: 'English', default: true },
+    { src: 'es.vtt', language: 'es', label: 'Español', kind: 'captions' },
 ];
-
 test('video live caption replacements update selection and release obsolete tracks and listeners', function (t) {
-    const input = captions.map(caption => ({...caption}));
-    const f = createFixture(t, {captions: input});
+    const input = captions.map(caption => ({ ...caption }));
+    const f = createFixture(t, { captions: input });
     const oldTracks = [...f.children];
     input[0].label = 'Outside';
     assert.equal(f.engine.config.captions[0].label, 'English');
@@ -20,14 +18,15 @@ test('video live caption replacements update selection and release obsolete trac
     for (const track of oldTracks) {
         assert.equal(track.parentNode, null);
         assert.deepEqual(track.removals, track.registrations);
-        for (const {handler, type} of track.registrations) handler({type});
+        for (const { handler, type } of track.registrations)
+            handler({ type });
     }
     assert.deepEqual(f.errors, []);
     const count = f.created.length;
-    assert.throws(() => { f.engine.config.captions.push({...captions[0]}); }, /duplicate caption src/);
+    assert.throws(() => { f.engine.config.captions.push({ ...captions[0] }); }, /duplicate caption src/);
     assert.equal(f.created.length, count);
     assert.equal(f.engine.config.captions.length, 2);
-    assert.throws(() => { f.engine.config.caption = {src: 'missing.vtt', language: 'en', label: 'Missing'}; }, /configured caption tracks/);
+    assert.throws(() => { f.engine.config.caption = { src: 'missing.vtt', language: 'en', label: 'Missing' }; }, /configured caption tracks/);
     assert.equal(f.engine.getState().captions.src, 'en.vtt');
     f.engine.config.caption = f.engine.getState().captions.tracks[1];
     assert.equal(f.engine.getState().captions.src, 'es.vtt');
@@ -35,23 +34,21 @@ test('video live caption replacements update selection and release obsolete trac
     assert.equal(f.children.length, 0);
     assert.equal(f.engine.getState().captions.enabled, false);
 });
-
 test('video validates caption shapes, required fields, kinds and duplicate sources before setup', function () {
-    const valid = {src: 'a.vtt', language: 'en', label: 'English'};
+    const valid = { src: 'a.vtt', language: 'en', label: 'English' };
     const invalid = [null, {}, [null], ['caption'], [{}], ...['src', 'language', 'label'].flatMap(key => [
-        [{...valid, [key]: ''}], [{...valid, [key]: 1}],
-    ]), [{...valid, kind: 'metadata'}], [{...valid, default: 1}], [valid, {...valid}]];
+            [{ ...valid, [key]: '' }], [{ ...valid, [key]: 1 }],
+        ]), [{ ...valid, kind: 'metadata' }], [{ ...valid, default: 1 }], [valid, { ...valid }]];
     for (const value of invalid) {
         const host = createHost();
         const message = Array.isArray(value) ? /^createVideo:/ : /^captions must be an array\./;
-        assert.throws(() => createVideo({element: host.video, config: {captions: value}}), {name: 'TypeError', message});
+        assert.throws(() => createVideo({ element: host.video, config: { captions: value } }), { name: 'TypeError', message });
         assert.equal(host.video.registrations.length, 0);
         assert.equal(host.created.length, 0);
     }
 });
-
 test('video mounts configured caption tracks in its owning document and synchronizes modes', function (t) {
-    const f = createFixture(t, {captions});
+    const f = createFixture(t, { captions });
     const [english, spanish] = f.children;
     assert.equal(english.ownerDocument, f.ownerDocument);
     assert.deepEqual(f.children.map(track => [track.tagName, track.src, track.srclang, track.label, track.kind, track.default, track.track.mode]), [
@@ -81,10 +78,11 @@ test('video mounts configured caption tracks in its owning document and synchron
     english.dispatch('load');
     assert.equal(english.track.mode, 'showing');
 });
-
 test('video caption load events publish ready state and isolate load errors', function (t) {
-    const logged = t.mock.method(console, 'error', () => {});
-    const f = createFixture(t, {captions, onError() { throw new Error('consumer'); }});
+    const logged = t.mock.method(console, 'error', () => { });
+    const f = createFixture(t, { captions, events: {
+            onError() { throw new Error('consumer'); }
+        } });
     const track = f.children[0];
     track.readyState = 2;
     track.track.mode = 'disabled';
@@ -98,42 +96,45 @@ test('video caption load events publish ready state and isolate load errors', fu
     f.video.dispatch('progress');
     assert.equal(f.events.at(-1).captions.tracks[0].kind, 'captions');
     track.dispatch('error');
-    assert.deepEqual(f.errors, [{id: 'caption-load-failed', message: 'The English captions could not be loaded.', metadata: null}]);
+    assert.deepEqual(f.errors, [{ id: 'caption-load-failed', message: 'The English captions could not be loaded.', metadata: null }]);
     assert.equal(logged.mock.callCount(), 1);
 });
-
 test('video persisted caption choices use current configured metadata and reject stale or malformed storage', function (t) {
     const cases = [
         [null, ''],
-        [{src: 'es.vtt', language: 'forged', label: 'Old label'}, 'es.vtt'],
-        [{src: 'missing.vtt', language: 'old', label: 'Old track'}, ''],
-        [[], 'en.vtt'], [1, 'en.vtt'], [{}, 'en.vtt'], [{src: 3}, 'en.vtt'],
+        [{ src: 'es.vtt', language: 'forged', label: 'Old label' }, 'es.vtt'],
+        [{ src: 'missing.vtt', language: 'old', label: 'Old track' }, ''],
+        [[], 'en.vtt'], [1, 'en.vtt'], [{}, 'en.vtt'], [{ src: 3 }, 'en.vtt'],
     ];
     for (const [selectedCaption, expected] of cases) {
-        const f = createFixture(t, {captions, persistSettingsEnabled: true}, createHost({storage: {'settings': JSON.stringify({selectedCaption})}}));
+        const f = createFixture(t, { captions, persistSettings: {
+                enabled: true
+            } }, createHost({ storage: { 'settings': JSON.stringify({ selectedCaption }) } }));
         const state = f.engine.getState().captions;
         assert.equal(state.src, expected);
         assert.equal(state.enabled, Boolean(expected));
-        if (expected === 'es.vtt') assert.equal(state.label, 'Español');
+        if (expected === 'es.vtt')
+            assert.equal(state.label, 'Español');
         assert.equal(f.children.filter(track => track.track.mode === 'showing').length, expected ? 1 : 0);
         assert.deepEqual(f.storage.writes, []);
     }
-    const f = createFixture(t, {captions, persistSettingsEnabled: true});
+    const f = createFixture(t, { captions, persistSettings: {
+            enabled: true
+        } });
     const selected = f.engine.getState().captions.tracks[1];
     f.engine.config.caption = selected;
     assert.deepEqual(JSON.parse(f.storage.values.get('settings')).selectedCaption, selected);
     f.engine.config.caption = null;
     assert.equal(JSON.parse(f.storage.values.get('settings')).selectedCaption, null);
 });
-
 test('video source changes preserve tracks and teardown removes only owned caption nodes', function (t) {
     const host = createHost();
     const external = host.ownerDocument.createElement('track');
     host.video.appendChild(external);
-    const f = createFixture(t, {captions, sources: [{src: 'one.mp4'}]}, host);
+    const f = createFixture(t, { captions, sources: [{ src: 'one.mp4' }] }, host);
     const owned = f.children.filter(child => child.tagName === 'TRACK' && child !== external);
     const removedSource = f.children[0];
-    f.engine.config.sources = [{src: 'two.mp4'}, {src: 'two.webm', type: 'video/webm'}];
+    f.engine.config.sources = [{ src: 'two.mp4' }, { src: 'two.webm', type: 'video/webm' }];
     assert.equal(removedSource.parentNode, null);
     assert.deepEqual(f.children.map(child => child.tagName), ['SOURCE', 'SOURCE', 'TRACK', 'TRACK', 'TRACK']);
     assert.equal(owned[0].track.mode, 'showing');
@@ -143,13 +144,13 @@ test('video source changes preserve tracks and teardown removes only owned capti
     for (const track of owned) {
         assert.equal(track.parentNode, null);
         assert.deepEqual(track.removals, track.registrations);
-        for (const {handler, type} of track.registrations) handler({type});
+        for (const { handler, type } of track.registrations)
+            handler({ type });
     }
     assert.deepEqual(f.errors, []);
 });
-
 test('video every caption reader and subscriber owns its nested tracks', function (t) {
-    const f = createFixture(t, {captions});
+    const f = createFixture(t, { captions });
     const delivered = [];
     f.engine.subscribe(state => { state.captions.tracks[0].label = 'poison'; state.captions.tracks.pop(); });
     f.engine.subscribe(state => delivered.push(state));

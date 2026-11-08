@@ -20,12 +20,14 @@ function createCode(body: string) {
 tester.run('require-shared-error-reporter nested events', reporterRule, {
     valid: [
         createCode('const {events} = config;'),
-        createCode('const {onError} = config; const reportError = createErrorReporter(onError);'),
+        createCode('const {events: {onError}} = config; const reportError = createErrorReporter(onError);'),
         createCode('const {events: initialEvents = {}} = config; const reportError = createErrorReporter(initialEvents.onError);'),
         createCode('const {events: {onError: failure}} = config; const reportError = createErrorReporter(failure);'),
         createCode('const events = config.events; const failure = events.onError; const reportError = createErrorReporter(failure);'),
     ],
     invalid: [
+        {code: createCode('const {onError} = config; const reportError = createErrorReporter(onError);'), errors: [{messageId: 'flat'}]},
+        {code: createCode('const failure = config.onError; const reportError = createErrorReporter(failure);'), errors: [{messageId: 'flat'}]},
         {code: createCode('const {events: {onError}} = config;'), errors: [{messageId: 'reporter'}]},
         {code: createCode('const {events: {onError}} = config; const unrelated = {onError() {}}; const reportError = createErrorReporter(unrelated.onError);'), errors: [{messageId: 'reporter'}]},
         {code: createCode('const {events} = config; const {onError} = events; const reportError = createErrorReporter(events.onChange);'), errors: [{messageId: 'reporter'}]},

@@ -1,9 +1,10 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {ClipboardReactiveConfig} from 'workspace-packages/ui-engines/clipboard/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {ClipboardBlobAccess, ClipboardCapabilities, ClipboardCapturedRepresentation, ClipboardEngine, ClipboardMimeType, ClipboardNativeAccess, ClipboardNativeMethod, ClipboardOperation, ClipboardOperationTicket, ClipboardOptions, ClipboardReactiveConfig, ClipboardReadItem, ClipboardState, ClipboardWriteItem} from 'workspace-packages/ui-engines/clipboard/types';
+import type {ClipboardBlobAccess, ClipboardCapabilities, ClipboardCapturedRepresentation, ClipboardEngine, ClipboardMimeType, ClipboardNativeAccess, ClipboardNativeMethod, ClipboardOperation, ClipboardOperationTicket, ClipboardOptions, ClipboardConfigFields, ClipboardReadItem, ClipboardState, ClipboardWriteItem} from 'workspace-packages/ui-engines/clipboard/types';
 
-export type {ClipboardCapabilities, ClipboardConfig, ClipboardEngine, ClipboardError, ClipboardMimeType, ClipboardOperation, ClipboardOptions, ClipboardReactiveConfig, ClipboardReadItem, ClipboardRepresentation, ClipboardState, ClipboardValue, ClipboardWriteItem} from 'workspace-packages/ui-engines/clipboard/types';
+export type {ClipboardConfigSnapshot, ClipboardCapabilities, ClipboardConfig, ClipboardEngine, ClipboardError, ClipboardMimeType, ClipboardOperation, ClipboardOptions, ClipboardReactiveConfig, ClipboardReadItem, ClipboardRepresentation, ClipboardState, ClipboardValue, ClipboardWriteItem} from 'workspace-packages/ui-engines/clipboard/types';
 
 /**
  * Native clipboard calls stay in the action's synchronous turn to preserve browser activation.
@@ -21,8 +22,10 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     const {element: element, config: config} = options;
     let {
-        onChange: onChange,
-        onError: onError,
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -39,30 +42,32 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
         if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
             throw new TypeError(`createClipboard: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof ClipboardReactiveConfig>): boolean | void {
+    function validateConfig(update?: ConfigUpdate<keyof ClipboardConfigFields>): boolean | void {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<ClipboardConfigFields>), [update.key]: update.value};
 
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
 
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             return !destroyed;
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
     }
 
@@ -71,7 +76,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
     // region ----- Init ---------------------------------------------------------------------------------------------------
     const ownerDocument = element.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
-    const configValues: ClipboardReactiveConfig = {onChange: onChange, onError: onError};
+    const configValues: ClipboardConfigFields = {onChange: onChange, onError: onError};
     let destroyed = false;
 
     function init(): void {
@@ -134,13 +139,15 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
     }
 
     function notify(): void {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
+        const configChanged = configuration.hasChanges();
         if (destroyed) return;
         const state = getState();
         const previous = lastEmittedState;
 
-        if (previous && state.pending === previous.pending && state.destroyed === previous.destroyed
+        if (!configChanged && previous && state.pending === previous.pending && state.destroyed === previous.destroyed
             && state.capabilities.secureContext === previous.capabilities.secureContext
             && state.capabilities.writeText === previous.capabilities.writeText
             && state.capabilities.readText === previous.capabilities.readText
@@ -153,6 +160,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     function getState(): ClipboardState {
         return {
+            config: configuration.getSnapshot(),
             capabilities: {...capabilities!},
             pending: activeOperation?.kind ?? null,
             destroyed: destroyed,
@@ -162,7 +170,9 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<ClipboardReactiveConfig>({
+    const configuration = createEngineConfig<ClipboardConfigFields, ClipboardReactiveConfig>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -179,12 +189,12 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
     });
     const reactiveConfig = configuration.config;
 
-    function setOnChange(value: ClipboardReactiveConfig['onChange']): void {
+    function setOnChange(value: ClipboardConfigFields['onChange']): void {
         onChange = value;
         configValues.onChange = value;
     }
 
-    function setOnError(value: ClipboardReactiveConfig['onError']): void {
+    function setOnError(value: ClipboardConfigFields['onError']): void {
         onError = value;
         configValues.onError = value;
         reportError = createErrorReporter(value);
@@ -632,3 +642,8 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
         destroy: destroy,
     };
 }
+
+const configurationLayout = {
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

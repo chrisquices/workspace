@@ -49,7 +49,7 @@ export type PartigenError = {
 
 export type PartigenFailureId = 'renderer-init-failed' | 'render-failed';
 
-export type PartigenConfig = {
+export type PartigenConfigInputFields = {
 
     /** Selected by the host application at construction; cannot be replaced through reactive config. */
     renderer: PartigenRendererFactory;
@@ -76,15 +76,17 @@ export type PartigenConfig = {
     onError?: (error: PartigenError) => void;
 };
 
-export type PartigenReactiveConfig = {
+export type PartigenConfigFields = {
+    renderer: PartigenRendererFactory;
+    maxObjects: number;
     paintResolution: PaintResolution;
     brushRadius: number;
     brushDepth: 'surface' | 'all';
     brushMode: PaintBrushMode;
     backgroundColor: string;
     characterColor: string;
-    onChange: PartigenConfig['onChange'];
-    onError: PartigenConfig['onError'];
+    onChange: PartigenConfigInputFields['onChange'];
+    onError: PartigenConfigInputFields['onError'];
 };
 
 export type PartigenOptions = {
@@ -161,6 +163,7 @@ export type PartigenObjectOptions = {
 };
 
 export type PartigenSceneState = {
+    config: PartigenConfigSnapshot;
     paintResolution: PaintResolution;
     brushRadius: number;
     brushDepth: 'surface' | 'all';
@@ -574,3 +577,77 @@ export type PreparedPainting = {
 };
 
 export type PaintLoadOptions = {signal?: AbortSignal; onProgress?: (pass: number, count: number) => void};
+
+export type PartigenConfig = {
+    rendering: {
+        factory: PartigenConfigInputFields['renderer'];
+        resolution?: PartigenConfigInputFields['paintResolution'];
+        background?: PartigenConfigInputFields['backgroundColor'];
+    };
+    brush?: {
+        radius?: PartigenConfigInputFields['brushRadius'];
+        depth?: PartigenConfigInputFields['brushDepth'];
+        mode?: PartigenConfigInputFields['brushMode'];
+    };
+    character?: {
+        color?: PartigenConfigInputFields['characterColor'];
+    };
+    limits?: {
+        maxObjects?: PartigenConfigInputFields['maxObjects'];
+    };
+    events?: {
+        onChange?: PartigenConfigInputFields['onChange'];
+        onError?: PartigenConfigInputFields['onError'];
+    };
+};
+
+export interface PartigenReactiveConfigRendering {
+    readonly factory: PartigenConfigFields['renderer'];
+    resolution: PartigenConfigFields['paintResolution'];
+    background: PartigenConfigFields['backgroundColor'];
+}
+
+export interface PartigenReactiveConfigBrush {
+    radius: PartigenConfigFields['brushRadius'];
+    depth: PartigenConfigFields['brushDepth'];
+    mode: PartigenConfigFields['brushMode'];
+}
+
+export interface PartigenReactiveConfigCharacter {
+    color: PartigenConfigFields['characterColor'];
+}
+
+export interface PartigenReactiveConfigLimits {
+    readonly maxObjects: PartigenConfigFields['maxObjects'];
+}
+
+export interface PartigenReactiveConfigEvents {
+    onChange?: PartigenConfigFields['onChange'];
+    onError?: PartigenConfigFields['onError'];
+}
+
+export interface PartigenReactiveConfig {
+    get rendering(): PartigenReactiveConfigRendering;
+    set rendering(value: {
+        resolution?: PartigenConfigInputFields['paintResolution'];
+        background?: PartigenConfigInputFields['backgroundColor'];
+    });
+    get brush(): PartigenReactiveConfigBrush;
+    set brush(value: {
+        radius?: PartigenConfigInputFields['brushRadius'];
+        depth?: PartigenConfigInputFields['brushDepth'];
+        mode?: PartigenConfigInputFields['brushMode'];
+    });
+    get character(): PartigenReactiveConfigCharacter;
+    set character(value: {
+        color?: PartigenConfigInputFields['characterColor'];
+    });
+    readonly limits: PartigenReactiveConfigLimits;
+    get events(): PartigenReactiveConfigEvents;
+    set events(value: {
+        onChange?: PartigenConfigInputFields['onChange'];
+        onError?: PartigenConfigInputFields['onError'];
+    });
+}
+
+export type PartigenConfigSnapshot = Readonly<Omit<PartigenReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

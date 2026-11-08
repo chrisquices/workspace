@@ -47,6 +47,7 @@ export type ClipboardReadItem = {
 
 /** No clipboard contents, successful-operation history, or runtime error payloads are retained. */
 export type ClipboardState = {
+    config: ClipboardConfigSnapshot;
     capabilities: ClipboardCapabilities;
 
     /** Null while idle. Permission UI or unresolved content may keep the engine busy. */
@@ -60,7 +61,7 @@ export type ClipboardError = {
     metadata: unknown;
 };
 
-export type ClipboardConfig = {
+export type ClipboardConfigInputFields = {
 
     /** Initial snapshot during construction, then meaningful state changes. Consumer failures are isolated. */
     onChange?: (state: ClipboardState) => void;
@@ -70,9 +71,9 @@ export type ClipboardConfig = {
 };
 
 /** Callback replacement affects subsequent delivery, including an already admitted operation's completion. */
-export type ClipboardReactiveConfig = {
-    onChange: ClipboardConfig['onChange'];
-    onError: ClipboardConfig['onError'];
+export type ClipboardConfigFields = {
+    onChange: ClipboardConfigInputFields['onChange'];
+    onError: ClipboardConfigInputFields['onError'];
 };
 
 export type ClipboardOptions = {
@@ -161,3 +162,25 @@ export type ClipboardBlobAccess = {
     type: (() => unknown) | undefined;
     size: (() => unknown) | undefined;
 };
+
+export type ClipboardConfig = {
+    events?: {
+        onChange?: ClipboardConfigInputFields['onChange'];
+        onError?: ClipboardConfigInputFields['onError'];
+    };
+};
+
+export interface ClipboardReactiveConfigEvents {
+    onChange?: ClipboardConfigFields['onChange'];
+    onError?: ClipboardConfigFields['onError'];
+}
+
+export interface ClipboardReactiveConfig {
+    get events(): ClipboardReactiveConfigEvents;
+    set events(value: {
+        onChange?: ClipboardConfigInputFields['onChange'];
+        onError?: ClipboardConfigInputFields['onError'];
+    });
+}
+
+export type ClipboardConfigSnapshot = Readonly<Omit<ClipboardReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

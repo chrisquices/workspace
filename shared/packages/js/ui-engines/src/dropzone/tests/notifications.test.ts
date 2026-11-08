@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createDropzone} from 'workspace-packages/ui-engines/dropzone';
-import {createFixture, createHost, file, transfer} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createDropzone } from 'workspace-packages/ui-engines/dropzone';
+import { createFixture, createHost, file, transfer } from './helpers.ts';
 test('dropzone construction, subscriptions and state reads remain silent until a synchronous change', function (t) {
     const f = createFixture(t);
     const received = [];
@@ -16,11 +15,10 @@ test('dropzone construction, subscriptions and state reads remain silent until a
     assert.equal(received[0].files[0].file, value);
     assert.deepEqual(received[0], f.engine.getState());
 });
-
 test('dropzone first and subsequent no-op setters, empty inputs and idle events are silent', function (t) {
     const f = createFixture(t);
     function noops() {
-        (f.engine.config.disabled = false);
+        (f.engine.config.enabled = true);
         f.engine.clearFiles();
         f.engine.addFiles([]);
         f.engine.removeFile(file('absent'));
@@ -31,13 +29,12 @@ test('dropzone first and subsequent no-op setters, empty inputs and idle events 
     }
     noops();
     assert.equal(f.events.length, 0);
-    (f.engine.config.disabled = true);
-    (f.engine.config.disabled = true);
-    (f.engine.config.disabled = false);
+    (f.engine.config.enabled = false);
+    (f.engine.config.enabled = false);
+    (f.engine.config.enabled = true);
     noops();
     assert.equal(f.events.length, 2);
 });
-
 test('dropzone distinct equal-name/equal-size File replacement notifies; same File replacement is silent', function (t) {
     const f = createFixture(t);
     const first = file();
@@ -50,7 +47,6 @@ test('dropzone distinct equal-name/equal-size File replacement notifies; same Fi
     assert.equal(f.events[1].files[0].file, replacement);
     assert.equal(f.events[0].files[0].file, first);
 });
-
 test('dropzone successful mutations and notifications never serialize state or Files', function (t) {
     const stringify = t.mock.method(JSON, 'stringify', () => assert.fail('state must not be serialized'));
     const f = createFixture(t);
@@ -59,10 +55,10 @@ test('dropzone successful mutations and notifications never serialize state or F
     const next = file();
     f.engine.addFiles(first);
     f.engine.replaceFile(first, next);
-    f.element.emit('dragenter', {dataTransfer: transfer()});
-    (f.engine.config.disabled = true);
-    (f.engine.config.disabled = true);
-    (f.engine.config.disabled = false);
+    f.element.emit('dragenter', { dataTransfer: transfer() });
+    (f.engine.config.enabled = false);
+    (f.engine.config.enabled = false);
+    (f.engine.config.enabled = true);
     f.engine.removeFile(next);
     f.engine.addFiles(first);
     f.engine.clearFiles();
@@ -71,10 +67,11 @@ test('dropzone successful mutations and notifications never serialize state or F
     assert.equal(f.errors.length, 0);
     assert.equal(f.events.length, 8);
 });
-
 test('dropzone each subscriber and state read owns its snapshot and files array', function (t) {
     const value = file();
-    const f = createFixture(t, {onChange(state) { state.files.length = 0; state.count = 99; }});
+    const f = createFixture(t, { events: {
+            onChange(state) { state.files.length = 0; state.count = 99; }
+        } });
     const received = [];
     f.engine.subscribe(state => { state.files.push(file('corrupt')); state.totalSize = 999; });
     f.engine.subscribe(state => received.push(state));
@@ -90,29 +87,29 @@ test('dropzone each subscriber and state read owns its snapshot and files array'
     first.disabled = true;
     assert.deepEqual(f.engine.getState(), second);
 });
-
 test('dropzone duplicate subscriptions share identity and either handle unsubscribes them', function (t) {
     const host = createHost();
     const received = [];
     const listener = state => received.push(state);
-    const engine = createDropzone({element: host.element, config: {onChange: listener}});
+    const engine = createDropzone({ element: host.element, config: { events: {
+                onChange: listener
+            } } });
     t.after(() => engine.destroy());
     const first = engine.subscribe(listener);
     const second = engine.subscribe(listener);
-    (engine.config.disabled = true);
+    (engine.config.enabled = false);
     assert.equal(received.length, 1);
     second();
     first();
-    (engine.config.disabled = false);
+    (engine.config.enabled = true);
     assert.equal(received.length, 1);
     engine.subscribe(listener);
-    (engine.config.disabled = true);
+    (engine.config.enabled = false);
     assert.equal(received.length, 2);
     first();
-    (engine.config.disabled = false);
+    (engine.config.enabled = true);
     assert.equal(received.length, 2);
 });
-
 test('dropzone unsubscribing a pending listener during delivery skips it', function (t) {
     const f = createFixture(t);
     const received = [];
@@ -123,11 +120,12 @@ test('dropzone unsubscribing a pending listener during delivery skips it', funct
     assert.equal(f.events.length, 1);
     assert.deepEqual(received, []);
 });
-
 test('dropzone isolates throwing change and error callbacks without starving consumers or errors', function (t) {
-    const logged = t.mock.method(console, 'error', () => {});
+    const logged = t.mock.method(console, 'error', () => { });
     const cause = new Error('consumer failed');
-    const f = createFixture(t, {onChange() { throw cause; }, onError() { throw cause; }});
+    const f = createFixture(t, { events: {
+            onChange() { throw cause; }, onError() { throw cause; }
+        } });
     const received = [];
     f.engine.subscribe(() => { throw cause; });
     f.engine.subscribe(state => received.push(state));
@@ -140,11 +138,11 @@ test('dropzone isolates throwing change and error callbacks without starving con
     assert.equal(logged.mock.callCount(), 4);
     assert.equal(logged.mock.calls[0].arguments[1], cause);
 });
-
 test('dropzone reentrant changes deliver only the latest snapshot to remaining listeners', function (t) {
     const f = createFixture(t);
     const second = file('second');
-    f.engine.subscribe(state => { if (state.count === 1) f.engine.addFiles(second); });
+    f.engine.subscribe(state => { if (state.count === 1)
+        f.engine.addFiles(second); });
     const received = [];
     f.engine.subscribe(state => received.push(state));
     const first = file('first');
@@ -152,20 +150,20 @@ test('dropzone reentrant changes deliver only the latest snapshot to remaining l
     assert.deepEqual(f.events.map(state => state.count), [1, 2]);
     assert.deepEqual(received.map(state => state.files.map(entry => entry.file)), [[first, second]]);
 });
-
 test('dropzone a reentrant no-op keeps the current notification available to remaining listeners', function (t) {
     const f = createFixture(t);
-    f.engine.subscribe(() => (f.engine.config.disabled = false));
+    f.engine.subscribe(() => (f.engine.config.enabled = true));
     const received = [];
     f.engine.subscribe(state => received.push(state));
     f.engine.addFiles(file());
     assert.equal(received.length, 1);
     assert.equal(f.events.length, 1);
 });
-
 test('dropzone rejection callbacks can mutate the committed collection safely', function (t) {
     let f;
-    f = createFixture(t, {onError() { f.engine.clearFiles(); }});
+    f = createFixture(t, { events: {
+            onError() { f.engine.clearFiles(); }
+        } });
     const good = file();
     const result = f.engine.addFiles([good, file('empty', 0)]);
     assert.deepEqual(result.accepted, [good]);

@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {applyPresentation, createDeferred, createFixture, createHost} from './helpers.ts';
-
+import { test } from 'node:test';
+import { applyPresentation, createDeferred, createFixture, createHost } from './helpers.ts';
 test('video defers container replacement during fullscreen while independent settings apply immediately', async function (t) {
     const host = createHost();
     applyPresentation(host);
-    const f = createFixture(t, {playerContainer: host.container}, host);
+    const f = createFixture(t, { playerContainer: host.container }, host);
     await f.engine.enterFullscreen();
     f.engine.config.playerContainer = host.video;
-    f.engine.config.volume = 0.3;
+    f.engine.config.playback.volume = 0.3;
     assert.equal(f.video.volume, 0.3);
     assert.equal(host.container.handlers.get('keydown').size, 1);
     assert.equal(f.video.handlers.get('keydown')?.size ?? 0, 0);
@@ -17,13 +16,12 @@ test('video defers container replacement during fullscreen while independent set
     assert.equal(f.video.handlers.get('keydown').size, 1);
     assert.equal(f.engine.getState().fullscreen, false);
 });
-
 test('video container writes wait for pending fullscreen requests and apply after a failed request', async function (t) {
     const host = createHost();
     applyPresentation(host);
     const ready = createDeferred();
     host.container.requestFullscreen = () => ready.promise;
-    const f = createFixture(t, {playerContainer: host.container}, host);
+    const f = createFixture(t, { playerContainer: host.container }, host);
     const entering = f.engine.enterFullscreen();
     f.engine.config.playerContainer = host.video;
     assert.equal(host.container.handlers.get('keydown').size, 1);
@@ -34,18 +32,18 @@ test('video container writes wait for pending fullscreen requests and apply afte
     assert.equal(f.video.handlers.get('keydown').size, 1);
     assert.deepEqual(f.errors, []);
 });
-
 test('video fullscreen chooses standard, WebKit document or iOS video capabilities', async function (t) {
     for (const variant of ['standard', 'webkit', 'ios']) {
         const host = createHost();
         const calls = applyPresentation(host, variant);
-        const f = createFixture(t, {playerContainer: host.container}, host);
+        const f = createFixture(t, { playerContainer: host.container }, host);
         assert.equal(f.engine.getState().fullscreenSupported, true);
         assert.equal(await f.engine.exitFullscreen(), true);
         assert.equal(await f.engine.enterFullscreen(), true);
         assert.equal(f.engine.getState().fullscreen, true);
         assert.equal(await f.engine.enterFullscreen(), true);
-        if (variant !== 'ios') assert.equal(f.ownerDocument[variant === 'standard' ? 'fullscreenElement' : 'webkitFullscreenElement'], f.container);
+        if (variant !== 'ios')
+            assert.equal(f.ownerDocument[variant === 'standard' ? 'fullscreenElement' : 'webkitFullscreenElement'], f.container);
         assert.equal(await f.engine.exitFullscreen(), true);
         assert.equal(f.engine.getState().fullscreen, false);
         assert.equal(await f.engine.exitFullscreen(), true);
@@ -53,7 +51,6 @@ test('video fullscreen chooses standard, WebKit document or iOS video capabiliti
         assert.deepEqual(f.events.map(state => state.fullscreen), [true, false]);
     }
 });
-
 test('video fullscreen state observes native document and iOS events without duplicates', function (t) {
     const f = createFixture(t);
     f.ownerDocument.fullscreenElement = {};
@@ -77,7 +74,6 @@ test('video fullscreen state observes native document and iOS events without dup
     assert.equal(f.events.length, 2);
     assert.equal(f.events.at(-1).fullscreen, false);
 });
-
 test('video picture-in-picture requires complete support and owns only its active element', async function (t) {
     const host = createHost();
     const calls = applyPresentation(host);
@@ -106,7 +102,6 @@ test('video picture-in-picture requires complete support and owns only its activ
         object[property] = previous;
     }
 });
-
 test('video presentation operations return false for unavailable or rejected browser APIs', async function (t) {
     const unavailable = createFixture(t);
     assert.equal(await unavailable.engine.enterFullscreen(), false);
@@ -119,7 +114,10 @@ test('video presentation operations return false for unavailable or rejected bro
     ]) {
         const host = createHost();
         applyPresentation(host);
-        if (active) { host.ownerDocument.fullscreenElement = host.video; host.ownerDocument.pictureInPictureElement = host.video; }
+        if (active) {
+            host.ownerDocument.fullscreenElement = host.video;
+            host.ownerDocument.pictureInPictureElement = host.video;
+        }
         host[target][nativeMethod] = () => Promise.reject(new Error('denied'));
         const f = createFixture(t, {}, host);
         assert.equal(await f.engine[method](), false, method);
@@ -127,7 +125,6 @@ test('video presentation operations return false for unavailable or rejected bro
         assert.deepEqual(f.errors, []);
     }
 });
-
 test('video pending presentation completions cannot notify after teardown', async function (t) {
     for (const [method, target, nativeMethod, active] of [
         ['enterFullscreen', 'video', 'requestFullscreen', false], ['exitFullscreen', 'ownerDocument', 'exitFullscreen', true],
@@ -135,7 +132,10 @@ test('video pending presentation completions cannot notify after teardown', asyn
     ]) {
         const host = createHost();
         applyPresentation(host);
-        if (active) { host.ownerDocument.fullscreenElement = host.video; host.ownerDocument.pictureInPictureElement = host.video; }
+        if (active) {
+            host.ownerDocument.fullscreenElement = host.video;
+            host.ownerDocument.pictureInPictureElement = host.video;
+        }
         const deferred = createDeferred();
         host[target][nativeMethod] = () => deferred.promise;
         const f = createFixture(t, {}, host);

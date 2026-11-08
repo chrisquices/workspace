@@ -1,9 +1,10 @@
 import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {DroppableReactiveConfig} from 'workspace-packages/ui-engines/droppable/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {DroppableReactiveConfig, DroppablePoint, DroppableState, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
+import type {DroppableConfigFields, DroppablePoint, DroppableState, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
 
-export type {DroppableReactiveConfig, DroppablePoint, DroppableState, DroppableError, DroppableConfig, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
+export type {DroppableConfigSnapshot, DroppableReactiveConfig, DroppablePoint, DroppableState, DroppableError, DroppableConfig, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
 
 export function createDroppable<TPayload = unknown, TTarget = unknown>(options: DroppableOptions<TPayload, TTarget>): DroppableEngine<TPayload, TTarget> {
 
@@ -14,10 +15,14 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
     const {
         getPayload: getPayload = function () {return null;},
         canDrop: canDrop = function () {return true;},
-        dragThreshold: dragThreshold = 4,
-        onDrop: onDrop,
-        onChange: onChange,
-        onError: onError,
+        drag: {
+            threshold: dragThreshold = 4,
+        } = {},
+        events: {
+            onDrop: onDrop,
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -34,35 +39,37 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createDroppable: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof DroppableReactiveConfig<TPayload, TTarget>>) {
+    function validateConfig(update?: ConfigUpdate<keyof DroppableConfigFields<TPayload, TTarget>>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<DroppableConfigFields<TPayload, TTarget>>), [update.key]: update.value};
 
             if (typeof values.getPayload !== 'function') {
                 throw new TypeError(`getPayload must be a function.`);
             }
-    
+
             if (typeof values.canDrop !== 'function') {
                 throw new TypeError(`canDrop must be a function.`);
             }
-    
+
             if (typeof values.dragThreshold !== 'number' || !Number.isFinite(values.dragThreshold) || values.dragThreshold < 0) {
-                throw new TypeError(`dragThreshold must be a non-negative number.`);
+                throw new TypeError(`drag.threshold must be a non-negative number.`);
             }
-    
+
             if (values.onDrop !== undefined && typeof values.onDrop !== 'function') {
-                throw new TypeError(`onDrop must be a function when provided.`);
+                throw new TypeError(`events.onDrop must be a function when provided.`);
             }
-    
+
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
-    
+
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             return !destroyed;
@@ -77,19 +84,19 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         }
 
         if (typeof dragThreshold !== 'number' || !Number.isFinite(dragThreshold) || dragThreshold < 0) {
-            throw new TypeError(`dragThreshold must be a non-negative number.`);
+            throw new TypeError(`drag.threshold must be a non-negative number.`);
         }
 
         if (onDrop !== undefined && typeof onDrop !== 'function') {
-            throw new TypeError(`onDrop must be a function when provided.`);
+            throw new TypeError(`events.onDrop must be a function when provided.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
 
     }
@@ -97,7 +104,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
     // endregion
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
-    const configValues: DroppableReactiveConfig<TPayload, TTarget> = {
+    const configValues: DroppableConfigFields<TPayload, TTarget> = {
         getPayload: getPayload,
         canDrop: canDrop,
         dragThreshold: dragThreshold,
@@ -167,6 +174,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
  // whether activeTarget accepts the payload (the canDrop result)
 
     const notifier = createNotifier(getState);
+    let lastState: DroppableState<TPayload, TTarget> | null = null;
 
     const subscriptions = new WeakMap<(state: DroppableState<TPayload, TTarget>) => void, (state: DroppableState<TPayload, TTarget>) => void>();
 
@@ -197,13 +205,25 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
     }
 
     function notify() {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
-        if (!destroyed) notifier.notify();
+        if (destroyed) return;
+        const state = getState();
+        const previous = lastState;
+
+        if (previous && state.config === previous.config && state.dragging === previous.dragging && state.payload === previous.payload
+            && state.activeTarget === previous.activeTarget && state.canDropHere === previous.canDropHere
+            && state.point?.x === previous.point?.x && state.point?.y === previous.point?.y
+            && state.origin?.x === previous.origin?.x && state.origin?.y === previous.origin?.y) return;
+
+        lastState = state;
+        notifier.notify();
     }
 
     function getState(): DroppableState<TPayload, TTarget> {
         return {
+            config: configuration.getSnapshot(),
             dragging: dragging,
             payload: payload,
             point: point ? {...point} : null,
@@ -216,7 +236,9 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<DroppableReactiveConfig<TPayload, TTarget>>({
+    const configuration = createEngineConfig<DroppableConfigFields<TPayload, TTarget>, DroppableReactiveConfig<TPayload, TTarget>>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -240,7 +262,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
             onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
         },
         blocked: {dragThreshold: function () {return activePointerId !== null;}},
-        notify: function () {configuration.sync();},
+        notify: notify,
         reportFailure: function (update, error) {if (!destroyed) {
             reportError('config-update-failed', 'A droppable setting could not be updated.', {key: update.key, error: error});
         }},
@@ -456,3 +478,12 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         destroy: destroy
     };
 }
+
+const configurationLayout = {
+    getPayload: {path: ["getPayload"]},
+    canDrop: {path: ["canDrop"]},
+    dragThreshold: {path: ["drag","threshold"]},
+    onDrop: {path: ["events","onDrop"], optional: true},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

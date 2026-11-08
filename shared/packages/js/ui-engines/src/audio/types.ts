@@ -23,6 +23,7 @@ export type AudioError = {
 };
 
 export type AudioState = {
+    config: AudioConfigSnapshot;
     source: string;
     sources: AudioSource[];
     paused: boolean;
@@ -69,7 +70,7 @@ export type AudioState = {
     };
 };
 
-export type AudioConfig = {
+export type AudioConfigInputFields = {
     audioId?: string;
     playerContainer?: HTMLElement;
     sources?: AudioSource[];
@@ -91,13 +92,13 @@ export type AudioConfig = {
     onError?: (error: AudioError) => void;
 };
 
-export interface AudioReactiveConfig extends Required<Omit<AudioConfig, 'audioId' | 'onChange' | 'onError'>> {
-    audioId: AudioConfig['audioId'];
-    onChange: AudioConfig['onChange'];
-    onError: AudioConfig['onError'];
+export interface AudioConfigFields extends Required<Omit<AudioConfigInputFields, 'audioId' | 'onChange' | 'onError'>> {
+    audioId: AudioConfigInputFields['audioId'];
+    onChange: AudioConfigInputFields['onChange'];
+    onError: AudioConfigInputFields['onError'];
 }
 
-export type AudioConfigValues = Omit<AudioReactiveConfig, 'sources' | 'volume' | 'muted' | 'playbackRate' | 'loopEnabled' | 'pitchSemitones'>;
+export type AudioConfigValues = Omit<AudioConfigFields, 'sources' | 'volume' | 'muted' | 'playbackRate' | 'loopEnabled' | 'pitchSemitones'>;
 
 export type AudioOptions = {
     element: HTMLAudioElement;
@@ -156,3 +157,134 @@ export interface StretchNode extends AudioWorkletNode {
 export type SignalsmithStretchFactory = (context: AudioContext, options?: AudioWorkletNodeOptions) => Promise<StretchNode>;
 
 export type AudioWindow = (Window & typeof globalThis & {webkitAudioContext?: typeof AudioContext}) | null;
+
+export type AudioConfig = {
+    audioId?: AudioConfigInputFields['audioId'];
+    playerContainer?: AudioConfigInputFields['playerContainer'];
+    sources?: AudioConfigInputFields['sources'];
+    playback?: {
+        volume?: AudioConfigInputFields['volume'];
+        muted?: AudioConfigInputFields['muted'];
+        rate?: AudioConfigInputFields['playbackRate'];
+        autoplay?: {
+            enabled?: AudioConfigInputFields['autoplayEnabled'];
+        };
+        loop?: {
+            enabled?: AudioConfigInputFields['loopEnabled'];
+        };
+    };
+    shortcuts?: {
+        enabled?: AudioConfigInputFields['keyboardShortcutsEnabled'];
+        seekStep?: AudioConfigInputFields['keyboardSeekStep'];
+        volumeStep?: AudioConfigInputFields['keyboardVolumeStep'];
+    };
+    mediaSession?: AudioConfigInputFields['mediaSession'];
+    pitch?: {
+        enabled?: AudioConfigInputFields['pitchShiftEnabled'];
+        semitones?: AudioConfigInputFields['pitchSemitones'];
+    };
+    watchProgress?: {
+        enabled?: AudioConfigInputFields['watchProgressEnabled'];
+        saveInterval?: AudioConfigInputFields['watchProgressSaveInterval'];
+    };
+    persistSettings?: {
+        enabled?: AudioConfigInputFields['persistSettingsEnabled'];
+    };
+    events?: {
+        onChange?: AudioConfigInputFields['onChange'];
+        onError?: AudioConfigInputFields['onError'];
+    };
+};
+
+export interface AudioReactiveConfigPlaybackAutoplay {
+    enabled: AudioConfigFields['autoplayEnabled'];
+}
+
+export interface AudioReactiveConfigPlaybackLoop {
+    enabled: AudioConfigFields['loopEnabled'];
+}
+
+export interface AudioReactiveConfigPlayback {
+    volume: AudioConfigFields['volume'];
+    muted: AudioConfigFields['muted'];
+    rate: AudioConfigFields['playbackRate'];
+    get autoplay(): AudioReactiveConfigPlaybackAutoplay;
+    set autoplay(value: {
+        enabled?: AudioConfigInputFields['autoplayEnabled'];
+    });
+    get loop(): AudioReactiveConfigPlaybackLoop;
+    set loop(value: {
+        enabled?: AudioConfigInputFields['loopEnabled'];
+    });
+}
+
+export interface AudioReactiveConfigShortcuts {
+    enabled: AudioConfigFields['keyboardShortcutsEnabled'];
+    seekStep: AudioConfigFields['keyboardSeekStep'];
+    volumeStep: AudioConfigFields['keyboardVolumeStep'];
+}
+
+export interface AudioReactiveConfigPitch {
+    enabled: AudioConfigFields['pitchShiftEnabled'];
+    semitones: AudioConfigFields['pitchSemitones'];
+}
+
+export interface AudioReactiveConfigWatchProgress {
+    enabled: AudioConfigFields['watchProgressEnabled'];
+    saveInterval: AudioConfigFields['watchProgressSaveInterval'];
+}
+
+export interface AudioReactiveConfigPersistSettings {
+    enabled: AudioConfigFields['persistSettingsEnabled'];
+}
+
+export interface AudioReactiveConfigEvents {
+    onChange?: AudioConfigFields['onChange'];
+    onError?: AudioConfigFields['onError'];
+}
+
+export interface AudioReactiveConfig {
+    audioId?: AudioConfigFields['audioId'];
+    playerContainer: AudioConfigFields['playerContainer'];
+    sources: AudioConfigFields['sources'];
+    get playback(): AudioReactiveConfigPlayback;
+    set playback(value: {
+        volume?: AudioConfigInputFields['volume'];
+        muted?: AudioConfigInputFields['muted'];
+        rate?: AudioConfigInputFields['playbackRate'];
+        autoplay?: {
+            enabled?: AudioConfigInputFields['autoplayEnabled'];
+        };
+        loop?: {
+            enabled?: AudioConfigInputFields['loopEnabled'];
+        };
+    });
+    get shortcuts(): AudioReactiveConfigShortcuts;
+    set shortcuts(value: {
+        enabled?: AudioConfigInputFields['keyboardShortcutsEnabled'];
+        seekStep?: AudioConfigInputFields['keyboardSeekStep'];
+        volumeStep?: AudioConfigInputFields['keyboardVolumeStep'];
+    });
+    mediaSession: AudioConfigFields['mediaSession'];
+    get pitch(): AudioReactiveConfigPitch;
+    set pitch(value: {
+        enabled?: AudioConfigInputFields['pitchShiftEnabled'];
+        semitones?: AudioConfigInputFields['pitchSemitones'];
+    });
+    get watchProgress(): AudioReactiveConfigWatchProgress;
+    set watchProgress(value: {
+        enabled?: AudioConfigInputFields['watchProgressEnabled'];
+        saveInterval?: AudioConfigInputFields['watchProgressSaveInterval'];
+    });
+    get persistSettings(): AudioReactiveConfigPersistSettings;
+    set persistSettings(value: {
+        enabled?: AudioConfigInputFields['persistSettingsEnabled'];
+    });
+    get events(): AudioReactiveConfigEvents;
+    set events(value: {
+        onChange?: AudioConfigInputFields['onChange'];
+        onError?: AudioConfigInputFields['onError'];
+    });
+}
+
+export type AudioConfigSnapshot = Readonly<Omit<AudioReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

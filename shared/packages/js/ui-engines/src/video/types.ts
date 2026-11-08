@@ -58,6 +58,7 @@ export type VideoCaptionTrackState = {
 };
 
 export type VideoState = {
+    config: VideoConfigSnapshot;
     source: string;
     sources: VideoSource[];
     videoWidth: number;
@@ -114,7 +115,7 @@ export type VideoState = {
     };
 };
 
-export type VideoConfig = {
+export type VideoConfigInputFields = {
     videoId?: string;
     playerContainer?: VideoContainer;
     sources?: VideoSource[];
@@ -145,19 +146,19 @@ export type VideoConfig = {
     onError?: (error: VideoError) => void;
 };
 
-export interface VideoReactiveConfig extends Required<Omit<VideoConfig, 'videoId' | 'poster' | 'thumbnails' | 'onSingleClick' | 'onDoubleClick' | 'onSingleTap' | 'onDoubleTap' | 'onChange' | 'onError'>> {
-    videoId: VideoConfig['videoId'];
-    poster: VideoConfig['poster'];
-    thumbnails: VideoConfig['thumbnails'];
-    onSingleClick: VideoConfig['onSingleClick'];
-    onDoubleClick: VideoConfig['onDoubleClick'];
-    onSingleTap: VideoConfig['onSingleTap'];
-    onDoubleTap: VideoConfig['onDoubleTap'];
-    onChange: VideoConfig['onChange'];
-    onError: VideoConfig['onError'];
+export interface VideoConfigFields extends Required<Omit<VideoConfigInputFields, 'videoId' | 'poster' | 'thumbnails' | 'onSingleClick' | 'onDoubleClick' | 'onSingleTap' | 'onDoubleTap' | 'onChange' | 'onError'>> {
+    videoId: VideoConfigInputFields['videoId'];
+    poster: VideoConfigInputFields['poster'];
+    thumbnails: VideoConfigInputFields['thumbnails'];
+    onSingleClick: VideoConfigInputFields['onSingleClick'];
+    onDoubleClick: VideoConfigInputFields['onDoubleClick'];
+    onSingleTap: VideoConfigInputFields['onSingleTap'];
+    onDoubleTap: VideoConfigInputFields['onDoubleTap'];
+    onChange: VideoConfigInputFields['onChange'];
+    onError: VideoConfigInputFields['onError'];
 }
 
-export type VideoConfigValues = Omit<VideoReactiveConfig, 'sources' | 'volume' | 'muted' | 'playbackRate' | 'loopEnabled' | 'poster'>;
+export type VideoConfigValues = Omit<VideoConfigFields, 'sources' | 'volume' | 'muted' | 'playbackRate' | 'loopEnabled' | 'poster'>;
 
 export type VideoOptions = {
     element: VideoElement;
@@ -209,3 +210,167 @@ export type VideoSeekPreview = {
     remainingTimeFormatted: string;
     thumbnail: unknown;
 };
+
+export type VideoConfig = {
+    videoId?: VideoConfigInputFields['videoId'];
+    playerContainer?: VideoConfigInputFields['playerContainer'];
+    sources?: VideoConfigInputFields['sources'];
+    playback?: {
+        volume?: VideoConfigInputFields['volume'];
+        muted?: VideoConfigInputFields['muted'];
+        rate?: VideoConfigInputFields['playbackRate'];
+        autoplay?: {
+            enabled?: VideoConfigInputFields['autoplayEnabled'];
+            muted?: VideoConfigInputFields['autoplayMutedEnabled'];
+        };
+        loop?: {
+            enabled?: VideoConfigInputFields['loopEnabled'];
+        };
+    };
+    poster?: VideoConfigInputFields['poster'];
+    thumbnails?: {
+        src?: VideoConfigInputFields['thumbnails'];
+        scale?: VideoConfigInputFields['thumbnailScale'];
+    };
+    captions?: VideoConfigInputFields['captions'];
+    caption?: VideoConfigInputFields['caption'];
+    shortcuts?: {
+        enabled?: VideoConfigInputFields['keyboardShortcutsEnabled'];
+        seekStep?: VideoConfigInputFields['keyboardSeekStep'];
+        volumeStep?: VideoConfigInputFields['keyboardVolumeStep'];
+    };
+    touchGestures?: {
+        enabled?: VideoConfigInputFields['touchGesturesEnabled'];
+    };
+    mediaSession?: VideoConfigInputFields['mediaSession'];
+    watchProgress?: {
+        enabled?: VideoConfigInputFields['watchProgressEnabled'];
+        saveInterval?: VideoConfigInputFields['watchProgressSaveInterval'];
+    };
+    persistSettings?: {
+        enabled?: VideoConfigInputFields['persistSettingsEnabled'];
+    };
+    events?: {
+        onSingleClick?: VideoConfigInputFields['onSingleClick'];
+        onDoubleClick?: VideoConfigInputFields['onDoubleClick'];
+        onSingleTap?: VideoConfigInputFields['onSingleTap'];
+        onDoubleTap?: VideoConfigInputFields['onDoubleTap'];
+        onChange?: VideoConfigInputFields['onChange'];
+        onError?: VideoConfigInputFields['onError'];
+    };
+};
+
+export interface VideoReactiveConfigPlaybackAutoplay {
+    enabled: VideoConfigFields['autoplayEnabled'];
+    muted: VideoConfigFields['autoplayMutedEnabled'];
+}
+
+export interface VideoReactiveConfigPlaybackLoop {
+    enabled: VideoConfigFields['loopEnabled'];
+}
+
+export interface VideoReactiveConfigPlayback {
+    volume: VideoConfigFields['volume'];
+    muted: VideoConfigFields['muted'];
+    rate: VideoConfigFields['playbackRate'];
+    get autoplay(): VideoReactiveConfigPlaybackAutoplay;
+    set autoplay(value: {
+        enabled?: VideoConfigInputFields['autoplayEnabled'];
+        muted?: VideoConfigInputFields['autoplayMutedEnabled'];
+    });
+    get loop(): VideoReactiveConfigPlaybackLoop;
+    set loop(value: {
+        enabled?: VideoConfigInputFields['loopEnabled'];
+    });
+}
+
+export interface VideoReactiveConfigThumbnails {
+    src?: VideoConfigFields['thumbnails'];
+    scale: VideoConfigFields['thumbnailScale'];
+}
+
+export interface VideoReactiveConfigShortcuts {
+    enabled: VideoConfigFields['keyboardShortcutsEnabled'];
+    seekStep: VideoConfigFields['keyboardSeekStep'];
+    volumeStep: VideoConfigFields['keyboardVolumeStep'];
+}
+
+export interface VideoReactiveConfigTouchGestures {
+    enabled: VideoConfigFields['touchGesturesEnabled'];
+}
+
+export interface VideoReactiveConfigWatchProgress {
+    enabled: VideoConfigFields['watchProgressEnabled'];
+    saveInterval: VideoConfigFields['watchProgressSaveInterval'];
+}
+
+export interface VideoReactiveConfigPersistSettings {
+    enabled: VideoConfigFields['persistSettingsEnabled'];
+}
+
+export interface VideoReactiveConfigEvents {
+    onSingleClick?: VideoConfigFields['onSingleClick'];
+    onDoubleClick?: VideoConfigFields['onDoubleClick'];
+    onSingleTap?: VideoConfigFields['onSingleTap'];
+    onDoubleTap?: VideoConfigFields['onDoubleTap'];
+    onChange?: VideoConfigFields['onChange'];
+    onError?: VideoConfigFields['onError'];
+}
+
+export interface VideoReactiveConfig {
+    videoId?: VideoConfigFields['videoId'];
+    playerContainer: VideoConfigFields['playerContainer'];
+    sources: VideoConfigFields['sources'];
+    get playback(): VideoReactiveConfigPlayback;
+    set playback(value: {
+        volume?: VideoConfigInputFields['volume'];
+        muted?: VideoConfigInputFields['muted'];
+        rate?: VideoConfigInputFields['playbackRate'];
+        autoplay?: {
+            enabled?: VideoConfigInputFields['autoplayEnabled'];
+            muted?: VideoConfigInputFields['autoplayMutedEnabled'];
+        };
+        loop?: {
+            enabled?: VideoConfigInputFields['loopEnabled'];
+        };
+    });
+    poster?: VideoConfigFields['poster'];
+    get thumbnails(): VideoReactiveConfigThumbnails;
+    set thumbnails(value: {
+        src?: VideoConfigInputFields['thumbnails'];
+        scale?: VideoConfigInputFields['thumbnailScale'];
+    });
+    captions: VideoConfigFields['captions'];
+    caption: VideoConfigFields['caption'];
+    get shortcuts(): VideoReactiveConfigShortcuts;
+    set shortcuts(value: {
+        enabled?: VideoConfigInputFields['keyboardShortcutsEnabled'];
+        seekStep?: VideoConfigInputFields['keyboardSeekStep'];
+        volumeStep?: VideoConfigInputFields['keyboardVolumeStep'];
+    });
+    get touchGestures(): VideoReactiveConfigTouchGestures;
+    set touchGestures(value: {
+        enabled?: VideoConfigInputFields['touchGesturesEnabled'];
+    });
+    mediaSession: VideoConfigFields['mediaSession'];
+    get watchProgress(): VideoReactiveConfigWatchProgress;
+    set watchProgress(value: {
+        enabled?: VideoConfigInputFields['watchProgressEnabled'];
+        saveInterval?: VideoConfigInputFields['watchProgressSaveInterval'];
+    });
+    get persistSettings(): VideoReactiveConfigPersistSettings;
+    set persistSettings(value: {
+        enabled?: VideoConfigInputFields['persistSettingsEnabled'];
+    });
+    get events(): VideoReactiveConfigEvents;
+    set events(value: {
+        onSingleClick?: VideoConfigInputFields['onSingleClick'];
+        onDoubleClick?: VideoConfigInputFields['onDoubleClick'];
+        onSingleTap?: VideoConfigInputFields['onSingleTap'];
+        onDoubleTap?: VideoConfigInputFields['onDoubleTap'];
+        onChange?: VideoConfigInputFields['onChange'];
+        onError?: VideoConfigInputFields['onError'];
+    });
+}
+
+export type VideoConfigSnapshot = Readonly<Omit<VideoReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

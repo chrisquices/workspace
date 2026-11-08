@@ -106,42 +106,60 @@ function createVideoEngine() {
       videoId: props.playerId,
       playerContainer: playerContainer.value,
       sources: props.config.sources ?? props.sources,
-      volume: props.config.volume ?? 1,
-      muted: props.muted ?? props.config.muted ?? false,
-      playbackRate: props.config.playbackRate ?? 1,
-      autoplayEnabled: props.config.autoplayEnabled ?? false,
-      autoplayMutedEnabled: props.muted ?? props.config.autoplayMutedEnabled ?? false,
-      loopEnabled: props.config.loopEnabled ?? false,
+      playback: {
+        volume: props.config.playback?.volume ?? 1,
+        muted: props.muted ?? props.config.playback?.muted ?? false,
+        rate: props.config.playback?.rate ?? 1,
+        autoplay: {
+          enabled: props.config.playback?.autoplay?.enabled ?? false,
+          muted: props.muted ?? props.config.playback?.autoplay?.muted ?? false,
+        },
+        loop: {
+          enabled: props.config.playback?.loop?.enabled ?? false,
+        },
+      },
       poster: props.config.poster ?? props.poster,
-      thumbnails: props.config.thumbnails ?? props.thumbnails,
-      thumbnailScale: props.config.thumbnailScale ?? 1,
+      thumbnails: {
+        src: props.config.thumbnails?.src ?? props.thumbnails,
+        scale: props.config.thumbnails?.scale ?? 1,
+      },
       captions: props.config.captions ?? props.captions,
       caption: props.config.caption,
-      keyboardShortcutsEnabled: props.config.keyboardShortcutsEnabled ?? true,
-      keyboardSeekStep: props.config.keyboardSeekStep ?? 5,
-      keyboardVolumeStep: props.config.keyboardVolumeStep ?? 0.05,
-      touchGesturesEnabled: props.config.touchGesturesEnabled ?? true,
-      mediaSession: props.config.mediaSession ?? mediaSession.value,
-      watchProgressEnabled: props.config.watchProgressEnabled ?? false,
-      watchProgressSaveInterval: props.config.watchProgressSaveInterval ?? 1000,
-      persistSettingsEnabled: props.config.persistSettingsEnabled ?? false,
-      onSingleClick: props.config.onSingleClick,
-      onDoubleClick: props.config.onDoubleClick,
-      onSingleTap: props.config.onSingleTap,
-      onDoubleTap: props.config.onDoubleTap,
-      onChange(state) {
-        triggerRef(videoEngine)
-        props.config.onChange?.(state)
+      shortcuts: {
+        enabled: props.config.shortcuts?.enabled ?? true,
+        seekStep: props.config.shortcuts?.seekStep ?? 5,
+        volumeStep: props.config.shortcuts?.volumeStep ?? 0.05,
       },
-      onError(error: VideoError) {
-        videoError.value = error
-        props.config.onError?.(error)
+      touchGestures: {
+        enabled: props.config.touchGestures?.enabled ?? true,
+      },
+      mediaSession: props.config.mediaSession ?? mediaSession.value,
+      watchProgress: {
+        enabled: props.config.watchProgress?.enabled ?? false,
+        saveInterval: props.config.watchProgress?.saveInterval ?? 1000,
+      },
+      persistSettings: {
+        enabled: props.config.persistSettings?.enabled ?? false,
+      },
+      events: {
+        onSingleClick: props.config.events?.onSingleClick,
+        onDoubleClick: props.config.events?.onDoubleClick,
+        onSingleTap: props.config.events?.onSingleTap,
+        onDoubleTap: props.config.events?.onDoubleTap,
+        onChange(state) {
+          triggerRef(videoEngine)
+          props.config.events?.onChange?.(state)
+        },
+        onError(error: VideoError) {
+          videoError.value = error
+          props.config.events?.onError?.(error)
+        },
       },
     },
   })
 
   if (props.muted !== undefined) {
-    videoEngine.value.config.muted = props.muted
+    videoEngine.value.config.playback.muted = props.muted
   }
 }
 
@@ -193,7 +211,7 @@ watch(
     if (muted === undefined) return
 
     if (videoEngine.value) {
-      videoEngine.value.config.muted = muted
+      videoEngine.value.config.playback.muted = muted
     }
   },
 )
@@ -272,7 +290,7 @@ watch(
   },
   function ([engine, shouldBlockPlayback]) {
     if (engine) {
-      engine.config.keyboardShortcutsEnabled = (props.config.keyboardShortcutsEnabled ?? true) && !shouldBlockPlayback
+      engine.config.shortcuts.enabled = (props.config.shortcuts?.enabled ?? true) && !shouldBlockPlayback
     }
   },
   {immediate: true},
@@ -293,7 +311,7 @@ const volume = computed({
   },
   set(val) {
     if (videoEngine.value) {
-      videoEngine.value.config.volume = val[0] / 100
+      videoEngine.value.config.playback.volume = val[0] / 100
     }
   },
 })
@@ -304,7 +322,7 @@ const playbackRate = computed({
   },
   set(val) {
     if (videoEngine.value) {
-      videoEngine.value.config.playbackRate = val[0]
+      videoEngine.value.config.playback.rate = val[0]
     }
   },
 })
@@ -315,7 +333,7 @@ const autoplayEnabled = computed({
   },
   set(val) {
     if (videoEngine.value) {
-      videoEngine.value.config.autoplayEnabled = val
+      videoEngine.value.config.playback.autoplay.enabled = val
     }
   },
 })
@@ -326,7 +344,7 @@ const loopEnabled = computed({
   },
   set(val) {
     if (videoEngine.value) {
-      videoEngine.value.config.loopEnabled = val
+      videoEngine.value.config.playback.loop.enabled = val
     }
   },
 })

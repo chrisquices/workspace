@@ -1,9 +1,10 @@
 import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {VirtualizerReactiveConfig} from 'workspace-packages/ui-engines/virtualize/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {VirtualizerReactiveConfig, VirtualizerState, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
+import type {VirtualizerConfigFields, VirtualizerState, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
 
-export type {VirtualizerReactiveConfig, VirtualizerStrategy, VirtualizerItem, VirtualizerState, VirtualizerConfig, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
+export type {VirtualizerConfigSnapshot, VirtualizerReactiveConfig, VirtualizerStrategy, VirtualizerItem, VirtualizerState, VirtualizerConfig, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect} from 'workspace-packages/ui-engines/virtualize/types';
 
 export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngine {
 
@@ -12,14 +13,22 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
 
     const {element: gridElement, config: config} = options;
     const {
-        count: count = 0,
-        getItemKey: getItemKey = function (index) {return index;},
-        strategy: strategy = "auto",
-        threshold: threshold = 1500,
-        scrollElement: scrollElement = gridElement,
-        overscan: overscan = 3,
-        onChange: onChange,
-        onError: onError,
+        items: {
+            count: count = 0,
+            getItemKey: getItemKey = function (index: number) {return index;},
+        } = {},
+        layout: {
+            strategy: strategy = "auto",
+            threshold: threshold = 1500,
+        } = {},
+        viewport: {
+            scrollElement: scrollElement = gridElement,
+            overscan: overscan = 3,
+        } = {},
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -36,78 +45,80 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createVirtualizer: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof VirtualizerReactiveConfig>) {
+    function validateConfig(update?: ConfigUpdate<keyof VirtualizerConfigFields>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<VirtualizerConfigFields>), [update.key]: update.value};
 
             if (!Number.isInteger(values.count) || values.count < 0) {
-                throw new TypeError(`count must be a non-negative integer.`);
+                throw new TypeError(`items.count must be a non-negative integer.`);
             }
-    
+
             if (typeof values.getItemKey !== 'function') {
-                throw new TypeError(`getItemKey must be a function.`);
+                throw new TypeError(`items.getItemKey must be a function.`);
             }
-    
+
             if (!['css', 'virtual', 'auto'].includes(values.strategy)) {
-                throw new TypeError(`strategy must be 'css', 'virtual', or 'auto'.`);
+                throw new TypeError(`layout.strategy must be 'css', 'virtual', or 'auto'.`);
             }
-    
+
             if (!Number.isInteger(values.threshold) || values.threshold < 0) {
-                throw new TypeError(`threshold must be a non-negative integer.`);
+                throw new TypeError(`layout.threshold must be a non-negative integer.`);
             }
-    
+
             if (!values.scrollElement || typeof values.scrollElement.getBoundingClientRect !== 'function' || typeof values.scrollElement.addEventListener !== 'function' || typeof values.scrollElement.removeEventListener !== 'function' || values.scrollElement.ownerDocument !== gridElement.ownerDocument) {
-                throw new TypeError(`scrollElement must be a DOM element in the grid document.`);
+                throw new TypeError(`viewport.scrollElement must be a DOM element in the grid document.`);
             }
-    
+
             if (!Number.isInteger(values.overscan) || values.overscan < 0) {
-                throw new TypeError(`overscan must be a non-negative integer.`);
+                throw new TypeError(`viewport.overscan must be a non-negative integer.`);
             }
-    
+
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
-    
+
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             return !destroyed;
         }
 
         if (!Number.isInteger(count) || count < 0) {
-            throw new TypeError(`count must be a non-negative integer.`);
+            throw new TypeError(`items.count must be a non-negative integer.`);
         }
 
         if (typeof getItemKey !== 'function') {
-            throw new TypeError(`getItemKey must be a function.`);
+            throw new TypeError(`items.getItemKey must be a function.`);
         }
 
         if (!['css', 'virtual', 'auto'].includes(strategy)) {
-            throw new TypeError(`strategy must be 'css', 'virtual', or 'auto'.`);
+            throw new TypeError(`layout.strategy must be 'css', 'virtual', or 'auto'.`);
         }
 
         if (!Number.isInteger(threshold) || threshold < 0) {
-            throw new TypeError(`threshold must be a non-negative integer.`);
+            throw new TypeError(`layout.threshold must be a non-negative integer.`);
         }
 
         if (!scrollElement || typeof scrollElement.getBoundingClientRect !== 'function' || typeof scrollElement.addEventListener !== 'function' || typeof scrollElement.removeEventListener !== 'function' || scrollElement.ownerDocument !== gridElement.ownerDocument) {
-            throw new TypeError(`scrollElement must be a DOM element in the grid document.`);
+            throw new TypeError(`viewport.scrollElement must be a DOM element in the grid document.`);
         }
 
         if (!Number.isInteger(overscan) || overscan < 0) {
-            throw new TypeError(`overscan must be a non-negative integer.`);
+            throw new TypeError(`viewport.overscan must be a non-negative integer.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
 
     }
@@ -115,7 +126,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     // endregion
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
-    const configValues: VirtualizerReactiveConfig = {
+    const configValues: VirtualizerConfigFields = {
         count: count,
         getItemKey: getItemKey,
         strategy: strategy,
@@ -246,6 +257,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     }
 
     function notify() {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
         if (destroyed) return;
@@ -264,16 +276,18 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<VirtualizerReactiveConfig>({
+    const configuration = createEngineConfig<VirtualizerConfigFields, VirtualizerReactiveConfig>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
         apply: {
-            count: function (value) {setLayoutConfig('count', value);},
-            getItemKey: function (value) {setLayoutConfig('getItemKey', value);},
-            strategy: function (value) {setLayoutConfig('strategy', value);},
-            threshold: function (value) {setLayoutConfig('threshold', value);},
-            overscan: function (value) {setLayoutConfig('overscan', value);},
+            count: function (value, update) {setLayoutConfig('count', value, update);},
+            getItemKey: function (value, update) {setLayoutConfig('getItemKey', value, update);},
+            strategy: function (value, update) {setLayoutConfig('strategy', value, update);},
+            threshold: function (value, update) {setLayoutConfig('threshold', value, update);},
+            overscan: function (value, update) {setLayoutConfig('overscan', value, update);},
             scrollElement: setScrollElement,
             onChange: function (value) {configValues.onChange = value;},
             onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
@@ -294,17 +308,21 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     // endregion
 
     // region ----- Settings -----------------------------------------------------------------------------------------------
-    function setLayoutConfig<K extends 'count' | 'getItemKey' | 'strategy' | 'threshold' | 'overscan'>(key: K, value: VirtualizerReactiveConfig[K]) {
-        if (Object.is(configValues[key], value) && key !== 'count' && key !== 'getItemKey') {
+    function setLayoutConfig<K extends 'count' | 'getItemKey' | 'strategy' | 'threshold' | 'overscan'>(key: K, value: VirtualizerConfigFields[K], update: ConfigUpdate<keyof VirtualizerConfigFields>) {
+        if (Object.is(configValues[key], value)) {
             return;
         }
 
         const revision = ++preparationRevision;
-        const values = {...configValues, [key]: value};
+        const values = {...configValues, ...(update.values as Partial<VirtualizerConfigFields>), [key]: value};
         const layout = getLayout(values);
         const keys = getKeys(layout, revision, values.getItemKey);
         if (destroyed || revision !== preparationRevision) return;
-        configValues[key] = value;
+        configValues.count = values.count;
+        configValues.getItemKey = values.getItemKey;
+        configValues.strategy = values.strategy;
+        configValues.threshold = values.threshold;
+        configValues.overscan = values.overscan;
         applyLayoutSnapshot(layout, keys);
     }
 
@@ -352,8 +370,9 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
     }
 
     function applyLayoutSnapshot(layout: ReturnType<typeof getLayout>, keys: (string | number)[]) {
+        if (configuration.isApplying()) return;
         const previous = lastLayout;
-        const changed = !previous || layout.strategy !== previous.strategy || layout.count !== previous.count ||
+        const changed = configuration.hasChanges() || !previous || layout.strategy !== previous.strategy || layout.count !== previous.count ||
             layout.columns !== previous.columns ||
             layout.cellWidth !== previous.cellWidth || layout.cellHeight !== previous.cellHeight ||
             layout.hasIntrinsicSize !== previous.hasIntrinsicSize || layout.hasAutoRows !== previous.hasAutoRows ||
@@ -439,6 +458,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         const items = keys.map(function (key, index) {return {key: key, index: index, start: null, size: null, style: {...itemStyle}};});
 
         return {
+            config: configuration.getSnapshot(),
             strategy: "css",
             items: items,
             totalSize: null,
@@ -488,6 +508,7 @@ export function createVirtualizer(options: VirtualizerOptions): VirtualizerEngin
         const items = keys.map(function (key, index) {return {key: key, index: layout.startIndex + index, start: null, size: null, style: {}};});
 
         return {
+            config: configuration.getSnapshot(),
             strategy: "virtual",
             items: items,
             totalSize: layout.totalSize,
@@ -609,3 +630,14 @@ function getRoundedValue(value: number, places: number) {
 
     return Math.round(value * factor) / factor;
 }
+
+const configurationLayout = {
+    count: {path: ["items","count"]},
+    getItemKey: {path: ["items","getItemKey"]},
+    strategy: {path: ["layout","strategy"]},
+    threshold: {path: ["layout","threshold"]},
+    scrollElement: {path: ["viewport","scrollElement"]},
+    overscan: {path: ["viewport","overscan"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

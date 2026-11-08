@@ -1,9 +1,10 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {VideoReactiveConfig} from 'workspace-packages/ui-engines/video/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {VideoReactiveConfig, VideoConfigValues, VideoContainer, VideoSource, VideoCaption, VideoCaptionTrackState, VideoMediaSession, VideoState, VideoOptions, VideoEngine, VideoDocument, VideoTap, VideoSeekPreview} from 'workspace-packages/ui-engines/video/types';
+import type {VideoConfigFields, VideoConfigValues, VideoContainer, VideoSource, VideoCaption, VideoCaptionTrackState, VideoMediaSession, VideoState, VideoOptions, VideoEngine, VideoDocument, VideoTap, VideoSeekPreview} from 'workspace-packages/ui-engines/video/types';
 
-export type {VideoReactiveConfig, VideoSource, VideoCaption, VideoArtwork, VideoMediaSession, VideoError, VideoCaptionTrackState, VideoState, VideoConfig, VideoOptions, VideoEngine, VideoSeekPreview} from 'workspace-packages/ui-engines/video/types';
+export type {VideoConfigSnapshot, VideoReactiveConfig, VideoSource, VideoCaption, VideoArtwork, VideoMediaSession, VideoError, VideoCaptionTrackState, VideoState, VideoConfig, VideoOptions, VideoEngine, VideoSeekPreview} from 'workspace-packages/ui-engines/video/types';
 
 export function createVideo(options: VideoOptions): VideoEngine {
 
@@ -15,31 +16,49 @@ export function createVideo(options: VideoOptions): VideoEngine {
         videoId: videoId,
         playerContainer: playerContainer = video,
         sources: initialSources = [],
-        volume: initialVolume = video.volume,
-        muted: initialMuted = video.muted,
-        playbackRate: initialPlaybackRate = video.playbackRate,
-        autoplayEnabled: autoplayEnabled = false,
-        autoplayMutedEnabled: autoplayMutedEnabled = false,
-        loopEnabled: initialLoop = video.loop,
+        playback: {
+            volume: initialVolume = video.volume,
+            muted: initialMuted = video.muted,
+            rate: initialPlaybackRate = video.playbackRate,
+            autoplay: {
+                enabled: autoplayEnabled = false,
+                muted: autoplayMutedEnabled = false,
+            } = {},
+            loop: {
+                enabled: initialLoop = video.loop,
+            } = {},
+        } = {},
         poster: initialPoster,
-        thumbnails: thumbnails,
-        thumbnailScale: thumbnailScale = 1,
+        thumbnails: {
+            src: thumbnails,
+            scale: thumbnailScale = 1,
+        } = {},
         captions: initialCaptions = [],
         caption: initialCaption,
-        keyboardShortcutsEnabled: keyboardShortcutsEnabled = true,
-        keyboardSeekStep: keyboardSeekStep = 5,
-        keyboardVolumeStep: keyboardVolumeStep = 0.05,
-        touchGesturesEnabled: touchGesturesEnabled = true,
+        shortcuts: {
+            enabled: keyboardShortcutsEnabled = true,
+            seekStep: keyboardSeekStep = 5,
+            volumeStep: keyboardVolumeStep = 0.05,
+        } = {},
+        touchGestures: {
+            enabled: touchGesturesEnabled = true,
+        } = {},
         mediaSession: mediaSession = null,
-        watchProgressEnabled: watchProgressEnabled = false,
-        watchProgressSaveInterval: watchProgressSaveInterval = 1000,
-        persistSettingsEnabled: persistSettingsEnabled = false,
-        onSingleClick: onSingleClick,
-        onDoubleClick: onDoubleClick,
-        onSingleTap: onSingleTap,
-        onDoubleTap: onDoubleTap,
-        onChange: onChange,
-        onError: onError,
+        watchProgress: {
+            enabled: watchProgressEnabled = false,
+            saveInterval: watchProgressSaveInterval = 1000,
+        } = {},
+        persistSettings: {
+            enabled: persistSettingsEnabled = false,
+        } = {},
+        events: {
+            onSingleClick: onSingleClick,
+            onDoubleClick: onDoubleClick,
+            onSingleTap: onSingleTap,
+            onDoubleTap: onDoubleTap,
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -56,145 +75,148 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createVideo: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof VideoReactiveConfig>) {
+    function validateConfig(update?: ConfigUpdate<keyof VideoConfigFields>) {
         if (update) {
             if (destroyed) return false;
             const values = {
                 ...configValues,
                 sources: getSources(), volume: getVolume(), muted: isMuted(), playbackRate: getPlaybackRate(),
                 loopEnabled: isLoopEnabled(), poster: getPoster() || undefined,
+                ...(update.values as Partial<VideoConfigFields>),
                 [update.key]: update.value,
             };
 
             if (values.videoId !== undefined && typeof values.videoId !== 'string') {
                 throw new TypeError(`videoId must be a string when provided.`);
             }
-    
+
             if (!values.playerContainer || typeof values.playerContainer.addEventListener !== 'function' || typeof values.playerContainer.removeEventListener !== 'function') {
                 throw new TypeError(`playerContainer must be a DOM element.`);
             }
-    
+
             if (!Array.isArray(values.sources)) {
                 throw new TypeError(`sources must be an array.`);
             }
-    
+
             if (typeof values.volume !== 'number' || !Number.isFinite(values.volume) || values.volume < 0 || values.volume > 1) {
-                throw new TypeError(`volume must be a number from 0 to 1.`);
+                throw new TypeError(`playback.volume must be a number from 0 to 1.`);
             }
-    
+
             if (typeof values.muted !== 'boolean') {
-                throw new TypeError(`muted must be a boolean.`);
+                throw new TypeError(`playback.muted must be a boolean.`);
             }
-    
+
             if (typeof values.playbackRate !== 'number' || !Number.isFinite(values.playbackRate) || values.playbackRate < 0.5 || values.playbackRate > 2) {
-                throw new TypeError(`playbackRate must be a number from 0.5 to 2.`);
+                throw new TypeError(`playback.rate must be a number from 0.5 to 2.`);
             }
-    
+
             if (typeof values.autoplayEnabled !== 'boolean') {
-                throw new TypeError(`autoplayEnabled must be a boolean.`);
+                throw new TypeError(`playback.autoplay.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.autoplayMutedEnabled !== 'boolean') {
-                throw new TypeError(`autoplayMutedEnabled must be a boolean.`);
+                throw new TypeError(`playback.autoplay.muted must be a boolean.`);
             }
-    
+
             if (typeof values.loopEnabled !== 'boolean') {
-                throw new TypeError(`loopEnabled must be a boolean.`);
+                throw new TypeError(`playback.loop.enabled must be a boolean.`);
             }
-    
+
             if (values.poster !== undefined && (typeof values.poster !== 'string' || !values.poster)) {
                 throw new TypeError(`poster must be a non-empty string when provided.`);
             }
-    
+
             if (values.thumbnails !== undefined && (typeof values.thumbnails !== 'string' || !values.thumbnails)) {
-                throw new TypeError(`thumbnails must be a non-empty string when provided.`);
+                throw new TypeError(`thumbnails.src must be a non-empty string when provided.`);
             }
-    
+
             if (typeof values.thumbnailScale !== 'number' || !Number.isFinite(values.thumbnailScale) || values.thumbnailScale <= 0) {
-                throw new TypeError(`thumbnailScale must be a positive finite number.`);
+                throw new TypeError(`thumbnails.scale must be a positive finite number.`);
             }
-    
+
             if (!Array.isArray(values.captions)) {
                 throw new TypeError(`captions must be an array.`);
             }
-    
+
             if (values.caption !== undefined && values.caption !== null && (typeof values.caption !== 'object' || Array.isArray(values.caption))) {
                 throw new TypeError(`caption must be a caption object or null.`);
             }
-    
+
             if (typeof values.keyboardShortcutsEnabled !== 'boolean') {
-                throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+                throw new TypeError(`shortcuts.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.keyboardSeekStep !== 'number' || !Number.isFinite(values.keyboardSeekStep) || values.keyboardSeekStep <= 0) {
-                throw new TypeError(`keyboardSeekStep must be a positive number.`);
+                throw new TypeError(`shortcuts.seekStep must be a positive number.`);
             }
-    
+
             if (typeof values.keyboardVolumeStep !== 'number' || !Number.isFinite(values.keyboardVolumeStep) || values.keyboardVolumeStep <= 0 || values.keyboardVolumeStep > 1) {
-                throw new TypeError(`keyboardVolumeStep must be greater than 0 and at most 1.`);
+                throw new TypeError(`shortcuts.volumeStep must be greater than 0 and at most 1.`);
             }
-    
+
             if (typeof values.touchGesturesEnabled !== 'boolean') {
-                throw new TypeError(`touchGesturesEnabled must be a boolean.`);
+                throw new TypeError(`touchGestures.enabled must be a boolean.`);
             }
-    
+
             if (values.mediaSession !== null && (typeof values.mediaSession !== 'object' || Array.isArray(values.mediaSession))) {
                 throw new TypeError(`mediaSession must be a metadata object.`);
             }
-    
+
             if (typeof values.watchProgressEnabled !== 'boolean') {
-                throw new TypeError(`watchProgressEnabled must be a boolean.`);
+                throw new TypeError(`watchProgress.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.watchProgressSaveInterval !== 'number' || !Number.isFinite(values.watchProgressSaveInterval) || values.watchProgressSaveInterval < 0) {
-                throw new TypeError(`watchProgressSaveInterval must be a non-negative number.`);
+                throw new TypeError(`watchProgress.saveInterval must be a non-negative number.`);
             }
-    
+
             if (typeof values.persistSettingsEnabled !== 'boolean') {
-                throw new TypeError(`persistSettingsEnabled must be a boolean.`);
+                throw new TypeError(`persistSettings.enabled must be a boolean.`);
             }
-    
+
             if (values.onSingleClick !== undefined && typeof values.onSingleClick !== 'function') {
-                throw new TypeError(`onSingleClick must be a function when provided.`);
+                throw new TypeError(`events.onSingleClick must be a function when provided.`);
             }
-    
+
             if (values.onDoubleClick !== undefined && typeof values.onDoubleClick !== 'function') {
-                throw new TypeError(`onDoubleClick must be a function when provided.`);
+                throw new TypeError(`events.onDoubleClick must be a function when provided.`);
             }
-    
+
             if (values.onSingleTap !== undefined && typeof values.onSingleTap !== 'function') {
-                throw new TypeError(`onSingleTap must be a function when provided.`);
+                throw new TypeError(`events.onSingleTap must be a function when provided.`);
             }
-    
+
             if (values.onDoubleTap !== undefined && typeof values.onDoubleTap !== 'function') {
-                throw new TypeError(`onDoubleTap must be a function when provided.`);
+                throw new TypeError(`events.onDoubleTap must be a function when provided.`);
             }
-    
+
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
-    
+
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
-    
+
             if (values.caption === undefined) {
                 throw new TypeError(`caption must be a caption object or null.`);
             }
-    
+
             if (values.watchProgressEnabled && (typeof values.videoId !== 'string' || !values.videoId.trim())) {
-                throw new TypeError(`createVideo: 'videoId' must be a non-empty string when 'watchProgressEnabled' is true.`);
+                throw new TypeError(`createVideo: 'videoId' must be a non-empty string when 'watchProgress.enabled' is true.`);
             }
-    
+
             validateSources(values.sources);
             validateMediaSession(values.mediaSession);
             validateCaptions(values.captions);
-    
+
             if (values.caption) {
                 validateCaptions([values.caption as VideoCaption]);
-    
+
                 if (update.key === 'caption' && !values.captions.some(function (caption) {return caption.src === values.caption!.src;})) {
                     throw new RangeError(`caption must identify one of the configured caption tracks.`);
                 }
@@ -216,27 +238,27 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
 
         if (typeof initialVolume !== 'number' || !Number.isFinite(initialVolume) || initialVolume < 0 || initialVolume > 1) {
-            throw new TypeError(`volume must be a number from 0 to 1.`);
+            throw new TypeError(`playback.volume must be a number from 0 to 1.`);
         }
 
         if (typeof initialMuted !== 'boolean') {
-            throw new TypeError(`muted must be a boolean.`);
+            throw new TypeError(`playback.muted must be a boolean.`);
         }
 
         if (typeof initialPlaybackRate !== 'number' || !Number.isFinite(initialPlaybackRate) || initialPlaybackRate < 0.5 || initialPlaybackRate > 2) {
-            throw new TypeError(`playbackRate must be a number from 0.5 to 2.`);
+            throw new TypeError(`playback.rate must be a number from 0.5 to 2.`);
         }
 
         if (typeof autoplayEnabled !== 'boolean') {
-            throw new TypeError(`autoplayEnabled must be a boolean.`);
+            throw new TypeError(`playback.autoplay.enabled must be a boolean.`);
         }
 
         if (typeof autoplayMutedEnabled !== 'boolean') {
-            throw new TypeError(`autoplayMutedEnabled must be a boolean.`);
+            throw new TypeError(`playback.autoplay.muted must be a boolean.`);
         }
 
         if (typeof initialLoop !== 'boolean') {
-            throw new TypeError(`loopEnabled must be a boolean.`);
+            throw new TypeError(`playback.loop.enabled must be a boolean.`);
         }
 
         if (initialPoster !== undefined && (typeof initialPoster !== 'string' || !initialPoster)) {
@@ -244,11 +266,11 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
 
         if (thumbnails !== undefined && (typeof thumbnails !== 'string' || !thumbnails)) {
-            throw new TypeError(`thumbnails must be a non-empty string when provided.`);
+            throw new TypeError(`thumbnails.src must be a non-empty string when provided.`);
         }
 
         if (typeof thumbnailScale !== 'number' || !Number.isFinite(thumbnailScale) || thumbnailScale <= 0) {
-            throw new TypeError(`thumbnailScale must be a positive finite number.`);
+            throw new TypeError(`thumbnails.scale must be a positive finite number.`);
         }
 
         if (!Array.isArray(initialCaptions)) {
@@ -260,19 +282,19 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
 
         if (typeof keyboardShortcutsEnabled !== 'boolean') {
-            throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+            throw new TypeError(`shortcuts.enabled must be a boolean.`);
         }
 
         if (typeof keyboardSeekStep !== 'number' || !Number.isFinite(keyboardSeekStep) || keyboardSeekStep <= 0) {
-            throw new TypeError(`keyboardSeekStep must be a positive number.`);
+            throw new TypeError(`shortcuts.seekStep must be a positive number.`);
         }
 
         if (typeof keyboardVolumeStep !== 'number' || !Number.isFinite(keyboardVolumeStep) || keyboardVolumeStep <= 0 || keyboardVolumeStep > 1) {
-            throw new TypeError(`keyboardVolumeStep must be greater than 0 and at most 1.`);
+            throw new TypeError(`shortcuts.volumeStep must be greater than 0 and at most 1.`);
         }
 
         if (typeof touchGesturesEnabled !== 'boolean') {
-            throw new TypeError(`touchGesturesEnabled must be a boolean.`);
+            throw new TypeError(`touchGestures.enabled must be a boolean.`);
         }
 
         if (mediaSession !== null && (typeof mediaSession !== 'object' || Array.isArray(mediaSession))) {
@@ -280,43 +302,43 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
 
         if (typeof watchProgressEnabled !== 'boolean') {
-            throw new TypeError(`watchProgressEnabled must be a boolean.`);
+            throw new TypeError(`watchProgress.enabled must be a boolean.`);
         }
 
         if (typeof watchProgressSaveInterval !== 'number' || !Number.isFinite(watchProgressSaveInterval) || watchProgressSaveInterval < 0) {
-            throw new TypeError(`watchProgressSaveInterval must be a non-negative number.`);
+            throw new TypeError(`watchProgress.saveInterval must be a non-negative number.`);
         }
 
         if (typeof persistSettingsEnabled !== 'boolean') {
-            throw new TypeError(`persistSettingsEnabled must be a boolean.`);
+            throw new TypeError(`persistSettings.enabled must be a boolean.`);
         }
 
         if (onSingleClick !== undefined && typeof onSingleClick !== 'function') {
-            throw new TypeError(`onSingleClick must be a function when provided.`);
+            throw new TypeError(`events.onSingleClick must be a function when provided.`);
         }
 
         if (onDoubleClick !== undefined && typeof onDoubleClick !== 'function') {
-            throw new TypeError(`onDoubleClick must be a function when provided.`);
+            throw new TypeError(`events.onDoubleClick must be a function when provided.`);
         }
 
         if (onSingleTap !== undefined && typeof onSingleTap !== 'function') {
-            throw new TypeError(`onSingleTap must be a function when provided.`);
+            throw new TypeError(`events.onSingleTap must be a function when provided.`);
         }
 
         if (onDoubleTap !== undefined && typeof onDoubleTap !== 'function') {
-            throw new TypeError(`onDoubleTap must be a function when provided.`);
+            throw new TypeError(`events.onDoubleTap must be a function when provided.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
 
         if (watchProgressEnabled && (typeof videoId !== 'string' || !videoId.trim())) {
-            throw new TypeError(`createVideo: 'videoId' must be a non-empty string when 'watchProgressEnabled' is true.`);
+            throw new TypeError(`createVideo: 'videoId' must be a non-empty string when 'watchProgress.enabled' is true.`);
         }
 
         validateSources(initialSources);
@@ -385,7 +407,11 @@ export function createVideo(options: VideoOptions): VideoEngine {
         applyMediaSession();
         if (initialPoster) video.poster = initialPoster;
         if (configValues.autoplayEnabled) void startAutoplay();
-        if (!hasNotified) observedMedia = getMediaObservation();
+
+        if (!hasNotified) {
+            observedMedia = getMediaObservation();
+            configuration.hasChanges();
+        }
     }
 
     // endregion
@@ -630,12 +656,14 @@ export function createVideo(options: VideoOptions): VideoEngine {
     }
 
     function notify() {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
+        const configChanged = configuration.hasChanges();
         if (destroyed) return;
         const next = getMediaObservation();
         const previous = observedMedia;
-        const changed = stateChanged
+        const changed = configChanged || stateChanged
             || next.source !== previous.source || next.paused !== previous.paused || next.ended !== previous.ended
             || next.seeking !== previous.seeking || next.live !== previous.live || next.currentTime !== previous.currentTime
             || next.duration !== previous.duration || next.volume !== previous.volume || next.muted !== previous.muted
@@ -711,6 +739,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         const watchProgress = getWatchProgressState(currentTime, duration);
 
         return {
+            config: configuration.getSnapshot(),
             source: source,
             sources: sources,
             videoWidth: videoWidth,
@@ -759,7 +788,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<VideoReactiveConfig>({
+    const configuration = createEngineConfig<VideoConfigFields, VideoReactiveConfig>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -769,7 +800,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             muted: isMuted,
             playbackRate: getPlaybackRate,
             loopEnabled: isLoopEnabled,
-            poster: getPoster,
+            poster: function () {return getPoster() || undefined;},
         },
         apply: {
             videoId: setVideoId,
@@ -1607,7 +1638,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         if (typeof enabled !== "boolean") {
-            throw new TypeError(`createVideo: muted must be a boolean.`);
+            throw new TypeError(`createVideo: playback.muted must be a boolean.`);
         }
 
         if (isMuted() === enabled) return true;
@@ -1628,7 +1659,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         const volume = Number(value);
 
         if (!Number.isFinite(volume) || volume < 0 || volume > 1) {
-            throw new TypeError(`createVideo: volume must be a number from 0 to 1.`);
+            throw new TypeError(`createVideo: playback.volume must be a number from 0 to 1.`);
         }
 
         return volume;
@@ -2880,3 +2911,34 @@ function validateCaptions(captions: VideoCaption[]) {
     }
 
 }
+
+const configurationLayout = {
+    videoId: {path: ["videoId"], optional: true},
+    playerContainer: {path: ["playerContainer"]},
+    sources: {path: ["sources"]},
+    volume: {path: ["playback","volume"]},
+    muted: {path: ["playback","muted"]},
+    playbackRate: {path: ["playback","rate"]},
+    autoplayEnabled: {path: ["playback","autoplay","enabled"]},
+    autoplayMutedEnabled: {path: ["playback","autoplay","muted"]},
+    loopEnabled: {path: ["playback","loop","enabled"]},
+    poster: {path: ["poster"], optional: true},
+    thumbnails: {path: ["thumbnails","src"], optional: true},
+    thumbnailScale: {path: ["thumbnails","scale"]},
+    captions: {path: ["captions"]},
+    caption: {path: ["caption"]},
+    keyboardShortcutsEnabled: {path: ["shortcuts","enabled"]},
+    keyboardSeekStep: {path: ["shortcuts","seekStep"]},
+    keyboardVolumeStep: {path: ["shortcuts","volumeStep"]},
+    touchGesturesEnabled: {path: ["touchGestures","enabled"]},
+    mediaSession: {path: ["mediaSession"], keys: ["title", "artist", "album", "artwork"], optionalKeys: ["title", "artist", "album", "artwork"]},
+    watchProgressEnabled: {path: ["watchProgress","enabled"]},
+    watchProgressSaveInterval: {path: ["watchProgress","saveInterval"]},
+    persistSettingsEnabled: {path: ["persistSettings","enabled"]},
+    onSingleClick: {path: ["events","onSingleClick"], optional: true},
+    onDoubleClick: {path: ["events","onDoubleClick"], optional: true},
+    onSingleTap: {path: ["events","onSingleTap"], optional: true},
+    onDoubleTap: {path: ["events","onDoubleTap"], optional: true},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

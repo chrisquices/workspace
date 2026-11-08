@@ -1,9 +1,10 @@
 import { callConsumer, createErrorReporter, createNotifier } from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {PdfReactiveConfig, PdfConfigInputFields} from 'workspace-packages/ui-engines/pdf/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type { PdfReactiveConfig, PdfConfig, PdfSource, PdfFit, PdfState, PdfOptions, PdfEngine, PdfRenderTask, PdfDocument, PdfLoadingTask, PdfWorker, PdfLibrary } from 'workspace-packages/ui-engines/pdf/types';
+import type { PdfConfigFields, PdfConfig, PdfSource, PdfFit, PdfState, PdfOptions, PdfEngine, PdfRenderTask, PdfDocument, PdfLoadingTask, PdfWorker, PdfLibrary } from 'workspace-packages/ui-engines/pdf/types';
 
-export type { PdfReactiveConfig, PdfSource, PdfFit, PdfError, PdfState, PdfConfig, PdfOptions, PdfEngine } from 'workspace-packages/ui-engines/pdf/types';
+export type {PdfConfigSnapshot,  PdfReactiveConfig, PdfSource, PdfFit, PdfError, PdfState, PdfConfig, PdfOptions, PdfEngine } from 'workspace-packages/ui-engines/pdf/types';
 
 export function createPdf(options: PdfOptions): PdfEngine {
 
@@ -14,21 +15,33 @@ export function createPdf(options: PdfOptions): PdfEngine {
     const {
         source: source,
         page: initialPage = 1,
-        zoom: initialZoom = 1,
-        minZoom: minZoom = 0.1,
-        maxZoom: maxZoom = 8,
-        zoomStep: zoomStep = 1.25,
-        rotation: initialRotation = 0,
-        fit: initialFit = 'none',
-        viewport: viewport = canvas?.parentElement ?? null,
-        keyboardShortcutsEnabled: keyboardShortcuts = true,
-        password: password,
-        httpHeaders: httpHeaders,
-        withCredentials: withCredentials = false,
-        pixelRatio: pixelRatio,
-        maxCanvasPixels: maxCanvasPixels = 16_777_216,
-        onChange: onChange,
-        onError: onError
+        viewport: {
+            zoom: {
+                value: initialZoom = 1,
+                min: minZoom = 0.1,
+                max: maxZoom = 8,
+                step: zoomStep = 1.25,
+            } = {},
+            rotation: initialRotation = 0,
+            fit: initialFit = 'none',
+            element: viewport = canvas?.parentElement ?? null,
+            rendering: {
+                pixelRatio: pixelRatio,
+                maxCanvasPixels: maxCanvasPixels = 16_777_216,
+            } = {},
+        } = {},
+        shortcuts: {
+            enabled: keyboardShortcuts = true,
+        } = {},
+        request: {
+            password: password,
+            httpHeaders: httpHeaders,
+            withCredentials: withCredentials = false,
+        } = {},
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -45,12 +58,15 @@ export function createPdf(options: PdfOptions): PdfEngine {
         if (!options.element || typeof options.element.getContext !== 'function' || typeof options.element.addEventListener !== 'function' || typeof options.element.removeEventListener !== 'function' || !options.element.style || typeof options.element.ownerDocument?.createElement !== 'function' || !options.element.ownerDocument.defaultView) {
             throw new TypeError(`createPdf: 'element' must be a canvas element with an owner document and window.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof PdfReactiveConfig>) {
+    function validateConfig(update?: ConfigUpdate<keyof PdfConfigFields>) {
         if (update) {
             if (destroyed) return false;
             const {key: key, value: value} = update;
+            const candidate = {...configValues, ...(update.values as Partial<PdfConfigFields>), [key]: value};
 
             if (key === 'source') {
                 if (!isValidSource(value)) {
@@ -77,36 +93,36 @@ export function createPdf(options: PdfOptions): PdfEngine {
                     }
                 }
 
-                if (key === 'minZoom' && (value as number) > configValues.maxZoom || key === 'maxZoom' && (value as number) < configValues.minZoom) {
-                    throw new TypeError(`minZoom cannot exceed maxZoom.`);
+                if (key === 'minZoom' && (value as number) > candidate.maxZoom || key === 'maxZoom' && (value as number) < candidate.minZoom) {
+                    throw new TypeError(`viewport.zoom.min cannot exceed viewport.zoom.max.`);
                 }
             }
 
             if (key === 'zoomStep' && (typeof value !== 'number' || !Number.isFinite(value) || value <= 1)) {
-                throw new TypeError(`zoomStep must be a finite number greater than 1.`);
+                throw new TypeError(`viewport.zoom.step must be a finite number greater than 1.`);
             }
 
             if (key === 'rotation' && (typeof value !== 'number' || !Number.isInteger(value) || value % 90 !== 0)) {
-                throw new TypeError(`rotation must be an integer multiple of 90 degrees.`);
+                throw new TypeError(`viewport.rotation must be an integer multiple of 90 degrees.`);
             }
 
             if (key === 'fit') {
                 if (value !== 'none' && value !== 'width' && value !== 'page') {
-                    throw new TypeError(`fit must be 'none', 'width', or 'page'.`);
+                    throw new TypeError(`viewport.fit must be 'none', 'width', or 'page'.`);
                 }
 
-                if (value !== 'none' && !configValues.viewport) {
-                    throw new TypeError(`createPdf: a 'viewport' is required when 'fit' is not 'none'.`);
+                if (value !== 'none' && !candidate.viewport) {
+                    throw new TypeError(`createPdf: a 'viewport.element' is required when 'viewport.fit' is not 'none'.`);
                 }
             }
 
             if (key === 'viewport') {
                 if (value !== null && (!value || typeof value !== 'object' || typeof (value as HTMLElement).getBoundingClientRect !== 'function'
                     || typeof (value as HTMLElement).addEventListener !== 'function' || typeof (value as HTMLElement).removeEventListener !== 'function'
-                    || (value as HTMLElement).ownerDocument !== ownerDocument)) throw new TypeError(`viewport must be an element in the canvas's document, or null.`);
+                    || (value as HTMLElement).ownerDocument !== ownerDocument)) throw new TypeError(`viewport.element must be an element in the canvas's document, or null.`);
 
-                if (value === null && configValues.fit !== 'none') {
-                    throw new TypeError(`createPdf: a 'viewport' is required when 'fit' is not 'none'.`);
+                if (value === null && candidate.fit !== 'none') {
+                    throw new TypeError(`createPdf: a 'viewport.element' is required when 'viewport.fit' is not 'none'.`);
                 }
             }
 
@@ -115,14 +131,14 @@ export function createPdf(options: PdfOptions): PdfEngine {
             }
 
             if (key === 'password' && value !== undefined && typeof value !== 'string') {
-                throw new TypeError(`password must be a string when provided.`);
+                throw new TypeError(`request.password must be a string when provided.`);
             }
 
             if (key === 'httpHeaders' && value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value)
-                || !Object.values(value).every(function (entry) {return typeof entry === 'string';}))) throw new TypeError(`httpHeaders must be an object containing string values.`);
+                || !Object.values(value).every(function (entry) {return typeof entry === 'string';}))) throw new TypeError(`request.httpHeaders must be an object containing string values.`);
 
             if (key === 'maxCanvasPixels' && (typeof value !== 'number' || !Number.isInteger(value) || value < 1)) {
-                throw new TypeError(`maxCanvasPixels must be a positive integer.`);
+                throw new TypeError(`viewport.rendering.maxCanvasPixels must be a positive integer.`);
             }
 
             if ((key === 'onChange' || key === 'onError') && value !== undefined && typeof value !== 'function') {
@@ -141,73 +157,73 @@ export function createPdf(options: PdfOptions): PdfEngine {
         }
 
         if (!Number.isFinite(initialZoom) || initialZoom <= 0) {
-            throw new TypeError(`zoom must be a positive finite number.`);
+            throw new TypeError(`viewport.zoom.value must be a positive finite number.`);
         }
 
         if (!Number.isFinite(minZoom) || minZoom <= 0) {
-            throw new TypeError(`minZoom must be a positive finite number.`);
+            throw new TypeError(`viewport.zoom.min must be a positive finite number.`);
         }
 
         if (!Number.isFinite(maxZoom) || maxZoom <= 0) {
-            throw new TypeError(`maxZoom must be a positive finite number.`);
+            throw new TypeError(`viewport.zoom.max must be a positive finite number.`);
         }
 
         if (!Number.isFinite(zoomStep) || zoomStep <= 1) {
-            throw new TypeError(`zoomStep must be a finite number greater than 1.`);
+            throw new TypeError(`viewport.zoom.step must be a finite number greater than 1.`);
         }
 
         if (!Number.isInteger(initialRotation) || initialRotation % 90 !== 0) {
-            throw new TypeError(`rotation must be an integer multiple of 90 degrees.`);
+            throw new TypeError(`viewport.rotation must be an integer multiple of 90 degrees.`);
         }
 
         if (!['none', 'width', 'page'].includes(initialFit)) {
-            throw new TypeError(`fit must be 'none', 'width', or 'page'.`);
+            throw new TypeError(`viewport.fit must be 'none', 'width', or 'page'.`);
         }
 
         if (viewport !== null && (typeof viewport?.getBoundingClientRect !== 'function' || typeof viewport.addEventListener !== 'function' || typeof viewport.removeEventListener !== 'function' || viewport.ownerDocument !== canvas.ownerDocument)) {
-            throw new TypeError(`viewport must be an element in the canvas's document, or null.`);
+            throw new TypeError(`viewport.element must be an element in the canvas's document, or null.`);
         }
 
         if (typeof keyboardShortcuts !== 'boolean') {
-            throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+            throw new TypeError(`shortcuts.enabled must be a boolean.`);
         }
 
         if (password !== undefined && typeof password !== 'string') {
-            throw new TypeError(`password must be a string when provided.`);
+            throw new TypeError(`request.password must be a string when provided.`);
         }
 
         if (httpHeaders !== undefined && (!httpHeaders || typeof httpHeaders !== 'object' || Array.isArray(httpHeaders) || !Object.values(httpHeaders).every(function(value) {
             return typeof value === 'string';
         }))) {
-            throw new TypeError(`httpHeaders must be an object containing string values.`);
+            throw new TypeError(`request.httpHeaders must be an object containing string values.`);
         }
 
         if (typeof withCredentials !== 'boolean') {
-            throw new TypeError(`withCredentials must be a boolean.`);
+            throw new TypeError(`request.withCredentials must be a boolean.`);
         }
 
         if (pixelRatio !== undefined && (!Number.isFinite(pixelRatio) || pixelRatio <= 0)) {
-            throw new TypeError(`pixelRatio must be a positive finite number.`);
+            throw new TypeError(`viewport.rendering.pixelRatio must be a positive finite number.`);
         }
 
         if (!Number.isInteger(maxCanvasPixels) || maxCanvasPixels < 1) {
-            throw new TypeError(`maxCanvasPixels must be a positive integer.`);
+            throw new TypeError(`viewport.rendering.maxCanvasPixels must be a positive integer.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
 
         if (minZoom > maxZoom) {
-            throw new TypeError(`createPdf: 'minZoom' cannot exceed 'maxZoom'.`);
+            throw new TypeError(`createPdf: 'viewport.zoom.min' cannot exceed 'viewport.zoom.max'.`);
         }
 
         if (initialFit !== 'none' && !viewport) {
-            throw new TypeError(`createPdf: a 'viewport' is required when 'fit' is not 'none'.`);
+            throw new TypeError(`createPdf: a 'viewport.element' is required when 'viewport.fit' is not 'none'.`);
         }
     }
 
@@ -216,7 +232,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
     // region ----- Init ---------------------------------------------------------------------------------------------------
     const ownerDocument = canvas.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
-    
+
     const originalCanvas = {
         width: canvas.width,
         height: canvas.height,
@@ -225,8 +241,8 @@ export function createPdf(options: PdfOptions): PdfEngine {
     };
 
     // PDF.js transfers its data buffer to the worker. Retain our own copy for retries and caller isolation.
-    
-    const configValues: PdfReactiveConfig = {
+
+    const configValues: PdfConfigFields = {
         source: getSourceCopy(source),
         page: initialPage,
         zoom: Math.min(maxZoom, Math.max(minZoom, initialZoom)),
@@ -253,9 +269,9 @@ export function createPdf(options: PdfOptions): PdfEngine {
     let bytesTotal = 0;
     let passwordIncorrect = false;
     let updatePassword: ((value: string) => void) | null = null;
-    
+
     let pageCount = 0;
-    
+
     let downloading = false;
     let extracting = false;
     let extractedText: string | null = null;
@@ -401,7 +417,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
     // region ----- State --------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
     const subscribers = new WeakMap<(state: PdfState) => void, (state: PdfState) => void>();
-    let lastState = getState();
+    let lastState: PdfState | null = null;
 
     function subscribe(listener: (state: PdfState) => void) {
         if (typeof listener !== 'function') {
@@ -426,13 +442,14 @@ export function createPdf(options: PdfOptions): PdfEngine {
     }
 
     function notify() {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
 
         configuration.sync();
         const state = getState();
 
-        if ((Object.keys(state) as Array<keyof PdfState>).every(function(key) {
-            return Object.is(state[key], lastState[key]);
+        if (lastState && (Object.keys(state) as Array<keyof PdfState>).every(function(key) {
+            return Object.is(state[key], lastState![key]);
         })) return;
 
         lastState = state;
@@ -441,6 +458,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     function getState(): PdfState {
         return {
+            config: configuration.getSnapshot(),
             status: status,
             loading: status === 'loading',
             ready: status === 'ready',
@@ -477,7 +495,10 @@ export function createPdf(options: PdfOptions): PdfEngine {
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<PdfReactiveConfig>({
+    const configuration = createEngineConfig<PdfConfigFields, PdfReactiveConfig>({
+        layout: configurationLayout,
+        applyOrder: ['viewport', 'minZoom', 'maxZoom', 'rotation', 'fit', 'zoom'],
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -488,8 +509,8 @@ export function createPdf(options: PdfOptions): PdfEngine {
             source: setSource,
             page: setPage,
             zoom: setZoom,
-            minZoom: setMinZoom,
-            maxZoom: setMaxZoom,
+            minZoom: function (value, update) {setZoomBounds(value, update.values?.maxZoom as number ?? configValues.maxZoom, update.values?.zoom as number ?? configValues.zoom);},
+            maxZoom: function (value, update) {setZoomBounds(update.values?.minZoom as number ?? configValues.minZoom, value, update.values?.zoom as number ?? configValues.zoom);},
             rotation: setRotation,
             fit: setFit,
             viewport: setViewport,
@@ -861,7 +882,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
         void load();
     }
 
-    function setHttpHeaders(value: PdfConfig['httpHeaders']) {
+    function setHttpHeaders(value: PdfConfigInputFields['httpHeaders']) {
         const previous = configValues.httpHeaders;
 
         if (value === previous || value && previous && Object.keys(value).length === Object.keys(previous).length
@@ -883,17 +904,14 @@ export function createPdf(options: PdfOptions): PdfEngine {
         }
     }
 
-    function setMinZoom(value: number) {
-        if (value === configValues.minZoom) return;
-        configValues.minZoom = value;
-        configValues.zoom = clampZoom(configValues.zoom);
-        syncView();
-    }
+    function setZoomBounds(minimum: number, maximum: number, zoom: number) {
+        if (minimum === configValues.minZoom && maximum === configValues.maxZoom) {
+            return;
+        }
 
-    function setMaxZoom(value: number) {
-        if (value === configValues.maxZoom) return;
-        configValues.maxZoom = value;
-        configValues.zoom = clampZoom(configValues.zoom);
+        configValues.minZoom = minimum;
+        configValues.maxZoom = maximum;
+        configValues.zoom = clampZoom(zoom);
         syncView();
     }
 
@@ -1503,3 +1521,23 @@ function getSourceCopy(value: PdfSource): PdfSource {
 
     return value;
 }
+
+const configurationLayout = {
+    source: {path: ["source"]},
+    page: {path: ["page"]},
+    zoom: {path: ["viewport","zoom","value"]},
+    minZoom: {path: ["viewport","zoom","min"]},
+    maxZoom: {path: ["viewport","zoom","max"]},
+    zoomStep: {path: ["viewport","zoom","step"]},
+    rotation: {path: ["viewport","rotation"]},
+    fit: {path: ["viewport","fit"]},
+    viewport: {path: ["viewport","element"]},
+    keyboardShortcutsEnabled: {path: ["shortcuts","enabled"]},
+    password: {path: ["request","password"], optional: true},
+    httpHeaders: {path: ["request","httpHeaders"], optional: true},
+    withCredentials: {path: ["request","withCredentials"]},
+    pixelRatio: {path: ["viewport","rendering","pixelRatio"], optional: true},
+    maxCanvasPixels: {path: ["viewport","rendering","maxCanvasPixels"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

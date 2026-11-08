@@ -24,7 +24,7 @@ test('rendering paints ordered geometry and high-DPI backing pixels in document 
 });
 
 test('pressure strokes blend once across overlapping samples and remain hittable to their visible edge', function (t) {
-    const f = createFixture(t, {document: {version: 1, shapes: [], groups: [], background: 'transparent'}, shapes: {label: {enabled: false}}});
+    const f = createFixture(t, {document: {version: 1, shapes: [], groups: [], background: 'transparent'}, shapes: {lock: {icon: {enabled: false}}, label: {enabled: false}}});
     const id = f.engine.addShape({type: 'draw', x: 100, y: 100, width: 100, height: 50, opacity: 0.5, style: {stroke: 'red', strokeWidth: 10}, points: [{x: 0, y: 20, pressure: 1}, {x: 50, y: 20, pressure: 1}, {x: 100, y: 20, pressure: 1}]});
     f.engine.applyRender();
     const pixel = getPixel(f.canvas, 150, 120);
@@ -146,7 +146,7 @@ test('automatic export bounds handle strokes at document limits and reject overs
 
 test('hover pulsation uses the selected-fill cadence without changing stored styles or exports', async function (t) {
     t.mock.method(Date, 'now', () => 800);
-    const f = createFixture(t, {shapes: {label: {enabled: false}, hover: {fill: '#00ff00', pulsate: true}, selected: {fill: '#ff0000', pulsate: false}}});
+    const f = createFixture(t, {shapes: {label: {enabled: false}, hover: {fill: '#00ff00', pulse: {duration: 1600, minOpacity: 0.82}}, selected: {fill: '#ff0000', pulse: {minOpacity: 1}}}});
     const id = addRectangle(f, {style: {fill: '#0000ff', strokeWidth: 0}});
     const hover = f.registrations.find(entry => entry.target === f.document && entry.type === 'pointermove').listener;
     hover({target: f.canvas, clientX: 130, clientY: 140, pointerId: 1});
@@ -172,7 +172,7 @@ test('hover pulsation uses the selected-fill cadence without changing stored sty
     output.width = 0;
     output.height = 0;
     f.engine.clearSelection();
-    f.engine.config.shapes.hover.pulsate = false;
+    f.engine.config.shapes.hover.pulse.minOpacity = 1;
     f.engine.applyRender();
     assert.deepEqual(getPixel(f.canvas, 120, 120), [0, 255, 0, 255]);
     assert.equal(f.frames.size, 0);

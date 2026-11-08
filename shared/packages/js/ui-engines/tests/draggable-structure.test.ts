@@ -14,12 +14,26 @@ function createCode(config: string) {
 }
 
 tester.run('require-draggable-structure', rule, {
-    valid: [createCode(''), createCode("position: {x: 0, y: 0}, size: {width: 100, height: 80}, handle: null, axis: 'both', bounds: 'parent', threshold: 5, disabled: false, resizeEnabled: true, resizeHandles: ['se'], minWidth: 0, minHeight: 0, maxWidth: Infinity, maxHeight: Infinity, aspectRatio: null, resizeEdgeSize: 12, onChange(state) {}, onError(error) {}")],
+    valid: [createCode(''), createCode(`enabled: true, position: { x: 0, y: 0 }, size: { width: 100, height: 80 },
+    drag: {
+        handle: null, axis: 'both', bounds: 'parent', threshold: 5
+    },
+    resize: {
+        enabled: true, handles: ['se'],
+        limits: {
+            minWidth: 0, minHeight: 0, maxWidth: Infinity, maxHeight: Infinity
+        },
+        aspectRatio: null, edgeSize: 12
+    },
+    events: {
+        onChange(state) { }, onError(error) { }
+    }`)],
     invalid: [
+        {code: createCode('onChange() {}, onError() {}'), errors: [{messageId: 'unlisted', data: {name: 'onChange', path: 'config'}}, {messageId: 'unlisted', data: {name: 'onError', path: 'config'}}], output: null},
         {
-            code: createCode('onError(error) {}, onChange(state) {}'),
-            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
-            output: createCode('onChange(state) {}, onError(error) {}'),
+            code: createCode('events: {onError(error) {}, onChange(state) {}}'),
+            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config.events'}}],
+            output: createCode('events: {onChange(state) {}, onError(error) {}}'),
         },
         {
             code: createCode("resizable: true"),

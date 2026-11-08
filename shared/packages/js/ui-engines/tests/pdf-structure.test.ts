@@ -16,31 +16,42 @@ function createCode(config: string) {
 
 tester.run('require-pdf-structure', rule, {
     valid: [
-        createCode("source: '/document.pdf'"),
-        createCode(`
-            source: '/document.pdf',
-            page: 1,
-            zoom: 1,
-            minZoom: 0.25,
-            maxZoom: 4,
-            zoomStep: 1.25,
-            rotation: 0,
-            fit: 'none',
-            viewport: null,
-            keyboardShortcutsEnabled: true,
-            password: '',
-            httpHeaders: {'X-Document-Key': 'example', Authorization: 'Bearer example'},
-            withCredentials: false,
+        createCode(`source: '/document.pdf'`),
+        createCode(`source: '/document.pdf',
+    page: 1,
+    viewport: {
+        element: null,
+        fit: 'none',
+        rotation: 0,
+        zoom: {
+            value: 1,
+            min: 0.25,
+            max: 4,
+            step: 1.25
+        },
+        rendering: {
             pixelRatio: 1,
-            maxCanvasPixels: 16777216,
-            onChange(state) {showState(state);},
-            onError(error) {showError(error);},
-        `),
-        "import {createPdf as createDocument} from 'workspace-packages/ui-engines/pdf'; createDocument({element: canvas, config: {source: data, onChange: handleChange, onError: handleError}});",
+            maxCanvasPixels: 16777216
+        }
+    },
+    shortcuts: {
+        enabled: true
+    },
+    request: {
+        password: '',
+        httpHeaders: { 'X-Document-Key': 'example', Authorization: 'Bearer example' },
+        withCredentials: false
+    },
+    events: {
+        onChange(state) { showState(state); },
+        onError(error) { showError(error); }
+    }`),
+        "import {createPdf as createDocument} from 'workspace-packages/ui-engines/pdf'; createDocument({element: canvas, config: {source: data, events: {onChange: handleChange, onError: handleError}}});",
         "import * as pdf from 'workspace-packages/ui-engines/pdf'; pdf.createPdf({element: canvas, config: {source: data}});",
         "import {createPdf} from 'another-package'; createPdf(options);",
     ],
     invalid: [
+        {code: createCode('onChange() {}, onError() {}'), errors: [{messageId: 'unlisted', data: {name: 'onChange', path: 'config'}}, {messageId: 'unlisted', data: {name: 'onError', path: 'config'}}], output: null},
         {
             code: `${imports}\ncreatePdf({config: {source: data}, element: canvas});`,
             errors: [{messageId: 'options'}],
@@ -57,18 +68,18 @@ tester.run('require-pdf-structure', rule, {
             output: null,
         },
         {
-            code: createCode("source: '/document.pdf', onError(error) {showError(error);}, onChange(state) {showState(state);}"),
-            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
-            output: createCode("source: '/document.pdf', onChange(state) {showState(state);}, onError(error) {showError(error);}"),
+            code: createCode("source: '/document.pdf', events: {onError(error) {showError(error);}, onChange(state) {showState(state);}}"),
+            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config.events'}}],
+            output: createCode("source: '/document.pdf', events: {onChange(state) {showState(state);}, onError(error) {showError(error);}}"),
         },
         {
-            code: createCode("zoom: 2, source: '/document.pdf', page: 3"),
-            errors: [{messageId: 'order', data: {expected: 'source', actual: 'zoom', path: 'config'}}],
-            output: createCode("source: '/document.pdf', page: 3, zoom: 2"),
+            code: createCode("viewport: {zoom: {value: 2}}, source: '/document.pdf', page: 3"),
+            errors: [{messageId: 'order', data: {expected: 'source', actual: 'viewport', path: 'config'}}],
+            output: createCode("source: '/document.pdf', page: 3, viewport: {zoom: {value: 2}}"),
         },
         {
-            code: createCode('zoom: getZoom(), source: getSource()'),
-            errors: [{messageId: 'order', data: {expected: 'source', actual: 'zoom', path: 'config'}}],
+            code: createCode('viewport: {zoom: {value: getZoom()}}, source: getSource()'),
+            errors: [{messageId: 'order', data: {expected: 'source', actual: 'viewport', path: 'config'}}],
             output: null,
         },
         {

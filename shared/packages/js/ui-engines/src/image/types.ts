@@ -253,6 +253,7 @@ export interface ImageSerializedDocument {
 }
 
 export interface ImageState {
+    config: ImageConfigSnapshot;
     src: string
     loading: boolean
     loaded: boolean
@@ -310,7 +311,7 @@ export interface ImageExportOptions {
     quality?: number
 }
 
-export interface ImageConfig {
+export interface ImageConfigInputFields {
     viewport?: FullscreenViewport
     src?: string
     canvasWidth?: number
@@ -336,12 +337,12 @@ export interface ImageConfig {
     onError?: (error: ImageError) => void
 }
 
-export interface ImageReactiveConfig extends Required<Omit<ImageConfig, 'onChange' | 'onError'>> {
-    onChange: ImageConfig['onChange']
-    onError: ImageConfig['onError']
+export interface ImageConfigFields extends Required<Omit<ImageConfigInputFields, 'onChange' | 'onError'>> {
+    onChange: ImageConfigInputFields['onChange']
+    onError: ImageConfigInputFields['onError']
 }
 
-export type ImageConfigValues = Omit<ImageReactiveConfig, 'src'>
+export type ImageConfigValues = Omit<ImageConfigFields, 'src'>
 
 export interface ImageOptions {
     element: HTMLImageElement
@@ -549,3 +550,244 @@ export interface LiquifyFrame extends Point {
 }
 
 export type PendingLiquifyFrame = Pick<LiquifyFrame, 'index' | 'x' | 'y'> & Partial<LiquifyFrame>
+
+export type ImageConfig = {
+    viewport?: {
+        element?: ImageConfigInputFields['viewport'];
+        fit?: ImageConfigInputFields['fitMode'];
+        zoom?: {
+            value?: ImageConfigInputFields['zoom'];
+            min?: ImageConfigInputFields['minZoom'];
+            max?: ImageConfigInputFields['maxZoom'];
+            step?: ImageConfigInputFields['zoomStep'];
+            wheel?: {
+                enabled?: ImageConfigInputFields['wheelZoomEnabled'];
+            };
+            pinch?: {
+                enabled?: ImageConfigInputFields['pinchZoomEnabled'];
+            };
+            doubleClick?: {
+                enabled?: ImageConfigInputFields['doubleClickZoomEnabled'];
+            };
+        };
+        pan?: {
+            offset?: Partial<ImageConfigFields['pan']>;
+            bounds?: ImageConfigInputFields['panBounds'];
+            dragPan?: {
+                enabled?: ImageConfigInputFields['dragPanEnabled'];
+            };
+        };
+        rotation?: {
+            value?: ImageConfigInputFields['rotation'];
+            step?: ImageConfigInputFields['rotationStep'];
+        };
+        flip?: {
+            horizontal?: {
+                enabled?: ImageConfigInputFields['flipHorizontalEnabled'];
+            };
+            vertical?: {
+                enabled?: ImageConfigInputFields['flipVerticalEnabled'];
+            };
+        };
+    };
+    src?: ImageConfigInputFields['src'];
+    document?: {
+        width?: ImageConfigInputFields['canvasWidth'];
+        height?: ImageConfigInputFields['canvasHeight'];
+        background?: ImageConfigInputFields['canvasBackgroundColor'];
+    };
+    shortcuts?: {
+        enabled?: ImageConfigInputFields['keyboardShortcutsEnabled'];
+    };
+    events?: {
+        onChange?: ImageConfigInputFields['onChange'];
+        onError?: ImageConfigInputFields['onError'];
+    };
+};
+
+export interface ImageReactiveConfigViewportZoomWheel {
+    enabled: ImageConfigFields['wheelZoomEnabled'];
+}
+
+export interface ImageReactiveConfigViewportZoomPinch {
+    enabled: ImageConfigFields['pinchZoomEnabled'];
+}
+
+export interface ImageReactiveConfigViewportZoomDoubleClick {
+    enabled: ImageConfigFields['doubleClickZoomEnabled'];
+}
+
+export interface ImageReactiveConfigViewportZoom {
+    value: ImageConfigFields['zoom'];
+    min: ImageConfigFields['minZoom'];
+    max: ImageConfigFields['maxZoom'];
+    step: ImageConfigFields['zoomStep'];
+    get wheel(): ImageReactiveConfigViewportZoomWheel;
+    set wheel(value: {
+        enabled?: ImageConfigInputFields['wheelZoomEnabled'];
+    });
+    get pinch(): ImageReactiveConfigViewportZoomPinch;
+    set pinch(value: {
+        enabled?: ImageConfigInputFields['pinchZoomEnabled'];
+    });
+    get doubleClick(): ImageReactiveConfigViewportZoomDoubleClick;
+    set doubleClick(value: {
+        enabled?: ImageConfigInputFields['doubleClickZoomEnabled'];
+    });
+}
+
+export interface ImageReactiveConfigViewportPanDragPan {
+    enabled: ImageConfigFields['dragPanEnabled'];
+}
+
+export interface ImageReactiveConfigViewportPan {
+    get offset(): ImageConfigFields['pan'];
+    set offset(value: Partial<ImageConfigFields['pan']>);
+    bounds: ImageConfigFields['panBounds'];
+    get dragPan(): ImageReactiveConfigViewportPanDragPan;
+    set dragPan(value: {
+        enabled?: ImageConfigInputFields['dragPanEnabled'];
+    });
+}
+
+export interface ImageReactiveConfigViewportRotation {
+    value: ImageConfigFields['rotation'];
+    step: ImageConfigFields['rotationStep'];
+}
+
+export interface ImageReactiveConfigViewportFlipHorizontal {
+    enabled: ImageConfigFields['flipHorizontalEnabled'];
+}
+
+export interface ImageReactiveConfigViewportFlipVertical {
+    enabled: ImageConfigFields['flipVerticalEnabled'];
+}
+
+export interface ImageReactiveConfigViewportFlip {
+    get horizontal(): ImageReactiveConfigViewportFlipHorizontal;
+    set horizontal(value: {
+        enabled?: ImageConfigInputFields['flipHorizontalEnabled'];
+    });
+    get vertical(): ImageReactiveConfigViewportFlipVertical;
+    set vertical(value: {
+        enabled?: ImageConfigInputFields['flipVerticalEnabled'];
+    });
+}
+
+export interface ImageReactiveConfigViewport {
+    element: ImageConfigFields['viewport'];
+    fit: ImageConfigFields['fitMode'];
+    get zoom(): ImageReactiveConfigViewportZoom;
+    set zoom(value: {
+        value?: ImageConfigInputFields['zoom'];
+        min?: ImageConfigInputFields['minZoom'];
+        max?: ImageConfigInputFields['maxZoom'];
+        step?: ImageConfigInputFields['zoomStep'];
+        wheel?: {
+            enabled?: ImageConfigInputFields['wheelZoomEnabled'];
+        };
+        pinch?: {
+            enabled?: ImageConfigInputFields['pinchZoomEnabled'];
+        };
+        doubleClick?: {
+            enabled?: ImageConfigInputFields['doubleClickZoomEnabled'];
+        };
+    });
+    get pan(): ImageReactiveConfigViewportPan;
+    set pan(value: {
+        offset?: Partial<ImageConfigFields['pan']>;
+        bounds?: ImageConfigInputFields['panBounds'];
+        dragPan?: {
+            enabled?: ImageConfigInputFields['dragPanEnabled'];
+        };
+    });
+    get rotation(): ImageReactiveConfigViewportRotation;
+    set rotation(value: {
+        value?: ImageConfigInputFields['rotation'];
+        step?: ImageConfigInputFields['rotationStep'];
+    });
+    get flip(): ImageReactiveConfigViewportFlip;
+    set flip(value: {
+        horizontal?: {
+            enabled?: ImageConfigInputFields['flipHorizontalEnabled'];
+        };
+        vertical?: {
+            enabled?: ImageConfigInputFields['flipVerticalEnabled'];
+        };
+    });
+}
+
+export interface ImageReactiveConfigDocument {
+    width: ImageConfigFields['canvasWidth'];
+    height: ImageConfigFields['canvasHeight'];
+    background: ImageConfigFields['canvasBackgroundColor'];
+}
+
+export interface ImageReactiveConfigShortcuts {
+    enabled: ImageConfigFields['keyboardShortcutsEnabled'];
+}
+
+export interface ImageReactiveConfigEvents {
+    onChange?: ImageConfigFields['onChange'];
+    onError?: ImageConfigFields['onError'];
+}
+
+export interface ImageReactiveConfig {
+    get viewport(): ImageReactiveConfigViewport;
+    set viewport(value: {
+        element?: ImageConfigInputFields['viewport'];
+        fit?: ImageConfigInputFields['fitMode'];
+        zoom?: {
+            value?: ImageConfigInputFields['zoom'];
+            min?: ImageConfigInputFields['minZoom'];
+            max?: ImageConfigInputFields['maxZoom'];
+            step?: ImageConfigInputFields['zoomStep'];
+            wheel?: {
+                enabled?: ImageConfigInputFields['wheelZoomEnabled'];
+            };
+            pinch?: {
+                enabled?: ImageConfigInputFields['pinchZoomEnabled'];
+            };
+            doubleClick?: {
+                enabled?: ImageConfigInputFields['doubleClickZoomEnabled'];
+            };
+        };
+        pan?: {
+            offset?: Partial<ImageConfigFields['pan']>;
+            bounds?: ImageConfigInputFields['panBounds'];
+            dragPan?: {
+                enabled?: ImageConfigInputFields['dragPanEnabled'];
+            };
+        };
+        rotation?: {
+            value?: ImageConfigInputFields['rotation'];
+            step?: ImageConfigInputFields['rotationStep'];
+        };
+        flip?: {
+            horizontal?: {
+                enabled?: ImageConfigInputFields['flipHorizontalEnabled'];
+            };
+            vertical?: {
+                enabled?: ImageConfigInputFields['flipVerticalEnabled'];
+            };
+        };
+    });
+    src: ImageConfigFields['src'];
+    get document(): ImageReactiveConfigDocument;
+    set document(value: {
+        width?: ImageConfigInputFields['canvasWidth'];
+        height?: ImageConfigInputFields['canvasHeight'];
+        background?: ImageConfigInputFields['canvasBackgroundColor'];
+    });
+    get shortcuts(): ImageReactiveConfigShortcuts;
+    set shortcuts(value: {
+        enabled?: ImageConfigInputFields['keyboardShortcutsEnabled'];
+    });
+    get events(): ImageReactiveConfigEvents;
+    set events(value: {
+        onChange?: ImageConfigInputFields['onChange'];
+        onError?: ImageConfigInputFields['onError'];
+    });
+}
+
+export type ImageConfigSnapshot = Readonly<Omit<ImageReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

@@ -1,10 +1,11 @@
 import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {SelectionReactiveConfig} from 'workspace-packages/ui-engines/selection/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import {registerSelectionShortcuts} from 'workspace-packages/ui-engines/selection/page-shortcuts';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {SelectionShortcutTarget, SelectionReactiveConfig, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
+import type {SelectionShortcutTarget, SelectionConfigFields, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
 
-export type {SelectionReactiveConfig, SelectionModifiers, SelectionMode, SelectionRect, SelectionState, SelectionError, SelectionConfig, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
+export type {SelectionConfigSnapshot, SelectionReactiveConfig, SelectionModifiers, SelectionMode, SelectionRect, SelectionState, SelectionError, SelectionConfig, SelectionOptions, SelectionEngine} from 'workspace-packages/ui-engines/selection/types';
 
 const interactiveControlSelector =
     "button, a[href], input, textarea, select, option, label, summary, audio[controls], video[controls], " +
@@ -17,27 +18,38 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     // region ----- Configuration ------------------------------------------------------------------------------------------
     validateOptions();
 
-    const {config: config} = options;
-    let container = options.element;
+    const {element: initialElement, config: config} = options;
     const {
-        count: count = 0,
-        getItemKey: getItemKey = function (index) {return index as TKey;},
+        items: {
+            count: count = 0,
+            getItemKey: getItemKey = function (index: number) {return index as TKey;},
+            calculateColumnCount: calculateColumnCount = function () {return 1;},
+            selector: itemSelector = null,
+            getItemIndex: getItemIndex = null,
+        } = {},
         mode: mode = "multi",
-        keyboardShortcutsEnabled: keyboardShortcutsEnabled = true,
-        pageShortcutsEnabled: pageShortcutsEnabled = true,
-        defaultShortcutTarget: defaultShortcutTarget = false,
-        toggleOnClickWhenSelected: toggleOnClickWhenSelected = true,
-        calculateColumnCount: calculateColumnCount = function () {return 1;},
-        marqueeEnabled: marqueeEnabled = true,
-        clearOnEmptyClick: clearOnEmptyClick = true,
-        collectIndicesInRect: collectIndicesInRect = null,
-        itemSelector: itemSelector = null,
-        getItemIndex: getItemIndex = null,
-        onItemClick: onItemClick,
-        onEnter: onEnter,
-        onFocusRequest: onFocusRequest,
-        onChange: onChange,
-        onError: onError,
+        shortcuts: {
+            enabled: keyboardShortcutsEnabled = true,
+            page: {
+                enabled: pageShortcutsEnabled = true,
+                defaultTarget: defaultShortcutTarget = false,
+            } = {},
+        } = {},
+        click: {
+            toggleWhenSelected: toggleOnClickWhenSelected = true,
+            clearOnEmpty: clearOnEmptyClick = true,
+        } = {},
+        marquee: {
+            enabled: marqueeEnabled = true,
+            collectIndicesInRect: collectIndicesInRect = null,
+        } = {},
+        events: {
+            onItemClick: onItemClick,
+            onEnter: onEnter,
+            onFocusRequest: onFocusRequest,
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -54,94 +66,96 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createSelection: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof SelectionReactiveConfig<TKey>>) {
+    function validateConfig(update?: ConfigUpdate<keyof SelectionConfigFields<TKey>>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<SelectionConfigFields<TKey>>), [update.key]: update.value};
 
             if (!Number.isInteger(values.count) || values.count < 0) {
-                throw new TypeError(`count must be a non-negative integer.`);
+                throw new TypeError(`items.count must be a non-negative integer.`);
             }
-    
+
             if (typeof values.getItemKey !== 'function') {
-                throw new TypeError(`getItemKey must be a function.`);
+                throw new TypeError(`items.getItemKey must be a function.`);
             }
-    
+
             if (!['single', 'multi'].includes(values.mode)) {
                 throw new TypeError(`mode must be 'single' or 'multi'.`);
             }
-    
+
             if (typeof values.keyboardShortcutsEnabled !== 'boolean') {
-                throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+                throw new TypeError(`shortcuts.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.pageShortcutsEnabled !== 'boolean') {
-                throw new TypeError(`pageShortcutsEnabled must be a boolean.`);
+                throw new TypeError(`shortcuts.page.enabled must be a boolean.`);
             }
 
             if (typeof values.defaultShortcutTarget !== 'boolean') {
-                throw new TypeError(`defaultShortcutTarget must be a boolean.`);
+                throw new TypeError(`shortcuts.page.defaultTarget must be a boolean.`);
             }
 
             if (typeof values.toggleOnClickWhenSelected !== 'boolean') {
-                throw new TypeError(`toggleOnClickWhenSelected must be a boolean.`);
+                throw new TypeError(`click.toggleWhenSelected must be a boolean.`);
             }
 
             if (typeof values.calculateColumnCount !== 'function') {
-                throw new TypeError(`calculateColumnCount must be a function.`);
+                throw new TypeError(`items.calculateColumnCount must be a function.`);
             }
-    
+
             if (typeof values.clearOnEmptyClick !== 'boolean') {
-                throw new TypeError(`clearOnEmptyClick must be a boolean.`);
+                throw new TypeError(`click.clearOnEmpty must be a boolean.`);
             }
 
             if (typeof values.marqueeEnabled !== 'boolean') {
-                throw new TypeError(`marqueeEnabled must be a boolean.`);
+                throw new TypeError(`marquee.enabled must be a boolean.`);
             }
-    
+
             if (values.collectIndicesInRect !== null && typeof values.collectIndicesInRect !== 'function') {
-                throw new TypeError(`collectIndicesInRect must be a function or null.`);
+                throw new TypeError(`marquee.collectIndicesInRect must be a function or null.`);
             }
-    
+
             if (values.getItemIndex !== null && typeof values.getItemIndex !== 'function') {
-                throw new TypeError(`getItemIndex must be a function or null.`);
+                throw new TypeError(`items.getItemIndex must be a function or null.`);
             }
 
             if (values.itemSelector !== null && typeof values.itemSelector !== 'string') {
-                throw new TypeError(`itemSelector must be a string or null.`);
+                throw new TypeError(`items.selector must be a string or null.`);
             }
-    
+
             if (values.onItemClick !== undefined && typeof values.onItemClick !== 'function') {
-                throw new TypeError(`onItemClick must be a function when provided.`);
+                throw new TypeError(`events.onItemClick must be a function when provided.`);
             }
 
             if (values.onEnter !== undefined && typeof values.onEnter !== 'function') {
-                throw new TypeError(`onEnter must be a function when provided.`);
+                throw new TypeError(`events.onEnter must be a function when provided.`);
             }
-    
+
             if (values.onFocusRequest !== undefined && typeof values.onFocusRequest !== 'function') {
-                throw new TypeError(`onFocusRequest must be a function when provided.`);
+                throw new TypeError(`events.onFocusRequest must be a function when provided.`);
             }
-    
+
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
-    
+
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             return !destroyed;
         }
 
         if (!Number.isInteger(count) || count < 0) {
-            throw new TypeError(`count must be a non-negative integer.`);
+            throw new TypeError(`items.count must be a non-negative integer.`);
         }
 
         if (typeof getItemKey !== 'function') {
-            throw new TypeError(`getItemKey must be a function.`);
+            throw new TypeError(`items.getItemKey must be a function.`);
         }
 
         if (!['single', 'multi'].includes(mode)) {
@@ -149,63 +163,63 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         if (typeof keyboardShortcutsEnabled !== 'boolean') {
-            throw new TypeError(`keyboardShortcutsEnabled must be a boolean.`);
+            throw new TypeError(`shortcuts.enabled must be a boolean.`);
         }
 
         if (typeof pageShortcutsEnabled !== 'boolean') {
-            throw new TypeError(`pageShortcutsEnabled must be a boolean.`);
+            throw new TypeError(`shortcuts.page.enabled must be a boolean.`);
         }
 
         if (typeof defaultShortcutTarget !== 'boolean') {
-            throw new TypeError(`defaultShortcutTarget must be a boolean.`);
+            throw new TypeError(`shortcuts.page.defaultTarget must be a boolean.`);
         }
 
         if (typeof toggleOnClickWhenSelected !== 'boolean') {
-            throw new TypeError(`toggleOnClickWhenSelected must be a boolean.`);
+            throw new TypeError(`click.toggleWhenSelected must be a boolean.`);
         }
 
         if (typeof calculateColumnCount !== 'function') {
-            throw new TypeError(`calculateColumnCount must be a function.`);
+            throw new TypeError(`items.calculateColumnCount must be a function.`);
         }
 
         if (typeof clearOnEmptyClick !== 'boolean') {
-            throw new TypeError(`clearOnEmptyClick must be a boolean.`);
+            throw new TypeError(`click.clearOnEmpty must be a boolean.`);
         }
 
         if (typeof marqueeEnabled !== 'boolean') {
-            throw new TypeError(`marqueeEnabled must be a boolean.`);
+            throw new TypeError(`marquee.enabled must be a boolean.`);
         }
 
         if (collectIndicesInRect !== null && typeof collectIndicesInRect !== 'function') {
-            throw new TypeError(`collectIndicesInRect must be a function or null.`);
+            throw new TypeError(`marquee.collectIndicesInRect must be a function or null.`);
         }
 
         if (getItemIndex !== null && typeof getItemIndex !== 'function') {
-            throw new TypeError(`getItemIndex must be a function or null.`);
+            throw new TypeError(`items.getItemIndex must be a function or null.`);
         }
 
         if (itemSelector !== null && typeof itemSelector !== 'string') {
-            throw new TypeError(`itemSelector must be a string or null.`);
+            throw new TypeError(`items.selector must be a string or null.`);
         }
 
         if (onItemClick !== undefined && typeof onItemClick !== 'function') {
-            throw new TypeError(`onItemClick must be a function when provided.`);
+            throw new TypeError(`events.onItemClick must be a function when provided.`);
         }
 
         if (onEnter !== undefined && typeof onEnter !== 'function') {
-            throw new TypeError(`onEnter must be a function when provided.`);
+            throw new TypeError(`events.onEnter must be a function when provided.`);
         }
 
         if (onFocusRequest !== undefined && typeof onFocusRequest !== 'function') {
-            throw new TypeError(`onFocusRequest must be a function when provided.`);
+            throw new TypeError(`events.onFocusRequest must be a function when provided.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
 
     }
@@ -213,7 +227,8 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     // endregion
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
-    const configValues: SelectionReactiveConfig<TKey> = {
+    let container = initialElement;
+    const configValues: SelectionConfigFields<TKey> = {
         count: count,
         getItemKey: getItemKey,
         mode: mode,
@@ -388,9 +403,11 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     // Capture release and error callbacks can reenter before an outer mutation is published.
     // Consume that pending change once; the shared notifier owns delivery and reentrancy.
     function notify() {
+        if (configuration.isApplying()) return;
         if (destroyed || !initialized) return;
         configuration.sync();
-        if (destroyed || !changePending) return;
+        const configChanged = configuration.hasChanges();
+        if (destroyed || (!changePending && !configChanged)) return;
 
         changePending = false;
         notifier.notify();
@@ -398,6 +415,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     function getState(): SelectionState<TKey> {
         return {
+            config: configuration.getSnapshot(),
             selected: getSortedSelection(),
             selectedCount: selected.size,
             anchor: anchor,
@@ -412,13 +430,15 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<SelectionReactiveConfig<TKey>>({
+    const configuration = createEngineConfig<SelectionConfigFields<TKey>, SelectionReactiveConfig<TKey>>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
         apply: {
-            count: function (value) {setCollection(value, reactiveConfig.getItemKey);},
-            getItemKey: function (value) {setCollection(reactiveConfig.count, value);},
+            count: function (value, update) {setCollection(value, update.values?.getItemKey as (index: number) => TKey ?? configValues.getItemKey);},
+            getItemKey: function (value, update) {setCollection(update.values?.count as number ?? configValues.count, value);},
             mode: setMode,
             marqueeEnabled: setMarqueeEnabled,
             onItemClick: function (value) {configValues.onItemClick = value;},
@@ -468,12 +488,16 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     function setCollection(nextCount: number, nextGetItemKey: (index: number) => TKey): void {
         if (destroyed) return;
 
+        if (configuration.isApplying() && nextCount === configValues.count && nextGetItemKey === configValues.getItemKey) {
+            return;
+        }
+
         if (!Number.isInteger(nextCount) || nextCount < 0) {
-            throw new TypeError(`count must be a non-negative integer.`);
+            throw new TypeError(`items.count must be a non-negative integer.`);
         }
 
         if (typeof nextGetItemKey !== 'function') {
-            throw new TypeError(`getItemKey must be a function.`);
+            throw new TypeError(`items.getItemKey must be a function.`);
         }
 
         resetMarquee(true);
@@ -597,7 +621,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         const columnCount = configValues.calculateColumnCount();
 
         if (!Number.isInteger(columnCount) || columnCount < 1) {
-            throw new TypeError(`createSelection: the 'calculateColumnCount' callback must return a positive integer.`);
+            throw new TypeError(`createSelection: the 'items.calculateColumnCount' callback must return a positive integer.`);
         }
 
         return columnCount;
@@ -1260,3 +1284,24 @@ function getArrowDelta(key: string, columns: number) {
 
     return 0;
 }
+
+const configurationLayout = {
+    count: {path: ["items","count"]},
+    getItemKey: {path: ["items","getItemKey"]},
+    mode: {path: ["mode"]},
+    keyboardShortcutsEnabled: {path: ["shortcuts","enabled"]},
+    pageShortcutsEnabled: {path: ["shortcuts","page","enabled"]},
+    defaultShortcutTarget: {path: ["shortcuts","page","defaultTarget"]},
+    toggleOnClickWhenSelected: {path: ["click","toggleWhenSelected"]},
+    calculateColumnCount: {path: ["items","calculateColumnCount"]},
+    marqueeEnabled: {path: ["marquee","enabled"]},
+    clearOnEmptyClick: {path: ["click","clearOnEmpty"]},
+    collectIndicesInRect: {path: ["marquee","collectIndicesInRect"]},
+    itemSelector: {path: ["items","selector"]},
+    getItemIndex: {path: ["items","getItemIndex"]},
+    onItemClick: {path: ["events","onItemClick"], optional: true},
+    onEnter: {path: ["events","onEnter"], optional: true},
+    onFocusRequest: {path: ["events","onFocusRequest"], optional: true},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

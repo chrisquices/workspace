@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createFixture, selection} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createFixture, selection } from './helpers.ts';
 test('selection destroy removes each exact listener once and releases capture after resetting the gesture', function (t) {
-    const f = createFixture(t, {collectIndicesInRect: () => [2, 3]});
+    const f = createFixture(t, { marquee: {
+            collectIndicesInRect: () => [2, 3]
+        } });
     f.engine.select(5);
     f.pointer('pointerdown');
     f.pointer('pointermove', 120, 130);
@@ -13,7 +14,7 @@ test('selection destroy removes each exact listener once and releases capture af
         duringRelease.push(f.engine.getState());
         f.releaseCalls.push(id);
         f.captures.delete(id);
-        f.pointer('lostpointercapture', 100, 100, {pointerId: id});
+        f.pointer('lostpointercapture', 100, 100, { pointerId: id });
     };
     const count = f.events.length;
     f.engine.destroy();
@@ -25,19 +26,24 @@ test('selection destroy removes each exact listener once and releases capture af
     assert.equal(f.events.length, count);
     assert.equal(duringRelease[0].marqueeing, false);
     assert.equal(duringRelease[0].marquee, null);
-    assert.deepEqual(selection(f.engine), {selected: [5], anchor: 5, focused: 1});
+    assert.deepEqual(selection(f.engine), { selected: [5], anchor: 5, focused: 1 });
 });
-
 test('selection idle destruction preserves readable state and makes APIs and saved late handlers inert', function (t) {
     let keyCalls = 0;
     let rectCalls = 0;
     const enters = [];
     const requests = [];
     const f = createFixture(t, {
-        itemSelector: '.item',
-        getItemKey(index) { keyCalls++; return index; },
-        collectIndicesInRect() { rectCalls++; return [1]; },
-        onEnter: context => enters.push(context), onFocusRequest: context => requests.push(context),
+        items: {
+            selector: '.item',
+            getItemKey(index) { keyCalls++; return index; }
+        },
+        marquee: {
+            collectIndicesInRect() { rectCalls++; return [1]; }
+        },
+        events: {
+            onEnter: context => enters.push(context), onFocusRequest: context => requests.push(context)
+        }
     });
     f.engine.select(3);
     const before = f.engine.getState();
@@ -54,10 +60,13 @@ test('selection idle destruction preserves readable state and makes APIs and sav
     f.engine.clear();
     f.engine.setFocused(0);
     f.engine.setFocused(null);
-    for (const {type, handler} of late) {
-        const event = {type, target: f.items[0], pointerId: 1, button: 0, clientX: 120, clientY: 130, key: 'ArrowRight', preventDefault() { assert.fail('late events must stay inert'); }};
+    for (const { type, handler } of late) {
+        const event = { type, target: f.items[0], pointerId: 1, button: 0, clientX: 120, clientY: 130, key: 'ArrowRight', preventDefault() { assert.fail('late events must stay inert'); } };
         handler(event);
-        if (type === 'keydown') { handler({...event, key: 'Enter'}); handler({...event, key: 'Escape'}); }
+        if (type === 'keydown') {
+            handler({ ...event, key: 'Enter' });
+            handler({ ...event, key: 'Escape' });
+        }
     }
     detach();
     detach();
@@ -71,22 +80,26 @@ test('selection idle destruction preserves readable state and makes APIs and sav
     assert.equal(f.events.length, 2);
     assert.equal(f.errors.length, 0);
 });
-
 test('selection destruction during delivery stops later subscribers and keyboard focus callbacks', function (t) {
     const requests = [];
-    const f = createFixture(t, {onFocusRequest: context => requests.push(context)});
+    const f = createFixture(t, { events: {
+            onFocusRequest: context => requests.push(context)
+        } });
     const later = [];
     f.engine.subscribe(() => f.engine.destroy());
     f.engine.subscribe(state => later.push(state));
     f.key('ArrowRight');
-    assert.deepEqual(f.engine.getState().selected, [0]);
+    assert.equal(f.engine.getState().focused, 0);
+    assert.deepEqual(f.engine.getState().selected, []);
     assert.equal(later.length, 0);
     assert.equal(requests.length, 0);
     assert.equal(f.handlers.size, 0);
 });
-
 test('selection destruction in onChange settles active capture before later consumers', function (t) {
-    const f = createFixture(t, {onChange(state) { if (state.marqueeing) f.engine.destroy(); }});
+    const f = createFixture(t, { events: {
+            onChange(state) { if (state.marqueeing)
+                f.engine.destroy(); }
+        } });
     const later = [];
     f.engine.subscribe(state => later.push(state));
     f.pointer('pointerdown');
@@ -96,15 +109,17 @@ test('selection destruction in onChange settles active capture before later cons
     assert.deepEqual(f.releaseCalls, [1]);
     assert.equal(f.handlers.size, 0);
 });
-
 test('selection destruction inside key resolution prevents partial updates and further provider calls', function (t) {
     const resolved = [];
     let destroy = false;
-    const f = createFixture(t, {getItemKey(index) {
-        resolved.push(index);
-        if (destroy && index === 1) f.engine.destroy();
-        return index;
-    }});
+    const f = createFixture(t, { items: {
+            getItemKey(index) {
+                resolved.push(index);
+                if (destroy && index === 1)
+                    f.engine.destroy();
+                return index;
+            }
+        } });
     f.engine.select(5);
     const before = f.engine.getState();
     destroy = true;
@@ -114,37 +129,46 @@ test('selection destruction inside key resolution prevents partial updates and f
     assert.equal(f.events.length, 2);
     assert.equal(f.errors.length, 0);
 });
-
 test('selection destruction inside marquee hit testing prevents key resolution and releases capture', function (t) {
     const resolved = [];
-    const f = createFixture(t, {getItemKey: index => { resolved.push(index); return index; }, collectIndicesInRect() { f.engine.destroy(); return [1, 2]; }});
+    const f = createFixture(t, { items: {
+            getItemKey: index => { resolved.push(index); return index; }
+        }, marquee: {
+            collectIndicesInRect() { f.engine.destroy(); return [1, 2]; }
+        } });
     f.engine.select(5);
     f.pointer('pointerdown');
     f.pointer('pointermove', 120, 130);
     assert.deepEqual(resolved, [5]);
-    assert.deepEqual(selection(f.engine), {selected: [5], anchor: 5, focused: 5});
+    assert.deepEqual(selection(f.engine), { selected: [5], anchor: 5, focused: 5 });
     assert.equal(f.engine.getState().marqueeing, false);
     assert.equal(f.captures.size, 0);
     assert.equal(f.events.length, 3);
 });
-
 test('selection destruction in a column provider prevents follow-up focus callbacks', function (t) {
     const requests = [];
-    const f = createFixture(t, {calculateColumnCount() { f.engine.destroy(); return 1; }, onFocusRequest: context => requests.push(context)});
+    const f = createFixture(t, { items: {
+            calculateColumnCount() { f.engine.destroy(); return 1; }
+        }, events: {
+            onFocusRequest: context => requests.push(context)
+        } });
     f.key('ArrowRight');
     assert.equal(f.events.length, 1);
     assert.equal(requests.length, 0);
     assert.equal(f.engine.getState().focused, null);
 });
-
 test('selection destruction from onError stops later callbacks and makes recovery calls inert', function (t) {
     let reports = 0;
     const requests = [];
-    const f = createFixture(t, {calculateColumnCount() { throw new Error('columns failed'); }, onError() {
-        reports++;
-        f.engine.destroy();
-        f.engine.select(3);
-    }, onFocusRequest: context => requests.push(context)});
+    const f = createFixture(t, { items: {
+            calculateColumnCount() { throw new Error('columns failed'); }
+        }, events: {
+            onError() {
+                reports++;
+                f.engine.destroy();
+                f.engine.select(3);
+            }, onFocusRequest: context => requests.push(context)
+        } });
     f.key('ArrowRight');
     f.key('ArrowRight');
     assert.equal(reports, 1);
@@ -152,12 +176,16 @@ test('selection destruction from onError stops later callbacks and makes recover
     assert.equal(requests.length, 0);
     assert.deepEqual(f.engine.getState().selected, []);
 });
-
 test('selection destruction during marquee-error rollback suppresses the subsequent error callback', function (t) {
     let destroy = false;
-    const f = createFixture(t, {collectIndicesInRect() { throw new Error('hit test failed'); }, onChange(state) {
-        if (destroy && !state.marqueeing) f.engine.destroy();
-    }});
+    const f = createFixture(t, { marquee: {
+            collectIndicesInRect() { throw new Error('hit test failed'); }
+        }, events: {
+            onChange(state) {
+                if (destroy && !state.marqueeing)
+                    f.engine.destroy();
+            }
+        } });
     f.engine.select(5);
     f.pointer('pointerdown');
     destroy = true;
@@ -167,7 +195,6 @@ test('selection destruction during marquee-error rollback suppresses the subsequ
     assert.equal(f.handlers.size, 0);
     assert.deepEqual(f.engine.getState().selected, [5]);
 });
-
 test('selection destruction swallows capture cleanup errors and continues detaching listeners', function (t) {
     const f = createFixture(t);
     f.pointer('pointerdown');
@@ -180,7 +207,6 @@ test('selection destruction swallows capture cleanup errors and continues detach
     assert.equal(f.events.length, count);
     assert.equal(f.engine.getState().marqueeing, false);
 });
-
 test('selection reset skips release when capture is already lost', function (t) {
     const f = createFixture(t);
     f.pointer('pointerdown');
@@ -190,10 +216,13 @@ test('selection reset skips release when capture is already lost', function (t) 
     assert.equal(f.engine.getState().marqueeing, false);
     assert.equal(f.events.length, 3);
 });
-
 test('selection independent engines retain their own state, subscriptions, capture, and listeners', function (t) {
-    const first = createFixture(t, {collectIndicesInRect: () => [1]});
-    const second = createFixture(t, {collectIndicesInRect: () => [4]});
+    const first = createFixture(t, { marquee: {
+            collectIndicesInRect: () => [1]
+        } });
+    const second = createFixture(t, { marquee: {
+            collectIndicesInRect: () => [4]
+        } });
     first.engine.select(2);
     second.engine.select(5);
     first.pointer('pointerdown');

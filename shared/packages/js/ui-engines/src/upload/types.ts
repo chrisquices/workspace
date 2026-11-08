@@ -121,6 +121,7 @@ export type UploadAggregateProgress = {
 };
 
 export type UploadState = {
+    config: UploadConfigSnapshot;
 
     /** In admission order. No source bytes, request credentials, controllers, XHRs, or raw errors escape here. */
     uploads: UploadSnapshot[];
@@ -158,7 +159,7 @@ export type UploadError = {
     metadata: unknown;
 };
 
-export type UploadConfig = {
+export type UploadConfigInputFields = {
 
     /** Required. A descriptor or resolver; only HTTP(S) destinations are accepted. No backend/storage SDK. */
     request: UploadRequestSource;
@@ -189,10 +190,10 @@ export type UploadConfig = {
     onError?: (error: UploadError) => void;
 };
 
-export type UploadReactiveConfig = Required<Omit<UploadConfig, 'onChange' | 'onSuccess' | 'onError'>> & {
-    onChange: UploadConfig['onChange'];
-    onSuccess: UploadConfig['onSuccess'];
-    onError: UploadConfig['onError'];
+export type UploadConfigFields = Required<Omit<UploadConfigInputFields, 'onChange' | 'onSuccess' | 'onError'>> & {
+    onChange: UploadConfigInputFields['onChange'];
+    onSuccess: UploadConfigInputFields['onSuccess'];
+    onError: UploadConfigInputFields['onError'];
 };
 
 export type UploadOptions = {
@@ -293,3 +294,80 @@ export type UploadAttemptOutcome = {
 } | {
     kind: 'cancelled';
 };
+
+export type UploadConfig = {
+    request: UploadConfigInputFields['request'];
+    queue?: {
+        concurrency?: UploadConfigInputFields['concurrency'];
+        autoStart?: {
+            enabled?: UploadConfigInputFields['autoStart'];
+        };
+    };
+    timeouts?: {
+        requestMs?: UploadConfigInputFields['timeoutMs'];
+        stallMs?: UploadConfigInputFields['stallTimeoutMs'];
+    };
+    retry?: {
+        delaysMs?: UploadConfigInputFields['retryDelaysMs'];
+    };
+    events?: {
+        onChange?: UploadConfigInputFields['onChange'];
+        onSuccess?: UploadConfigInputFields['onSuccess'];
+        onError?: UploadConfigInputFields['onError'];
+    };
+};
+
+export interface UploadReactiveConfigQueueAutoStart {
+    enabled: UploadConfigFields['autoStart'];
+}
+
+export interface UploadReactiveConfigQueue {
+    concurrency: UploadConfigFields['concurrency'];
+    get autoStart(): UploadReactiveConfigQueueAutoStart;
+    set autoStart(value: {
+        enabled?: UploadConfigInputFields['autoStart'];
+    });
+}
+
+export interface UploadReactiveConfigTimeouts {
+    requestMs: UploadConfigFields['timeoutMs'];
+    stallMs: UploadConfigFields['stallTimeoutMs'];
+}
+
+export interface UploadReactiveConfigRetry {
+    delaysMs: UploadConfigFields['retryDelaysMs'];
+}
+
+export interface UploadReactiveConfigEvents {
+    onChange?: UploadConfigFields['onChange'];
+    onSuccess?: UploadConfigFields['onSuccess'];
+    onError?: UploadConfigFields['onError'];
+}
+
+export interface UploadReactiveConfig {
+    request: UploadConfigFields['request'];
+    get queue(): UploadReactiveConfigQueue;
+    set queue(value: {
+        concurrency?: UploadConfigInputFields['concurrency'];
+        autoStart?: {
+            enabled?: UploadConfigInputFields['autoStart'];
+        };
+    });
+    get timeouts(): UploadReactiveConfigTimeouts;
+    set timeouts(value: {
+        requestMs?: UploadConfigInputFields['timeoutMs'];
+        stallMs?: UploadConfigInputFields['stallTimeoutMs'];
+    });
+    get retry(): UploadReactiveConfigRetry;
+    set retry(value: {
+        delaysMs?: UploadConfigInputFields['retryDelaysMs'];
+    });
+    get events(): UploadReactiveConfigEvents;
+    set events(value: {
+        onChange?: UploadConfigInputFields['onChange'];
+        onSuccess?: UploadConfigInputFields['onSuccess'];
+        onError?: UploadConfigInputFields['onError'];
+    });
+}
+
+export type UploadConfigSnapshot = Readonly<Omit<UploadReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

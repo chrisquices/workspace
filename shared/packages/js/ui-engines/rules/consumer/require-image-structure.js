@@ -9,7 +9,7 @@ export default createEngineStructureRule({
         {viewport: [
             'element', 'fit',
             {zoom: ['value', 'min', 'max', 'step', {wheel: ['enabled']}, {pinch: ['enabled']}, {doubleClick: ['enabled']}]},
-            {pan: ['x', 'y', 'bounds', {dragPan: ['enabled']}]},
+            {pan: [{offset: ['x', 'y']}, 'bounds', {dragPan: ['enabled']}]},
             {rotation: ['value', 'step']},
             {flip: [{horizontal: ['enabled']}, {vertical: ['enabled']}]},
         ]},

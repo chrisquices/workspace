@@ -1,9 +1,10 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {UploadReactiveConfig} from 'workspace-packages/ui-engines/upload/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {UploadAggregateProgress, UploadAttempt, UploadAttemptOutcome, UploadCapturedRequest, UploadCycle, UploadEngine, UploadEntry, UploadFailure, UploadFailureKind, UploadId, UploadInput, UploadOptions, UploadProgress, UploadReactiveConfig, UploadRequest, UploadRequestSource, UploadResponse, UploadSnapshot, UploadState, UploadSuccess} from 'workspace-packages/ui-engines/upload/types';
+import type {UploadAggregateProgress, UploadAttempt, UploadAttemptOutcome, UploadCapturedRequest, UploadCycle, UploadEngine, UploadEntry, UploadFailure, UploadFailureKind, UploadId, UploadInput, UploadOptions, UploadProgress, UploadConfigFields, UploadRequest, UploadRequestSource, UploadResponse, UploadSnapshot, UploadState, UploadSuccess} from 'workspace-packages/ui-engines/upload/types';
 
-export type {UploadAggregateProgress, UploadConfig, UploadEngine, UploadError, UploadFailure, UploadFailureKind, UploadId, UploadInput, UploadMultipartRequest, UploadOptions, UploadProgress, UploadRawRequest, UploadReactiveConfig, UploadRequest, UploadRequestContext, UploadRequestSettings, UploadRequestSource, UploadResponse, UploadSnapshot, UploadState, UploadStatus, UploadSuccess} from 'workspace-packages/ui-engines/upload/types';
+export type {UploadConfigSnapshot, UploadAggregateProgress, UploadConfig, UploadEngine, UploadError, UploadFailure, UploadFailureKind, UploadId, UploadInput, UploadMultipartRequest, UploadOptions, UploadProgress, UploadRawRequest, UploadReactiveConfig, UploadRequest, UploadRequestContext, UploadRequestSettings, UploadRequestSource, UploadResponse, UploadSnapshot, UploadState, UploadStatus, UploadSuccess} from 'workspace-packages/ui-engines/upload/types';
 
 // One native request per source. Transmission completion and backend acceptance are separate outcomes.
 // XHR upload listeners may require cross-origin preflight; retries replay the entire request and are opt-in.
@@ -17,14 +18,24 @@ export function createUpload(options: UploadOptions): UploadEngine {
     const {element: element, config: config} = options;
     let {
         request: request,
-        concurrency: concurrency = 3,
-        autoStart: autoStart = false,
-        timeoutMs: timeoutMs = 0,
-        stallTimeoutMs: stallTimeoutMs = 30000,
-        retryDelaysMs: retryDelaysMs = [],
-        onChange: onChange,
-        onSuccess: onSuccess,
-        onError: onError,
+        queue: {
+            concurrency: concurrency = 3,
+            autoStart: {
+                enabled: autoStart = false,
+            } = {},
+        } = {},
+        timeouts: {
+            requestMs: timeoutMs = 0,
+            stallMs: stallTimeoutMs = 30000,
+        } = {},
+        retry: {
+            delaysMs: retryDelaysMs = [],
+        } = {},
+        events: {
+            onChange: onChange,
+            onSuccess: onSuccess,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -41,12 +52,14 @@ export function createUpload(options: UploadOptions): UploadEngine {
         if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
             throw new TypeError(`createUpload: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof UploadReactiveConfig>): boolean | void {
+    function validateConfig(update?: ConfigUpdate<keyof UploadConfigFields>): boolean | void {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<UploadConfigFields>), [update.key]: update.value};
             values.retryDelaysMs = getRetryDelays(values.retryDelaysMs);
 
             if (!values.request || typeof values.request !== 'function' && (typeof values.request !== 'object' || Array.isArray(values.request))) {
@@ -54,35 +67,35 @@ export function createUpload(options: UploadOptions): UploadEngine {
             }
 
             if (!Number.isSafeInteger(values.concurrency) || values.concurrency < 1) {
-                throw new TypeError(`concurrency must be a positive safe integer.`);
+                throw new TypeError(`queue.concurrency must be a positive safe integer.`);
             }
 
             if (typeof values.autoStart !== 'boolean') {
-                throw new TypeError(`autoStart must be a boolean.`);
+                throw new TypeError(`queue.autoStart.enabled must be a boolean.`);
             }
 
             if (typeof values.timeoutMs !== 'number' || !Number.isInteger(values.timeoutMs) || values.timeoutMs < 0 || values.timeoutMs > 2147483647) {
-                throw new TypeError(`timeoutMs must be integer milliseconds from 0 through 2147483647.`);
+                throw new TypeError(`timeouts.requestMs must be integer milliseconds from 0 through 2147483647.`);
             }
 
             if (typeof values.stallTimeoutMs !== 'number' || !Number.isInteger(values.stallTimeoutMs) || values.stallTimeoutMs < 0 || values.stallTimeoutMs > 2147483647) {
-                throw new TypeError(`stallTimeoutMs must be integer milliseconds from 0 through 2147483647.`);
+                throw new TypeError(`timeouts.stallMs must be integer milliseconds from 0 through 2147483647.`);
             }
 
             if (!Array.isArray(values.retryDelaysMs) || values.retryDelaysMs.findIndex(function (delay) {return typeof delay !== 'number' || !Number.isInteger(delay) || delay < 0 || delay > 2147483647;}) !== -1) {
-                throw new TypeError(`retryDelaysMs must be a dense array of integer delays from 0 through 2147483647 milliseconds.`);
+                throw new TypeError(`retry.delaysMs must be a dense array of integer delays from 0 through 2147483647 milliseconds.`);
             }
 
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
 
             if (values.onSuccess !== undefined && typeof values.onSuccess !== 'function') {
-                throw new TypeError(`onSuccess must be a function when provided.`);
+                throw new TypeError(`events.onSuccess must be a function when provided.`);
             }
 
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             if (update.key === 'request') {
@@ -101,37 +114,37 @@ export function createUpload(options: UploadOptions): UploadEngine {
         }
 
         if (!Number.isSafeInteger(concurrency) || concurrency < 1) {
-            throw new TypeError(`concurrency must be a positive safe integer.`);
+            throw new TypeError(`queue.concurrency must be a positive safe integer.`);
         }
 
         if (typeof autoStart !== 'boolean') {
-            throw new TypeError(`autoStart must be a boolean.`);
+            throw new TypeError(`queue.autoStart.enabled must be a boolean.`);
         }
 
         if (typeof timeoutMs !== 'number' || !Number.isInteger(timeoutMs) || timeoutMs < 0 || timeoutMs > 2147483647) {
-            throw new TypeError(`timeoutMs must be integer milliseconds from 0 through 2147483647.`);
+            throw new TypeError(`timeouts.requestMs must be integer milliseconds from 0 through 2147483647.`);
         }
 
         if (typeof stallTimeoutMs !== 'number' || !Number.isInteger(stallTimeoutMs) || stallTimeoutMs < 0 || stallTimeoutMs > 2147483647) {
-            throw new TypeError(`stallTimeoutMs must be integer milliseconds from 0 through 2147483647.`);
+            throw new TypeError(`timeouts.stallMs must be integer milliseconds from 0 through 2147483647.`);
         }
 
         retryDelaysMs = getRetryDelays(retryDelaysMs);
 
         if (!Array.isArray(retryDelaysMs) || retryDelaysMs.findIndex(function (delay) {return typeof delay !== 'number' || !Number.isInteger(delay) || delay < 0 || delay > 2147483647;}) !== -1) {
-            throw new TypeError(`retryDelaysMs must be a dense array of integer delays from 0 through 2147483647 milliseconds.`);
+            throw new TypeError(`retry.delaysMs must be a dense array of integer delays from 0 through 2147483647 milliseconds.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onSuccess !== undefined && typeof onSuccess !== 'function') {
-            throw new TypeError(`onSuccess must be a function when provided.`);
+            throw new TypeError(`events.onSuccess must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
     }
 
@@ -141,7 +154,7 @@ export function createUpload(options: UploadOptions): UploadEngine {
     const ownerDocument = element.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
     const baseUrl = ownerDocument.baseURI;
-    const configValues: UploadReactiveConfig = {
+    const configValues: UploadConfigFields = {
         request: request,
         concurrency: concurrency,
         autoStart: autoStart,
@@ -267,13 +280,15 @@ export function createUpload(options: UploadOptions): UploadEngine {
     }
 
     function notify(): void {
+        if (configuration.isApplying()) return;
         if (destroyed || mutationDepth > 0) return;
         configuration.sync();
+        const configChanged = configuration.hasChanges();
         if (destroyed) return;
         const state = getState();
         const previous = lastEmittedState;
 
-        if (previous && state.concurrency === previous.concurrency && state.autoStart === previous.autoStart
+        if (!configChanged && previous && state.concurrency === previous.concurrency && state.autoStart === previous.autoStart
             && state.active === previous.active && state.queued === previous.queued && state.retrying === previous.retrying
             && state.uploads.length === previous.uploads.length
             && state.uploads.every(function (upload, index) {return isSameUpload(upload, previous.uploads[index]);})) return;
@@ -285,6 +300,7 @@ export function createUpload(options: UploadOptions): UploadEngine {
     function getState(): UploadState {
         const uploads = Array.from(entries.values(), getUploadSnapshot);
         return {
+            config: configuration.getSnapshot(),
             uploads: uploads,
             active: activeAttempts.size,
             queued: uploads.filter(function (upload) {return upload.status === 'queued';}).length,
@@ -299,7 +315,9 @@ export function createUpload(options: UploadOptions): UploadEngine {
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<UploadReactiveConfig>({
+    const configuration = createEngineConfig<UploadConfigFields, UploadReactiveConfig>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -324,7 +342,7 @@ export function createUpload(options: UploadOptions): UploadEngine {
     });
     const reactiveConfig = configuration.config;
 
-    function setRequest(value: UploadReactiveConfig['request']): void {
+    function setRequest(value: UploadConfigFields['request']): void {
         request = value;
         configValues.request = value;
     }
@@ -357,17 +375,17 @@ export function createUpload(options: UploadOptions): UploadEngine {
         configValues.retryDelaysMs = retryDelaysMs;
     }
 
-    function setOnChange(value: UploadReactiveConfig['onChange']): void {
+    function setOnChange(value: UploadConfigFields['onChange']): void {
         onChange = value;
         configValues.onChange = value;
     }
 
-    function setOnSuccess(value: UploadReactiveConfig['onSuccess']): void {
+    function setOnSuccess(value: UploadConfigFields['onSuccess']): void {
         onSuccess = value;
         configValues.onSuccess = value;
     }
 
-    function setOnError(value: UploadReactiveConfig['onError']): void {
+    function setOnError(value: UploadConfigFields['onError']): void {
         onError = value;
         configValues.onError = value;
         reportError = createErrorReporter(value);
@@ -1179,13 +1197,13 @@ export function createUpload(options: UploadOptions): UploadEngine {
 
     function getRetryDelays(value: readonly number[]): number[] {
         if (!Array.isArray(value)) {
-            throw new TypeError(`retryDelaysMs must be a dense array of integer delays from 0 through 2147483647 milliseconds.`);
+            throw new TypeError(`retry.delaysMs must be a dense array of integer delays from 0 through 2147483647 milliseconds.`);
         }
 
         const length = value.length;
 
         if (!Number.isInteger(length) || length < 0 || length > 4294967295) {
-            throw new TypeError(`retryDelaysMs must have a valid array length.`);
+            throw new TypeError(`retry.delaysMs must have a valid array length.`);
         }
 
         const delays: number[] = [];
@@ -1194,7 +1212,7 @@ export function createUpload(options: UploadOptions): UploadEngine {
             const delay = present ? value[index] : undefined;
 
             if (typeof delay !== 'number' || !Number.isInteger(delay) || delay < 0 || delay > 2147483647) {
-                throw new TypeError(`retryDelaysMs must be a dense array of integer delays from 0 through 2147483647 milliseconds.`);
+                throw new TypeError(`retry.delaysMs must be a dense array of integer delays from 0 through 2147483647 milliseconds.`);
             }
 
             delays.push(delay);
@@ -1532,3 +1550,15 @@ export function createUpload(options: UploadOptions): UploadEngine {
         destroy: destroy,
     };
 }
+
+const configurationLayout = {
+    request: {path: ["request"]},
+    concurrency: {path: ["queue","concurrency"]},
+    autoStart: {path: ["queue","autoStart","enabled"]},
+    timeoutMs: {path: ["timeouts","requestMs"]},
+    stallTimeoutMs: {path: ["timeouts","stallMs"]},
+    retryDelaysMs: {path: ["retry","delaysMs"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onSuccess: {path: ["events","onSuccess"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

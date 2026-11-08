@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createSearch} from 'workspace-packages/ui-engines/search';
-import {createBatch, createDeferred, createFixture, createHost, createItem, getIds, settle, settlePromptly} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createSearch } from 'workspace-packages/ui-engines/search';
+import { createBatch, createDeferred, createFixture, createHost, createItem, getIds, settle, settlePromptly } from './helpers.ts';
 test('search accepts sources incrementally, retains partial success, and reports source errors without storing payloads', async function (t) {
     const deferred = createDeferred();
     const cause = new Error('offline');
-    const f = createFixture(t, {query: 'alpha', sources: [
-        {id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Alpha')]},
-        {id: 'remote', label: 'Remote', type: 'remote', collectResults() { return deferred.promise; }},
-        {id: 'failed', label: 'Failed', type: 'remote', collectResults() { throw cause; }},
-    ]});
+    const f = createFixture(t, { query: 'alpha', sources: [
+            { id: 'local', label: 'Local', type: 'static', items: [createItem('a', 'Alpha')] },
+            { id: 'remote', label: 'Remote', type: 'remote', collectResults() { return deferred.promise; } },
+            { id: 'failed', label: 'Failed', type: 'remote', collectResults() { throw cause; } },
+        ] });
     const pending = f.engine.collectResults();
     await settle();
     let state = f.engine.getState();
@@ -31,7 +30,6 @@ test('search accepts sources incrementally, retains partial success, and reports
     assert.equal(JSON.stringify(state).includes('offline'), false);
     assert.deepEqual(state.groups.map(group => group.sourceId), ['local', 'remote', 'failed']);
 });
-
 test('search distinguishes idle, pending, successful empty, and all-source failure', async function (t) {
     const f = createFixture(t);
     assert.equal(f.engine.getState().isEmpty, false);
@@ -43,29 +41,39 @@ test('search distinguishes idle, pending, successful empty, and all-source failu
     assert.equal(f.engine.getState().status, 'ready');
     assert.equal(f.engine.getState().isEmpty, true);
     assert.equal(f.engine.getState().totalCount, 0);
-    const failed = createFixture(t, {query: 'x', sources: [{
-        id: 'remote', label: 'Remote', type: 'remote', collectResults() { throw new Error('offline'); },
-    }]});
+    const failed = createFixture(t, { query: 'x', sources: [{
+                id: 'remote', label: 'Remote', type: 'remote', collectResults() { throw new Error('offline'); },
+            }] });
     assert.equal(await failed.engine.collectResults(), false);
     assert.equal(failed.engine.getState().status, 'error');
     assert.equal(failed.engine.getState().isEmpty, false);
     assert.equal(failed.engine.getState().totalCount, null);
 });
-
 test('search passes complete isolated provider requests and paginates without concurrent duplicate cursors', async function (t) {
     const requests = [];
     const deferred = createDeferred();
-    const filters = [{field: 'tags', operator: 'includes', values: ['docs'], mode: 'all'}];
-    const f = createFixture(t, {query: 'alpha', filters: filters, batchSize: 1, matchMode: 'prefix', caseSensitiveEnabled: true, diacriticSensitiveEnabled: true, fields: [{name: 'title', weight: 3}], sources: [{
-        id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
-            requests.push(request);
-            if (request.cursor === null) return createBatch([createItem('a')], 'second', 2, 0.2);
-            return deferred.promise;
-        },
-    }]});
+    const filters = [{ field: 'tags', operator: 'includes', values: ['docs'], mode: 'all' }];
+    const f = createFixture(t, { query: 'alpha', filters: filters, results: {
+            batchSize: 1
+        }, matching: {
+            mode: 'prefix',
+            caseSensitive: {
+                enabled: true
+            },
+            diacriticSensitive: {
+                enabled: true
+            }
+        }, fields: [{ name: 'title', weight: 3 }], sources: [{
+                id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
+                    requests.push(request);
+                    if (request.cursor === null)
+                        return createBatch([createItem('a')], 'second', 2, 0.2);
+                    return deferred.promise;
+                },
+            }] });
     await f.engine.collectResults();
-    assert.deepEqual({...requests[0], signal: undefined}, {
-        query: 'alpha', filters, fields: [{name: 'title', weight: 3}], matchMode: 'prefix', resultOrder: 'relevance', caseSensitive: true,
+    assert.deepEqual({ ...requests[0], signal: undefined }, {
+        query: 'alpha', filters, fields: [{ name: 'title', weight: 3 }], matchMode: 'prefix', resultOrder: 'relevance', caseSensitive: true,
         diacriticSensitive: true, limit: 1, cursor: null, signal: undefined,
     });
     requests[0].filters[0].values.push('mutated');
@@ -89,56 +97,59 @@ test('search passes complete isolated provider requests and paginates without co
     assert.equal(await f.engine.loadMore(), false);
     assert.equal(requests.length, 2);
 });
-
 test('search infers a trustworthy count on a terminal page after unknown remote totals', async function (t) {
-    const f = createFixture(t, {query: 'a', batchSize: 1, sources: [{
-        id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {
-            return cursor === null ? createBatch([createItem('a')], 'next') : createBatch([createItem('b')]);
-        },
-    }]});
+    const f = createFixture(t, { query: 'a', results: {
+            batchSize: 1
+        }, sources: [{
+                id: 'remote', label: 'Remote', type: 'remote', collectResults({ cursor }) {
+                    return cursor === null ? createBatch([createItem('a')], 'next') : createBatch([createItem('b')]);
+                },
+            }] });
     await f.engine.collectResults();
     assert.equal(f.engine.getState().totalCount, null);
     await f.engine.loadMore();
     assert.equal(f.engine.getState().totalCount, 2);
 });
-
 test('search validates remote batch scores, ids, counts, cursors, and original-text ranges', async function (t) {
     const valid = createBatch([createItem('a', '😀 alpha')]);
     const invalid = [
-        null, {}, {...valid, nextCursor: undefined}, {...valid, nextCursor: ''}, {...valid, nextCursor: 1},
-        {...valid, totalCount: -1}, {...valid, totalCount: 0}, {...valid, totalCount: 1.1}, {...valid, totalCount: 2},
+        null, {}, { ...valid, nextCursor: undefined }, { ...valid, nextCursor: '' }, { ...valid, nextCursor: 1 },
+        { ...valid, totalCount: -1 }, { ...valid, totalCount: 0 }, { ...valid, totalCount: 1.1 }, { ...valid, totalCount: 2 },
         createBatch([], 'next'), createBatch([createItem('a'), createItem('a')]),
-        {...valid, results: [{...valid.results[0], score: NaN}]},
-        {...valid, results: [{...valid.results[0], score: 1.01}]},
-        {...valid, results: [{...valid.results[0], score: -0.1}]},
-        {...valid, results: [{...valid.results[0], matches: [{field: 'other', ranges: [[0, 1]]}]}]},
-        {...valid, results: [{...valid.results[0], matches: [{field: 'title', ranges: [[1, 2]]}]}]},
-        {...valid, results: [{...valid.results[0], matches: [{field: 'title', ranges: [[0, 30]]}]}]},
-        {...valid, results: [{...valid.results[0], matches: [{field: 'title', ranges: [[3, 5], [4, 6]]}]}]},
-        {...valid, results: [{...valid.results[0], matches: [{field: 'title', ranges: []}]}]},
+        { ...valid, results: [{ ...valid.results[0], score: NaN }] },
+        { ...valid, results: [{ ...valid.results[0], score: 1.01 }] },
+        { ...valid, results: [{ ...valid.results[0], score: -0.1 }] },
+        { ...valid, results: [{ ...valid.results[0], matches: [{ field: 'other', ranges: [[0, 1]] }] }] },
+        { ...valid, results: [{ ...valid.results[0], matches: [{ field: 'title', ranges: [[1, 2]] }] }] },
+        { ...valid, results: [{ ...valid.results[0], matches: [{ field: 'title', ranges: [[0, 30]] }] }] },
+        { ...valid, results: [{ ...valid.results[0], matches: [{ field: 'title', ranges: [[3, 5], [4, 6]] }] }] },
+        { ...valid, results: [{ ...valid.results[0], matches: [{ field: 'title', ranges: [] }] }] },
     ];
     for (const batch of invalid) {
-        const f = createFixture(t, {query: 'a', sources: [{id: 'remote', label: 'Remote', type: 'remote', collectResults() { return batch; }}]});
+        const f = createFixture(t, { query: 'a', sources: [{ id: 'remote', label: 'Remote', type: 'remote', collectResults() { return batch; } }] });
         assert.equal(await f.engine.collectResults(), false, JSON.stringify(batch));
         assert.equal(f.engine.getState().hasSourceErrors, true);
         assert.equal(f.engine.getState().resultCount, 0);
         assert.equal(f.errors.length, 1);
         assert.equal(f.errors[0].id, 'source-search-failed');
     }
-    const overLimit = createFixture(t, {query: 'a', batchSize: 1, sources: [{
-        id: 'remote', label: 'Remote', type: 'remote', collectResults() { return createBatch([createItem('a'), createItem('b')]); },
-    }]});
+    const overLimit = createFixture(t, { query: 'a', results: {
+            batchSize: 1
+        }, sources: [{
+                id: 'remote', label: 'Remote', type: 'remote', collectResults() { return createBatch([createItem('a'), createItem('b')]); },
+            }] });
     assert.equal(await overLimit.engine.collectResults(), false);
 });
-
 test('search rejects duplicate accumulated ids, inconsistent totals, and cursor loops while preserving prior pages', async function (t) {
     for (const invalid of [createBatch([createItem('a')]), createBatch([createItem('b')], 'second'), createBatch([createItem('b')], null, 3)]) {
         let page = 0;
-        const f = createFixture(t, {query: 'a', batchSize: 1, sources: [{
-            id: 'remote', label: 'Remote', type: 'remote', collectResults() {
-                return page++ === 0 ? createBatch([createItem('a')], 'second', 2) : invalid;
-            },
-        }]});
+        const f = createFixture(t, { query: 'a', results: {
+                batchSize: 1
+            }, sources: [{
+                    id: 'remote', label: 'Remote', type: 'remote', collectResults() {
+                        return page++ === 0 ? createBatch([createItem('a')], 'second', 2) : invalid;
+                    },
+                }] });
         await f.engine.collectResults();
         assert.equal(await f.engine.loadMore(), false);
         assert.deepEqual(getIds(f.engine.getState()), ['a']);
@@ -147,18 +158,22 @@ test('search rejects duplicate accumulated ids, inconsistent totals, and cursor 
         assert.equal(f.engine.getState().hasMore, true);
     }
 });
-
 test('search retries failed pages and initial source failures through the public actions', async function (t) {
     let failInitial = true;
     let failMore = true;
-    const f = createFixture(t, {query: 'a', batchSize: 1, sources: [{
-        id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {
-            if (failInitial) throw new Error('initial');
-            if (cursor === null) return createBatch([createItem('a')], 'more', 2);
-            if (failMore) throw new Error('page');
-            return createBatch([createItem('b')], null, 2);
-        },
-    }]});
+    const f = createFixture(t, { query: 'a', results: {
+            batchSize: 1
+        }, sources: [{
+                id: 'remote', label: 'Remote', type: 'remote', collectResults({ cursor }) {
+                    if (failInitial)
+                        throw new Error('initial');
+                    if (cursor === null)
+                        return createBatch([createItem('a')], 'more', 2);
+                    if (failMore)
+                        throw new Error('page');
+                    return createBatch([createItem('b')], null, 2);
+                },
+            }] });
     assert.equal(await f.engine.collectResults(), false);
     failInitial = false;
     assert.equal(await f.engine.collectResults(), true);
@@ -168,16 +183,15 @@ test('search retries failed pages and initial source failures through the public
     assert.equal(f.engine.getState().hasSourceErrors, false);
     assert.equal(f.engine.getState().totalCount, 2);
 });
-
 test('search discards stale query and filter responses and settles ignored-abort searches', async function (t) {
     const calls = [];
-    const f = createFixture(t, {query: 'first', sources: [{
-        id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
-            const deferred = createDeferred();
-            calls.push({request, ...deferred});
-            return deferred.promise;
-        },
-    }]});
+    const f = createFixture(t, { query: 'first', sources: [{
+                id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
+                    const deferred = createDeferred();
+                    calls.push({ request, ...deferred });
+                    return deferred.promise;
+                },
+            }] });
     const first = f.engine.collectResults();
     await settle();
     (f.engine.config.query = 'second');
@@ -185,7 +199,7 @@ test('search discards stale query and filter responses and settles ignored-abort
     assert.equal(await settlePromptly(first), false);
     const second = f.engine.collectResults();
     await settle();
-    (f.engine.config.filters = [{field: 'kind', operator: 'equals', value: 'doc'}]);
+    (f.engine.config.filters = [{ field: 'kind', operator: 'equals', value: 'doc' }]);
     assert.equal(await settlePromptly(second), false);
     const third = f.engine.collectResults();
     await settle();
@@ -197,15 +211,17 @@ test('search discards stale query and filter responses and settles ignored-abort
     assert.deepEqual(getIds(f.engine.getState()), ['current']);
     assert.equal(f.errors.length, 0);
 });
-
 test('search cancels obsolete pagination without replacing results from the new query', async function (t) {
     const delayed = createDeferred();
-    const f = createFixture(t, {query: 'old', batchSize: 1, sources: [{
-        id: 'remote', label: 'Remote', type: 'remote', collectResults({query, cursor}) {
-            if (query === 'new') return createBatch([createItem('new')]);
-            return cursor === null ? createBatch([createItem('old')], 'more') : delayed.promise;
-        },
-    }]});
+    const f = createFixture(t, { query: 'old', results: {
+            batchSize: 1
+        }, sources: [{
+                id: 'remote', label: 'Remote', type: 'remote', collectResults({ query, cursor }) {
+                    if (query === 'new')
+                        return createBatch([createItem('new')]);
+                    return cursor === null ? createBatch([createItem('old')], 'more') : delayed.promise;
+                },
+            }] });
     await f.engine.collectResults();
     const more = f.engine.loadMore();
     await settle();
@@ -216,16 +232,17 @@ test('search cancels obsolete pagination without replacing results from the new 
     await settle();
     assert.deepEqual(getIds(f.engine.getState()), ['new']);
 });
-
 test('search live invalidation reconciles additions, removals, and changed fields without restarting other sources', async function (t) {
     let items = [createItem('a', 'Alpha'), createItem('b', 'Alpha')];
     let invalidate;
     let collections = 0;
     let remoteCalls = 0;
-    const f = createFixture(t, {query: 'alpha', batchSize: 1, sources: [
-        {id: 'live', label: 'Live', type: 'live', collectItems() { collections++; return items; }, subscribe(callback) { invalidate = callback; return () => {}; }},
-        {id: 'remote', label: 'Remote', type: 'remote', collectResults() { remoteCalls++; return createBatch([createItem('remote')]); }},
-    ]});
+    const f = createFixture(t, { query: 'alpha', results: {
+            batchSize: 1
+        }, sources: [
+            { id: 'live', label: 'Live', type: 'live', collectItems() { collections++; return items; }, subscribe(callback) { invalidate = callback; return () => { }; } },
+            { id: 'remote', label: 'Remote', type: 'remote', collectResults() { remoteCalls++; return createBatch([createItem('remote')]); } },
+        ] });
     await f.engine.collectResults();
     await f.engine.loadMore();
     assert.equal(f.engine.getState().resultCount, 3);
@@ -237,17 +254,16 @@ test('search live invalidation reconciles additions, removals, and changed field
     assert.equal(remoteCalls, 1);
     assert.equal(f.engine.getState().totalCount, 2);
 });
-
 test('search live updates supersede initial loads and ignored-abort providers, including repeated invalidation', async function (t) {
     const calls = [];
     let invalidate;
-    const f = createFixture(t, {query: 'alpha', sources: [{
-        id: 'live', label: 'Live', type: 'live', collectItems(request) {
-            const deferred = createDeferred();
-            calls.push({...deferred, request});
-            return deferred.promise;
-        }, subscribe(callback) { invalidate = callback; return () => {}; },
-    }]});
+    const f = createFixture(t, { query: 'alpha', sources: [{
+                id: 'live', label: 'Live', type: 'live', collectItems(request) {
+                    const deferred = createDeferred();
+                    calls.push({ ...deferred, request });
+                    return deferred.promise;
+                }, subscribe(callback) { invalidate = callback; return () => { }; },
+            }] });
     const pending = f.engine.collectResults();
     await settle();
     invalidate();
@@ -265,13 +281,14 @@ test('search live updates supersede initial loads and ignored-abort providers, i
     assert.equal(calls[1].request.signal.aborted, true);
     assert.equal(f.errors.length, 0);
 });
-
 test('search refreshes live snapshots without a subscription on new searches and keeps pagination stable', async function (t) {
     let items = [createItem('a', 'Alpha'), createItem('b', 'Alpha')];
     let count = 0;
-    const f = createFixture(t, {query: 'alpha', batchSize: 1, sources: [{
-        id: 'live', label: 'Live', type: 'live', collectItems() { count++; return items; },
-    }]});
+    const f = createFixture(t, { query: 'alpha', results: {
+            batchSize: 1
+        }, sources: [{
+                id: 'live', label: 'Live', type: 'live', collectItems() { count++; return items; },
+            }] });
     await f.engine.collectResults();
     assert.equal(count, 1);
     items = [createItem('c', 'Alpha')];
@@ -287,69 +304,74 @@ test('search refreshes live snapshots without a subscription on new searches and
     assert.equal(count, 3);
     assert.deepEqual(getIds(f.engine.getState()), ['d']);
 });
-
 test('search validates live snapshots including null and persists source subscription failures', async function (t) {
     for (const invalid of [null, {}, [createItem('a'), createItem('a')]]) {
-        const f = createFixture(t, {query: 'a', sources: [{
-            id: 'live', label: 'Live', type: 'live', collectItems() { return invalid; },
-        }]});
+        const f = createFixture(t, { query: 'a', sources: [{
+                    id: 'live', label: 'Live', type: 'live', collectItems() { return invalid; },
+                }] });
         assert.equal(await f.engine.collectResults(), false);
         assert.equal(f.engine.getState().sources[0].failed, true);
         assert.equal(f.errors.length, 1);
         assert.equal(f.errors[0].id, 'source-load-failed');
     }
-    const f = createFixture(t, {query: 'a', sources: [{
-        id: 'live', label: 'Live', type: 'live', collectItems() { return [createItem('a')]; }, subscribe() { throw new Error('subscribe'); },
-    }]});
+    const f = createFixture(t, { query: 'a', sources: [{
+                id: 'live', label: 'Live', type: 'live', collectItems() { return [createItem('a')]; }, subscribe() { throw new Error('subscribe'); },
+            }] });
     assert.equal(await f.engine.collectResults(), true);
     assert.equal(f.engine.getState().sources[0].failed, true);
     assert.equal(f.errors[0].id, 'source-subscription-failed');
 });
-
 test('search handles a subscription that invalidates synchronously during registration', async function (t) {
     let count = 0;
     let unsubscriptions = 0;
-    const f = createFixture(t, {query: 'alpha', sources: [{
-        id: 'live', label: 'Live', type: 'live', collectItems() { count++; return [createItem('a', 'Alpha')]; },
-        subscribe(invalidate) { invalidate(); return () => unsubscriptions++; },
-    }]});
+    const f = createFixture(t, { query: 'alpha', sources: [{
+                id: 'live', label: 'Live', type: 'live', collectItems() { count++; return [createItem('a', 'Alpha')]; },
+                subscribe(invalidate) { invalidate(); return () => unsubscriptions++; },
+            }] });
     assert.equal(await f.engine.collectResults(), true);
     assert.equal(count, 1);
     await f.engine.destroy();
     assert.equal(unsubscriptions, 1);
 });
-
 test('search accepts large valid batches during explicit, automatic, and paginated searches', async function () {
     const size = 150000;
     for (const mode of ['explicit', 'automatic', 'pagination']) {
         const host = createHost();
         const errors = [];
-        const engine = createSearch({element: host.input, config: {
-            query: 'alpha', batchSize: size, fields: [{name: 'title'}],
-            onError(error) { errors.push(error); },
-            sources: [{
-                id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {
-                    if (mode === 'pagination' && cursor === null) {
-                        return createBatch([createItem('first', 'Alpha')], 'next', size + 1);
-                    }
-                    return {
-                        results: Array.from({length: size}, (_, index) => ({
-                            item: {id: String(index), fields: {title: 'Alpha'}, data: null},
-                            score: 0.8, matches: [],
-                        })),
-                        nextCursor: null,
-                        totalCount: size + (mode === 'pagination' ? 1 : 0),
-                    };
+        const engine = createSearch({ element: host.input, config: {
+                query: 'alpha',
+                results: {
+                    batchSize: size
                 },
-            }],
-        }});
+                fields: [{ name: 'title' }],
+                events: {
+                    onError(error) { errors.push(error); }
+                },
+                sources: [{
+                        id: 'remote', label: 'Remote', type: 'remote', collectResults({ cursor }) {
+                            if (mode === 'pagination' && cursor === null) {
+                                return createBatch([createItem('first', 'Alpha')], 'next', size + 1);
+                            }
+                            return {
+                                results: Array.from({ length: size }, (_, index) => ({
+                                    item: { id: String(index), fields: { title: 'Alpha' }, data: null },
+                                    score: 0.8, matches: [],
+                                })),
+                                nextCursor: null,
+                                totalCount: size + (mode === 'pagination' ? 1 : 0),
+                            };
+                        },
+                    }]
+            } });
         try {
             if (mode === 'automatic') {
                 host.advance(150);
                 await settle();
-            } else {
+            }
+            else {
                 assert.equal(await engine.collectResults(), true, mode);
-                if (mode === 'pagination') assert.equal(await engine.loadMore(), true);
+                if (mode === 'pagination')
+                    assert.equal(await engine.loadMore(), true);
             }
             const state = engine.getState();
             assert.equal(state.resultCount, size + (mode === 'pagination' ? 1 : 0), mode);
@@ -358,77 +380,79 @@ test('search accepts large valid batches during explicit, automatic, and paginat
             assert.equal(state.hasSourceErrors, false, mode);
             assert.equal(state.hasMore, false, mode);
             assert.deepEqual(errors, [], mode);
-        } finally {
+        }
+        finally {
             await engine.destroy();
         }
     }
 });
-
 test('search passes literal phrases and source ordering to remote providers and preserves page order and separate ranges', async function (t) {
     const requests = [];
     const f = createFixture(t, {
-        query: ' aa ', matchMode: 'literal', resultOrder: 'source', batchSize: 1,
-        fields: [{name: 'title'}, {name: 'body', weight: 2}],
-        sources: [{id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
-            requests.push(request);
-            return request.cursor === null ? {
-                results: [{item: createItem('z', ' aa  aa ', {}, {body: ' aa '}), score: 0.1, matches: [
-                    {field: 'body', ranges: [[0, 4]]}, {field: 'title', ranges: [[0, 4], [4, 8]]},
-                ]}], nextCursor: 'next', totalCount: 2,
-            } : {
-                results: [{item: createItem('a', ' aa '), score: 1, matches: [{field: 'title', ranges: [[0, 4]]}]}], nextCursor: null, totalCount: 2,
-            };
-        }}],
+        query: ' aa ',
+        matching: {
+            mode: 'literal'
+        },
+        results: {
+            order: 'source', batchSize: 1
+        },
+        fields: [{ name: 'title' }, { name: 'body', weight: 2 }],
+        sources: [{ id: 'remote', label: 'Remote', type: 'remote', collectResults(request) {
+                    requests.push(request);
+                    return request.cursor === null ? {
+                        results: [{ item: createItem('z', ' aa  aa ', {}, { body: ' aa ' }), score: 0.1, matches: [
+                                    { field: 'body', ranges: [[0, 4]] }, { field: 'title', ranges: [[0, 4], [4, 8]] },
+                                ] }], nextCursor: 'next', totalCount: 2,
+                    } : {
+                        results: [{ item: createItem('a', ' aa '), score: 1, matches: [{ field: 'title', ranges: [[0, 4]] }] }], nextCursor: null, totalCount: 2,
+                    };
+                } }]
     });
-
     await f.engine.collectResults();
     await f.engine.loadMore();
-
     assert.deepEqual(requests.map(request => [request.query, request.matchMode, request.resultOrder, request.cursor]), [
         [' aa ', 'literal', 'source', null], [' aa ', 'literal', 'source', 'next'],
     ]);
     assert.deepEqual(getIds(f.engine.getState()), ['z', 'a']);
     assert.deepEqual(f.engine.getState().results[0].matches, [
-        {field: 'title', ranges: [[0, 4], [4, 8]]}, {field: 'body', ranges: [[0, 4]]},
+        { field: 'title', ranges: [[0, 4], [4, 8]] }, { field: 'body', ranges: [[0, 4]] },
     ]);
     assert.equal(f.engine.getState().resultCount, 2);
     assert.equal(f.engine.getState().totalCount, 2);
     assert.deepEqual(f.errors, []);
 });
-
 test('search rejects missing or malformed remote literal ranges without replacing earlier accepted pages', async function (t) {
-    const valid = {item: createItem('a', '😀aaaa'), score: 0.8, matches: [{field: 'title', ranges: [[2, 4], [4, 6]]}]};
+    const valid = { item: createItem('a', '😀aaaa'), score: 0.8, matches: [{ field: 'title', ranges: [[2, 4], [4, 6]] }] };
     for (const matches of [
-        [], [{field: 'title', ranges: [[2, 4], [3, 5]]}], [{field: 'title', ranges: [[1, 2]]}],
-        [{field: 'missing', ranges: [[0, 2]]}], [{field: 'title', ranges: [[2, 2]]}],
-        [{field: 'title', ranges: [[4, 6], [2, 4]]}],
+        [], [{ field: 'title', ranges: [[2, 4], [3, 5]] }], [{ field: 'title', ranges: [[1, 2]] }],
+        [{ field: 'missing', ranges: [[0, 2]] }], [{ field: 'title', ranges: [[2, 2]] }],
+        [{ field: 'title', ranges: [[4, 6], [2, 4]] }],
     ]) {
-        const f = createFixture(t, {query: 'aa', matchMode: 'literal', sources: [{
-            id: 'remote', label: 'Remote', type: 'remote', collectResults({cursor}) {
-                return cursor === null
-                    ? {results: [valid], nextCursor: 'next', totalCount: 2}
-                    : {results: [{...valid, item: createItem('b', '😀aaaa'), matches}], nextCursor: null, totalCount: 2};
-            },
-        }]});
+        const f = createFixture(t, { query: 'aa', matching: {
+                mode: 'literal'
+            }, sources: [{
+                    id: 'remote', label: 'Remote', type: 'remote', collectResults({ cursor }) {
+                        return cursor === null
+                            ? { results: [valid], nextCursor: 'next', totalCount: 2 }
+                            : { results: [{ ...valid, item: createItem('b', '😀aaaa'), matches }], nextCursor: null, totalCount: 2 };
+                    },
+                }] });
         await f.engine.collectResults();
-
         assert.equal(await f.engine.loadMore(), false);
-
         assert.deepEqual(getIds(f.engine.getState()), ['a']);
         assert.equal(f.engine.getState().hasMore, true);
         assert.equal(f.engine.getState().hasSourceErrors, true);
         assert.equal(f.errors[0].id, 'source-search-failed');
     }
 });
-
 test('search remote literal browsing allows absent ranges only for effectively empty queries', async function (t) {
     for (const [query, expected] of [['', true], ['\u0301', true], [' ', false], ['a', false]]) {
-        const f = createFixture(t, {query, matchMode: 'literal', minQueryLength: 0, sources: [{
-            id: 'remote', label: 'Remote', type: 'remote', collectResults() {return createBatch([createItem('a')]);},
-        }]});
-
+        const f = createFixture(t, { query, matching: {
+                mode: 'literal', minQueryLength: 0
+            }, sources: [{
+                    id: 'remote', label: 'Remote', type: 'remote', collectResults() { return createBatch([createItem('a')]); },
+                }] });
         assert.equal(await f.engine.collectResults(), expected, JSON.stringify(query));
-
         assert.equal(f.engine.getState().hasSourceErrors, !expected);
     }
 });

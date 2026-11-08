@@ -13,7 +13,7 @@ test('Search package subpath loads TypeScript without a build', function () {
 });
 
 test('Toast package subpath constructs a headless engine without a build', function () {
-    const engine = createToaster({element: null, config: {durationMs: 0}});
+    const engine = createToaster({element: null, config: {timing: {durationMs: 0}}});
     try {
         const reference = engine.createToast({title: 'Package export'});
         assert.equal(engine.getToast(reference!)!.title, 'Package export');
@@ -62,7 +62,7 @@ describe('engine exports and behavior', async function () {
         for (const factory of [createAudio, createVideo, createSelection, createDraggable, createDroppable, createDropzone, createVirtualizer, createPdf]) {
             assert.equal(typeof factory, 'function');
         }
-        const selection = createSelection({element: null, config: {count: 3, getItemKey: index => `item-${index}`, mode: 'multi'}});
+        const selection = createSelection({element: null, config: {items: {count: 3, getItemKey: index => `item-${index}`}, mode: 'multi'}});
         selection.selectRange(0, 2);
         assert.deepEqual(selection.getState().selected, ['item-0', 'item-1', 'item-2']);
         selection.destroy();
@@ -86,7 +86,7 @@ describe('engine exports and behavior', async function () {
             const {media} = mediaFixture();
             const errors: Array<{id: string}> = [];
             media.play = async () => { throw {name: 'NotAllowedError'}; };
-            const engine = createMedia({element: media, config: {onError: error => errors.push(error)}});
+            const engine = createMedia({element: media, config: {events: {onError: error => errors.push(error)}}});
             assert.equal(await engine.play(), false);
             assert.equal(errors[0].id, 'playback-blocked');
             engine.destroy();

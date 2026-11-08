@@ -1,9 +1,10 @@
 import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {ToastReactiveConfig} from 'workspace-packages/ui-engines/toast/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {ToastOptions, ToastEngine, ToastReactiveConfig, ToastState, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastReference, ToastTarget, ToastId, ToastEntry, ToastTimerKind, ToastPromiseOptions, ToastPromiseHandle} from 'workspace-packages/ui-engines/toast/types';
+import type {ToastOptions, ToastEngine, ToastConfigFields, ToastState, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastReference, ToastTarget, ToastId, ToastEntry, ToastTimerKind, ToastPromiseOptions, ToastPromiseHandle} from 'workspace-packages/ui-engines/toast/types';
 
-export type {ToastId, ToastVariant, ToastStatus, ToastReference, ToastTarget, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastState, ToastError, ToastConfig, ToastReactiveConfig, ToastOptions, ToastPromiseOptions, ToastPromiseHandle, ToastEngine} from 'workspace-packages/ui-engines/toast/types';
+export type {ToastConfigSnapshot, ToastId, ToastVariant, ToastStatus, ToastReference, ToastTarget, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastState, ToastError, ToastConfig, ToastReactiveConfig, ToastOptions, ToastPromiseOptions, ToastPromiseHandle, ToastEngine} from 'workspace-packages/ui-engines/toast/types';
 
 // The engine owns admission, expiry and automatic removal independently of rendering.
 // References identify a lifetime within this engine; delayed callers must retain both.
@@ -14,11 +15,17 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     const {element: hostElement, config: config} = options;
     const {
-        maxVisible: maxVisible = 3,
-        durationMs: durationMs = 5000,
-        removalDelayMs: removalDelayMs = 0,
-        onChange: onChange,
-        onError: onError,
+        limits: {
+            maxVisible: maxVisible = 3,
+        } = {},
+        timing: {
+            durationMs: durationMs = 5000,
+            removalDelayMs: removalDelayMs = 0,
+        } = {},
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -35,61 +42,63 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
             throw new TypeError(`createToaster: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof ToastReactiveConfig<T>>) {
+    function validateConfig(update?: ConfigUpdate<keyof ToastConfigFields<T>>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<ToastConfigFields<T>>), [update.key]: update.value};
 
             if (!Number.isSafeInteger(values.maxVisible) || values.maxVisible < 1) {
-                throw new TypeError(`maxVisible must be a positive safe integer.`);
+                throw new TypeError(`limits.maxVisible must be a positive safe integer.`);
             }
 
             if (typeof values.durationMs !== 'number' || !Number.isFinite(values.durationMs) || values.durationMs < 0 || values.durationMs > 2147483647) {
-                throw new TypeError(`durationMs must be finite milliseconds from 0 through 2147483647.`);
+                throw new TypeError(`timing.durationMs must be finite milliseconds from 0 through 2147483647.`);
             }
 
             if (typeof values.removalDelayMs !== 'number' || !Number.isFinite(values.removalDelayMs) || values.removalDelayMs < 0 || values.removalDelayMs > 2147483647) {
-                throw new TypeError(`removalDelayMs must be finite milliseconds from 0 through 2147483647.`);
+                throw new TypeError(`timing.removalDelayMs must be finite milliseconds from 0 through 2147483647.`);
             }
 
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
 
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             return !destroyed;
         }
 
         if (!Number.isSafeInteger(maxVisible) || maxVisible < 1) {
-            throw new TypeError(`maxVisible must be a positive safe integer.`);
+            throw new TypeError(`limits.maxVisible must be a positive safe integer.`);
         }
 
         if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs < 0 || durationMs > 2147483647) {
-            throw new TypeError(`durationMs must be finite milliseconds from 0 through 2147483647.`);
+            throw new TypeError(`timing.durationMs must be finite milliseconds from 0 through 2147483647.`);
         }
 
         if (typeof removalDelayMs !== 'number' || !Number.isFinite(removalDelayMs) || removalDelayMs < 0 || removalDelayMs > 2147483647) {
-            throw new TypeError(`removalDelayMs must be finite milliseconds from 0 through 2147483647.`);
+            throw new TypeError(`timing.removalDelayMs must be finite milliseconds from 0 through 2147483647.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
     }
 
     // endregion
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
-    const configValues: ToastReactiveConfig<T> = {
+    const configValues: ToastConfigFields<T> = {
         maxVisible: maxVisible,
         durationMs: durationMs,
         removalDelayMs: removalDelayMs,
@@ -162,13 +171,15 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     }
 
     function notify(): void {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
+        const configChanged = configuration.hasChanges();
         if (destroyed) return;
         const state = getState();
         const previous = lastEmittedState;
 
-        if (previous && state.maxVisible === previous.maxVisible && state.paused === previous.paused
+        if (!configChanged && previous && state.maxVisible === previous.maxVisible && state.paused === previous.paused
             && state.visible.length === previous.visible.length && state.queued.length === previous.queued.length
             && state.visible.every(function (snapshot, index) {return isSameToast(snapshot, previous.visible[index]);})
             && state.queued.every(function (snapshot, index) {return isSameToast(snapshot, previous.queued[index]);})) {
@@ -181,6 +192,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     function getState(): ToastState<T> {
         return {
+            config: configuration.getSnapshot(),
             visible: visibleIds.map(function (id) {return getToastCopy(entries.get(id)!.snapshot);}),
             queued: queuedIds.map(function (id) {return getToastCopy(entries.get(id)!.snapshot);}),
             maxVisible: configValues.maxVisible,
@@ -192,7 +204,9 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<ToastReactiveConfig<T>>({
+    const configuration = createEngineConfig<ToastConfigFields<T>, ToastReactiveConfig<T>>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -337,7 +351,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         }
 
         if ('durationMs' in input && (typeof input.durationMs !== 'number' || !Number.isFinite(input.durationMs) || input.durationMs < 0 || input.durationMs > 2147483647)) {
-            throw new TypeError(`durationMs must be finite milliseconds from 0 through 2147483647.`);
+            throw new TypeError(`timing.durationMs must be finite milliseconds from 0 through 2147483647.`);
         }
 
         if ('priority' in input && (typeof input.priority !== 'number' || !Number.isFinite(input.priority))) {
@@ -868,3 +882,11 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         destroy: destroy,
     };
 }
+
+const configurationLayout = {
+    maxVisible: {path: ["limits","maxVisible"]},
+    durationMs: {path: ["timing","durationMs"]},
+    removalDelayMs: {path: ["timing","removalDelayMs"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

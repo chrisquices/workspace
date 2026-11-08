@@ -1,14 +1,15 @@
 import {loadPreparedPainting} from 'workspace-packages/ui-engines/partigen/compile';
+import type {PartigenReactiveConfig} from 'workspace-packages/ui-engines/partigen/types';
 import {parsePaintPlan} from 'workspace-packages/ui-engines/partigen/paint-plan';
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import {parsePartigenDefinition} from 'workspace-packages/ui-engines/partigen/character';
 import {getPartigenObjectRuntime} from 'workspace-packages/ui-engines/partigen/object';
 import {getPaintPlacement, getPaintingRuntime, getPreparedPlayback} from 'workspace-packages/ui-engines/partigen/painting';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {PaintCameraPoint, PaintLoadOptions, PartigenRaster, PartigenEngine, PartigenEnvironment, PartigenFailureId, PartigenObjectEngine, PartigenObjectOptions, PartigenObjectRuntime, PartigenOptions, PartigenReactiveConfig, PartigenRenderer, PartigenSceneFrame, PartigenSceneState} from 'workspace-packages/ui-engines/partigen/types';
+import type {PaintCameraPoint, PaintLoadOptions, PartigenRaster, PartigenEngine, PartigenEnvironment, PartigenFailureId, PartigenObjectEngine, PartigenObjectOptions, PartigenObjectRuntime, PartigenOptions, PartigenConfigFields, PartigenRenderer, PartigenSceneFrame, PartigenSceneState} from 'workspace-packages/ui-engines/partigen/types';
 
-export type {PaintBrushMode, PaintCameraPoint, PaintingClip, PaintResolution, PaintPlan, PaintPass, PaintState, PartigenRaster, PartigenConfig, PartigenEngine, PartigenObjectEngine, PartigenObjectOptions, PartigenSceneState, PartigenState, PartigenBounds, PartigenEllipse, PartigenError, PartigenExpression, PartigenOptions, PartigenParticle, PartigenReactiveConfig, PartigenRenderer, PartigenRendererFactory, PartigenRendererOptions, PartigenRenderFrame, PartigenSceneFrame, PartigenShapeCommand, PartigenShapeInstruction, PartigenSceneInstruction, PartigenShapeAnimation, PartigenShapePart, PartigenShapeSize, PartigenShapeTransition, PartigenCharacterInstruction, PartigenCharacterAbilities} from 'workspace-packages/ui-engines/partigen/types';
+export type {PartigenConfigSnapshot, PaintBrushMode, PaintCameraPoint, PaintingClip, PaintResolution, PaintPlan, PaintPass, PaintState, PartigenRaster, PartigenConfig, PartigenEngine, PartigenObjectEngine, PartigenObjectOptions, PartigenSceneState, PartigenState, PartigenBounds, PartigenEllipse, PartigenError, PartigenExpression, PartigenOptions, PartigenParticle, PartigenReactiveConfig, PartigenRenderer, PartigenRendererFactory, PartigenRendererOptions, PartigenRenderFrame, PartigenSceneFrame, PartigenShapeCommand, PartigenShapeInstruction, PartigenSceneInstruction, PartigenShapeAnimation, PartigenShapePart, PartigenShapeSize, PartigenShapeTransition, PartigenCharacterInstruction, PartigenCharacterAbilities} from 'workspace-packages/ui-engines/partigen/types';
 
 /** A shared canvas and clock containing independently controlled Partigen objects. */
 export function createPartigen(options: PartigenOptions): PartigenEngine {
@@ -18,17 +19,26 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     const {element: element, config: config} = options;
     let {
-        renderer: rendererFactory,
-        paintResolution: paintResolution = 'original',
-        brushRadius: brushRadius = 36,
-        brushDepth: brushDepth = 'surface',
-        brushMode: brushMode = 'scatter',
-
-        backgroundColor: backgroundColor = '#000000',
-        characterColor: characterColor = '#ffffff',
-        maxObjects: maxObjects = 8,
-        onChange: onChange,
-        onError: onError,
+        rendering: {
+            factory: rendererFactory,
+            resolution: paintResolution = 'original',
+            background: backgroundColor = '#000000',
+        },
+        brush: {
+            radius: brushRadius = 36,
+            depth: brushDepth = 'surface',
+            mode: brushMode = 'scatter',
+        } = {},
+        character: {
+            color: characterColor = '#ffffff',
+        } = {},
+        limits: {
+            maxObjects: maxObjects = 8,
+        } = {},
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -48,86 +58,88 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
             throw new TypeError(`createPartigen: 'config' must be an options object.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof PartigenReactiveConfig>): boolean | void {
+    function validateConfig(update?: ConfigUpdate<keyof PartigenConfigFields>): boolean | void {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<PartigenConfigFields>), [update.key]: update.value};
 
             if (!Number.isFinite(values.brushRadius) || values.brushRadius < 4 || values.brushRadius > 160) {
-                throw new RangeError(`brushRadius must be a finite number from 4 to 160 CSS pixels.`);
+                throw new RangeError(`brush.radius must be a finite number from 4 to 160 CSS pixels.`);
             }
 
             if (values.brushMode !== 'scatter' && values.brushMode !== 'wind' && values.brushMode !== 'swirl') {
-                throw new TypeError(`brushMode must be scatter, wind, or swirl.`);
+                throw new TypeError(`brush.mode must be scatter, wind, or swirl.`);
             }
 
             if (values.brushDepth !== 'surface' && values.brushDepth !== 'all') {
-                throw new TypeError(`brushDepth must be surface or all.`);
+                throw new TypeError(`brush.depth must be surface or all.`);
             }
 
             if (values.paintResolution !== 'original' && values.paintResolution !== 'hd' && values.paintResolution !== 'full-hd') {
-                throw new TypeError(`paintResolution must be original, hd, or full-hd.`);
+                throw new TypeError(`rendering.resolution must be original, hd, or full-hd.`);
             }
 
             if (typeof values.backgroundColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(values.backgroundColor)) {
-                throw new TypeError(`backgroundColor must be a six-digit hex color, such as #000000.`);
+                throw new TypeError(`rendering.background must be a six-digit hex color, such as #000000.`);
             }
 
             if (typeof values.characterColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(values.characterColor)) {
-                throw new TypeError(`characterColor must be a six-digit hex color, such as #ffffff.`);
+                throw new TypeError(`character.color must be a six-digit hex color, such as #ffffff.`);
             }
 
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
 
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             return !destroyed;
         }
 
         if (!Number.isFinite(brushRadius) || brushRadius < 4 || brushRadius > 160) {
-            throw new RangeError(`brushRadius must be a finite number from 4 to 160 CSS pixels.`);
+            throw new RangeError(`brush.radius must be a finite number from 4 to 160 CSS pixels.`);
         }
 
         if (brushMode !== 'scatter' && brushMode !== 'wind' && brushMode !== 'swirl') {
-            throw new TypeError(`brushMode must be scatter, wind, or swirl.`);
+            throw new TypeError(`brush.mode must be scatter, wind, or swirl.`);
         }
 
         if (brushDepth !== 'surface' && brushDepth !== 'all') {
-            throw new TypeError(`brushDepth must be surface or all.`);
+            throw new TypeError(`brush.depth must be surface or all.`);
         }
 
         if (paintResolution !== 'original' && paintResolution !== 'hd' && paintResolution !== 'full-hd') {
-            throw new TypeError(`paintResolution must be original, hd, or full-hd.`);
+            throw new TypeError(`rendering.resolution must be original, hd, or full-hd.`);
         }
 
         if (!Number.isSafeInteger(maxObjects) || maxObjects < 1) {
-            throw new TypeError(`maxObjects must be a positive safe integer.`);
+            throw new TypeError(`limits.maxObjects must be a positive safe integer.`);
         }
 
         if (typeof rendererFactory !== 'function') {
-            throw new TypeError(`renderer must be a renderer factory function.`);
+            throw new TypeError(`rendering.factory must be a rendering.factory factory function.`);
         }
 
         if (typeof backgroundColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(backgroundColor)) {
-            throw new TypeError(`backgroundColor must be a six-digit hex color, such as #000000.`);
+            throw new TypeError(`rendering.background must be a six-digit hex color, such as #000000.`);
         }
 
         if (typeof characterColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(characterColor)) {
-            throw new TypeError(`characterColor must be a six-digit hex color, such as #ffffff.`);
+            throw new TypeError(`character.color must be a six-digit hex color, such as #ffffff.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
     }
 
@@ -138,7 +150,9 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
     const defaultView = ownerDocument.defaultView!;
     const canvas = ownerDocument.createElement('canvas');
     const motionQuery = defaultView.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
-    const configValues: PartigenReactiveConfig = {
+    const configValues: PartigenConfigFields = {
+        renderer: rendererFactory,
+        maxObjects: maxObjects,
         paintResolution: paintResolution,
         brushRadius: brushRadius, brushDepth: brushDepth, brushMode: brushMode,
 
@@ -251,6 +265,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
     }
 
     function notify(): void {
+        if (configuration.isApplying()) return;
         if (destroyed || synchronizing) return;
         configuration.sync();
         const snapshot = JSON.stringify(getState());
@@ -261,6 +276,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     function getState(): PartigenSceneState {
         return {
+            config: configuration.getSnapshot(),
 
             paintResolution: paintResolution,
             brushRadius: brushRadius, brushDepth: brushDepth, brushMode: brushMode,
@@ -278,7 +294,9 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<PartigenReactiveConfig>({
+    const configuration = createEngineConfig<PartigenConfigFields, PartigenReactiveConfig>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -302,7 +320,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
     });
     const reactiveConfig = configuration.config;
 
-    function setPaintResolution(value: PartigenReactiveConfig['paintResolution']): void {
+    function setPaintResolution(value: PartigenConfigFields['paintResolution']): void {
         if (paintResolution === value) return;
 
         if (painting) {
@@ -345,12 +363,12 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         notify();
     }
 
-    function setOnChange(value: PartigenReactiveConfig['onChange']): void {
+    function setOnChange(value: PartigenConfigFields['onChange']): void {
         onChange = value;
         configValues.onChange = value;
     }
 
-    function setOnError(value: PartigenReactiveConfig['onError']): void {
+    function setOnError(value: PartigenConfigFields['onError']): void {
         onError = value;
         configValues.onError = value;
         reportError = createErrorReporter(value);
@@ -737,7 +755,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
             if (!loaded || typeof loaded.resize !== 'function' || typeof loaded.render !== 'function'
                 || typeof loaded.removeObject !== 'function' || typeof loaded.destroy !== 'function') {
                 if (typeof loaded?.destroy === 'function') loaded.destroy();
-                throw new TypeError(`renderer must return resize, render, removeObject, and destroy functions.`);
+                throw new TypeError(`rendering.factory must return resize, render, removeObject, and destroy functions.`);
             }
 
             renderer = loaded;
@@ -894,3 +912,16 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         destroy: destroy,
     };
 }
+
+const configurationLayout = {
+    renderer: {path: ["rendering","factory"], readonly: true},
+    paintResolution: {path: ["rendering","resolution"]},
+    brushRadius: {path: ["brush","radius"]},
+    brushDepth: {path: ["brush","depth"]},
+    brushMode: {path: ["brush","mode"]},
+    backgroundColor: {path: ["rendering","background"]},
+    characterColor: {path: ["character","color"]},
+    maxObjects: {path: ["limits","maxObjects"], readonly: true},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

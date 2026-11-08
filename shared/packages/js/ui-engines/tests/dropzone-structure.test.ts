@@ -14,12 +14,49 @@ function createCode(config: string) {
 }
 
 tester.run('require-dropzone-structure', rule, {
-    valid: [createCode(''), createCode("accept: ['.png'], exclude: ['.tmp'], minSize: 1, maxSize: 1000, maxFiles: 5, maxTotalSize: 5000, multipleEnabled: true, openOnClickEnabled: true, disabled: false, dedupeEnabled: true, videoPreviewEnabled: true, imageThumbnailsEnabled: true, videoThumbnailsEnabled: true, audioThumbnailsEnabled: true, onChange(state) {}, onError(error) {}")],
+    valid: [createCode(''), createCode(`enabled: true,
+    files: {
+        accept: ['.png'], exclude: ['.tmp'],
+        limits: {
+            minSize: 1, maxSize: 1000, maxFiles: 5, maxTotalSize: 5000
+        },
+        multiple: {
+            enabled: true
+        },
+        dedupe: {
+            enabled: true
+        }
+    },
+    picker: {
+        openOnClick: {
+            enabled: true
+        }
+    },
+    previews: {
+        video: {
+            enabled: true
+        }
+    },
+    thumbnails: {
+        image: {
+            enabled: true
+        },
+        video: {
+            enabled: true
+        },
+        audio: {
+            enabled: true
+        }
+    },
+    events: {
+        onChange(state) { }, onError(error) { }
+    }`)],
     invalid: [
+        {code: createCode('onChange() {}, onError() {}'), errors: [{messageId: 'unlisted', data: {name: 'onChange', path: 'config'}}, {messageId: 'unlisted', data: {name: 'onError', path: 'config'}}], output: null},
         {
-            code: createCode('onError(error) {}, onChange(state) {}'),
-            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
-            output: createCode('onChange(state) {}, onError(error) {}'),
+            code: createCode('events: {onError(error) {}, onChange(state) {}}'),
+            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config.events'}}],
+            output: createCode('events: {onChange(state) {}, onError(error) {}}'),
         },
         {
             code: createCode("multiple: true"),

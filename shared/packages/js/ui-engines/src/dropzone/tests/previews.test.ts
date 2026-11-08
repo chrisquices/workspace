@@ -1,45 +1,56 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {artworkFrame, audioFile, createFixture, deferred, file, mockUrls, settle} from './helpers.ts';
-
+import { test } from 'node:test';
+import { artworkFrame, audioFile, createFixture, deferred, file, mockUrls, settle } from './helpers.ts';
 test('dropzone reactive preview switches create and release resources for held files', async function (t) {
     const urls = mockUrls(t);
     const f = createFixture(t);
     const image = file('image.png', 8, 'image/png');
     const video = file('video.mp4', 8, 'video/mp4');
     f.engine.addFiles([image, video]);
-    f.engine.config.videoPreviewEnabled = true;
-    f.engine.config.imageThumbnailsEnabled = true;
+    f.engine.config.previews.video.enabled = true;
+    f.engine.config.thumbnails.image.enabled = true;
     await settle();
     const state = f.engine.getState();
     assert.ok(state.files[0].thumbnail);
     assert.ok(state.files[1].videoPreview);
-    f.engine.config.videoPreviewEnabled = false;
-    f.engine.config.imageThumbnailsEnabled = false;
+    f.engine.config.previews.video.enabled = false;
+    f.engine.config.thumbnails.image.enabled = false;
     await settle();
     assert.equal(f.engine.getState().files[0].thumbnail, null);
     assert.equal(f.engine.getState().files[1].videoPreview, null);
     assert.ok(urls.revoked.includes(state.files[0].thumbnail));
     assert.ok(urls.revoked.includes(state.files[1].videoPreview));
 });
-
 test('dropzone disabling video thumbnails cancels an active decode', async function (t) {
     const urls = mockUrls(t);
     const f = createFixture(t);
     const video = file('video.mp4', 8, 'video/mp4');
     f.engine.addFiles(video);
-    f.engine.config.videoThumbnailsEnabled = true;
+    f.engine.config.thumbnails.video.enabled = true;
     const pending = f.engine.createThumbnail(video);
-    f.engine.config.videoThumbnailsEnabled = false;
+    f.engine.config.thumbnails.video.enabled = false;
     assert.equal(await pending, null);
     assert.equal(f.videos[0].pauses, 1);
     assert.equal(f.videos[0].loads, 1);
     assert.equal(urls.revoked.length, 1);
 });
-
 test('dropzone publishes automatic image, video and audio thumbnails and playable videos without consumer calls', async function (t) {
     const urls = mockUrls(t);
-    const f = createFixture(t, {imageThumbnailsEnabled: true, videoThumbnailsEnabled: true, audioThumbnailsEnabled: true, videoPreviewEnabled: true});
+    const f = createFixture(t, { thumbnails: {
+            image: {
+                enabled: true
+            },
+            video: {
+                enabled: true
+            },
+            audio: {
+                enabled: true
+            }
+        }, previews: {
+            video: {
+                enabled: true
+            }
+        } });
     const image = file('photo.png', 8, 'image/png');
     const video = file('movie.mp4', 8, 'video/mp4');
     const audio = audioFile();
@@ -63,15 +74,27 @@ test('dropzone publishes automatic image, video and audio thumbnails and playabl
     assert.deepEqual(f.events.at(-1).files, []);
     assert.deepEqual(new Set(urls.revoked), new Set(urls.created.map(entry => entry.url)));
 });
-
 test('dropzone preview snapshots cannot be mutated across consumers or state reads', async function (t) {
     mockUrls(t);
     const f = createFixture(t, {
-        videoThumbnailsEnabled: true,
-        videoPreviewEnabled: true,
-        onChange(state) {
-            for (const entry of state.files) { entry.thumbnail = null; entry.videoPreview = null; }
+        thumbnails: {
+            video: {
+                enabled: true
+            }
         },
+        previews: {
+            video: {
+                enabled: true
+            }
+        },
+        events: {
+            onChange(state) {
+                for (const entry of state.files) {
+                    entry.thumbnail = null;
+                    entry.videoPreview = null;
+                }
+            }
+        }
     });
     const received = [];
     f.engine.subscribe(state => received.push(state));
@@ -89,17 +112,28 @@ test('dropzone preview snapshots cannot be mutated across consumers or state rea
     assert.ok(f.engine.getState().files[0].videoPreview);
     assert.equal(f.engine.getState().files[0].file, video);
 });
-
 for (const action of ['remove', 'replace', 'clear', 'destroy']) {
     test(`dropzone automatic previews cannot return to state after ${action}`, async function (t) {
         const urls = mockUrls(t);
-        const f = createFixture(t, {videoThumbnailsEnabled: true, videoPreviewEnabled: true});
+        const f = createFixture(t, { thumbnails: {
+                video: {
+                    enabled: true
+                }
+            }, previews: {
+                video: {
+                    enabled: true
+                }
+            } });
         const video = file('movie.mp4', 8, 'video/mp4');
         f.engine.addFiles(video);
-        if (action === 'remove') f.engine.removeFile(video);
-        if (action === 'replace') f.engine.replaceFile(video, file('replacement'));
-        if (action === 'clear') f.engine.clearFiles();
-        if (action === 'destroy') f.engine.destroy();
+        if (action === 'remove')
+            f.engine.removeFile(video);
+        if (action === 'replace')
+            f.engine.replaceFile(video, file('replacement'));
+        if (action === 'clear')
+            f.engine.clearFiles();
+        if (action === 'destroy')
+            f.engine.destroy();
         const count = f.events.length;
         f.videos[0].emit('seeked');
         await settle();
@@ -108,10 +142,13 @@ for (const action of ['remove', 'replace', 'clear', 'destroy']) {
         assert.deepEqual(new Set(urls.revoked), new Set(urls.created.map(entry => entry.url)));
     });
 }
-
 test('dropzone automatic thumbnail failure reports an error without rejecting or publishing a broken URL', async function (t) {
     t.mock.method(URL, 'createObjectURL', () => { throw new Error('unavailable'); });
-    const f = createFixture(t, {imageThumbnailsEnabled: true});
+    const f = createFixture(t, { thumbnails: {
+            image: {
+                enabled: true
+            }
+        } });
     const image = file('photo.png', 8, 'image/png');
     f.engine.addFiles(image);
     await settle();
@@ -121,7 +158,6 @@ test('dropzone automatic thumbnail failure reports an error without rejecting or
     assert.equal(f.errors[0].id, 'thumbnail-failed');
     assert.deepEqual(f.errors[0].metadata.files, [image]);
 });
-
 test('dropzone image thumbnails publish their URL once and reuse the File and promise', async function (t) {
     const urls = mockUrls(t);
     const f = createFixture(t);
@@ -145,10 +181,16 @@ test('dropzone image thumbnails publish their URL once and reuse the File and pr
     await settle();
     assert.deepEqual(urls.revoked, [url]);
 });
-
 test('dropzone automatic thumbnails follow their image and video flags only', async function (t) {
     const urls = mockUrls(t);
-    const f = createFixture(t, {imageThumbnailsEnabled: true, videoThumbnailsEnabled: true});
+    const f = createFixture(t, { thumbnails: {
+            image: {
+                enabled: true
+            },
+            video: {
+                enabled: true
+            }
+        } });
     const image = file('photo.png', 8, 'image/png');
     const video = file('movie.mp4', 8, 'video/mp4');
     f.engine.addFiles([image, video, audioFile(), file()]);
@@ -165,7 +207,6 @@ test('dropzone automatic thumbnails follow their image and video flags only', as
     await settle();
     assert.ok(urls.revoked.includes(urls.created[0].url));
 });
-
 test('dropzone automatic thumbnails are disabled by default and unsupported types cache null', async function (t) {
     const urls = mockUrls(t);
     const f = createFixture(t);
@@ -177,29 +218,39 @@ test('dropzone automatic thumbnails are disabled by default and unsupported type
     assert.equal(f.engine.createThumbnail(values[2]), pending);
     assert.deepEqual(urls.created, []);
 });
-
 test('dropzone direct video previews require the option and a video MIME type', function (t) {
     const urls = mockUrls(t);
     const video = file('movie.mp4', 8, 'video/mp4');
     const disabled = createFixture(t);
     disabled.engine.addFiles(video);
     assert.equal(disabled.engine.createVideoPreview(video), null);
-    const f = createFixture(t, {videoPreviewEnabled: true});
+    const f = createFixture(t, { previews: {
+            video: {
+                enabled: true
+            }
+        } });
     const image = file('photo.png', 8, 'image/png');
     f.engine.addFiles([video, image]);
     assert.equal(f.engine.createVideoPreview(image), null);
     const url = f.engine.createVideoPreview(video);
     assert.equal(f.engine.createVideoPreview(video), url);
-    assert.deepEqual(urls.created, [{url, blob: video}]);
+    assert.deepEqual(urls.created, [{ url, blob: video }]);
     assert.equal(f.events.length, 1);
     f.engine.clearFiles();
     assert.deepEqual(urls.revoked, [url]);
 });
-
 for (const operation of ['remove', 'replace']) {
     test(`dropzone ${operation} keeps both cached previews until the last File reference leaves`, async function (t) {
         const urls = mockUrls(t);
-        const f = createFixture(t, {dedupeEnabled: false, videoPreviewEnabled: true});
+        const f = createFixture(t, { files: {
+                dedupe: {
+                    enabled: false
+                }
+            }, previews: {
+                video: {
+                    enabled: true
+                }
+            } });
         const value = file('movie.mp4', 8, 'video/mp4');
         f.engine.addFiles([value, value]);
         const preview = f.engine.createVideoPreview(value);
@@ -209,8 +260,10 @@ for (const operation of ['remove', 'replace']) {
         const source = urls.created.find(entry => entry.blob === value && entry.url !== preview).url;
         assert.deepEqual(urls.revoked, [source]);
         assert.equal(f.engine.replaceFile(value, value), true);
-        if (operation === 'remove') f.engine.removeFile(value);
-        else f.engine.replaceFile(value, file('replacement'));
+        if (operation === 'remove')
+            f.engine.removeFile(value);
+        else
+            f.engine.replaceFile(value, file('replacement'));
         assert.equal(f.engine.createVideoPreview(value), preview);
         assert.equal(f.engine.createThumbnail(value), pending);
         assert.deepEqual(urls.revoked, [source]);
@@ -220,10 +273,13 @@ for (const operation of ['remove', 'replace']) {
         assert.equal(urls.revoked.length, 3);
     });
 }
-
 test('dropzone clear releases all thumbnails and playable previews exactly once', async function (t) {
     const urls = mockUrls(t);
-    const f = createFixture(t, {videoPreviewEnabled: true});
+    const f = createFixture(t, { previews: {
+            video: {
+                enabled: true
+            }
+        } });
     const image = file('photo.png', 8, 'image/png');
     const video = file('movie.mp4', 8, 'video/mp4');
     f.engine.addFiles([image, video]);
@@ -236,7 +292,6 @@ test('dropzone clear releases all thumbnails and playable previews exactly once'
     assert.deepEqual(new Set(urls.revoked), new Set(urls.created.map(entry => entry.url)));
     assert.equal(urls.revoked.length, 2);
 });
-
 for (const [duration, seek] of [[8, 3], [2, 1], [0, 0.1], [Infinity, 0.1], [NaN, 0.1]]) {
     test(`dropzone video thumbnail seeks duration ${duration} and releases its decoder after success`, async function (t) {
         const urls = mockUrls(t);
@@ -274,16 +329,18 @@ for (const [duration, seek] of [[8, 3], [2, 1], [0, 0.1], [Infinity, 0.1], [NaN,
         assert.deepEqual(f.errors, []);
     });
 }
-
 for (const failure of ['media', 'context', 'draw', 'blob']) {
     test(`dropzone video thumbnail ${failure} failure resolves null and releases its source`, async function (t) {
         const urls = mockUrls(t);
         const f = createFixture(t);
         const value = file('movie.mp4', 8, 'video/mp4');
         f.engine.addFiles(value);
-        if (failure === 'context') f.canvasOptions.context = false;
-        if (failure === 'draw') f.canvasOptions.drawError = new Error('cannot draw');
-        if (failure === 'blob') f.canvasOptions.blob = null;
+        if (failure === 'context')
+            f.canvasOptions.context = false;
+        if (failure === 'draw')
+            f.canvasOptions.drawError = new Error('cannot draw');
+        if (failure === 'blob')
+            f.canvasOptions.blob = null;
         const pending = f.engine.createThumbnail(value);
         const video = f.videos[0];
         video.emit(failure === 'media' ? 'error' : 'seeked');
@@ -298,9 +355,8 @@ for (const failure of ['media', 'context', 'draw', 'blob']) {
         assert.deepEqual(f.errors, []);
     });
 }
-
 test('dropzone video timeout is ten seconds and makes delayed media and blob callbacks inert', async function (t) {
-    t.mock.timers.enable({apis: ['setTimeout']});
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     const urls = mockUrls(t);
     const f = createFixture(t);
     f.canvasOptions.deferBlob = true;
@@ -317,30 +373,33 @@ test('dropzone video timeout is ten seconds and makes delayed media and blob cal
     assert.deepEqual(urls.revoked, []);
     t.mock.timers.tick(1);
     assert.equal(await pending, null);
-    for (const {type, handler} of video.registrations) handler({type});
+    for (const { type, handler } of video.registrations)
+        handler({ type });
     f.canvases[0].callbacks[0](f.canvasOptions.blob);
     assert.equal(video.pauses, 1);
     assert.equal(video.loads, 1);
     assert.equal(urls.created.length, 1);
     assert.deepEqual(urls.revoked, [urls.created[0].url]);
 });
-
 for (const removal of ['remove', 'clear', 'replace', 'unheld']) {
     test(`dropzone ${removal} before an image promise settles returns null and revokes its URL`, async function (t) {
         const urls = mockUrls(t);
         const f = createFixture(t);
         const value = file('photo.png', 8, 'image/png');
-        if (removal !== 'unheld') f.engine.addFiles(value);
+        if (removal !== 'unheld')
+            f.engine.addFiles(value);
         const pending = f.engine.createThumbnail(value);
-        if (removal === 'remove') f.engine.removeFile(value);
-        if (removal === 'clear') f.engine.clearFiles();
-        if (removal === 'replace') f.engine.replaceFile(value, file('replacement'));
+        if (removal === 'remove')
+            f.engine.removeFile(value);
+        if (removal === 'clear')
+            f.engine.clearFiles();
+        if (removal === 'replace')
+            f.engine.replaceFile(value, file('replacement'));
         assert.equal(await pending, null);
         await settle();
         assert.deepEqual(urls.revoked, [urls.created[0].url]);
     });
 }
-
 test('dropzone removing and re-adding the same File cannot revive its old pending thumbnail', async function (t) {
     const urls = mockUrls(t);
     const f = createFixture(t);
@@ -364,18 +423,17 @@ test('dropzone removing and re-adding the same File cannot revive its old pendin
     await settle();
     assert.equal(urls.revoked.filter(url => url === currentUrl).length, 1);
 });
-
-for (const {version, mime, encoding, description} of [
-    {version: 3, mime: 'image/jpeg', encoding: 0, description: [...Array(130).fill(65), 0]},
-    {version: 3, mime: 'image/png', encoding: 1, description: [255, 254, 65, 0, 0, 0]},
-    {version: 4, mime: 'image/jpeg', encoding: 0},
-    {version: 4, mime: 'image/png', encoding: 1},
-    {version: 4, mime: 'image/jpeg', encoding: 2, description: [0, 65, 0, 0]},
-    {version: 4, mime: 'image/png', encoding: 3, description: [...Array(130).fill(65), 0]},
+for (const { version, mime, encoding, description } of [
+    { version: 3, mime: 'image/jpeg', encoding: 0, description: [...Array(130).fill(65), 0] },
+    { version: 3, mime: 'image/png', encoding: 1, description: [255, 254, 65, 0, 0, 0] },
+    { version: 4, mime: 'image/jpeg', encoding: 0 },
+    { version: 4, mime: 'image/png', encoding: 1 },
+    { version: 4, mime: 'image/jpeg', encoding: 2, description: [0, 65, 0, 0] },
+    { version: 4, mime: 'image/png', encoding: 3, description: [...Array(130).fill(65), 0] },
 ]) {
     test(`dropzone ID3v2.${version} ${mime} encoding ${encoding} artwork is cached from metadata only`, async function (t) {
         const urls = mockUrls(t);
-        const value = audioFile([artworkFrame({version, mime, encoding, description})], {version});
+        const value = audioFile([artworkFrame({ version, mime, encoding, description })], { version });
         const slice = value.slice.bind(value);
         const reads = t.mock.method(value, 'slice', (...args) => slice(...args));
         const f = createFixture(t);
@@ -393,16 +451,15 @@ for (const {version, mime, encoding, description} of [
         assert.equal(f.events.length, 2);
     });
 }
-
 for (const frontCover of [false, true]) {
     test(`dropzone audio chooses ${frontCover ? 'the front cover over an earlier image' : 'the first supported image when no front cover exists'}`, async function (t) {
         const urls = mockUrls(t);
         const first = [255, 216, 255, 11];
         const second = [255, 216, 255, 22];
         const value = audioFile([
-            artworkFrame({id: 'TIT2'}),
-            artworkFrame({pictureType: 4, picture: first}),
-            artworkFrame({pictureType: frontCover ? 3 : 5, picture: second}),
+            artworkFrame({ id: 'TIT2' }),
+            artworkFrame({ pictureType: 4, picture: first }),
+            artworkFrame({ pictureType: frontCover ? 3 : 5, picture: second }),
         ]);
         const f = createFixture(t);
         f.engine.addFiles(value);
@@ -410,28 +467,26 @@ for (const frontCover of [false, true]) {
         assert.deepEqual([...new Uint8Array(await urls.created[0].blob.arrayBuffer())], frontCover ? second : first);
     });
 }
-
 const malformedAudio = [
     ['short header', () => file('track.mp3', 4, 'audio/mpeg')],
-    ['wrong signature', () => audioFile(undefined, {signature: 'TAG'})],
-    ['unsupported version', () => audioFile(undefined, {version: 2})],
-    ['nonzero revision', () => audioFile(undefined, {revision: 1})],
-    ...[0x80, 0x40, 0x20, 0x10].map(flags => [`unsupported tag flag ${flags}`, () => audioFile(undefined, {flags})]),
+    ['wrong signature', () => audioFile(undefined, { signature: 'TAG' })],
+    ['unsupported version', () => audioFile(undefined, { version: 2 })],
+    ['nonzero revision', () => audioFile(undefined, { revision: 1 })],
+    ...[0x80, 0x40, 0x20, 0x10].map(flags => [`unsupported tag flag ${flags}`, () => audioFile(undefined, { flags })]),
     ['empty tag', () => audioFile([])],
-    ['truncated tag', () => audioFile(undefined, {size: 4096})],
-    ['invalid frame ID', () => audioFile([artworkFrame({id: 'apic'})])],
+    ['truncated tag', () => audioFile(undefined, { size: 4096 })],
+    ['invalid frame ID', () => audioFile([artworkFrame({ id: 'apic' })])],
     ['zero frame size', () => audioFile([[65, 80, 73, 67, 0, 0, 0, 0, 0, 0]])],
     ['oversized frame', () => audioFile([[65, 80, 73, 67, 0, 0, 1, 0, 0, 0]])],
-    ['nonsyncsafe v2.4 frame size', () => audioFile([[65, 80, 73, 67, 128, 0, 0, 0, 0, 0]], {version: 4})],
-    ['transformed frame', () => audioFile([artworkFrame({flags: 8})])],
-    ['unsupported encoding', () => audioFile([artworkFrame({encoding: 3})])],
-    ['unsupported artwork MIME', () => audioFile([artworkFrame({mime: 'image/gif'})])],
-    ['mismatched image signature', () => audioFile([artworkFrame({mime: 'image/png', picture: [255, 216, 255]})])],
-    ['missing description terminator', () => audioFile([artworkFrame({description: [65, 66]})])],
-    ['empty artwork', () => audioFile([artworkFrame({picture: []})])],
+    ['nonsyncsafe v2.4 frame size', () => audioFile([[65, 80, 73, 67, 128, 0, 0, 0, 0, 0]], { version: 4 })],
+    ['transformed frame', () => audioFile([artworkFrame({ flags: 8 })])],
+    ['unsupported encoding', () => audioFile([artworkFrame({ encoding: 3 })])],
+    ['unsupported artwork MIME', () => audioFile([artworkFrame({ mime: 'image/gif' })])],
+    ['mismatched image signature', () => audioFile([artworkFrame({ mime: 'image/png', picture: [255, 216, 255] })])],
+    ['missing description terminator', () => audioFile([artworkFrame({ description: [65, 66] })])],
+    ['empty artwork', () => audioFile([artworkFrame({ picture: [] })])],
     ['tag padding only', () => audioFile([Array(12).fill(0)])],
 ];
-
 for (const [name, makeFile] of malformedAudio) {
     test(`dropzone audio ${name} returns null without errors or object URLs`, async function (t) {
         const urls = mockUrls(t);
@@ -445,25 +500,23 @@ for (const [name, makeFile] of malformedAudio) {
         assert.deepEqual(f.errors, []);
     });
 }
-
 test('dropzone unreadable audio metadata returns null', async function (t) {
     const urls = mockUrls(t);
     const f = createFixture(t);
     const value = audioFile();
-    t.mock.method(value, 'slice', () => ({arrayBuffer: () => Promise.reject(new Error('unreadable'))}));
+    t.mock.method(value, 'slice', () => ({ arrayBuffer: () => Promise.reject(new Error('unreadable')) }));
     f.engine.addFiles(value);
     assert.equal(await f.engine.createThumbnail(value), null);
     assert.deepEqual(urls.created, []);
     assert.deepEqual(f.errors, []);
 });
-
 test('dropzone audio removed during metadata decoding cannot retain its late artwork', async function (t) {
     const urls = mockUrls(t);
     const f = createFixture(t);
     const value = audioFile();
     const data = deferred();
     const slice = value.slice.bind(value);
-    t.mock.method(value, 'slice', (start, end) => start === 0 ? slice(start, end) : {arrayBuffer: () => data.promise});
+    t.mock.method(value, 'slice', (start, end) => start === 0 ? slice(start, end) : { arrayBuffer: () => data.promise });
     f.engine.addFiles(value);
     const pending = f.engine.createThumbnail(value);
     await settle();

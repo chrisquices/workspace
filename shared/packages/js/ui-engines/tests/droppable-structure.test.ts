@@ -14,12 +14,19 @@ function createCode(config: string) {
 }
 
 tester.run('require-droppable-structure', rule, {
-    valid: [createCode(''), createCode("getPayload(event) {return null;}, canDrop(payload, target) {return true;}, dragThreshold: 4, onDrop(payload, target) {}, onChange(state) {}, onError(error) {}")],
+    valid: [createCode(''), createCode(`getPayload(event) { return null; }, canDrop(payload, target) { return true; },
+    drag: {
+        threshold: 4
+    },
+    events: {
+        onChange(state) { }, onError(error) { }, onDrop(payload, target) { }
+    }`)],
     invalid: [
+        {code: createCode('onChange() {}, onError() {}'), errors: [{messageId: 'unlisted', data: {name: 'onChange', path: 'config'}}, {messageId: 'unlisted', data: {name: 'onError', path: 'config'}}], output: null},
         {
-            code: createCode('onError(error) {}, onChange(state) {}'),
-            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
-            output: createCode('onChange(state) {}, onError(error) {}'),
+            code: createCode('events: {onError(error) {}, onChange(state) {}}'),
+            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config.events'}}],
+            output: createCode('events: {onChange(state) {}, onError(error) {}}'),
         },
     ],
 });

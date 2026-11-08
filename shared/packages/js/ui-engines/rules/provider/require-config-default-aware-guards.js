@@ -1,6 +1,7 @@
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {isEngineFactory} from '../shared/engine.js';
+import {getConfigBindingFields} from '../shared/config-references.js';
 
 function unwrap(node) {
     while (node && ['TSAsExpression', 'TSTypeAssertion', 'TSNonNullExpression', 'TSSatisfiesExpression'].includes(node.type)) node = node.expression;
@@ -70,14 +71,19 @@ export default {
             if (!validation?.body) return;
             const configType = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(declaration.init));
             const variables = source.getDeclaredVariables(declaration);
-            const fields = declaration.id.properties.filter(property => property.type === 'Property').map(property => {
-                const name = !property.computed && property.key.type === 'Identifier' ? property.key.name
-                    : property.key.type === 'Literal' ? String(property.key.value) : null;
-                const symbol = name === null ? null : checker.getPropertyOfType(configType, name);
-                const bindings = variables.filter(variable => variable.identifiers.some(identifier => contains(property.value, identifier)));
+            const fields = getConfigBindingFields(declaration.id).filter(field => field.property.type === 'Property').map(field => {
+                const name = field.path.every(part => typeof part === 'string') ? field.path.join('.') : null;
+                let type = configType;
+                let symbol;
+                for (const key of field.path) {
+                    symbol = typeof key === 'string' ? checker.getPropertyOfType(checker.getNonNullableType(type), key) : null;
+                    if (!symbol) break;
+                    type = checker.getTypeOfSymbolAtLocation(symbol, services.esTreeNodeToTSNodeMap.get(declaration.init));
+                }
+                const bindings = variables.filter(variable => variable.identifiers.some(identifier => contains(field.value, identifier)));
                 return {
                     name,
-                    defaulted: property.value.type === 'AssignmentPattern',
+                    defaulted: field.defaulted,
                     optional: Boolean(symbol && (symbol.flags & ts.SymbolFlags.Optional)),
                     references: new Set(bindings.flatMap(variable => variable.references)
                         .filter(reference => reference.isValueReference !== false && reference.isRead())

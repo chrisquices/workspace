@@ -1,41 +1,42 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {applyPresentation, createFixture, createHost, settle} from './helpers.ts';
-
+import { test } from 'node:test';
+import { applyPresentation, createFixture, createHost, settle } from './helpers.ts';
 test('video no-op config writes and unchanged native events stay silent from construction onward', async function (t) {
     const f = createFixture(t);
     const received = [];
     f.engine.subscribe(state => received.push(state));
     f.engine.getState();
-    for (const event of ['play', 'timeupdate', 'progress', 'durationchange', 'seeking', 'seeked', 'pause', 'ended', 'loadedmetadata', 'playing', 'canplay', 'volumechange', 'ratechange']) f.video.dispatch(event);
+    for (const event of ['play', 'timeupdate', 'progress', 'durationchange', 'seeking', 'seeked', 'pause', 'ended', 'loadedmetadata', 'playing', 'canplay', 'volumechange', 'ratechange'])
+        f.video.dispatch(event);
     f.engine.pause();
     f.engine.stop();
     f.engine.seek(0);
-    f.engine.config.volume = 1;
-    f.engine.config.muted = false;
-    f.engine.config.playbackRate = 1;
-    f.engine.config.loopEnabled = false;
-    f.engine.config.keyboardShortcutsEnabled = true;
+    f.engine.config.playback.volume = 1;
+    f.engine.config.playback.muted = false;
+    f.engine.config.playback.rate = 1;
+    f.engine.config.playback.loop.enabled = false;
+    f.engine.config.shortcuts.enabled = true;
     f.engine.clearAbLoop();
     f.engine.setAbLoopStart(0);
-    f.engine.config.touchGesturesEnabled = true;
-    f.engine.config.autoplayEnabled = false;
+    f.engine.config.touchGestures.enabled = true;
+    f.engine.config.playback.autoplay.enabled = false;
     await settle();
     assert.deepEqual(f.events, []);
     assert.deepEqual(received, []);
     f.engine.seek(10);
     assert.equal(received.length, 1);
     assert.equal(received[0].currentTime, 10);
-    for (const event of ['timeupdate', 'seeked', 'progress', 'loadedmetadata']) f.video.dispatch(event);
+    for (const event of ['timeupdate', 'seeked', 'progress', 'loadedmetadata'])
+        f.video.dispatch(event);
     assert.equal(received.length, 1);
-    f.engine.config.volume = 0.5;
+    f.engine.config.playback.volume = 0.5;
     f.video.dispatch('volumechange');
     assert.equal(received.length, 2);
 });
-
 test('video buffering events and browser-owned media fields deliver only actual changes', function (t) {
     const f = createFixture(t);
-    for (const event of ['waiting', 'waiting', 'stalled']) f.video.dispatch(event);
+    for (const event of ['waiting', 'waiting', 'stalled'])
+        f.video.dispatch(event);
     assert.equal(f.events.length, 1);
     assert.equal(f.events[0].buffering, true);
     f.video.dispatch('playing');
@@ -61,7 +62,7 @@ test('video buffering events and browser-owned media fields deliver only actual 
         assert.equal(f.events.length, before + 1, key);
     }
     f.video.setRanges([[0, 40], [80, 120]]);
-    assert.deepEqual(f.engine.getState().bufferedRanges, [{startPercent: 0, endPercent: 25}, {startPercent: 50, endPercent: 75}]);
+    assert.deepEqual(f.engine.getState().bufferedRanges, [{ startPercent: 0, endPercent: 25 }, { startPercent: 50, endPercent: 75 }]);
     f.video.dispatch('progress');
     const count = f.events.length;
     f.video.setRanges([[0, 40], [80, 120]]);
@@ -71,7 +72,6 @@ test('video buffering events and browser-owned media fields deliver only actual 
     f.video.dispatch('progress');
     assert.equal(f.events.length, count + 1);
 });
-
 test('video observes native source nodes and capability changes without stale public caches', function (t) {
     const f = createFixture(t);
     const source = f.ownerDocument.createElement('source');
@@ -94,13 +94,12 @@ test('video observes native source nodes and capability changes without stale pu
     assert.equal(f.events.at(-1).fullscreenSupported, true);
     assert.equal(f.events.at(-1).pictureInPictureSupported, true);
 });
-
 test('video notification delivery avoids JSON serialization when persistence is disabled', function (t) {
     const f = createFixture(t);
     const stringify = t.mock.method(JSON, 'stringify', () => { throw new Error('unexpected serialization'); });
     f.engine.seek(20);
-    f.engine.config.volume = 0.4;
-    f.engine.config.keyboardShortcutsEnabled = false;
+    f.engine.config.playback.volume = 0.4;
+    f.engine.config.shortcuts.enabled = false;
     f.engine.setAbLoopStart(10);
     f.engine.setAbLoopEnd(30);
     f.video.dispatch('waiting');
@@ -109,14 +108,17 @@ test('video notification delivery avoids JSON serialization when persistence is 
     assert.equal(f.events.length, 6);
     assert.equal(stringify.mock.callCount(), 0);
 });
-
 test('video state readers and every listener own independent nested snapshots', function (t) {
-    const f = createFixture(t, {}, createHost({ranges: [[0, 60]]}));
+    const f = createFixture(t, {}, createHost({ ranges: [[0, 60]] }));
     const snapshots = [];
     f.engine.subscribe(state => {
-        state.sources[0].src = 'poison'; state.sources.push({src: 'extra'});
-        state.bufferedRanges[0].endPercent = -1; state.bufferedRanges.push({startPercent: -1, endPercent: -1});
-        state.captions.src = 'poison'; state.captions.tracks.push({src: 'poison'}); state.watchProgress.savedTime = 99;
+        state.sources[0].src = 'poison';
+        state.sources.push({ src: 'extra' });
+        state.bufferedRanges[0].endPercent = -1;
+        state.bufferedRanges.push({ startPercent: -1, endPercent: -1 });
+        state.captions.src = 'poison';
+        state.captions.tracks.push({ src: 'poison' });
+        state.watchProgress.savedTime = 99;
     });
     f.engine.subscribe(state => snapshots.push(state));
     f.engine.seek(20);
@@ -125,11 +127,12 @@ test('video state readers and every listener own independent nested snapshots', 
     assert.deepEqual(f.events[0], expected);
     assert.notEqual(snapshots[0].sources, f.events[0].sources);
     assert.notEqual(snapshots[0].sources[0], f.events[0].sources[0]);
-    expected.sources[0].src = 'read poison'; expected.bufferedRanges[0].endPercent = -10;
-    expected.captions.enabled = true; expected.watchProgress.restored = true;
+    expected.sources[0].src = 'read poison';
+    expected.bufferedRanges[0].endPercent = -10;
+    expected.captions.enabled = true;
+    expected.watchProgress.restored = true;
     assert.deepEqual(f.engine.getState(), snapshots[0]);
 });
-
 test('video stable subscriber wrappers preserve duplicate identity and unsubscribe semantics', function (t) {
     const f = createFixture(t);
     const received = [];
@@ -138,7 +141,8 @@ test('video stable subscriber wrappers preserve duplicate identity and unsubscri
     const second = f.engine.subscribe(listener);
     f.engine.seek(10);
     assert.deepEqual(received, [10]);
-    first(); first();
+    first();
+    first();
     f.engine.seek(20);
     assert.deepEqual(received, [10]);
     f.engine.subscribe(listener);
@@ -146,15 +150,18 @@ test('video stable subscriber wrappers preserve duplicate identity and unsubscri
     second();
     f.engine.seek(40);
     assert.deepEqual(received, [10, 30]);
-    for (const invalid of [null, {}, 1]) assert.throws(() => f.engine.subscribe(invalid), /listener/);
+    for (const invalid of [null, {}, 1])
+        assert.throws(() => f.engine.subscribe(invalid), /listener/);
 });
-
 test('video isolates throwing consumers and supersedes stale outer delivery on reentrant changes', function (t) {
-    const logged = t.mock.method(console, 'error', () => {});
-    const f = createFixture(t, {onChange() { throw new Error('onChange'); }});
+    const logged = t.mock.method(console, 'error', () => { });
+    const f = createFixture(t, { events: {
+            onChange() { throw new Error('onChange'); }
+        } });
     const received = [];
     f.engine.subscribe(() => { throw new Error('subscriber'); });
-    f.engine.subscribe(state => { if (state.currentTime === 10) f.engine.seek(20); });
+    f.engine.subscribe(state => { if (state.currentTime === 10)
+        f.engine.seek(20); });
     f.engine.subscribe(state => received.push(state.currentTime));
     f.engine.seek(10);
     assert.deepEqual(f.events.map(state => state.currentTime), [10, 20]);
@@ -162,7 +169,6 @@ test('video isolates throwing consumers and supersedes stale outer delivery on r
     assert.equal(logged.mock.callCount(), 4);
     assert.equal(f.video.currentTime, 20);
 });
-
 test('video subscriptions can change membership during synchronous delivery', function (t) {
     const f = createFixture(t);
     const calls = [];
@@ -175,22 +181,27 @@ test('video subscriptions can change membership during synchronous delivery', fu
     f.engine.seek(20);
     assert.deepEqual(calls, ['third', 'third']);
 });
-
 test('video silent configured and restored setup becomes the notification baseline', function (t) {
     for (const mode of ['configured', 'restored']) {
-        const host = createHost({storage: {'settings': JSON.stringify({loop: true, volume: 0.4, playbackRate: 1.5})}});
-        const f = createFixture(t, mode === 'configured' ? {loopEnabled: true, poster: 'cover.jpg'} : {persistSettingsEnabled: true}, host);
+        const host = createHost({ storage: { 'settings': JSON.stringify({ loop: true, volume: 0.4, playbackRate: 1.5 }) } });
+        const f = createFixture(t, mode === 'configured' ? { playback: {
+                loop: {
+                    enabled: true
+                }
+            }, poster: 'cover.jpg' } : { persistSettings: {
+                enabled: true
+            } }, host);
         assert.deepEqual(f.events, []);
         f.video.dispatch('progress');
         assert.deepEqual(f.events, []);
-        f.engine.config.loopEnabled = false;
+        f.engine.config.playback.loop.enabled = false;
         assert.equal(f.events.length, 1);
         assert.equal(f.events[0].loop, false);
         f.video.dispatch('progress');
         assert.equal(f.events.length, 1);
         if (mode === 'restored') {
-            f.engine.config.volume = 1;
-            f.engine.config.playbackRate = 1;
+            f.engine.config.playback.volume = 1;
+            f.engine.config.playback.rate = 1;
             assert.equal(f.events.length, 3);
         }
     }

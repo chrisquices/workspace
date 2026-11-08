@@ -103,6 +103,7 @@ export type SearchError = {
 };
 
 export type SearchState<T> = {
+    config: SearchConfigSnapshot<T>;
     status: 'idle' | 'waiting' | 'searching' | 'ready' | 'error';
     query: string;
     filters: SearchFilter[];
@@ -121,7 +122,7 @@ export type SearchState<T> = {
     hasSourceErrors: boolean;
 };
 
-export type SearchConfig<T> = {
+export type SearchConfigInputFields<T> = {
     sources: SearchSource<T>[];
     fields: Array<{name: string; weight?: number}>;
     query?: string;
@@ -144,9 +145,9 @@ export type SearchOptions<T> = {
     config: SearchConfig<T>;
 };
 
-export type SearchReactiveConfig<T> = Required<Omit<SearchConfig<T>, 'onChange' | 'onError'>> & {
-    onChange: SearchConfig<T>['onChange'];
-    onError: SearchConfig<T>['onError'];
+export type SearchConfigFields<T> = Required<Omit<SearchConfigInputFields<T>, 'onChange' | 'onError'>> & {
+    onChange: SearchConfigInputFields<T>['onChange'];
+    onError: SearchConfigInputFields<T>['onError'];
 };
 
 export type SearchEngine<T> = {
@@ -207,3 +208,100 @@ export type SourceSession<T> = {
     totalCount: number | null;
     consumedCursors: Set<string | null>;
 };
+
+export type SearchConfig<T = unknown> = {
+    sources: SearchConfigInputFields<T>['sources'];
+    fields: SearchConfigInputFields<T>['fields'];
+    query?: SearchConfigInputFields<T>['query'];
+    filters?: SearchConfigInputFields<T>['filters'];
+    matching?: {
+        mode?: SearchConfigInputFields<T>['matchMode'];
+        caseSensitive?: {
+            enabled?: SearchConfigInputFields<T>['caseSensitiveEnabled'];
+        };
+        diacriticSensitive?: {
+            enabled?: SearchConfigInputFields<T>['diacriticSensitiveEnabled'];
+        };
+        minQueryLength?: SearchConfigInputFields<T>['minQueryLength'];
+    };
+    results?: {
+        order?: SearchConfigInputFields<T>['resultOrder'];
+        batchSize?: SearchConfigInputFields<T>['batchSize'];
+    };
+    scheduling?: {
+        debounceMs?: SearchConfigInputFields<T>['debounceMs'];
+    };
+    events?: {
+        onChange?: SearchConfigInputFields<T>['onChange'];
+        onError?: SearchConfigInputFields<T>['onError'];
+    };
+};
+
+export interface SearchReactiveConfigMatchingCaseSensitive<T = unknown> {
+    enabled: SearchConfigFields<T>['caseSensitiveEnabled'];
+}
+
+export interface SearchReactiveConfigMatchingDiacriticSensitive<T = unknown> {
+    enabled: SearchConfigFields<T>['diacriticSensitiveEnabled'];
+}
+
+export interface SearchReactiveConfigMatching<T = unknown> {
+    mode: SearchConfigFields<T>['matchMode'];
+    get caseSensitive(): SearchReactiveConfigMatchingCaseSensitive<T>;
+    set caseSensitive(value: {
+        enabled?: SearchConfigInputFields<T>['caseSensitiveEnabled'];
+    });
+    get diacriticSensitive(): SearchReactiveConfigMatchingDiacriticSensitive<T>;
+    set diacriticSensitive(value: {
+        enabled?: SearchConfigInputFields<T>['diacriticSensitiveEnabled'];
+    });
+    minQueryLength: SearchConfigFields<T>['minQueryLength'];
+}
+
+export interface SearchReactiveConfigResults<T = unknown> {
+    order: SearchConfigFields<T>['resultOrder'];
+    batchSize: SearchConfigFields<T>['batchSize'];
+}
+
+export interface SearchReactiveConfigScheduling<T = unknown> {
+    debounceMs: SearchConfigFields<T>['debounceMs'];
+}
+
+export interface SearchReactiveConfigEvents<T = unknown> {
+    onChange?: SearchConfigFields<T>['onChange'];
+    onError?: SearchConfigFields<T>['onError'];
+}
+
+export interface SearchReactiveConfig<T = unknown> {
+    sources: SearchConfigFields<T>['sources'];
+    fields: SearchConfigFields<T>['fields'];
+    query: SearchConfigFields<T>['query'];
+    filters: SearchConfigFields<T>['filters'];
+    get matching(): SearchReactiveConfigMatching<T>;
+    set matching(value: {
+        mode?: SearchConfigInputFields<T>['matchMode'];
+        caseSensitive?: {
+            enabled?: SearchConfigInputFields<T>['caseSensitiveEnabled'];
+        };
+        diacriticSensitive?: {
+            enabled?: SearchConfigInputFields<T>['diacriticSensitiveEnabled'];
+        };
+        minQueryLength?: SearchConfigInputFields<T>['minQueryLength'];
+    });
+    get results(): SearchReactiveConfigResults<T>;
+    set results(value: {
+        order?: SearchConfigInputFields<T>['resultOrder'];
+        batchSize?: SearchConfigInputFields<T>['batchSize'];
+    });
+    get scheduling(): SearchReactiveConfigScheduling<T>;
+    set scheduling(value: {
+        debounceMs?: SearchConfigInputFields<T>['debounceMs'];
+    });
+    get events(): SearchReactiveConfigEvents<T>;
+    set events(value: {
+        onChange?: SearchConfigInputFields<T>['onChange'];
+        onError?: SearchConfigInputFields<T>['onError'];
+    });
+}
+
+export type SearchConfigSnapshot<T = unknown> = Readonly<Omit<SearchReactiveConfig<T>, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

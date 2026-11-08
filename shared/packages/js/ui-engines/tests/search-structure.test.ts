@@ -14,17 +14,42 @@ function createCode(config: string) {
 }
 
 tester.run('require-search-structure', rule, {
-    valid: [createCode(''), createCode("sources: [{id: 'local', label: 'Local', type: 'static', items: []}], fields: [{name: 'title'}], query: '', filters: [], matchMode: 'fuzzy', resultOrder: 'relevance', caseSensitiveEnabled: false, diacriticSensitiveEnabled: false, minQueryLength: 1, debounceMs: 150, batchSize: 20, onChange(state) {}, onError(error) {}"), createCode("matchMode: 'literal', resultOrder: 'source'")],
+    valid: [createCode(''), createCode(`sources: [{ id: 'local', label: 'Local', type: 'static', items: [] }], fields: [{ name: 'title' }], query: '', filters: [],
+    matching: {
+        mode: 'fuzzy',
+        caseSensitive: {
+            enabled: false
+        },
+        diacriticSensitive: {
+            enabled: false
+        },
+        minQueryLength: 1
+    },
+    results: {
+        order: 'relevance', batchSize: 20
+    },
+    scheduling: {
+        debounceMs: 150
+    },
+    events: {
+        onChange(state) { }, onError(error) { }
+    }`), createCode(`matching: {
+        mode: 'literal'
+    },
+    results: {
+        order: 'source'
+    }`)],
     invalid: [
+        {code: createCode('onChange() {}, onError() {}'), errors: [{messageId: 'unlisted', data: {name: 'onChange', path: 'config'}}, {messageId: 'unlisted', data: {name: 'onError', path: 'config'}}], output: null},
         {
-            code: createCode('onError(error) {}, onChange(state) {}'),
-            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
-            output: createCode('onChange(state) {}, onError(error) {}'),
+            code: createCode('events: {onError(error) {}, onChange(state) {}}'),
+            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config.events'}}],
+            output: createCode('events: {onChange(state) {}, onError(error) {}}'),
         },
         {
-            code: createCode("resultOrder: 'source', matchMode: 'literal'"),
-            errors: [{messageId: 'order', data: {expected: 'matchMode', actual: 'resultOrder', path: 'config'}}],
-            output: createCode("matchMode: 'literal', resultOrder: 'source'"),
+            code: createCode("results: {order: 'source'}, matching: {mode: 'literal'}"),
+            errors: [{messageId: 'order', data: {expected: 'matching', actual: 'results', path: 'config'}}],
+            output: createCode("matching: {mode: 'literal'}, results: {order: 'source'}"),
         },
         {
             code: createCode("initialQuery: ''"),

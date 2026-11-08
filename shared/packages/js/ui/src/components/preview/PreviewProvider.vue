@@ -69,11 +69,11 @@ const preview = reactive({
   },
 });
 
-const videoConfig: Partial<VideoConfig> = { persistSettingsEnabled: true };
+const videoConfig: Partial<VideoConfig> = { persistSettings: {enabled: true} };
 const audioConfig = computed<Partial<AudioConfig>>(() => ({
   audioId: `preview-${preview.currentUid}`,
-  autoplayEnabled: true,
-  persistSettingsEnabled: true,
+  playback: {autoplay: {enabled: true}},
+  persistSettings: {enabled: true},
 }));
 
 const currentFile = computed(() => preview.files[preview.index]);
@@ -100,10 +100,12 @@ watch([imageViewport, imageElement, mediaSource], function ([viewport, image, sr
   const engine = createImage({
     element: image,
     config: {
-      viewport: viewport,
       src: src,
-      onChange: function () {
-        return triggerRef(imageEngine);
+      viewport: {element: viewport},
+      events: {
+        onChange: function () {
+          return triggerRef(imageEngine);
+        },
       },
     },
   });
@@ -250,19 +252,19 @@ providePreviewContext(preview);
       <ButtonGroup aria-label="Image fit">
 
         <!-- Fit -->
-        <Button :variant="imageState?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'contain'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'contain'">
+        <Button :variant="imageState?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'contain'" :disabled="!imageState?.loaded" @click="imageEngine.config.viewport.fit = 'contain'">
           <Minimize aria-hidden="true" />
           Fit
         </Button>
 
         <!-- Fill -->
-        <Button :variant="imageState?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'cover'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'cover'">
+        <Button :variant="imageState?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'cover'" :disabled="!imageState?.loaded" @click="imageEngine.config.viewport.fit = 'cover'">
           <Expand aria-hidden="true" />
           Fill
         </Button>
 
         <!-- 1:1 -->
-        <Button :variant="imageState?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'actual'" :disabled="!imageState?.loaded" @click="imageEngine.config.fitMode = 'actual'">
+        <Button :variant="imageState?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="sm" :aria-pressed="imageState?.fitMode === 'actual'" :disabled="!imageState?.loaded" @click="imageEngine.config.viewport.fit = 'actual'">
           <Scaling aria-hidden="true" />
           1:1
         </Button>

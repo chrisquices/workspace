@@ -1,5 +1,23 @@
 import {unwrap, propertyName} from './error-reporter.js';
 
+export function getConfigBindingFields(pattern, prefix = []) {
+    const fields = [];
+    for (const property of pattern.properties) {
+        if (property.type !== 'Property') {
+            fields.push({property, path: prefix, value: property, defaulted: false});
+            continue;
+        }
+        const name = property.computed ? property.key.type === 'Literal' ? property.key.value : null
+            : property.key.name ?? property.key.value;
+        const path = [...prefix, name];
+        const defaulted = property.value.type === 'AssignmentPattern';
+        const value = defaulted ? property.value.left : property.value;
+        if (value.type === 'ObjectPattern') fields.push(...getConfigBindingFields(value, path));
+        else fields.push({property, path, value, defaulted});
+    }
+    return fields;
+}
+
 export function createConfigReferences(context, engine) {
     const source = context.sourceCode;
     const config = source.getScope(engine).set.get('config');

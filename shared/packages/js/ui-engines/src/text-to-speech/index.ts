@@ -1,9 +1,10 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {TextToSpeechReactiveConfig} from 'workspace-packages/ui-engines/text-to-speech/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {TextToSpeechAdmission, TextToSpeechBoundary, TextToSpeechDiscovery, TextToSpeechFailure, TextToSpeechEngine, TextToSpeechEntry, TextToSpeechFailureId, TextToSpeechHostOptions, TextToSpeechNativeAccess, TextToSpeechOptions, TextToSpeechReactiveConfig, TextToSpeechRequestSnapshot, TextToSpeechSettings, TextToSpeechSpeakOptions, TextToSpeechState, TextToSpeechVoice, TextToSpeechVoiceSelection, TextToSpeechVoicesStatus} from 'workspace-packages/ui-engines/text-to-speech/types';
+import type {TextToSpeechAdmission, TextToSpeechBoundary, TextToSpeechDiscovery, TextToSpeechFailure, TextToSpeechEngine, TextToSpeechEntry, TextToSpeechFailureId, TextToSpeechHostOptions, TextToSpeechNativeAccess, TextToSpeechOptions, TextToSpeechConfigFields, TextToSpeechRequestSnapshot, TextToSpeechSettings, TextToSpeechSpeakOptions, TextToSpeechState, TextToSpeechVoice, TextToSpeechVoiceSelection, TextToSpeechVoicesStatus} from 'workspace-packages/ui-engines/text-to-speech/types';
 
-export type {TextToSpeechBoundary, TextToSpeechConfig, TextToSpeechEngine, TextToSpeechError, TextToSpeechId, TextToSpeechOptions, TextToSpeechReactiveConfig, TextToSpeechRequestSnapshot, TextToSpeechSettings, TextToSpeechSpeakOptions, TextToSpeechState, TextToSpeechVoice, TextToSpeechVoicesStatus} from 'workspace-packages/ui-engines/text-to-speech/types';
+export type {TextToSpeechConfigSnapshot, TextToSpeechBoundary, TextToSpeechConfig, TextToSpeechEngine, TextToSpeechError, TextToSpeechId, TextToSpeechOptions, TextToSpeechReactiveConfig, TextToSpeechRequestSnapshot, TextToSpeechSettings, TextToSpeechSpeakOptions, TextToSpeechState, TextToSpeechVoice, TextToSpeechVoicesStatus} from 'workspace-packages/ui-engines/text-to-speech/types';
 
 /**
  * One controller owns the host synthesizer and submits only the head of its private FIFO.
@@ -18,15 +19,21 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     const {element: element, config: config} = options;
     let {
-        voiceURI: voiceURI = null,
-        lang: lang = null,
-        rate: rate = 1,
-        pitch: pitch = 1,
-        volume: volume = 1,
-        voiceLoadTimeoutMs: voiceLoadTimeoutMs = 5000,
-        onChange: onChange,
-        onBoundary: onBoundary,
-        onError: onError,
+        voice: {
+            uri: voiceURI = null,
+            lang: lang = null,
+            loadTimeoutMs: voiceLoadTimeoutMs = 5000,
+        } = {},
+        speech: {
+            rate: rate = 1,
+            pitch: pitch = 1,
+            volume: volume = 1,
+        } = {},
+        events: {
+            onChange: onChange,
+            onBoundary: onBoundary,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -50,28 +57,18 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
         }
 
         // Own the initial capture so caller containers and replaced callbacks are never retained.
-        options = {element: options.element, config: {
-            voiceURI: options.config.voiceURI,
-            lang: options.config.lang,
-            rate: options.config.rate,
-            pitch: options.config.pitch,
-            volume: options.config.volume,
-            voiceLoadTimeoutMs: options.config.voiceLoadTimeoutMs,
-            onChange: options.config.onChange,
-            onBoundary: options.config.onBoundary,
-            onError: options.config.onError,
-        }, hostDocument: capturedDocument, hostWindow: capturedWindow} as TextToSpeechHostOptions;
+        options = {element: options.element, config: captureEngineConfig(options.config, configurationLayout), hostDocument: capturedDocument, hostWindow: capturedWindow} as TextToSpeechHostOptions;
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof TextToSpeechReactiveConfig>): boolean | void {
+    function validateConfig(update?: ConfigUpdate<keyof TextToSpeechConfigFields>): boolean | void {
         if (update) {
 
             if (destroyed || hostLost) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<TextToSpeechConfigFields>), [update.key]: update.value};
             validateSpeechSettings(values);
 
             if (!Number.isInteger(values.voiceLoadTimeoutMs) || values.voiceLoadTimeoutMs < 1 || values.voiceLoadTimeoutMs > 2147483647) {
-                throw new TypeError(`voiceLoadTimeoutMs must be integer milliseconds from 1 through 2147483647.`);
+                throw new TypeError(`voice.loadTimeoutMs must be integer milliseconds from 1 through 2147483647.`);
             }
 
             for (const key of ['onChange', 'onBoundary', 'onError'] as const) {
@@ -83,39 +80,39 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
         }
 
         if (voiceURI !== null && (typeof voiceURI !== 'string' || voiceURI.trim().length === 0)) {
-            throw new TypeError(`voiceURI must be null or a nonempty voice URI string.`);
+            throw new TypeError(`voice.uri must be null or a nonempty voice URI string.`);
         }
 
         if (lang !== null && (typeof lang !== 'string' || lang.length === 0 || /\s/u.test(lang))) {
-            throw new TypeError(`lang must be null or a nonempty language tag without whitespace.`);
+            throw new TypeError(`voice.lang must be null or a nonempty language tag without whitespace.`);
         }
 
         if (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0.1 || rate > 10) {
-            throw new TypeError(`rate must be a finite number from 0.1 through 10.`);
+            throw new TypeError(`speech.rate must be a finite number from 0.1 through 10.`);
         }
 
         if (typeof pitch !== 'number' || !Number.isFinite(pitch) || pitch < 0 || pitch > 2) {
-            throw new TypeError(`pitch must be a finite number from 0 through 2.`);
+            throw new TypeError(`speech.pitch must be a finite number from 0 through 2.`);
         }
 
         if (typeof volume !== 'number' || !Number.isFinite(volume) || volume < 0 || volume > 1) {
-            throw new TypeError(`volume must be a finite number from 0 through 1.`);
+            throw new TypeError(`speech.volume must be a finite number from 0 through 1.`);
         }
 
         if (!Number.isInteger(voiceLoadTimeoutMs) || voiceLoadTimeoutMs < 1 || voiceLoadTimeoutMs > 2147483647) {
-            throw new TypeError(`voiceLoadTimeoutMs must be integer milliseconds from 1 through 2147483647.`);
+            throw new TypeError(`voice.loadTimeoutMs must be integer milliseconds from 1 through 2147483647.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onBoundary !== undefined && typeof onBoundary !== 'function') {
-            throw new TypeError(`onBoundary must be a function when provided.`);
+            throw new TypeError(`events.onBoundary must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
     }
 
@@ -124,7 +121,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
     // region ----- Init ---------------------------------------------------------------------------------------------------
     const ownerDocument = (options as TextToSpeechHostOptions).hostDocument;
     const defaultView = (options as TextToSpeechHostOptions).hostWindow;
-    const configValues: TextToSpeechReactiveConfig = {
+    const configValues: TextToSpeechConfigFields = {
         voiceURI: voiceURI,
         lang: lang,
         rate: rate,
@@ -286,8 +283,10 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
     }
 
     function notify(): void {
+        if (configuration.isApplying()) return;
         if (destroyed || mutationDepth > 0) return;
         configuration.sync();
+        const configChanged = configuration.hasChanges();
         if (destroyed) return;
         while (pendingFailures.length && !destroyed) {
             const failure = pendingFailures.shift()!;
@@ -297,7 +296,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
         const state = getState();
         const previous = lastEmittedState;
 
-        if (previous && state.supported === previous.supported && state.voicesStatus === previous.voicesStatus
+        if (!configChanged && previous && state.supported === previous.supported && state.voicesStatus === previous.voicesStatus
             && state.speaking === previous.speaking && state.paused === previous.paused && state.destroyed === previous.destroyed
             && isSameSpeechRequest(state.active, previous.active) && isSameSpeechBoundary(state.boundary, previous.boundary)
             && state.voices.length === previous.voices.length && state.voices.every(function (voice, index) {return isSameSpeechVoice(voice, previous.voices[index]);})
@@ -309,6 +308,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     function getState(): TextToSpeechState {
         return {
+            config: configuration.getSnapshot(),
             supported: supported,
             voicesStatus: voicesStatus,
             voices: getVoices(),
@@ -324,7 +324,9 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<TextToSpeechReactiveConfig>({
+    const configuration = createEngineConfig<TextToSpeechConfigFields, TextToSpeechReactiveConfig>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed && !hostLost;},
@@ -349,27 +351,27 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
     });
     const reactiveConfig = configuration.config;
 
-    function setVoiceURI(value: TextToSpeechReactiveConfig['voiceURI']): void {
+    function setVoiceURI(value: TextToSpeechConfigFields['voiceURI']): void {
         voiceURI = value;
         configValues.voiceURI = value;
     }
 
-    function setLang(value: TextToSpeechReactiveConfig['lang']): void {
+    function setLang(value: TextToSpeechConfigFields['lang']): void {
         lang = value;
         configValues.lang = value;
     }
 
-    function setRate(value: TextToSpeechReactiveConfig['rate']): void {
+    function setRate(value: TextToSpeechConfigFields['rate']): void {
         rate = value;
         configValues.rate = value;
     }
 
-    function setPitch(value: TextToSpeechReactiveConfig['pitch']): void {
+    function setPitch(value: TextToSpeechConfigFields['pitch']): void {
         pitch = value;
         configValues.pitch = value;
     }
 
-    function setVolume(value: TextToSpeechReactiveConfig['volume']): void {
+    function setVolume(value: TextToSpeechConfigFields['volume']): void {
         volume = value;
         configValues.volume = value;
     }
@@ -379,17 +381,17 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
         configValues.voiceLoadTimeoutMs = value;
     }
 
-    function setOnChange(value: TextToSpeechReactiveConfig['onChange']): void {
+    function setOnChange(value: TextToSpeechConfigFields['onChange']): void {
         onChange = value;
         configValues.onChange = value;
     }
 
-    function setOnBoundary(value: TextToSpeechReactiveConfig['onBoundary']): void {
+    function setOnBoundary(value: TextToSpeechConfigFields['onBoundary']): void {
         onBoundary = value;
         configValues.onBoundary = value;
     }
 
-    function setOnError(value: TextToSpeechReactiveConfig['onError']): void {
+    function setOnError(value: TextToSpeechConfigFields['onError']): void {
         onError = value;
         configValues.onError = value;
         reportError = createErrorReporter(value);
@@ -1285,23 +1287,23 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
 function validateSpeechSettings(settings: TextToSpeechSettings): void {
     if (settings.voiceURI !== null && (typeof settings.voiceURI !== 'string' || settings.voiceURI.trim().length === 0)) {
-        throw new TypeError(`voiceURI must be null or a nonempty voice URI string.`);
+        throw new TypeError(`voice.uri must be null or a nonempty voice URI string.`);
     }
 
     if (settings.lang !== null && (typeof settings.lang !== 'string' || settings.lang.length === 0 || /\s/u.test(settings.lang))) {
-        throw new TypeError(`lang must be null or a nonempty language tag without whitespace.`);
+        throw new TypeError(`voice.lang must be null or a nonempty language tag without whitespace.`);
     }
 
     if (typeof settings.rate !== 'number' || !Number.isFinite(settings.rate) || settings.rate < 0.1 || settings.rate > 10) {
-        throw new TypeError(`rate must be a finite number from 0.1 through 10.`);
+        throw new TypeError(`speech.rate must be a finite number from 0.1 through 10.`);
     }
 
     if (typeof settings.pitch !== 'number' || !Number.isFinite(settings.pitch) || settings.pitch < 0 || settings.pitch > 2) {
-        throw new TypeError(`pitch must be a finite number from 0 through 2.`);
+        throw new TypeError(`speech.pitch must be a finite number from 0 through 2.`);
     }
 
     if (typeof settings.volume !== 'number' || !Number.isFinite(settings.volume) || settings.volume < 0 || settings.volume > 1) {
-        throw new TypeError(`volume must be a finite number from 0 through 1.`);
+        throw new TypeError(`speech.volume must be a finite number from 0 through 1.`);
     }
 }
 
@@ -1323,3 +1325,15 @@ function isSameSpeechBoundary(left: TextToSpeechBoundary | null, right: TextToSp
     return left === right || left !== null && right !== null && left.id === right.id && left.charIndex === right.charIndex
         && left.charLength === right.charLength && left.elapsedTime === right.elapsedTime && left.name === right.name;
 }
+
+const configurationLayout = {
+    voiceURI: {path: ["voice","uri"]},
+    lang: {path: ["voice","lang"]},
+    rate: {path: ["speech","rate"]},
+    pitch: {path: ["speech","pitch"]},
+    volume: {path: ["speech","volume"]},
+    voiceLoadTimeoutMs: {path: ["voice","loadTimeoutMs"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onBoundary: {path: ["events","onBoundary"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

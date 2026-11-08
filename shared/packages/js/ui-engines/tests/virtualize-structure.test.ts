@@ -14,12 +14,24 @@ function createCode(config: string) {
 }
 
 tester.run('require-virtualize-structure', rule, {
-    valid: [createCode(''), createCode("count: 20, getItemKey(index) {return index;}, strategy: 'auto', threshold: 1500, scrollElement: scrollElement.value, overscan: 3, onChange(state) {}, onError(error) {}")],
+    valid: [createCode(''), createCode(`items: {
+        count: 20, getItemKey(index) { return index; }
+    },
+    layout: {
+        strategy: 'auto', threshold: 1500
+    },
+    viewport: {
+        scrollElement: scrollElement.value, overscan: 3
+    },
+    events: {
+        onChange(state) { }, onError(error) { }
+    }`)],
     invalid: [
+        {code: createCode('onChange() {}, onError() {}'), errors: [{messageId: 'unlisted', data: {name: 'onChange', path: 'config'}}, {messageId: 'unlisted', data: {name: 'onError', path: 'config'}}], output: null},
         {
-            code: createCode('onError(error) {}, onChange(state) {}'),
-            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
-            output: createCode('onChange(state) {}, onError(error) {}'),
+            code: createCode('events: {onError(error) {}, onChange(state) {}}'),
+            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config.events'}}],
+            output: createCode('events: {onChange(state) {}, onError(error) {}}'),
         },
     ],
 });

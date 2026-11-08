@@ -9,6 +9,7 @@ export type PdfError = {
 };
 
 export type PdfState = {
+    config: PdfConfigSnapshot;
     status: "loading" | "password" | "ready" | "error";
     loading: boolean;
     ready: boolean;
@@ -41,7 +42,7 @@ export type PdfState = {
     textPageNumber: number;
 };
 
-export type PdfConfig = {
+export type PdfConfigInputFields = {
     source: PdfSource;
     page?: number;
     zoom?: number;
@@ -65,12 +66,12 @@ export type PdfConfig = {
     onError?: (error: PdfError) => void;
 };
 
-export interface PdfReactiveConfig extends Required<Omit<PdfConfig, 'password' | 'httpHeaders' | 'pixelRatio' | 'onChange' | 'onError'>> {
-    password: PdfConfig['password'];
-    httpHeaders: PdfConfig['httpHeaders'];
-    pixelRatio: PdfConfig['pixelRatio'];
-    onChange: PdfConfig['onChange'];
-    onError: PdfConfig['onError'];
+export interface PdfConfigFields extends Required<Omit<PdfConfigInputFields, 'password' | 'httpHeaders' | 'pixelRatio' | 'onChange' | 'onError'>> {
+    password: PdfConfigInputFields['password'];
+    httpHeaders: PdfConfigInputFields['httpHeaders'];
+    pixelRatio: PdfConfigInputFields['pixelRatio'];
+    onChange: PdfConfigInputFields['onChange'];
+    onError: PdfConfigInputFields['onError'];
 }
 
 export type PdfOptions = {
@@ -108,6 +109,7 @@ export type PdfEngine = {
 };
 
 // The vendored library stays behind this private boundary; consumers use only our contracts.
+
 export type PdfViewport = {width: number; height: number};
 
 export type PdfRenderTask = {promise: Promise<void>; cancel: () => void};
@@ -139,3 +141,118 @@ export type PdfLibrary = {
     PDFWorker: new (options: {port: Worker}) => PdfWorker;
     PasswordResponses: {INCORRECT_PASSWORD: number};
 };
+
+export type PdfConfig = {
+    source: PdfConfigInputFields['source'];
+    page?: PdfConfigInputFields['page'];
+    viewport?: {
+        zoom?: {
+            value?: PdfConfigInputFields['zoom'];
+            min?: PdfConfigInputFields['minZoom'];
+            max?: PdfConfigInputFields['maxZoom'];
+            step?: PdfConfigInputFields['zoomStep'];
+        };
+        rotation?: PdfConfigInputFields['rotation'];
+        fit?: PdfConfigInputFields['fit'];
+        element?: PdfConfigInputFields['viewport'];
+        rendering?: {
+            pixelRatio?: PdfConfigInputFields['pixelRatio'];
+            maxCanvasPixels?: PdfConfigInputFields['maxCanvasPixels'];
+        };
+    };
+    shortcuts?: {
+        enabled?: PdfConfigInputFields['keyboardShortcutsEnabled'];
+    };
+    request?: {
+        password?: PdfConfigInputFields['password'];
+        httpHeaders?: PdfConfigInputFields['httpHeaders'];
+        withCredentials?: PdfConfigInputFields['withCredentials'];
+    };
+    events?: {
+        onChange?: PdfConfigInputFields['onChange'];
+        onError?: PdfConfigInputFields['onError'];
+    };
+};
+
+export interface PdfReactiveConfigViewportZoom {
+    value: PdfConfigFields['zoom'];
+    min: PdfConfigFields['minZoom'];
+    max: PdfConfigFields['maxZoom'];
+    step: PdfConfigFields['zoomStep'];
+}
+
+export interface PdfReactiveConfigViewportRendering {
+    pixelRatio?: PdfConfigFields['pixelRatio'];
+    maxCanvasPixels: PdfConfigFields['maxCanvasPixels'];
+}
+
+export interface PdfReactiveConfigViewport {
+    get zoom(): PdfReactiveConfigViewportZoom;
+    set zoom(value: {
+        value?: PdfConfigInputFields['zoom'];
+        min?: PdfConfigInputFields['minZoom'];
+        max?: PdfConfigInputFields['maxZoom'];
+        step?: PdfConfigInputFields['zoomStep'];
+    });
+    rotation: PdfConfigFields['rotation'];
+    fit: PdfConfigFields['fit'];
+    element: PdfConfigFields['viewport'];
+    get rendering(): PdfReactiveConfigViewportRendering;
+    set rendering(value: {
+        pixelRatio?: PdfConfigInputFields['pixelRatio'];
+        maxCanvasPixels?: PdfConfigInputFields['maxCanvasPixels'];
+    });
+}
+
+export interface PdfReactiveConfigShortcuts {
+    enabled: PdfConfigFields['keyboardShortcutsEnabled'];
+}
+
+export interface PdfReactiveConfigRequest {
+    password?: PdfConfigFields['password'];
+    httpHeaders?: PdfConfigFields['httpHeaders'];
+    withCredentials: PdfConfigFields['withCredentials'];
+}
+
+export interface PdfReactiveConfigEvents {
+    onChange?: PdfConfigFields['onChange'];
+    onError?: PdfConfigFields['onError'];
+}
+
+export interface PdfReactiveConfig {
+    source: PdfConfigFields['source'];
+    page: PdfConfigFields['page'];
+    get viewport(): PdfReactiveConfigViewport;
+    set viewport(value: {
+        zoom?: {
+            value?: PdfConfigInputFields['zoom'];
+            min?: PdfConfigInputFields['minZoom'];
+            max?: PdfConfigInputFields['maxZoom'];
+            step?: PdfConfigInputFields['zoomStep'];
+        };
+        rotation?: PdfConfigInputFields['rotation'];
+        fit?: PdfConfigInputFields['fit'];
+        element?: PdfConfigInputFields['viewport'];
+        rendering?: {
+            pixelRatio?: PdfConfigInputFields['pixelRatio'];
+            maxCanvasPixels?: PdfConfigInputFields['maxCanvasPixels'];
+        };
+    });
+    get shortcuts(): PdfReactiveConfigShortcuts;
+    set shortcuts(value: {
+        enabled?: PdfConfigInputFields['keyboardShortcutsEnabled'];
+    });
+    get request(): PdfReactiveConfigRequest;
+    set request(value: {
+        password?: PdfConfigInputFields['password'];
+        httpHeaders?: PdfConfigInputFields['httpHeaders'];
+        withCredentials?: PdfConfigInputFields['withCredentials'];
+    });
+    get events(): PdfReactiveConfigEvents;
+    set events(value: {
+        onChange?: PdfConfigInputFields['onChange'];
+        onError?: PdfConfigInputFields['onError'];
+    });
+}
+
+export type PdfConfigSnapshot = Readonly<Omit<PdfReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

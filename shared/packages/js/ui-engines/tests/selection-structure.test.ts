@@ -17,36 +17,43 @@ function createCode(config: string) {
 tester.run('require-selection-structure', rule, {
     valid: [
         createCode(''),
-        createCode(`
-            count: 6,
-            getItemKey(index) {return items[index].id;},
-            mode: 'multi',
-            keyboardShortcutsEnabled: true,
-            calculateColumnCount() {return 3;},
-            marqueeEnabled: true,
-            collectIndicesInRect: null,
-            itemSelector: '.item',
-            onEnter(context) {},
-            onFocusRequest(context) {},
-            onChange(state) {},
-            onError(error) {},
-        `),
-        `${imports}\ncreateSelection<string>({element: selectionElement.value, config: {count: 3, onChange(state) {}, onError(error) {}}});`,
+        createCode(`items: {
+        count: 6,
+        getItemKey(index) { return items[index].id; },
+        selector: '.item',
+        calculateColumnCount() { return 3; }
+    },
+    mode: 'multi',
+    shortcuts: {
+        enabled: true
+    },
+    marquee: {
+        enabled: true,
+        collectIndicesInRect: null
+    },
+    events: {
+        onChange(state) { },
+        onError(error) { },
+        onEnter(context) { },
+        onFocusRequest(context) { }
+    }`),
+        `${imports}\ncreateSelection<string>({element: selectionElement.value, config: {items: {count: 3}, events: {onChange(state) {}, onError(error) {}}}});`,
     ],
     invalid: [
+        {code: createCode('onChange() {}, onError() {}'), errors: [{messageId: 'unlisted', data: {name: 'onChange', path: 'config'}}, {messageId: 'unlisted', data: {name: 'onError', path: 'config'}}], output: null},
         {
-            code: createCode('onError(error) {}, onChange(state) {}'),
-            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config'}}],
-            output: createCode('onChange(state) {}, onError(error) {}'),
+            code: createCode('events: {onError(error) {}, onChange(state) {}}'),
+            errors: [{messageId: 'order', data: {expected: 'onChange', actual: 'onError', path: 'config.events'}}],
+            output: createCode('events: {onChange(state) {}, onError(error) {}}'),
         },
         {
-            code: createCode("mode: 'multi', count: 4"),
-            errors: [{messageId: 'order', data: {expected: 'count', actual: 'mode', path: 'config'}}],
-            output: createCode("count: 4, mode: 'multi'"),
+            code: createCode("mode: 'multi', items: {count: 4}"),
+            errors: [{messageId: 'order', data: {expected: 'items', actual: 'mode', path: 'config'}}],
+            output: createCode("items: {count: 4}, mode: 'multi'"),
         },
         {
-            code: createCode('keyboard: true, marquee: true'),
-            errors: ['keyboard', 'marquee'].map(function (name) {
+            code: createCode('keyboard: true, marqueeEnabled: true'),
+            errors: ['keyboard', 'marqueeEnabled'].map(function (name) {
                 return {messageId: 'unlisted', data: {name, path: 'config'}};
             }),
             output: null,

@@ -1,9 +1,10 @@
 import {callConsumer, createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
-import {createReactiveConfig} from 'workspace-packages/ui-engines/shared/reactive-config';
+import type {SearchReactiveConfig} from 'workspace-packages/ui-engines/search/types';
+import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {SearchReactiveConfig, SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchMatchMode, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, QueryToken, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession} from 'workspace-packages/ui-engines/search/types';
+import type {SearchConfigFields, SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchMatchMode, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, QueryToken, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession} from 'workspace-packages/ui-engines/search/types';
 
-export type {SearchReactiveConfig, SearchScalar, SearchAttribute, SearchMatchMode, SearchResultOrder, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
+export type {SearchConfigSnapshot, SearchReactiveConfig, SearchScalar, SearchAttribute, SearchMatchMode, SearchResultOrder, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine} from 'workspace-packages/ui-engines/search/types';
 
 export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
@@ -16,15 +17,27 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         fields: fields,
         query: initialQuery = '',
         filters: initialFilters = [],
-        matchMode: matchMode = 'fuzzy',
-        resultOrder: resultOrder = 'relevance',
-        caseSensitiveEnabled: caseSensitiveEnabled = false,
-        diacriticSensitiveEnabled: diacriticSensitiveEnabled = false,
-        minQueryLength: minQueryLength = 1,
-        debounceMs: debounceMs = 150,
-        batchSize: batchSize = 20,
-        onChange: onChange,
-        onError: onError,
+        matching: {
+            mode: matchMode = 'fuzzy',
+            caseSensitive: {
+                enabled: caseSensitiveEnabled = false,
+            } = {},
+            diacriticSensitive: {
+                enabled: diacriticSensitiveEnabled = false,
+            } = {},
+            minQueryLength: minQueryLength = 1,
+        } = {},
+        results: {
+            order: resultOrder = 'relevance',
+            batchSize: batchSize = 20,
+        } = {},
+        scheduling: {
+            debounceMs: debounceMs = 150,
+        } = {},
+        events: {
+            onChange: onChange,
+            onError: onError,
+        } = {},
     } = config;
 
     validateConfig();
@@ -41,63 +54,65 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         if (!options.element || typeof options.element.value !== 'string' || typeof options.element.addEventListener !== 'function' || typeof options.element.removeEventListener !== 'function' || !options.element.ownerDocument?.defaultView || typeof options.element.ownerDocument.defaultView.setTimeout !== 'function' || typeof options.element.ownerDocument.defaultView.clearTimeout !== 'function' || typeof (options.element.ownerDocument.defaultView as Window & typeof globalThis).AbortController !== 'function') {
             throw new TypeError(`createSearch: 'element' must be an input with an owner document, window, timers, and AbortController.`);
         }
+
+        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
     }
 
-    function validateConfig(update?: ConfigUpdate<keyof SearchReactiveConfig<T>>) {
+    function validateConfig(update?: ConfigUpdate<keyof SearchConfigFields<T>>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, [update.key]: update.value};
+            const values = {...configValues, ...(update.values as Partial<SearchConfigFields<T>>), [update.key]: update.value};
 
             if (!Array.isArray(values.sources) || values.sources.length === 0) {
                 throw new TypeError(`sources must be a non-empty array.`);
             }
-    
+
             if (!Array.isArray(values.fields) || values.fields.length === 0) {
                 throw new TypeError(`fields must be a non-empty array.`);
             }
-    
+
             if (typeof values.query !== 'string') {
                 throw new TypeError(`query must be a string.`);
             }
-    
+
             if (!Array.isArray(values.filters)) {
                 throw new TypeError(`filters must be an array.`);
             }
-    
+
             if (!['fuzzy', 'prefix', 'substring', 'literal'].includes(values.matchMode)) {
-                throw new TypeError(`matchMode must be 'fuzzy', 'prefix', 'substring', or 'literal'.`);
+                throw new TypeError(`matching.mode must be 'fuzzy', 'prefix', 'substring', or 'literal'.`);
             }
 
             if (!['relevance', 'source'].includes(values.resultOrder)) {
-                throw new TypeError(`resultOrder must be 'relevance' or 'source'.`);
+                throw new TypeError(`results.order must be 'relevance' or 'source'.`);
             }
-    
+
             if (typeof values.caseSensitiveEnabled !== 'boolean') {
-                throw new TypeError(`caseSensitiveEnabled must be a boolean.`);
+                throw new TypeError(`matching.caseSensitive.enabled must be a boolean.`);
             }
-    
+
             if (typeof values.diacriticSensitiveEnabled !== 'boolean') {
-                throw new TypeError(`diacriticSensitiveEnabled must be a boolean.`);
+                throw new TypeError(`matching.diacriticSensitive.enabled must be a boolean.`);
             }
-    
+
             if (!Number.isSafeInteger(values.minQueryLength) || values.minQueryLength < 0) {
-                throw new TypeError(`minQueryLength must be a non-negative safe integer.`);
+                throw new TypeError(`matching.minQueryLength must be a non-negative safe integer.`);
             }
-    
+
             if (!Number.isFinite(values.debounceMs) || values.debounceMs < 0 || values.debounceMs > 2_147_483_647) {
-                throw new TypeError(`debounceMs must be a finite number from 0 through 2147483647.`);
+                throw new TypeError(`scheduling.debounceMs must be a finite number from 0 through 2147483647.`);
             }
-    
+
             if (!Number.isSafeInteger(values.batchSize) || values.batchSize < 1) {
-                throw new TypeError(`batchSize must be a positive safe integer.`);
+                throw new TypeError(`results.batchSize must be a positive safe integer.`);
             }
-    
+
             if (values.onChange !== undefined && typeof values.onChange !== 'function') {
-                throw new TypeError(`onChange must be a function when provided.`);
+                throw new TypeError(`events.onChange must be a function when provided.`);
             }
-    
+
             if (values.onError !== undefined && typeof values.onError !== 'function') {
-                throw new TypeError(`onError must be a function when provided.`);
+                throw new TypeError(`events.onError must be a function when provided.`);
             }
 
             validateSearchFields(values.fields);
@@ -123,39 +138,39 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         }
 
         if (!['fuzzy', 'prefix', 'substring', 'literal'].includes(matchMode)) {
-            throw new TypeError(`matchMode must be 'fuzzy', 'prefix', 'substring', or 'literal'.`);
+            throw new TypeError(`matching.mode must be 'fuzzy', 'prefix', 'substring', or 'literal'.`);
         }
 
         if (!['relevance', 'source'].includes(resultOrder)) {
-            throw new TypeError(`resultOrder must be 'relevance' or 'source'.`);
+            throw new TypeError(`results.order must be 'relevance' or 'source'.`);
         }
 
         if (typeof caseSensitiveEnabled !== 'boolean') {
-            throw new TypeError(`caseSensitiveEnabled must be a boolean.`);
+            throw new TypeError(`matching.caseSensitive.enabled must be a boolean.`);
         }
 
         if (typeof diacriticSensitiveEnabled !== 'boolean') {
-            throw new TypeError(`diacriticSensitiveEnabled must be a boolean.`);
+            throw new TypeError(`matching.diacriticSensitive.enabled must be a boolean.`);
         }
 
         if (!Number.isSafeInteger(minQueryLength) || minQueryLength < 0) {
-            throw new TypeError(`minQueryLength must be a non-negative safe integer.`);
+            throw new TypeError(`matching.minQueryLength must be a non-negative safe integer.`);
         }
 
         if (!Number.isFinite(debounceMs) || debounceMs < 0 || debounceMs > 2_147_483_647) {
-            throw new TypeError(`debounceMs must be a finite number from 0 through 2147483647.`);
+            throw new TypeError(`scheduling.debounceMs must be a finite number from 0 through 2147483647.`);
         }
 
         if (!Number.isSafeInteger(batchSize) || batchSize < 1) {
-            throw new TypeError(`batchSize must be a positive safe integer.`);
+            throw new TypeError(`results.batchSize must be a positive safe integer.`);
         }
 
         if (onChange !== undefined && typeof onChange !== 'function') {
-            throw new TypeError(`onChange must be a function when provided.`);
+            throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
         if (onError !== undefined && typeof onError !== 'function') {
-            throw new TypeError(`onError must be a function when provided.`);
+            throw new TypeError(`events.onError must be a function when provided.`);
         }
 
         validateSearchFields(fields);
@@ -166,7 +181,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     // endregion
 
     // region ----- Init ---------------------------------------------------------------------------------------------------
-    const configValues: SearchReactiveConfig<T> = {
+    const configValues: SearchConfigFields<T> = {
         sources: sources.map(createSourceSnapshot),
         fields: fields.map(function (field) {return {...field};}),
         query: initialQuery,
@@ -294,7 +309,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     // region ----- State --------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
     const subscribers = new WeakMap<(state: SearchState<T>) => void, (state: SearchState<T>) => void>();
-    let lastState = getState();
+    let lastState: SearchState<T> | null = null;
 
     function subscribe(listener: (state: SearchState<T>) => void) {
         if (destroyed) return function unsubscribe() {};
@@ -318,11 +333,17 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     }
 
     function notify() {
+        if (configuration.isApplying()) return;
         if (destroyed) return;
         configuration.sync();
+        const configChanged = configuration.hasChanges();
         if (destroyed) return;
         const state = getState();
-        if (isSameState(state, lastState)) return;
+
+        if (!configChanged && lastState && isSameState(state, lastState)) {
+            return;
+        }
+
         lastState = state;
         notifier.notify();
     }
@@ -351,6 +372,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         const status = waiting ? 'waiting' : searching || loadingMore ? 'searching' : !searchStarted ? 'idle' : sessions.some(function (session) { return session.succeeded; }) ? 'ready' : 'error';
         const total = searchStarted && !hasSourceErrors && states.every(function (source) { return source.totalCount !== null; }) ? states.reduce(function (sum, source) { return sum + source.totalCount!; }, 0) : null;
         return {
+            config: configuration.getSnapshot(),
             status: status,
             query: configValues.query,
             filters: configValues.filters.map(createFilterSnapshot),
@@ -373,7 +395,9 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     // endregion
 
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
-    const configuration = createReactiveConfig<SearchReactiveConfig<T>>({
+    const configuration = createEngineConfig<SearchConfigFields<T>, SearchReactiveConfig<T>>({
+        layout: configurationLayout,
+        excludeSnapshot: ['document', 'source', 'src', 'sources'],
         values: configValues,
         validate: validateConfig,
         canApply: function () {return !destroyed;},
@@ -1639,7 +1663,7 @@ function validateSourceItems<T>(value: unknown): asserts value is SearchItem<T>[
     }
 }
 
-function validateSearchFields(fields: SearchReactiveConfig<unknown>['fields']) {
+function validateSearchFields(fields: SearchConfigFields<unknown>['fields']) {
     for (const field of fields) {
         if (!isRecord(field) || typeof field.name !== 'string' || !field.name.trim() || (field.weight !== undefined && (typeof field.weight !== 'number' || !Number.isFinite(field.weight) || field.weight <= 0))) {
             throw new TypeError(`createSearch: each field requires a non-empty name and an optional positive finite weight.`);
@@ -1690,3 +1714,19 @@ function createSessionSnapshot<T>(source: SearchSource<T>, order: number): Sourc
         nextCursor: null, totalCount: null, consumedCursors: new Set()
     };
 }
+
+const configurationLayout = {
+    sources: {path: ["sources"]},
+    fields: {path: ["fields"]},
+    query: {path: ["query"]},
+    filters: {path: ["filters"]},
+    matchMode: {path: ["matching","mode"]},
+    resultOrder: {path: ["results","order"]},
+    caseSensitiveEnabled: {path: ["matching","caseSensitive","enabled"]},
+    diacriticSensitiveEnabled: {path: ["matching","diacriticSensitive","enabled"]},
+    minQueryLength: {path: ["matching","minQueryLength"]},
+    debounceMs: {path: ["scheduling","debounceMs"]},
+    batchSize: {path: ["results","batchSize"]},
+    onChange: {path: ["events","onChange"], optional: true},
+    onError: {path: ["events","onError"], optional: true},
+} as const;

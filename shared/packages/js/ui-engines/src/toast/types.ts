@@ -55,6 +55,7 @@ export type ToastSnapshot<T = unknown> = ToastReference & {
 };
 
 export type ToastState<T = unknown> = {
+    config: ToastConfigSnapshot<T>;
 
     /** Admission order, including dismissing records until automatic or explicit removal. Independent of rendering. */
     visible: ToastSnapshot<T>[];
@@ -74,7 +75,7 @@ export type ToastError = {
     metadata: unknown;
 };
 
-export type ToastConfig<T = unknown> = {
+export type ToastConfigInputFields<T = unknown> = {
 
     /** Positive safe integer; defaults to 3. Counts visible + dismissing records; lowering it does not evict them. */
     maxVisible?: number;
@@ -90,9 +91,9 @@ export type ToastConfig<T = unknown> = {
     onError?: (error: ToastError) => void;
 };
 
-export type ToastReactiveConfig<T = unknown> = Required<Omit<ToastConfig<T>, 'onChange' | 'onError'>> & {
-    onChange: ToastConfig<T>['onChange'];
-    onError: ToastConfig<T>['onError'];
+export type ToastConfigFields<T = unknown> = Required<Omit<ToastConfigInputFields<T>, 'onChange' | 'onError'>> & {
+    onChange: ToastConfigInputFields<T>['onChange'];
+    onError: ToastConfigInputFields<T>['onError'];
 };
 
 export type ToastOptions<T = unknown> = {
@@ -193,3 +194,50 @@ export type ToastEntry<T = unknown> = {
     sequence: number;
     promiseToken: symbol | null;
 };
+
+export type ToastConfig<T = unknown> = {
+    limits?: {
+        maxVisible?: ToastConfigInputFields<T>['maxVisible'];
+    };
+    timing?: {
+        durationMs?: ToastConfigInputFields<T>['durationMs'];
+        removalDelayMs?: ToastConfigInputFields<T>['removalDelayMs'];
+    };
+    events?: {
+        onChange?: ToastConfigInputFields<T>['onChange'];
+        onError?: ToastConfigInputFields<T>['onError'];
+    };
+};
+
+export interface ToastReactiveConfigLimits<T = unknown> {
+    maxVisible: ToastConfigFields<T>['maxVisible'];
+}
+
+export interface ToastReactiveConfigTiming<T = unknown> {
+    durationMs: ToastConfigFields<T>['durationMs'];
+    removalDelayMs: ToastConfigFields<T>['removalDelayMs'];
+}
+
+export interface ToastReactiveConfigEvents<T = unknown> {
+    onChange?: ToastConfigFields<T>['onChange'];
+    onError?: ToastConfigFields<T>['onError'];
+}
+
+export interface ToastReactiveConfig<T = unknown> {
+    get limits(): ToastReactiveConfigLimits<T>;
+    set limits(value: {
+        maxVisible?: ToastConfigInputFields<T>['maxVisible'];
+    });
+    get timing(): ToastReactiveConfigTiming<T>;
+    set timing(value: {
+        durationMs?: ToastConfigInputFields<T>['durationMs'];
+        removalDelayMs?: ToastConfigInputFields<T>['removalDelayMs'];
+    });
+    get events(): ToastReactiveConfigEvents<T>;
+    set events(value: {
+        onChange?: ToastConfigInputFields<T>['onChange'];
+        onError?: ToastConfigInputFields<T>['onError'];
+    });
+}
+
+export type ToastConfigSnapshot<T = unknown> = Readonly<Omit<ToastReactiveConfig<T>, 'events' | 'document' | 'source' | 'src' | 'sources'>>;

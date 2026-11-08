@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {createHost, createFixture} from './helpers.ts';
-
+import { test } from 'node:test';
+import { createHost, createFixture } from './helpers.ts';
 for (const handle of [null, '.handle']) {
     test(`draggable removes the exact listeners registered on ${handle || 'the element'}`, function (t) {
-        const f = createFixture(t, {handle});
-        assert.deepEqual(f.target.registrations.map(({type, options}) => ({type, options})), [
-            {type: 'pointerdown', options: undefined},
-            {type: 'pointermove', options: undefined},
-            {type: 'pointerup', options: undefined},
-            {type: 'pointercancel', options: undefined},
-            {type: 'pointerleave', options: undefined},
+        const f = createFixture(t, { drag: {
+                handle: handle
+            } });
+        assert.deepEqual(f.target.registrations.map(({ type, options }) => ({ type, options })), [
+            { type: 'pointerdown', options: undefined },
+            { type: 'pointermove', options: undefined },
+            { type: 'pointerup', options: undefined },
+            { type: 'pointercancel', options: undefined },
+            { type: 'pointerleave', options: undefined },
         ]);
         f.engine.destroy();
         f.engine.destroy();
@@ -19,14 +20,18 @@ for (const handle of [null, '.handle']) {
         assert.equal(f.events.length, 1);
     });
 }
-
 for (const phase of ['idle', 'hovering', 'pressed', 'dragging', 'resizing']) {
     test(`draggable destruction during ${phase} settles capture and ignores all saved handlers`, function (t) {
-        const f = createFixture(t, {resizeEnabled: true});
+        const f = createFixture(t, { resize: {
+                enabled: true
+            } });
         const handlers = new Map(f.target.handlers);
-        if (phase === 'hovering') f.handlePointer('pointermove', 120, 110);
-        if (phase === 'pressed' || phase === 'dragging') f.handlePointer('pointerdown');
-        if (phase === 'dragging') f.handlePointer('pointermove', 80, 90);
+        if (phase === 'hovering')
+            f.handlePointer('pointermove', 120, 110);
+        if (phase === 'pressed' || phase === 'dragging')
+            f.handlePointer('pointerdown');
+        if (phase === 'dragging')
+            f.handlePointer('pointermove', 80, 90);
         if (phase === 'resizing') {
             f.handlePointer('pointerdown', 120, 110);
             f.handlePointer('pointermove', 140, 140);
@@ -48,25 +53,26 @@ for (const phase of ['idle', 'hovering', 'pressed', 'dragging', 'resizing']) {
         assert.equal(state.resizeSide, null);
         assert.equal(state.cursor, '');
         for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerleave']) {
-            handlers.get(type)({type, clientX: 100, clientY: 100, pointerId: 1});
+            handlers.get(type)({ type, clientX: 100, clientY: 100, pointerId: 1 });
         }
         assert.deepEqual(f.engine.getState(), state);
         assert.equal(f.events.length, count);
         assert.deepEqual(f.target.removals, f.target.registrations);
     });
 }
-
 test('draggable public mutators and subscription handles are harmless after destruction', function (t) {
-    const f = createFixture(t, {resizeEnabled: true});
+    const f = createFixture(t, { resize: {
+            enabled: true
+        } });
     const detach = f.engine.subscribe(() => assert.fail('destroyed subscribers must not run'));
     f.engine.destroy();
     const state = f.engine.getState();
-    (f.engine.config.position = {x: 100, y: 100});
-    (f.engine.config.position = {x: NaN, y: undefined});
-    (f.engine.config.size = {width: 200, height: 200});
-    (f.engine.config.size = {width: NaN, height: undefined});
-    (f.engine.config.disabled = true);
-    (f.engine.config.disabled = null);
+    (f.engine.config.position = { x: 100, y: 100 });
+    (f.engine.config.position = { x: NaN, y: undefined });
+    (f.engine.config.size = { width: 200, height: 200 });
+    (f.engine.config.size = { width: NaN, height: undefined });
+    (f.engine.config.enabled = false);
+    (f.engine.config.enabled = null);
     f.engine.reset();
     detach();
     detach();
@@ -74,7 +80,6 @@ test('draggable public mutators and subscription handles are harmless after dest
     assert.deepEqual(f.engine.getState(), state);
     assert.equal(f.events.length, 1);
 });
-
 test('draggable destruction from a subscriber interrupts the active notification', function (t) {
     const f = createFixture(t);
     const later = [];
@@ -88,10 +93,14 @@ test('draggable destruction from a subscriber interrupts the active notification
     assert.equal(f.engine.getState().dragging, false);
     assert.equal(f.events.length, 2);
 });
-
 test('draggable destruction from onChange during resize prevents later delivery and releases capture', function (t) {
     let engine;
-    const f = createFixture(t, {resizeEnabled: true, onChange(state) { if (state.resizing) engine.destroy(); }});
+    const f = createFixture(t, { resize: {
+            enabled: true
+        }, events: {
+            onChange(state) { if (state.resizing)
+                engine.destroy(); }
+        } });
     engine = f.engine;
     const later = [];
     engine.subscribe(state => later.push(state));
@@ -101,7 +110,6 @@ test('draggable destruction from onChange during resize prevents later delivery 
     assert.equal(engine.getState().resizing, false);
     assert.equal(f.events.length, 2);
 });
-
 test('draggable a new gesture started by a settled subscriber survives completion of the old one', function (t) {
     const f = createFixture(t);
     let restarted = false;
@@ -127,14 +135,21 @@ test('draggable a new gesture started by a settled subscriber survives completio
     f.handlePointer('pointerup', 85, 95, 2);
     assert.equal(f.engine.getState().dragging, false);
 });
-
 test('draggable instances keep geometry, documents, captures and teardown independent', function (t) {
-    const first = createFixture(t, {resizeEnabled: true, bounds: 'viewport'});
-    const second = createFixture(t, {resizeEnabled: true, bounds: 'viewport'}, createHost({left: 40, top: 50}));
+    const first = createFixture(t, { resize: {
+            enabled: true
+        }, drag: {
+            bounds: 'viewport'
+        } });
+    const second = createFixture(t, { resize: {
+            enabled: true
+        }, drag: {
+            bounds: 'viewport'
+        } }, createHost({ left: 40, top: 50 }));
     first.viewport.innerWidth = 200;
     second.viewport.innerWidth = 500;
-    (first.engine.config.position = {x: 1000, y: 0});
-    (second.engine.config.position = {x: 1000, y: 0});
+    (first.engine.config.position = { x: 1000, y: 0 });
+    (second.engine.config.position = { x: 1000, y: 0 });
     assert.equal(first.engine.getState().x, 80);
     assert.equal(second.engine.getState().x, 360);
     first.handlePointer('pointerdown', 150, 70);

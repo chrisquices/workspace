@@ -8,6 +8,7 @@ export interface SelectionRect {
 }
 
 export interface SelectionState<TKey = string | number> {
+    config: SelectionConfigSnapshot<TKey>;
 
     /** Selected keys sorted by key; their order does not indicate selection recency. */
     selected: TKey[]
@@ -28,7 +29,7 @@ export interface SelectionError {
     metadata: unknown
 }
 
-export interface SelectionConfig<TKey = string | number> {
+export interface SelectionConfigInputFields<TKey = string | number> {
     count?: number
     getItemKey?: (index: number) => TKey
     mode?: SelectionMode
@@ -82,12 +83,12 @@ export interface SelectionConfig<TKey = string | number> {
     onError?: (error: SelectionError) => void
 }
 
-export interface SelectionReactiveConfig<TKey = string | number> extends Required<Omit<SelectionConfig<TKey>, 'onItemClick' | 'onEnter' | 'onFocusRequest' | 'onChange' | 'onError'>> {
-    onItemClick: SelectionConfig<TKey>['onItemClick']
-    onEnter: SelectionConfig<TKey>['onEnter']
-    onFocusRequest: SelectionConfig<TKey>['onFocusRequest']
-    onChange: SelectionConfig<TKey>['onChange']
-    onError: SelectionConfig<TKey>['onError']
+export interface SelectionConfigFields<TKey = string | number> extends Required<Omit<SelectionConfigInputFields<TKey>, 'onItemClick' | 'onEnter' | 'onFocusRequest' | 'onChange' | 'onError'>> {
+    onItemClick: SelectionConfigInputFields<TKey>['onItemClick']
+    onEnter: SelectionConfigInputFields<TKey>['onEnter']
+    onFocusRequest: SelectionConfigInputFields<TKey>['onFocusRequest']
+    onChange: SelectionConfigInputFields<TKey>['onChange']
+    onError: SelectionConfigInputFields<TKey>['onError']
 }
 
 export interface SelectionModifiers {
@@ -170,3 +171,116 @@ export interface SelectionEngine<TKey = string | number> {
     isSelected(key: TKey): boolean
     destroy(): void
 }
+
+export type SelectionConfig<TKey = string | number> = {
+    items?: {
+        count?: SelectionConfigInputFields<TKey>['count'];
+        getItemKey?: SelectionConfigInputFields<TKey>['getItemKey'];
+        calculateColumnCount?: SelectionConfigInputFields<TKey>['calculateColumnCount'];
+        selector?: SelectionConfigInputFields<TKey>['itemSelector'];
+        getItemIndex?: SelectionConfigInputFields<TKey>['getItemIndex'];
+    };
+    mode?: SelectionConfigInputFields<TKey>['mode'];
+    shortcuts?: {
+        enabled?: SelectionConfigInputFields<TKey>['keyboardShortcutsEnabled'];
+        page?: {
+            enabled?: SelectionConfigInputFields<TKey>['pageShortcutsEnabled'];
+            defaultTarget?: SelectionConfigInputFields<TKey>['defaultShortcutTarget'];
+        };
+    };
+    click?: {
+        toggleWhenSelected?: SelectionConfigInputFields<TKey>['toggleOnClickWhenSelected'];
+        clearOnEmpty?: SelectionConfigInputFields<TKey>['clearOnEmptyClick'];
+    };
+    marquee?: {
+        enabled?: SelectionConfigInputFields<TKey>['marqueeEnabled'];
+        collectIndicesInRect?: SelectionConfigInputFields<TKey>['collectIndicesInRect'];
+    };
+    events?: {
+        onItemClick?: SelectionConfigInputFields<TKey>['onItemClick'];
+        onEnter?: SelectionConfigInputFields<TKey>['onEnter'];
+        onFocusRequest?: SelectionConfigInputFields<TKey>['onFocusRequest'];
+        onChange?: SelectionConfigInputFields<TKey>['onChange'];
+        onError?: SelectionConfigInputFields<TKey>['onError'];
+    };
+};
+
+export interface SelectionReactiveConfigItems<TKey = string | number> {
+    count: SelectionConfigFields<TKey>['count'];
+    getItemKey: SelectionConfigFields<TKey>['getItemKey'];
+    calculateColumnCount: SelectionConfigFields<TKey>['calculateColumnCount'];
+    selector: SelectionConfigFields<TKey>['itemSelector'];
+    getItemIndex: SelectionConfigFields<TKey>['getItemIndex'];
+}
+
+export interface SelectionReactiveConfigShortcutsPage<TKey = string | number> {
+    enabled: SelectionConfigFields<TKey>['pageShortcutsEnabled'];
+    defaultTarget: SelectionConfigFields<TKey>['defaultShortcutTarget'];
+}
+
+export interface SelectionReactiveConfigShortcuts<TKey = string | number> {
+    enabled: SelectionConfigFields<TKey>['keyboardShortcutsEnabled'];
+    get page(): SelectionReactiveConfigShortcutsPage<TKey>;
+    set page(value: {
+        enabled?: SelectionConfigInputFields<TKey>['pageShortcutsEnabled'];
+        defaultTarget?: SelectionConfigInputFields<TKey>['defaultShortcutTarget'];
+    });
+}
+
+export interface SelectionReactiveConfigClick<TKey = string | number> {
+    toggleWhenSelected: SelectionConfigFields<TKey>['toggleOnClickWhenSelected'];
+    clearOnEmpty: SelectionConfigFields<TKey>['clearOnEmptyClick'];
+}
+
+export interface SelectionReactiveConfigMarquee<TKey = string | number> {
+    enabled: SelectionConfigFields<TKey>['marqueeEnabled'];
+    collectIndicesInRect: SelectionConfigFields<TKey>['collectIndicesInRect'];
+}
+
+export interface SelectionReactiveConfigEvents<TKey = string | number> {
+    onItemClick?: SelectionConfigFields<TKey>['onItemClick'];
+    onEnter?: SelectionConfigFields<TKey>['onEnter'];
+    onFocusRequest?: SelectionConfigFields<TKey>['onFocusRequest'];
+    onChange?: SelectionConfigFields<TKey>['onChange'];
+    onError?: SelectionConfigFields<TKey>['onError'];
+}
+
+export interface SelectionReactiveConfig<TKey = string | number> {
+    get items(): SelectionReactiveConfigItems<TKey>;
+    set items(value: {
+        count?: SelectionConfigInputFields<TKey>['count'];
+        getItemKey?: SelectionConfigInputFields<TKey>['getItemKey'];
+        calculateColumnCount?: SelectionConfigInputFields<TKey>['calculateColumnCount'];
+        selector?: SelectionConfigInputFields<TKey>['itemSelector'];
+        getItemIndex?: SelectionConfigInputFields<TKey>['getItemIndex'];
+    });
+    mode: SelectionConfigFields<TKey>['mode'];
+    get shortcuts(): SelectionReactiveConfigShortcuts<TKey>;
+    set shortcuts(value: {
+        enabled?: SelectionConfigInputFields<TKey>['keyboardShortcutsEnabled'];
+        page?: {
+            enabled?: SelectionConfigInputFields<TKey>['pageShortcutsEnabled'];
+            defaultTarget?: SelectionConfigInputFields<TKey>['defaultShortcutTarget'];
+        };
+    });
+    get click(): SelectionReactiveConfigClick<TKey>;
+    set click(value: {
+        toggleWhenSelected?: SelectionConfigInputFields<TKey>['toggleOnClickWhenSelected'];
+        clearOnEmpty?: SelectionConfigInputFields<TKey>['clearOnEmptyClick'];
+    });
+    get marquee(): SelectionReactiveConfigMarquee<TKey>;
+    set marquee(value: {
+        enabled?: SelectionConfigInputFields<TKey>['marqueeEnabled'];
+        collectIndicesInRect?: SelectionConfigInputFields<TKey>['collectIndicesInRect'];
+    });
+    get events(): SelectionReactiveConfigEvents<TKey>;
+    set events(value: {
+        onItemClick?: SelectionConfigInputFields<TKey>['onItemClick'];
+        onEnter?: SelectionConfigInputFields<TKey>['onEnter'];
+        onFocusRequest?: SelectionConfigInputFields<TKey>['onFocusRequest'];
+        onChange?: SelectionConfigInputFields<TKey>['onChange'];
+        onError?: SelectionConfigInputFields<TKey>['onError'];
+    });
+}
+
+export type SelectionConfigSnapshot<TKey = string | number> = Readonly<Omit<SelectionReactiveConfig<TKey>, 'events' | 'document' | 'source' | 'src' | 'sources'>>;
