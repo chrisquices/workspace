@@ -35,16 +35,18 @@ const getCodeFoldingRegions = (sourceCode) => {
         }
 
         const length = Array.from(line).length;
+        const trailingDashes = line.match(/-+$/)[0].length;
 
         if (length !== 140) {
           issues.push({
             loc: comment.loc,
             messageId: 'length',
             data: { length },
-            // Only pad a valid, short banner at its right edge.
             fix: length < 140
               ? (fixer) => fixer.insertTextAfterRange(comment.range, '-'.repeat(140 - length))
-              : undefined,
+              : length - 140 < trailingDashes
+                ? (fixer) => fixer.removeRange([comment.range[1] - (length - 140), comment.range[1]])
+                : undefined,
           });
         }
 

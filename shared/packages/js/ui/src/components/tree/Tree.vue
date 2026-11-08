@@ -36,7 +36,7 @@ const props = defineProps({
   },
 });
 
-const selectedId = defineModel<string | undefined>('selectedId');
+const selectedNodeId = defineModel<string | undefined>('selectedNodeId');
 const expandedIds = defineModel<string[] | undefined>('expandedIds');
 const emit = defineEmits<{
   activate: [node: TreeItemData];
@@ -96,14 +96,14 @@ onMounted(function () {
 
 const selectedModel = computed<TreeItemData | undefined>({
   get: function () {
-    if (selectedId.value == null) {
+    if (selectedNodeId.value == null) {
       return undefined;
     }
 
-    return treeState.value.treeItemsById.get(selectedId.value);
+    return treeState.value.treeItemsById.get(selectedNodeId.value);
   },
   set: function (treeItem: TreeItemData | undefined) {
-    selectedId.value = treeItem?.id;
+    selectedNodeId.value = treeItem?.id;
   },
 });
 

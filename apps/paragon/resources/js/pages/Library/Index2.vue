@@ -995,52 +995,6 @@ watch([selectionElement, libraryLoading], async function ([container, loading], 
 
 // endregion
 
-// region --- Rename File ------------------------------------------------------------------------------------------------------------------
-const renameSuffix = ref('');
-const renameDialog = useInertiaHelperForm({
-  config: {openable: true, minimumLoading: true},
-  form: {
-    uid: '',
-    name: '',
-
-    handleSubmit(): void {
-      if (this.processing) return;
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.patch(FileController.update(this.uid).url, {
-        invalidateCacheTags: ['library'],
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: function () {
-          renameDialog.hide();
-        },
-      });
-    },
-  },
-});
-
-function openRenameDialog(item: LibraryItem): void {
-  const {name, suffix} = splitRenameFileName(item);
-  renameSuffix.value = suffix;
-  renameDialog.clearErrors();
-  renameDialog.show({uid: item.uid, name: name});
-}
-
-async function focusRenameName(event: Event): Promise<void> {
-  event.preventDefault();
-  await nextTick();
-  const input = document.getElementById('rename-file-name');
-  if (!(input instanceof HTMLInputElement)) return;
-
-  input.focus();
-  input.select();
-}
-
-// endregion
-
 // region --- File Actions -----------------------------------------------------------------------------------------------------------------
 function activateItem(index: number, event?: MouseEvent): void {
   selection.value?.handleItemClick(index, event);
@@ -2316,58 +2270,6 @@ function confirmContextFileDeletion(item: LibraryItem): void {
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
-
-  <!-- Rename -->
-  <Dialog
-    :open="renameDialog.isOpen"
-    :dismissible="!renameDialog.processing"
-    :processing="renameDialog.processing"
-    @update:open="renameDialog.setOpen">
-    <DialogContent @open-auto-focus="focusRenameName">
-      <DialogHeader>
-          <DialogTitle>Rename</DialogTitle>
-      </DialogHeader>
-
-      <div>
-        <form id="rename-file-form" @submit.prevent="renameDialog.handleSubmit()">
-          <FieldGroup>
-
-            <!-- File name -->
-            <Field orientation="vertical" :data-invalid="Boolean(renameDialog.errors.name)">
-                <FieldLabel for="rename-file-name">File name</FieldLabel>
-              <FieldContent>
-
-                <!-- File name -->
-                <InputGroup>
-                  <InputGroupInput id="rename-file-name" type="text" v-model="renameDialog.name" required :maxlength="255 - renameSuffix.length" :disabled="renameDialog.processing" />
-
-                    <InputGroupAddon v-if="renameSuffix" align="inline-end">{{ renameSuffix }}</InputGroupAddon>
-                </InputGroup>
-                <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]"/>
-              </FieldContent>
-            </Field>
-          </FieldGroup>
-        </form>
-      </div>
-
-      <DialogFooter>
-
-        <!-- Cancel -->
-        <DialogClose as-child>
-
-          <!-- Cancel -->
-            <Button type="button" variant="outline" size="default" :disabled="renameDialog.processing">
-            Cancel
-          </Button>
-        </DialogClose>
-
-        <!-- Save -->
-          <Button type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameDialog.processing" :disabled="renameDialog.processing">
-          Save
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
 
   <!-- New Folder -->
   <Dialog
