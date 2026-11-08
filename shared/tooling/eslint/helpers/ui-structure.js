@@ -1,4 +1,4 @@
-const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file']);
+const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file', 'label-required', 'label-after-first-icon', 'label-sr-only-when-dynamic']);
 const attributeCommentSource = /^comment-source:[a-zA-Z_][\w.:-]*$/;
 const specialNames = new Set(['Comment', 'BlankLine']);
 const attributeName = /^@?[a-zA-Z_][\w:-]*$/;
@@ -99,6 +99,15 @@ export function compileStructure(structure) {
             const topLevel = options.flags.includes('top-level');
             const lastInTemplate = options.flags.includes('last-in-template');
             const oncePerFile = options.flags.includes('once-per-file');
+            const labelRequired = options.flags.includes('label-required');
+            const labelAfterFirstIcon = options.flags.includes('label-after-first-icon');
+            const labelSrOnlyWhenDynamic = options.flags.includes('label-sr-only-when-dynamic');
+            if ((labelAfterFirstIcon || labelSrOnlyWhenDynamic) && !labelRequired) {
+                invalid(position, 'label-after-first-icon and label-sr-only-when-dynamic require label-required.');
+            }
+            if (labelRequired && (specialNames.has(name) || group || selfClosing)) {
+                invalid(position, 'label-required can only be declared on a component with child content.');
+            }
             const commentSources = options.flags.filter((flag) => flag === 'comment-source' || flag.startsWith('comment-source:'));
             const special = specialNames.has(name);
             if (firstInParent && (special || group)) {
@@ -236,6 +245,9 @@ export function compileStructure(structure) {
                 topLevel,
                 lastInTemplate,
                 oncePerFile,
+                labelRequired,
+                labelAfterFirstIcon,
+                labelSrOnlyWhenDynamic,
                 commentSources,
                 text,
                 from,

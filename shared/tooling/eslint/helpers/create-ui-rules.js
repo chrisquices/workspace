@@ -1,9 +1,10 @@
 import {compileStructure, matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
 import {checkComment, registerCommentBans} from '#eslint/helpers/ui-comments.js';
 import {checkSpacing} from '#eslint/helpers/ui-blank-lines.js';
-import {checkLayout, registerUiLayout} from '#eslint/helpers/ui-line-layout.js';
+import {checkLayout} from '#eslint/helpers/ui-line-layout.js';
 import {checkAttributeOrder, attributeOrderMessages} from '#eslint/helpers/ui-attribute-order.js';
 import {checkAttributes, checkProps} from '#eslint/helpers/ui-props.js';
+import {checkLabel, labelMessages, registerUiLabels} from '#eslint/helpers/ui-labels.js';
 
 // Only active structure rules contribute to each file's trailing component group.
 const trailingComponents = new WeakMap();
@@ -16,7 +17,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
         throw new TypeError('commentMatchers must map source component names to matching functions.');
     }
     const root = compileStructure(structure);
-    registerUiLayout(root);
+    registerUiLabels(root);
     const family = root.name.toLowerCase();
     const analyses = new WeakMap();
     const allowedParents = new Map();
@@ -92,6 +93,13 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
     }
 
     return {
+        [`require-valid-${family}-labels`]: createRule(
+            `Require declared static labels, icon-relative placement, and dynamic-label visibility within ${root.name}.`,
+            labelMessages,
+            checkLabel,
+            {fixable: 'code'},
+        ),
+
         [`require-${family}-attribute-order`]: createRule(
             `Enforce declared attribute order within ${root.name}.`,
             attributeOrderMessages,

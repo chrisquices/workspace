@@ -1,6 +1,7 @@
 import {matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
 import {readAttributes} from '#eslint/helpers/ui-props.js';
 import {isImportedIcon} from '#eslint/rules/consumer/shared/icons.js';
+import {uiLabel} from '#eslint/helpers/ui-labels.js';
 
 const commentBans = new WeakMap();
 
@@ -33,37 +34,47 @@ function literalText(sourceCode, node, boundaries, owner) {
 
     function collect(element) {
         if (boundaries.has(element)) return false;
+        if (['script', 'style', 'slot', 'component', 'svg', 'math'].includes(element.rawName)) return false;
+
+        // Read authored slot text through arbitrary wrappers. Unknown bindings
+        // and text overrides prevent a reliable literal label at any depth.
+        const bindings = readAttributes(sourceCode, element);
+        if (!bindings || bindings.uncertain || [...bindings.attributes.keys()].some((name) => (
+            ['innerhtml', 'textcontent'].includes(name.toLowerCase())
+        ))) return false;
         if (element.startTag.attributes.some((attribute) => attribute.directive
-            && (['text', 'html'].includes(attribute.key.name.name)
-                || (element !== owner && ['if', 'else-if', 'else', 'for', 'show'].includes(attribute.key.name.name))))) return false;
+            && ['text', 'html', 'slot'].includes(attribute.key.name.name))) return false;
+
+        // Textless imported icons do not contribute to a label, including
+        // conditional icons. Keep the existing alias and scoped-binding checks.
+        if (isImportedIcon(element, sourceCode)) return element.children.every((child) => (
+            child.type === 'VText' && /^[\t \r\n\f]*$/u.test(child.value)
+        ));
+
+        if (element !== owner && element.startTag.attributes.some((attribute) => attribute.directive
+            && ['if', 'else-if', 'else', 'for', 'show'].includes(attribute.key.name.name))) return false;
+
+        const label = uiLabel(sourceCode, element);
+        if (label) {
+            if (!label.text) return false;
+            fragments.push(label.text);
+            return true;
+        }
+
+        const start = fragments.length;
 
         for (const child of element.children) {
             if (child.type === 'VText') fragments.push(child.value);
             else if (child.type === 'VExpressionContainer') return false;
             else if (child.type === 'VElement') {
-
-                // Imported Lucide icons without text content do not make an
-                // adjacent literal label dynamic. Preserve scoped-name checks.
-                if (isImportedIcon(child, sourceCode)) {
-                    const bindings = readAttributes(sourceCode, child);
-                    const textDirective = child.startTag.attributes.some((attribute) => attribute.directive
-                        && ['text', 'html'].includes(attribute.key.name.name));
-                    const textProperty = bindings && [...bindings.attributes.keys()].some((name) => (
-                        ['innerhtml', 'textcontent'].includes(name.toLowerCase())
-                    ));
-
-                    if (bindings && !bindings.uncertain && !textDirective && !textProperty && child.children.every((content) => (
-                        content.type === 'VText' && /^[\t \r\n\f]*$/u.test(content.value)
-                    ))) continue;
-                }
-
-                // Custom components and slots can render unknown text.
-                if (!nativeTextElements.has(child.rawName) || !collect(child)) return false;
+                if (!collect(child)) return false;
                 if (child.rawName === 'br') fragments.push(' ');
             }
         }
 
-        return true;
+        // An empty unknown component may generate its own text. Only infer
+        // through wrappers that supply literal text or known text elements.
+        return nativeTextElements.has(element.rawName) || Boolean(fragments.slice(start).join('').trim());
     }
 
     if (!collect(node)) return undefined;
