@@ -60,6 +60,19 @@ type SortField = 'name' | 'type' | 'size' | 'created_at';
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
+const props = defineProps<{
+  items?: LibraryItem[];
+  folders: LibraryFolder[];
+  currentFolder: string | null;
+  isTrash: boolean;
+  search: string;
+  sortBy: 'name' | 'type' | 'size' | 'created_at';
+  sortDirection: 'asc' | 'desc';
+  folderPath: LibraryItem[];
+  breadcrumbs: BreadcrumbItemData[];
+  albumPath?: {label: string; href?: string}[];
+}>();
+
 const libraryRoute = computed(function () {
   return props.isTrash ? libraryTrash : libraryIndex;
 });
@@ -77,6 +90,44 @@ const expandedFolderUids = computed(function () {
     return folder.uid;
   });
 });
+
+// region --- LibrarySidebar (inlined) -----------------------------------------------------------------------------------------------------
+
+const sidebarExpandedFolderUids = useLocalPreference<string[]>('library.expanded-folder-uids', expandedFolderUids.value, function (value): value is string[] {
+  return Array.isArray(value) && value.every(function (uid) {
+    return typeof uid === 'string';
+  });
+});
+
+const newFolderDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: true},
+  form: {
+    name: '',
+    parentUid: null as string | null,
+
+    handleSubmit(): void {
+      if (this.processing) return;
+      this.name = this.name.trim();
+      this.parentUid = props.currentFolder;
+      this.submit();
+    },
+
+    submit(): void {
+      this.post(store.url(), {
+        invalidateCacheTags: ['library'],
+        onSuccess() {
+          newFolderDialog.hide();
+        },
+      });
+    },
+  },
+});
+
+function openNewFolder(): void {
+  newFolderDialog.show();
+}
+
+// endregion
 
 // region --- LibraryUploads (inlined) -----------------------------------------------------------------------------------------------------
 
@@ -223,6 +274,14 @@ const upload = reactive({
 
   uploadForm: uploadForm,
 });
+
+function openFilePicker(): void {
+  dropzone.value?.openFilePicker();
+}
+
+function openFolderPicker(): void {
+  dropzone.value?.openFolderPicker();
+}
 
 onBeforeUnmount(function () {
   upload.pendingUploads.length = 0;
@@ -995,6 +1054,52 @@ watch([selectionElement, libraryLoading], async function ([container, loading], 
 
 // endregion
 
+// region --- Rename File ------------------------------------------------------------------------------------------------------------------
+const renameSuffix = ref('');
+const renameDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: true},
+  form: {
+    uid: '',
+    name: '',
+
+    handleSubmit(): void {
+      if (this.processing) return;
+
+      this.submit();
+    },
+
+    submit(): void {
+      this.patch(FileController.update(this.uid).url, {
+        invalidateCacheTags: ['library'],
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: function () {
+          renameDialog.hide();
+        },
+      });
+    },
+  },
+});
+
+function openRenameDialog(item: LibraryItem): void {
+  const {name, suffix} = splitRenameFileName(item);
+  renameSuffix.value = suffix;
+  renameDialog.clearErrors();
+  renameDialog.show({uid: item.uid, name: name});
+}
+
+async function focusRenameName(event: Event): Promise<void> {
+  event.preventDefault();
+  await nextTick();
+  const input = document.getElementById('rename-file-name');
+  if (!(input instanceof HTMLInputElement)) return;
+
+  input.focus();
+  input.select();
+}
+
+// endregion
+
 // region --- File Actions -----------------------------------------------------------------------------------------------------------------
 function activateItem(index: number, event?: MouseEvent): void {
   selection.value?.handleItemClick(index, event);
@@ -1429,6 +1534,8 @@ function confirmContextFileDeletion(item: LibraryItem): void {
   <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @pointerdown.capture="resetDragClick"
     @click.capture="preventDragClick" @dragstart.prevent @pointerover="scheduleFolderPrefetch" @pointerout="cancelFolderPrefetch">
 
+    <Head :title="props.isTrash ? 'Trash' : 'Library'"/>
+
     <!-- Dragged files -->
     <Transition enter-active-class="transition-[opacity,scale] duration-400 ease-out" enter-from-class="opacity-0 scale-90" enter-to-class="opacity-100 scale-100"
       leave-active-class="transition-[opacity,scale] duration-100 ease-in motion-reduce:transition-none" leave-from-class="opacity-100 scale-100" leave-to-class="opacity-0 scale-95">
@@ -1459,6 +1566,65 @@ function confirmContextFileDeletion(item: LibraryItem): void {
         </Badge>
       </div>
     </Transition>
+
+    <!-- Library sidebar -->
+    <Sidebar collapsible="none" size="default" class="shrink-0 border-r border-border">
+      <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
+        <h1 class="font-semibold tracking-wide">Library</h1>
+
+        <!-- Library actions -->
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child :disabled="props.isTrash">
+
+            <!-- New -->
+            <Button type="button" variant="ghost" size="icon" :disabled="props.isTrash">
+              <Plus/>
+            </Button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end">
+
+            <!-- New Folder -->
+            <DropdownMenuItem @select="openNewFolder()">
+              <FolderPlus/>
+              New Folder
+            </DropdownMenuItem>
+
+            <!-- Upload File -->
+            <DropdownMenuItem @select="openFilePicker()">
+              <FileUp/>
+              Upload File
+            </DropdownMenuItem>
+
+            <!-- Upload Folder -->
+            <DropdownMenuItem @select="openFolderPicker()">
+              <FolderUp/>
+              Upload Folder
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarHeader>
+
+      <!-- Library content -->
+      <SidebarContent data-library-folder-tree>
+
+        <!-- Library folders -->
+        <Tree v-model:expanded-ids="sidebarExpandedFolderUids" :data="folderNodes" :selected-id="props.isTrash ? undefined : props.currentFolder ?? '/'" @activate="openFolder($event.id)">
+        </Tree>
+      </SidebarContent>
+
+      <!-- Trash navigation -->
+      <SidebarFooter>
+
+        <!-- Open Trash -->
+        <Button as-child type="button" size="default" :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
+          <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
+            <Trash2/>
+            Trash
+          </Link>
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
 
     <!-- Library Dropzone -->
     <DropzoneProvider v-if="!props.isTrash" ref="dropzone"
@@ -1662,7 +1828,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                           </Button>
 
                           <!-- Upload Files -->
-                          <Button type="button" variant="primary" size="default" @click="dropzone?.value?.openFilePicker()">
+                          <Button type="button" variant="primary" size="default" @click="openFilePicker">
                             <Upload/>
                             Upload Files
                           </Button>
@@ -2270,6 +2436,58 @@ function confirmContextFileDeletion(item: LibraryItem): void {
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
+
+  <!-- Rename -->
+  <Dialog
+    :open="renameDialog.isOpen"
+    :dismissible="!renameDialog.processing"
+    :processing="renameDialog.processing"
+    @update:open="renameDialog.setOpen">
+    <DialogContent @open-auto-focus="focusRenameName">
+      <DialogHeader>
+          <DialogTitle>Rename</DialogTitle>
+      </DialogHeader>
+
+      <div>
+        <form id="rename-file-form" @submit.prevent="renameDialog.handleSubmit()">
+          <FieldGroup>
+
+            <!-- File name -->
+            <Field orientation="vertical" :data-invalid="Boolean(renameDialog.errors.name)">
+                <FieldLabel for="rename-file-name">File name</FieldLabel>
+              <FieldContent>
+
+                <!-- File name -->
+                <InputGroup>
+                  <InputGroupInput id="rename-file-name" type="text" v-model="renameDialog.name" required :maxlength="255 - renameSuffix.length" :disabled="renameDialog.processing" />
+
+                    <InputGroupAddon v-if="renameSuffix" align="inline-end">{{ renameSuffix }}</InputGroupAddon>
+                </InputGroup>
+                <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]"/>
+              </FieldContent>
+            </Field>
+          </FieldGroup>
+        </form>
+      </div>
+
+      <DialogFooter>
+
+        <!-- Cancel -->
+        <DialogClose as-child>
+
+          <!-- Cancel -->
+            <Button type="button" variant="outline" size="default" :disabled="renameDialog.processing">
+            Cancel
+          </Button>
+        </DialogClose>
+
+        <!-- Save -->
+          <Button type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameDialog.processing" :disabled="renameDialog.processing">
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 
   <!-- New Folder -->
   <Dialog
