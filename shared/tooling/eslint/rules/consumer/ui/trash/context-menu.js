@@ -1,6 +1,6 @@
 import {matchesComponent} from '#eslint/helpers/element-structure.js';
 import {hasIcon, importedIcons} from '#eslint/rules/consumer/shared/icons.js';
-import createComponentRules from '#eslint/helpers/element-create-rules.js';
+import createComponentRules from '#eslint/helpers/create-component-rules.js';
 
 const labelContainer = {
     ContextMenuLabelContainer: {

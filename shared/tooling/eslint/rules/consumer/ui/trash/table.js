@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/element-create-rules.js';
+import createComponentRules from '#eslint/helpers/create-component-rules.js';
 import {matchCommentByColumn} from '#eslint/helpers/element-comments.js';
 
 export const structure = [

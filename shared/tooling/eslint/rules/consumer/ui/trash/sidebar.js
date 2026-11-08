@@ -1,4 +1,4 @@
-import createComponentRules from '#eslint/helpers/element-create-rules.js';
+import createComponentRules from '#eslint/helpers/create-component-rules.js';
 import {matchesComponent} from '#eslint/helpers/element-structure.js';
 
 export const structure = [
