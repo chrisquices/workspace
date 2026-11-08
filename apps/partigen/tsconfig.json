@@ -1,8 +1,0 @@
-{
-  "extends": "../../shared/tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"]
-  },
-  "include": ["*.ts", "*.vue"]
-}

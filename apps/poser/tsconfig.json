@@ -1,9 +1,0 @@
-{
-  "extends": "../../shared/tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "node"],
-    "allowImportingTsExtensions": true
-  },
-  "include": ["engine/**/*.ts", "ui/**/*.vue", "main.ts", "vite.config.ts"]
-}
