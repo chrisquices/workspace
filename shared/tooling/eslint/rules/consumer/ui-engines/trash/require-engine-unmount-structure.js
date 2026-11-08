@@ -1,5 +1,5 @@
-import {unwrapScriptExpression as unwrap} from '../../../../../tooling/eslint/helpers/script-props.js';
-import {createEngineConsumerHelpers} from '../shared/consumer-engines.js';
+import {unwrapScriptExpression as unwrap} from '#eslint/helpers/script-props.js';
+import {createEngineConsumerHelpers} from '#eslint/rules/consumer/ui-engines/shared/consumer-engines.js';
 
 export default {
     meta: {

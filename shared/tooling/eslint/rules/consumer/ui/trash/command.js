@@ -1,4 +1,4 @@
-import createComponentRules from '../../../../../tooling/eslint/helpers/element-create-rules.js';
+import createComponentRules from '#eslint/helpers/element-create-rules.js';
 
 // Command and CommandDialog share slotted input/list markup; CommandDialog creates its own Command internally.
 export const structure = [

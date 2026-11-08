@@ -1,5 +1,5 @@
-import createComponentRules from '../../../../../tooling/eslint/helpers/element-create-rules.js';
-import {matchesComponent} from '../../../../../tooling/eslint/helpers/element-structure.js';
+import createComponentRules from '#eslint/helpers/element-create-rules.js';
+import {matchesComponent} from '#eslint/helpers/element-structure.js';
 
 function dialogObjectName(node, fallbackToProcessing = false) {
     const attributes = node.startTag.attributes;
