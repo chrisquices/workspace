@@ -4,6 +4,16 @@
 
 import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 
+const dropdownMenuItemFlags = [
+    'optional',
+    'repeatable',
+    'label-required',
+    'label-after-first-icon',
+    'label-sr-only-when-dynamic',
+    'comment-source',
+    'non-empty',
+];
+
 export const structure = [
     {Comment: {flags: ['required']}},
     {
@@ -45,7 +55,7 @@ export const structure = [
                             {Comment: {flags: ['required']}},
                             {Slider: {flags: ['optional', 'single-liner']}},
                             {Comment: {flags: ['required']}},
-                            {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                            {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                             {Comment: {flags: ['required']}},
                             {DropdownMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                             {Comment: {flags: ['required']}},
@@ -67,7 +77,7 @@ export const structure = [
                                         {Comment: {flags: ['required', 'text:Label']}},
                                         {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
-                                        {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                        {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                                         {Comment: {flags: ['required']}},
                                         {DropdownMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                         {Comment: {flags: ['required']}},
@@ -97,7 +107,7 @@ export const structure = [
                                                     {Comment: {flags: ['required', 'text:Label']}},
                                                     {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                     {Comment: {flags: ['required']}},
-                                                    {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                                    {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                                                     {Comment: {flags: ['required']}},
                                                     {DropdownMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                     {Comment: {flags: ['required']}},
@@ -119,7 +129,7 @@ export const structure = [
                                                                 {Comment: {flags: ['required', 'text:Label']}},
                                                                 {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
                                                                 {Comment: {flags: ['required']}},
-                                                                {DropdownMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                                                {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                                                                 {Comment: {flags: ['required']}},
                                                                 {DropdownMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
                                                                 {Comment: {flags: ['required']}},
