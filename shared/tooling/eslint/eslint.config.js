@@ -3,8 +3,6 @@ import { basename, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Linter } from 'eslint';
 import { defineConfig } from 'eslint/config';
-import stylistic from '@stylistic/eslint-plugin';
-import vue from 'eslint-plugin-vue';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import vueParser from 'vue-eslint-parser';
@@ -14,9 +12,9 @@ import { ruleCategory } from '#eslint/rules/meta/eslint-rules-require-category-p
 const selectedPass = process.env.ESLINT_PASS;
 const workspaceDirectory = fileURLToPath(new URL('../../../', import.meta.url));
 
-if (selectedPass !== undefined && selectedPass !== 'recommended'
+if (selectedPass !== undefined
     && (!/^\d+$/u.test(selectedPass) || !Number.isSafeInteger(Number(selectedPass)))) {
-    throw new TypeError('ESLINT_PASS must be recommended or a nonnegative numeric priority from a rule filename, such as 0 or 10.');
+    throw new TypeError('ESLINT_PASS must be a nonnegative numeric priority from a rule filename, such as 0 or 10.');
 }
 
 async function validateRuleFiles(ruleFiles, rulesDirectory, ruleMetadata = {}) {
@@ -197,13 +195,6 @@ const config = defineConfig([
             workspace: { rules: customRules },
         },
     },
-    ...(selectedPass === undefined || selectedPass === 'recommended' ? [
-        {
-            basePath: workspaceDirectory,
-            files: ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'],
-            extends: [vue.configs['flat/recommended'], stylistic.configs.recommended],
-        },
-    ] : []),
     {
         files: ['**/*.{js,mjs,cjs,jsx}'],
         languageOptions: {

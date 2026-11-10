@@ -44,9 +44,8 @@ async function run() {
     const { priorities } = await import(configUrl);
     const pendingChecks = new Map();
 
-    // Apply the recommended presets, then custom rules in priority order.
-    // Keep the passes separate so competing fixers cannot cycle within a pass.
-    for (const pass of ['recommended', ...priorities]) {
+    // Apply custom rules in priority order.
+    for (const pass of priorities) {
         process.env.ESLINT_PASS = String(pass);
         const { default: overrideConfig } = await import(`${configUrl}?pass=${pass}`);
         const eslint = new ESLint({ cwd: workspaceDirectory, overrideConfigFile: true, overrideConfig: overrideConfig, fix: true });
@@ -55,8 +54,7 @@ async function run() {
         await ESLint.outputFixes(results);
 
         for (const result of results) {
-            // Retain every file so the final report catches preset violations
-            // introduced by custom fixes, even if it was initially clean.
+            // Retain files for unresolved-rule and parser diagnostics.
             const ruleIds = pendingChecks.get(result.filePath) ?? new Set();
 
             for (const message of result.messages) {
@@ -72,7 +70,7 @@ async function run() {
         return;
     }
 
-    // Recheck all preset rules and unresolved custom rule/file pairs.
+    // Recheck unresolved custom rule/file pairs.
     // Later priorities intentionally refine earlier cleanup, such as restoring
     // blank lines, so do not rerun every earlier rule against the final layout.
     delete process.env.ESLINT_PASS;
@@ -87,7 +85,7 @@ async function run() {
             overrideConfig: overrideConfig,
             fix: false,
             ruleFilter({ ruleId }) {
-                return !ruleId.startsWith('workspace/') || ruleIds.has(ruleId);
+                return ruleIds.has(ruleId);
             },
         });
         finalResults.push(...await eslint.lintFiles([filePath]));

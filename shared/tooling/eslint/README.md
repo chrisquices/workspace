@@ -22,9 +22,9 @@ Before suggesting, explaining, creating, or editing a rule, review existing rule
 
 ## Run ESLint
 
-Vue's `flat/recommended`, Stylistic's `recommended`, and custom rules are enabled. TypeScript recommended remains disabled. Stylistic uses its default options, including two-space indentation, single quotes, and no semicolons. TypeScript parsing remains enabled for TypeScript files and Vue scripts; Vue files retain `vue-eslint-parser` with TypeScript script parsing.
+Only custom rules are enabled. Vue, Stylistic, and TypeScript presets are disabled. TypeScript parsing remains enabled for TypeScript files and Vue scripts; Vue files retain `vue-eslint-parser` with TypeScript script parsing.
 
-Run these commands from the workspace root. Each run validates rule definitions, applies the recommended preset autofixes, then applies custom autofixes in priority order. The final report checks every preset rule and revisits unresolved custom rule/file pairs. Conflicting custom formatting can undo preset formatting and will be reported; enabling the presets does not resolve those conflicts. The config determines which general, meta, provider, and consumer rules apply to each source file.
+Run these commands from the workspace root. Each run validates rule definitions and applies custom autofixes in priority order. The final report revisits unresolved custom rule/file pairs. The config determines which general, meta, provider, and consumer rules apply to each source file.
 
 Run against the entire workspace.
 
