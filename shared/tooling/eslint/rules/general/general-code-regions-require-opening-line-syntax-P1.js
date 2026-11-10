@@ -4,6 +4,7 @@ export default {
     meta: {
         type: 'layout',
         docs: { description: 'Require standalone region opening lines with the lowercase region keyword, three leading dashes, a meaningful title, and trailing dash padding.' },
+        fixable: 'code',
         schema: [],
         messages: {
             ...codeRegionMessages,
@@ -19,6 +20,23 @@ export default {
                         loc: region.comment.loc,
                         messageId: 'format',
                         data: { example: `${region.opening} region --- Meaningful Name ---${region.ending}` },
+                        fix(fixer) {
+                            if (!region.standalone) {
+                                return null;
+                            }
+
+                            const body = region.raw.slice(region.opening.length,
+                                region.ending ? -region.ending.trim().length : undefined).trim();
+                            const title = body.replace(/^#?region\b\s*/iu, '')
+                                .replace(/^---\s+/u, '').replace(/\s+-+$/u, '').trim();
+
+                            if (!title || /^-/u.test(title)) {
+                                return null;
+                            }
+
+                            return fixer.replaceTextRange(region.comment.range,
+                                `${region.opening} region --- ${title} ---${region.ending}`);
+                        },
                     });
                 }
             }

@@ -125,7 +125,21 @@ export function checkLabel(context, instance) {
     const dynamic = children.filter((child) => child !== label.node && hasDynamicContent(sourceCode, child));
     for (const child of dynamic) {
         if (child.type === 'VElement' && child.rawName === 'span') continue;
-        context.report({loc: child.loc, messageId: 'labelDynamicSpan', data: {element: node.rawName}});
+        context.report({
+            loc: child.loc,
+            messageId: 'labelDynamicSpan',
+            data: {element: node.rawName},
+            fix(fixer) {
+                // Wrapping a bare interpolation is unambiguous. Components and
+                // conditional branches need review of their layout and scope.
+                if (child.type !== 'VExpressionContainer' || !child.expression) return null;
+                for (let ancestor = node; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
+                    if (['pre', 'textarea', 'script', 'style'].includes(ancestor.rawName)
+                        || ancestor.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'pre')) return null;
+                }
+                return fixer.replaceText(child, `<span>${sourceCode.getText(child)}</span>`);
+            },
+        });
     }
 
     if (entry.labelAfterFirstIcon) {

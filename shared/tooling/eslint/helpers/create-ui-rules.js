@@ -254,9 +254,55 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                             })
                             .join(', '),
                     },
+                    fix(fixer) {
+                        const sourceCode = context.sourceCode;
+                        const node = instance.node;
+                        const ordered = instance.children.map((child) => child.node);
+                        const original = [...ordered].sort((left, right) => left.range[0] - right.range[0]);
+                        const expected = instance.entries.filter((entry) => !entry.special && !entry.forbidden);
+                        const document = sourceCode.parserServices.getDocumentFragment();
+
+                        if (!node.endTag || instance.missing.length || instance.choices.length || instance.unexpected.length
+                            || new Set(expected.map((entry) => entry.name)).size !== expected.length
+                            || document.errors.some((error) => error.code !== 'non-void-html-element-start-tag-with-trailing-solidus')
+                            || original.some((child) => child.parent !== node || child.startTag.attributes.some((attribute) =>
+                                attribute.directive && ['if', 'else-if', 'else', 'for', 'slot', 'pre'].includes(attribute.key.name.name)))) {
+                            return null;
+                        }
+
+                        for (let ancestor = node; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
+                            if (['pre', 'textarea', 'script', 'style'].includes(ancestor.rawName)
+                                || ancestor.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'pre')) return null;
+                        }
+
+                        const tokens = sourceCode.parserServices.getTemplateBodyTokenStore();
+                        const comments = tokens.getTokensBetween(node.startTag, node.endTag, {includeComments: true})
+                            .filter((token) => token.type === 'HTMLComment');
+
+                        // Moving a subtree across lint/region boundaries can change
+                        // directive ownership even when its markup is copied intact.
+                        if (comments.some((comment) => /\beslint-|\b(?:region|endregion)\b/iu.test(comment.value))) return null;
+
+                        const chunks = new Map();
+                        for (const [index, child] of original.entries()) {
+                            const previousEnd = original[index - 1]?.range[1] ?? node.startTag.range[1];
+                            const leading = comments.filter((comment) => comment.range[0] >= previousEnd && comment.range[1] <= child.range[0]);
+
+                            if (leading.some((comment) => sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim()
+                                || sourceCode.lines[comment.loc.end.line - 1].slice(comment.loc.end.column).trim())) return null;
+
+                            const start = leading[0]?.range[0] ?? child.range[0];
+                            chunks.set(child, {range: [start, child.range[1]], text: sourceCode.text.slice(start, child.range[1])});
+                        }
+
+                        return original.flatMap((child, index) => child === ordered[index] ? [] : [
+                            fixer.replaceTextRange(chunks.get(child).range, chunks.get(ordered[index]).text),
+                        ]);
+                    },
                 });
             },
             {
+                fixable: 'code',
                 prepare(context) {
                     if (!root.lastInTemplate) return;
                     const sourceCode = context.sourceCode;

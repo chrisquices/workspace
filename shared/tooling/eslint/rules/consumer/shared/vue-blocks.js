@@ -11,7 +11,11 @@ export function createVueBlocks(context) {
     const blocks = document.children.filter(function (node) {
         return node.type === 'VElement' && blockNames.includes(node.rawName);
     });
-    const canFixStructure = document.errors.length === 0 && blocks.every(function (block) {
+    // Vue permits self-closing components, though the HTML parser records this
+    // diagnostic. Native vue/no-parsing-error also ignores it by default.
+    const canFixStructure = document.errors.every(function (error) {
+        return error.code === 'non-void-html-element-start-tag-with-trailing-solidus';
+    }) && blocks.every(function (block) {
         return block.endTag || block.startTag.selfClosing;
     });
 

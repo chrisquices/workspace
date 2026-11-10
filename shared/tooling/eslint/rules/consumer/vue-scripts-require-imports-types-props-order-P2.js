@@ -1,8 +1,9 @@
 
 // Order statements independently inside each Vue script block as imports,
 // types/interfaces, defineProps, then remaining statements. Sections may be absent.
-// Keep declarations and their comments together when correcting the order manually.
-// Review initialization dependencies and side effects before moving executable code.
+// Hoist static imports and erased types in comment-free scripts, preserving the
+// relative order of imports and executable statements. Executable props moves,
+// comment ownership, and ambiguous automatic-semicolon boundaries stay manual.
 
 import { propsMacroName } from '#eslint/rules/consumer/shared/vue-props.js';
 import { unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
@@ -13,6 +14,7 @@ export default {
     meta: {
         type: 'suggestion',
         docs: { description: 'Require imports, types/interfaces, and defineProps before remaining statements independently in each Vue script block.' },
+        fixable: 'code',
         schema: [],
         messages: {
             order: 'Move {{section}} before {{previous}} in this script block. The required order is imports, types/interfaces, defineProps, then other statements. Keep comments attached and review initialization dependencies and side effects before reordering manually.',
@@ -75,8 +77,24 @@ export default {
                 for (const script of scripts) {
                     let highestSection = 0;
                     const contentEnd = script.endTag?.range[0] ?? script.range[1];
+                    const statements = program.body.filter((statement) => statement.range[0] >= script.startTag.range[1]
+                        && statement.range[1] <= contentEnd);
+                    const imports = statements.filter((statement) => statement.type === 'ImportDeclaration');
+                    const types = statements.filter((statement) => sectionOf(statement) === 1);
+                    const movable = new Set([...imports, ...types]);
+                    const ordered = [...imports, ...types, ...statements.filter((statement) => !movable.has(statement))];
+                    const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
+                    const canReorder = ordered.some((statement, index) => statement !== statements[index])
+                        && !sourceCode.getAllComments().some((comment) => comment.range[0] >= script.startTag.range[1] && comment.range[1] <= contentEnd)
+                        && statements.every((statement) => {
+                            const declaration = statement.declaration ?? statement;
+                            return !statement.directive && (statement.type === 'ImportDeclaration'
+                                || ['FunctionDeclaration', 'ClassDeclaration', 'TSInterfaceDeclaration'].includes(declaration.type)
+                                || sourceCode.getLastToken(statement).value === ';');
+                        });
+                    let offeredFix = false;
 
-                    for (const statement of program.body) {
+                    for (const statement of statements) {
                         if (statement.type === 'EmptyStatement' || statement.range[0] < script.startTag.range[1]
                             || statement.range[1] > contentEnd) {
                             continue;
@@ -85,10 +103,18 @@ export default {
                         const section = sectionOf(statement);
 
                         if (section < highestSection) {
+                            const fixable = canReorder && !offeredFix;
+                            offeredFix = true;
                             context.report({
                                 node: statement,
                                 messageId: 'order',
                                 data: { section: sections[section], previous: sections[highestSection] },
+                                fix(fixer) {
+                                    return fixable ? fixer.replaceTextRange(
+                                        [statements[0].range[0], statements.at(-1).range[1]],
+                                        ordered.map((entry) => sourceCode.getText(entry)).join(newline),
+                                    ) : null;
+                                },
                             });
                         }
 

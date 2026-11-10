@@ -44,8 +44,8 @@ async function run() {
     const { priorities } = await import(configUrl);
     const pendingChecks = new Map();
 
-    // Apply the recommended presets once, then run custom rules in priority
-    // order. Rules sharing a priority run together.
+    // Apply the recommended presets, then custom rules in priority order.
+    // Keep the passes separate so competing fixers cannot cycle within a pass.
     for (const pass of ['recommended', ...priorities]) {
         process.env.ESLINT_PASS = String(pass);
         const { default: overrideConfig } = await import(`${configUrl}?pass=${pass}`);
@@ -55,8 +55,8 @@ async function run() {
         await ESLint.outputFixes(results);
 
         for (const result of results) {
-            // Retain every linted file: custom fixes can introduce preset
-            // violations even when the recommended pass reported none.
+            // Retain every file so the final report catches preset violations
+            // introduced by custom fixes, even if it was initially clean.
             const ruleIds = pendingChecks.get(result.filePath) ?? new Set();
 
             for (const message of result.messages) {
@@ -72,9 +72,9 @@ async function run() {
         return;
     }
 
-    // Recheck every preset rule against the final saved source. Custom rules
-    // retain their unresolved-pair reporting because later custom priorities
-    // intentionally refine earlier cleanup, such as restoring blank lines.
+    // Recheck all preset rules and unresolved custom rule/file pairs.
+    // Later priorities intentionally refine earlier cleanup, such as restoring
+    // blank lines, so do not rerun every earlier rule against the final layout.
     delete process.env.ESLINT_PASS;
     const { default: overrideConfig } = await import(`${configUrl}?report=final`);
     const finalResults = [];

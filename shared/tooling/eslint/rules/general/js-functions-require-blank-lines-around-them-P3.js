@@ -1,4 +1,5 @@
 import { propertyName, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
+import { isLineDirective } from '#eslint/rules/shared/comments.js';
 
 const functionTypes = new Set([
     'FunctionDeclaration',
@@ -7,7 +8,6 @@ const functionTypes = new Set([
     'TSDeclareFunction',
     'TSEmptyBodyFunctionExpression',
 ]);
-const nextLineDirective = /eslint-(?:disable|enable)-next-line\b|@ts-(?:ignore|expect-error)\b/u;
 
 function definedFunction(node) {
     const declaration = node.declaration ?? node;
@@ -35,18 +35,20 @@ export default {
     meta: {
         type: 'layout',
         docs: {
-            description: 'Require a blank line between consecutive function definitions and methods, including exports and function-valued declarations. Keep documentation attached and treat TypeScript overloads as one function.',
+            description: 'Require blank lines before and after function definitions beside other statements or members, including nested and exported functions, function-valued declarations, and object or class methods. Keep documentation attached and TypeScript overloads grouped.',
         },
         fixable: 'whitespace',
         schema: [],
         messages: {
-            spacing: 'Add a blank line between these consecutive function definitions or methods. Keep leading documentation with the following function and trailing comments with the preceding function. Count blank lines outside comments as separators.',
-            manual: 'Separate these functions with a blank line while preserving the intervening next-line directive. Move the directive with its intended target function before inserting the blank line, keeping documentation attached.',
+            spacing: 'Separate this function definition or method from its neighboring statement or member with a blank line. Keep leading documentation and trailing comments attached. Count only blank lines outside comments; do not add padding against enclosing braces.',
+            manual: 'Add a blank line around this function definition manually while preserving the intervening line directive. Keep the directive with its intended target and documentation with its declaration.',
         },
     },
 
     create(context) {
         const sourceCode = context.sourceCode;
+        const document = sourceCode.parserServices.getDocumentFragment?.();
+        const scripts = document?.children.filter((node) => node.type === 'VElement' && node.rawName === 'script');
         const template = sourceCode.ast.templateBody;
         const templateTokens = sourceCode.parserServices.getTemplateBodyTokenStore?.();
         const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
@@ -80,10 +82,15 @@ export default {
                 const previous = nodes[index - 1];
                 const current = nodes[index];
                 const previousFunction = definedFunction(previous);
+                const currentFunction = definedFunction(current);
 
-                if (!previousFunction || !definedFunction(current) || continuesOverload(previous, current, previousFunction)) {
+                if ((!previousFunction && !currentFunction)
+                    || (previousFunction && currentFunction && continuesOverload(previous, current, previousFunction))) {
                     continue;
                 }
+                if (node.type === 'Program' && scripts && !scripts.some((script) =>
+                    script.startTag.range[1] <= previous.range[0]
+                    && current.range[1] <= (script.endTag?.range[0] ?? script.range[1]))) continue;
 
                 const comments = tokensFor(current).getCommentsBefore(current).filter(function (comment) {
                     return comment.range[0] >= previous.range[1];
@@ -107,7 +114,7 @@ export default {
                 }) ?? current;
                 const beforeAnchor = boundaries[boundaries.indexOf(anchor) - 1];
                 const safe = !comments.some(function (comment) {
-                    return comment.loc.start.line === previous.loc.end.line && nextLineDirective.test(comment.value);
+                    return comment.loc.start.line === previous.loc.end.line && isLineDirective(comment);
                 });
 
                 context.report({
@@ -142,6 +149,7 @@ export default {
             ClassBody: checkFunctions,
             ObjectExpression: checkFunctions,
             SwitchCase: checkFunctions,
+            VOnExpression: checkFunctions,
         };
 
         return sourceCode.parserServices.defineTemplateBodyVisitor?.(visitor, visitor) ?? visitor;

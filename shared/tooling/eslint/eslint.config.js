@@ -197,23 +197,12 @@ const config = defineConfig([
             workspace: { rules: customRules },
         },
     },
-    // Apply packaged defaults before custom fix passes. Ordinary ESLint runs
-    // and the runner's final report include both presets and custom rules.
     ...(selectedPass === undefined || selectedPass === 'recommended' ? [
         {
             basePath: workspaceDirectory,
             files: ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'],
             extends: [vue.configs['flat/recommended'], stylistic.configs.recommended],
         },
-        // Include Vue scripts in every TypeScript preset entry, including its
-        // core-rule replacements. The Vue parser is restored below.
-        ...ts.configs.recommended.map(function (preset) {
-            return {
-                ...preset,
-                basePath: workspaceDirectory,
-                files: ['**/*.{ts,mts,cts,tsx,vue}'],
-            };
-        }),
     ] : []),
     {
         files: ['**/*.{js,mjs,cjs,jsx}'],
