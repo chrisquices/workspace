@@ -44,22 +44,19 @@ async function run() {
     const { priorities } = await import(configUrl);
     const pendingChecks = new Map();
 
-    // Run lower priorities first, with one ESLint fix pass per discovered value.
-    // Rules sharing a priority run together. Later priorities can refine earlier
-    // cleanup. Avoid contradictory fixers within the same priority.
-    for (const priority of priorities) {
-        process.env.ESLINT_PASS = String(priority);
-        const { default: overrideConfig } = await import(`${configUrl}?priority=${priority}`);
+    // Apply the recommended presets once, then run custom rules in priority
+    // order. Rules sharing a priority run together.
+    for (const pass of ['recommended', ...priorities]) {
+        process.env.ESLINT_PASS = String(pass);
+        const { default: overrideConfig } = await import(`${configUrl}?pass=${pass}`);
         const eslint = new ESLint({ cwd: workspaceDirectory, overrideConfigFile: true, overrideConfig: overrideConfig, fix: true });
         const results = await eslint.lintFiles(targets);
 
         await ESLint.outputFixes(results);
 
         for (const result of results) {
-            if (result.messages.length === 0) {
-                continue;
-            }
-
+            // Retain every linted file: custom fixes can introduce preset
+            // violations even when the recommended pass reported none.
             const ruleIds = pendingChecks.get(result.filePath) ?? new Set();
 
             for (const message of result.messages) {
@@ -75,10 +72,9 @@ async function run() {
         return;
     }
 
-    // Recheck unresolved rule/file pairs against the final saved source, without
-    // applying fixes. Later priorities intentionally override earlier cleanup,
-    // so a full final lint would reintroduce expected baseline violations.
-    // Fresh diagnostics also discard issues resolved by subsequent priorities.
+    // Recheck every preset rule against the final saved source. Custom rules
+    // retain their unresolved-pair reporting because later custom priorities
+    // intentionally refine earlier cleanup, such as restoring blank lines.
     delete process.env.ESLINT_PASS;
     const { default: overrideConfig } = await import(`${configUrl}?report=final`);
     const finalResults = [];
@@ -91,7 +87,7 @@ async function run() {
             overrideConfig: overrideConfig,
             fix: false,
             ruleFilter({ ruleId }) {
-                return ruleIds.has(ruleId);
+                return !ruleId.startsWith('workspace/') || ruleIds.has(ruleId);
             },
         });
         finalResults.push(...await eslint.lintFiles([filePath]));

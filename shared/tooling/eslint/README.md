@@ -22,7 +22,11 @@ Before suggesting, explaining, creating, or editing a rule, review existing rule
 
 ## Run ESLint
 
-Run these commands from the workspace root. Each run validates rule definitions and applies custom autofixes in priority order. The config determines which general, meta, provider, and consumer rules apply to each source file.
+The base configuration enables `vue.configs['flat/recommended']`, `stylistic.configs.recommended`, and `ts.configs.recommended`. Vue and Stylistic cover JavaScript, TypeScript, and Vue files throughout the workspace, including shared packages. TypeScript's preset covers TypeScript files and Vue scripts without requiring project type information. Vue files retain `vue-eslint-parser` with TypeScript script parsing.
+
+Preset defaults are unchanged, including Stylistic's two-space indentation, single quotes, and no semicolons. Custom rules remain enabled on top; placing them later does not disable a conflicting packaged rule with a different rule ID. For example, `html-opening-tags-require-inline-closing-markers-P3.js` conflicts with Vue's default closing-bracket newline policy for multiline tags.
+
+Run these commands from the workspace root. Each run validates rule definitions, applies the recommended preset fixes once, then applies custom autofixes in priority order. The final report checks all preset rules on every linted file and revisits unresolved custom rule/file pairs. The config determines which general, meta, provider, and consumer rules apply to each source file.
 
 Run against the entire workspace.
 
