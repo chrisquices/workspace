@@ -57,6 +57,8 @@ Use a current → proposed filename table for bulk renames. Keep completion mess
 
 Place rule files directly in their audience folder under `rules/`. Use the filename category string to group rules until further notice. Categories and subjects follow the allowlists in the owning meta rules.
 
+UI rule filename subjects use plural component names: `ui-buttons-require-conventions-P2.js`, `ui-button-groups-require-conventions-P2.js`, `ui-dropdown-menus-require-conventions-P2.js`, and `ui-sidebars-require-conventions-P2.js`. Archived UI filenames also use plural names while retaining their existing shorter format and trash placement. Component names inside structures remain unchanged, such as `Button` and `ButtonGroup`.
+
 ## General authoring guidance
 
 - When banning a deprecated API, syntax, option, or behavior, use `deprecated` in the filename's descriptive portion immediately after `ban`: `category-subject-ban-deprecated-description-P<number>.js`. For example: `vue-scripts-ban-deprecated-dollar-listeners-P1.js`. It is a descriptive keyword, not a category, subject, group, prefix, or replacement for the `ban` policy keyword.

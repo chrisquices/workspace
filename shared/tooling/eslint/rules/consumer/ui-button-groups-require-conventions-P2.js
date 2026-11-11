@@ -1,4 +1,5 @@
-import createUiRules from '#eslint/helpers/create-ui-rules.js';
+// Keep ButtonGroup family conventions together as one active consumer rule.
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -20,4 +21,7 @@ export const structure = [
     },
 ];
 
-export default createUiRules(structure, {propsScope: 'family'});
+export default combineUiRules(
+    'Require ButtonGroup family structure, props, comments, spacing, and layout conventions.',
+    createUiRules(structure, {propsScope: 'family'}),
+);

@@ -5961,7 +5961,7 @@ const groups = [
 ### Custom: Synchronize Button label attributes silently
 
 - **Approval:** User requested automatic `aria-label` and `title` derived from the static label span, without missing-attribute violations. Subsequently clarified that visible and sr-only spans both qualify; sr-only is not a prerequisite.
-- **Owning rule:** `rules/consumer/ui-button-require-conventions-P2.js`.
+- **Owning rule:** `rules/consumer/ui-buttons-require-conventions-P2.js`.
 - **Behavior:** During the runner's autofix passes, add missing static `aria-label` and `title` attributes or update stale static values to match the existing stable static label span. Its visibility and classes do not control synchronization: visible, sr-only, and classless spans qualify. Decode and normalize label text through `uiLabel`, then escape it for quoted attributes. Label fixes can establish the source span on an earlier ESLint fix iteration.
 - **Reporting:** Internal fix reports exist only while the runner sets `ESLINT_PASS`. Final reports and ordinary editor linting do not report missing `aria-label` or `title`. Direct ESLint runs without the runner's pass environment do not perform this synchronization.
 - **Boundaries:** Do not invent label text, use dynamic display text, change existing bound/spread attribute values, rewrite multiline attributes, or resolve ambiguous duplicate attributes. Existing label/visibility rules remain responsible for correcting the source span. The first direct span remains the label source; Buttons without a valid static label are skipped.
@@ -5986,7 +5986,7 @@ const groups = [
 ### Custom: Static and dynamic label visibility
 
 - **Approval:** User approved exact `class="sr-only"` for hidden static labels and removal of `sr-only` from dynamic display spans.
-- **Owning rule:** `rules/consumer/ui-button-require-conventions-P2.js`, through the existing `helpers/ui-labels.js` helper.
+- **Owning rule:** `rules/consumer/ui-buttons-require-conventions-P2.js`, through the existing `helpers/ui-labels.js` helper.
 - **Behavior:** Button sizes `icon` and `icon-*` hide the stable static label. Separate dynamic display content also hides the static label. Hidden labels have exactly `class="sr-only"`, with other static classes removed. Dynamic direct-child spans remain visible and retain their other classes when `sr-only` is removed. Ordinary static labels on non-icon Buttons remain visible.
 - **Shared scope:** Exact hidden-label classes and visible dynamic spans apply to existing users of `label-sr-only-when-dynamic`, including dropdown items. Icon-size handling is Button-specific. Existing label creation, placement, and comment inference remain in place.
 - **Fix policy:** Autofix unambiguous static class attributes only. Unknown Button sizes and uncertain/bound classes are manual; preserve bindings, comments, and multiline attribute source. Literal bound size values can be recognized by the existing attribute reader.
@@ -6122,7 +6122,7 @@ The full `data-this-and-that` name is reported for developer direction. Leave th
 ### Custom: Component spacing only when sibling content follows
 
 - **Approval:** User approved the component flag `blank-line-after-if-next-sibling` instead of a conditional `BlankLine` entry.
-- **Owning rules:** `rules/consumer/ui-sidebar-require-conventions-P2.js` and `rules/consumer/ui-dropdown-menu-require-conventions-P2.js`. Enable on Sidebar and DropdownMenu; remove Sidebar's trailing required `BlankLine`.
+- **Owning rules:** `rules/consumer/ui-sidebars-require-conventions-P2.js` and `rules/consumer/ui-dropdown-menus-require-conventions-P2.js`. Enable on Sidebar and DropdownMenu; remove Sidebar's trailing required `BlankLine`.
 - **Implementation:** Extend existing `helpers/ui-structure.js`, `helpers/ui-blank-lines.js`, and the spacing message catalog in `helpers/create-ui-rules.js`. No new rule file, shared extraction, or dependency.
 - **Behavior:** On each matching root or nested component, require exactly one blank line before its next actual content sibling, even under a native parent. Elements, interpolations, and non-whitespace text count. Whitespace and comments alone do not count. Keep leading standalone comments with the following content. Works for self-closing elements too.
 - **Parent boundary:** If no content sibling follows, do not report or edit. In particular, do not add a blank line before the parent's closing tag. Existing padding is not removed by this flag. Explicit `BlankLine` entries keep their existing unconditional edge behavior.
