@@ -2,7 +2,7 @@
 
 Source: installed `eslint-plugin-vue` 10.12.0, `configs/flat/base.js`, `vue3-essential.js`, `vue3-strongly-recommended.js`, and `vue3-recommended.js`. **118 rules: 2 base + 83 essential + 25 strongly recommended + 8 recommended.** No Stylistic, core ESLint, TypeScript preset, or non-preset Vue rules are included.
 
-This is a fresh review. Earlier approvals, rejections, custom implementations, and the old Processed list do not decide this queue. **Reviewed: 0/118. Current: 001.** All entries below await a decision.
+This is a fresh review. Earlier approvals, rejections, custom implementations, and the old Processed list do not decide this queue. **Numbered review complete: 116/118 approved or rejected; 2 deferred.** Items 096 and 111 are deferred in `/Users/christopher/Projects/workspace/TODO.md`; items 097–105, 107–110, and 113–115, and 118 are approved and recorded in approved.md. Items 001–003, 038, 041, 072, 077, 088, 095, 106, 112, 116, and 117 rejected; 004–037, 039–040, 042–071, 073–076, 078–087, and 089–094 approved and recorded in approved.md; No numbered proposals remain; deferred items still need final specifications. User instructions: automatically reject any JSX-related rule; preserve `deprecated` in proposed custom filenames for deprecated native rules; automatically approve deprecated-API rules.
 
 Each item gives the native rule name, a proposed custom filename, its behavior/defaults/exceptions, and before/after examples. Names are proposals, not implemented rules. Proposed rule folder: `general`; scope: all Vue files across apps and shared packages, limited to the syntax each native rule recognizes. Priority P1 covers code/token rules, P2 ordering, P3 whitespace.
 
@@ -13,6 +13,8 @@ Review one item at a time in the order below. Approval copies a complete, indepe
 ## Rules
 
 ### 001. vue/comment-directive
+
+**Decision:** Rejected. Do not implement or add to approved.md.
 
 **Proposed custom name:** `vue-templates-require-comment-directive-support-P1.js`
 
@@ -37,6 +39,8 @@ Review one item at a time in the order below. Approval copies a complete, indepe
 
 ### 002. vue/jsx-uses-vars
 
+**Decision:** Rejected under the user's instruction to automatically reject JSX-related rules.
+
 **Proposed custom name:** `vue-scripts-require-jsx-variable-usage-tracking-P1.js`
 
 **Description:** Marks identifiers referenced as JSX component tags as used, preventing false unused-variable reports from compatible unused-variable rules. Covers component identifiers and JSX member-expression roots; it does not enforce naming or remove code. This is infrastructure and requires JSX-capable parsing. Before/after demonstrates diagnostic behavior with identical source.
@@ -56,6 +60,8 @@ const renderButton = () => <MyButton />
 ```
 
 ### 003. vue/multi-word-component-names
+
+**Decision:** Rejected. Do not implement or add to approved.md.
 
 **Proposed custom name:** `vue-scripts-require-multi-word-component-names-P1.js`
 
@@ -77,6 +83,8 @@ defineOptions({ name: 'TodoItem' })
 
 ### 004. vue/no-arrow-functions-in-watch
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-scripts-ban-arrow-watch-option-handlers-P1.js`
 
 **Description:** Rejects arrow functions used as Options API watch handlers, including handler properties, because they do not receive the component this binding. It does not ban arrow callbacks passed to Composition API watch()/watchEffect().
@@ -96,6 +104,8 @@ export default {
 ```
 
 ### 005. vue/no-async-in-computed-properties
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-async-computed-getters-P1.js`
 
@@ -120,7 +130,9 @@ const label = computed(() => loadedLabel.value)
 
 ### 006. vue/no-child-content
 
-**Proposed custom name:** `vue-templates-ban-overwritten-child-content-P1.js`
+**Decision:** Approved with the user-requested filename explicitly naming v-text and v-html. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-child-content-with-v-text-or-v-html-P1.js`
 
 **Description:** Rejects child content on elements using v-html or v-text because those directives overwrite it. The preset has no additional custom overwrite directives. Choose which content to retain manually; the example retains the directive value.
 
@@ -135,6 +147,8 @@ const label = computed(() => loadedLabel.value)
 ```
 
 ### 007. vue/no-computed-properties-in-data
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-computed-access-in-data-initializers-P1.js`
 
@@ -158,7 +172,9 @@ export default {
 
 ### 008. vue/no-deprecated-data-object-declaration
 
-**Proposed custom name:** `vue-scripts-ban-data-option-object-literals-P1.js`
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-scripts-ban-deprecated-data-option-object-literals-P1.js`
 
 **Description:** Rejects object-valued component data options removed in Vue 3. Use a function returning the object so each component instance gets its own data. This is a deprecated-API check, included even though current conventions use script setup.
 
@@ -173,6 +189,8 @@ export default { data() { return { count: 0 } } }
 ```
 
 ### 009. vue/no-deprecated-delete-set
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js`
 
@@ -191,6 +209,8 @@ delete this.items.old
 ```
 
 ### 010. vue/no-deprecated-destroyed-lifecycle
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-destroy-lifecycle-hooks-P1.js`
 
@@ -214,7 +234,9 @@ export default {
 
 ### 011. vue/no-deprecated-dollar-listeners-api
 
-**Proposed custom name:** `vue-scripts-ban-dollar-listeners-P1.js`
+**Decision:** Approved with `deprecated` retained in the filename. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-scripts-ban-deprecated-dollar-listeners-P1.js`
 
 **Description:** Rejects removed $listeners access in scripts/templates. Vue 3 includes undeclared listeners in $attrs, so forwarding commonly uses v-bind="$attrs". Review inheritAttrs and declared emits to avoid double forwarding; v-on="$attrs" is not an equivalent replacement.
 
@@ -230,7 +252,9 @@ export default {
 
 ### 012. vue/no-deprecated-dollar-scopedslots-api
 
-**Proposed custom name:** `vue-scripts-ban-dollar-scoped-slots-P1.js`
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js`
 
 **Description:** Rejects removed $scopedSlots access. Vue 3 unifies slots under $slots, whose entries are functions. Preserve slot arguments when replacing the property.
 
@@ -246,23 +270,26 @@ this.$slots.default({ item })
 
 ### 013. vue/no-deprecated-events-api
 
-**Proposed custom name:** `vue-scripts-ban-instance-event-bus-methods-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
 
-**Description:** Rejects removed instance $on, $off, and $once event-bus methods. $emit is still supported. Choose an explicit component event, shared state, or a separately designed event emitter; the rule does not mandate a new dependency. Example replaces an instance subscription with a parent listener.
+**Proposed custom name:** `vue-scripts-ban-deprecated-instance-event-bus-methods-P1.js`
+
+**Description:** Rejects removed instance $on, $off, and $once event-bus methods. Native detection targets calls on this (or recognized aliases) in Vue component objects, not arbitrary child refs; optional calls are exempt. $emit is still supported. Choose an explicit component event, shared state, or a separately designed event emitter; the rule does not mandate a new dependency. Example moves handling of a child's own emitted event into a parent listener; restructuring is manual.
 
 **Before**
 ```vue
 <script>
 export default {
-  mounted() { this.$refs.child.$on('saved', this.onSaved) },
+  mounted() { this.$on('saved', this.onSaved) },
   methods: { onSaved() { refresh() } },
 }
 </script>
-<template><Child ref="child" /></template>
+<!-- Child component subscribes to its own saved event. -->
 ```
 
 **After**
 ```vue
+<!-- Parent handles the Child's saved event. -->
 <script>
 export default { methods: { onSaved() { refresh() } } }
 </script>
@@ -271,7 +298,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 014. vue/no-deprecated-filter
 
-**Proposed custom name:** `vue-templates-ban-filter-syntax-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-filter-syntax-P1.js`
 
 **Description:** Rejects Vue 2 template filter syntax removed in Vue 3. Replace filter pipelines with function calls or computed values; retain evaluation order and arguments.
 
@@ -287,7 +316,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 015. vue/no-deprecated-functional-template
 
-**Proposed custom name:** `vue-files-ban-functional-template-attribute-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-files-ban-deprecated-functional-template-attribute-P1.js`
 
 **Description:** Rejects the obsolete functional attribute on an SFC template. Removing it changes the component model; migrate functional-context references such as props/listeners explicitly. Example uses a component without context-dependent expressions.
 
@@ -303,7 +334,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 016. vue/no-deprecated-html-element-is
 
-**Proposed custom name:** `vue-templates-ban-legacy-native-is-attributes-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js`
 
 **Description:** Rejects static is and bound :is on known native HTML/SVG/MathML elements as legacy Vue component syntax. Static values beginning vue: are exempt; dynamic :is on native elements is still reported. Component/custom tag names outside the known native lists are exempt. The source does not inspect defineCustomElement registrations. Prefer a component tag or <component :is="..."> in SFC templates.
 
@@ -319,7 +352,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 017. vue/no-deprecated-inline-template
 
-**Proposed custom name:** `vue-templates-ban-inline-template-attributes-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-inline-template-attributes-P1.js`
 
 **Description:** Rejects the removed inline-template component attribute. Move the child-owned markup into the child component or intentionally redesign it as a slot. Removing the attribute alone does not preserve the old scope.
 
@@ -339,7 +374,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 018. vue/no-deprecated-model-definition
 
-**Proposed custom name:** `vue-scripts-ban-model-options-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-scripts-ban-deprecated-model-options-P1.js`
 
 **Description:** Rejects the Vue 2 model component option. Vue 3 uses modelValue/update:modelValue by default or explicit named v-model contracts. The preset does not enable the allowVue3Compat exception. Migrate the parent binding and child event/prop together.
 
@@ -362,7 +399,9 @@ export default {
 
 ### 019. vue/no-deprecated-props-default-this
 
-**Proposed custom name:** `vue-props-ban-this-in-default-factories-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-props-ban-deprecated-this-in-default-factories-P1.js`
 
 **Description:** Rejects component this access inside prop default factories, which no longer receive the component instance in Vue 3. Use the factory props parameter or an appropriate imported dependency; the example derives one default from another supplied prop.
 
@@ -388,7 +427,9 @@ export default {
 
 ### 020. vue/no-deprecated-router-link-tag-prop
 
-**Proposed custom name:** `vue-templates-ban-router-link-tag-props-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-router-link-tag-props-P1.js`
 
 **Description:** Rejects the removed RouterLink tag prop. Use the standard anchor output or the custom scoped-slot API to choose an element. A custom button must call navigate and preserve required accessibility behavior.
 
@@ -406,7 +447,9 @@ export default {
 
 ### 021. vue/no-deprecated-scope-attribute
 
-**Proposed custom name:** `vue-templates-ban-scope-attributes-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-scope-attributes-P1.js`
 
 **Description:** Rejects the deprecated scope attribute on slot templates. Replace it with v-slot/# slot bindings, preserving the binding pattern and ownership.
 
@@ -422,7 +465,9 @@ export default {
 
 ### 022. vue/no-deprecated-slot-attribute
 
-**Proposed custom name:** `vue-templates-ban-slot-attributes-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-slot-attributes-P1.js`
 
 **Description:** Rejects the deprecated slot attribute used for Vue named-slot distribution. Replace it with a child <template #name>. The native rule has web-component exclusions; preserve genuine native/custom-element slot assignment rather than treating every HTML slot attribute as a Vue directive.
 
@@ -438,7 +483,9 @@ export default {
 
 ### 023. vue/no-deprecated-slot-scope-attribute
 
-**Proposed custom name:** `vue-templates-ban-slot-scope-attributes-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-slot-scope-attributes-P1.js`
 
 **Description:** Rejects deprecated slot-scope bindings. Use v-slot/# syntax on the owning component or child template; retain destructuring and slot-local references.
 
@@ -454,7 +501,9 @@ export default {
 
 ### 024. vue/no-deprecated-v-bind-sync
 
-**Proposed custom name:** `vue-templates-ban-sync-binding-modifiers-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-sync-binding-modifiers-P1.js`
 
 **Description:** Rejects Vue 2 v-bind.sync. Use a named v-model in Vue 3 and ensure the child implements the corresponding prop/update event. This is not a blanket replacement for ordinary one-way bindings.
 
@@ -470,7 +519,9 @@ export default {
 
 ### 025. vue/no-deprecated-v-is
 
-**Proposed custom name:** `vue-templates-ban-v-is-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-v-is-P1.js`
 
 **Description:** Rejects the removed v-is directive. Use an explicit component/dynamic component in SFCs, or the supported vue: prefixed is form when in-DOM parsing requires it.
 
@@ -486,7 +537,9 @@ export default {
 
 ### 026. vue/no-deprecated-v-on-native-modifier
 
-**Proposed custom name:** `vue-templates-ban-native-event-modifiers-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-native-event-modifiers-P1.js`
 
 **Description:** Rejects the removed .native event modifier. Vue 3 routes undeclared listeners through fallthrough attributes; removing .native requires reviewing the child emits declaration, root elements, and inheritAttrs to preserve DOM-listener behavior.
 
@@ -502,7 +555,9 @@ export default {
 
 ### 027. vue/no-deprecated-v-on-number-modifiers
 
-**Proposed custom name:** `vue-templates-ban-numeric-key-modifiers-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-ban-deprecated-numeric-key-modifiers-P1.js`
 
 **Description:** Rejects numeric key-code modifiers on v-on. Use supported key names such as enter; custom aliases require an explicit modern key-handling design.
 
@@ -518,7 +573,9 @@ export default {
 
 ### 028. vue/no-deprecated-vue-config-keycodes
 
-**Proposed custom name:** `vue-scripts-ban-key-code-configuration-P1.js`
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-scripts-ban-deprecated-key-code-configuration-P1.js`
 
 **Description:** Rejects Vue.config.keyCodes customization removed in Vue 3. Remove the mapping and replace every dependent numeric/custom alias with a key name or an explicit event.key condition.
 
@@ -536,6 +593,8 @@ Vue.config.keyCodes.confirm = 13
 ```
 
 ### 029. vue/no-dupe-keys
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-duplicate-component-member-names-P1.js`
 
@@ -559,6 +618,8 @@ export default {
 
 ### 030. vue/no-dupe-v-else-if
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-ban-duplicate-branch-conditions-P1.js`
 
 **Description:** Rejects duplicate or provably covered conditions within a v-if/v-else-if chain, including supported logical-expression combinations. It does not ban v-else-if itself or perform arbitrary theorem proving. The example removes a branch that cannot run; any unique content requires manual reassignment.
@@ -578,6 +639,8 @@ export default {
 
 ### 031. vue/no-duplicate-attributes
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-ban-duplicate-attributes-P1.js`
 
 **Description:** Rejects duplicate attributes and duplicate equivalent bound-attribute names on one element. Defaults allow class with :class and style with :style. Separate event listeners with different modifiers are not duplicate ordinary attributes. Choose the intended value manually.
@@ -593,6 +656,8 @@ export default {
 ```
 
 ### 032. vue/no-export-in-script-setup
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-runtime-exports-in-setup-P1.js`
 
@@ -615,6 +680,8 @@ import { formatLabel } from './format-label.js'
 ```
 
 ### 033. vue/no-expose-after-await
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-expose-before-await-P2.js`
 
@@ -639,6 +706,8 @@ await loadData()
 ```
 
 ### 034. vue/no-lifecycle-after-await
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-lifecycle-registration-before-await-P2.js`
 
@@ -668,6 +737,8 @@ export default {
 
 ### 035. vue/no-mutating-props
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-props-ban-mutations-P1.js`
 
 **Description:** Rejects recognized writes to props, including assignments, increments/decrements, nested property changes, and mutating methods. Default shallowOnly is false, so nested mutation is included. Applies to supported Options API, script-setup, and template prop references. Emit a change or update owned state; do not silently clone/overwrite state in an autofix.
@@ -691,9 +762,11 @@ function increment() { emit('update:count', props.count + 1) }
 
 ### 036. vue/no-parsing-error
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-ban-parsing-errors-P1.js`
 
-**Description:** Reports enabled recoverable HTML/template parser errors and expression parse errors. The preset uses the rule defaults, notably allowing Vue self-closing non-void tags and leaving duplicate-attribute diagnostics to the dedicated rule. Irrecoverable parser errors already fail parsing. Repair malformed markup manually; this is not a custom template parser.
+**Description:** Reports enabled recoverable HTML/template parser errors and expression parse errors. The preset uses the rule defaults, notably allowing Vue self-closing non-void tags. Duplicate-attribute parser diagnostics are enabled too, overlapping the dedicated duplicate-attribute rule. Irrecoverable parser errors already fail parsing. Repair malformed markup manually; this is not a custom template parser.
 
 **Before**
 ```vue
@@ -706,6 +779,8 @@ function increment() { emit('update:count', props.count + 1) }
 ```
 
 ### 037. vue/no-ref-as-operand
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-ref-value-access-P1.js`
 
@@ -727,6 +802,8 @@ count.value += 2
 
 ### 038. vue/no-reserved-component-names
 
+**Decision:** Rejected. Do not implement or add to approved.md.
+
 **Proposed custom name:** `vue-scripts-ban-reserved-component-names-P1.js`
 
 **Description:** Rejects recognized explicit component names and registrations colliding with reserved native HTML/SVG or related platform names. Default htmlElementCaseSensitive is false, so capitalized names such as Button also conflict. Optional bans on Vue 2/Vue 3 built-in component names are both false by default. It does not require an explicit name. Rename the component and references manually.
@@ -742,6 +819,8 @@ export default { name: 'ActionButton' }
 ```
 
 ### 039. vue/no-reserved-keys
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-reserved-instance-member-names-P1.js`
 
@@ -759,6 +838,8 @@ export default { data() { return { element: null, count: 0 } } }
 
 ### 040. vue/no-reserved-props
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-props-ban-reserved-vnode-names-P1.js`
 
 **Description:** Rejects prop declarations named key or ref under the preset's Vue 3 defaults. The broader Vue 2 reserved list is not selected. The installed rule does not additionally ban all onVnode lifecycle names. Rename the component contract and callers; Vue's own key/ref attributes remain valid.
@@ -775,6 +856,8 @@ defineProps({ itemKey: String, elementRef: String })
 
 ### 041. vue/no-shared-component-data
 
+**Decision:** Rejected as redundant with approved rule 008. Do not implement or add to approved.md.
+
 **Proposed custom name:** `vue-scripts-require-per-instance-data-factories-P1.js`
 
 **Description:** Requires reusable component data to be supplied by a function rather than a shared object. This overlaps no-deprecated-data-object-declaration in Vue 3 but remains a separate preset rule; preserve both entries for review rather than silently deduplicating the preset. It does not enforce deep fresh allocation through arbitrary helper calls.
@@ -790,6 +873,8 @@ export default { data() { return { selected: [] } } }
 ```
 
 ### 042. vue/no-side-effects-in-computed-properties
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-side-effects-in-computed-getters-P1.js`
 
@@ -809,6 +894,8 @@ const reversed = computed(() => [...items.value].reverse())
 
 ### 043. vue/no-template-key
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-ban-keys-on-nonloop-templates-P1.js`
 
 **Description:** Rejects key/:key on template elements unless that template has v-for. This includes conditional templates in the installed implementation. It does not require keys on v-if branches. Move identity to an appropriate rendered element or remove the key after reviewing branch identity.
@@ -825,6 +912,8 @@ const reversed = computed(() => [...items.value].reverse())
 
 ### 044. vue/no-textarea-mustache
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-ban-textarea-interpolations-P1.js`
 
 **Description:** Rejects mustache interpolation as textarea content because it does not establish the textarea value binding. Use :value for one-way display or v-model for intended two-way editing; the example retains one-way behavior.
@@ -840,6 +929,8 @@ const reversed = computed(() => [...items.value].reverse())
 ```
 
 ### 045. vue/no-unused-components
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-unused-component-registrations-P1.js`
 
@@ -864,6 +955,8 @@ export default {}
 
 ### 046. vue/no-unused-vars
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-ban-unused-local-bindings-P1.js`
 
 **Description:** Reports unused v-for and slot-scope bindings. An earlier positional loop argument may remain when a later argument is used; destructuring receives its own handling, and use as a component tag counts. No underscore ignorePattern is configured, so an underscore prefix alone is not an exemption.
@@ -879,6 +972,8 @@ export default {}
 ```
 
 ### 047. vue/no-use-computed-property-like-method
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-ban-calling-nonfunction-computed-properties-P1.js`
 
@@ -902,6 +997,8 @@ export default { computed: { total() { return 2 } } }
 
 ### 048. vue/no-use-v-if-with-v-for
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-ban-v-if-with-v-for-P1.js`
 
 **Description:** Rejects v-if and v-for on the same element. Default allowUsingIterationVar is false. Filter the iterable when the condition concerns an item, or move a whole-list condition to a wrapper. It does not ban v-else or v-else-if by itself.
@@ -919,6 +1016,8 @@ export default { computed: { total() { return 2 } } }
 
 ### 049. vue/no-useless-template-attributes
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-ban-useless-fragment-attributes-P1.js`
 
 **Description:** Rejects ineffective attributes/directives on structural template fragments (v-if/v-else/v-else-if/v-for/v-slot and supported legacy slot forms). Structural/slot attributes and key are retained; ordinary attributes, event handlers, and other directives are rejected because the fragment has no rendered element. Top-level SFC blocks are not the target.
@@ -934,6 +1033,8 @@ export default { computed: { total() { return 2 } } }
 ```
 
 ### 050. vue/no-v-for-template-key-on-child
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-templates-require-loop-template-keys-on-owner-P1.js`
 
@@ -955,7 +1056,13 @@ export default { computed: { total() { return 2 } } }
 
 ### 051. vue/no-v-text-v-html-on-component
 
-**Proposed custom name:** `vue-templates-ban-text-replacement-directives-on-components-P1.js`
+**Review note:** User requested two separate custom rules. Both 051a and 051b approved as component-only bans. Item 051 is complete; specifications saved in approved.md. The native-source queue remains 118 items.
+
+**051a approved custom name:** `vue-templates-ban-v-text-on-components-P1.js`
+
+**051a behavior:** Ban v-text on custom components only. Native elements remain allowed. Use supported slots/props on components. Adopt native defaults allow=[] and ignoreElementNamespaces=false. Manual correction.
+
+**051b approved custom name:** `vue-templates-ban-v-html-on-components-P1.js`
 
 **Description:** Rejects v-text/v-html on custom components because replacing DOM content can break the component children. The default has no allowed component names. Pass content through the component's supported slot or prop API; this does not independently ban native-element v-html.
 
@@ -969,7 +1076,21 @@ export default { computed: { total() { return 2 } } }
 <Card>{{ message }}</Card>
 ```
 
+**051b Before**
+```vue
+<Card v-html="markup" />
+```
+
+**051b After — assuming Card supports a default slot**
+```vue
+<Card><div v-html="markup" /></Card>
+```
+
+051a covers v-text on custom components only using native defaults (`allow: []`, `ignoreElementNamespaces: false`). 051b covers only v-html on components using native defaults (`allow: []`, `ignoreElementNamespaces: false`). Both require manual correction. The v-html example preserves HTML rendering on a native element; it does not authorize unsafe HTML or override a separately approved v-html ban.
+
 ### 052. vue/no-watch-after-await
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-watcher-registration-before-await-P2.js`
 
@@ -999,6 +1120,8 @@ export default {
 
 ### 053. vue/prefer-import-from-vue
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-scripts-require-public-vue-imports-P1.js`
 
 **Description:** Requires Vue public APIs to be imported from vue rather than internal @vue packages such as @vue/reactivity and @vue/runtime-core. The source uses supported internal-package/export knowledge; this is not an instruction to invent public equivalents for internal-only helpers. Preserve imported/local aliases.
@@ -1015,9 +1138,11 @@ import { ref, computed } from 'vue'
 
 ### 054. vue/require-component-is
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-component-is-targets-P1.js`
 
-**Description:** Requires an is attribute or bound is target on <component> placeholders. Native/default behavior is about the presence of the target; it does not prove a dynamic value resolves to a registered component. Choose the intended component manually.
+**Description:** Requires v-bind:is (or :is) on <component> placeholders. The installed native rule does not accept a plain static is attribute. It checks directive presence, not whether the expression resolves to a registered component. Choose the intended component manually.
 
 **Before**
 ```vue
@@ -1030,6 +1155,8 @@ import { ref, computed } from 'vue'
 ```
 
 ### 055. vue/require-prop-type-constructor
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-props-require-runtime-type-constructors-P1.js`
 
@@ -1046,6 +1173,8 @@ defineProps({ label: { type: String } })
 ```
 
 ### 056. vue/require-render-return
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-render-function-returns-P1.js`
 
@@ -1065,21 +1194,25 @@ export default { render() { return h('div', 'Hello') } }
 
 ### 057. vue/require-slots-as-functions
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-scripts-require-slot-function-invocation-P1.js`
 
 **Description:** Requires recognized Vue 3 slot values to be invoked to obtain their VNodes rather than treated as the old slot arrays. Preserves function use and existence checks handled by the source. Review slot props and render timing; do not indiscriminately call every slot whenever it is referenced.
 
 **Before**
 ```javascript
-export default { render() { return this.$slots.default } }
+const count = this.$slots.default.length
 ```
 
 **After**
 ```javascript
-export default { render() { return this.$slots.default() } }
+const count = this.$slots.default().length
 ```
 
 ### 058. vue/require-toggle-inside-transition
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-templates-require-transition-triggers-P1.js`
 
@@ -1097,6 +1230,8 @@ export default { render() { return this.$slots.default() } }
 
 ### 059. vue/require-v-for-key
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-loop-keys-P1.js`
 
 **Description:** Requires keys on v-for elements so Vue can track identity; component-loop validation is also covered by valid-v-for. Template loops put their key on the template in Vue 3, with slot-related native exceptions. The rule does not prove uniqueness or that an index is a stable application identity.
@@ -1113,6 +1248,8 @@ export default { render() { return this.$slots.default() } }
 
 ### 060. vue/require-valid-default-prop
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-props-require-type-compatible-defaults-P1.js`
 
 **Description:** Checks statically identifiable default values and factory return types against prop types, including supported runtime props, withDefaults/destructuring defaults, and defineModel options. Mutable object/array defaults requiring isolation use factories; function-valued props are handled separately. Unknown values and nullable defaults are not all treated as errors. Pick a valid default manually.
@@ -1128,6 +1265,8 @@ defineProps({ items: { type: Array, default: () => [] }, count: { type: Number, 
 ```
 
 ### 061. vue/return-in-computed-property
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-computed-getter-return-values-P1.js`
 
@@ -1147,9 +1286,11 @@ const title = computed(() => { return state.title.trim() })
 
 ### 062. vue/return-in-emits-validator
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-scripts-require-emits-validator-return-values-P1.js`
 
-**Description:** Requires recognized runtime emits validators to return a value on reachable paths, with bare returns treated as missing by default. It does not prove a returned expression is Boolean or replace a TypeScript event contract with runtime validation.
+**Description:** Requires recognized runtime emits validators to contain a return expression that is not syntactically known to be falsy. Reports validators with no returned value or only known-falsy returns, such as false. It does not check every control-flow path, prove Boolean types, or replace a TypeScript event contract with runtime validation.
 
 **Before**
 ```javascript
@@ -1162,6 +1303,10 @@ defineEmits({ save(payload) { return typeof payload === 'string' } })
 ```
 
 ### 063. vue/use-v-on-exact
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
+**Review note:** Separate user addition A001, `vue-click-handlers-require-modifiers-P1.js`, is approved and saved in approved.md. It bans modifier-free click listeners on native elements and components. Item 063 is now approved separately; A001 does not replace overlapping-listener detection.
 
 **Proposed custom name:** `vue-templates-require-exact-for-overlapping-event-listeners-P1.js`
 
@@ -1179,6 +1324,8 @@ defineEmits({ save(payload) { return typeof payload === 'string' } })
 
 ### 064. vue/valid-attribute-name
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-valid-attribute-names-P1.js`
 
 **Description:** Validates XML name syntax for static attribute names and statically named v-bind arguments on native elements. Custom components are exempt. Dynamic attribute names cannot be fully checked statically. This does not decide whether a syntactically valid attribute is meaningful for a given element.
@@ -1194,6 +1341,8 @@ defineEmits({ save(payload) { return typeof payload === 'string' } })
 ```
 
 ### 065. vue/valid-define-emits
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-valid-define-emits-P1.js`
 
@@ -1214,6 +1363,8 @@ const emit = defineEmits<{ save: [] }>()
 ```
 
 ### 066. vue/valid-define-options
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-valid-define-options-P1.js`
 
@@ -1236,6 +1387,8 @@ defineProps({ label: String })
 
 ### 067. vue/valid-define-props
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-props-require-valid-define-props-P1.js`
 
 **Description:** Checks defineProps in script setup: no mixed runtime/type declarations, repeated calls, setup-local runtime dependencies in hoisted arguments, or conflicting props contract in a separate default export. A declaration must exist; an argumentless macro can use props declared in separate component options. Imports, module/argument-local bindings, and type references are exempt from setup-dependency reporting. It does not ban withDefaults or mandate inline interfaces.
@@ -1255,6 +1408,8 @@ const props = defineProps<{ label: string }>()
 ```
 
 ### 068. vue/valid-next-tick
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-scripts-require-valid-next-tick-usage-P1.js`
 
@@ -1280,6 +1435,8 @@ async function focusAfterRender() {
 
 ### 069. vue/valid-template-root
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-files-require-valid-template-root-content-P1.js`
 
 **Description:** Requires nonempty inline template content and forbids inline content together with template src. Vue 3 fragments with multiple root children are allowed; this is not a single-root requirement. It does not require adding a template block to every file. External-source choice is manual.
@@ -1295,6 +1452,8 @@ async function focusAfterRender() {
 ```
 
 ### 070. vue/valid-v-bind
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-templates-require-valid-v-bind-P1.js`
 
@@ -1312,7 +1471,9 @@ async function focusAfterRender() {
 
 ### 071. vue/valid-v-cloak
 
-**Proposed custom name:** `vue-templates-require-bare-v-cloak-P1.js`
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-require-valid-v-cloak-P1.js`
 
 **Description:** Requires v-cloak without arguments, modifiers, or a value. This validates the directive if present; it does not require v-cloak in compiled SFCs.
 
@@ -1327,6 +1488,8 @@ async function focusAfterRender() {
 ```
 
 ### 072. vue/valid-v-else-if
+
+**Decision:** Rejected; redundant with the user’s blanket v-else-if ban. Do not implement or add to approved.md.
 
 **Proposed custom name:** `vue-templates-require-valid-v-else-if-P1.js`
 
@@ -1346,6 +1509,8 @@ async function focusAfterRender() {
 
 ### 073. vue/valid-v-else
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-valid-v-else-P1.js`
 
 **Description:** Validates v-else: no argument, modifier, or value; an adjacent preceding v-if/v-else-if branch; no conflicting branch directive on the same element. It does not require an else branch or force unrelated conditions into a chain.
@@ -1364,6 +1529,8 @@ async function focusAfterRender() {
 
 ### 074. vue/valid-v-for
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-valid-v-for-P1.js`
 
 **Description:** Validates loop expression syntax, aliases, and absence of directive arguments/modifiers. Both in and of are parsed; this rule does not choose the delimiter. Empty aliases are disallowed by default. Custom-component iterations need a bound key, and checked loop keys must reference an alias of that loop. Alias dependency does not prove unique/stable keys.
@@ -1379,6 +1546,8 @@ async function focusAfterRender() {
 ```
 
 ### 075. vue/valid-v-html
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-templates-require-valid-v-html-P1.js`
 
@@ -1396,6 +1565,8 @@ async function focusAfterRender() {
 
 ### 076. vue/valid-v-if
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-valid-v-if-P1.js`
 
 **Description:** Requires a v-if condition, disallows arguments/modifiers, and rejects incompatible branch directives on the same element. Expression parsing is handled separately; it does not require an else or prove conditions meaningful.
@@ -1411,6 +1582,8 @@ async function focusAfterRender() {
 ```
 
 ### 077. vue/valid-v-is
+
+**Decision:** Rejected as redundant with approved rule 025’s complete v-is ban; user said “go” to the recommendation to reject. Do not implement or add to approved.md.
 
 **Proposed custom name:** `vue-templates-require-valid-v-is-P1.js`
 
@@ -1428,21 +1601,25 @@ async function focusAfterRender() {
 
 ### 078. vue/valid-v-memo
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-valid-v-memo-P1.js`
 
 **Description:** Requires a dependency expression for v-memo, with no argument/modifier, and rejects statically obvious non-array expressions. Unknown identifiers/calls are not proven to be arrays. A memo directive inside a v-for must be on the loop element; the installed visitor tracks the outermost active loop, so nested loops need particular care. It does not choose complete reactive dependencies for you.
 
 **Before**
 ```vue
-<div v-memo="selected">{{ label }}</div>
+<div v-memo="true">{{ label }}</div>
 ```
 
 **After**
 ```vue
-<div v-memo="[selected, label]">{{ label }}</div>
+<div v-memo="[label]">{{ label }}</div>
 ```
 
 ### 079. vue/valid-v-model
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-templates-require-valid-v-model-P1.js`
 
@@ -1460,6 +1637,8 @@ async function focusAfterRender() {
 
 ### 080. vue/valid-v-on
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-valid-v-on-P1.js`
 
 **Description:** Requires a handler expression or a verb modifier such as stop/prevent, and validates modifier syntax and invalid keyword-only values. Native defaults permit handlerless @click.stop and @submit.prevent. Custom modifier options are empty. It does not enforce a single method, .exact everywhere, or ban inline statements; key-name modifiers must not be confused with unsupported names.
@@ -1476,7 +1655,9 @@ async function focusAfterRender() {
 
 ### 081. vue/valid-v-once
 
-**Proposed custom name:** `vue-templates-require-bare-v-once-P1.js`
+**Decision:** Approved with the user-requested require-valid naming. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-require-valid-v-once-P1.js`
 
 **Description:** Requires v-once without arguments, modifiers, or a value. It does not require v-once or decide which content should stop updating.
 
@@ -1492,7 +1673,9 @@ async function focusAfterRender() {
 
 ### 082. vue/valid-v-pre
 
-**Proposed custom name:** `vue-templates-require-bare-v-pre-P1.js`
+**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md; implementation deferred.
+
+**Proposed custom name:** `vue-templates-require-valid-v-pre-P1.js`
 
 **Description:** Requires v-pre without arguments, modifiers, or a value. v-pre intentionally skips template compilation within its content; removing or adding it has semantic effects outside this syntax check.
 
@@ -1508,9 +1691,11 @@ async function focusAfterRender() {
 
 ### 083. vue/valid-v-show
 
+**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-valid-v-show-P1.js`
 
-**Description:** Requires a v-show expression and forbids arguments/modifiers. This validates syntax; it does not decide between v-show and v-if or make fragment templates renderable.
+**Description:** Requires a v-show expression, forbids arguments/modifiers, and rejects use on template elements. This validates syntax; it does not decide between v-show and v-if or make fragment templates renderable.
 
 **Before**
 ```vue
@@ -1523,6 +1708,8 @@ async function focusAfterRender() {
 ```
 
 ### 084. vue/valid-v-slot
+
+**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-templates-require-valid-v-slot-P1.js`
 
@@ -1542,6 +1729,8 @@ async function focusAfterRender() {
 
 ### 085. vue/valid-v-text
 
+**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-templates-require-valid-v-text-P1.js`
 
 **Description:** Requires a v-text expression and forbids arguments/modifiers. It does not ban v-text outright or permit overwritten children; those are separate policies.
@@ -1557,6 +1746,8 @@ async function focusAfterRender() {
 ```
 
 ### 086. vue/attribute-hyphenation
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `vue-templates-require-kebab-case-component-attributes-P1.js`
 
@@ -1574,6 +1765,8 @@ async function focusAfterRender() {
 
 ### 087. vue/component-definition-name-casing
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `vue-scripts-require-pascal-case-component-names-P1.js`
 
 **Description:** Requires PascalCase for recognized explicit component definition/registration names by default. It does not require a name option, rename all filenames, or enforce template tag casing. Public registration names and callers require review when renamed.
@@ -1589,6 +1782,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 088. vue/first-attribute-linebreak
+
+**Decision:** Rejected. Do not implement or add to approved.md.
 
 **Proposed custom name:** `vue-templates-require-first-multiline-attribute-below-tag-P3.js`
 
@@ -1611,6 +1806,8 @@ export default { name: 'UserCard' }
 
 ### 089. vue/html-closing-bracket-newline
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `html-opening-tags-require-closing-marker-line-breaks-P3.js`
 
 **Description:** Requires no line break before > or /> when preceding tag content is single-line, and one line break when it is multiline. Uses document visitors, so recognized top-level SFC tags can be included as well as template tags; closing tags are visited too. No separate self-closing override is configured. This conflicts with an always-inline closing-marker policy.
@@ -1632,6 +1829,8 @@ export default { name: 'UserCard' }
 
 ### 090. vue/html-closing-bracket-spacing
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `html-elements-require-closing-marker-spacing-P3.js`
 
 **Description:** Default spacing: no space before ordinary opening-tag >, no space before closing-tag >, and a space before />. Checks same-line token gaps via document visitors; newline placement is separate. It does not require converting paired tags to self-closing tags.
@@ -1650,6 +1849,8 @@ export default { name: 'UserCard' }
 
 ### 091. vue/html-end-tags
 
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+
 **Proposed custom name:** `html-elements-require-closing-tags-P1.js`
 
 **Description:** Requires missing end tags for non-void, non-self-closing template elements, including cases where HTML would otherwise infer an end tag. Void elements such as input/br do not need closing tags; Vue self-closing components are valid. Fixes must respect the parser's inferred element boundary.
@@ -1666,9 +1867,11 @@ export default { name: 'UserCard' }
 
 ### 092. vue/html-indent
 
-**Proposed custom name:** `vue-templates-require-two-space-indentation-P3.js`
+**Decision:** Approved with four-space indentation instead of native two-space default. Specification saved in approved.md; implementation deferred.
 
-**Description:** Enforces template indentation with a default width of two spaces, baseIndent 1, attribute indent 1, closingBracket indent 0, and alignAttributesVertically true. Covers nested template syntax and supported expression indentation. It does not format script or CSS indentation; tabs/four-space settings would be extensions to the native preset defaults.
+**Proposed custom name:** `vue-templates-require-four-space-indentation-P3.js`
+
+**Description:** Enforces template indentation with the user-selected width of four spaces, baseIndent 1, attribute indent 1, closingBracket indent 0, and alignAttributesVertically true. Covers nested template syntax and supported expression indentation. It does not format script or CSS indentation; four spaces is an explicit override of the native two-space default.
 
 **Before**
 ```vue
@@ -1682,13 +1885,15 @@ export default { name: 'UserCard' }
 **After**
 ```vue
 <template>
-  <div>
-    <span>Hello</span>
-  </div>
+    <div>
+        <span>Hello</span>
+    </div>
 </template>
 ```
 
 ### 093. vue/html-quotes
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `html-elements-require-double-quoted-attribute-values-P1.js`
 
@@ -1705,6 +1910,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 094. vue/html-self-closing
+
+**Decision:** Approved. Specification saved in approved.md; implementation deferred.
 
 **Proposed custom name:** `html-elements-require-native-self-closing-style-P1.js`
 
@@ -1726,6 +1933,8 @@ export default { name: 'UserCard' }
 
 ### 095. vue/max-attributes-per-line
 
+**Decision:** Rejected. Do not implement or add to approved.md.
+
 **Proposed custom name:** `vue-templates-require-one-attribute-per-line-P3.js`
 
 **Description:** Defaults to at most one attribute per line for both single-line and multiline opening tags. Boolean attributes and directives count too. This is not an attribute-order rule and can conflict with component-specific compact layouts.
@@ -1744,6 +1953,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 096. vue/multiline-html-element-content-newline
+
+**Decision:** Deferred; revised content-only multiline policy and UI compatibility notes recorded in `/Users/christopher/Projects/workspace/TODO.md`. Original native proposal below is not the finalized specification.
 
 **Proposed custom name:** `vue-templates-require-multiline-element-content-line-breaks-P3.js`
 
@@ -1766,6 +1977,8 @@ export default { name: 'UserCard' }
 
 ### 097. vue/mustache-interpolation-spacing
 
+**Decision:** Approved. Specification recorded in approved.md.
+
 **Proposed custom name:** `vue-templates-require-mustache-spacing-P3.js`
 
 **Description:** Requires spacing inside interpolation braces by default: {{ value }} rather than {{value}}. Existing line breaks are handled without collapsing multiline expressions. It does not format internal operators or modify literal text.
@@ -1782,9 +1995,11 @@ export default { name: 'UserCard' }
 
 ### 098. vue/no-multi-spaces
 
+**Decision:** Approved. Specification recorded in approved.md.
+
 **Proposed custom name:** `vue-templates-ban-repeated-token-spacing-P3.js`
 
-**Description:** Rejects unnecessary consecutive spaces in the template token gaps checked by the rule, including attribute separation and supported expression gaps. Preserves indentation, literal/rendered text, and line-break boundaries. Default ignoreProperties and ignoreEOLComments are false. It is not a global whitespace replacement.
+**Description:** Rejects unnecessary consecutive spaces in the template token gaps checked by the rule, including attribute separation and supported expression gaps. Also covers top-level SFC opening and closing tags, but not script/style bodies. Preserves indentation, literal/rendered text, and line-break boundaries. Default ignoreProperties and ignoreEOLComments are false. It is not a global whitespace replacement.
 
 **Before**
 ```vue
@@ -1797,6 +2012,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 099. vue/no-spaces-around-equal-signs-in-attribute
+
+**Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `html-elements-ban-spaces-around-attribute-equals-P3.js`
 
@@ -1813,6 +2030,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 100. vue/no-template-shadow
+
+**Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-templates-ban-shadowed-bindings-P1.js`
 
@@ -1833,6 +2052,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 101. vue/one-component-per-file
+
+**Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-files-ban-multiple-component-definitions-P1.js`
 
@@ -1860,6 +2081,8 @@ export default defineComponent({ name: 'ParentCard', components: { ChildCard } }
 
 ### 102. vue/prop-name-casing
 
+**Decision:** Approved. Specification recorded in approved.md.
+
 **Proposed custom name:** `vue-props-require-camel-case-names-P1.js`
 
 **Description:** Requires camelCase prop declaration names by default, including supported runtime and type-based declarations. No ignored prop patterns are configured. This does not require camelCase attributes in templates; attribute-hyphenation uses kebab-case at the call site.
@@ -1876,6 +2099,8 @@ defineProps({ firstName: String })
 
 ### 103. vue/require-default-prop
 
+**Decision:** Approved. Specification and intentional-undefined handling recorded in approved.md.
+
 **Proposed custom name:** `vue-props-require-defaults-for-optional-nonboolean-props-P1.js`
 
 **Description:** Requires defaults for recognizable optional non-Boolean props; required props and Boolean-only props are exempt. Runtime declarations and supported withDefaults/destructured typed props are checked. The installed rule skips plain type-only declarations without withDefaults or destructuring, and skips unknown default maps. It does not invent a suitable default.
@@ -1891,6 +2116,8 @@ defineProps({ label: { type: String, default: '' }, disabled: Boolean })
 ```
 
 ### 104. vue/require-explicit-emits
+
+**Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-scripts-require-declared-emitted-events-P1.js`
 
@@ -1911,9 +2138,11 @@ export default {
 
 ### 105. vue/require-prop-types
 
+**Decision:** Approved. Specification recorded in approved.md.
+
 **Proposed custom name:** `vue-props-require-declared-types-P1.js`
 
-**Description:** Requires meaningful type declarations for props rather than array-only names or empty runtime definitions. Valid type-based defineProps contracts satisfy the purpose; the rule does not mandate runtime validators or choose between inline and named TypeScript types.
+**Description:** Requires recognized prop type declarations or runtime validators rather than array-only names or empty runtime definitions. Also checks defineModel for a type argument or qualifying runtime options. Type-based defineProps declarations are skipped. Native accepts validator-only objects and some unresolved runtime expressions; it does not prove meaningful type safety or choose between inline and named TypeScript types.
 
 **Before**
 ```javascript
@@ -1926,6 +2155,8 @@ defineProps({ label: String, count: Number })
 ```
 
 ### 106. vue/singleline-html-element-content-newline
+
+**Decision:** Rejected. User answered “no”. Forced expansion conflicts with allowing fully inline content and can fight UI single-liner formatting.
 
 **Proposed custom name:** `vue-templates-require-singleline-element-content-line-breaks-P3.js`
 
@@ -1945,6 +2176,8 @@ defineProps({ label: String, count: Number })
 
 ### 107. vue/v-bind-style
 
+**Decision:** Approved. Specification recorded in approved.md.
+
 **Proposed custom name:** `vue-templates-require-v-bind-shorthand-P1.js`
 
 **Description:** Requires :prop instead of v-bind:prop by default, preserving arguments/modifiers and bindings. Argumentless v-bind="object" remains. Default sameNameShorthand is ignore: it does not force :id="id" to become :id or vice versa. Dot property shorthand is treated by the native source.
@@ -1960,6 +2193,8 @@ defineProps({ label: String, count: Number })
 ```
 
 ### 108. vue/v-on-event-hyphenation
+
+**Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-templates-require-kebab-case-component-events-P1.js`
 
@@ -1977,6 +2212,8 @@ defineProps({ label: String, count: Number })
 
 ### 109. vue/v-on-style
 
+**Decision:** Approved. Specification recorded in approved.md.
+
 **Proposed custom name:** `vue-templates-require-v-on-shorthand-P1.js`
 
 **Description:** Requires @event rather than v-on:event by default. Preserve dynamic arguments, modifiers, and handler text. Argumentless v-on="listeners" remains because it has no @ shorthand.
@@ -1992,6 +2229,8 @@ defineProps({ label: String, count: Number })
 ```
 
 ### 110. vue/v-slot-style
+
+**Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-templates-require-slot-directive-style-P1.js`
 
@@ -2011,6 +2250,8 @@ defineProps({ label: String, count: Number })
 
 ### 111. vue/attributes-order
 
+**Decision:** Deferred to `/Users/christopher/Projects/workspace/TODO.md` for a larger custom rule. Native policy is not approved.
+
 **Proposed custom name:** `vue-templates-require-native-attribute-group-order-P2.js`
 
 **Description:** Orders attribute groups as: definition (is), list rendering (v-for), conditionals (v-if/v-else-if/v-else/v-show/v-cloak), render modifiers (v-once/v-pre), global (id), unique and slot (ref/key/slot, same rank), two-way binding (v-model), other directives (including v-memo), other attributes (dynamic/static/Boolean, same rank), events, content (v-html/v-text). Alphabetical and line-length sorting are off. Object v-bind override order must be preserved or changed explicitly; native fixes can become suggestions when precedence changes.
@@ -2026,6 +2267,8 @@ defineProps({ label: String, count: Number })
 ```
 
 ### 112. vue/block-order
+
+**Decision:** Rejected. User answered “no”. Existing custom script → template → style order is stricter; do not add duplicate native-default coverage.
 
 **Proposed custom name:** `vue-files-require-script-and-template-before-style-P2.js`
 
@@ -2047,6 +2290,8 @@ defineProps({ label: String, count: Number })
 
 ### 113. vue/no-lone-template
 
+**Decision:** Approved. Specification recorded in approved.md.
+
 **Proposed custom name:** `vue-templates-ban-lone-template-elements-P1.js`
 
 **Description:** Rejects nested template elements without a structural/slot role. Allows recognized if/else/else-if/for/slot directives and supported legacy slot attributes. Top-level SFC template blocks are exempt. Default ignoreAccessible is false, so id/ref alone does not exempt an otherwise lone nested template. Unwrapping may need manual scope/rendering review.
@@ -2063,7 +2308,9 @@ defineProps({ label: String, count: Number })
 
 ### 114. vue/no-multiple-slot-args
 
-**Proposed custom name:** `vue-scripts-require-single-slot-props-arguments-P1.js`
+**Decision:** Approved. Specification recorded in approved.md.
+
+**Proposed custom name:** `vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js`
 
 **Description:** Rejects more than one argument and spread arguments in recognized slot-function calls. Pass one props object instead; zero arguments are allowed. It does not require exactly one argument or change unrelated function calls.
 
@@ -2078,6 +2325,8 @@ this.$slots.default({ item, index })
 ```
 
 ### 115. vue/no-required-prop-with-default
+
+**Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-props-require-optional-defaulted-props-P1.js`
 
@@ -2095,6 +2344,8 @@ defineProps({ label: { type: String, required: false, default: '' } })
 
 ### 116. vue/no-v-html
 
+**Decision:** Rejected. User answered “no”. Retain approved 051b component-only v-html ban; do not ban v-html on native elements.
+
 **Proposed custom name:** `vue-templates-ban-v-html-P1.js`
 
 **Description:** Rejects v-html because it renders raw HTML and can permit XSS. No ignorePattern is configured, so even names such as trustedHtml are reported. Escaped interpolation is appropriate for plain text; preserving intended rich markup requires a separate reviewed design, not a blind autofix.
@@ -2110,6 +2361,8 @@ defineProps({ label: { type: String, required: false, default: '' } })
 ```
 
 ### 117. vue/order-in-components
+
+**Decision:** Rejected. User answered “no”.
 
 **Proposed custom name:** `vue-scripts-require-component-option-order-P2.js`
 
@@ -2135,9 +2388,11 @@ export default {
 
 ### 118. vue/this-in-template
 
-**Proposed custom name:** `vue-templates-ban-this-P1.js`
+**Decision:** Approved. Specification recorded in approved.md.
 
-**Description:** Disallows this when accessing component context in template expressions by default. Use the exposed binding name directly; preserve semantic shadowing and computed access. It does not ban legitimate Options API this usage in scripts.
+**Proposed custom name:** `vue-templates-ban-redundant-this-P1.js`
+
+**Description:** Removes redundant this access in template expressions when the property name is statically known, is an eligible identifier, and is not shadowed by a template binding. Native skips standalone this, unresolved dynamic properties, reserved/unsupported names, and shadowed names rather than banning every occurrence. Script this usage is outside scope.
 
 **Before**
 ```vue

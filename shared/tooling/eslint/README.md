@@ -59,6 +59,7 @@ Place rule files directly in their audience folder under `rules/`. Use the filen
 
 ## General authoring guidance
 
+- When banning a deprecated API, syntax, option, or behavior, use `deprecated` in the filename's descriptive portion immediately after `ban`: `category-subject-ban-deprecated-description-P<number>.js`. For example: `vue-scripts-ban-deprecated-dollar-listeners-P1.js`. It is a descriptive keyword, not a category, subject, group, prefix, or replacement for the `ban` policy keyword.
 - Treat each UI component as one atomic rule file containing its helper-generated checks and custom checks. Use [create-ui-rules.js](helpers/create-ui-rules.js) to generate and combine its checks. Give other independently enforceable constraints their own rule files.
 - Reuse existing parsers, bindings, and helpers. Explain proposed shared extractions before implementing them.
 - Autofixes must preserve valid syntax, behavior, comments, line endings, and unrelated code except for changes explicitly required by the rule. Account for aliases, shadowing, nested syntax, and repeated runs. Report a manual correction when a safe rewrite requires judgment.
