@@ -634,6 +634,58 @@ const sorting = reactive({
 });
 // endregion
 
+// region --- Search Files ---------------------------------------------------------------------------------------------
+const searchFiles = useInertiaHelperForm({
+    config: {
+        openable: false,
+        minimumLoading: false,
+    },
+    form: {
+        search: props.search,
+
+        handleSubmit(): void {
+            if (this.processing) return;
+            if (this.search.trim() === props.search) return;
+
+            this.submit();
+        },
+
+        submit(): void {
+            const route = props.isTrash ? libraryTrash : libraryIndex;
+
+            this.get(route.url({
+                mergeQuery: {
+                    search: null,
+                },
+            }), {
+                only: ["items", "search"],
+                showProgress: false,
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+
+                onError: function (errors) {
+                    toastFirstValidationError(errors);
+                },
+            });
+        },
+    },
+});
+
+watch(function () {
+    return searchFiles.search;
+}, function (_value, _previous, onCleanup) {
+    const timeout = setTimeout(function () {
+        searchFiles.handleSubmit();
+    }, 300);
+
+    onCleanup(function () {
+        clearTimeout(timeout);
+        searchFiles.cancel();
+    });
+});
+// endregion
+
 </script>
 
 <template>

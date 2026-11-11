@@ -36,7 +36,6 @@ import {
 } from "@lucide/vue";
 import {computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, markRaw} from "vue";
 import {toast} from "vue-sonner";
-import {useEventListener, useTimeoutFn} from "@vueuse/core";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
 import {createSelection} from "workspace-packages/ui-engines/selection";
 import {sort} from "workspace-packages/utilities/sort";
@@ -84,7 +83,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "wor
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from "workspace-packages/ui/breadcrumb";
 import FileName from "@/components/FileName.vue";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import {index as libraryIndex, trash as libraryTrash} from "@/actions/App/Http/Controllers/LibraryController";
+import {index as libraryIndex} from "@/actions/App/Http/Controllers/LibraryController";
 import {usePreview, MediaPreview} from "@/components/Preview";
 import {mediaIcons} from "@/lib/media";
 import {useLocalPreference} from "@/lib/local-preferences";
@@ -352,14 +351,8 @@ const folders = reactive({
   },
 });
 
-const libraryRoute = computed(function () {
-  return props.isTrash ? libraryTrash : libraryIndex;
-});
 const folderLoading = computed(function () {
   return props.items === undefined;
-});
-const libraryLoading = computed(function () {
-  return folderLoading.value || searchLoading.value;
 });
 // endregion
 
@@ -435,101 +428,6 @@ const items = computed(function () {
     return selected.has(item.type === "folder" ? "folder" : `extension:${item.extension.toLowerCase()}`);
   });
 });
-// endregion
-
-// region --- File search ----------------------------------------------------------------------------------------------
-const fileSearch = reactive({
-  active: true,
-  delay: useTimeoutFn(function () {
-    searchFiles.handleSubmit();
-  }, 300, {
-    immediate: false,
-  }),
-
-  clear(): void {
-    searchFiles.search = "";
-  },
-
-  focus(event: KeyboardEvent): void {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "f") {
-      return;
-    }
-
-    const input = document.getElementById("library-search");
-
-    if (!(input instanceof HTMLInputElement)) return;
-
-    event.preventDefault();
-    input.focus();
-    input.select();
-  },
-});
-
-const searchFiles = useInertiaHelperForm({
-  config: {
-    openable: false,
-    minimumLoading: true,
-    minimumLoadingDuration: 3000,
-  },
-  form: {
-    search: props.search,
-
-    handleSubmit(): void {
-      if (this.processing) return;
-      if (this.search.trim() === props.search) return;
-
-      this.transform(function (data) {
-        return {
-          search: data.search.trim(),
-        };
-      });
-      this.submit();
-    },
-
-    submit(): void {
-      const submittedSearch = this.search.trim();
-
-      this.get(libraryRoute.value.url({
-        mergeQuery: {
-          search: null,
-        },
-      }), {
-        showProgress: false,
-        only: ["items", "search"],
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-        onError: toastFirstValidationError,
-
-        onFinish: function () {
-          if (fileSearch.active && !fileSearch.delay.isPending && searchFiles.search.trim() !== submittedSearch) {
-            searchFiles.handleSubmit();
-          }
-        },
-      });
-    },
-  },
-});
-
-useEventListener("keydown", fileSearch.focus);
-
-const searchLoading = computed(function () {
-  return fileSearch.delay.isPending || searchFiles.processing;
-});
-
-watch(function () {
-  return searchFiles.search;
-}, function () {
-  searchFiles.cancel();
-  fileSearch.delay.start();
-});
-onBeforeUnmount(function () {
-  fileSearch.active = false;
-
-  fileSearch.delay.stop();
-  searchFiles.cancel();
-});
-
 // endregion
 
 // region --- Sorting --------------------------------------------------------------------------------------------------
@@ -924,13 +822,13 @@ watch([
 }, {
   flush: "post",
 });
-watch([selectionElement, libraryLoading], async function ([container, loading], [, wasLoading]) {
+watch([selectionElement, folderLoading], async function ([container, loading], [, wasLoading]) {
   if (!container || loading) return;
 
   // The loading transition can still have the item area hidden during this watcher.
   await nextTick();
 
-  if (selectionElement.value !== container || libraryLoading.value) {
+  if (selectionElement.value !== container || folderLoading.value) {
     return;
   }
 
