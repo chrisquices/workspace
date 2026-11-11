@@ -520,6 +520,18 @@ const downloadFiles = reactive({
 });
 // endregion
 
+// region --- Thumbnail Refresh ----------------------------------------------------------------------------------------
+usePoll(2000, {
+    only: ["items"],
+
+    onBefore: function () {
+        return props.items?.some(function (item) {
+            return item.thumbnailPending;
+        }) ?? false;
+    },
+});
+// endregion
+
 </script>
 
 <template>

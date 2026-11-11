@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {router, usePage, usePoll, Link, Head} from "@inertiajs/vue3";
+import {router, usePage, Link, Head} from "@inertiajs/vue3";
 import {
   ArrowDownAZ,
   ArrowUpAZ,
@@ -600,38 +600,6 @@ const sortedLibraryItems = computed(function () {
 
   return [...folders, ...files];
 });
-// endregion
-
-// region --- Thumbnail refresh ----------------------------------------------------------------------------------------
-// TODO Replace entire flow with laravel reverb
-const pendingThumbnails = reactive({
-  hasPendingThumbnails: computed(function () {
-    return sortedLibraryItems.value.some(function (item) {
-      return item.thumbnailPending;
-    });
-  }),
-  thumbnailPoll: usePoll(2000, {
-    only: ["items"],
-  }, {
-    autoStart: false,
-  }),
-
-  startPolling(): void {
-    onMounted(function () {
-      if (pendingThumbnails.hasPendingThumbnails) {
-        pendingThumbnails.thumbnailPoll.start();
-      }
-    });
-    watch(function () {
-      return pendingThumbnails.hasPendingThumbnails;
-    }, function (pending) {
-      return pending ? pendingThumbnails.thumbnailPoll.start() : pendingThumbnails.thumbnailPoll.stop();
-    });
-  },
-});
-
-pendingThumbnails.startPolling();
-
 // endregion
 
 // region --- Display preferences --------------------------------------------------------------------------------------
