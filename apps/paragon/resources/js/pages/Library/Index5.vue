@@ -187,17 +187,9 @@ const folderNavigation = reactive({
       };
     });
   }),
-  expandedNodeUids: useLocalPreference<string[]>(
-      "library.expanded-folder-uids",
-      props.selectedFolder.map(function (folder) {
-        return folder.uid;
-      }),
-      function (value): value is string[] {
-        return Array.isArray(value) && value.every(function (uid) {
-          return typeof uid === "string";
-        });
-      },
-  ),
+  expandedNodeUids: useLocalPreference("library.expanded-folder-uids", props.selectedFolder.map(function (folder) {
+    return folder.uid;
+  })),
 
   open(uid: string): void {
   },

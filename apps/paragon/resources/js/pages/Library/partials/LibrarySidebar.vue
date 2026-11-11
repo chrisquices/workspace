@@ -27,11 +27,7 @@ const props = defineProps<{
   uploadPicker: {openFilePicker: () => void; openFolderPicker: () => void} | null;
 }>();
 
-const expandedFolderUids = useLocalPreference<string[]>('library.expanded-folder-uids', props.initialExpandedFolderUids, function (value): value is string[] {
-  return Array.isArray(value) && value.every(function (uid) {
-    return typeof uid === 'string';
-  });
-});
+const expandedFolderUids = useLocalPreference('library.expanded-folder-uids', props.initialExpandedFolderUids);
 
 const newFolderDialog = useInertiaHelperForm({
   config: {openable: true, minimumLoading: true},

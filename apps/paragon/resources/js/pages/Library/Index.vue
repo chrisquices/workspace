@@ -363,17 +363,11 @@ pendingThumbnails.startPolling();
 
 // region --- Selection --------------------------------------------------------------------------------------------------------------------
 const selection = shallowRef<ReturnType<typeof createSelection<string>> | null>(null);
-const libraryView = useLocalPreference<'grid' | 'table'>('library.view-mode', 'grid', function (value): value is 'grid' | 'table' {
-  return value === 'grid' || value === 'table';
-});
-const gridSize = useLocalPreference<number[]>('library.grid-size', [10], function (value): value is number[] {
-  return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 8 && value[0] <= 20;
-});
+const libraryView = useLocalPreference('library.view-mode');
+const gridSize = useLocalPreference('library.grid-size');
 const tableSizing = reactive({
   steps: ['2xs', 'xs', 'sm', 'default', 'lg', 'xl', '2xl'] as const,
-  value: useLocalPreference<number[]>('library.table-size', [3], function (value): value is number[] {
-    return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 0 && value[0] <= 6;
-  }),
+  value: useLocalPreference('library.table-size'),
 });
 const tableControlSize = computed(function () {
   return tableSizing.steps[tableSizing.value[0]] ?? 'default';

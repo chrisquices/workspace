@@ -21,9 +21,7 @@ const props = defineProps<{
   readOnly: boolean;
 }>();
 
-const open = useLocalPreference('library.details-sidebar-open', false, function (value): value is boolean {
-  return typeof value === 'boolean';
-});
+const open = useLocalPreference('library.details-sidebar-open');
 
 function toggle(): void {
   open.value = !open.value;

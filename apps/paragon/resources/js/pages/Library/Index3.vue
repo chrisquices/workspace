@@ -602,12 +602,8 @@ const sortedLibraryItems = computed(function () {
 
 // region --- Display preferences --------------------------------------------------------------------------------------
 const libraryView = reactive({
-  mode: useLocalPreference<"grid" | "table">("library.view-mode", "grid", function (value): value is "grid" | "table" {
-    return value === "grid" || value === "table";
-  }),
-  gridSize: useLocalPreference<number[]>("library.grid-size", [10], function (value): value is number[] {
-    return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 8 && value[0] <= 20;
-  }),
+  mode: useLocalPreference("library.view-mode"),
+  gridSize: useLocalPreference("library.grid-size"),
 
   set(value: unknown): void {
     if (value === "grid" || value === "table") {
@@ -618,9 +614,7 @@ const libraryView = reactive({
 
 const tableSizing = reactive({
   steps: ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const,
-  value: useLocalPreference<number[]>("library.table-size", [3], function (value): value is number[] {
-    return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 0 && value[0] <= 6;
-  }),
+  value: useLocalPreference("library.table-size"),
 });
 
 const tableControlSize = computed(function () {
@@ -857,9 +851,7 @@ const tableElement = computed(function () {
 
 // region --- Details sidebar ------------------------------------------------------------------------------------------
 const detailsSidebar = reactive({
-  isOpen: useLocalPreference("library.details-sidebar-open", false, function (value): value is boolean {
-    return typeof value === "boolean";
-  }),
+  isOpen: useLocalPreference("library.details-sidebar-open"),
   uid: null as string | null,
   editing: false,
 
@@ -880,34 +872,6 @@ const inspectedFile = computed(function () {
   return sortedLibraryItems.value.find(function (item) {
     return item.uid === detailsSidebar.uid;
   }) ?? null;
-});
-const detailsMetadata = computed(function (): Record<string, string | number> {
-  const file = inspectedFile.value;
-
-  if (!file) return {};
-
-  return {
-    Type: file.type
-        .charAt(0)
-        .toUpperCase() + file.type.slice(1),
-    ...(file.type !== "folder"
-        ? {
-          Format: file.extension.toUpperCase() || file.mimeType,
-          Size: file.sizeFormatted,
-        }
-        : {}),
-    ...(file.dimensions
-        ? {
-          Dimensions: file.dimensions,
-        }
-        : {}),
-    ...(file.durationFormatted
-        ? {
-          Duration: file.durationFormatted,
-        }
-        : {}),
-    Created: file.createdAtFormatted,
-  };
 });
 const detailsRenameName = computed(function () {
   return inspectedFile.value
