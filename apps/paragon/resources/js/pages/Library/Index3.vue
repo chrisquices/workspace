@@ -313,100 +313,53 @@ onBeforeUnmount(function () {
 
 // region --- Folder navigation ----------------------------------------------------------------------------------------
 const folders = reactive({
-  nodes: computed(function (): LibraryFolderNode[] {
-    return props.folders.map(function buildNode(folder: LibraryFolder): LibraryFolderNode {
-      return {
-        id: folder.uid,
-        label: folder.name,
-        icon: folder.uid === "/" ? House : Folder,
-        children: folder.children.map(buildNode),
-      };
-    });
-  }),
-
-  expandedNodeUids: useLocalPreference<string[]>(
-      "library.expanded-folder-uids",
-      props.folderPath.map(function (folder) {
-        return folder.uid;
-      }),
-      function (value): value is string[] {
-        return Array.isArray(value) && value.every(function (uid) {
-          return typeof uid === "string";
+    nodes: computed(function (): LibraryFolderNode[] {
+        return props.folders.map(function buildNode(folder: LibraryFolder): LibraryFolderNode {
+            return {
+                id: folder.uid,
+                label: folder.name,
+                icon: folder.uid === "/" ? House : Folder,
+                children: folder.children.map(buildNode),
+            };
         });
-      },
-  ),
+    }),
+    expandedNodeUids: useLocalPreference<string[]>(
+        "library.expanded-folder-uids",
+        props.folderPath.map(function (folder) {
+            return folder.uid;
+        }),
+        function (value): value is string[] {
+            return Array.isArray(value) && value.every(function (uid) {
+                return typeof uid === "string";
+            });
+        },
+    ),
 
-  open(uid: string): void {
-    filePreview.controller.close();
+    open(uid: string): void {
+        filePreview.controller.close();
 
-    detailsSidebar.uid = null;
+        detailsSidebar.uid = null;
 
-    selection.engine?.clear();
+        selection.engine?.clear();
 
-    router.get(libraryIndex.url({
-      mergeQuery: {
-        folder: uid === "/" ? null : uid,
-        ...(props.isTrash ? { search: null } : {}),
-      },
-    }), {}, {
-      viewTransition: true,
-    });
-  }
+        router.get(libraryIndex.url({
+            mergeQuery: {
+                folder: uid === "/" ? null : uid,
+                ...(props.isTrash
+                    ? {
+                            search: null,
+                        }
+                    : {}),
+            },
+        }), {}, {
+            viewTransition: true,
+        });
+    },
 });
 
 const libraryRoute = computed(function () {
     return props.isTrash ? libraryTrash : libraryIndex;
 });
-
-const folderNavigation = reactive({
-    handleShortcut(event: KeyboardEvent): void {
-        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
-            return;
-        }
-
-        if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.defaultPrevented) {
-            return;
-        }
-
-        const root = libraryRoot.value;
-        const target = event.target;
-
-        if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) {
-            return;
-        }
-
-        if (
-            filePreview.controller.isOpen || contextMenu.isOpen || target.isContentEditable
-            || target.closest("input, textarea, select, [role=\"textbox\"], [role=\"searchbox\"], [role=\"combobox\"]")
-            || target.closest("[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"]")
-        ) {
-            return;
-        }
-
-        if (event.key === "ArrowDown" && target !== selectionElement.value && !target.matches("[data-library-item]")) {
-            return;
-        }
-
-        event.preventDefault();
-
-        if (event.repeat) return;
-
-        if (event.key === "ArrowDown") {
-            filePreview.openFocused(selection.engine?.getState().focused ?? null);
-
-            return;
-        }
-
-        if (props.currentFolder) {
-            folders.open(props.folderPath.at(-2)?.uid ?? "/");
-        }
-    },
-});
-
-useEventListener("keydown", folderNavigation.handleShortcut, {
-    capture: true,
-});
-
 const folderLoading = computed(function () {
     return props.items === undefined;
 });
