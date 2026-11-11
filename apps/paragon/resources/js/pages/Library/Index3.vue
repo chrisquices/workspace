@@ -92,7 +92,6 @@ const sidebarExpandedFolderUids = useLocalPreference<string[]>("library.expanded
         return typeof uid === "string";
     });
 });
-
 const newFolderDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -886,7 +885,9 @@ async function focusVirtualGridItem(index: number): Promise<void> {
 
     await nextTick();
 
-    if (selection.value?.getState().focused !== index) return;
+    if (selection.value?.getState().focused !== index) {
+        return;
+    }
 
     itemGridElement.value
         ?.querySelector<HTMLElement>(`[data-library-index="${index}"]`)
@@ -1764,8 +1765,8 @@ function confirmContextFileDeletion(item: LibraryItem): void {
 <template>
     <Head :title="props.isTrash ? 'Trash' : 'Library'" />
 
-    <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @pointerdown.capture="resetDragClick"
-         @click.capture="preventDragClick" @dragstart.prevent @pointerover="scheduleFolderPrefetch" @pointerout="cancelFolderPrefetch">
+    <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @click.capture="preventDragClick"
+         @pointerdown.capture="resetDragClick" @pointerover="scheduleFolderPrefetch" @pointerout="cancelFolderPrefetch" @dragstart.prevent>
 
         <!-- Dragged files -->
         <Transition enter-active-class="transition-[opacity,scale] duration-400 ease-out" enter-from-class="opacity-0 scale-90" enter-to-class="opacity-100 scale-100"
@@ -2041,13 +2042,13 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                         <div v-if="libraryLoading" class="pointer-events-none absolute inset-0 z-10 overflow-hidden">
 
                                             <!-- Dot loader -->
-                                            <DotLoader :label="folderLoading ? 'Loading files' : 'Searching files'" view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice" start-at-edge />
+                                            <DotLoader view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice" :label="folderLoading ? 'Loading files' : 'Searching files'" start-at-edge />
                                         </div>
                                     </Transition>
 
                                     <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                                                 leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
-                                        <div v-show="!libraryLoading" :inert="libraryLoading" class="flex min-w-0 flex-1 flex-col">
+                                        <div v-show="!libraryLoading" class="flex min-w-0 flex-1 flex-col" :inert="libraryLoading">
 
                                             <!-- The Library is empty -->
                                             <Empty v-if="!items.length && !props.search && !props.items?.length">
@@ -2100,16 +2101,16 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                             <!-- Library view transition -->
                                             <Transition
                                                 mode="out-in"
-                                                @before-enter="syncViewSpacing"
                                                 enter-active-class="transition-opacity duration-160 ease-out motion-reduce:transition-none"
                                                 enter-from-class="opacity-0"
                                                 enter-to-class="opacity-100"
                                                 leave-active-class="pointer-events-none transition-opacity duration-120 ease-in motion-reduce:transition-none"
                                                 leave-from-class="opacity-100"
-                                                leave-to-class="opacity-0">
+                                                leave-to-class="opacity-0"
+                                                @before-enter="syncViewSpacing">
 
                                                 <!-- Library files -->
-                                                <Grid v-if="items.length && libraryView === 'grid'" key="grid" ref="itemGrid" as="ul" :item-size="`${gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="virtualGridState?.containerStyle" tabindex="0">
+                                                <Grid v-if="items.length && libraryView === 'grid'" ref="itemGrid" key="grid" as="ul" :item-size="`${gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="virtualGridState?.containerStyle" tabindex="0">
                                                     <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
                                                               class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
                                                               :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
@@ -2120,8 +2121,8 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                                         <GridItemContent>
 
                                                             <!-- Thumbnail -->
-                                                            <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" width="500" height="500" loading="lazy"
-                                                                 decoding="async" draggable="false" class="size-full object-cover">
+                                                            <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
+                                                                 class="size-full object-cover" draggable="false" loading="lazy">
 
                                                             <!-- Thumbnail Animated (if available) -->
                                                             <img
@@ -2130,11 +2131,11 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                                                 :src="item.thumbnailAnimatedUrl"
                                                                 alt=""
                                                                 decoding="async"
-                                                                draggable="false"
                                                                 :class="[
                                                                     'pointer-events-none absolute inset-0 size-full object-cover',
                                                                     { 'opacity-0': thumbnails.loadedAnimatedUrl !== item.thumbnailAnimatedUrl },
                                                                 ]"
+                                                                draggable="false"
                                                                 @load="() => { if (thumbnails.activeThumbnailUid === item.uid) {
                                                                     thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl;
                                                                 } }"
@@ -2172,7 +2173,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                                         </GridItemOverlay>
 
                                                         <!-- Filename -->
-                                                        <GridItemLabel truncate class="flex items-center gap-2 w-full">
+                                                        <GridItemLabel class="flex items-center gap-2 w-full" truncate>
                                                             <Folder v-if="item.type === 'folder'" class="size-3 shrink-0" />
                                                             <Image v-if="item.type === 'image'" class="size-3 shrink-0" />
                                                             <Video v-if="item.type === 'video'" class="size-3 shrink-0" />
@@ -2195,22 +2196,22 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                                             </TableHead>
 
                                                             <!-- Name -->
-                                                            <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">
+                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'name'" :sort-direction="props.sortDirection" @click="sortTableColumn('name')">
                                                                 Name
                                                             </TableHead>
 
                                                             <!-- Type -->
-                                                            <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">
+                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'type'" :sort-direction="props.sortDirection" @click="sortTableColumn('type')">
                                                                 Type
                                                             </TableHead>
 
                                                             <!-- Size -->
-                                                            <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">
+                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'size'" :sort-direction="props.sortDirection" @click="sortTableColumn('size')">
                                                                 Size
                                                             </TableHead>
 
                                                             <!-- Created -->
-                                                            <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">
+                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'created_at'" :sort-direction="props.sortDirection" @click="sortTableColumn('created_at')">
                                                                 Created
                                                             </TableHead>
                                                         </TableRow>
@@ -2435,7 +2436,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                             <!-- Parent folder -->
                             <BreadcrumbItem>
                                 <BreadcrumbLink as-child>
-                                    <Link :href="breadcrumb.href" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}" view-transition prefetch cache-tags="library">{{ breadcrumb.title }}</Link>
+                                    <Link :href="breadcrumb.href" view-transition prefetch cache-tags="library" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ breadcrumb.title }}</Link>
                                 </BreadcrumbLink>
                             </BreadcrumbItem>
 
@@ -2580,7 +2581,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                             <div class="flex min-w-0 items-center gap-2">
 
                                 <!-- Editable file name -->
-                                <Editable @update:state="detailsRenameEditing = $event === 'edit'" :key="selectedFile.uid + selectedFile.name" :default-value="detailsRenameName.name" activation-mode="focus" :readonly="props.isTrash" :disabled="detailsRenameFileForm.processing" class="min-w-0 flex-1" @submit="detailsRenameFileForm.handleSubmit">
+                                <Editable :key="selectedFile.uid + selectedFile.name" class="min-w-0 flex-1" :default-value="detailsRenameName.name" activation-mode="focus" :disabled="detailsRenameFileForm.processing" :readonly="props.isTrash" @update:state="detailsRenameEditing = $event === 'edit'" @submit="detailsRenameFileForm.handleSubmit">
                                     <EditableArea>
                                         <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
 
@@ -2628,7 +2629,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle class="flex min-w-0 items-center justify-center">
                     <span class="shrink-0">{{ deleteFileActionLabel }}&nbsp;</span>
-                    <FileName optimize class="min-w-0 max-w-56">"{{ deleteFileAlertDialog.name }}"?</FileName>
+                    <FileName class="min-w-0 max-w-56" optimize>"{{ deleteFileAlertDialog.name }}"?</FileName>
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>{{ props.isTrash ? 'This action cannot be undone.' : 'You can restore this item from Trash.' }}</AlertDialogDescription>
@@ -2733,7 +2734,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                 </DialogClose>
 
                 <!-- Save -->
-                <Button aria-label="Save" title="Save" type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameDialog.processing" :disabled="renameDialog.processing">
+                <Button type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameDialog.processing" :disabled="renameDialog.processing" title="Save" aria-label="Save">
                     <span>Save</span>
                 </Button>
             </DialogFooter>
@@ -2788,7 +2789,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                 </DialogClose>
 
                 <!-- Save -->
-                <Button aria-label="Save" title="Save" type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing">
+                <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing" title="Save" aria-label="Save">
                     <span>Save</span>
                 </Button>
             </DialogFooter>

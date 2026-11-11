@@ -238,8 +238,69 @@ function attributeRank(attribute, name) {
 // Only attributes whose relative order reverses need a safety decision.
 // Structural directives are compiled independently of their textual position
 // among props. Ordinary static props can cross dynamic props/events if their
-// runtime keys differ. Preserve relative evaluation order between expressions.
+// runtime keys differ. Ordinary reads may cross each other; calls and mutations
+// must retain their order relative to other render-time expressions.
 const runtimeKey = (name) => name.replaceAll('-', '').toLowerCase();
+
+// Property reads and implicit conversions are treated as side-effect-free by
+// convention. Unknown expression kinds remain conservative; function bodies
+// do not execute when the function is created.
+function hasRenderEffects(expression) {
+    if (!expression) return false;
+
+    switch (expression.type) {
+        case 'Literal':
+        case 'Identifier':
+        case 'ThisExpression':
+        case 'ArrowFunctionExpression':
+        case 'FunctionExpression':
+            return false;
+        case 'MemberExpression':
+            return hasRenderEffects(expression.object)
+                || (expression.computed && hasRenderEffects(expression.property));
+        case 'ChainExpression':
+        case 'ParenthesizedExpression':
+        case 'TSAsExpression':
+        case 'TSTypeAssertion':
+        case 'TSNonNullExpression':
+        case 'TSSatisfiesExpression':
+        case 'TSInstantiationExpression':
+            return hasRenderEffects(expression.expression);
+        case 'TemplateLiteral':
+            return expression.expressions.some(hasRenderEffects);
+        case 'BinaryExpression':
+        case 'LogicalExpression':
+            return hasRenderEffects(expression.left) || hasRenderEffects(expression.right);
+        case 'ConditionalExpression':
+            return hasRenderEffects(expression.test)
+                || hasRenderEffects(expression.consequent) || hasRenderEffects(expression.alternate);
+        case 'UnaryExpression':
+            return expression.operator === 'delete' || hasRenderEffects(expression.argument);
+        default:
+            return true;
+    }
+}
+
+function isDeferredHandler(expression) {
+    if (!expression) return true;
+
+    switch (expression.type) {
+        case 'Identifier':
+        case 'MemberExpression':
+            return false;
+        case 'ChainExpression':
+        case 'ParenthesizedExpression':
+        case 'TSAsExpression':
+        case 'TSTypeAssertion':
+        case 'TSNonNullExpression':
+        case 'TSSatisfiesExpression':
+        case 'TSInstantiationExpression':
+            return isDeferredHandler(expression.expression);
+        default:
+            // Vue wraps inline handlers; explicit functions are already deferred.
+            return true;
+    }
+}
 
 function attributeEffects(attribute) {
     if (!attribute.directive) return { keys: [runtimeKey(attribute.key.name)], evaluated: false };
@@ -255,26 +316,30 @@ function attributeEffects(attribute) {
     const expression = attribute.value?.expression;
     const evaluated = Boolean(expression && expression.type !== 'Literal'
         && !(expression.type === 'TemplateLiteral' && !expression.expressions.length));
+    const effects = { evaluated, effectful: hasRenderEffects(expression) };
 
     if (directive === 'bind') {
         if (!name || attribute.key.modifiers.some((modifier) => !['camel', 'prop', 'attr'].includes(modifier.name))) return null;
-        return { keys: [runtimeKey(name)], evaluated };
+        return { keys: [runtimeKey(name)], ...effects };
     }
     if (directive === 'on') {
         if (!name) return null;
         // Treat all variants of an event as competing handlers, even if their
         // option modifiers differ, to preserve listener order.
-        return { keys: [runtimeKey(`on${name}`)], evaluated };
+        return {
+            keys: [runtimeKey(`on${name}`)],
+            ...(isDeferredHandler(expression) ? { evaluated: false, effectful: false } : effects),
+        };
     }
     if (directive === 'model') {
         const prop = name ?? 'modelValue';
         return {
             keys: [prop, `onUpdate:${prop}`, name ? `${name}Modifiers` : 'modelModifiers', 'value', 'checked'].map(runtimeKey),
-            evaluated,
+            ...effects,
         };
     }
     if (directive === 'text' || directive === 'html') {
-        return { keys: ['textcontent', 'innerhtml'], evaluated };
+        return { keys: ['textcontent', 'innerhtml'], ...effects };
     }
     // Spreads, dynamic arguments, and custom runtime directives remain barriers
     // only when another attribute actually crosses them.
@@ -284,7 +349,7 @@ function attributeEffects(attribute) {
 function canCross(left, right) {
     return left !== null && right !== null
         && !left.keys.some((key) => right.keys.includes(key))
-        && !(left.evaluated && right.evaluated);
+        && !(left.evaluated && right.evaluated && (left.effectful || right.effectful));
 }
 
 export default {
