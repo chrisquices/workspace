@@ -2109,12 +2109,12 @@ const downloadFile = reactive({
 
                                                 <!-- Library files -->
                                                 <Grid v-if="items.length && libraryView.mode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${libraryView.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="itemGrid.state?.containerStyle" tabindex="0">
-                                                    <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined"
-                                                              :key="item.uid" as="li" role="button" tabindex="0"
-                                                              class="group/grid-item relative" @contextmenu="contextMenu.show(item)" interactive
-                                                              :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid"
-                                                              @pointerenter="thumbnails.show(item, $event)" @pointerleave="thumbnails.hide()"
-                                                              @click="selection.activate(index, $event)" @dblclick="filePreview.open(item)">
+                                                    <GridItem v-for="{item, index, style} in visibleGridItems" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive
+                                                              :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                                              :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button" tabindex="0"
+                                                              @click="selection.activate(index, $event)"
+                                                              @dblclick="filePreview.open(item)" @contextmenu="contextMenu.show(item)"
+                                                              @pointerenter="thumbnails.show(item, $event)" @pointerleave="thumbnails.hide()">
 
                                                         <!-- File preview -->
                                                         <GridItemContent>
@@ -2164,11 +2164,11 @@ const downloadFile = reactive({
                                                             </Badge>
 
                                                             <!-- Selection Checkbox -->
-                                                            <Checkbox :model-value="selection.uids.includes(item.uid)" :class="[
+                                                            <Checkbox :class="[
                                                                 'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
                                                                 {'opacity-75': selection.uids.length > 0},
                                                                 {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selection.uids.length},
-                                                            ]" @click.stop="itemGrid.focusFromCheckbox" @dblclick.stop @update:model-value="selection.engine?.toggle(index)" />
+                                                            ]" :model-value="selection.uids.includes(item.uid)" @click.stop="itemGrid.focusFromCheckbox" @dblclick.stop @update:model-value="selection.engine?.toggle(index)" />
                                                         </GridItemOverlay>
 
                                                         <!-- Filename -->
@@ -2219,9 +2219,9 @@ const downloadFile = reactive({
                                                     <TableBody ref="libraryTableBody" tabindex="0">
 
                                                         <!-- Files -->
-                                                        <TableRow v-for="(item, index) in sortedLibraryItems" :key="item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0"
-                                                                  :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" class="cursor-pointer" @contextmenu="contextMenu.show(item)" @click="selection.activate(index, $event)"
-                                                                  @dblclick="filePreview.open(item)">
+                                                        <TableRow v-for="(item, index) in sortedLibraryItems" :key="item.uid" class="cursor-pointer" :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                                                  :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click="selection.activate(index, $event)" @dblclick="filePreview.open(item)"
+                                                                  @contextmenu="contextMenu.show(item)">
 
                                                             <!-- Selection -->
                                                             <TableCell :size="tableControlSize">
@@ -2571,12 +2571,12 @@ const downloadFile = reactive({
                             <!-- Media preview -->
                             <MediaPreview
                                 :key="inspectedFile.uid"
-                                :file="inspectedFile"
                                 :source="inspectedFile.type === 'folder' ? '' : FileController.show(inspectedFile.uid).url"
                                 :player-id="`sidebar-${inspectedFile.uid}`"
-                                :interactive="false"
                                 :autoplay="false"
-                                class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg" />
+                                class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg"
+                                :file="inspectedFile"
+                                :interactive="false" />
 
                             <!-- File name -->
                             <div class="flex min-w-0 items-center gap-2">

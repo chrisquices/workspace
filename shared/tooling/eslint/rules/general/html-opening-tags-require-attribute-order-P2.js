@@ -236,120 +236,56 @@ function attributeRank(attribute, name) {
 }
 
 // Only attributes whose relative order reverses need a safety decision.
-// Structural directives are compiled independently of their textual position
-// among props. Ordinary static props can cross dynamic props/events if their
-// runtime keys differ. Ordinary reads may cross each other; calls and mutations
-// must retain their order relative to other render-time expressions.
+// Binding expressions, including calls, are reorderable by project convention:
+// rendering must not depend on attribute evaluation order. Retain protections
+// for competing runtime keys, spreads, dynamic names, and unknown directives.
 const runtimeKey = (name) => name.replaceAll('-', '').toLowerCase();
 
-// Property reads and implicit conversions are treated as side-effect-free by
-// convention. Unknown expression kinds remain conservative; function bodies
-// do not execute when the function is created.
-function hasRenderEffects(expression) {
-    if (!expression) return false;
-
-    switch (expression.type) {
-        case 'Literal':
-        case 'Identifier':
-        case 'ThisExpression':
-        case 'ArrowFunctionExpression':
-        case 'FunctionExpression':
-            return false;
-        case 'MemberExpression':
-            return hasRenderEffects(expression.object)
-                || (expression.computed && hasRenderEffects(expression.property));
-        case 'ChainExpression':
-        case 'ParenthesizedExpression':
-        case 'TSAsExpression':
-        case 'TSTypeAssertion':
-        case 'TSNonNullExpression':
-        case 'TSSatisfiesExpression':
-        case 'TSInstantiationExpression':
-            return hasRenderEffects(expression.expression);
-        case 'TemplateLiteral':
-            return expression.expressions.some(hasRenderEffects);
-        case 'BinaryExpression':
-        case 'LogicalExpression':
-            return hasRenderEffects(expression.left) || hasRenderEffects(expression.right);
-        case 'ConditionalExpression':
-            return hasRenderEffects(expression.test)
-                || hasRenderEffects(expression.consequent) || hasRenderEffects(expression.alternate);
-        case 'UnaryExpression':
-            return expression.operator === 'delete' || hasRenderEffects(expression.argument);
-        default:
-            return true;
-    }
-}
-
-function isDeferredHandler(expression) {
-    if (!expression) return true;
-
-    switch (expression.type) {
-        case 'Identifier':
-        case 'MemberExpression':
-            return false;
-        case 'ChainExpression':
-        case 'ParenthesizedExpression':
-        case 'TSAsExpression':
-        case 'TSTypeAssertion':
-        case 'TSNonNullExpression':
-        case 'TSSatisfiesExpression':
-        case 'TSInstantiationExpression':
-            return isDeferredHandler(expression.expression);
-        default:
-            // Vue wraps inline handlers; explicit functions are already deferred.
-            return true;
-    }
-}
-
 function attributeEffects(attribute) {
-    if (!attribute.directive) return { keys: [runtimeKey(attribute.key.name)], evaluated: false };
+    if (!attribute.directive) return { keys: [runtimeKey(attribute.key.name)] };
 
     const directive = attribute.key.name.name;
     if (['if', 'else-if', 'else', 'for', 'once', 'memo', 'slot'].includes(directive)) {
-        return { keys: [`directive:${directive}`], evaluated: false };
+        return { keys: [`directive:${directive}`] };
     }
 
     const argument = attribute.key.argument;
-    if (argument && argument.type !== 'VIdentifier') return null;
+    if (argument && argument.type !== 'VIdentifier') {
+        return { reason: 'its dynamic argument can target an unknown runtime key' };
+    }
     const name = argument?.name;
-    const expression = attribute.value?.expression;
-    const evaluated = Boolean(expression && expression.type !== 'Literal'
-        && !(expression.type === 'TemplateLiteral' && !expression.expressions.length));
-    const effects = { evaluated, effectful: hasRenderEffects(expression) };
 
     if (directive === 'bind') {
-        if (!name || attribute.key.modifiers.some((modifier) => !['camel', 'prop', 'attr'].includes(modifier.name))) return null;
-        return { keys: [runtimeKey(name)], ...effects };
+        if (!name) return { reason: 'its spread binding can override unknown runtime keys' };
+        if (attribute.key.modifiers.some((modifier) => !['camel', 'prop', 'attr'].includes(modifier.name))) {
+            return { reason: 'its binding modifier has unrecognized runtime behavior' };
+        }
+        return { keys: [runtimeKey(name)] };
     }
     if (directive === 'on') {
-        if (!name) return null;
-        // Treat all variants of an event as competing handlers, even if their
-        // option modifiers differ, to preserve listener order.
-        return {
-            keys: [runtimeKey(`on${name}`)],
-            ...(isDeferredHandler(expression) ? { evaluated: false, effectful: false } : effects),
-        };
+        if (!name) return { reason: 'its listener map can contain competing event handlers' };
+        // All variants of an event compete, including different modifiers.
+        return { keys: [runtimeKey(`on${name}`)] };
     }
     if (directive === 'model') {
         const prop = name ?? 'modelValue';
         return {
             keys: [prop, `onUpdate:${prop}`, name ? `${name}Modifiers` : 'modelModifiers', 'value', 'checked'].map(runtimeKey),
-            ...effects,
         };
     }
     if (directive === 'text' || directive === 'html') {
-        return { keys: ['textcontent', 'innerhtml'], ...effects };
+        return { keys: ['textcontent', 'innerhtml'] };
     }
-    // Spreads, dynamic arguments, and custom runtime directives remain barriers
-    // only when another attribute actually crosses them.
-    return null;
+    return { reason: 'its directive has unrecognized runtime ordering behavior' };
 }
 
-function canCross(left, right) {
-    return left !== null && right !== null
-        && !left.keys.some((key) => right.keys.includes(key))
-        && !(left.evaluated && right.evaluated && (left.effectful || right.effectful));
+function crossingReason(left, right, leftName, rightName) {
+    if (left.reason) return `Cannot move "${leftName}" across "${rightName}" because ${left.reason}.`;
+    if (right.reason) return `Cannot move "${rightName}" across "${leftName}" because ${right.reason}.`;
+    if (left.keys.some((key) => right.keys.includes(key))) {
+        return `Swapping "${leftName}" and "${rightName}" would reverse competing attribute values or same-event handlers.`;
+    }
+    return '';
 }
 
 export default {
@@ -360,7 +296,8 @@ export default {
         fixable: 'code',
         messages: {
             unknown: 'Unapproved attribute "{{attribute}}" on <{{element}}>. It has no entry in html-opening-tags-require-attribute-order-P2.js. Agents: stop and ask the developer how to proceed and where it belongs in the order. Do not add support, rename, remove, or suppress this attribute without explicit developer approval.',
-            order: 'Order the existing attributes on <{{element}}> as: {{order}}. Move "{{expected}}" before "{{actual}}". Preserve values, bindings, evaluation order, comments, and behavior; correct manually when no safe autofix is available.',
+            order: 'Order the existing attributes on <{{element}}> as: {{order}}. Move "{{expected}}" before "{{actual}}". Autofix moves whole attributes while preserving their values and bindings; rendering expressions must not depend on attribute evaluation order.',
+            manual: 'Order the existing attributes on <{{element}}> as: {{order}}. Move "{{expected}}" before "{{actual}}". Autofix blocked: {{reason}} Correct manually while preserving binding precedence, listener order, comments, and behavior.',
         },
     },
 
@@ -396,26 +333,40 @@ export default {
 
                 const effects = attributes.map(attributeEffects);
                 const positions = new Map(sorted.map((entry, index) => [entry.attribute, index]));
-                const unsafeCrossing = attributes.some((attribute, index) => attributes.slice(index + 1)
-                    .some((other, offset) => positions.get(attribute) > positions.get(other)
-                        && !canCross(effects[index], effects[index + offset + 1])));
-                const safe = !unsafeCrossing
-                    && attributes.every((attribute, index) => index === 0
-                        || /^\s*$/u.test(sourceCode.text.slice(attributes[index - 1].range[1], attribute.range[0])))
-                    && !directives.some((comment) => comment.loc.start.line <= node.loc.end.line
-                        && comment.loc.end.line + 1 >= node.loc.start.line);
+                let reason = '';
+
+                for (let index = 0; index < attributes.length && !reason; index++) {
+                    for (let next = index + 1; next < attributes.length && !reason; next++) {
+                        if (positions.get(attributes[index]) > positions.get(attributes[next])) {
+                            reason = crossingReason(effects[index], effects[next], names[index], names[next]);
+                        }
+                    }
+                }
+
+                if (!reason) {
+                    const gap = attributes.findIndex((attribute, index) => index > 0
+                        && !/^\s*$/u.test(sourceCode.text.slice(attributes[index - 1].range[1], attribute.range[0])));
+                    if (gap !== -1) reason = `Non-whitespace content between "${names[gap - 1]}" and "${names[gap]}" must remain attached to its target.`;
+                }
+
+                if (!reason) {
+                    const comment = directives.find((entry) => entry.loc.start.line <= node.loc.end.line
+                        && entry.loc.end.line + 1 >= node.loc.start.line);
+                    if (comment) reason = `A line-sensitive directive comment at line ${comment.loc.start.line} could change targets.`;
+                }
 
                 context.report({
                     node: attributes[firstMismatch].key,
-                    messageId: 'order',
+                    messageId: reason ? 'manual' : 'order',
                     data: {
                         element: node.parent.rawName,
                         order: sorted.map((entry) => entry.name).join(' → '),
                         expected: sorted[firstMismatch].name,
                         actual: names[firstMismatch],
+                        reason: reason,
                     },
                     fix(fixer) {
-                        if (!safe) return null;
+                        if (reason) return null;
                         return attributes.flatMap((attribute, index) => attribute === sorted[index].attribute ? []
                             : [fixer.replaceText(attribute, sourceCode.getText(sorted[index].attribute))]);
                     },
