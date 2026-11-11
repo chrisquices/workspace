@@ -1419,7 +1419,7 @@ function downloadArchive(uids: string[]): void {
                   <InputGroupInput id="rename-file-name" type="text" v-model="renameDialog.name" required :maxlength="255 - renameSuffix.length" :disabled="renameDialog.processing" />
 
                     <InputGroupAddon v-if="renameSuffix" align="inline-end">{{ renameSuffix }}</InputGroupAddon>
-                </InputGroup>
+                </InputGroup>dddd
                 <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]"/>
               </FieldContent>
             </Field>
