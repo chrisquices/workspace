@@ -1512,21 +1512,6 @@ const contextMenu = reactive({
     contextMenu.moveDialogOpen = false;
   },
 
-  confirmTrashDeletion(item: LibraryItem): void {
-    if (selection.uids.length > 1 && selection.uids.includes(item.uid)) {
-      purgeFilesAlertDialog.show({
-        uids: [...selection.uids],
-      });
-
-      return;
-    }
-
-    purgeFileAlertDialog.show({
-      uid: item.uid,
-      name: item.name,
-    });
-  },
-
   restore(uid: string): void {
     restoreFiles.handleSubmit([uid]);
   },
@@ -1574,7 +1559,7 @@ const restoreFiles = useInertiaHelperForm({
 
 // region --- Delete File ----------------------------------------------------------------------------------------------
 const trashActionProcessing = computed(function () {
-  return restoreFiles.processing || purgeFileAlertDialog.processing || purgeFilesAlertDialog.processing;
+  return restoreFiles.processing;
 });
 const deleteFileAlertDialog = useInertiaHelperForm({
   config: {
@@ -1651,90 +1636,6 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
 
           if (!deleteFilesAlertDialog.uids.length) {
             deleteFilesAlertDialog.hide();
-          }
-        },
-      });
-    },
-  },
-});
-// endregion
-
-// region --- Purge File -----------------------------------------------------------------------------------------------
-const purgeFileAlertDialog = useInertiaHelperForm({
-  config: {
-    openable: true,
-    minimumLoading: false,
-  },
-  form: {
-    uid: "",
-    name: "",
-
-    handleSubmit(): void {
-      if (this.processing) return;
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.delete(FileController.purge(this.uid).url, {
-        invalidateCacheTags: ["library"],
-        only: ["items", "folders"],
-        showProgress: false,
-        preserveScroll: true,
-        preserveState: true,
-
-        onSuccess: function () {
-          return purgeFileAlertDialog.hide();
-        },
-
-        onError: toastFirstValidationError,
-      });
-    },
-  },
-});
-// endregion
-
-// region --- Purge File -----------------------------------------------------------------------------------------------
-const purgeFilesAlertDialog = useInertiaHelperForm({
-  config: {
-    openable: true,
-    minimumLoading: false,
-  },
-  form: {
-    uids: [] as string[],
-
-    handleSubmit(): void {
-      if (this.processing) return;
-      if (!this.uids.length) return;
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.delete(FileController.purgeMultiple().url, {
-        invalidateCacheTags: ["library"],
-        only: ["items", "folders"],
-        showProgress: false,
-        preserveScroll: true,
-        preserveState: true,
-
-        onSuccess: function () {
-          return purgeFilesAlertDialog.hide();
-        },
-
-        onError: function (errors) {
-          const remainingUids = new Set(sortedLibraryItems.value.map(function (item) {
-            return item.uid;
-          }));
-
-          purgeFilesAlertDialog.uids = purgeFilesAlertDialog.uids.filter(function (uid) {
-            return remainingUids.has(uid);
-          });
-
-          toastFirstValidationError(errors);
-
-          if (!purgeFilesAlertDialog.uids.length) {
-            purgeFilesAlertDialog.hide();
           }
         },
       });

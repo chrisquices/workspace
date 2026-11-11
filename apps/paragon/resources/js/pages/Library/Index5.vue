@@ -448,7 +448,7 @@ const purgeFileAlertDialog = useInertiaHelperForm({
         preserveState: true,
 
         onSuccess: function () {
-          return purgeFileAlertDialog.hide();
+          purgeFileAlertDialog.hide();
         },
 
         onError: toastFirstValidationError,
@@ -458,7 +458,7 @@ const purgeFileAlertDialog = useInertiaHelperForm({
 });
 // endregion
 
-// region --- PurgeS File -----------------------------------------------------------------------------------------------
+// region --- Purge Files -----------------------------------------------------------------------------------------------
 const purgeFilesAlertDialog = useInertiaHelperForm({
   config: {
     openable: true,
@@ -483,11 +483,10 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
         preserveState: true,
 
         onSuccess: function () {
-          return purgeFilesAlertDialog.hide();
+          purgeFilesAlertDialog.hide();
         },
 
-        onError: function (errors) {
-        },
+        onError: toastFirstValidationError,
       });
     },
   },
