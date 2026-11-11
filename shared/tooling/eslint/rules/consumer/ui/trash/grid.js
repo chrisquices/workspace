@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Grid: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {
                     GridItem: {

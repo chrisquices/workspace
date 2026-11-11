@@ -387,6 +387,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                 spacing: 'Keep exactly one blank line between <{{ before }}> and <{{ after }}>, before any leading comments attached to <{{ after }}>.',
                 spacingAbove: 'Keep exactly one blank line above <{{ after }}>, before any leading comments attached to it.',
                 edgeSpacing: 'Keep exactly one blank line at this declared BlankLine boundary for <{{ element }}>. Preserve content and keep leading comments attached to their component.',
+                siblingSpacing: 'Keep exactly one blank line after <{{ element }}> before the following sibling content. Keep leading comments attached to that content. Do not add padding before the parent closing tag; preserve text-sensitive content and line-sensitive directives when correcting manually.',
                 noSpacing: 'Remove blank lines between <{{ before }}> and <{{ after }}>. Preserve content and bindings; move intervening comments if needed.',
                 noEdgeSpacing: 'Remove blank lines at the start or end of <{{ element }}> content. Preserve its content.',
             },

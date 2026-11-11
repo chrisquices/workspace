@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Popover: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {PopoverAnchor: {flags: ['optional', 'non-empty']}},
                 {PopoverTrigger: {flags: ['optional', 'comment-source', 'non-empty']}},

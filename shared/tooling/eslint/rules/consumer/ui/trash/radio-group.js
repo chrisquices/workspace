@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         RadioGroup: {
-            flags: ['required', 'non-empty'],
+            flags: ['required', 'non-empty', 'blank-line-after-if-next-sibling'],
             children: [
                 {Comment: {flags: ['required']}},
                 {

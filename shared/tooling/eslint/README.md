@@ -94,6 +94,18 @@ A region becomes accessible to other regions only when its title contains the ex
 
 ## UI blank-line entries
 
+Use the component flag `blank-line-after-if-next-sibling` to separate a component from following sibling content without adding padding before its parent's closing tag:
+
+```js
+Sidebar: {
+    flags: ['required', 'blank-line-between-children', 'blank-line-after-if-next-sibling'],
+}
+```
+
+This flag works on root and nested declared components, including under native parents. It requires exactly one blank line before the next element, interpolation, or non-whitespace text sibling. Leading comments stay attached to that sibling; comments alone at the end do not trigger spacing. When no content sibling follows, the flag makes no change, including to existing padding. Self-closing components are supported too. Safe markup gaps are autofixed; text-sensitive content, preserved whitespace, and line-sensitive directives remain manual.
+
+This is a component flag, not a `BlankLine` flag. Remove a trailing required `BlankLine` entry when replacing unconditional boundary padding with this behavior. Do not combine it on declared children with their parent's `no-blank-line-between-children` flag. Existing independent parent layout policies must agree with the requested sibling spacing.
+
 `BlankLine` supports leading, interior, and trailing positions. Required entries enforce exactly one blank line. Around a root component, spacing belongs outside that component; at the edges of a `children` list, spacing belongs inside the parent's tags.
 
 ```js

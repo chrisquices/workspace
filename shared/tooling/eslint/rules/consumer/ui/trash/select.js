@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Select: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {
                     SelectTrigger: {

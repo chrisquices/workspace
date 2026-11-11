@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         ResizablePanelGroup: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {Comment: {flags: ['required']}},
                 {ResizablePanel: {flags: ['required', 'non-empty']}},

@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Marker: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {MarkerIcon: {flags: ['optional']}},
                 {MarkerContent: {flags: ['required', 'comment-source', 'single-liner-attributes', 'non-empty']}},

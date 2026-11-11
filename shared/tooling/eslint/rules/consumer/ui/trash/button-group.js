@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         ButtonGroup: {
-            flags: ['required', 'non-empty', 'unordered'],
+            flags: ['required', 'non-empty', 'unordered', 'blank-line-after-if-next-sibling'],
             children: [
                 {Button: {flags: ['optional', 'repeatable']}},
                 {Comment: {flags: ['required']}},

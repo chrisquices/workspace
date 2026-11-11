@@ -12,13 +12,14 @@ const dropdownMenuItemFlags = [
     'label-sr-only-when-dynamic',
     'comment-source',
     'non-empty',
+    'single-liner-attributes'
 ];
 
 export const structure = [
     {Comment: {flags: ['required']}},
     {
         DropdownMenu: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {
                     Group: {

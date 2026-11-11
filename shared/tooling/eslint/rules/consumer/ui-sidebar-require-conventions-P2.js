@@ -24,7 +24,6 @@ export const structure = [
             ],
         },
     },
-    {BlankLine: {flags: ['required']}},
 ];
 
 export const providerStructure = [

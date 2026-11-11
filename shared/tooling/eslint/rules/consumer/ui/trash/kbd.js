@@ -1,7 +1,7 @@
 import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
-    {Kbd: {flags: ['required', 'single-liner', 'non-empty']}},
+    {Kbd: {flags: ['required', 'single-liner', 'non-empty', 'blank-line-after-if-next-sibling']}},
 ];
 
 export const groupStructure = [

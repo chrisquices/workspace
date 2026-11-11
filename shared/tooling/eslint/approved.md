@@ -6051,6 +6051,47 @@ const groups = [
 <Button @click="toggleTrash">
 ```
 
+### Custom: Component spacing only when sibling content follows
+
+- **Approval:** User approved the component flag `blank-line-after-if-next-sibling` instead of a conditional `BlankLine` entry.
+- **Owning rules:** `rules/consumer/ui-sidebar-require-conventions-P2.js` and `rules/consumer/ui-dropdown-menu-require-conventions-P2.js`. Enable on Sidebar and DropdownMenu; remove Sidebar's trailing required `BlankLine`.
+- **Implementation:** Extend existing `helpers/ui-structure.js`, `helpers/ui-blank-lines.js`, and the spacing message catalog in `helpers/create-ui-rules.js`. No new rule file, shared extraction, or dependency.
+- **Behavior:** On each matching root or nested component, require exactly one blank line before its next actual content sibling, even under a native parent. Elements, interpolations, and non-whitespace text count. Whitespace and comments alone do not count. Keep leading standalone comments with the following content. Works for self-closing elements too.
+- **Parent boundary:** If no content sibling follows, do not report or edit. In particular, do not add a blank line before the parent's closing tag. Existing padding is not removed by this flag. Explicit `BlankLine` entries keep their existing unconditional edge behavior.
+- **Validation:** Only component entries support this flag; reject it on Comment, BlankLine, and Group. Reject declared child use beneath `no-blank-line-between-children`. Independent parent layout requirements must also agree.
+- **Fix policy:** Reuse existing safe whitespace fixes, comment anchoring, line endings, preserved-whitespace guards, and directive guards. Text/interpolation boundaries remain manual. Do not alter content or bindings.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<div>
+    <DropdownMenu>
+        ...
+    </DropdownMenu>
+    <span>Continue</span>
+</div>
+```
+
+**After**
+```vue
+<div>
+    <DropdownMenu>
+        ...
+    </DropdownMenu>
+
+    <span>Continue</span>
+</div>
+```
+
+**Last child remains unchanged**
+```vue
+<div>
+    <DropdownMenu>
+        ...
+    </DropdownMenu>
+</div>
+```
+
 ### Custom: Isolate private Vue script domains
 
 - **Approval:** User explicitly requested creation of the rule, allowing access to declarations outside regions and to developer-designated public regions only.

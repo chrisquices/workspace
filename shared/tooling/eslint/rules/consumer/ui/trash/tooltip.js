@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Tooltip: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {TooltipTrigger: {flags: ['required', 'non-empty']}},
                 {BlankLine: {flags: ['required']}},

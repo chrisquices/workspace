@@ -3,7 +3,7 @@ import createUiRules from '#eslint/helpers/create-ui-rules.js';
 // Command and CommandDialog share slotted input/list markup; CommandDialog creates its own Command internally.
 export const structure = [
     {Comment: {flags: ['required']}},
-    {Command: {flags: ['required', 'non-empty']}},
+    {Command: {flags: ['required', 'non-empty', 'blank-line-after-if-next-sibling']}},
 ];
 
 export const dialogStructure = [

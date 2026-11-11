@@ -18,7 +18,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         ContextMenu: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {ContextMenuTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
                 {BlankLine: {flags: ['required']}},

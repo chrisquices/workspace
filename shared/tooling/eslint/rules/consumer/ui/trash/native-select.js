@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         NativeSelect: {
-            flags: ['required', 'unordered', 'non-empty'],
+            flags: ['required', 'unordered', 'non-empty', 'blank-line-after-if-next-sibling'],
             children: [
                 {NativeSelectOption: {flags: ['optional', 'repeatable', 'single-liner']}},
                 {

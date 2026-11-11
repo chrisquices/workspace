@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Sheet: {
-            flags: ['required', 'top-level', 'last-in-template'],
+            flags: ['required', 'top-level', 'last-in-template', 'blank-line-after-if-next-sibling'],
             children: [
                 {SheetTrigger: {flags: ['forbidden']}},
                 {SheetOverlay: {flags: ['optional', 'single-liner']}},

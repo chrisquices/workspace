@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Combobox: {
-            flags: ['required', 'multi-liner-attributes'],
+            flags: ['required', 'multi-liner-attributes', 'blank-line-after-if-next-sibling'],
             children: [
                 {
                     ComboboxAnchor: {

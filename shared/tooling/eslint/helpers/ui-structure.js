@@ -1,4 +1,4 @@
-const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file', 'label-required', 'label-after-first-icon', 'label-sr-only-when-dynamic']);
+const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'blank-line-after-if-next-sibling', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file', 'label-required', 'label-after-first-icon', 'label-sr-only-when-dynamic']);
 const attributeCommentSource = /^comment-source:[a-zA-Z_][\w.:-]*$/;
 const specialNames = new Set(['Comment', 'BlankLine']);
 const attributeName = /^@?[a-zA-Z_][\w:-]*$/;
@@ -91,6 +91,7 @@ export function compileStructure(structure) {
             const nonEmpty = options.flags.includes('non-empty');
             const selfClosing = options.flags.includes('self-closing');
             const blankLineBetweenChildren = options.flags.includes('blank-line-between-children');
+            const blankLineAfterIfNextSibling = options.flags.includes('blank-line-after-if-next-sibling');
             const noBlankLineBetweenChildren = options.flags.includes('no-blank-line-between-children');
             const noDirectChildComments = options.flags.includes('no-direct-child-comments');
             const unordered = options.flags.includes('unordered');
@@ -157,7 +158,7 @@ export function compileStructure(structure) {
             if (blankLineBetweenChildren && (special || group)) {
                 invalid(position, 'blank-line-between-children can only be declared on a component.');
             }
-            for (const flag of ['no-blank-line-between-children', 'no-direct-child-comments']) {
+            for (const flag of ['no-blank-line-between-children', 'no-direct-child-comments', 'blank-line-after-if-next-sibling']) {
                 if (options.flags.includes(flag) && (special || group)) {
                     invalid(position, `${flag} can only be declared on a component.`);
                 }
@@ -194,6 +195,9 @@ export function compileStructure(structure) {
             const directEntries = children?.flatMap((child) => child.group ? child.children : [child]) ?? [];
             if (noBlankLineBetweenChildren && directEntries.some((child) => child.name === 'BlankLine' && child.required)) {
                 invalid(position, 'no-blank-line-between-children cannot be combined with required BlankLine entries at the same child level.');
+            }
+            if (noBlankLineBetweenChildren && directEntries.some((child) => child.blankLineAfterIfNextSibling)) {
+                invalid(position, 'no-blank-line-between-children cannot be combined with blank-line-after-if-next-sibling on its declared children.');
             }
             if (noDirectChildComments && directEntries.some((child) => child.name === 'Comment' && child.required
                 && !child.notWithin.some((ancestor) => matchesComponent({type: 'VElement', rawName: name}, ancestor)))) {
@@ -237,6 +241,7 @@ export function compileStructure(structure) {
                 attributeOrder,
                 selfClosing,
                 blankLineBetweenChildren,
+                blankLineAfterIfNextSibling,
                 noBlankLineBetweenChildren,
                 noDirectChildComments,
                 nonEmpty,

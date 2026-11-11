@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Alert: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {AlertTitle: {flags: ['required', 'comment-source', 'single-liner']}},
                 {AlertDescription: {flags: ['required', 'comment-source', 'single-liner']}},

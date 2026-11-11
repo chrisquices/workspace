@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         InputOTP: {
-            flags: ['required', 'blank-line-between-children'],
+            flags: ['required', 'blank-line-between-children', 'blank-line-after-if-next-sibling'],
             children: [
                 {
                     InputOTPGroup: {

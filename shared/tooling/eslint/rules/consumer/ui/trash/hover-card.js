@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         HoverCard: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {HoverCardTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
                 {BlankLine: {flags: ['required']}},

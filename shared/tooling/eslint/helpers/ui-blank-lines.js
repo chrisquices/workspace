@@ -3,22 +3,26 @@ import {meaningfulToken} from '#eslint/helpers/ui-comments.js';
 export function checkSpacing(context, instance) {
     const checkEntries = instance.entries && !instance.outOfOrder && !instance.unexpected.length && !instance.choices.length;
     const rootSpacing = !instance.parent && (instance.entry.blankLineBeforeRoot || instance.entry.blankLineAfterRoot);
-    if (!checkEntries && !rootSpacing && !instance.entry.blankLineBetweenChildren && !instance.entry.noBlankLineBetweenChildren) return;
+    const siblingSpacing = instance.entry.blankLineAfterIfNextSibling;
+    if (!checkEntries && !rootSpacing && !siblingSpacing && !instance.entry.blankLineBetweenChildren && !instance.entry.noBlankLineBetweenChildren) return;
 
     const sourceCode = context.sourceCode;
     const tokenStore = sourceCode.parserServices.getTemplateBodyTokenStore?.();
     if (!tokenStore) return;
 
     const boundaries = [];
-    if (rootSpacing && instance.node.parent?.type === 'VElement') {
+    if ((rootSpacing || siblingSpacing) && instance.node.parent?.type === 'VElement') {
         const parent = instance.node.parent;
         const siblings = parent.children.filter((child) => child.type === 'VElement' || child.type === 'VExpressionContainer'
             || (child.type === 'VText' && child.value.trim()));
         const index = siblings.indexOf(instance.node);
-        if (instance.entry.blankLineBeforeRoot) {
+        if (rootSpacing && instance.entry.blankLineBeforeRoot) {
             boundaries.push({left: siblings[index - 1] ?? parent.startTag, right: instance.node, edge: true});
         }
-        if (instance.entry.blankLineAfterRoot) {
+        if (siblingSpacing && siblings[index + 1]) {
+            boundaries.push({left: instance.node, right: siblings[index + 1], afterSibling: true});
+        }
+        if (rootSpacing && instance.entry.blankLineAfterRoot) {
             boundaries.push({left: instance.node, right: siblings[index + 1] ?? parent.endTag, edge: true});
         }
     }
@@ -107,7 +111,7 @@ export function checkSpacing(context, instance) {
     }
 
     const checked = new Set();
-    for (const {left, right, betweenChildren, noBlankLine, edge} of boundaries) {
+    for (const {left, right, betweenChildren, noBlankLine, edge, afterSibling} of boundaries) {
         if (!left || !right) continue;
         if (checked.has(right)) continue;
         checked.add(right);
@@ -166,7 +170,7 @@ export function checkSpacing(context, instance) {
                 .every((token) => ['HTMLWhitespace', 'HTMLComment'].includes(token.type));
         context.report({
             loc: right.startTag?.loc ?? right.loc,
-            messageId: edge ? 'edgeSpacing' : instance.entry.unordered && !betweenChildren ? 'spacingAbove' : 'spacing',
+            messageId: afterSibling ? 'siblingSpacing' : edge ? 'edgeSpacing' : instance.entry.unordered && !betweenChildren ? 'spacingAbove' : 'spacing',
             data: {before: left.rawName, after: right.rawName, element: instance.node.rawName},
             fix: safe ? (fixer) => fixer.replaceTextRange([end - gap.length, end], newline + newline + indentation) : undefined,
         });

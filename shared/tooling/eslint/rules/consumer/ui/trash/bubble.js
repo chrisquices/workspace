@@ -3,7 +3,7 @@ import createUiRules from '#eslint/helpers/create-ui-rules.js';
 export const structure = [
     {
         Bubble: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {BubbleContent: {flags: ['required', 'comment-source', 'single-liner-attributes']}},
                 {BlankLine: {flags: ['required']}},

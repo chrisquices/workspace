@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Field: {
-            flags: ['required', 'unordered', 'non-empty'],
+            flags: ['required', 'unordered', 'non-empty', 'blank-line-after-if-next-sibling'],
             attributes: {'data-invalid': ['required', 'bound']},
             children: [
                 {FieldLabel: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},

@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         AlertDialog: {
-            flags: ['required', 'top-level', 'last-in-template', 'multi-liner-attributes'],
+            flags: ['required', 'top-level', 'last-in-template', 'multi-liner-attributes', 'blank-line-after-if-next-sibling'],
             attributeOrder: ['open', 'dismissible', 'processing', '@update:open'],
             attributes: {
                 dismissible: ['required-if-bound:open', 'bound'],

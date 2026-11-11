@@ -2,7 +2,7 @@ import createUiRules from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
-    {Progress: {flags: ['required', 'single-liner']}},
+    {Progress: {flags: ['required', 'single-liner', 'blank-line-after-if-next-sibling']}},
 ];
 
 export default createUiRules(structure);

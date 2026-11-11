@@ -3,7 +3,7 @@ import createUiRules from '#eslint/helpers/create-ui-rules.js';
 export const structure = [
     {
         InputGroup: {
-            flags: ['required', 'blank-line-between-children'],
+            flags: ['required', 'blank-line-between-children', 'blank-line-after-if-next-sibling'],
             children: [
                 {InputGroupAddon: {flags: ['optional', 'repeatable']}},
                 {

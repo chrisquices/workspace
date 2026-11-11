@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Collapsible: {
-            flags: ['required', 'single-liner-attributes'],
+            flags: ['required', 'single-liner-attributes', 'blank-line-after-if-next-sibling'],
             children: [
                 {CollapsibleTrigger: {flags: ['optional', 'comment-source', 'non-empty', 'single-liner-attributes']}},
                 {BlankLine: {flags: ['required']}},

@@ -4,7 +4,7 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Attachment: {
-            flags: ['required'],
+            flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {AttachmentTrigger: {flags: ['optional']}},
                 {AttachmentMedia: {flags: ['optional']}},
