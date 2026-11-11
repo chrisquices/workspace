@@ -3,21 +3,23 @@
 // Source and exceptions: approved.md. Upstream MIT notices: ../../UPSTREAM-LICENSES.md.
 // Fixed approved policy: [].
 import require_index from "eslint-plugin-vue/dist/utils/index.js";
-import require_scope_attribute from "./syntaxes/scope-attribute.js";
 const utils = require_index.default;
 
 export default {
     meta: {
         type: "suggestion",
-        docs: { description: "vue templates ban deprecated scope attributes." },
+        docs: { description: "Ban deprecated scope attributes on slot templates." },
         schema: [],
         messages: {
-            "forbiddenScopeAttribute": "`scope` attributes are deprecated." + " Correct this violation while preserving comments, binding scope, and behavior."
+            forbiddenScopeAttribute: "Replace this deprecated scope attribute with v-slot or #default on the owning slot template. Preserve the binding pattern, slot ownership, and references; do not introduce deprecated slot-scope syntax."
         },
     },
     create(context) {
 
-        const templateBodyVisitor = require_scope_attribute.default.createTemplateBodyVisitor(context);
-        return utils.defineTemplateBodyVisitor(context, templateBodyVisitor);
+        return utils.defineTemplateBodyVisitor(context, {
+            "VAttribute[directive=true] > VDirectiveKey[name.name='scope']"(node) {
+                context.report({ node: node, messageId: "forbiddenScopeAttribute" });
+            },
+        });
     },
 };

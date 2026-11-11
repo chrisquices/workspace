@@ -63,8 +63,7 @@ export default {
         },
     },
     create(context) {
-        const ruleOptions = [{"beforeColon":false,"afterColon":true}];
-        const [_options] = ruleOptions;
+        const options = { beforeColon: false, afterColon: true };
         const sourceForFixes = context.sourceCode;
         const commentsForFixes = [...sourceForFixes.getAllComments(), ...(sourceForFixes.parserServices.getDocumentFragment?.()?.comments ?? [])];
         function safeFix(target, change) {
@@ -95,7 +94,6 @@ export default {
             };
         }
 
-        const options = _options || {};
         const ruleOptions = initOptions({}, options);
         const multiLineOptions = ruleOptions.multiLine;
         const singleLineOptions = ruleOptions.singleLine;

@@ -3,21 +3,23 @@
 // Source and exceptions: approved.md. Upstream MIT notices: ../../UPSTREAM-LICENSES.md.
 // Fixed approved policy: [].
 import require_index from "eslint-plugin-vue/dist/utils/index.js";
-import require_v_is from "./syntaxes/v-is.js";
 const utils = require_index.default;
 
 export default {
     meta: {
         type: "suggestion",
-        docs: { description: "vue templates ban deprecated v is." },
+        docs: { description: "Ban the deprecated v-is directive." },
         schema: [],
         messages: {
-            "forbiddenVIs": "`v-is` directive is deprecated." + " Correct this violation while preserving comments, binding scope, and behavior."
+            forbiddenVIs: "Replace deprecated v-is with an explicit component or <component :is=\"...\"> in this Vue file. Preserve bindings and native DOM parsing constraints; choose the replacement manually."
         },
     },
     create(context) {
 
-        const templateBodyVisitor = require_v_is.default.createTemplateBodyVisitor(context);
-        return utils.defineTemplateBodyVisitor(context, templateBodyVisitor);
+        return utils.defineTemplateBodyVisitor(context, {
+            "VAttribute[directive=true][key.name.name='is']"(node) {
+                context.report({ node: node.key, messageId: "forbiddenVIs" });
+            },
+        });
     },
 };

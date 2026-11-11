@@ -3,17 +3,17 @@
 // Source and exceptions: approved.md. Upstream MIT notices: ../../UPSTREAM-LICENSES.md.
 // Fixed approved policy: [].
 import require_index from "eslint-plugin-vue/dist/utils/index.js";
-import require_slot_scope_attribute from "./syntaxes/slot-scope-attribute.js";
+import slotConversion from "eslint-plugin-vue/dist/rules/syntaxes/utils/can-convert-to-v-slot.js";
 const utils = require_index.default;
 
 export default {
     meta: {
         type: "suggestion",
-        docs: { description: "vue templates ban deprecated slot scope attributes." },
+        docs: { description: "Ban deprecated slot-scope attributes and preserve slot ownership when migrating to v-slot." },
         schema: [],
         fixable: "code",
         messages: {
-            "forbiddenSlotScopeAttribute": "`slot-scope` are deprecated." + " Correct this violation while preserving comments, binding scope, and behavior."
+            forbiddenSlotScopeAttribute: "Replace deprecated slot-scope with v-slot or #default on a slot template. Preserve destructuring, slot-local references, and slot ownership; migrate manually when a safe conversion cannot be determined."
         },
     },
     create(context) {
@@ -44,7 +44,45 @@ export default {
             };
         }
 
-        const templateBodyVisitor = require_slot_scope_attribute.default.createTemplateBodyVisitor(context, { fixToUpgrade: true });
-        return utils.defineTemplateBodyVisitor(context, templateBodyVisitor);
+        const sourceCode = context.sourceCode;
+        const tokenStore = sourceCode.parserServices.getTemplateBodyTokenStore?.();
+        const newline = sourceCode.text.match(/\r\n|\n|\r/u)?.[0] ?? "\n";
+
+        return utils.defineTemplateBodyVisitor(context, {
+            "VAttribute[directive=true][key.name.name='slot-scope']"(attribute) {
+                context.report({
+                    node: attribute.key,
+                    messageId: "forbiddenSlotScopeAttribute",
+                    fix: safeFix(attribute, function (fixer) {
+                        const startTag = attribute.parent;
+                        const element = startTag.parent;
+
+                        if (!tokenStore || utils.hasInvalidEOF(sourceCode.ast)
+                            || !slotConversion.default(element, sourceCode, tokenStore)) return null;
+
+                        // Existing slot ownership and conditional/loop structure
+                        // require a deliberate migration rather than a new wrapper.
+                        if (utils.getAttribute(element, "slot") || utils.getDirective(element, "bind", "slot")
+                            || utils.getDirective(element, "slot") || utils.getDirective(element.parent, "slot")
+                            || ["if", "else-if", "else", "for"].some(function (name) {
+                                return utils.getDirective(element, name);
+                            })) return null;
+
+                        const replacement = `#default${attribute.value ? `=${sourceCode.getText(attribute.value)}` : ""}`;
+
+                        if (element.name === "template") return fixer.replaceText(attribute, replacement);
+
+                        const previous = tokenStore.getTokenBefore(attribute);
+                        if (!previous) return null;
+
+                        return [
+                            fixer.removeRange([previous.range[1], attribute.range[1]]),
+                            fixer.insertTextBefore(element, `<template ${replacement}>${newline}`),
+                            fixer.insertTextAfter(element, `${newline}</template>`),
+                        ];
+                    }),
+                });
+            },
+        });
     },
 };
