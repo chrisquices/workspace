@@ -187,7 +187,17 @@ const folderNavigation = reactive({
       };
     });
   }),
-  expandedNodeUids: null,
+  expandedNodeUids: useLocalPreference<string[]>(
+      "library.expanded-folder-uids",
+      props.selectedFolder.map(function (folder) {
+        return folder.uid;
+      }),
+      function (value): value is string[] {
+        return Array.isArray(value) && value.every(function (uid) {
+          return typeof uid === "string";
+        });
+      },
+  ),
 
   open(uid: string): void {
   },
