@@ -36,7 +36,7 @@ import {
 } from "@lucide/vue";
 import {computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, markRaw} from "vue";
 import {toast} from "vue-sonner";
-import {useEventListener, useTimeoutFn, useMediaQuery} from "@vueuse/core";
+import {useEventListener, useTimeoutFn} from "@vueuse/core";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
 import {createSelection} from "workspace-packages/ui-engines/selection";
 import {sort} from "workspace-packages/utilities/sort";
@@ -120,8 +120,6 @@ const previewEngine = reactive({
       return;
     }
 
-    thumbnails.hide();
-    
     previewEngine.controller.open(function () {
       return sortedLibraryItems.value.filter(function (file): file is LibraryItem & { type: Exclude<LibraryItem["type"], "folder"> } {
         return file.type !== "folder";
@@ -658,32 +656,6 @@ watch(function () {
 // endregion
 
 // region --- Item grid ------------------------------------------------------------------------------------------------
-const thumbnails = reactive({
-  loadedAnimatedUrl: null as string | null,
-  activeThumbnailUid: null as string | null,
-  canAnimateThumbnails: useMediaQuery("(hover: hover) and (prefers-reduced-motion: no-preference)"),
-
-  show(item: LibraryItem, event: PointerEvent): void {
-    if (!this.canAnimateThumbnails || event.pointerType === "touch" || !item.thumbnailAnimatedUrl) {
-      return;
-    }
-
-    this.activeThumbnailUid = item.uid;
-    this.loadedAnimatedUrl = null;
-  },
-
-  hide(): void {
-    this.activeThumbnailUid = null;
-    this.loadedAnimatedUrl = null;
-  },
-});
-
-watch(function () {
-  return thumbnails.canAnimateThumbnails;
-}, function () {
-  return thumbnails.hide();
-});
-
 const itemGrid = reactive({
   component: useTemplateRef<InstanceType<typeof Grid>>("libraryGrid"),
   virtualizer: shallowRef<VirtualizerEngine | null>(null),
@@ -839,7 +811,6 @@ watch([
 ], function () {
   if (!itemGridElement.value) {
     itemGrid.unmount();
-    thumbnails.hide();
 
     return;
   }

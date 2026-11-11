@@ -230,16 +230,6 @@ const items = reactive({
     sync() {
     },
   },
-  animatedThumbnail: {
-    selectedThumbnail: null,
-    isPlaying: false,
-
-    play() {
-    },
-
-    stop() {
-    },
-  },
 });
 
 // endregion
@@ -529,6 +519,31 @@ usePoll(2000, {
             return item.thumbnailPending;
         }) ?? false;
     },
+});
+// endregion
+
+// region --- Animated Thumbnail ---------------------------------------------------------------------------------------
+const animatedThumbnail = reactive({
+    uid: null as string | null,
+    enabled: useMediaQuery("(hover: hover) and (prefers-reduced-motion: no-preference)"),
+
+    play(item: LibraryItem, event: PointerEvent): void {
+        if (!this.enabled || event.pointerType === "touch" || !item.thumbnailAnimatedUrl) {
+            return;
+        }
+
+        this.uid = item.uid;
+    },
+
+    stop(): void {
+        this.uid = null;
+    },
+});
+
+watch(function () {
+    return animatedThumbnail.enabled;
+}, function (enabled) {
+    if (!enabled) animatedThumbnail.stop();
 });
 // endregion
 
