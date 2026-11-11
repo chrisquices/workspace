@@ -1,12 +1,14 @@
 
-// Report only: choosing and importing a replacement component requires a manual edit.
+// Ban native inputs in consuming app templates. Shared Input implementation
+// internals remain outside consumer scope. Replacement is manual so bindings,
+// refs, events, and form behavior can be preserved.
 export default {
     meta: {
         type: 'suggestion',
-        docs: {description: 'Disallow native input elements in Vue templates.'},
+        docs: {description: 'Ban native input elements in app Vue templates; require the shared Input component instead.'},
         schema: [],
         messages: {
-            forbidden: 'Replace native <input> with the appropriate UI kit component, such as <Input>, <Checkbox>, or <RadioGroup>. Preserve its type, value bindings, events, and form behavior, and import the chosen component if needed.',
+            forbidden: 'Replace native <input> with the shared <Input> component. Import Input from "workspace-packages/ui/input" if needed. Preserve its type, attributes, value bindings, event handlers, refs, and form behavior.',
         },
     },
 

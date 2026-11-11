@@ -9,7 +9,11 @@
 // content belongs in separate direct-child spans. Ordinary attribute bindings
 // such as :disabled do not make label content dynamic.
 // A missing label can be autofixed when there is one plain-text child and the
-// remaining content is whitespace or textless imported icons. Preserve raw
+// remaining content is whitespace, textless imported icons, or named slots.
+// Named slot templates are separate content: never wrap, move, or infer label
+// visibility from their contents. Default and unknown dynamic slots stay manual.
+// Additional bare static text must also be wrapped once a valid label exists.
+// Preserve raw
 // text, entities, and surrounding whitespace. Mixed content stays manual.
 
 import {normalizeClass} from '@vue/shared';
@@ -58,6 +62,24 @@ function readLabel(sourceCode, node) {
     return {node: span, text: text || undefined};
 }
 
+function isNamedSlot(node) {
+    if (node.type !== 'VElement' || node.rawName !== 'template') return false;
+    const slots = node.startTag.attributes.filter((attribute) => attribute.directive && attribute.key.name.name === 'slot');
+    return slots.length === 1 && slots[0].key.argument?.type === 'VIdentifier'
+        && slots[0].key.argument.name !== 'default';
+}
+
+function wrapStaticText(fixer, sourceCode, text) {
+    const original = sourceCode.getText(text);
+    const leading = original.match(/^[\t \r\n\f]*/u)[0].length;
+    const trailing = original.match(/[\t \r\n\f]*$/u)[0].length;
+    const content = original.slice(leading, original.length - trailing);
+    return fixer.replaceTextRange(
+        [text.range[0] + leading, text.range[1] - trailing],
+        `<span>${content}</span>`,
+    );
+}
+
 function hasDynamicContent(sourceCode, node) {
     if (node.type === 'VExpressionContainer') return true;
     if (node.type !== 'VElement' || isImportedIcon(node, sourceCode)) return false;
@@ -80,6 +102,7 @@ export const labelMessages = {
     labelRequired: 'Add a direct-child <span> containing a nonempty static label to <{{element}}>. Its first direct-child span supplies the stable label and comment text. A single plain-text label can be wrapped automatically. Resolve mixed or dynamic content manually and keep dynamic display content in a separate span.',
     labelPosition: 'Place the static label span {{placement}} inside <{{element}}>. Preserve its text, bindings, and surrounding comments.',
     labelDynamicSpan: 'Wrap this dynamic display content in a separate direct-child <span> inside <{{element}}>. Keep the first span static so comment inference has a stable label.',
+    labelTextSpan: 'Wrap this plain text in a direct-child <span> inside <{{element}}>. Preserve its text and surrounding whitespace; keep named slot templates separate.',
     labelVisibility: '{{instruction}} in <{{element}}>. Hidden static labels must have only class="sr-only"; visible spans must not have sr-only. Preserve text and resolve uncertain size or class bindings manually.',
 };
 
@@ -130,7 +153,7 @@ export function checkLabel(context, instance) {
     if (!entry.labelRequired) return;
     const sourceCode = context.sourceCode;
     const label = uiLabel(sourceCode, node);
-    const children = node.children.filter((child) => child.type !== 'VText' || child.value.trim());
+    const children = node.children.filter((child) => !isNamedSlot(child) && (child.type !== 'VText' || child.value.trim()));
     const dynamic = children.filter((child) => hasDynamicContent(sourceCode, child));
     if (entry.labelSrOnlyWhenDynamic) {
         for (const child of dynamic) {
@@ -151,7 +174,11 @@ export function checkLabel(context, instance) {
 
                 const text = node.children.filter((child) => child.type === 'VText' && child.value.trim());
                 if (text.length !== 1) return null;
-                for (const child of node.children.filter((child) => child.type !== 'VText')) {
+                for (let ancestor = node; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
+                    if (['pre', 'textarea', 'script', 'style'].includes(ancestor.rawName)
+                        || ancestor.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'pre')) return null;
+                }
+                for (const child of children.filter((child) => child.type !== 'VText')) {
                     if (child.type !== 'VElement' || !isImportedIcon(child, sourceCode)
                         || !child.children.every((content) => content.type === 'VText' && !content.value.trim())) return null;
                     const iconBindings = readAttributes(sourceCode, child);
@@ -160,17 +187,25 @@ export function checkLabel(context, instance) {
                         || [...iconBindings.attributes.keys()].some((name) => ['innerhtml', 'textcontent'].includes(name.toLowerCase()))) return null;
                 }
 
-                const original = sourceCode.getText(text[0]);
-                const leading = original.match(/^[\t \r\n\f]*/u)[0].length;
-                const trailing = original.match(/[\t \r\n\f]*$/u)[0].length;
-                const content = original.slice(leading, original.length - trailing);
-                return fixer.replaceTextRange(
-                    [text[0].range[0] + leading, text[0].range[1] - trailing],
-                    `<span>${content}</span>`,
-                );
+                return wrapStaticText(fixer, sourceCode, text[0]);
             },
         });
         return;
+    }
+
+    for (const child of children.filter((child) => child.type === 'VText')) {
+        context.report({
+            loc: child.loc,
+            messageId: 'labelTextSpan',
+            data: {element: node.rawName},
+            fix(fixer) {
+                for (let ancestor = node; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
+                    if (['pre', 'textarea', 'script', 'style'].includes(ancestor.rawName)
+                        || ancestor.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'pre')) return null;
+                }
+                return wrapStaticText(fixer, sourceCode, child);
+            },
+        });
     }
 
     for (const child of dynamic) {
@@ -194,7 +229,9 @@ export function checkLabel(context, instance) {
 
     if (entry.labelAfterFirstIcon) {
         const icon = children.find((child) => child.type === 'VElement' && isImportedIcon(child, sourceCode));
-        let anchor = icon ?? node.startTag;
+        const leadingSlot = node.children.filter((child) => isNamedSlot(child)
+            && child.range[1] <= children[0]?.range[0]).at(-1);
+        let anchor = icon ?? leadingSlot ?? node.startTag;
         if (icon?.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'if')) {
             // Ignore the label itself so an already-split chain can be repaired.
             // Other meaningful content still terminates the adjacent icon chain.

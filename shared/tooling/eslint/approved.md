@@ -5958,6 +5958,35 @@ const groups = [
 {{ format.label }}
 ```
 
+### Custom: Require label spans in DropdownMenuCheckboxItem
+
+- **Approval:** User approved applying Button's label conventions to checkbox menu items and adjusting shared label handling for named indicator slots.
+- **Owning rule:** `rules/consumer/ui-dropdown-menus-require-conventions-P2.js`; add `label-required`, `label-after-first-icon`, `label-sr-only-when-dynamic`, and `no-blank-line-between-children` to `dropdownMenuCheckboxItemFlags`, reused at every declared checkbox-item position.
+- **Behavior:** Require the first direct span to contain a nonempty static label. Default-slot text belongs in spans. Keep dynamic display text in a separate visible span and hide the static label with exactly `class="sr-only"` when dynamic display content exists. Static wording is never invented. Additional bare static text is reported and safely wrapped when a valid label already exists, including for other label-required components.
+- **Named slots:** Extend existing `helpers/ui-labels.js` to exclude direct template slots with a static non-default name from label placement and dynamic detection, and permit static-label wrapping beside them. Preserve named slots and their content. Default or unknown dynamic slot names do not receive this exemption. Position the label after leading named slots when there is no direct icon.
+- **Fix policy:** Wrap unambiguous static text while retaining entities and surrounding whitespace. Existing bare-interpolation wrapping applies once a valid static label exists. Mixed content, missing static wording, and unsafe/preformatted content remain manual. Existing visibility and conditional-icon-chain handling remain in force. No new rule architecture or dependency.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<DropdownMenuCheckboxItem>
+    <template #indicator-icon>
+        <Minus />
+    </template>
+    All file types
+</DropdownMenuCheckboxItem>
+```
+
+**After**
+```vue
+<DropdownMenuCheckboxItem>
+    <template #indicator-icon>
+        <Minus />
+    </template>
+    <span>All file types</span>
+</DropdownMenuCheckboxItem>
+```
+
 ### Custom: Synchronize Button label attributes silently
 
 - **Approval:** User requested automatic `aria-label` and `title` derived from the static label span, without missing-attribute violations. Subsequently clarified that visible and sr-only spans both qualify; sr-only is not a prerequisite.
@@ -6080,6 +6109,36 @@ const groups = [
 ```
 
 The full `data-this-and-that` name is reported for developer direction. Leave the source unchanged until that decision.
+
+### Custom: Blank line after multiline template elements
+
+- **Approval:** User approved a general rule after multiline elements, preserving compact single-liner siblings and explicit UI parent spacing.
+- **Custom filename:** `html-elements-require-blank-line-after-multiline-elements-P3.js` in `rules/general/`.
+- **Scope/behavior:** Native elements and components in Vue templates across apps and shared packages. Require exactly one blank line after an element spanning multiple source lines when another content sibling follows. A multiline self-closing opening tag also qualifies. Elements, interpolations, and non-whitespace text count as following content; trailing comments alone do not. No padding before a parent's closing tag and no change after single-liner elements.
+- **UI precedence:** Extend existing `ui-blank-lines.js` with declaration registration from `create-ui-rules.js` and a cached parent-policy lookup. Register before priority filtering. Explicit parent `blank-line-between-children`, `no-blank-line-between-children`, `single-liner`, and `single-liner:unless-child-elements` policies own their child spacing. Keep the component `blank-line-after-if-next-sibling` flag available for explicit spacing after single-liner components.
+- **Fix policy:** Preserve leading comments with the following sibling, line endings, indentation, content, and bindings. Autofix only whitespace at already line-separated markup boundaries. Text/interpolation boundaries, inline adjacency, and line-sensitive directives remain reported for manual correction. Skip preformatted contexts, `v-pre`, and SVG text contexts entirely.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<div>
+    <DropdownMenu>
+        ...
+    </DropdownMenu>
+    <span>Continue</span>
+</div>
+```
+
+**After**
+```vue
+<div>
+    <DropdownMenu>
+        ...
+    </DropdownMenu>
+
+    <span>Continue</span>
+</div>
+```
 
 ### Custom: Strict attribute layout switching at a declared count
 

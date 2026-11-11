@@ -13,7 +13,6 @@ import { isLineDirective } from '#eslint/rules/shared/comments.js';
 const attributeOrder = [
     // Vue structure
     'v-for',
-    'key',
     'v-if',
     'v-else-if',
     'v-else',
@@ -22,6 +21,7 @@ const attributeOrder = [
     'v-memo',
     'ref',
     '#indicator-icon',
+    'key',
 
     // Element identity
     'as',

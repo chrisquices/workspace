@@ -18,6 +18,10 @@ const dropdownMenuItemFlags = [
 const dropdownMenuCheckboxItemFlags = [
     'optional',
     'repeatable',
+    'label-required',
+    'label-after-first-icon',
+    'label-sr-only-when-dynamic',
+    'no-blank-line-between-children',
     'comment-source',
     'non-empty',
     'single-liner-attributes-otherwise-multi-liner-at-4'

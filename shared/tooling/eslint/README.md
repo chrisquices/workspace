@@ -174,6 +174,10 @@ A `Comment` entry must immediately precede its component declaration. `text:` an
 
 Label flags apply to components with child content; they cannot be used on self-closing components or special entries.
 
+DropdownMenuCheckboxItem uses the same static-label, icon-placement, and dynamic-label visibility conventions as Button. Its default-slot text belongs in direct spans, with the first span supplying a nonempty static label. Dynamic display text belongs in a separate visible span; the stable label becomes exactly `class="sr-only"` when that display is present. Missing static wording requires a manual decision.
+
+Named slot templates such as `#indicator-icon` are excluded from label wrapping, placement, and dynamic-display detection. A plain-text label can be wrapped safely even beside a named slot; the slot stays intact. Default-slot templates and unknown dynamic slot names are not treated as named-slot exemptions. Checkbox items use `no-blank-line-between-children` to keep indicator slots and label spans together. Label-required components also report additional bare static text after a valid label exists.
+
 ### Attribute constraints
 
 These values go inside `attributes`, not the component's `flags` array. Attribute names accept camelCase/kebab-case aliases; listeners use `@event`. Constraints such as `bound`, `value:`, and `non-empty` do not independently require an omitted attribute: add `required` or a conditional requirement when presence is mandatory.
@@ -216,6 +220,10 @@ The count-based flag counts written attributes and directives, including `v-if`,
 Safe whitespace changes autofix through the existing layout helper. Values that cannot safely collapse, preserved-whitespace contexts, and line-sensitive directives remain reported for manual correction. Unlike the existing unconditional single-liner flag, the count-based flag does not exempt multiline class arrays from the single-liner requirement; those conflicting values remain reported without an automatic rewrite.
 
 ## UI blank-line entries
+
+The general [html-elements-require-blank-line-after-multiline-elements-P3.js](rules/general/html-elements-require-blank-line-after-multiline-elements-P3.js) rule requires exactly one blank line after a multiline native element or component when another content sibling follows. Multiline self-closing tags count too. Single-liner siblings remain compact, and the last child receives no extra padding. Leading comments remain attached to the following content.
+
+Explicit UI parent `blank-line-between-children`, `no-blank-line-between-children`, and single-liner element policies take precedence. The UI helper registers those declarations before priority filtering so the general P3 rule can respect them after the UI pass. Preformatted content, `v-pre`, and SVG text contexts are excluded. Existing markup line breaks can be safely expanded or reduced to one blank line; text/interpolation boundaries, same-line adjacency, and line-sensitive directives remain manual.
 
 Use the component flag `blank-line-after-if-next-sibling` to separate a component from following sibling content without adding padding before its parent's closing tag:
 

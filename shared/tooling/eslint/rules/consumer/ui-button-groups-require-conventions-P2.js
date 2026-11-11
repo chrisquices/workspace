@@ -2,10 +2,10 @@
 import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {BlankLine: {flags: ['required']}},
     {
         ButtonGroup: {
-            flags: ['required', 'non-empty', 'unordered', 'blank-line-after-if-next-sibling'],
+            flags: ['required', 'non-empty', 'unordered', 'single-liner-attributes', 'blank-line-after-if-next-sibling'],
             children: [
                 {Button: {flags: ['optional', 'repeatable']}},
                 {Comment: {flags: ['required']}},

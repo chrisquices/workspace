@@ -1,4 +1,36 @@
 import {meaningfulToken} from '#eslint/helpers/ui-comments.js';
+import {matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
+
+// Register at rule construction, before priority filtering, so general P3
+// spacing can defer to explicit component policies from the UI P2 pass.
+const spacingDefinitions = new Set();
+const ownedParents = new WeakMap();
+
+export function registerUiSpacing(root) {
+    spacingDefinitions.add(root);
+}
+
+export function uiOwnsChildSpacing(sourceCode, parent) {
+    if (!ownedParents.has(sourceCode)) {
+        const parents = new WeakSet();
+        const elements = [sourceCode.ast.templateBody].filter(Boolean);
+        for (const element of elements) {
+            elements.push(...element.children.filter((child) => child.type === 'VElement'));
+            for (const root of spacingDefinitions) {
+                if (!matchesComponent(element, root.name)) continue;
+                for (const instance of walkStructure(matchStructure(root, element))) {
+                    const entry = instance.entry;
+                    if (entry.blankLineBetweenChildren || entry.noBlankLineBetweenChildren
+                        || ['single-liner', 'single-liner:unless-child-elements'].includes(entry.layout)) {
+                        parents.add(instance.node);
+                    }
+                }
+            }
+        }
+        ownedParents.set(sourceCode, parents);
+    }
+    return ownedParents.get(sourceCode).has(parent);
+}
 
 export function checkSpacing(context, instance) {
     const checkEntries = instance.entries && !instance.outOfOrder && !instance.unexpected.length && !instance.choices.length;

@@ -310,7 +310,7 @@ export function checkComment(context, instance, matchers = {}, commentPolicy) {
                 loc: comment.loc,
                 messageId: from ? 'commentReferenceMismatch' : fixedText === undefined ? 'commentMismatch' : 'commentFixed',
                 data: {element: node.rawName, expected, source: from?.name},
-                fix: fixedText !== undefined || from || policy ? (fixer) => fixer.replaceText(comment, `<!-- ${expected} -->`) : undefined,
+                fix: (fixer) => fixer.replaceText(comment, `<!-- ${expected} -->`),
             });
         } else if (policy?.suffix && !comment.value.trim().endsWith(policy.suffix)) {
             context.report({loc: comment.loc, messageId: 'commentSuffix', data: {element: node.rawName, suffix: policy.suffix}});

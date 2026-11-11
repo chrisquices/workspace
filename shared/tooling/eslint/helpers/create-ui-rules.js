@@ -1,6 +1,6 @@
 import {compileStructure, matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
 import {checkComment, registerCommentBans} from '#eslint/helpers/ui-comments.js';
-import {checkSpacing} from '#eslint/helpers/ui-blank-lines.js';
+import {checkSpacing, registerUiSpacing} from '#eslint/helpers/ui-blank-lines.js';
 import {checkLayout} from '#eslint/helpers/ui-line-layout.js';
 import {checkAttributes, checkProps} from '#eslint/helpers/ui-props.js';
 import {checkLabel, labelMessages, registerUiLabels} from '#eslint/helpers/ui-labels.js';
@@ -17,6 +17,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
     }
     const root = compileStructure(structure);
     registerUiLabels(root);
+    registerUiSpacing(root);
     const family = root.name.toLowerCase();
     const analyses = new WeakMap();
     const allowedParents = new Map();
