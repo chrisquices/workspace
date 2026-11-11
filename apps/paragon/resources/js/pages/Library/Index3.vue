@@ -87,7 +87,6 @@ import FileController from "@/actions/App/Http/Controllers/FileController";
 import {index as libraryIndex, trash as libraryTrash} from "@/actions/App/Http/Controllers/LibraryController";
 import {usePreview, MediaPreview} from "@/components/Preview";
 import {mediaIcons} from "@/lib/media";
-import {splitRenameFileName} from "@/lib/file-name";
 import {useLocalPreference} from "@/lib/local-preferences";
 import type {LibraryFolder, LibraryFolderNode, LibraryItem} from "@/types/library";
 import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
@@ -336,8 +335,6 @@ const folders = reactive({
   open(uid: string): void {
     previewEngine.controller.close();
 
-    detailsSidebar.uid = null;
-
     selection.engine?.clear();
 
     router.get(libraryIndex.url({
@@ -536,46 +533,6 @@ onBeforeUnmount(function () {
 // endregion
 
 // region --- Sorting --------------------------------------------------------------------------------------------------
-const sorting = reactive({
-  update(sortBy: string, sortDirection: string): void {
-    if (!["name", "type", "size", "created_at"].includes(sortBy) || !["asc", "desc"].includes(sortDirection)) {
-      return;
-    }
-
-    router.push({
-      url: libraryRoute.value.url({
-        mergeQuery: {
-          sortBy: sortBy,
-          sortDirection: sortDirection,
-        },
-      }),
-
-      props: function (pageProps) {
-        return {
-          ...pageProps,
-          sortBy: sortBy,
-          sortDirection: sortDirection,
-        };
-      },
-
-      preserveState: true,
-      preserveScroll: true,
-    });
-  },
-
-  setField(value: unknown): void {
-    if (typeof value !== "string") return;
-
-    sorting.update(value, props.sortDirection);
-  },
-
-  setDirection(value: unknown): void {
-    if (typeof value !== "string") return;
-
-    sorting.update(props.sortBy, value);
-  },
-});
-
 const sortedLibraryItems = computed(function () {
   const folders = sort(items.value.filter(function (item) {
     return item.type === "folder";
@@ -823,14 +780,6 @@ const gridColumns = computed(function () {
 const itemTable = reactive({
   component: useTemplateRef<InstanceType<typeof TableBody>>("libraryTableBody"),
 
-  sortColumn(field: typeof props.sortBy): void {
-    const direction = props.sortBy === field
-        ? (props.sortDirection === "asc" ? "desc" : "asc")
-        : props.sortDirection;
-
-    sorting.update(field, direction);
-  },
-
   focusFromCheckbox(event: MouseEvent): void {
     if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
       return;
@@ -847,46 +796,6 @@ const itemTable = reactive({
 const tableElement = computed(function () {
   return itemTable.component?.$el as HTMLElement | undefined;
 });
-// endregion
-
-// region --- Details sidebar ------------------------------------------------------------------------------------------
-const detailsSidebar = reactive({
-  isOpen: useLocalPreference("library.details-sidebar-open"),
-  uid: null as string | null,
-  editing: false,
-
-  toggle(): void {
-    detailsSidebar.isOpen = !detailsSidebar.isOpen;
-  },
-
-  close(): void {
-    detailsSidebar.isOpen = false;
-  },
-
-  show(index: number): void {
-    detailsSidebar.uid = sortedLibraryItems.value[index]?.uid ?? null;
-  },
-});
-
-const inspectedFile = computed(function () {
-  return sortedLibraryItems.value.find(function (item) {
-    return item.uid === detailsSidebar.uid;
-  }) ?? null;
-});
-const detailsRenameName = computed(function () {
-  return inspectedFile.value
-      ? splitRenameFileName(inspectedFile.value)
-      : {
-        name: "",
-        suffix: "",
-      };
-});
-watch(function () {
-  return inspectedFile.value;
-}, function () {
-  detailsSidebar.editing = false;
-});
-
 // endregion
 
 // region --- Selection ------------------------------------------------------------------------------------------------
@@ -937,17 +846,11 @@ const selection = reactive({
             selection.marquee = state.marquee;
           },
 
-          onItemClick: function ({index}) {
-            detailsSidebar.show(index);
-          },
-
           onEnter: function ({state}) {
             previewEngine.openFocused(state.focused);
           },
 
           onFocusRequest: function ({index}) {
-            detailsSidebar.show(index);
-
             if (libraryView.mode === "grid") {
               void itemGrid.focus(index);
             }

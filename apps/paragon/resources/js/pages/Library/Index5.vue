@@ -199,8 +199,6 @@ const folderNavigation = reactive({
 
 // region --- Items ----------------------------------------------------------------------------------------------------
 const items = reactive({
-  sortBy: null,
-  sortDirection: null,
   grid: {
     element: null as HTMLElement | null,
   },
@@ -476,32 +474,6 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
 });
 // endregion
 
-// region --- Download File --------------------------------------------------------------------------------------------
-const downloadFile = reactive({
-    submit(uid: string, format: DownloadFormat): void {
-        window.location.assign(FileController.download.url(uid, {
-            query: {
-                format: format,
-            },
-        }));
-    },
-});
-// endregion
-
-// region --- Download Files -------------------------------------------------------------------------------------------
-const downloadFiles = reactive({
-    submit(uids: string[]): void {
-        if (!uids.length) return;
-
-        window.location.assign(FileController.downloadMultiple.url({
-            query: {
-                uids: uids,
-            },
-        }));
-    },
-});
-// endregion
-
 // region --- Thumbnail Refresh ----------------------------------------------------------------------------------------
 usePoll(2000, {
     only: ["items"],
@@ -570,6 +542,94 @@ const renameFileInline = useInertiaHelperForm({
                 },
             });
         },
+    },
+});
+// endregion
+
+// region --- Download File --------------------------------------------------------------------------------------------
+const downloadFile = reactive({
+  submit(uid: string, format: DownloadFormat): void {
+    window.location.assign(FileController.download.url(uid, {
+      query: {
+        format: format,
+      },
+    }));
+  },
+});
+// endregion
+
+// region --- Download Files -------------------------------------------------------------------------------------------
+const downloadFiles = reactive({
+  submit(uids: string[]): void {
+    if (!uids.length) return;
+
+    window.location.assign(FileController.downloadMultiple.url({
+      query: {
+        uids: uids,
+      },
+    }));
+  },
+});
+// endregion
+
+// region --- Details Sidebar ------------------------------------------------------------------------------------------
+const detailsSidebar = reactive({
+    isOpen: useLocalPreference("library.details-sidebar-open"),
+    uid: null as string | null,
+
+    file: computed(function (): LibraryItem | null {
+        return props.items?.find(function (item) {
+            return item.uid === detailsSidebar.uid;
+        }) ?? null;
+    }),
+
+    toggle(): void {
+        detailsSidebar.isOpen = !detailsSidebar.isOpen;
+    },
+
+    close(): void {
+        detailsSidebar.isOpen = false;
+    },
+});
+// endregion
+
+// region --- Sorting --------------------------------------------------------------------------------------------------
+const sorting = reactive({
+    update(sortBy: string, sortDirection: string): void {
+        if (!["name", "type", "size", "created_at"].includes(sortBy)) return;
+        if (!["asc", "desc"].includes(sortDirection)) return;
+
+        const route = props.isTrash ? libraryTrash : libraryIndex;
+
+        router.push({
+            url: route.url({
+                mergeQuery: {
+                    sortBy: sortBy,
+                    sortDirection: sortDirection,
+                },
+            }),
+
+            props: function (pageProps) {
+                return {
+                    ...pageProps,
+                    sortBy: sortBy,
+                    sortDirection: sortDirection,
+                };
+            },
+
+            preserveState: true,
+            preserveScroll: true,
+        });
+    },
+
+    toggle(field: string): void {
+        let direction = props.sortDirection;
+
+        if (field === props.sortBy) {
+            direction = direction === "asc" ? "desc" : "asc";
+        }
+
+        this.update(field, direction);
     },
 });
 // endregion
