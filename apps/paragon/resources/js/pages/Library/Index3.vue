@@ -1515,13 +1515,6 @@ const contextMenu = reactive({
   restore(uid: string): void {
     restoreFiles.handleSubmit([uid]);
   },
-
-  confirmDeletion(item: LibraryItem): void {
-    deleteFileAlertDialog.show({
-      uid: item.uid,
-      name: item.name,
-    });
-  },
 });
 
 // endregion
@@ -1555,92 +1548,8 @@ const restoreFiles = useInertiaHelperForm({
     },
   },
 });
-// endregion
-
-// region --- Delete File ----------------------------------------------------------------------------------------------
 const trashActionProcessing = computed(function () {
   return restoreFiles.processing;
-});
-const deleteFileAlertDialog = useInertiaHelperForm({
-  config: {
-    openable: true,
-    minimumLoading: false,
-  },
-  form: {
-    uid: "",
-    name: "",
-
-    handleSubmit(): void {
-      if (this.processing) return;
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.delete(FileController.deleteMethod(this.uid).url, {
-        invalidateCacheTags: ["library"],
-        only: ["items", "folders"],
-        showProgress: false,
-        preserveScroll: true,
-        preserveState: true,
-
-        onSuccess: function () {
-          return deleteFileAlertDialog.hide();
-        },
-
-        onError: toastFirstValidationError,
-      });
-    },
-  },
-});
-// endregion
-
-// region --- Delete Files ---------------------------------------------------------------------------------------------
-const deleteFilesAlertDialog = useInertiaHelperForm({
-  config: {
-    openable: true,
-    minimumLoading: false,
-  },
-  form: {
-    uids: [] as string[],
-
-    handleSubmit(): void {
-      if (this.processing) return;
-      if (!this.uids.length) return;
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.delete(FileController.deleteMultiple().url, {
-        invalidateCacheTags: ["library"],
-        only: ["items", "folders"],
-        showProgress: false,
-        preserveScroll: true,
-        preserveState: true,
-
-        onSuccess: function () {
-          return deleteFilesAlertDialog.hide();
-        },
-
-        onError: function (errors) {
-          const remainingUids = new Set(sortedLibraryItems.value.map(function (item) {
-            return item.uid;
-          }));
-
-          deleteFilesAlertDialog.uids = deleteFilesAlertDialog.uids.filter(function (uid) {
-            return remainingUids.has(uid);
-          });
-
-          toastFirstValidationError(errors);
-
-          if (!deleteFilesAlertDialog.uids.length) {
-            deleteFilesAlertDialog.hide();
-          }
-        },
-      });
-    },
-  },
 });
 // endregion
 

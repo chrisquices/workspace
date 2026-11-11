@@ -377,7 +377,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
         preserveState: true,
 
         onSuccess: function () {
-          return deleteFileAlertDialog.hide();
+          deleteFileAlertDialog.hide();
         },
 
         onError: toastFirstValidationError,
@@ -412,11 +412,10 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
         preserveState: true,
 
         onSuccess: function () {
-          return deleteFilesAlertDialog.hide();
+          deleteFilesAlertDialog.hide();
         },
 
-        onError: function (errors) {
-        },
+        onError: toastFirstValidationError,
       });
     },
   },

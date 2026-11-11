@@ -23,7 +23,7 @@ Import from `workspace-packages/inertia-helper`. Reuse Workspace's behavior inst
 - `submit()` sends the request and handles result callbacks. It has no processing guard and never calls `handleSubmit()` before sending its own request. A callback scheduling a later submission must enter through `handleSubmit()` again.
 - Open dialogs using `show(values)` or separate opening logic. Opening a confirmation dialog must not trigger submission. Keep queue intake and other domain operations outside the form's two custom methods.
 - These methods are explicit application conventions, not automatic library hooks. `handleSubmit()` is required even when no validation or preparation is needed.
-- Use method syntax with `this`. When a callback needs the form instance, capture it in a local const.
+- Use method syntax with `this` for the form's `handleSubmit()` and `submit()` methods. Request lifecycle options `onSuccess`, `onFinish`, and `onError` must instead use explicit `function (...) { ... }` expressions, not function references, arrows, or shorthand methods. Preserve callback arguments and return values; do not add absent callbacks. When a callback needs the form instance, capture it in a local const.
 
 ## Capabilities
 
@@ -83,10 +83,12 @@ const newKeyForm = useInertiaHelperForm({
             const currentForm = this;
 
             this.post(KeyController.store().url, {
-                onSuccess() {
+                onSuccess: function () {
                     currentForm.resetAndClearErrors();
                 },
-                onError: toastFirstValidationError,
+                onError: function (errors) {
+                    return toastFirstValidationError(errors);
+                },
             });
         },
     },
@@ -109,10 +111,12 @@ const deleteKeyForm = useInertiaHelperForm({
             const currentForm = this;
 
             this.delete(KeyController.deleteMethod(this.uid).url, {
-                onSuccess() {
+                onSuccess: function () {
                     currentForm.resetAndClearErrors();
                 },
-                onError: toastFirstValidationError,
+                onError: function (errors) {
+                    return toastFirstValidationError(errors);
+                },
             });
         },
     },
@@ -141,10 +145,12 @@ const newKeyDialog = useInertiaHelperForm({
             const currentForm = this;
 
             this.post(KeyController.store().url, {
-                onSuccess() {
+                onSuccess: function () {
                     currentForm.hide();
                 },
-                onError: toastFirstValidationError,
+                onError: function (errors) {
+                    return toastFirstValidationError(errors);
+                },
             });
         },
     },
@@ -168,10 +174,12 @@ const editKeyDialog = useInertiaHelperForm({
             const currentForm = this;
 
             this.patch(KeyController.update(this.uid).url, {
-                onSuccess() {
+                onSuccess: function () {
                     currentForm.hide();
                 },
-                onError: toastFirstValidationError,
+                onError: function (errors) {
+                    return toastFirstValidationError(errors);
+                },
             });
         },
     },
@@ -193,10 +201,12 @@ const deleteKeyAlertDialog = useInertiaHelperForm({
             const currentForm = this;
 
             this.delete(KeyController.deleteMethod(this.uid).url, {
-                onSuccess() {
+                onSuccess: function () {
                     currentForm.hide();
                 },
-                onError: toastFirstValidationError,
+                onError: function (errors) {
+                    return toastFirstValidationError(errors);
+                },
             });
         },
     },
