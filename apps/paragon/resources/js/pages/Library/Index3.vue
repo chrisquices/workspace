@@ -407,47 +407,6 @@ useEventListener("keydown", folderNavigation.handleShortcut, {
     capture: true,
 });
 
-const folderPrefetch = reactive({
-    delay: useTimeoutFn(function (uid: string) {
-        router.prefetch(libraryIndex.url({
-            mergeQuery: {
-                folder: uid === "/" ? null : uid,
-                ...(props.isTrash ? { search: null } : {}),
-            },
-        }), {}, {
-            cacheTags: ["library"],
-        });
-    }, 75, {
-        immediate: false,
-    }),
-
-    target(target: EventTarget | null): HTMLElement | null {
-        return target instanceof Element
-            ? target.closest<HTMLElement>("[data-library-folder], [data-library-folder-tree] [data-tree-id]")
-            : null;
-    },
-
-    schedule(event: PointerEvent): void {
-        const folder = folderPrefetch.target(event.target);
-
-        if (!folder || event.buttons || folder === folderPrefetch.target(event.relatedTarget)) {
-            return;
-        }
-
-        const uid = folder.dataset.treeId ?? (props.isTrash ? undefined : folder.dataset.libraryFolder);
-
-        if (uid) folderPrefetch.delay.start(uid);
-    },
-
-    cancel(event: PointerEvent): void {
-        const folder = folderPrefetch.target(event.target);
-
-        if (folder && folder !== folderPrefetch.target(event.relatedTarget)) {
-            folderPrefetch.delay.stop();
-        }
-    },
-});
-
 const folderLoading = computed(function () {
     return props.items === undefined;
 });
@@ -1753,7 +1712,7 @@ const downloadFile = reactive({
     <Head :title="props.isTrash ? 'Trash' : 'Library'" />
 
     <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @click.capture="fileMove.preventClick"
-         @pointerdown.capture="fileMove.resetClick" @pointerover="folderPrefetch.schedule" @pointerout="folderPrefetch.cancel" @dragstart.prevent>
+         @pointerdown.capture="fileMove.resetClick" @dragstart.prevent>
 
         <!-- Dragged files -->
         <Transition enter-active-class="transition-[opacity,scale] duration-400 ease-out" enter-from-class="opacity-0 scale-90" enter-to-class="opacity-100 scale-100"
