@@ -547,6 +547,41 @@ watch(function () {
 });
 // endregion
 
+// region --- Rename File Inline ---------------------------------------------------------------------------------------
+const renameFileInline = useInertiaHelperForm({
+    config: {
+        openable: false,
+        minimumLoading: false,
+    },
+    form: {
+        uid: "",
+        name: "",
+
+        handleSubmit(file: LibraryItem, name: string): void {
+            if (this.processing) return;
+            if (props.isTrash || name === splitRenameFileName(file).name) return;
+
+            this.uid = file.uid;
+            this.name = name;
+
+            this.submit();
+        },
+
+        submit(): void {
+            this.patch(FileController.update(this.uid).url, {
+                invalidateCacheTags: ["library"],
+                preserveScroll: true,
+                preserveState: true,
+
+                onError: function (errors) {
+                    toastFirstValidationError(errors);
+                },
+            });
+        },
+    },
+});
+// endregion
+
 </script>
 
 <template>

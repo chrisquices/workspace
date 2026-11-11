@@ -917,41 +917,6 @@ const detailsRenameName = computed(function () {
         suffix: "",
       };
 });
-const renameInspectedFile = useInertiaHelperForm({
-  config: {
-    openable: false,
-    minimumLoading: false,
-  },
-  form: {
-    uid: "",
-    name: "",
-
-    handleSubmit(name: string | null | undefined): void {
-      if (this.processing) return;
-
-      const file = inspectedFile.value;
-
-      if (props.isTrash || !file || `${name}${detailsRenameName.value.suffix}` === file.name) {
-        return;
-      }
-
-      this.uid = file.uid;
-      this.name = name ?? "";
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.patch(FileController.update(this.uid).url, {
-        invalidateCacheTags: ["library"],
-        preserveScroll: true,
-        preserveState: true,
-        onError: toastFirstValidationError,
-      });
-    },
-  },
-});
-
 watch(function () {
   return inspectedFile.value;
 }, function () {
