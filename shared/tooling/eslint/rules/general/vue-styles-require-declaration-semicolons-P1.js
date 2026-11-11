@@ -1,0 +1,35 @@
+// PostCSS end offsets are exclusive and include an existing semicolon.
+// Add punctuation at that parsed boundary, never inside a value or comment.
+import { cssStyleMessages, forEachVueStyle } from "#eslint/rules/consumer/shared/vue-styles.js";
+
+export default {
+    meta: {
+        type: "layout",
+        docs: { description: "Require a terminating semicolon on every CSS declaration in Vue styles, including the final declaration." },
+        schema: [],
+        fixable: "code",
+        messages: {
+            ...cssStyleMessages,
+            semicolon: "Terminate this CSS declaration with a semicolon, including when it is the final declaration in a block. Preserve its value and comments.",
+        },
+    },
+
+    create(context) {
+        const source = context.sourceCode;
+        return {
+            Program() {
+                forEachVueStyle(context, function ({ root, offset }) {
+                    root.walkDecls(function (node) {
+                        const end = offset + node.source.end.offset;
+                        if (source.text[end - 1] === ";") return;
+                        context.report({
+                            loc: source.getLocFromIndex(end),
+                            messageId: "semicolon",
+                            fix(fixer) { return fixer.insertTextAfterRange([end, end], ";"); },
+                        });
+                    });
+                });
+            },
+        };
+    },
+};

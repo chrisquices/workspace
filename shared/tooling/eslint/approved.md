@@ -5,7 +5,7 @@
 - Workspace: `/Users/christopher/Projects/workspace`.
 - Reviewed sources: `eslint-plugin-vue` **10.12.0** `flat/recommended` (118 source items), `@stylistic/eslint-plugin` **5.10.0** recommended (65 source items), and `@typescript-eslint/eslint-plugin` **8.72.1** recommended (24 source items). Only approved behavior is implemented; native presets remain disabled.
 - This document contains only rules explicitly approved during the new review started on 2026-11-10. Historical approvals and existing custom files do not constitute approval here.
-- **Phase: implementation authorized and written.** The user instructed implementation of all approved specifications, using ordinary existing custom-rule files. Of the 176 approved specifications, 169 have individual implementations, 1 is covered by an existing broader rule, and 6 were moved in full to [pending.md](pending.md). Pending items are skipped until their conflicts or requirements are resolved. No tests, lint, syntax checks, builds, or configuration execution were performed.
+- **Phase: implementation authorized and written.** The user instructed implementation of all approved specifications, using ordinary existing custom-rule files. Of the original 176 approved specifications, 169 have individual implementations, 1 is covered by an existing broader rule, and 6 were moved in full to [pending.md](pending.md). Pending items are skipped until their conflicts or requirements are resolved. No tests, lint, syntax checks, builds, or configuration execution were performed.
 - Custom rule directory: `shared/tooling/eslint/rules/general/`. Vue scope includes both apps and shared packages; apply each rule only to its relevant syntax. Infrastructure rules may need parser/processor support, recorded explicitly per approval.
 - Filenames follow `category-subject-require/ban-description-P<number>.js`. P1: code/token rules. P2: ordering/placement. P3: whitespace. Reuse the existing custom-rule discovery and architecture.
 - Do not run tests, lint, syntax checks, builds, or quality commands. Do not use Git or browser control. Discuss any shared-helper extraction before implementing it.
@@ -210,6 +210,12 @@ Copy the full agreed specification into this document; never use “same as the 
 | T015 | Written | [js-statements-ban-unused-expressions-P1.js](rules/general/js-statements-ban-unused-expressions-P1.js) |
 | T016 | Written | [js-statements-ban-unused-bindings-P1.js](rules/general/js-statements-ban-unused-bindings-P1.js) |
 | T020 | Written | [js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js](rules/general/js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js) |
+| CSS001 | Written | [vue-styles-require-opening-tag-format-P1.js](rules/general/vue-styles-require-opening-tag-format-P1.js) |
+| CSS002 | Written | [vue-styles-require-block-brace-layout-P3.js](rules/general/vue-styles-require-block-brace-layout-P3.js) |
+| CSS003 | Written | [vue-styles-require-one-declaration-per-line-P3.js](rules/general/vue-styles-require-one-declaration-per-line-P3.js) |
+| CSS004 | Written | [vue-styles-require-declaration-colon-spacing-P3.js](rules/general/vue-styles-require-declaration-colon-spacing-P3.js) |
+| CSS005 | Written | [vue-styles-require-declaration-semicolons-P1.js](rules/general/vue-styles-require-declaration-semicolons-P1.js) |
+| CSS006 | Written | [vue-styles-ban-blank-lines-at-tag-boundaries-P3.js](rules/general/vue-styles-ban-blank-lines-at-tag-boundaries-P3.js) |
 
 ## Approved rules
 
@@ -5476,4 +5482,183 @@ import type { Buffer } from "node";
 ```typescript
 /// <reference types="vite/client" />
 /// <reference lib="dom" />
+```
+
+
+## Vue style formatting — approved 2026-11-11
+
+Five additional custom rules were explicitly approved together with “approved all” and implemented in the existing general audience. No native preset or new shared helper was added. No tests or checks were run.
+
+### CSS001. Format style opening tags
+
+- **Approval:** Explicit user instruction “approved all” following the five style-rule proposals on 2026-11-11.
+- **Custom filename:** `vue-styles-require-opening-tag-format-P1.js`.
+- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
+- **Implementation status:** Written as [vue-styles-require-opening-tag-format-P1.js](rules/general/vue-styles-require-opening-tag-format-P1.js); not executed or tested.
+- **Priority/scope:** P1; top-level style opening tags in all app and shared-package Vue files, regardless of stylesheet language.
+- **Behavior:** Keep the opening tag on one line with single attribute spacing, no spaces around equals signs, and double-quoted values. Preserve existing attribute order and encoded values. Do not add scoped, module, or lang.
+- **Source/helpers and overlap:** Reuse createVueBlocks from rules/consumer/shared/vue-blocks.js. The existing script opening-tag rule supplies the corresponding convention, while this rule owns style tags.
+- **Fix policy and boundaries:** Autofix reliable tag ranges. Multiline values, directive attributes, malformed or duplicate attributes, and nearby line-sensitive directives remain manual. Do not edit style contents.
+- **User extensions/unresolved questions:** None. Use individual default-exported meta/create implementations and existing discovery. Preserve the established naming authorities.
+
+**Before**
+```vue
+<style
+ scoped>
+```
+
+**After**
+```vue
+<style scoped>
+```
+
+### CSS002. Format CSS block braces
+
+- **Approval:** Explicit user instruction “approved all” following the five style-rule proposals on 2026-11-11.
+- **Custom filename:** `vue-styles-require-block-brace-layout-P3.js`.
+- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
+- **Implementation status:** Written as [vue-styles-require-block-brace-layout-P3.js](rules/general/vue-styles-require-block-brace-layout-P3.js); not executed or tested.
+- **Priority/scope:** P3; parsed CSS and PostCSS blocks inside style elements in all app and shared-package Vue files.
+- **Behavior:** Place the opening brace one space after the final selector or at-rule header token. Start nonempty contents on the following line and put the closing brace on a separate line, without blank padding inside either brace. Preserve multiline selector/header interiors. Empty blocks are not forced onto multiple lines.
+- **Source/helpers and overlap:** Reuse forEachVueStyle from rules/consumer/shared/vue-styles.js. Installed postcss/lib/parser.js and postcss/lib/stringifier.js define source offsets and raws ownership; use parsed block boundaries rather than searching selector or value text for braces. Existing vue-styles-require-indentation-P3.js owns general indentation and vue-styles-require-blank-line-between-css-rules-P3.js owns between-rule padding.
+- **Fix policy and boundaries:** Autofix whitespace-only boundary ranges using the existing newline style and four-space nesting. Preserve comments and line-sensitive directives. Custom-property value whitespace stays intact; require a semicolon boundary before adding closing-brace layout after an unterminated custom property. Unsupported preprocessors are skipped and malformed CSS is reported by the existing helper.
+- **User extensions/unresolved questions:** None. Use individual default-exported meta/create implementations and existing discovery. Preserve the established naming authorities.
+
+**Before**
+```css
+.rule-sandbox
+
+            { min-height: 600px;
+
+}
+```
+
+**After**
+```css
+.rule-sandbox {
+    min-height: 600px;
+}
+```
+
+### CSS003. Separate CSS declarations
+
+- **Approval:** Explicit user instruction “approved all” following the five style-rule proposals on 2026-11-11.
+- **Custom filename:** `vue-styles-require-one-declaration-per-line-P3.js`.
+- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
+- **Implementation status:** Written as [vue-styles-require-one-declaration-per-line-P3.js](rules/general/vue-styles-require-one-declaration-per-line-P3.js); not executed or tested.
+- **Priority/scope:** P3; CSS and PostCSS declarations inside style elements in all app and shared-package Vue files.
+- **Behavior:** Start each declaration on its own line. Permit exactly one line break between consecutive declarations, removing intervening blank lines. Preserve multiline value contents. Comments break declaration adjacency; preserve their padding when the declaration already starts on its own line.
+- **Source/helpers and overlap:** Reuse forEachVueStyle and PostCSS declaration raws.before/source offsets. Block-brace layout owns the first child of a block; existing CSS rule spacing continues to own boundaries between nested rules and at-rules. Use four spaces per existing nesting level when inserting a line.
+- **Fix policy and boundaries:** Autofix only whitespace-only declaration boundaries. Preserve comments, declaration order, value text, newline style, and directive targets. Unsupported preprocessors and invalid CSS follow the existing helper behavior.
+- **User extensions/unresolved questions:** None. Use individual default-exported meta/create implementations and existing discovery. Preserve the established naming authorities.
+
+**Before**
+```css
+.demo-controls {
+    padding: 7px 31px 3px 11px; margin-bottom: 19px;
+
+
+    display: flex;
+}
+```
+
+**After**
+```css
+.demo-controls {
+    padding: 7px 31px 3px 11px;
+    margin-bottom: 19px;
+    display: flex;
+}
+```
+
+### CSS004. Format CSS declaration colons
+
+- **Approval:** Explicit user instruction “approved all” following the five style-rule proposals on 2026-11-11.
+- **Custom filename:** `vue-styles-require-declaration-colon-spacing-P3.js`.
+- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
+- **Implementation status:** Written as [vue-styles-require-declaration-colon-spacing-P3.js](rules/general/vue-styles-require-declaration-colon-spacing-P3.js); not executed or tested.
+- **Priority/scope:** P3; CSS and PostCSS declaration property/value boundaries inside all app and shared-package Vue style blocks.
+- **Behavior:** Require property: value, with no whitespace before the declaration colon and one space before the first value token. Remove line breaks at that boundary. Do not normalize whitespace inside the value, including strings, functions, and multiline values.
+- **Source/helpers and overlap:** Reuse forEachVueStyle and the installed PostCSS parser raws.between/source offsets. This applies to CSS declaration colons only; existing JavaScript property-colon and TypeScript annotation rules own different syntax.
+- **Fix policy and boundaries:** Autofix only reliable property boundaries containing whitespace and one colon. Comment-separated boundaries and changes affecting nearby line directives remain manual. Preserve empty custom-property values whose whitespace is the value itself. Preserve CSS hacks when the parsed property text differs from the raw source. Unsupported preprocessors and invalid CSS follow existing helper behavior.
+- **User extensions/unresolved questions:** None. Use individual default-exported meta/create implementations and existing discovery. Preserve the established naming authorities.
+
+**Before**
+```css
+padding      :
+
+ 7px 31px 3px 11px;
+```
+
+**After**
+```css
+padding: 7px 31px 3px 11px;
+```
+
+### CSS005. Terminate CSS declarations
+
+- **Approval:** Explicit user instruction “approved all” following the five style-rule proposals on 2026-11-11.
+- **Custom filename:** `vue-styles-require-declaration-semicolons-P1.js`.
+- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
+- **Implementation status:** Written as [vue-styles-require-declaration-semicolons-P1.js](rules/general/vue-styles-require-declaration-semicolons-P1.js); not executed or tested.
+- **Priority/scope:** P1; parsed CSS and PostCSS declarations inside all app and shared-package Vue style blocks.
+- **Behavior:** Require a terminating semicolon on every declaration, including the final declaration in a block. Do not duplicate existing semicolons or add semicolons to selectors or block at-rules.
+- **Source/helpers and overlap:** Reuse forEachVueStyle and installed PostCSS parser declaration source.end.offset, which is exclusive and includes an existing terminating semicolon. Existing JavaScript semicolon rules do not inspect CSS declarations.
+- **Fix policy and boundaries:** Insert only at the parsed declaration end. Preserve raw values, comments, custom-property tokens, order, and line endings. Missing separators that make CSS unparsable require manual correction through the existing invalidCss report; do not guess declaration boundaries.
+- **User extensions/unresolved questions:** None. Use individual default-exported meta/create implementations and existing discovery. Preserve the established naming authorities.
+
+**Before**
+```css
+.demo-row {
+    display: flex
+}
+```
+
+**After**
+```css
+.demo-row {
+    display: flex;
+}
+```
+
+### CSS006. Remove blank lines at style tag boundaries
+
+- **Approval:** Explicit user instruction “go” following the boundary-padding proposal on 2026-11-11.
+- **Custom filename:** `vue-styles-ban-blank-lines-at-tag-boundaries-P3.js`.
+- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
+- **Implementation status:** Written as [vue-styles-ban-blank-lines-at-tag-boundaries-P3.js](rules/general/vue-styles-ban-blank-lines-at-tag-boundaries-P3.js); not executed or tested.
+- **Priority/scope:** P3; leading and trailing padding inside parsed CSS/PostCSS style blocks in Vue files across apps and shared packages. Follow the existing CSS helper's language selection and invalid-CSS reporting.
+- **Behavior:** Remove blank lines immediately after the opening style tag and before the closing style tag. Reduce two or more boundary line breaks to one, preserving the retained line ending and indentation. Preserve inline blocks and boundaries already containing one line break. Empty whitespace-only blocks receive a single edit rather than overlapping opening/closing edits.
+- **Source/helpers:** Reuse forEachVueStyle from rules/consumer/shared/vue-styles.js. Use PostCSS root trailing padding so whitespace inside comments, literal values, or an unterminated custom-property value is not mistaken for closing-tag padding. Preserve the helper's BOM offset adjustment. No new shared helper or dependency.
+- **Fix policy:** Autofix boundary whitespace only. Preserve comments, stylesheet contents, line-ending style, and the indentation of content and closing tags. Padding after a trailing line-sensitive comment directive is reported for manual correction. Unsupported preprocessors are skipped; malformed CSS remains manual through the existing helper.
+- **Overlap:** vue-styles-require-blank-line-between-css-rules-P3.js retains one blank line between CSS rules. vue-styles-require-block-brace-layout-P3.js owns CSS brace padding, not style-tag padding. Do not remove blank lines from the stylesheet interior or normalize value whitespace.
+- **User extensions/unresolved questions:** None. Use the existing standalone meta/create rule architecture and naming conventions.
+
+**Before**
+```vue
+<style scoped>
+
+.rule-sandbox {
+    min-height: 600px;
+}
+
+.demo-controls {
+    margin-bottom: 19px;
+}
+
+
+</style>
+```
+
+**After**
+```vue
+<style scoped>
+.rule-sandbox {
+    min-height: 600px;
+}
+
+.demo-controls {
+    margin-bottom: 19px;
+}
+</style>
 ```
