@@ -1450,20 +1450,6 @@ const contextMenu = reactive({
 
 // endregion
 
-// region --- Downloads ------------------------------------------------------------------------------------------------
-const downloadFile = reactive({
-  archive(uids: string[]): void {
-    if (!uids.length) return;
-
-    window.location.assign(FileController.downloadMultiple({
-      query: {
-        uids: uids,
-      },
-    }).url);
-  },
-});
-// endregion
-
 </script>
 
 <template>
