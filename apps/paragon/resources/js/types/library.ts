@@ -16,6 +16,8 @@ export type LibraryResolution = {
   height: number;
 };
 
+export type DownloadFormat = 'original' | `${LibraryResolution['value']}-${'source' | 'png' | 'jpg'}`;
+
 export type LibraryItem = {
   uid: string;
   name: string;

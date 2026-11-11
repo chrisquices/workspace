@@ -83,7 +83,7 @@ import {Avatar, AvatarFallback, AvatarImage} from "workspace-packages/ui/avatar"
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "workspace-packages/ui/table";
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from "workspace-packages/ui/breadcrumb";
 import FileName from "@/components/FileName.vue";
-import FileController, {store} from "@/actions/App/Http/Controllers/FileController";
+import FileController from "@/actions/App/Http/Controllers/FileController";
 import {index as libraryIndex, trash as libraryTrash} from "@/actions/App/Http/Controllers/LibraryController";
 import {usePreview, MediaPreview} from "@/components/Preview";
 import {mediaIcons} from "@/lib/media";
@@ -140,39 +140,6 @@ const previewEngine = reactive({
 
 onBeforeUnmount(function () {
   previewEngine.controller.close();
-});
-
-// endregion
-
-// region --- New Folder -----------------------------------------------------------------------------------------------
-const newFolderDialog = useInertiaHelperForm({
-  config: {
-    openable: true,
-    minimumLoading: true,
-  },
-  form: {
-    name: "",
-    parentUid: null as string | null,
-
-    handleSubmit(): void {
-      if (this.processing) return;
-
-      this.name = this.name.trim();
-      this.parentUid = props.currentFolder;
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.post(store.url(), {
-        invalidateCacheTags: ["library"],
-
-        onSuccess() {
-          newFolderDialog.hide();
-        },
-      });
-    },
-  },
 });
 
 // endregion
@@ -1485,14 +1452,6 @@ const contextMenu = reactive({
 
 // region --- Downloads ------------------------------------------------------------------------------------------------
 const downloadFile = reactive({
-  submit(item: LibraryItem, format: "original" | `${LibraryItem["resolutions"][number]["value"]}-${"source" | "png" | "jpg"}`): void {
-    window.location.assign(FileController.download(item.uid, {
-      query: {
-        format: format,
-      },
-    }).url);
-  },
-
   archive(uids: string[]): void {
     if (!uids.length) return;
 
