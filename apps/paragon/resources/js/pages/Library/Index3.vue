@@ -1216,8 +1216,7 @@ watch([selectionElement, libraryLoading], async function ([container, loading], 
 // endregion
 
 // region --- Rename File ----------------------------------------------------------------------------------------------
-const renameSuffix = ref("");
-const renameDialog = useInertiaHelperForm({
+const renameFileDialog = useInertiaHelperForm({
     config: {
         openable: true,
         minimumLoading: true,
@@ -1225,6 +1224,7 @@ const renameDialog = useInertiaHelperForm({
     form: {
         uid: "",
         name: "",
+        newName: "",
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -1239,36 +1239,12 @@ const renameDialog = useInertiaHelperForm({
                 preserveState: true,
 
                 onSuccess: function () {
-                    renameDialog.hide();
+                    renameFileDialog.hide();
                 },
             });
         },
     },
 });
-
-function openRenameDialog(item: LibraryItem): void {
-    const { name, suffix } = splitRenameFileName(item);
-
-    renameSuffix.value = suffix;
-
-    renameDialog.clearErrors();
-    renameDialog.show({
-        uid: item.uid,
-        name: name,
-    });
-}
-
-async function focusRenameName(event: Event): Promise<void> {
-    event.preventDefault();
-    await nextTick();
-
-    const input = document.getElementById("rename-file-name");
-
-    if (!(input instanceof HTMLInputElement)) return;
-
-    input.focus();
-    input.select();
-}
 
 // endregion
 
@@ -2115,7 +2091,8 @@ function confirmContextFileDeletion(item: LibraryItem): void {
 
                                                 <!-- Library files -->
                                                 <Grid v-if="items.length && libraryView === 'grid'" ref="itemGrid" key="grid" as="ul" :item-size="`${gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="virtualGridState?.containerStyle" tabindex="0">
-                                                    <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
+                                                    <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined"
+                                                              :key="item.uid" as="li" role="button" tabindex="0"
                                                               class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
                                                               :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
                                                               @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
@@ -2276,7 +2253,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                 </div>
                             </ContextMenuTrigger>
 
-                            <ContextMenuContent class="w-56" @close-auto-focus="event => { if (moveDialogOpen || renameDialog.isOpen || deleteFileAlertDialog.isOpen || deleteMultipleFilesAlertDialog.isOpen) {
+                            <ContextMenuContent class="w-56" @close-auto-focus="event => { if (moveDialogOpen || renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteMultipleFilesAlertDialog.isOpen) {
                                 event.preventDefault();
                             } }">
 
@@ -2327,9 +2304,9 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                 </ContextMenuItem>
 
                                 <!-- Rename -->
-                                <ContextMenuItem v-if="!props.isTrash && (contextItem && !selectedUids.length)" @select="openRenameDialog(contextItem)">
+                                <ContextMenuItem v-if="!props.isTrash && (contextItem && !selectedUids.length)" @select="renameFileDialog.show({uid: contextItem.uid, name: contextItem.name, newName: contextItem.name})">
                                     <Pencil />
-                                    Rename
+                                    Rename 2
                                 </ContextMenuItem>
 
                                 <!-- Move to folder -->
@@ -2587,7 +2564,8 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                             <div class="flex min-w-0 items-center gap-2">
 
                                 <!-- Editable file name -->
-                                <Editable :key="selectedFile.uid + selectedFile.name" class="min-w-0 flex-1" :default-value="detailsRenameName.name" activation-mode="focus" :disabled="detailsRenameFileForm.processing" :readonly="props.isTrash" @update:state="detailsRenameEditing = $event === 'edit'" @submit="detailsRenameFileForm.handleSubmit">
+                                <Editable :key="selectedFile.uid + selectedFile.name" class="min-w-0 flex-1" :default-value="detailsRenameName.name" activation-mode="focus" :disabled="detailsRenameFileForm.processing" :readonly="props.isTrash"
+                                          @update:state="detailsRenameEditing = $event === 'edit'" @submit="detailsRenameFileForm.handleSubmit">
                                     <EditableArea>
                                         <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
 
@@ -2699,31 +2677,30 @@ function confirmContextFileDeletion(item: LibraryItem): void {
 
     <!-- Rename -->
     <Dialog
-        :open="renameDialog.isOpen"
-        :dismissible="!renameDialog.processing"
-        :processing="renameDialog.processing"
-        @update:open="renameDialog.setOpen">
-        <DialogContent @open-auto-focus="focusRenameName">
+        :open="renameFileDialog.isOpen"
+        :dismissible="!renameFileDialog.processing"
+        :processing="renameFileDialog.processing"
+        @update:open="renameFileDialog.setOpen">
+        <DialogContent>
             <DialogHeader>
                 <DialogTitle>Rename</DialogTitle>
             </DialogHeader>
 
             <div>
-                <form id="rename-file-form" @submit.prevent="renameDialog.handleSubmit()">
+                <form id="rename-file-form" @submit.prevent="renameFileDialog.handleSubmit()">
                     <FieldGroup>
 
-                        <!-- File name -->
-                        <Field orientation="vertical" :data-invalid="Boolean(renameDialog.errors.name)">
-                            <FieldLabel for="rename-file-name">File name</FieldLabel>
+                        <!-- Name -->
+                        <Field orientation="vertical" :data-invalid="Boolean(renameFileDialog.errors.newName)">
+                            <FieldLabel for="rename-file-name">Name</FieldLabel>
                             <FieldContent>
 
-                                <!-- File name -->
+                                <!-- Name -->
                                 <InputGroup>
-                                    <InputGroupInput id="rename-file-name" type="text" v-model="renameDialog.name" required :maxlength="255 - renameSuffix.length" :disabled="renameDialog.processing" />
-                                    <InputGroupAddon v-if="renameSuffix" align="inline-end">{{ renameSuffix }}</InputGroupAddon>
+                                    <InputGroupInput id="rename-file-name" type="text" v-model="renameFileDialog.newName" required :disabled="renameFileDialog.processing" />
                                 </InputGroup>
 
-                                <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]" />
+                                <FieldError v-if="renameFileDialog.errors.newName" :errors="[renameFileDialog.errors.newName]" />
                             </FieldContent>
                         </Field>
                     </FieldGroup>
@@ -2736,13 +2713,13 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                 <DialogClose as-child>
 
                     <!-- Cancel -->
-                    <Button type="button" variant="outline" size="default" :disabled="renameDialog.processing" title="Cancel" aria-label="Cancel">
+                    <Button type="button" variant="outline" size="default" :disabled="renameFileDialog.processing" title="Cancel" aria-label="Cancel">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
 
                 <!-- Save -->
-                <Button type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameDialog.processing" :disabled="renameDialog.processing" title="Save" aria-label="Save">
+                <Button type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameFileDialog.processing" :disabled="renameFileDialog.processing" title="Save" aria-label="Save">
                     <span>Save</span>
                 </Button>
             </DialogFooter>
