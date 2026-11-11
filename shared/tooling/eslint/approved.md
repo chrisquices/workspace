@@ -6051,6 +6051,142 @@ const groups = [
 <Button @click="toggleTrash">
 ```
 
+### Custom: Isolate private Vue script domains
+
+- **Approval:** User explicitly requested creation of the rule, allowing access to declarations outside regions and to developer-designated public regions only.
+- **Custom filename:** `vue-scripts-ban-private-cross-region-references-P1.js` in `rules/general/`.
+- **Scope/behavior:** All Vue scripts across apps and shared packages. Resolve identifier references through the parser's scope manager. Report reads, writes, calls, aliases, closures, and type references from a named, matched region to a binding declared in a different private region. Property operations are caught through their root binding reference. Lexical shadowing and destructured declarations retain their actual binding ownership. Multiple declarations of the same binding do not hide a private owner.
+- **Ownership:** The innermost named, matched region owns each declaration/reference. Identical titles do not merge regions. Markers in separate script blocks cannot pair. References originating outside regions are outside this rule; the containment rule governs non-exempt script statements there. Templates remain outside script isolation.
+- **Exceptions:** Bindings outside all regions are accessible. A target region whose title contains the exact, case-sensitive standalone token `#PUBLIC` is accessible. Public visibility is directional: a public region still cannot reference another private region. A public parent does not expose a private nested region.
+- **Developer-only decision:** Only the developer may add `#PUBLIC` to region titles. LLMs, agents, and automated fixes must never add it, including to resolve violations. Leave unresolved dependencies reported for the developer. ESLint cannot determine authorship from source text.
+- **Fix policy:** Report-only. Keep operations in their owning domain or remove the dependency while preserving behavior, scope, and initialization order. Do not silently move declarations outside regions or change visibility to bypass isolation.
+- **Limits/overlap:** Enforces static binding references, not transitive runtime data flow through shared containers or dynamic properties. Existing region rules handle malformed markers and containment. Reuses `createCodeRegionVisitor`; no shared extraction or native adapter.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before** (private cross-domain access)
+```ts
+// region --- Selected Items ---
+const selectedItems = reactive({
+    ids: [] as string[],
+});
+// endregion
+
+// region --- Selection Summary ---
+const selectedCount = computed(() => selectedItems.ids.length);
+// endregion
+```
+
+**After** (keep the computed value with its owning domain; opening padding is handled by existing formatting)
+```ts
+// region --- Selected Items ---
+const selectedItems = reactive({
+    ids: [] as string[],
+});
+
+const selectedCount = computed(() => selectedItems.ids.length);
+// endregion
+```
+
+### Custom: Require domain regions around Vue script code
+
+- **Approval:** User explicitly requested creation of the rule.
+- **Custom filename:** `vue-scripts-require-domain-code-regions-P1.js` in `rules/general/`.
+- **Scope:** All Vue script blocks across apps and shared packages.
+- **Behavior:** Each non-exempt top-level statement must be completely enclosed by a standalone, titled opening region and its matched standalone closing marker within the same script block. Nested statements are covered by their enclosing statement. Regions inside a statement cannot satisfy containment of that statement. Nested regions use stack pairing; an unclosed opening alone provides no coverage.
+- **Exceptions:** Imports (including TypeScript import-equals declarations), interfaces, and a single top-level `const props` declarator initialized by recognized `defineProps` or `withDefaults(defineProps(...))` in script setup. Exported interfaces retain their exception. A declaration mixing props and other bindings is not exempt. Type aliases, computed values, helper forms, exports, and other executable statements need regions. Ordinary comments are not independently reported.
+- **Domain guidance:** Keep related reactive objects, methods, computed values, and supporting declarations together under a meaningful domain name. A domain may own several related reactive objects. Domain identity, appropriate grouping, and whether an object is needed require manual judgment; containment does not establish semantic ownership.
+- **Fix policy:** Report-only. Do not invent domain names or move code automatically. Preserve initialization order, scope, comments, and behavior.
+- **Existing coverage:** Reuse `createCodeRegionVisitor` from `rules/shared/code-regions.js` and existing import/props helpers. Existing region rules retain ownership of marker syntax, 120-character opening padding, closing format, pairing diagnostics, and blank lines. No shared extraction.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```ts
+const selectedItems = reactive({
+    ids: [] as string[],
+});
+```
+
+**After** (opening padding is handled by the existing formatting rule)
+```ts
+// region --- Selected Items ---
+const selectedItems = reactive({
+    ids: [] as string[],
+});
+// endregion
+```
+
+### Custom: Nonempty reactive domains and spacing after declarations
+
+- **Approval:** User requested banning empty reactive objects and a blank line after every reactive const/let declaration.
+- **Custom filename:** `vue-scripts-ban-empty-reactive-objects-P1.js` in `rules/general/`.
+- **Empty-domain behavior:** Report empty object literals passed to the imported Vue `reactive` function anywhere in Vue scripts. Comments alone do not count as content; properties and methods do. Use existing import resolution for aliases, namespace imports, and shadowing, and unwrap TypeScript assertions. Unknown arguments and spreads are not assumed empty. Report-only: initialize meaningful domain state/behavior or remove the unused placeholder; never invent dummy fields.
+- **Spacing owner:** Extend `js-statements-require-blank-line-after-variable-groups-P3.js`. Each const/let declaration with a direct Vue `reactive(...)` initializer ends its own group, including before another variable declaration. Applies in supported JS/TS files and Vue scripts, at top level and in nested statement lists. Multiple declarators in one statement remain one declaration; do not split them.
+- **Fix policy:** Autofix missing spacing using existing comment/directive and line-ending handling. Preserve comments and existing blank lines. No padding at file/block/script boundaries, no loop-header edits, and no separation across Vue script blocks. Line-sensitive cases remain manual.
+- **Implementation status:** Written; no tests or checks run. No shared extraction or dependency.
+
+**Before**
+```ts
+const uploads = reactive({});
+const selectedItems = reactive({
+    ids: [] as string[],
+});
+const preferences = reactive({
+    view: "grid",
+});
+```
+
+**After** (initialize actual domain content manually; spacing is automatic)
+```ts
+const uploads = reactive({
+    files: [] as File[],
+});
+
+const selectedItems = reactive({
+    ids: [] as string[],
+});
+
+const preferences = reactive({
+    view: "grid",
+});
+```
+
+### Custom: Keep Vue behavior with its owning domain
+
+- **Approval:** User approved banning top-level functions and clarified English-style domain and method naming.
+- **Custom filename:** `vue-scripts-ban-top-level-functions-P1.js`.
+- **Destination:** `rules/general/`; script blocks in all app and shared-package Vue files.
+- **Behavior:** Report direct top-level function declarations, including async/generator declarations, TypeScript overload/declare signatures, exported declarations, and default-exported function expressions/arrows. Imported functions, nested helpers, callbacks, and object methods remain allowed. Function-valued top-level variables remain covered by `vue-scripts-require-reactive-object-storage-P1.js` rather than receiving duplicate reports here.
+- **Domain policy:** Related state and behavior belong together in an object with one coherent feature or responsibility. Never dump unrelated page state into a generic `state` object. A domain may contain one field. Domain boundaries require human judgment.
+- **Naming policy:** Names should read naturally in English. The object supplies the subject (`selectedItems`), and its methods supply the action (`selectedItems.clear()` or `selectedItems.delete()`), without repeating the subject (`selectedItems.deleteSelectedItems()`). Standalone actions use action plus subject, such as `deleteSelectedItems`, rather than vague wording such as `deleteSelection`. These semantic naming choices are guidance, not automatically inferred lint violations.
+- **Server actions:** Actual server delete/update/insert operations belong to `useInertiaHelperForm`, not an ordinary reactive object. The storage rule allows calls resolved to the `useInertiaHelperForm` export from `workspace-packages/inertia-helper`, including aliases/namespace imports through the existing import resolver. Do not exempt arbitrary composables or unrelated same-named functions. Existing reactive, computed, props, and HTML element exceptions remain.
+- **Fix policy:** Report-only. Choose the owner and update references manually, preserving hoisting, initialization order, closures, and `this` behavior. No new shared helper or dependency.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```ts
+const selectedItems = reactive({
+    ids: [] as string[],
+});
+
+function clearSelectedItems() {
+    selectedItems.ids = [];
+}
+
+clearSelectedItems();
+```
+
+**After**
+```ts
+const selectedItems = reactive({
+    ids: [] as string[],
+    clear() {
+        selectedItems.ids = [];
+    },
+});
+
+selectedItems.clear();
+```
+
 ### CSS006. Remove blank lines at style tag boundaries
 
 - **Approval:** Explicit user instruction “go” following the boundary-padding proposal on 2026-11-11.

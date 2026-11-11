@@ -1,21 +1,36 @@
 // Separate a run of const/let declarations from the next non-declaration.
+// Each declaration initialized with Vue reactive() ends its own group, even
+// before another const/let. Resolve imports rather than guessing from names.
 // Work on statement lists, never loop headers or file/block edges. Follow the
 // existing interface-spacing rule's handling of comments and Vue script blocks.
 import {isLineDirective} from '#eslint/rules/shared/comments.js';
+import {resolveImport, unwrapExpression} from '#eslint/rules/shared/import-bindings.js';
 
 function isVariableDeclaration(statement) {
     const declaration = statement.declaration ?? statement;
     return declaration.type === 'VariableDeclaration' && ['const', 'let'].includes(declaration.kind);
 }
 
+function hasReactiveInitializer(statement, sourceCode) {
+    const declaration = statement.declaration ?? statement;
+    return declaration.declarations.some((entry) => {
+        const init = unwrapExpression(entry.init);
+        if (init?.type !== 'CallExpression') return false;
+
+        const binding = resolveImport(init.callee, sourceCode);
+        return binding?.source === 'vue' && binding.name === 'reactive';
+    });
+}
+
 export default {
     meta: {
         type: 'layout',
-        docs: {description: 'Require a blank line after consecutive const or let declarations before the next non-declaration statement.'},
+        docs: {description: 'Require a blank line after const/let groups and after each Vue reactive const/let declaration before the next statement, including another declaration.'},
         schema: [],
         fixable: 'whitespace',
         messages: {
             spacing: 'Add a blank line after this group of const/let declarations, before the next statement. Keep trailing comments and leading documentation attached to their statements.',
+            reactiveSpacing: 'Add a blank line after this reactive const/let declaration, even before another variable declaration. Keep trailing comments and leading documentation attached to their statements.',
             manual: 'Add a blank line after this group of const/let declarations manually, preserving line-sensitive directives and their target statements.',
         },
     },
@@ -31,7 +46,9 @@ export default {
             for (let index = 1; index < statements.length; index++) {
                 const previous = statements[index - 1];
                 const current = statements[index];
-                if (!isVariableDeclaration(previous) || isVariableDeclaration(current)) continue;
+                if (!isVariableDeclaration(previous)) continue;
+                const reactive = hasReactiveInitializer(previous, sourceCode);
+                if (!reactive && isVariableDeclaration(current)) continue;
                 if (node.type === 'Program' && scripts && !scripts.some((script) =>
                     script.startTag.range[1] <= previous.range[0]
                     && current.range[1] <= (script.endTag?.range[0] ?? script.range[1]))) continue;
@@ -53,7 +70,7 @@ export default {
 
                 context.report({
                     node: current,
-                    messageId: safe ? 'spacing' : 'manual',
+                    messageId: safe ? (reactive ? 'reactiveSpacing' : 'spacing') : 'manual',
                     fix(fixer) {
                         if (!safe) return null;
                         if (sameLine) {

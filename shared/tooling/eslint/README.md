@@ -66,6 +66,32 @@ Place rule files directly in their audience folder under `rules/`. Use the filen
 - Autofixes must preserve valid syntax, behavior, comments, line endings, and unrelated code except for changes explicitly required by the rule. Account for aliases, shadowing, nested syntax, and repeated runs. Report a manual correction when a safe rewrite requires judgment.
 - Reuse ESLint's native checks for exports, message catalogs, schemas, and fixer metadata.
 
+## Domains and code regions
+
+A domain is a coherent feature, responsibility, or thing the component manages: selected items, a details sidebar, creating a folder, uploads, or display preferences. Organize code around these responsibilities. Unrelated state must not be collected in a generic `state` object merely to satisfy the reactive-storage rule.
+
+Each domain belongs in its own named code region. Keep the domain's reactive objects, methods, related computed values, and other supporting declarations together inside that region. Name the region for the responsibility it contains, rather than technical categories such as “Variables” or “Functions”. Preserve initialization order and dependencies when arranging regions.
+
+Each domain region should contain its reactive object or objects. A domain may need several reactive objects when they represent distinct, related parts of the same responsibility; a region is not limited to one object. Conversely, do not merge unrelated responsibilities just because they each have little state. A reactive object may have one meaningful field, but must not be empty.
+
+Reactive objects own both state and behavior. Keep methods with the state they operate on, rather than leaving component functions at the top level. Names should read naturally in English: an object supplies the subject and its methods supply the action. Use `selectedItems.clear()`, not `selectedItems.clearSelectedItems()`. Standalone actions should name both action and subject, such as `deleteSelectedItems`.
+
+Actual server operations belong to `useInertiaHelperForm` objects within the relevant domain region. Keep broader domain state in its reactive objects; do not replace the form helper with ordinary reactive methods for server delete, update, or insert operations. Computed values, props, and HTML element references retain their existing storage exceptions.
+
+Region markers use the existing code-region conventions: a titled `region` opening, padded to 120 characters, a matching `endregion`, and the required surrounding blank lines. [vue-scripts-require-domain-code-regions-P1.js](rules/general/vue-scripts-require-domain-code-regions-P1.js) requires complete Vue script statements inside named, matched regions. Imports, interfaces, and top-level `const props` initialized with `defineProps` or `withDefaults(defineProps(...))` in script setup may remain outside. Other declarations, including type aliases, computed values, and Inertia helper forms, belong inside their domain regions. Ordinary comments are not independently required to be enclosed; preserve their attachment to the code they describe.
+
+The containment rule reports manual corrections. Domain boundaries, meaningful names, and which related objects share a region still require human judgment; the rule cannot determine whether code belongs to the correct business domain. Existing region rules own marker syntax, formatting, and pairing.
+
+### Domain isolation and developer-controlled visibility
+
+Each domain is private by default. Code in one region must not read, call, change, alias, or otherwise reference bindings declared in another private region. Keep operations with the domain that owns them. Bindings declared outside all regions, including imports, interfaces, and `const props`, remain accessible.
+
+A region becomes accessible to other regions only when its title contains the exact, case-sensitive standalone token `#PUBLIC`. This exposes the target region; it does not permit that region to access other private regions. Nested regions have their own ownership and visibility: a public parent does not automatically expose a private child. Regions with identical titles are still separate domains.
+
+**Only the developer may add `#PUBLIC` to a region title. LLMs, agents, and automated fixes must never add this marker, including to silence an isolation violation.** If a dependency cannot be resolved within the private-domain policy, leave it reported for the developer's decision. ESLint can recognize the marker but cannot establish who authored it.
+
+[vue-scripts-ban-private-cross-region-references-P1.js](rules/general/vue-scripts-ban-private-cross-region-references-P1.js) reports resolved cross-region binding references in Vue scripts, including reads, writes, closures, and type references. It respects lexical shadowing and performs no autofixes. This is static binding enforcement, not runtime data-flow analysis of values passed through shared objects or dynamic property access. Existing region rules handle malformed markers; template access is outside this script-only isolation rule.
+
 ## UI blank-line entries
 
 `BlankLine` supports leading, interior, and trailing positions. Required entries enforce exactly one blank line. Around a root component, spacing belongs outside that component; at the edges of a `children` list, spacing belongs inside the parent's tags.

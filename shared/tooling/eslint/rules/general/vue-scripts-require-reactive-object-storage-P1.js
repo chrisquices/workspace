@@ -1,5 +1,12 @@
-// Component-level storage belongs in reactive(). Function/loop locals and
-// imports are outside this rule. Exceptions require recognizable initializers;
+// Component-level storage belongs in reactive() objects organized by a coherent
+// feature or responsibility: selection, detailsSidebar, newFolder, preferences.
+// Related fields and methods share an owner; unrelated page state must not be dumped into
+// one generic object. A domain can have one field; do not force artificial groups.
+// Domain boundaries require human judgment and are guidance, not AST detection.
+// Use English subject names and omit that subject from methods: selectedItems.clear(),
+// not selectedItems.clearSelectedItems(). Standalone server actions use
+// useInertiaHelperForm, named by action and subject, such as deleteSelectedItems.
+// Function/loop locals and imports are outside this rule. Exceptions require recognizable initializers;
 // this is a syntax rule, not a TypeScript type-checker. Moving storage and its
 // references is intentionally manual. Reuse the installed Vue HTML tag list.
 
@@ -42,10 +49,10 @@ function htmlQuery(node, sourceCode) {
 export default {
     meta: {
         type: 'suggestion',
-        docs: { description: 'Require top-level Vue script variables to store state in reactive objects, except props, computed values, and recognizable HTML element references. Leave function and loop locals unrestricted.' },
+        docs: { description: 'Require top-level Vue script state and behavior in reactive objects organized and named by coherent feature or responsibility. Domain boundaries and English naming require manual judgment. Except Inertia helper forms, props, computed values, and recognizable HTML element references; function and loop locals remain unrestricted.' },
         schema: [],
         messages: {
-            storage: 'Move {{name}} into a reactive() object and update its references manually. Standalone top-level bindings are allowed only for reactive objects, computed values, props declarations, and HTML element references. Preserve initialization order and ref-dependent behavior.',
+            storage: 'Move {{name}} into a reactive() object named for its feature or responsibility, such as selectedItems, detailsSidebar, newFolder, or preferences. Group related state and methods under a clear owner; do not collect unrelated page state in one generic state object. Omit the subject from method names: selectedItems.clear(), not selectedItems.clearSelectedItems(). A group may contain one field. Choose boundaries and update references manually, preserving initialization order and ref-dependent behavior. Standalone exceptions: useInertiaHelperForm objects for server actions, computed values, props declarations, and HTML element references.',
         },
     },
 
@@ -88,6 +95,8 @@ export default {
             if (init?.type !== 'CallExpression') return false;
 
             const binding = resolveImport(init.callee, sourceCode);
+            if (binding?.source === 'workspace-packages/inertia-helper' && binding.name === 'useInertiaHelperForm') return true;
+
             if (binding?.source === 'vue') {
                 if (['reactive', 'computed'].includes(binding.name)) return true;
 
