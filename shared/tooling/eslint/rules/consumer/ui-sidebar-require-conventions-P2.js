@@ -1,9 +1,8 @@
-
 // Keep the Sidebar family definitions and its component-specific parent exception
 // together as one rule. Shared helpers supply structure, props, attributes,
 // comments, spacing, and layout checks for every declared Sidebar root below.
 
-import createUiRules, { combineUiRules } from '#eslint/helpers/create-ui-rules.js';
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 import {matchesComponent} from '#eslint/helpers/ui-structure.js';
 
 export const structure = [
@@ -16,7 +15,7 @@ export const structure = [
                 {SidebarHeader: {flags: ['optional']}},
                 {Comment: {flags: ['required', 'text:Separator']}},
                 {SidebarSeparator: {flags: ['optional', 'single-liner']}},
-                {SidebarContent: {flags: ['required', 'non-empty', 'blank-line-between-children']}},
+                {SidebarContent: {flags: ['required', 'non-empty', 'blank-line-between-children', 'single-liner-attributes']}},
                 {Comment: {flags: ['required', 'text:Separator']}},
                 {SidebarSeparator: {flags: ['optional', 'single-liner']}},
                 {SidebarFooter: {flags: ['optional']}},
@@ -28,7 +27,7 @@ export const structure = [
 ];
 
 export const providerStructure = [
-    {SidebarProvider: {flags: ['required', 'non-empty', 'blank-line-between-children']}},
+    {SidebarProvider: {flags: ['required', 'non-empty', 'blank-line-between-children', 'single-liner-attributes']}},
 ];
 
 export const insetStructure = [

@@ -11,8 +11,8 @@ function isCommentsEndOfLine(token, comments, line) {
     if (comments.loc.end.line > token.loc.end.line) return true;
     return comments.loc.end.column === line.length;
 }
-function makeFixFunction({ optsNone, optsSemi, lastToken, commentsAfterLastToken, missingDelimiter, lastTokenLine, isSingleLine }) {
-    if (optsNone && !isLastTokenEndOfLine(lastToken, lastTokenLine) && !isCommentsEndOfLine(lastToken, commentsAfterLastToken, lastTokenLine) && !isSingleLine) return;
+function makeFixFunction({ optsNone, optsSemi, lastToken, commentsAfterLastToken, missingDelimiter, lastTokenLine, isSingleLine, splitMembersFix }) {
+    if (optsNone && !isLastTokenEndOfLine(lastToken, lastTokenLine) && !isCommentsEndOfLine(lastToken, commentsAfterLastToken, lastTokenLine) && !isSingleLine) return splitMembersFix;
     return (fixer) => {
         if (optsNone) return fixer.remove(lastToken);
         const token = optsSemi ? ";" : ",";
@@ -91,7 +91,23 @@ export default {
         const overrides = baseOptions.overrides ?? {};
         const interfaceOptions = deepMerge(baseOptions, overrides.interface);
         const typeLiteralOptions = deepMerge(baseOptions, overrides.typeLiteral);
-        function checkLastToken(member, opts, isLast) {
+        function splitMemberFix(member, lastToken, body, nextMember) {
+            const nextToken = nextMember ? sourceCode.getFirstToken(nextMember) : sourceCode.getLastToken(body);
+            if (!nextToken) return;
+            const gap = sourceCode.text.slice(lastToken.range[1], nextToken.range[0]);
+            // Do not move comments or alter their attachment to a member.
+            if (!/^[\t \r\n\u2028\u2029]*$/u.test(gap)) return;
+            if (/[\r\n\u2028\u2029]/u.test(gap)) return (fixer) => fixer.remove(lastToken);
+
+            const lines = sourceCode.getLines();
+            const bodyIndent = lines[body.loc.start.line - 1].match(/^[\t ]*/u)[0];
+            const memberPrefix = lines[member.loc.start.line - 1].slice(0, member.loc.start.column);
+            const memberIndent = /^[\t ]*$/u.test(memberPrefix) ? memberPrefix : `${bodyIndent}    `;
+            const indent = nextMember ? memberIndent : bodyIndent;
+            const newline = sourceCode.text.match(/\r\n|[\r\n\u2028\u2029]/u)?.[0] ?? "\n";
+            return (fixer) => fixer.replaceTextRange([lastToken.range[0], nextToken.range[0]], newline + indent);
+        }
+        function checkLastToken(member, opts, isLast, body, nextMember) {
             function getOption(type) {
                 if (isLast && !opts.requireLast) return type === "none";
                 return opts.delimiter === type;
@@ -143,7 +159,10 @@ export default {
                     commentsAfterLastToken,
                     missingDelimiter,
                     lastTokenLine,
-                    isSingleLine: opts.type === "single-line"
+                    isSingleLine: opts.type === "single-line",
+                    splitMembersFix: optsNone && opts.type === "multi-line"
+                        ? splitMemberFix(member, lastToken, body, nextMember)
+                        : undefined
                 })),
                 messageId: (messageId) === "unexpectedComma" ? "unexpectedComma" : (messageId) === "unexpectedSemi" ? "unexpectedSemi" : (messageId) === "expectedComma" ? "expectedComma" : "expectedSemi"
             });
@@ -163,7 +182,7 @@ export default {
                 type: "multi-line"
             };
             members.forEach((member, index) => {
-                checkLastToken(member, opts ?? {}, index === members.length - 1);
+                checkLastToken(member, opts ?? {}, index === members.length - 1, node, members[index + 1]);
             });
         }
         return {

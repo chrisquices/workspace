@@ -5621,6 +5621,26 @@ padding: 7px 31px 3px 11px;
 }
 ```
 
+### Custom: Remove empty static class attributes
+
+- **Approval:** User approved the proposal with “go”.
+- **Custom filename:** `vue-templates-ban-empty-class-attributes-P1.js`.
+- **Destination:** `rules/general/`; all app and shared-package Vue templates.
+- **Implementation status:** Written; no tests or checks run.
+- **Behavior:** Delete static `class=""`, `class=''`, and class attributes containing only HTML whitespace from native elements and components. Leave dynamic `:class` expressions, valueless attributes, and nonempty classes untouched.
+- **Fix policy:** Remove the attribute and preceding horizontal whitespace; preserve physical line breaks and all other attributes. Removing the attribute intentionally changes attribute-presence selectors such as `[class]`.
+- **Source/helpers and overlap:** Existing Vue template visitor utility; standalone default-exported rule. No duplicate empty-class coverage found. No new helper or dependency.
+
+**Before**
+```vue
+<Button class="" @click="toggleTrash">
+```
+
+**After**
+```vue
+<Button @click="toggleTrash">
+```
+
 ### CSS006. Remove blank lines at style tag boundaries
 
 - **Approval:** Explicit user instruction “go” following the boundary-padding proposal on 2026-11-11.
