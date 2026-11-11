@@ -32,7 +32,6 @@ Copy the full agreed specification into this document; never use “same as the 
 
 ## Approved rules
 
-None yet. Reviewed items: 0 of 118. Implementation remains deferred until the entire review is complete.
 Numbered review complete: 116 of 118 items approved or rejected; 2 deferred (001–003, 038, 041, 072, 077, 088, 095, 106, 112, 116, and 117 rejected; 004–037, 039–040, 042–071, 073–076, 078–087, 089–094, and 097–105 and 107–110 and 113–115 and 118 approved; 096 and 111 deferred in /Users/christopher/Projects/workspace/TODO.md). Automatically reject JSX-related rules per user instruction; do not implement them. Implementation remains deferred until the entire review is complete.
 
 ### 004. Ban arrow functions in Options API watch handlers
