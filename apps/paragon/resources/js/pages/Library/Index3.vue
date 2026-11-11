@@ -1805,13 +1805,14 @@ function confirmContextFileDeletion(item: LibraryItem): void {
             <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
                 <h1 class="font-semibold tracking-wide">Library</h1>
 
-                <!-- Library actions -->
+                <!-- New -->
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child :disabled="props.isTrash">
 
                         <!-- New -->
-                        <Button type="button" variant="ghost" size="icon" :disabled="props.isTrash">
+                        <Button type="button" variant="ghost" size="icon" :disabled="props.isTrash" title="New" aria-label="New">
                             <Plus />
+                            <span class="sr-only">New</span>
                         </Button>
                     </DropdownMenuTrigger>
 
@@ -1848,12 +1849,10 @@ function confirmContextFileDeletion(item: LibraryItem): void {
             <!-- Trash navigation -->
             <SidebarFooter>
 
-                <!-- Open Trash -->
-                <Button as-child type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="default" class="w-full justify-start">
-                    <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
-                        <Trash2 />
-                        Trash
-                    </Link>
+                <!-- Trash -->
+                <Button :as="Link" type="button" :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library" :variant="props.isTrash ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" title="Trash" aria-label="Trash">
+                    <Trash2 />
+                    <span>Trash</span>
                 </Button>
             </SidebarFooter>
         </Sidebar>
@@ -1894,8 +1893,9 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                     <TooltipTrigger as-child>
 
                                         <!-- Details -->
-                                        <Button type="button" variant="secondary" size="icon-xs" @click="toggleDetailsSidebar()">
+                                        <Button type="button" variant="secondary" size="icon-xs" title="Details" aria-label="Details" @click.exact="toggleDetailsSidebar()">
                                             <Info />
+                                            <span class="sr-only">Details</span>
                                         </Button>
                                     </TooltipTrigger>
 
@@ -1906,14 +1906,15 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                             <!-- Library sorting -->
                             <div class="flex w-full basis-full items-center justify-start gap-4">
 
-                                <!-- File type filter -->
+                                <!-- File types -->
                                 <DropdownMenu>
                                     <DropdownMenuTrigger as-child>
 
                                         <!-- File types -->
-                                        <Button type="button" variant="secondary" size="xs">
+                                        <Button type="button" variant="secondary" size="xs" title="File types" aria-label="File types">
                                             <Filter />
-                                            {{ selectedFileTypes === null ? 'All file types' : 'File types' }}
+                                            <span class="sr-only">File types</span>
+                                            <span>{{ selectedFileTypes === null ? 'All file types' : 'File types' }}</span>
                                             <ChevronDown />
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -1968,9 +1969,10 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                                 <DropdownMenuTrigger as-child>
 
                                                     <!-- Sort -->
-                                                    <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer">
+                                                    <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" title="Sort" aria-label="Sort">
                                                         <ArrowUpDown />
-                                                        Sort by {{ {name: 'Name', type: 'Type', size: 'Size', created_at: 'Created'}[props.sortBy] }}
+                                                        <span class="sr-only">Sort</span>
+                                                        <span>Sort by {{ {name: 'Name', type: 'Type', size: 'Size', created_at: 'Created'}[props.sortBy] }}</span>
                                                     </Button>
                                                 </DropdownMenuTrigger>
 
@@ -2001,10 +2003,11 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                     <TooltipTrigger as-child>
 
                                         <!-- Sort direction -->
-                                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click="setSortDirection(props.sortDirection === 'asc' ? 'desc' : 'asc')">
+                                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" title="Sort direction" aria-label="Sort direction" @click.exact="setSortDirection(props.sortDirection === 'asc' ? 'desc' : 'asc')">
                                             <ArrowDownAZ v-if="props.sortDirection === 'asc'" />
                                             <ArrowUpAZ v-else />
-                                            {{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
+                                            <span class="sr-only">Sort direction</span>
+                                            <span>{{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}</span>
                                         </Button>
                                     </TooltipTrigger>
 
@@ -2016,10 +2019,11 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                     <TooltipTrigger as-child>
 
                                         <!-- View mode -->
-                                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click="setLibraryView(libraryView === 'grid' ? 'table' : 'grid')">
+                                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" title="View mode" aria-label="View mode" @click.exact="setLibraryView(libraryView === 'grid' ? 'table' : 'grid')">
                                             <Grid2X2 v-if="libraryView === 'grid'" />
                                             <List v-else />
-                                            {{ libraryView === 'grid' ? 'Grid' : 'Table' }}
+                                            <span class="sr-only">View mode</span>
+                                            <span>{{ libraryView === 'grid' ? 'Grid' : 'Table' }}</span>
                                         </Button>
                                     </TooltipTrigger>
 
@@ -2065,13 +2069,13 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                                 <EmptyContent v-if="!props.isTrash" class="max-w-none flex-row justify-center">
 
                                                     <!-- New Folder -->
-                                                    <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click="newFolderDialog.show()">
+                                                    <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click.exact="newFolderDialog.show()">
                                                         <Plus />
                                                         <span>New Folder</span>
                                                     </Button>
 
                                                     <!-- Upload Files -->
-                                                    <Button type="button" variant="primary" size="default" title="Upload Files" aria-label="Upload Files" @click="openFilePicker">
+                                                    <Button type="button" variant="primary" size="default" title="Upload Files" aria-label="Upload Files" @click.exact="openFilePicker">
                                                         <Upload />
                                                         <span>Upload Files</span>
                                                     </Button>
@@ -2092,7 +2096,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                                                 <EmptyContent v-if="Boolean(searchFilesForm.search)">
 
                                                     <!-- Clear search -->
-                                                    <Button type="button" variant="secondary" size="default" title="Clear search" aria-label="Clear search" @click="clearSearch">
+                                                    <Button type="button" variant="secondary" size="default" title="Clear search" aria-label="Clear search" @click.exact="clearSearch">
                                                         <span>Clear search</span>
                                                     </Button>
                                                 </EmptyContent>
@@ -2491,13 +2495,13 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                     </span>
 
                     <!-- Deselect All -->
-                    <Button v-if="allSelected" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click="selection?.clear()">
+                    <Button v-if="allSelected" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection?.clear()">
                         <Square />
                         <span>Deselect All</span>
                     </Button>
 
                     <!-- Select All -->
-                    <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click="selection?.selectAll()">
+                    <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="selection?.selectAll()">
                         <SquareCheck />
                         <span>Select All</span>
                     </Button>
@@ -2506,19 +2510,19 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                     <ButtonGroup v-if="props.isTrash">
 
                         <!-- Restore -->
-                        <Button type="button" variant="secondary" size="sm" :disabled="trashActionProcessing" title="Restore" aria-label="Restore" @click="restoreFilesForm.handleSubmit(selectedUids)">
+                        <Button type="button" variant="secondary" size="sm" :disabled="trashActionProcessing" title="Restore" aria-label="Restore" @click.exact="restoreFilesForm.handleSubmit(selectedUids)">
                             <RotateCcw />
                             <span>Restore</span>
                         </Button>
 
                         <!-- Delete permanently -->
-                        <Button v-if="singleSelectedItem" type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" title="Delete permanently" aria-label="Delete permanently" @click="deleteFileAlertDialog.show({uid: singleSelectedItem.uid, name: singleSelectedItem.name})">
+                        <Button v-if="singleSelectedItem" type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" title="Delete permanently" aria-label="Delete permanently" @click.exact="deleteFileAlertDialog.show({uid: singleSelectedItem.uid, name: singleSelectedItem.name})">
                             <Trash2 />
                             <span>Delete permanently</span>
                         </Button>
 
                         <!-- Delete permanently -->
-                        <Button v-else type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" title="Delete permanently" aria-label="Delete permanently" @click="showDeleteMultipleFilesAlertDialog()">
+                        <Button v-else type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" title="Delete permanently" aria-label="Delete permanently" @click.exact="showDeleteMultipleFilesAlertDialog()">
                             <Trash2 />
                             <span>Delete permanently</span>
                         </Button>
@@ -2528,15 +2532,16 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                     <ButtonGroup v-else-if="!props.isTrash">
 
                         <!-- Move to Trash -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="deleteMultipleFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click="showDeleteMultipleFilesAlertDialog()">
+                        <Button type="button" variant="destructive" size="sm" :disabled="deleteMultipleFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click.exact="showDeleteMultipleFilesAlertDialog()">
                             <Trash2 />
                             <span class="sm:not-sr-only">Move to Trash</span>
                         </Button>
                     </ButtonGroup>
 
                     <!-- Clear Selection -->
-                    <Button type="button" variant="ghost" size="icon-sm" @click="selection?.clear()">
+                    <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="selection?.clear()">
                         <X />
+                        <span class="sr-only">Clear Selection</span>
                     </Button>
                 </div>
             </footer>
@@ -2558,8 +2563,9 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                     <SidebarHeader class="flex-row items-center justify-end px-4">
 
                         <!-- Close details -->
-                        <Button type="button" variant="ghost" size="icon-sm" @click="closeDetailsSidebar">
+                        <Button type="button" variant="ghost" size="icon-sm" title="Close details" aria-label="Close details" @click.exact="closeDetailsSidebar">
                             <X />
+                            <span class="sr-only">Close details</span>
                         </Button>
                     </SidebarHeader>
 
@@ -2640,9 +2646,10 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                 <!-- Move to Trash -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
 
-                    <!-- Move to Trash -->
-                    <Button type="button" variant="destructive" size="default" :loading="deleteFileAlertDialog.processing">
-                        {{ deleteFileActionLabel }}
+                    <!-- Confirm action -->
+                    <Button type="button" variant="destructive" size="default" :loading="deleteFileAlertDialog.processing" :title="deleteFileActionLabel" :aria-label="deleteFileActionLabel">
+                        <span class="sr-only">Confirm action</span>
+                        <span>{{ deleteFileActionLabel }}</span>
                     </Button>
                 </AlertDialogAction>
 
@@ -2673,10 +2680,11 @@ function confirmContextFileDeletion(item: LibraryItem): void {
                 <!-- Move to Trash -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteMultipleFilesAlertDialog.handleSubmit()">
 
-                    <!-- Move to Trash -->
-                    <Button type="button" variant="destructive" size="default" :loading="deleteMultipleFilesAlertDialog.processing">
+                    <!-- Confirm action -->
+                    <Button type="button" variant="destructive" size="default" :loading="deleteMultipleFilesAlertDialog.processing" :title="deleteFileActionLabel" :aria-label="deleteFileActionLabel">
                         <Trash2 />
-                        {{ deleteFileActionLabel }}
+                        <span class="sr-only">Confirm action</span>
+                        <span>{{ deleteFileActionLabel }}</span>
                     </Button>
                 </AlertDialogAction>
 
