@@ -57,7 +57,7 @@ Use a current → proposed filename table for bulk renames. Keep completion mess
 
 Place rule files directly in their audience folder under `rules/`. Use the filename category string to group rules until further notice. Categories and subjects follow the allowlists in the owning meta rules.
 
-UI rule filename subjects use plural component names: `ui-buttons-require-conventions-P2.js`, `ui-button-groups-require-conventions-P2.js`, `ui-dropdown-menus-require-conventions-P2.js`, and `ui-sidebars-require-conventions-P2.js`. Archived UI filenames also use plural names while retaining their existing shorter format and trash placement. Component names inside structures remain unchanged, such as `Button` and `ButtonGroup`.
+UI rule filename subjects use plural component names: `ui-buttons-require-conventions-P2.js`, `ui-button-groups-require-conventions-P2.js`, `ui-context-menus-require-conventions-P2.js`, `ui-dropdown-menus-require-conventions-P2.js`, and `ui-sidebars-require-conventions-P2.js`. Archived UI filenames also use plural names while retaining their existing shorter format and trash placement. Component names inside structures remain unchanged, such as `Button` and `ButtonGroup`.
 
 ## General authoring guidance
 
@@ -189,6 +189,8 @@ A `Comment` entry must immediately precede its component declaration. `text:` an
 Label flags apply to components with child content; they cannot be used on self-closing components or special entries.
 
 DropdownMenuCheckboxItem uses the same static-label, icon-placement, and dynamic-label visibility conventions as Button. Its default-slot text belongs in direct spans, with the first span supplying a nonempty static label. Dynamic display text belongs in a separate visible span; the stable label becomes exactly `class="sr-only"` when that display is present. Missing static wording requires a manual decision.
+
+The active ContextMenu rule applies those same label conventions to ContextMenuItem and ContextMenuCheckboxItem, including grouped and submenu occurrences. Their shared item flags require multiline child layout without blank lines between children and use single-liner attributes below four written attributes, multi-liner at four or more. Imported icons stay outside label spans. Safe plain-text labels can be wrapped automatically; missing static wording and mixed conditional content remain manual. The existing ContextMenu structure, shortcuts, and label-icon requirements are retained.
 
 Named slot templates such as `#indicator-icon` are excluded from label wrapping, placement, and dynamic-display detection. A plain-text label can be wrapped safely even beside a named slot; the slot stays intact. Default-slot templates and unknown dynamic slot names are not treated as named-slot exemptions. Checkbox items use `no-blank-line-between-children` to keep indicator slots and label spans together. Label-required components also report additional bare static text after a valid label exists.
 

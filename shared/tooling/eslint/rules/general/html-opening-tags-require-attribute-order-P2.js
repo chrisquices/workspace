@@ -159,6 +159,7 @@ const attributeOrder = [
 
     // Events
     '@click',
+    '@click.passive',
     '@click.capture',
     '@click.exact',
     '@click.stop',

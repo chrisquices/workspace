@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { router, usePage, usePoll, Link } from "@inertiajs/vue3";
-import { ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, Grid2X2, House, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, ChevronDown, Filter, Minus, Image, Music, Video, Download, FolderInput, LibraryBig, Pencil, Scan, Upload } from "@lucide/vue";
+import { router, usePage, usePoll, Link, Head } from "@inertiajs/vue3";
+import { ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, Grid2X2, House, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, ChevronDown, Filter, Minus, Image, Music, Video, Download, FolderInput, FolderPlus, FileUp, FolderUp, LibraryBig, Pencil, Scan, Upload } from "@lucide/vue";
 import { computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, markRaw } from "vue";
 import { toast } from "vue-sonner";
 import { useEventListener, useTimeoutFn, useMediaQuery } from "@vueuse/core";
@@ -17,14 +17,14 @@ import { ButtonGroup } from "workspace-packages/ui/button-group";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from "workspace-packages/ui/context-menu";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { DotLoader } from "workspace-packages/ui/dot-loader";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuGroup } from "workspace-packages/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuGroup } from "workspace-packages/ui/dropdown-menu";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
 import { Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle } from "workspace-packages/ui/page";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "workspace-packages/ui/input-group";
 import { Slider } from "workspace-packages/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { Input } from "workspace-packages/ui/input";
-import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
 import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, EmptyContent } from "workspace-packages/ui/empty";
@@ -1815,19 +1815,19 @@ const downloadFile = reactive({
                         <!-- New Folder -->
                         <DropdownMenuItem @select="createFolder.show()">
                             <FolderPlus />
-                            New Folder
+                            <span>New Folder</span>
                         </DropdownMenuItem>
 
                         <!-- Upload File -->
                         <DropdownMenuItem @select="upload.openFilePicker()">
                             <FileUp />
-                            Upload File
+                            <span>Upload File</span>
                         </DropdownMenuItem>
 
                         <!-- Upload Folder -->
                         <DropdownMenuItem @select="upload.openFolderPicker()">
                             <FolderUp />
-                            Upload Folder
+                            <span>Upload Folder</span>
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -1936,7 +1936,8 @@ const downloadFile = reactive({
                                                 <template v-if="fileTypes.groupState(group.formats.map(format => format.key)) === 'indeterminate'" #indicator-icon>
                                                     <Minus />
                                                 </template>
-                                                {{ group.label }}
+                                                <span class="sr-only" aria-hidden="true">Format category</span>
+                                                <span>{{ group.label }}</span>
                                             </DropdownMenuCheckboxItem>
 
                                             <!-- File format -->
@@ -1947,7 +1948,8 @@ const downloadFile = reactive({
                                                 :model-value="checkedFileTypeKeys.has(format.key)"
                                                 @select.prevent
                                                 @update:model-value="fileTypes.setChecked([format.key], $event)">
-                                                {{ format.label }}
+                                                <span class="sr-only" aria-hidden="true">File format</span>
+                                                <span>{{ format.label }}</span>
                                             </DropdownMenuCheckboxItem>
                                         </DropdownMenuGroup>
                                     </DropdownMenuContent>
@@ -2108,11 +2110,12 @@ const downloadFile = reactive({
                                                 @before-enter="viewSpacing.sync">
 
                                                 <!-- Library files -->
-                                                <Grid v-if="items.length && libraryView.mode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${libraryView.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="itemGrid.state?.containerStyle" tabindex="0">
+                                                <Grid v-if="items.length && libraryView.mode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${libraryView.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="itemGrid.state?.containerStyle"
+                                                      tabindex="0">
                                                     <GridItem v-for="{item, index, style} in visibleGridItems" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive
                                                               :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                               :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button" tabindex="0"
-                                                              @click="selection.activate(index, $event)"
+                                                              @click.passive="selection.activate(index, $event)"
                                                               @dblclick="filePreview.open(item)" @contextmenu="contextMenu.show(item)"
                                                               @pointerenter="thumbnails.show(item, $event)" @pointerleave="thumbnails.hide()">
 
@@ -2195,22 +2198,22 @@ const downloadFile = reactive({
                                                             </TableHead>
 
                                                             <!-- Name -->
-                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'name'" :sort-direction="props.sortDirection" @click="itemTable.sortColumn('name')">
+                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'name'" :sort-direction="props.sortDirection" @click.passive="itemTable.sortColumn('name')">
                                                                 Name
                                                             </TableHead>
 
                                                             <!-- Type -->
-                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'type'" :sort-direction="props.sortDirection" @click="itemTable.sortColumn('type')">
+                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'type'" :sort-direction="props.sortDirection" @click.passive="itemTable.sortColumn('type')">
                                                                 Type
                                                             </TableHead>
 
                                                             <!-- Size -->
-                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'size'" :sort-direction="props.sortDirection" @click="itemTable.sortColumn('size')">
+                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'size'" :sort-direction="props.sortDirection" @click.passive="itemTable.sortColumn('size')">
                                                                 Size
                                                             </TableHead>
 
                                                             <!-- Created -->
-                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'created_at'" :sort-direction="props.sortDirection" @click="itemTable.sortColumn('created_at')">
+                                                            <TableHead :size="tableControlSize" sortable :sorted="props.sortBy === 'created_at'" :sort-direction="props.sortDirection" @click.passive="itemTable.sortColumn('created_at')">
                                                                 Created
                                                             </TableHead>
                                                         </TableRow>
@@ -2219,8 +2222,9 @@ const downloadFile = reactive({
                                                     <TableBody ref="libraryTableBody" tabindex="0">
 
                                                         <!-- Files -->
-                                                        <TableRow v-for="(item, index) in sortedLibraryItems" :key="item.uid" class="cursor-pointer" :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
-                                                                  :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click="selection.activate(index, $event)" @dblclick="filePreview.open(item)"
+                                                        <TableRow v-for="(item, index) in sortedLibraryItems" :key="item.uid" class="cursor-pointer" :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index"
+                                                                  data-library-item :data-library-file="item.uid"
+                                                                  :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.passive="selection.activate(index, $event)" @dblclick="filePreview.open(item)"
                                                                   @contextmenu="contextMenu.show(item)">
 
                                                             <!-- Selection -->
@@ -2306,31 +2310,31 @@ const downloadFile = reactive({
                                 <!-- Preview -->
                                 <ContextMenuItem v-if="contextMenu.item && contextMenu.item.type !== 'folder' && selection.uids.length <= 1" @select="filePreview.open(contextMenu.item)">
                                     <Scan />
-                                    Preview
+                                    <span>Preview</span>
                                 </ContextMenuItem>
 
-                                <!-- Trash action -->
+                                <!-- Restore -->
                                 <ContextMenuItem v-if="props.isTrash && (contextMenu.item)" :disabled="trashActionProcessing" @select="contextMenu.restore(contextMenu.item.uid)">
                                     <RotateCcw />
-                                    Restore
+                                    <span>Restore</span>
                                 </ContextMenuItem>
 
-                                <!-- Trash action -->
+                                <!-- Delete permanently -->
                                 <ContextMenuItem v-if="props.isTrash && (contextMenu.item)" :disabled="trashActionProcessing" @select="contextMenu.confirmTrashDeletion(contextMenu.item)">
                                     <Trash2 />
-                                    Delete permanently
+                                    <span>Delete permanently</span>
                                 </ContextMenuItem>
 
-                                <!-- Rename -->
+                                <!-- Rename 2 -->
                                 <ContextMenuItem v-if="!props.isTrash && (contextMenu.item && !selection.uids.length)" @select="renameFile.show({uid: contextMenu.item.uid, name: contextMenu.item.name, newName: contextMenu.item.name})">
                                     <Pencil />
-                                    Rename 2
+                                    <span>Rename 2</span>
                                 </ContextMenuItem>
 
-                                <!-- Move to folder -->
+                                <!-- Move to -->
                                 <ContextMenuItem v-if="!props.isTrash && contextMenu.item" :disabled="movingFiles" @select="contextMenu.moveDialogOpen = true">
                                     <FolderInput />
-                                    Move to
+                                    <span>Move to</span>
                                 </ContextMenuItem>
 
                                 <!-- Download -->
@@ -2343,30 +2347,31 @@ const downloadFile = reactive({
                                     <!-- Download Menu -->
                                     <ContextMenuSubContent class="w-80">
 
-                                        <!-- Download Menu - Source -->
+                                        <!-- Source -->
                                         <ContextMenuItem @select="downloadFile.submit(contextMenu.item, 'original')">
+                                            <span class="sr-only" aria-hidden="true">Source</span>
                                             <component :is="mediaIcons[contextMenu.item.type]" />
-                                            Source
-                                            <template v-if="contextMenu.item.dimensions">
-                                                &nbsp; · &nbsp;
-                                                {{ contextMenu.item.dimensions }}
-                                            </template>
-                                            &nbsp; · &nbsp;
-                                            {{ contextMenu.item.extension.toUpperCase() }}
+                                            <span>
+                                                Source
+                                                <template v-if="contextMenu.item.dimensions">&nbsp; · &nbsp;{{ contextMenu.item.dimensions }}</template>
+                                                &nbsp; · &nbsp;{{ contextMenu.item.extension.toUpperCase() }}
+                                            </span>
                                         </ContextMenuItem>
 
                                         <!-- Separator -->
                                         <ContextMenuSeparator v-if="contextMenu.item.resolutions.length" />
 
-                                        <!-- Download Menu - Variants -->
-                                        <ContextMenuItem v-for="resolution in contextMenu.item.resolutions" :key="`${resolution.value}-source`"
-                                                         @select="downloadFile.submit(contextMenu.item, `${resolution.value}-source`)">
+                                        <!-- Resolution -->
+                                        <ContextMenuItem v-for="resolution in contextMenu.item.resolutions" :key="`${resolution.value}-source`" @select="downloadFile.submit(contextMenu.item, `${resolution.value}-source`)">
                                             <Image />
-                                            {{ resolution.value.toUpperCase() }}
-                                            &nbsp; · &nbsp;
-                                            {{ resolution.width }} × {{ resolution.height }}
-                                            &nbsp; · &nbsp;
-                                            {{ contextMenu.item.extension.toUpperCase() }}
+                                            <span class="sr-only">Resolution</span>
+                                            <span>
+                                                {{ resolution.value.toUpperCase() }}
+                                                &nbsp; · &nbsp;
+                                                {{ resolution.width }} × {{ resolution.height }}
+                                                &nbsp; · &nbsp;
+                                                {{ contextMenu.item.extension.toUpperCase() }}
+                                            </span>
                                         </ContextMenuItem>
 
                                         <ContextMenuGroup v-if="contextMenu.item.resolutions.length && !['jpg', 'jpeg'].includes(contextMenu.item.extension.toLowerCase())">
@@ -2380,42 +2385,40 @@ const downloadFile = reactive({
                                                 JPG variants for max compatibility
                                             </ContextMenuLabel>
 
-                                            <!-- Context Menu Item -->
-                                            <ContextMenuItem v-for="resolution in contextMenu.item.resolutions"
-                                                             :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextMenu.item, `${resolution.value}-jpg`)">
+                                            <!-- JPG -->
+                                            <ContextMenuItem v-for="resolution in contextMenu.item.resolutions" :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextMenu.item, `${resolution.value}-jpg`)">
                                                 <Image />
-                                                {{ resolution.value.toUpperCase() }}
-                                                &nbsp; · &nbsp;
-                                                {{ resolution.width }} × {{ resolution.height }}
-                                                &nbsp; · &nbsp;
-                                                JPG
+                                                <span class="sr-only" aria-hidden="true">JPG</span>
+                                                <span>{{ resolution.value.toUpperCase() }} &nbsp; · &nbsp; {{ resolution.width }} × {{ resolution.height }} &nbsp; · &nbsp; JPG</span>
                                             </ContextMenuItem>
                                         </ContextMenuGroup>
                                     </ContextMenuSubContent>
                                 </ContextMenuSub>
 
-                                <!-- Download ZIP -->
+                                <!-- Download -->
                                 <ContextMenuItem v-if="!props.isTrash && (contextMenu.item && (selection.uids.length || contextMenu.item.type === 'folder'))" @select="downloadFile.archive(selection.uids.length ? selection.uids : [contextMenu.item.uid])">
                                     <Download />
-                                    Download ({{ selection.uids.length || 1 }})
+                                    <span class="sr-only" aria-hidden="true">Download</span>
+                                    <span>Download ({{ selection.uids.length || 1 }})</span>
                                 </ContextMenuItem>
 
                                 <!-- Move to Trash -->
                                 <ContextMenuItem v-if="!props.isTrash && (contextMenu.item && !selection.uids.length)" :disabled="deleteFile.processing" @select="contextMenu.confirmDeletion(contextMenu.item)">
                                     <Trash2 />
-                                    Move to Trash
+                                    <span>Move to Trash</span>
                                 </ContextMenuItem>
 
                                 <!-- Move to Trash -->
                                 <ContextMenuItem v-if="!props.isTrash && (contextMenu.item && selection.uids.length)" :disabled="deleteSelectedFiles.processing" @select="selectedFileDeletion.show()">
                                     <Trash2 />
-                                    Move to Trash ({{ selection.uids.length }})
+                                    <span class="sr-only" aria-hidden="true">Move to Trash</span>
+                                    <span>Move to Trash ({{ selection.uids.length }})</span>
                                 </ContextMenuItem>
 
                                 <!-- New Folder -->
                                 <ContextMenuItem v-if="!props.isTrash && (!contextMenu.item)" @select="createFolder.show()">
                                     <Plus />
-                                    New Folder
+                                    <span>New Folder</span>
                                 </ContextMenuItem>
                             </ContextMenuContent>
                         </ContextMenu>

@@ -1,6 +1,22 @@
+// Keep ContextMenu composition, labels, comments, spacing, and layout in one
+// component rule. Share item flags across direct, grouped, and submenu items.
+
 import {matchesComponent} from '#eslint/helpers/ui-structure.js';
 import {hasIcon, importedIcons} from '#eslint/rules/consumer/shared/icons.js';
-import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
+
+const contextMenuItemFlags = [
+    'optional',
+    'repeatable',
+    'label-required',
+    'label-after-first-icon',
+    'label-sr-only-when-dynamic',
+    'no-blank-line-between-children',
+    'comment-source',
+    'non-empty',
+    'multi-liner',
+    'single-liner-attributes-otherwise-multi-liner-at-4',
+];
 
 const labelContainer = {
     ContextMenuLabelContainer: {
@@ -36,9 +52,9 @@ export const structure = [
                                 },
                             },
                             {Comment: {flags: ['required']}},
-                            {ContextMenuItem: {flags: ['optional', 'repeatable', 'single-liner-attributes', 'multi-liner', 'comment-source', 'non-empty']}},
+                            {ContextMenuItem: {flags: contextMenuItemFlags}},
                             {Comment: {flags: ['required']}},
-                            {ContextMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                            {ContextMenuCheckboxItem: {flags: contextMenuItemFlags}},
                             {Comment: {flags: ['required']}},
                             {
                                 ContextMenuRadioGroup: {
@@ -60,9 +76,9 @@ export const structure = [
                                         {Comment: {flags: ['required', 'text:Labels']}},
                                         labelContainer,
                                         {Comment: {flags: ['required']}},
-                                        {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                        {ContextMenuItem: {flags: contextMenuItemFlags}},
                                         {Comment: {flags: ['required']}},
-                                        {ContextMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                        {ContextMenuCheckboxItem: {flags: contextMenuItemFlags}},
                                         {Comment: {flags: ['required']}},
                                         {
                                             ContextMenuRadioGroup: {
@@ -92,9 +108,9 @@ export const structure = [
                                                     {Comment: {flags: ['required', 'text:Labels']}},
                                                     labelContainer,
                                                     {Comment: {flags: ['required']}},
-                                                    {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                                    {ContextMenuItem: {flags: contextMenuItemFlags}},
                                                     {Comment: {flags: ['required']}},
-                                                    {ContextMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                                    {ContextMenuCheckboxItem: {flags: contextMenuItemFlags}},
                                                     {Comment: {flags: ['required']}},
                                                     {
                                                         ContextMenuRadioGroup: {
@@ -116,9 +132,9 @@ export const structure = [
                                                                 {Comment: {flags: ['required', 'text:Labels']}},
                                                                 labelContainer,
                                                                 {Comment: {flags: ['required']}},
-                                                                {ContextMenuItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                                                {ContextMenuItem: {flags: contextMenuItemFlags}},
                                                                 {Comment: {flags: ['required']}},
-                                                                {ContextMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                                                {ContextMenuCheckboxItem: {flags: contextMenuItemFlags}},
                                                                 {Comment: {flags: ['required']}},
                                                                 {
                                                                     ContextMenuRadioGroup: {
@@ -161,7 +177,7 @@ export const shortcutStructure = [
     {ContextMenuShortcut: {flags: ['required', 'single-liner', 'non-empty']}},
 ];
 
-export default {
+export default combineUiRules('Require ContextMenu structure, labels, comments, spacing, and layout conventions.', {
     ...createUiRules(structure),
     ...createUiRules(shortcutStructure),
     'require-contextmenu-label-icon': {
@@ -194,4 +210,4 @@ export default {
             });
         },
     },
-};
+});
