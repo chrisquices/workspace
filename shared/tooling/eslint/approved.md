@@ -5621,6 +5621,27 @@ padding: 7px 31px 3px 11px;
 }
 ```
 
+### Custom: Single-line native opening tags below four attributes
+
+- **Approval:** User approved the proposal, then set the minimum attribute count for allowing wrapped opening tags to four. Text length does not affect this rule.
+- **Custom filename:** `html-opening-tags-require-single-line-below-four-attributes-P3.js`.
+- **Destination:** `rules/general/`; native elements and `<template>` tags in app and shared-package Vue templates.
+- **Implementation status:** Written; no tests or checks run.
+- **Behavior:** Join a multiline opening tag when it has zero to three attributes. Four or more attributes may remain wrapped; this rule does not force them to wrap. Do not wrap or join child text. Skip multiline attribute values/expressions. Component layouts remain owned by UI rules.
+- **Fix policy:** Edit only whitespace around the attribute, preserving its source and all child content. Keep `>` adjacent to the attribute and one space before `/>`. Boundaries affected by line-sensitive comments remain report-only.
+- **Overlap:** Complements `html-opening-tags-require-inline-closing-markers-P3.js` with matching closing-marker spacing. Does not compete with component `multi-liner-attributes` flags. Uses the installed Vue utilities and existing parser services; no new shared helper.
+
+**Before**
+```vue
+<p
+    v-else>Select a file to inspect it.</p>
+```
+
+**After**
+```vue
+<p v-else>Select a file to inspect it.</p>
+```
+
 ### Custom: Remove empty static class attributes
 
 - **Approval:** User approved the proposal with “go”.

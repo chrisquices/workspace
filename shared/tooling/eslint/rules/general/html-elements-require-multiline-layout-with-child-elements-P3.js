@@ -1,18 +1,10 @@
 
 // Put the opening tag, direct child elements, and closing tag on separate lines
 // whenever an element contains child elements. Text-only elements may stay inline.
-// Use Vue's template tokens for both native tags and components. Autofix boundaries
-// only when Vue discards the inserted newline without losing explicit spaces.
-// Preserve text, interpolation spacing, comments, line directives, and preformatted
-// content through manual reports when a whitespace rewrite requires judgment.
-
-const markupTokens = new Set([
-    'HTMLTagOpen',
-    'HTMLTagClose',
-    'HTMLSelfClosingTagClose',
-    'HTMLEndTagOpen',
-    'HTMLComment',
-]);
+// Use Vue's template tokens for both native tags and components. The approved
+// layout takes precedence over rendered spacing added beside text/interpolations.
+// Preserve existing spaces, entities, and token contents. Keep preformatted/SVG
+// text and line-sensitive directives report-only.
 
 export default {
     meta: {
@@ -22,7 +14,7 @@ export default {
         schema: [],
         messages: {
             layout: 'Insert a line break at this boundary. <{{element}}> contains child elements, so its opening tag, each direct child element, and closing tag must occupy separate lines. Preserve each child element, its text, and its attributes.',
-            manual: 'Separate this boundary manually. <{{element}}> contains child elements, so its opening tag, each direct child element, and closing tag must occupy separate lines. Preserve rendered text, explicit spaces, interpolation spacing, preformatted content, and the targets of line directives. These prevent a safe automatic whitespace rewrite.',
+            manual: 'Separate this boundary manually. <{{element}}> contains child elements, so its opening tag, each direct child element, and closing tag must occupy separate lines. Preserve preformatted content, SVG text, non-whitespace boundary content, and the targets of line directives. These prevent a safe automatic whitespace rewrite.',
         },
     },
 
@@ -91,6 +83,8 @@ export default {
 
                 for (let ancestor = node; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
                     if (['pre', 'textarea', 'script', 'style'].includes(ancestor.rawName)
+                        || (ancestor.namespace === 'http://www.w3.org/2000/svg'
+                            && ['text', 'tspan', 'textPath'].includes(ancestor.rawName))
                         || ancestor.startTag.attributes.some(function (attribute) {
                             return attribute.directive && attribute.key.name.name === 'pre';
                         })) {
@@ -106,8 +100,8 @@ export default {
 
                     const range = [left.range[1], right.range[0]];
                     const gap = sourceCode.text.slice(...range);
-                    const manual = sensitive || gap !== '' || !markupTokens.has(left.type)
-                        || !markupTokens.has(right.type) || directiveLines.has(left.loc.end.line);
+                    const manual = sensitive || !/^[\t \f]*$/u.test(gap)
+                        || directiveLines.has(left.loc.end.line) || directiveLines.has(right.loc.start.line);
                     const key = range.join(',');
 
                     if (!reported.has(key)) {
@@ -117,7 +111,7 @@ export default {
                             messageId: manual ? 'manual' : 'layout',
                             data: { element: node.rawName },
                             fix(fixer) {
-                                return manual ? null : fixer.replaceTextRange(range, newline + nextIndent);
+                                return manual ? null : fixer.replaceTextRange(range, newline + nextIndent + gap);
                             },
                         });
                     }
