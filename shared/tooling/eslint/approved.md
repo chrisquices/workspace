@@ -1,17 +1,17 @@
-# Approved Vue rules — independent implementation specification
+# Approved custom rules — independent implementation specifications
 
-## Review contract
+## Implementation contract
 
 - Workspace: `/Users/christopher/Projects/workspace`.
-- Reviewed source: `eslint-plugin-vue` **10.12.0**, preset `flat/recommended`, including its base, essential, and strongly-recommended layers: **118 items**.
+- Reviewed sources: `eslint-plugin-vue` **10.12.0** `flat/recommended` (118 source items), `@stylistic/eslint-plugin` **5.10.0** recommended (65 source items), and `@typescript-eslint/eslint-plugin` **8.72.1** recommended (24 source items). Only approved behavior is implemented; native presets remain disabled.
 - This document contains only rules explicitly approved during the new review started on 2026-11-10. Historical approvals and existing custom files do not constitute approval here.
-- **Phase: review. No implementation is authorized yet.** After every one of the 118 source items has an approval/rejection decision, implement the approved specifications. Do not implement rules as individual approvals arrive.
-- Intended custom rule directory: `shared/tooling/eslint/rules/general/`. Vue scope includes both apps and shared packages; apply each rule only to its relevant syntax. Infrastructure rules may need parser/processor support, recorded explicitly per approval.
+- **Phase: implementation authorized and written.** The user instructed implementation of all approved specifications, using ordinary existing custom-rule files. Of the 176 approved specifications, 169 have individual implementations, 1 is covered by an existing broader rule, and 6 were moved in full to [pending.md](pending.md). Pending items are skipped until their conflicts or requirements are resolved. No tests, lint, syntax checks, builds, or configuration execution were performed.
+- Custom rule directory: `shared/tooling/eslint/rules/general/`. Vue scope includes both apps and shared packages; apply each rule only to its relevant syntax. Infrastructure rules may need parser/processor support, recorded explicitly per approval.
 - Filenames follow `category-subject-require/ban-description-P<number>.js`. P1: code/token rules. P2: ordering/placement. P3: whitespace. Reuse the existing custom-rule discovery and architecture.
 - Do not run tests, lint, syntax checks, builds, or quality commands. Do not use Git or browser control. Discuss any shared-helper extraction before implementing it.
-- Before future implementation, reconcile approved overlapping rules and active presets so that fixes do not fight or reports duplicate unnecessarily. Do not silently drop approved behavior or revive rejected behavior. Keep intentional scope changes explicit.
+- Keep overlapping rules coordinated so that fixes do not fight or reports duplicate unnecessarily. Do not silently drop approved behavior or revive rejected behavior. Keep intentional scope changes explicit.
 
-Deprecated-API rules are automatically approved per the user’s blanket instruction. This authorizes specifications only until the full review is complete.
+Deprecated-API rules were approved under the user’s blanket instruction. Standalone rule files contain their own detection/reporting code and reuse installed utilities where appropriate. Source notices are retained in [UPSTREAM-LICENSES.md](UPSTREAM-LICENSES.md). The approved JS subjects `arrays`, `classes`, `numbers`, `strings`, `types`, and general subject `files` are registered in the existing subject authority.
 
 ## Naming convention
 
@@ -30,11 +30,195 @@ Copy the full agreed specification into this document; never use “same as the 
 7. Autofix versus manual handling, including semantic constraints and cases that must remain manual.
 8. Explicit approval and any unresolved implementation questions. Approval must not be inferred merely from a proposed filename.
 
+## Implementation index
+
+| Item | Status | File |
+| --- | --- | --- |
+| 004 | Existing coverage | [js-functions-ban-arrow-syntax-P1.js](rules/general/js-functions-ban-arrow-syntax-P1.js) |
+| 005 | Written | [vue-scripts-ban-async-computed-getters-P1.js](rules/general/vue-scripts-ban-async-computed-getters-P1.js) |
+| 006 | Written | [vue-templates-ban-child-content-with-v-text-or-v-html-P1.js](rules/general/vue-templates-ban-child-content-with-v-text-or-v-html-P1.js) |
+| 007 | Written | [vue-scripts-ban-computed-access-in-data-initializers-P1.js](rules/general/vue-scripts-ban-computed-access-in-data-initializers-P1.js) |
+| 008 | Written | [vue-scripts-ban-deprecated-data-option-object-literals-P1.js](rules/general/vue-scripts-ban-deprecated-data-option-object-literals-P1.js) |
+| 009 | Written | [vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js](rules/general/vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js) |
+| 010 | Written | [vue-scripts-ban-deprecated-destroy-lifecycle-hooks-P1.js](rules/general/vue-scripts-ban-deprecated-destroy-lifecycle-hooks-P1.js) |
+| 011 | Written | [vue-scripts-ban-deprecated-dollar-listeners-P1.js](rules/general/vue-scripts-ban-deprecated-dollar-listeners-P1.js) |
+| 012 | Written | [vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js](rules/general/vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js) |
+| 013 | Written | [vue-scripts-ban-deprecated-instance-event-bus-methods-P1.js](rules/general/vue-scripts-ban-deprecated-instance-event-bus-methods-P1.js) |
+| 014 | Written | [vue-templates-ban-deprecated-filter-syntax-P1.js](rules/general/vue-templates-ban-deprecated-filter-syntax-P1.js) |
+| 015 | Written | [vue-files-ban-deprecated-functional-template-attribute-P1.js](rules/general/vue-files-ban-deprecated-functional-template-attribute-P1.js) |
+| 016 | Written | [vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js](rules/general/vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js) |
+| 017 | Written | [vue-templates-ban-deprecated-inline-template-attributes-P1.js](rules/general/vue-templates-ban-deprecated-inline-template-attributes-P1.js) |
+| 018 | Written | [vue-scripts-ban-deprecated-model-options-P1.js](rules/general/vue-scripts-ban-deprecated-model-options-P1.js) |
+| 019 | Written | [vue-props-ban-deprecated-this-in-default-factories-P1.js](rules/general/vue-props-ban-deprecated-this-in-default-factories-P1.js) |
+| 020 | Written | [vue-templates-ban-deprecated-router-link-tag-props-P1.js](rules/general/vue-templates-ban-deprecated-router-link-tag-props-P1.js) |
+| 021 | Written | [vue-templates-ban-deprecated-scope-attributes-P1.js](rules/general/vue-templates-ban-deprecated-scope-attributes-P1.js) |
+| 022 | Deferred | [vue-templates-ban-deprecated-slot-attributes-P1.js](pending.md) |
+| 023 | Written | [vue-templates-ban-deprecated-slot-scope-attributes-P1.js](rules/general/vue-templates-ban-deprecated-slot-scope-attributes-P1.js) |
+| 024 | Written | [vue-templates-ban-deprecated-sync-binding-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-sync-binding-modifiers-P1.js) |
+| 025 | Written | [vue-templates-ban-deprecated-v-is-P1.js](rules/general/vue-templates-ban-deprecated-v-is-P1.js) |
+| 026 | Written | [vue-templates-ban-deprecated-native-event-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-native-event-modifiers-P1.js) |
+| 027 | Written | [vue-templates-ban-deprecated-numeric-key-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-numeric-key-modifiers-P1.js) |
+| 028 | Written | [vue-scripts-ban-deprecated-key-code-configuration-P1.js](rules/general/vue-scripts-ban-deprecated-key-code-configuration-P1.js) |
+| 029 | Written | [vue-scripts-ban-duplicate-component-member-names-P1.js](rules/general/vue-scripts-ban-duplicate-component-member-names-P1.js) |
+| 030 | Written | [vue-templates-ban-duplicate-branch-conditions-P1.js](rules/general/vue-templates-ban-duplicate-branch-conditions-P1.js) |
+| 031 | Written | [vue-templates-ban-duplicate-attributes-P1.js](rules/general/vue-templates-ban-duplicate-attributes-P1.js) |
+| 032 | Written | [vue-scripts-ban-runtime-exports-in-setup-P1.js](rules/general/vue-scripts-ban-runtime-exports-in-setup-P1.js) |
+| 033 | Written | [vue-scripts-require-expose-before-await-P2.js](rules/general/vue-scripts-require-expose-before-await-P2.js) |
+| 034 | Written | [vue-scripts-require-lifecycle-registration-before-await-P2.js](rules/general/vue-scripts-require-lifecycle-registration-before-await-P2.js) |
+| 035 | Written | [vue-props-ban-mutations-P1.js](rules/general/vue-props-ban-mutations-P1.js) |
+| 036 | Written | [vue-templates-ban-parsing-errors-P1.js](rules/general/vue-templates-ban-parsing-errors-P1.js) |
+| 037 | Written | [vue-scripts-require-ref-value-access-P1.js](rules/general/vue-scripts-require-ref-value-access-P1.js) |
+| 039 | Written | [vue-scripts-ban-reserved-instance-member-names-P1.js](rules/general/vue-scripts-ban-reserved-instance-member-names-P1.js) |
+| 040 | Written | [vue-props-ban-reserved-vnode-names-P1.js](rules/general/vue-props-ban-reserved-vnode-names-P1.js) |
+| 042 | Written | [vue-scripts-ban-side-effects-in-computed-getters-P1.js](rules/general/vue-scripts-ban-side-effects-in-computed-getters-P1.js) |
+| 043 | Written | [vue-templates-ban-keys-on-nonloop-templates-P1.js](rules/general/vue-templates-ban-keys-on-nonloop-templates-P1.js) |
+| 044 | Written | [vue-templates-ban-textarea-interpolations-P1.js](rules/general/vue-templates-ban-textarea-interpolations-P1.js) |
+| 045 | Written | [vue-scripts-ban-unused-component-registrations-P1.js](rules/general/vue-scripts-ban-unused-component-registrations-P1.js) |
+| 046 | Written | [vue-templates-ban-unused-local-bindings-P1.js](rules/general/vue-templates-ban-unused-local-bindings-P1.js) |
+| 047 | Written | [vue-scripts-ban-calling-nonfunction-computed-properties-P1.js](rules/general/vue-scripts-ban-calling-nonfunction-computed-properties-P1.js) |
+| 048 | Written | [vue-templates-ban-v-if-with-v-for-P1.js](rules/general/vue-templates-ban-v-if-with-v-for-P1.js) |
+| 049 | Written | [vue-templates-ban-useless-fragment-attributes-P1.js](rules/general/vue-templates-ban-useless-fragment-attributes-P1.js) |
+| 050 | Written | [vue-templates-require-loop-template-keys-on-owner-P1.js](rules/general/vue-templates-require-loop-template-keys-on-owner-P1.js) |
+| 051a | Written | [vue-templates-ban-v-text-on-components-P1.js](rules/general/vue-templates-ban-v-text-on-components-P1.js) |
+| 051b | Written | [vue-templates-ban-v-html-on-components-P1.js](rules/general/vue-templates-ban-v-html-on-components-P1.js) |
+| 052 | Written | [vue-scripts-require-watcher-registration-before-await-P2.js](rules/general/vue-scripts-require-watcher-registration-before-await-P2.js) |
+| 053 | Written | [vue-scripts-require-public-vue-imports-P1.js](rules/general/vue-scripts-require-public-vue-imports-P1.js) |
+| 054 | Written | [vue-templates-require-component-is-targets-P1.js](rules/general/vue-templates-require-component-is-targets-P1.js) |
+| 055 | Written | [vue-props-require-runtime-type-constructors-P1.js](rules/general/vue-props-require-runtime-type-constructors-P1.js) |
+| 056 | Written | [vue-scripts-require-render-function-returns-P1.js](rules/general/vue-scripts-require-render-function-returns-P1.js) |
+| 057 | Written | [vue-scripts-require-slot-function-invocation-P1.js](rules/general/vue-scripts-require-slot-function-invocation-P1.js) |
+| 058 | Written | [vue-templates-require-transition-triggers-P1.js](rules/general/vue-templates-require-transition-triggers-P1.js) |
+| 059 | Written | [vue-templates-require-loop-keys-P1.js](rules/general/vue-templates-require-loop-keys-P1.js) |
+| 060 | Written | [vue-props-require-type-compatible-defaults-P1.js](rules/general/vue-props-require-type-compatible-defaults-P1.js) |
+| 061 | Written | [vue-scripts-require-computed-getter-return-values-P1.js](rules/general/vue-scripts-require-computed-getter-return-values-P1.js) |
+| 062 | Written | [vue-scripts-require-emits-validator-return-values-P1.js](rules/general/vue-scripts-require-emits-validator-return-values-P1.js) |
+| A001 | Written | [vue-click-handlers-require-modifiers-P1.js](rules/general/vue-click-handlers-require-modifiers-P1.js) |
+| 063 | Written | [vue-templates-require-exact-for-overlapping-event-listeners-P1.js](rules/general/vue-templates-require-exact-for-overlapping-event-listeners-P1.js) |
+| 064 | Written | [vue-templates-require-valid-attribute-names-P1.js](rules/general/vue-templates-require-valid-attribute-names-P1.js) |
+| 065 | Written | [vue-scripts-require-valid-define-emits-P1.js](rules/general/vue-scripts-require-valid-define-emits-P1.js) |
+| 066 | Written | [vue-scripts-require-valid-define-options-P1.js](rules/general/vue-scripts-require-valid-define-options-P1.js) |
+| 067 | Written | [vue-props-require-valid-define-props-P1.js](rules/general/vue-props-require-valid-define-props-P1.js) |
+| 068 | Written | [vue-scripts-require-valid-next-tick-usage-P1.js](rules/general/vue-scripts-require-valid-next-tick-usage-P1.js) |
+| 069 | Written | [vue-files-require-valid-template-root-content-P1.js](rules/general/vue-files-require-valid-template-root-content-P1.js) |
+| 070 | Written | [vue-templates-require-valid-v-bind-P1.js](rules/general/vue-templates-require-valid-v-bind-P1.js) |
+| 071 | Written | [vue-templates-require-valid-v-cloak-P1.js](rules/general/vue-templates-require-valid-v-cloak-P1.js) |
+| 073 | Written | [vue-templates-require-valid-v-else-P1.js](rules/general/vue-templates-require-valid-v-else-P1.js) |
+| 074 | Written | [vue-templates-require-valid-v-for-P1.js](rules/general/vue-templates-require-valid-v-for-P1.js) |
+| 075 | Written | [vue-templates-require-valid-v-html-P1.js](rules/general/vue-templates-require-valid-v-html-P1.js) |
+| 076 | Written | [vue-templates-require-valid-v-if-P1.js](rules/general/vue-templates-require-valid-v-if-P1.js) |
+| 078 | Written | [vue-templates-require-valid-v-memo-P1.js](rules/general/vue-templates-require-valid-v-memo-P1.js) |
+| 079 | Written | [vue-templates-require-valid-v-model-P1.js](rules/general/vue-templates-require-valid-v-model-P1.js) |
+| 080 | Written | [vue-templates-require-valid-v-on-P1.js](rules/general/vue-templates-require-valid-v-on-P1.js) |
+| 081 | Written | [vue-templates-require-valid-v-once-P1.js](rules/general/vue-templates-require-valid-v-once-P1.js) |
+| 082 | Written | [vue-templates-require-valid-v-pre-P1.js](rules/general/vue-templates-require-valid-v-pre-P1.js) |
+| 083 | Written | [vue-templates-require-valid-v-show-P1.js](rules/general/vue-templates-require-valid-v-show-P1.js) |
+| 084 | Written | [vue-templates-require-valid-v-slot-P1.js](rules/general/vue-templates-require-valid-v-slot-P1.js) |
+| 085 | Written | [vue-templates-require-valid-v-text-P1.js](rules/general/vue-templates-require-valid-v-text-P1.js) |
+| 086 | Written | [vue-templates-require-kebab-case-component-attributes-P1.js](rules/general/vue-templates-require-kebab-case-component-attributes-P1.js) |
+| 087 | Written | [vue-scripts-require-pascal-case-component-names-P1.js](rules/general/vue-scripts-require-pascal-case-component-names-P1.js) |
+| 089 | Deferred | [html-opening-tags-require-closing-marker-line-breaks-P3.js](pending.md) |
+| 090 | Written | [html-elements-require-closing-marker-spacing-P3.js](rules/general/html-elements-require-closing-marker-spacing-P3.js) |
+| 091 | Written | [html-elements-require-closing-tags-P1.js](rules/general/html-elements-require-closing-tags-P1.js) |
+| 092 | Written | [vue-templates-require-four-space-indentation-P3.js](rules/general/vue-templates-require-four-space-indentation-P3.js) |
+| 093 | Written | [html-elements-require-double-quoted-attribute-values-P1.js](rules/general/html-elements-require-double-quoted-attribute-values-P1.js) |
+| 094 | Written | [html-elements-require-native-self-closing-style-P1.js](rules/general/html-elements-require-native-self-closing-style-P1.js) |
+| 097 | Written | [vue-templates-require-mustache-spacing-P3.js](rules/general/vue-templates-require-mustache-spacing-P3.js) |
+| 098 | Written | [vue-templates-ban-repeated-token-spacing-P3.js](rules/general/vue-templates-ban-repeated-token-spacing-P3.js) |
+| 099 | Written | [html-elements-ban-spaces-around-attribute-equals-P3.js](rules/general/html-elements-ban-spaces-around-attribute-equals-P3.js) |
+| 100 | Written | [vue-templates-ban-shadowed-bindings-P1.js](rules/general/vue-templates-ban-shadowed-bindings-P1.js) |
+| 101 | Written | [vue-files-ban-multiple-component-definitions-P1.js](rules/general/vue-files-ban-multiple-component-definitions-P1.js) |
+| 102 | Written | [vue-props-require-camel-case-names-P1.js](rules/general/vue-props-require-camel-case-names-P1.js) |
+| 103 | Deferred | [vue-props-require-defaults-for-optional-nonboolean-props-P1.js](pending.md) |
+| 104 | Written | [vue-scripts-require-declared-emitted-events-P1.js](rules/general/vue-scripts-require-declared-emitted-events-P1.js) |
+| 105 | Written | [vue-props-require-declared-types-P1.js](rules/general/vue-props-require-declared-types-P1.js) |
+| 107 | Written | [vue-templates-require-v-bind-shorthand-P1.js](rules/general/vue-templates-require-v-bind-shorthand-P1.js) |
+| 108 | Written | [vue-templates-require-kebab-case-component-events-P1.js](rules/general/vue-templates-require-kebab-case-component-events-P1.js) |
+| 109 | Written | [vue-templates-require-v-on-shorthand-P1.js](rules/general/vue-templates-require-v-on-shorthand-P1.js) |
+| 110 | Written | [vue-templates-require-slot-directive-style-P1.js](rules/general/vue-templates-require-slot-directive-style-P1.js) |
+| 113 | Written | [vue-templates-ban-lone-template-elements-P1.js](rules/general/vue-templates-ban-lone-template-elements-P1.js) |
+| 114 | Written | [vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js](rules/general/vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js) |
+| 115 | Written | [vue-props-require-optional-defaulted-props-P1.js](rules/general/vue-props-require-optional-defaulted-props-P1.js) |
+| 118 | Written | [vue-templates-ban-redundant-this-P1.js](rules/general/vue-templates-ban-redundant-this-P1.js) |
+| S001 | Written | [js-arrays-ban-inner-bracket-spacing-P3.js](rules/general/js-arrays-ban-inner-bracket-spacing-P3.js) |
+| S002 | Written | [js-functions-require-as-needed-arrow-parentheses-P1.js](rules/general/js-functions-require-as-needed-arrow-parentheses-P1.js) |
+| S003 | Written | [js-functions-require-arrow-spacing-P3.js](rules/general/js-functions-require-arrow-spacing-P3.js) |
+| S004 | Written | [js-statements-require-inner-block-spacing-P3.js](rules/general/js-statements-require-inner-block-spacing-P3.js) |
+| S005 | Written | [js-statements-require-same-line-block-continuations-P3.js](rules/general/js-statements-require-same-line-block-continuations-P3.js) |
+| S006 | Written | [js-statements-require-multiline-trailing-commas-P1.js](rules/general/js-statements-require-multiline-trailing-commas-P1.js) |
+| S007 | Written | [js-statements-require-comma-spacing-P3.js](rules/general/js-statements-require-comma-spacing-P3.js) |
+| S008 | Written | [js-statements-require-line-ending-commas-P2.js](rules/general/js-statements-require-line-ending-commas-P2.js) |
+| S009 | Written | [js-objects-ban-inner-computed-property-spacing-P3.js](rules/general/js-objects-ban-inner-computed-property-spacing-P3.js) |
+| S010 | Written | [js-objects-require-dots-before-property-names-P2.js](rules/general/js-objects-require-dots-before-property-names-P2.js) |
+| S011 | Written | [general-files-require-final-newline-P3.js](rules/general/general-files-require-final-newline-P3.js) |
+| S012 | Written | [js-functions-require-generator-star-spacing-P3.js](rules/general/js-functions-require-generator-star-spacing-P3.js) |
+| S013 | Written | [js-statements-require-four-space-indentation-P3.js](rules/general/js-statements-require-four-space-indentation-P3.js) |
+| S014 | Written | [js-statements-require-four-space-operator-continuation-indentation-P3.js](rules/general/js-statements-require-four-space-operator-continuation-indentation-P3.js) |
+| S015 | Written | [js-objects-require-property-colon-spacing-P3.js](rules/general/js-objects-require-property-colon-spacing-P3.js) |
+| S016 | Written | [js-statements-require-keyword-spacing-P3.js](rules/general/js-statements-require-keyword-spacing-P3.js) |
+| S017 | Written | [js-classes-require-blank-lines-after-multiline-members-P3.js](rules/general/js-classes-require-blank-lines-after-multiline-members-P3.js) |
+| S019 | Written | [js-interfaces-require-layout-based-member-delimiters-P1.js](rules/general/js-interfaces-require-layout-based-member-delimiters-P1.js) |
+| S020 | Written | [js-statements-require-consistent-ternary-line-breaks-P3.js](rules/general/js-statements-require-consistent-ternary-line-breaks-P3.js) |
+| S021 | Written | [js-functions-require-empty-constructor-parentheses-P1.js](rules/general/js-functions-require-empty-constructor-parentheses-P1.js) |
+| S022 | Written | [js-functions-ban-redundant-expression-parentheses-P1.js](rules/general/js-functions-ban-redundant-expression-parentheses-P1.js) |
+| S023 | Written | [js-numbers-require-digits-around-decimal-points-P1.js](rules/general/js-numbers-require-digits-around-decimal-points-P1.js) |
+| S024 | Written | [js-statements-require-explicit-mixed-operator-grouping-P1.js](rules/general/js-statements-require-explicit-mixed-operator-grouping-P1.js) |
+| S026 | Written | [js-statements-ban-repeated-token-spacing-P3.js](rules/general/js-statements-ban-repeated-token-spacing-P3.js) |
+| S027 | Deferred | [general-files-ban-excess-empty-lines-P3.js](pending.md) |
+| S029 | Written | [general-files-ban-trailing-whitespace-P3.js](rules/general/general-files-ban-trailing-whitespace-P3.js) |
+| S030 | Written | [js-objects-ban-property-access-spacing-P3.js](rules/general/js-objects-ban-property-access-spacing-P3.js) |
+| S031 | Written | [js-objects-require-inner-brace-spacing-P3.js](rules/general/js-objects-require-inner-brace-spacing-P3.js) |
+| S032 | Written | [js-statements-require-line-leading-operators-P2.js](rules/general/js-statements-require-line-leading-operators-P2.js) |
+| S033 | Deferred | [js-statements-ban-inner-block-blank-lines-P3.js](pending.md) |
+| S034 | Written | [js-objects-require-consistent-as-needed-property-quotes-P1.js](rules/general/js-objects-require-consistent-as-needed-property-quotes-P1.js) |
+| S035 | Written | [js-strings-require-double-quotes-P1.js](rules/general/js-strings-require-double-quotes-P1.js) |
+| S036 | Written | [js-statements-ban-spacing-after-rest-and-spread-P3.js](rules/general/js-statements-ban-spacing-after-rest-and-spread-P3.js) |
+| S037 | Written | [js-statements-require-semicolons-P1.js](rules/general/js-statements-require-semicolons-P1.js) |
+| S038 | Written | [js-statements-require-semicolon-spacing-P3.js](rules/general/js-statements-require-semicolon-spacing-P3.js) |
+| S039 | Written | [js-statements-require-space-before-block-braces-P3.js](rules/general/js-statements-require-space-before-block-braces-P3.js) |
+| S040 | Written | [js-functions-require-parameter-parenthesis-spacing-P3.js](rules/general/js-functions-require-parameter-parenthesis-spacing-P3.js) |
+| S041 | Written | [js-statements-ban-inner-parenthesis-spacing-P3.js](rules/general/js-statements-ban-inner-parenthesis-spacing-P3.js) |
+| S042 | Written | [js-statements-require-infix-operator-spacing-P3.js](rules/general/js-statements-require-infix-operator-spacing-P3.js) |
+| S043 | Written | [js-statements-require-unary-operator-spacing-P3.js](rules/general/js-statements-require-unary-operator-spacing-P3.js) |
+| S044 | Written | [general-comments-require-delimiter-spacing-P3.js](rules/general/general-comments-require-delimiter-spacing-P3.js) |
+| S045 | Written | [js-strings-ban-inner-template-interpolation-spacing-P3.js](rules/general/js-strings-ban-inner-template-interpolation-spacing-P3.js) |
+| S046 | Written | [js-strings-ban-spacing-before-tagged-template-literals-P3.js](rules/general/js-strings-ban-spacing-before-tagged-template-literals-P3.js) |
+| S047 | Written | [js-types-require-annotation-spacing-P3.js](rules/general/js-types-require-annotation-spacing-P3.js) |
+| S048 | Written | [js-types-require-generic-spacing-P3.js](rules/general/js-types-require-generic-spacing-P3.js) |
+| S049 | Written | [js-types-require-named-tuple-spacing-P3.js](rules/general/js-types-require-named-tuple-spacing-P3.js) |
+| S050 | Written | [js-functions-require-parentheses-around-immediate-invocations-P1.js](rules/general/js-functions-require-parentheses-around-immediate-invocations-P1.js) |
+| S051 | Written | [js-functions-require-yield-star-spacing-P3.js](rules/general/js-functions-require-yield-star-spacing-P3.js) |
+| T001 | Written | [general-comments-require-explained-typescript-error-suppressions-P1.js](rules/general/general-comments-require-explained-typescript-error-suppressions-P1.js) |
+| T002 | Written | [js-arrays-ban-array-constructor-P1.js](rules/general/js-arrays-ban-array-constructor-P1.js) |
+| T003 | Written | [js-types-ban-duplicate-enum-values-P1.js](rules/general/js-types-ban-duplicate-enum-values-P1.js) |
+| T004 | Deferred | [js-types-ban-empty-object-types-P1.js](pending.md) |
+| T006 | Written | [js-types-ban-redundant-non-null-assertions-P1.js](rules/general/js-types-ban-redundant-non-null-assertions-P1.js) |
+| T007 | Written | [js-types-ban-misused-constructor-signatures-P1.js](rules/general/js-types-ban-misused-constructor-signatures-P1.js) |
+| T009 | Written | [js-types-ban-non-null-asserted-optional-chains-P1.js](rules/general/js-types-ban-non-null-asserted-optional-chains-P1.js) |
+| T010 | Written | [js-imports-ban-commonjs-imports-P1.js](rules/general/js-imports-ban-commonjs-imports-P1.js) |
+| T011 | Written | [js-statements-ban-this-aliases-P1.js](rules/general/js-statements-ban-this-aliases-P1.js) |
+| T012 | Written | [js-types-ban-unnecessary-generic-constraints-P1.js](rules/general/js-types-ban-unnecessary-generic-constraints-P1.js) |
+| T013 | Written | [js-types-ban-unsafe-class-interface-merging-P1.js](rules/general/js-types-ban-unsafe-class-interface-merging-P1.js) |
+| T014 | Written | [js-types-ban-unsafe-function-type-P1.js](rules/general/js-types-ban-unsafe-function-type-P1.js) |
+| T017 | Written | [js-types-ban-wrapper-object-types-P1.js](rules/general/js-types-ban-wrapper-object-types-P1.js) |
+| T018 | Written | [js-types-require-const-literal-assertions-P1.js](rules/general/js-types-require-const-literal-assertions-P1.js) |
+| T021 | Written | [js-statements-ban-var-declarations-P1.js](rules/general/js-statements-ban-var-declarations-P1.js) |
+| T022 | Written | [js-statements-require-const-for-unreassigned-bindings-P1.js](rules/general/js-statements-require-const-for-unreassigned-bindings-P1.js) |
+| T023 | Written | [js-functions-require-rest-parameters-P1.js](rules/general/js-functions-require-rest-parameters-P1.js) |
+| T024 | Written | [js-functions-require-spread-call-arguments-P1.js](rules/general/js-functions-require-spread-call-arguments-P1.js) |
+| T005 | Written | [js-types-ban-explicit-any-P1.js](rules/general/js-types-ban-explicit-any-P1.js) |
+| T008 | Written | [js-types-ban-namespaces-P1.js](rules/general/js-types-ban-namespaces-P1.js) |
+| T015 | Written | [js-statements-ban-unused-expressions-P1.js](rules/general/js-statements-ban-unused-expressions-P1.js) |
+| T016 | Written | [js-statements-ban-unused-bindings-P1.js](rules/general/js-statements-ban-unused-bindings-P1.js) |
+| T020 | Written | [js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js](rules/general/js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js) |
+
 ## Approved rules
 
-Numbered review complete: 116 of 118 items approved or rejected; 2 deferred (001–003, 038, 041, 072, 077, 088, 095, 106, 112, 116, and 117 rejected; 004–037, 039–040, 042–071, 073–076, 078–087, 089–094, and 097–105 and 107–110 and 113–115 and 118 approved; 096 and 111 deferred in /Users/christopher/Projects/workspace/TODO.md). Automatically reject JSX-related rules per user instruction; do not implement them. Implementation remains deferred until the entire review is complete.
+Numbered review complete: 116 of 118 items approved or rejected; 2 deferred (001–003, 038, 041, 072, 077, 088, 095, 106, 112, 116, and 117 rejected; 004–037, 039–040, 042–071, 073–076, 078–087, 089–094, and 097–105 and 107–110 and 113–115 and 118 approved; 096 and 111 deferred in /Users/christopher/Projects/workspace/TODO.md). Automatically reject JSX-related rules per user instruction; do not implement them. Implementation status is recorded on each retained specification; deferred implementation specifications are in pending.md.
 
 ### 004. Ban arrow functions in Options API watch handlers
+
+- **Implementation status:** Covered by [js-functions-ban-arrow-syntax-P1.js](rules/general/js-functions-ban-arrow-syntax-P1.js); no duplicate file added.
+- **Coverage decision:** js-functions-ban-arrow-syntax-P1.js already rejects Options API watcher arrows; only Composition API computed getters/setters are exempt. Avoid duplicate reports.
 
 - **Approval:** Explicitly approved by the user with “go” following proposal 004. No user modifications or extensions.
 - **Native source:** `vue/no-arrow-functions-in-watch`, eslint-plugin-vue 10.12.0. Implementation: `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-arrow-functions-in-watch.js`.
@@ -77,6 +261,8 @@ watch(query, () => search())
 
 ### 005. Ban asynchronous work in computed getters
 
+- **Implementation status:** Written as [vue-scripts-ban-async-computed-getters-P1.js](rules/general/vue-scripts-ban-async-computed-getters-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved by the user with “go” following proposal 005. No requested behavior changes.
 - **Native source:** `vue/no-async-in-computed-properties`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-async-in-computed-properties.js`.
 - **Custom filename:** `vue-scripts-ban-async-computed-getters-P1.js`.
@@ -110,6 +296,8 @@ Import `reactive` and `computed` from Vue where required. Call `refreshLabel()` 
 
 ### 006. Ban child content with v-text or v-html
 
+- **Implementation status:** Written as [vue-templates-ban-child-content-with-v-text-or-v-html-P1.js](rules/general/vue-templates-ban-child-content-with-v-text-or-v-html-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” after the user requested both directive names in the filename.
 - **Native source:** `vue/no-child-content`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-child-content.js`.
 - **Custom filename:** `vue-templates-ban-child-content-with-v-text-or-v-html-P1.js`.
@@ -141,6 +329,8 @@ Import `reactive` and `computed` from Vue where required. Call `refreshLabel()` 
 ```
 
 ### 007. Ban computed access in data initializers
+
+- **Implementation status:** Written as [vue-scripts-ban-computed-access-in-data-initializers-P1.js](rules/general/vue-scripts-ban-computed-access-in-data-initializers-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved by the user with “go” following proposal 007. No user changes.
 - **Native source:** `vue/no-computed-properties-in-data`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-computed-properties-in-data.js`.
@@ -183,6 +373,9 @@ The example illustrates initializing independent state first and deriving comput
 
 ### 008. Ban object-valued data options
 
+- **Implementation status:** Written as [vue-scripts-ban-deprecated-data-option-object-literals-P1.js](rules/general/vue-scripts-ban-deprecated-data-option-object-literals-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Automatic conversion is limited to inert literal/object/array/function-expression initializer trees; uncertain evaluation or scope remains manual.
+
 - **Approval:** Explicitly approved by the user with “go” following proposal 008; no user modifications.
 - **Native source:** `vue/no-deprecated-data-object-declaration`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-data-object-declaration.js`.
 - **Custom filename:** `vue-scripts-ban-deprecated-data-option-object-literals-P1.js`.
@@ -218,6 +411,8 @@ export default {
 
 ### 009. Ban deprecated reactivity mutation helpers
 
+- **Implementation status:** Written as [vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js](rules/general/vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 009. No user modifications.
 - **Native source:** `vue/no-deprecated-delete-set`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-delete-set.js`.
 - **Custom filename:** `vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js`.
@@ -244,6 +439,9 @@ delete this.items.old
 ```
 
 ### 010. Ban deprecated destroy lifecycle hooks
+
+- **Implementation status:** Written as [vue-scripts-ban-deprecated-destroy-lifecycle-hooks-P1.js](rules/general/vue-scripts-ban-deprecated-destroy-lifecycle-hooks-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Lifecycle renames remain manual when the target hook already exists or object spreads obscure the destination.
 
 - **Approval:** Explicitly approved with “go” following proposal 010. No user modifications.
 - **Native source:** `vue/no-deprecated-destroyed-lifecycle`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-destroyed-lifecycle.js`.
@@ -276,6 +474,8 @@ export default {
 
 ### 011. Ban deprecated $listeners
 
+- **Implementation status:** Written as [vue-scripts-ban-deprecated-dollar-listeners-P1.js](rules/general/vue-scripts-ban-deprecated-dollar-listeners-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” after proposal 011 and the user-requested naming convention retaining `deprecated`.
 - **Native source:** `vue/no-deprecated-dollar-listeners-api`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-dollar-listeners-api.js`.
 - **Custom filename:** `vue-scripts-ban-deprecated-dollar-listeners-P1.js`.
@@ -301,6 +501,9 @@ export default {
 
 ### 012. Ban deprecated $scopedSlots
 
+- **Implementation status:** Written as [vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js](rules/general/vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** The $scopedSlots rename stays manual when a template binding would capture $slots.
+
 - **Approval:** Explicitly approved with “go” following proposal 012. No behavior changes requested.
 - **Native source:** `vue/no-deprecated-dollar-scopedslots-api`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-dollar-scopedslots-api.js`.
 - **Custom filename:** `vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js`.
@@ -325,6 +528,8 @@ this.$slots.default({ item })
 ```
 
 ### 013. vue/no-deprecated-events-api
+
+- **Implementation status:** Written as [vue-scripts-ban-deprecated-instance-event-bus-methods-P1.js](rules/general/vue-scripts-ban-deprecated-instance-event-bus-methods-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-events-api.js`.
@@ -360,6 +565,8 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 014. vue/no-deprecated-filter
 
+- **Implementation status:** Written as [vue-templates-ban-deprecated-filter-syntax-P1.js](rules/general/vue-templates-ban-deprecated-filter-syntax-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-filter.js`.
 - **Custom filename:** `vue-templates-ban-deprecated-filter-syntax-P1.js`.
@@ -383,6 +590,8 @@ export default { methods: { onSaved() { refresh() } } }
 ```
 
 ### 015. vue/no-deprecated-functional-template
+
+- **Implementation status:** Written as [vue-files-ban-deprecated-functional-template-attribute-P1.js](rules/general/vue-files-ban-deprecated-functional-template-attribute-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-functional-template.js`.
@@ -408,6 +617,8 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 016. vue/no-deprecated-html-element-is
 
+- **Implementation status:** Written as [vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js](rules/general/vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-html-element-is.js`.
 - **Custom filename:** `vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js`.
@@ -431,6 +642,8 @@ export default { methods: { onSaved() { refresh() } } }
 ```
 
 ### 017. vue/no-deprecated-inline-template
+
+- **Implementation status:** Written as [vue-templates-ban-deprecated-inline-template-attributes-P1.js](rules/general/vue-templates-ban-deprecated-inline-template-attributes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-inline-template.js`.
@@ -459,6 +672,8 @@ export default { methods: { onSaved() { refresh() } } }
 ```
 
 ### 018. vue/no-deprecated-model-definition
+
+- **Implementation status:** Written as [vue-scripts-ban-deprecated-model-options-P1.js](rules/general/vue-scripts-ban-deprecated-model-options-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-model-definition.js`.
@@ -490,6 +705,8 @@ export default {
 ```
 
 ### 019. vue/no-deprecated-props-default-this
+
+- **Implementation status:** Written as [vue-props-ban-deprecated-this-in-default-factories-P1.js](rules/general/vue-props-ban-deprecated-this-in-default-factories-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-props-default-this.js`.
@@ -525,6 +742,8 @@ export default {
 
 ### 020. vue/no-deprecated-router-link-tag-prop
 
+- **Implementation status:** Written as [vue-templates-ban-deprecated-router-link-tag-props-P1.js](rules/general/vue-templates-ban-deprecated-router-link-tag-props-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-router-link-tag-prop.js`.
 - **Custom filename:** `vue-templates-ban-deprecated-router-link-tag-props-P1.js`.
@@ -551,6 +770,8 @@ export default {
 
 ### 021. vue/no-deprecated-scope-attribute
 
+- **Implementation status:** Written as [vue-templates-ban-deprecated-scope-attributes-P1.js](rules/general/vue-templates-ban-deprecated-scope-attributes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-scope-attribute.js`.
 - **Custom filename:** `vue-templates-ban-deprecated-scope-attributes-P1.js`.
@@ -573,31 +794,9 @@ export default {
 <List><template #default="slotProps">{{ slotProps.item }}</template></List>
 ```
 
-### 022. vue/no-deprecated-slot-attribute
-
-- **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
-- **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-slot-attribute.js`.
-- **Custom filename:** `vue-templates-ban-deprecated-slot-attributes-P1.js`.
-- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
-- **Priority/scope:** P1; all Vue files across apps and shared packages, restricted to the script/template syntax described here.
-- **Behavior:** Rejects the deprecated slot attribute used for Vue named-slot distribution. Replace it with a child <template #name>. The native rule has web-component exclusions; preserve genuine native/custom-element slot assignment rather than treating every HTML slot attribute as a Vue directive.
-- **Exact defaults, exceptions, source helpers, and fix policy:** Detect static slot and v-bind:slot. Native defaults ignore=[] and ignoreParents=[]; native does NOT automatically exempt web components. For this approved proposal preserve genuine native/custom-element slot assignment, as described below; determine it from reliable project/parser evidence, otherwise leave uncertain cases manual. Source helpers: syntaxes/slot-attribute.js and syntaxes/utils/can-convert-to-v-slot.js. Native safe fixes constrain slot-name syntax, dynamic identifier arguments, nesting, and binding scope; retain these guards. Rewrite to v-slot templates only when ownership is known; otherwise report for manual migration. Coordinate with scope/slot-scope rules to avoid conflicting fixes.
-- **Implementation constraints:** Use existing custom architecture. Discuss any shared-helper extraction before implementing. Preserve comments, bindings, evaluation behavior, and unrelated code. No implementation until all 118 decisions are complete; no tests/checks or Git/browser operations.
-- **Overlap:** Inspect existing custom implementations before coding and consolidate duplicate coverage. No existing rule selected for extension during this review.
-- **User instructions:** Retain `deprecated` immediately after `ban` as a descriptive filename keyword. No JSX rules. Blanket approval applies to this specification; no new compatibility support.
-- **Unresolved implementation work:** Coverage reconciliation and safe-fix feasibility; no additional behavior beyond this specification is authorized.
-
-**Before**
-```vue
-<Card><h2 slot="header">Title</h2></Card>
-```
-
-**After**
-```vue
-<Card><template #header><h2>Title</h2></template></Card>
-```
-
 ### 023. vue/no-deprecated-slot-scope-attribute
+
+- **Implementation status:** Written as [vue-templates-ban-deprecated-slot-scope-attributes-P1.js](rules/general/vue-templates-ban-deprecated-slot-scope-attributes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-slot-scope-attribute.js`.
@@ -623,6 +822,8 @@ export default {
 
 ### 024. vue/no-deprecated-v-bind-sync
 
+- **Implementation status:** Written as [vue-templates-ban-deprecated-sync-binding-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-sync-binding-modifiers-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-v-bind-sync.js`.
 - **Custom filename:** `vue-templates-ban-deprecated-sync-binding-modifiers-P1.js`.
@@ -646,6 +847,8 @@ export default {
 ```
 
 ### 025. vue/no-deprecated-v-is
+
+- **Implementation status:** Written as [vue-templates-ban-deprecated-v-is-P1.js](rules/general/vue-templates-ban-deprecated-v-is-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-v-is.js`.
@@ -671,6 +874,8 @@ export default {
 
 ### 026. vue/no-deprecated-v-on-native-modifier
 
+- **Implementation status:** Written as [vue-templates-ban-deprecated-native-event-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-native-event-modifiers-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-v-on-native-modifier.js`.
 - **Custom filename:** `vue-templates-ban-deprecated-native-event-modifiers-P1.js`.
@@ -695,6 +900,8 @@ export default {
 
 ### 027. vue/no-deprecated-v-on-number-modifiers
 
+- **Implementation status:** Written as [vue-templates-ban-deprecated-numeric-key-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-numeric-key-modifiers-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-v-on-number-modifiers.js`.
 - **Custom filename:** `vue-templates-ban-deprecated-numeric-key-modifiers-P1.js`.
@@ -718,6 +925,8 @@ export default {
 ```
 
 ### 028. vue/no-deprecated-vue-config-keycodes
+
+- **Implementation status:** Written as [vue-scripts-ban-deprecated-key-code-configuration-P1.js](rules/general/vue-scripts-ban-deprecated-key-code-configuration-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Authorized by the user's blanket instruction: “auto approve any deprecated rule”.
 - **Native source:** eslint-plugin-vue 10.12.0, flat/recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-deprecated-vue-config-keycodes.js`.
@@ -745,6 +954,8 @@ Vue.config.keyCodes.confirm = 13
 ```
 
 ### 029. Ban duplicate component member names
+
+- **Implementation status:** Written as [vue-scripts-ban-duplicate-component-member-names-P1.js](rules/general/vue-scripts-ban-duplicate-component-member-names-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 029. No user modifications.
 - **Native source:** `vue/no-dupe-keys`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-dupe-keys.js`.
@@ -783,6 +994,8 @@ Update uses intended to read the local value to localLabel; retain label for the
 
 ### 030. Ban duplicate branch conditions
 
+- **Implementation status:** Written as [vue-templates-ban-duplicate-branch-conditions-P1.js](rules/general/vue-templates-ban-duplicate-branch-conditions-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 030, which noted overlap with a blanket v-else-if ban.
 - **Native source:** `vue/no-dupe-v-else-if`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-dupe-v-else-if.js`.
 - **Custom filename:** `vue-templates-ban-duplicate-branch-conditions-P1.js`.
@@ -810,6 +1023,8 @@ Update uses intended to read the local value to localLabel; retain label for the
 ```
 
 ### 031. Ban duplicate attributes
+
+- **Implementation status:** Written as [vue-templates-ban-duplicate-attributes-P1.js](rules/general/vue-templates-ban-duplicate-attributes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 031. No user modifications.
 - **Native source:** `vue/no-duplicate-attributes`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-duplicate-attributes.js`.
@@ -840,6 +1055,8 @@ Update uses intended to read the local value to localLabel; retain label for the
 ```
 
 ### 032. Ban runtime exports in script setup
+
+- **Implementation status:** Written as [vue-scripts-ban-runtime-exports-in-setup-P1.js](rules/general/vue-scripts-ban-runtime-exports-in-setup-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 032. No user modifications.
 - **Native source:** `vue/no-export-in-script-setup`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-export-in-script-setup.js`.
@@ -875,6 +1092,8 @@ export const formatLabel = value => value.trim()
 
 ### 033. Require expose before await
 
+- **Implementation status:** Written as [vue-scripts-require-expose-before-await-P2.js](rules/general/vue-scripts-require-expose-before-await-P2.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 033. No user modifications.
 - **Native source:** `vue/no-expose-after-await`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-expose-after-await.js`.
 - **Custom filename:** `vue-scripts-require-expose-before-await-P2.js`.
@@ -909,6 +1128,8 @@ await loadData()
 ```
 
 ### 034. Require lifecycle registration before await
+
+- **Implementation status:** Written as [vue-scripts-require-lifecycle-registration-before-await-P2.js](rules/general/vue-scripts-require-lifecycle-registration-before-await-P2.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 034. No user modifications.
 - **Native source:** `vue/no-lifecycle-after-await`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-lifecycle-after-await.js`.
@@ -947,6 +1168,8 @@ export default {
 
 ### 035. Ban prop mutations
 
+- **Implementation status:** Written as [vue-props-ban-mutations-P1.js](rules/general/vue-props-ban-mutations-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 035. No user modifications.
 - **Native source:** `vue/no-mutating-props`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-mutating-props.js`.
 - **Custom filename:** `vue-props-ban-mutations-P1.js`.
@@ -983,6 +1206,8 @@ The parent handles update:count, typically through v-model:count. The example is
 
 
 ### 036. Ban template parsing errors
+
+- **Implementation status:** Written as [vue-templates-ban-parsing-errors-P1.js](rules/general/vue-templates-ban-parsing-errors-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 036. No user modifications.
 - **Native source:** `vue/no-parsing-error`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-parsing-error.js`.
@@ -1048,6 +1273,9 @@ The parent handles update:count, typically through v-model:count. The example is
 
 ### 037. Require ref value access
 
+- **Implementation status:** Written as [vue-scripts-require-ref-value-access-P1.js](rules/general/vue-scripts-require-ref-value-access-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Emitted ref arguments remain manual. Writes are fixed only for recognized mutable ref/shallowRef initializers; readonly or uncertain ownership stays manual.
+
 - **Approval:** Explicitly approved with “go” following proposal 037. No user modifications.
 - **Native source:** `vue/no-ref-as-operand`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-ref-as-operand.js`.
 - **Custom filename:** `vue-scripts-require-ref-value-access-P1.js`.
@@ -1075,6 +1303,8 @@ count.value += 2
 
 
 ### 039. Ban reserved instance member names
+
+- **Implementation status:** Written as [vue-scripts-ban-reserved-instance-member-names-P1.js](rules/general/vue-scripts-ban-reserved-instance-member-names-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 039. No user modifications.
 - **Native source:** `vue/no-reserved-keys`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-reserved-keys.js`.
@@ -1113,6 +1343,8 @@ export default {
 
 ### 040. Ban reserved VNode prop names
 
+- **Implementation status:** Written as [vue-props-ban-reserved-vnode-names-P1.js](rules/general/vue-props-ban-reserved-vnode-names-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 040. No user modifications.
 - **Native source:** `vue/no-reserved-props`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-reserved-props.js`.
 - **Custom filename:** `vue-props-ban-reserved-vnode-names-P1.js`.
@@ -1137,6 +1369,8 @@ defineProps({ itemKey: String, elementRef: String })
 ```
 
 ### 042. Ban side effects in computed getters
+
+- **Implementation status:** Written as [vue-scripts-ban-side-effects-in-computed-getters-P1.js](rules/general/vue-scripts-ban-side-effects-in-computed-getters-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 042. No user modifications.
 - **Native source:** `vue/no-side-effects-in-computed-properties`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-side-effects-in-computed-properties.js`.
@@ -1164,6 +1398,8 @@ const reversed = computed(() => [...items.value].reverse())
 The copied array prevents reverse() from mutating the source array; this example assumes items is a recognized setup-scope ref.
 
 ### 043. Ban keys on nonloop templates
+
+- **Implementation status:** Written as [vue-templates-ban-keys-on-nonloop-templates-P1.js](rules/general/vue-templates-ban-keys-on-nonloop-templates-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 043. No user modifications.
 - **Native source:** `vue/no-template-key`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-template-key.js`.
@@ -1194,6 +1430,8 @@ The copied array prevents reverse() from mutating the source array; this example
 
 ### 044. Ban textarea interpolations
 
+- **Implementation status:** Written as [vue-templates-ban-textarea-interpolations-P1.js](rules/general/vue-templates-ban-textarea-interpolations-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 044. No user modifications.
 - **Native source:** `vue/no-textarea-mustache`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-textarea-mustache.js`.
 - **Custom filename:** `vue-templates-ban-textarea-interpolations-P1.js`.
@@ -1220,6 +1458,8 @@ The copied array prevents reverse() from mutating the source array; this example
 Use v-model="message" instead only when edits should update writable message state.
 
 ### 045. Ban unused component registrations
+
+- **Implementation status:** Written as [vue-scripts-ban-unused-component-registrations-P1.js](rules/general/vue-scripts-ban-unused-component-registrations-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 045. No user modifications.
 - **Native source:** `vue/no-unused-components`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-unused-components.js`.
@@ -1256,6 +1496,8 @@ export default {}
 
 ### 046. Ban unused template-local bindings
 
+- **Implementation status:** Written as [vue-templates-ban-unused-local-bindings-P1.js](rules/general/vue-templates-ban-unused-local-bindings-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 046. No user modifications.
 - **Native source:** `vue/no-unused-vars`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-unused-vars.js`.
 - **Custom filename:** `vue-templates-ban-unused-local-bindings-P1.js`.
@@ -1284,6 +1526,8 @@ export default {}
 ```
 
 ### 047. Ban calling nonfunction computed properties
+
+- **Implementation status:** Written as [vue-scripts-ban-calling-nonfunction-computed-properties-P1.js](rules/general/vue-scripts-ban-calling-nonfunction-computed-properties-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 047. No user modifications.
 - **Native source:** `vue/no-use-computed-property-like-method`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-use-computed-property-like-method.js`.
@@ -1319,6 +1563,8 @@ export default {
 
 ### 048. Ban v-if with v-for
 
+- **Implementation status:** Written as [vue-templates-ban-v-if-with-v-for-P1.js](rules/general/vue-templates-ban-v-if-with-v-for-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 048. No user modifications.
 - **Native source:** `vue/no-use-v-if-with-v-for`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-use-v-if-with-v-for.js`.
 - **Custom filename:** `vue-templates-ban-v-if-with-v-for-P1.js`.
@@ -1353,6 +1599,8 @@ Import computed from Vue where required; adapt the collection access to the actu
 
 ### 049. Ban useless fragment attributes
 
+- **Implementation status:** Written as [vue-templates-ban-useless-fragment-attributes-P1.js](rules/general/vue-templates-ban-useless-fragment-attributes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 049. No user modifications.
 - **Native source:** `vue/no-useless-template-attributes`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-useless-template-attributes.js`.
 - **Custom filename:** `vue-templates-ban-useless-fragment-attributes-P1.js`.
@@ -1381,6 +1629,8 @@ Import computed from Vue where required; adapt the collection access to the actu
 ```
 
 ### 050. Require loop template keys on their owner
+
+- **Implementation status:** Written as [vue-templates-require-loop-template-keys-on-owner-P1.js](rules/general/vue-templates-require-loop-template-keys-on-owner-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 050. No user modifications.
 - **Native source:** `vue/no-v-for-template-key-on-child`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-v-for-template-key-on-child.js`.
@@ -1412,6 +1662,9 @@ Import computed from Vue where required; adapt the collection access to the actu
 
 ### 051a. Ban v-text on components
 
+- **Implementation status:** Written as [vue-templates-ban-v-text-on-components-P1.js](rules/general/vue-templates-ban-v-text-on-components-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Owns only v-text on components; native elements remain outside this ban.
+
 - **Approval:** User approved 051a and explicitly clarified: “from components only. not blanket”. This correction supersedes the prior blanket interpretation. Item 051b subsequently approved separately.
 - **Native source:** `vue/no-v-text-v-html-on-component`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-v-text-v-html-on-component.js`.
 - **Custom filename:** `vue-templates-ban-v-text-on-components-P1.js`.
@@ -1442,6 +1695,9 @@ Import computed from Vue where required; adapt the collection access to the actu
 
 ### 051b. Ban v-html on components
 
+- **Implementation status:** Written as [vue-templates-ban-v-html-on-components-P1.js](rules/general/vue-templates-ban-v-html-on-components-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Owns only v-html on components; native elements remain outside this ban.
+
 - **Approval:** Explicitly approved by “ok, only ban on components. and move on”. Both split rules 051a/051b apply only to custom components; source item 051 is complete.
 - **Native source:** `vue/no-v-text-v-html-on-component`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-v-text-v-html-on-component.js`.
 - **Custom filename:** `vue-templates-ban-v-html-on-components-P1.js`.
@@ -1470,6 +1726,8 @@ Import computed from Vue where required; adapt the collection access to the actu
 The example preserves HTML rendering within a slot. Native-element v-html remains allowed; HTML trust/sanitization is outside this rule.
 
 ### 052. Require watcher registration before await
+
+- **Implementation status:** Written as [vue-scripts-require-watcher-registration-before-await-P2.js](rules/general/vue-scripts-require-watcher-registration-before-await-P2.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 052. No user modifications.
 - **Native source:** `vue/no-watch-after-await`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-watch-after-await.js`.
@@ -1508,6 +1766,9 @@ export default {
 
 ### 053. Require public Vue imports
 
+- **Implementation status:** Written as [vue-scripts-require-public-vue-imports-P1.js](rules/general/vue-scripts-require-public-vue-imports-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Only named import/export declarations receive module-path fixes; namespace and side-effect-only declarations remain manual.
+
 - **Approval:** Explicitly approved with “go” following proposal 053. No user modifications.
 - **Native source:** `vue/prefer-import-from-vue`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/prefer-import-from-vue.js`.
 - **Custom filename:** `vue-scripts-require-public-vue-imports-P1.js`.
@@ -1532,6 +1793,8 @@ import { ref, computed } from 'vue'
 ```
 
 ### 054. Require component is targets
+
+- **Implementation status:** Written as [vue-templates-require-component-is-targets-P1.js](rules/general/vue-templates-require-component-is-targets-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 054. No user modifications.
 - **Native source:** `vue/require-component-is`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-component-is.js`.
@@ -1558,6 +1821,9 @@ import { ref, computed } from 'vue'
 
 ### 055. Require runtime prop type constructors
 
+- **Implementation status:** Written as [vue-props-require-runtime-type-constructors-P1.js](rules/general/vue-props-require-runtime-type-constructors-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Constructor replacement requires a known unshadowed global constructor.
+
 - **Approval:** Explicitly approved with “go” following proposal 055. No user modifications.
 - **Native source:** `vue/require-prop-type-constructor`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-prop-type-constructor.js`.
 - **Custom filename:** `vue-props-require-runtime-type-constructors-P1.js`.
@@ -1582,6 +1848,8 @@ defineProps({ label: { type: String } })
 ```
 
 ### 056. Require render function returns
+
+- **Implementation status:** Written as [vue-scripts-require-render-function-returns-P1.js](rules/general/vue-scripts-require-render-function-returns-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 056. This is JavaScript render-function behavior, not a JSX-specific rule.
 - **Native source:** `vue/require-render-return`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-render-return.js`.
@@ -1618,6 +1886,8 @@ export default {
 
 ### 057. Require slot function invocation
 
+- **Implementation status:** Written as [vue-scripts-require-slot-function-invocation-P1.js](rules/general/vue-scripts-require-slot-function-invocation-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 057. No user modifications.
 - **Native source:** `vue/require-slots-as-functions`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-slots-as-functions.js`.
 - **Custom filename:** `vue-scripts-require-slot-function-invocation-P1.js`.
@@ -1644,6 +1914,8 @@ const count = this.$slots.default().length
 Preserve any required slot arguments; guard or optionally invoke absent slots according to the component contract.
 
 ### 058. Require transition triggers
+
+- **Implementation status:** Written as [vue-templates-require-transition-triggers-P1.js](rules/general/vue-templates-require-transition-triggers-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 058. No user modifications.
 - **Native source:** `vue/require-toggle-inside-transition`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-toggle-inside-transition.js`.
@@ -1674,6 +1946,8 @@ Preserve any required slot arguments; guard or optionally invoke absent slots ac
 
 ### 059. Require loop keys
 
+- **Implementation status:** Written as [vue-templates-require-loop-keys-P1.js](rules/general/vue-templates-require-loop-keys-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 059. No user modifications.
 - **Native source:** `vue/require-v-for-key`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-v-for-key.js`.
 - **Custom filename:** `vue-templates-require-loop-keys-P1.js`.
@@ -1698,6 +1972,8 @@ Preserve any required slot arguments; guard or optionally invoke absent slots ac
 ```
 
 ### 060. Require type-compatible prop defaults
+
+- **Implementation status:** Written as [vue-props-require-type-compatible-defaults-P1.js](rules/general/vue-props-require-type-compatible-defaults-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 060. No user modifications.
 - **Native source:** `vue/require-valid-default-prop`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-valid-default-prop.js`.
@@ -1730,6 +2006,8 @@ defineProps({
 
 ### 061. Require computed getter return values
 
+- **Implementation status:** Written as [vue-scripts-require-computed-getter-return-values-P1.js](rules/general/vue-scripts-require-computed-getter-return-values-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 061. No user modifications.
 - **Native source:** `vue/return-in-computed-property`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/return-in-computed-property.js`.
 - **Custom filename:** `vue-scripts-require-computed-getter-return-values-P1.js`.
@@ -1758,6 +2036,8 @@ const title = computed(() => {
 ```
 
 ### 062. Require emits validator return values
+
+- **Implementation status:** Written as [vue-scripts-require-emits-validator-return-values-P1.js](rules/general/vue-scripts-require-emits-validator-return-values-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 062. No user modifications.
 - **Native source:** `vue/return-in-emits-validator`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/return-in-emits-validator.js`.
@@ -1792,6 +2072,8 @@ defineEmits({
 
 ### Additional rule A001. Require click modifiers
 
+- **Implementation status:** Written as [vue-click-handlers-require-modifiers-P1.js](rules/general/vue-click-handlers-require-modifiers-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following the separate click-modifier proposal. This is an addition to the 118 native-source items; it does not itself approve source item 063.
 - **Origin:** User-requested extension, not native vue/use-v-on-exact behavior. Native reference for modifier parsing: eslint-plugin-vue 10.12.0, `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/use-v-on-exact.js`.
 - **Custom filename:** `vue-click-handlers-require-modifiers-P1.js`.
@@ -1821,6 +2103,8 @@ defineEmits({
 
 ### 063. Require exact for overlapping event listeners
 
+- **Implementation status:** Written as [vue-templates-require-exact-for-overlapping-event-listeners-P1.js](rules/general/vue-templates-require-exact-for-overlapping-event-listeners-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following the renewed proposal 063 after separate addition A001 was approved.
 - **Native source:** `vue/use-v-on-exact`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/use-v-on-exact.js`.
 - **Custom filename:** `vue-templates-require-exact-for-overlapping-event-listeners-P1.js`.
@@ -1845,6 +2129,8 @@ defineEmits({
 ```
 
 ### 064. Require valid attribute names
+
+- **Implementation status:** Written as [vue-templates-require-valid-attribute-names-P1.js](rules/general/vue-templates-require-valid-attribute-names-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 064. No user modifications.
 - **Native source:** `vue/valid-attribute-name`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-attribute-name.js`.
@@ -1871,6 +2157,8 @@ defineEmits({
 
 ### 065. Require valid defineEmits
 
+- **Implementation status:** Written as [vue-scripts-require-valid-define-emits-P1.js](rules/general/vue-scripts-require-valid-define-emits-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 065. No user modifications.
 - **Native source:** `vue/valid-define-emits`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-define-emits.js`.
 - **Custom filename:** `vue-scripts-require-valid-define-emits-P1.js`.
@@ -1895,6 +2183,8 @@ const emit = defineEmits<{ save: [] }>()
 ```
 
 ### 066. Require valid defineOptions
+
+- **Implementation status:** Written as [vue-scripts-require-valid-define-options-P1.js](rules/general/vue-scripts-require-valid-define-options-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 066. No user modifications.
 - **Native source:** `vue/valid-define-options`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-define-options.js`.
@@ -1926,6 +2216,8 @@ defineProps({ label: String })
 Examples isolate macro ownership and do not override separate prop-declaration conventions.
 
 ### 067. Require valid defineProps
+
+- **Implementation status:** Written as [vue-props-require-valid-define-props-P1.js](rules/general/vue-props-require-valid-define-props-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 067. No user modifications.
 - **Native source:** `vue/valid-define-props`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-define-props.js`.
@@ -1960,6 +2252,9 @@ const props = defineProps<Props>()
 
 ### 068. Require valid nextTick usage
 
+- **Implementation status:** Written as [vue-scripts-require-valid-next-tick-usage-P1.js](rules/general/vue-scripts-require-valid-next-tick-usage-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Only a directly awaited nextTick reference receives the call-insertion fix.
+
 - **Approval:** Explicitly approved with “go” following proposal 068. No user modifications.
 - **Native source:** `vue/valid-next-tick`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-next-tick.js`.
 - **Custom filename:** `vue-scripts-require-valid-next-tick-usage-P1.js`.
@@ -1992,6 +2287,8 @@ nextTick(() => focusInput())
 
 ### 069. Require valid template root content
 
+- **Implementation status:** Written as [vue-files-require-valid-template-root-content-P1.js](rules/general/vue-files-require-valid-template-root-content-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 069. No user modifications.
 - **Native source:** `vue/valid-template-root`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-template-root.js`.
 - **Custom filename:** `vue-files-require-valid-template-root-content-P1.js`.
@@ -2019,6 +2316,8 @@ nextTick(() => focusInput())
 
 ### 070. Require valid v-bind
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-bind-P1.js](rules/general/vue-templates-require-valid-v-bind-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 070. No user modifications.
 - **Native source:** `vue/valid-v-bind`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-bind.js`.
 - **Custom filename:** `vue-templates-require-valid-v-bind-P1.js`.
@@ -2044,6 +2343,8 @@ nextTick(() => focusInput())
 
 ### 071. Require valid v-cloak
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-cloak-P1.js](rules/general/vue-templates-require-valid-v-cloak-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 071. No user modifications.
 - **Native source:** `vue/valid-v-cloak`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-cloak.js`.
 - **Custom filename:** `vue-templates-require-valid-v-cloak-P1.js`.
@@ -2068,6 +2369,8 @@ nextTick(() => focusInput())
 ```
 
 ### 073. Require valid v-else
+
+- **Implementation status:** Written as [vue-templates-require-valid-v-else-P1.js](rules/general/vue-templates-require-valid-v-else-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 073. No user modifications.
 - **Native source:** `vue/valid-v-else`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-else.js`.
@@ -2096,6 +2399,8 @@ nextTick(() => focusInput())
 
 ### 074. Require valid v-for
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-for-P1.js](rules/general/vue-templates-require-valid-v-for-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 074. No user modifications.
 - **Native source:** `vue/valid-v-for`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-for.js`.
 - **Custom filename:** `vue-templates-require-valid-v-for-P1.js`.
@@ -2122,6 +2427,8 @@ nextTick(() => focusInput())
 
 ### 075. Require valid v-html
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-html-P1.js](rules/general/vue-templates-require-valid-v-html-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 075. No user modifications.
 - **Native source:** `vue/valid-v-html`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-html.js`.
 - **Custom filename:** `vue-templates-require-valid-v-html-P1.js`.
@@ -2147,6 +2454,8 @@ nextTick(() => focusInput())
 
 ### 076. Require valid v-if
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-if-P1.js](rules/general/vue-templates-require-valid-v-if-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 076. No user modifications.
 - **Native source:** `vue/valid-v-if`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-if.js`.
 - **Custom filename:** `vue-templates-require-valid-v-if-P1.js`.
@@ -2171,6 +2480,8 @@ nextTick(() => focusInput())
 ```
 
 ### 078. Require valid v-memo
+
+- **Implementation status:** Written as [vue-templates-require-valid-v-memo-P1.js](rules/general/vue-templates-require-valid-v-memo-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 078. No user modifications.
 - **Native source:** `vue/valid-v-memo`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-memo.js`.
@@ -2198,6 +2509,8 @@ nextTick(() => focusInput())
 
 ### 079. Require valid v-model
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-model-P1.js](rules/general/vue-templates-require-valid-v-model-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 079. No user modifications.
 - **Native source:** `vue/valid-v-model`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-model.js`.
 - **Custom filename:** `vue-templates-require-valid-v-model-P1.js`.
@@ -2223,6 +2536,8 @@ nextTick(() => focusInput())
 ```
 
 ### 080. Require valid v-on
+
+- **Implementation status:** Written as [vue-templates-require-valid-v-on-P1.js](rules/general/vue-templates-require-valid-v-on-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 080. No user modifications.
 - **Native source:** `vue/valid-v-on`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-on.js`.
@@ -2255,6 +2570,8 @@ nextTick(() => focusInput())
 
 ### 081. Require valid v-once
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-once-P1.js](rules/general/vue-templates-require-valid-v-once-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following the re-presented proposal 081. User separately approved replacing require-bare with require-valid in the filename.
 - **Native source:** `vue/valid-v-once`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-once.js`.
 - **Custom filename:** `vue-templates-require-valid-v-once-P1.js`.
@@ -2280,6 +2597,8 @@ nextTick(() => focusInput())
 
 ### 082. vue/valid-v-pre
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-pre-P1.js](rules/general/vue-templates-require-valid-v-pre-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved in the user's instruction “approve them 4 all”, covering items 082–085.
 - **Native source:** eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-pre.js`.
 - **Custom filename:** `vue-templates-require-valid-v-pre-P1.js`.
@@ -2304,6 +2623,8 @@ nextTick(() => focusInput())
 
 ### 083. vue/valid-v-show
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-show-P1.js](rules/general/vue-templates-require-valid-v-show-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved in the user's instruction “approve them 4 all”, covering items 082–085.
 - **Native source:** eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-show.js`.
 - **Custom filename:** `vue-templates-require-valid-v-show-P1.js`.
@@ -2327,6 +2648,8 @@ nextTick(() => focusInput())
 ```
 
 ### 084. vue/valid-v-slot
+
+- **Implementation status:** Written as [vue-templates-require-valid-v-slot-P1.js](rules/general/vue-templates-require-valid-v-slot-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved in the user's instruction “approve them 4 all”, covering items 082–085.
 - **Native source:** eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-slot.js`.
@@ -2354,6 +2677,8 @@ nextTick(() => focusInput())
 
 ### 085. vue/valid-v-text
 
+- **Implementation status:** Written as [vue-templates-require-valid-v-text-P1.js](rules/general/vue-templates-require-valid-v-text-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved in the user's instruction “approve them 4 all”, covering items 082–085.
 - **Native source:** eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/valid-v-text.js`.
 - **Custom filename:** `vue-templates-require-valid-v-text-P1.js`.
@@ -2377,6 +2702,8 @@ nextTick(() => focusInput())
 ```
 
 ### 086. Require kebab-case component attributes
+
+- **Implementation status:** Written as [vue-templates-require-kebab-case-component-attributes-P1.js](rules/general/vue-templates-require-kebab-case-component-attributes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 086. No user modifications.
 - **Native source:** `vue/attribute-hyphenation`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/attribute-hyphenation.js`.
@@ -2403,6 +2730,8 @@ nextTick(() => focusInput())
 
 ### 087. Require PascalCase component names
 
+- **Implementation status:** Written as [vue-scripts-require-pascal-case-component-names-P1.js](rules/general/vue-scripts-require-pascal-case-component-names-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 087. No user modifications.
 - **Native source:** `vue/component-definition-name-casing`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/component-definition-name-casing.js`.
 - **Custom filename:** `vue-scripts-require-pascal-case-component-names-P1.js`.
@@ -2426,37 +2755,9 @@ defineOptions({ name: 'user-card' })
 defineOptions({ name: 'UserCard' })
 ```
 
-### 089. Require closing marker line breaks
-
-- **Approval:** Explicitly approved with “go” following proposal 089. No user modifications.
-- **Native source:** `vue/html-closing-bracket-newline`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/html-closing-bracket-newline.js`.
-- **Custom filename:** `html-opening-tags-require-closing-marker-line-breaks-P3.js`.
-- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
-- **Priority/scope:** P3; parser-recognized start/end tags throughout Vue documents across apps and shared packages, including supported top-level SFC tags. Despite the proposed subject, behavior includes closing tags.
-- **Behavior/defaults:** Adopt singleline=never and multiline=always, with no selfClosingTag override. Classify a tag by whether its starting line equals the previous token's ending line before the closing marker. Require exactly zero line breaks before > or /> for single-line preceding tag content and exactly one for multiline content.
-- **Exceptions/boundaries:** Ignore nodes without the expected HTMLTagClose/HTMLSelfClosingTagClose token. This does not control attribute count, first-attribute placement, indentation, or require rejected rule 088. A newline only before the closing marker does not itself make preceding content multiline.
-- **Source/helpers:** Native uses defineDocumentVisitor, template token store, closing-token classification and previous-token locations. Reuse fitting architecture; discuss any shared-helper extraction before implementation.
-- **Fix policy:** Whitespace autofix only between the preceding token and closing marker. Preserve comments/non-whitespace, valid syntax, line endings, and unrelated code; do not delete intervening non-whitespace. Coordinate indentation/spacing rather than introducing conflicting fix cycles.
-- **Overlap:** Reconcile existing inline-closing-marker conventions and bracket-spacing/indentation rules with this newly approved multiline policy. Inspect actual custom coverage before coding; do not silently retain contradictory fixes.
-- **User extensions:** None.
-- **Unresolved questions:** None about behavior; implementation-time coverage and formatting conflict reconciliation remain required.
-
-**Before**
-```vue
-<UserCard
-  name="Ada"
-  role="admin" />
-```
-
-**After**
-```vue
-<UserCard
-  name="Ada"
-  role="admin"
-/>
-```
-
 ### 090. Require closing marker spacing
+
+- **Implementation status:** Written as [html-elements-require-closing-marker-spacing-P3.js](rules/general/html-elements-require-closing-marker-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go” following proposal 090. No user modifications.
 - **Native source:** `vue/html-closing-bracket-spacing`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/html-closing-bracket-spacing.js`.
@@ -2485,6 +2786,9 @@ defineOptions({ name: 'UserCard' })
 
 ### 091. Require closing tags
 
+- **Implementation status:** Written as [html-elements-require-closing-tags-P1.js](rules/general/html-elements-require-closing-tags-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Closing-tag insertion preserves raw component spelling and native invalid-EOF handling.
+
 - **Approval:** Explicitly approved with “go” following proposal 091. No user modifications.
 - **Native source:** `vue/html-end-tags`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/html-end-tags.js`.
 - **Custom filename:** `html-elements-require-closing-tags-P1.js`.
@@ -2509,6 +2813,9 @@ defineOptions({ name: 'UserCard' })
 ```
 
 ### 092. Require four-space template indentation
+
+- **Implementation status:** Written as [vue-templates-require-four-space-indentation-P3.js](rules/general/vue-templates-require-four-space-indentation-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Uses the installed token-offset indentation helper with four-space template indentation.
 
 - **Approval:** User explicitly instructed “do 4” after reviewing the native two-space proposal and the four-space alternative.
 - **Native source:** `vue/html-indent`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/html-indent.js` and its `utils/indent-common.js` helper.
@@ -2543,6 +2850,8 @@ defineOptions({ name: 'UserCard' })
 
 ### 093. Require double-quoted attribute values
 
+- **Implementation status:** Written as [html-elements-require-double-quoted-attribute-values-P1.js](rules/general/html-elements-require-double-quoted-attribute-values-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following proposal 093. No user modifications.
 - **Native source:** `vue/html-quotes`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/html-quotes.js`.
 - **Custom filename:** `html-elements-require-double-quoted-attribute-values-P1.js`.
@@ -2567,6 +2876,9 @@ defineOptions({ name: 'UserCard' })
 ```
 
 ### 094. Require native self-closing style
+
+- **Implementation status:** Written as [html-elements-require-native-self-closing-style-P1.js](rules/general/html-elements-require-native-self-closing-style-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Self-closing fixes are withheld under pre, textarea, or v-pre ancestry.
 
 - **Approval:** Explicitly approved with “go” following proposal 094. No user modifications.
 - **Native source:** `vue/html-self-closing`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/html-self-closing.js`.
@@ -2598,6 +2910,8 @@ defineOptions({ name: 'UserCard' })
 
 ### 097. Require mustache spacing
 
+- **Implementation status:** Written as [vue-templates-require-mustache-spacing-P3.js](rules/general/vue-templates-require-mustache-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/mustache-interpolation-spacing`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/mustache-interpolation-spacing.js`.
 - **Custom filename:** `vue-templates-require-mustache-spacing-P3.js`.
@@ -2608,7 +2922,7 @@ defineOptions({ name: 'UserCard' })
 - **Fix policy:** Safely insert missing boundary spaces only; preserve comments, expression content, line endings, and multiline layout.
 - **Source guidance:** Use template token-store boundaries including comments, following native implementation; reuse fitting existing helpers. Discuss shared-helper extraction before implementation.
 - **Overlap:** No dedicated equivalent custom rule found during review. UI line-layout fixes already produce spaced interpolations and are compatible. Reconcile future repeated-token-spacing coverage without duplicate reporting.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```vue
@@ -2622,6 +2936,8 @@ defineOptions({ name: 'UserCard' })
 
 
 ### 098. Ban repeated token spacing
+
+- **Implementation status:** Written as [vue-templates-ban-repeated-token-spacing-P3.js](rules/general/vue-templates-ban-repeated-token-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/no-multi-spaces`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-multi-spaces.js`.
@@ -2648,6 +2964,8 @@ defineOptions({ name: 'UserCard' })
 
 ### 099. Ban spaces around attribute equals
 
+- **Implementation status:** Written as [html-elements-ban-spaces-around-attribute-equals-P3.js](rules/general/html-elements-ban-spaces-around-attribute-equals-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/no-spaces-around-equal-signs-in-attribute`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-spaces-around-equal-signs-in-attribute.js`.
 - **Custom filename:** `html-elements-ban-spaces-around-attribute-equals-P3.js`.
@@ -2673,6 +2991,8 @@ defineOptions({ name: 'UserCard' })
 
 ### 100. Ban shadowed template bindings
 
+- **Implementation status:** Written as [vue-templates-ban-shadowed-bindings-P1.js](rules/general/vue-templates-ban-shadowed-bindings-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/no-template-shadow`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-template-shadow.js`.
 - **Custom filename:** `vue-templates-ban-shadowed-bindings-P1.js`.
@@ -2683,7 +3003,7 @@ defineOptions({ name: 'UserCard' })
 - **Source guidance:** Native combines script-setup, defineProps, recognized Vue component, and template visitors; use existing scope/parser helpers. Discuss shared-helper extraction before implementation.
 - **Fix policy:** Report only. Manually rename the inner declaration and its resolved references, preserving destructured property names and avoiding unrelated text replacement. Renaming requires judgment.
 - **Overlap:** No existing custom shadow rule found during review. UI component conventions do not own binding-name scope. Reconcile any new equivalent coverage at implementation time.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```vue
@@ -2701,6 +3021,8 @@ defineOptions({ name: 'UserCard' })
 
 
 ### 101. Ban multiple component definitions
+
+- **Implementation status:** Written as [vue-files-ban-multiple-component-definitions-P1.js](rules/general/vue-files-ban-multiple-component-definitions-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/one-component-per-file`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/one-component-per-file.js`.
@@ -2738,6 +3060,8 @@ export default defineComponent({ /* child options */ })
 
 ### 102. Require camelCase prop names
 
+- **Implementation status:** Written as [vue-props-require-camel-case-names-P1.js](rules/general/vue-props-require-camel-case-names-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/prop-name-casing`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/prop-name-casing.js`.
 - **Custom filename:** `vue-props-require-camel-case-names-P1.js`.
@@ -2766,43 +3090,9 @@ defineProps({ firstName: String })
 ```
 
 
-### 103. Require defaults for optional nonboolean props
-
-- **Approval:** Explicitly approved with “go” following the Maybe proposal and its intentional-undefined caveat.
-- **Native source:** `vue/require-default-prop`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-default-prop.js`.
-- **Custom filename:** `vue-props-require-defaults-for-optional-nonboolean-props-P1.js`.
-- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
-- **Priority/scope:** P1; recognized Vue props across apps and shared packages, through runtime Options API/defineProps and supported typed defineProps defaults.
-- **Behavior:** Require a default for recognizable optional non-Boolean props. Required props and Boolean-only props are exempt. Boolean unions with other types are not automatically exempt. A default property satisfies the rule, including explicit default: undefined when absence is intentional; do not invent a non-undefined fallback.
-- **Native boundaries:** Skip runtime shorthand properties and unresolved runtime call/member references or non-native identifier types. Recognized native constructor identifiers are String, Number, Boolean, Function, Object, Array, Symbol. Runtime object required:true must be statically recognized. Skip plain typed defineProps without withDefaults or props destructuring; skip typed cases with unknown withDefaults maps. Honor recognized withDefaults entries and destructuring assignment defaults. Preserve source helper limitations instead of claiming universal type inference.
-- **Fix policy:** Report only. Defaults are semantic choices; do not insert empty strings, zeroes, containers, or withDefaults automatically. Explicit undefined is an available native-compatible way to preserve intentional absence, not an inferred exemption for every missing default.
-- **Source guidance:** Inspect native prop extraction, hasWithDefaults/getWithDefaultsPropExpressions, isUsingPropsDestructure/getDefaultPropExpressionsForPropsDestructure. Reuse existing parsing and scope architecture; discuss shared-helper extraction before implementation.
-- **Overlap:** Existing /Users/christopher/Projects/workspace/shared/tooling/eslint/rules/consumer/vue-props-ban-with-defaults-P1.js restricts withDefaults in consumer files. Do not introduce opposing rewrite suggestions or silently change that rule. Resolve applicable declaration-style coverage during implementation. Native plain-type-only omission remains exempt.
-- **User extensions / unresolved questions:** Intentional undefined must remain expressible. No general inferred exemption was specified. Reconcile the existing withDefaults restriction before implementation; no rule code during review.
-
-**Before**
-```javascript
-defineProps({
-    label: String,
-    disabled: Boolean,
-})
-```
-
-**After**
-```javascript
-defineProps({
-    label: { type: String, default: '' },
-    disabled: Boolean,
-})
-```
-
-**Intentional absence remains valid**
-```javascript
-defineProps({ label: { type: String, default: undefined } })
-```
-
-
 ### 104. Require declared emitted events
+
+- **Implementation status:** Written as [vue-scripts-require-declared-emitted-events-P1.js](rules/general/vue-scripts-require-declared-emitted-events-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/require-explicit-emits`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-explicit-emits.js`.
@@ -2841,6 +3131,8 @@ function save() {
 
 ### 105. Require declared prop types
 
+- **Implementation status:** Written as [vue-props-require-declared-types-P1.js](rules/general/vue-props-require-declared-types-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/require-prop-types`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/require-prop-types.js`.
 - **Custom filename:** `vue-props-require-declared-types-P1.js`.
@@ -2867,6 +3159,8 @@ const model = defineModel<string>()
 
 ### 107. Require v-bind shorthand
 
+- **Implementation status:** Written as [vue-templates-require-v-bind-shorthand-P1.js](rules/general/vue-templates-require-v-bind-shorthand-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/v-bind-style`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/v-bind-style.js`.
 - **Custom filename:** `vue-templates-require-v-bind-shorthand-P1.js`.
@@ -2876,7 +3170,7 @@ const model = defineModel<string>()
 - **Source guidance:** Native visits bind directives with non-null arguments and removes only the longform directive-name token. Reuse template parser ranges and existing helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix the directive prefix only when its parsed range is reliable. Do not remove values, change modifiers, or rewrite unrelated syntax.
 - **Overlap:** No existing equivalent custom rule found. JavaScript object explicit-key/value rules concern a different syntax and do not prohibit Vue directive shorthand. Compatible with attribute naming/spacing and binding validity rules.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```vue
@@ -2891,6 +3185,8 @@ const model = defineModel<string>()
 
 ### 108. Require kebab-case component event listeners
 
+- **Implementation status:** Written as [vue-templates-require-kebab-case-component-events-P1.js](rules/general/vue-templates-require-kebab-case-component-events-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/v-on-event-hyphenation`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/v-on-event-hyphenation.js`.
 - **Custom filename:** `vue-templates-require-kebab-case-component-events-P1.js`.
@@ -2901,7 +3197,7 @@ const model = defineModel<string>()
 - **Source guidance:** Native uses isCustomComponent, VIdentifier.rawName, casing.getConverter, and replaces only the argument range. Reuse fitting parser/classification helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix supported listener-name casing only, preserving Vue component event matching and leaving child emitted-name declarations unchanged. Uncertain unsupported cases require manual correction.
 - **Overlap:** No equivalent existing custom listener-casing rule found. Compatible with click-modifier requirements and event declaration checks; this controls consumer listener spelling, not emit declaration casing.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```vue
@@ -2916,6 +3212,8 @@ const model = defineModel<string>()
 
 ### 109. Require v-on shorthand
 
+- **Implementation status:** Written as [vue-templates-require-v-on-shorthand-P1.js](rules/general/vue-templates-require-v-on-shorthand-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/v-on-style`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/v-on-style.js`.
 - **Custom filename:** `vue-templates-require-v-on-shorthand-P1.js`.
@@ -2925,7 +3223,7 @@ const model = defineModel<string>()
 - **Source guidance:** Native visits on directives with non-null arguments and replaces the v-on: prefix with @. Use reliable parser/source ranges and existing helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix the prefix only; do not add/remove modifiers, change event names, or rewrite handler bodies.
 - **Overlap:** No equivalent existing custom rule found. Compatible with approved component event hyphenation and click modifier requirements: converting v-on:click.stop to @click.stop retains the required modifier. A plain click remains subject to the separate modifier rule.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```vue
@@ -2940,6 +3238,8 @@ const model = defineModel<string>()
 
 ### 110. Require slot directive style
 
+- **Implementation status:** Written as [vue-templates-require-slot-directive-style-P1.js](rules/general/vue-templates-require-slot-directive-style-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/v-slot-style`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/v-slot-style.js`.
 - **Custom filename:** `vue-templates-require-slot-directive-style-P1.js`.
@@ -2950,7 +3250,7 @@ const model = defineModel<string>()
 - **Source guidance:** Native chooses policy from directive argument and containing element, then replaces only the directive-name-through-argument range. Missing default arguments become default when converting to shorthand. Reuse fitting parser/helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix reliable directive spelling ranges only; preserve modifiers, bindings, content, comments, and dynamic arguments. Invalid placement remains a separate diagnostic.
 - **Overlap:** No equivalent custom style rule found during review. Compatible with approved slot validity checks and UI layout rules because only directive spelling changes.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```vue
@@ -2971,6 +3271,8 @@ const model = defineModel<string>()
 
 ### 113. Ban lone template elements
 
+- **Implementation status:** Written as [vue-templates-ban-lone-template-elements-P1.js](rules/general/vue-templates-ban-lone-template-elements-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/no-lone-template`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-lone-template.js`.
 - **Custom filename:** `vue-templates-ban-lone-template-elements-P1.js`.
@@ -2981,7 +3283,7 @@ const model = defineModel<string>()
 - **Source guidance:** Native visits nested template VStartTag nodes and inspects directive names/static attribute keys. Reuse existing template parser helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Report only. Manually remove an unnecessary wrapper or supply the genuinely intended structural/slot behavior. Unwrapping may change rendering, attributes, references, and scope; never blindly delete tags.
 - **Overlap:** No equivalent custom rule found during review. Distinct from slot validity and content layout; top-level SFC structure rules remain separate.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```vue
@@ -3002,6 +3304,8 @@ const model = defineModel<string>()
 
 ### 114. Ban multiple and spread slot arguments
 
+- **Implementation status:** Written as [vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js](rules/general/vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/no-multiple-slot-args`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-multiple-slot-args.js`.
 - **Custom filename:** `vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js`.
@@ -3012,7 +3316,7 @@ const model = defineModel<string>()
 - **Source guidance:** Inspect native defineVueVisitor, isThis, skipChainExpression, getStaticPropertyName, findVariable/getScope, and reference traversal. Reuse suitable helpers and guard alias traversal against cycles and reassignment ambiguity. Discuss shared-helper extraction before implementation.
 - **Fix policy:** Report only. Manually consolidate intended values into one props object and reconcile the receiving slot contract; do not guess property names or rewrite calls automatically.
 - **Overlap:** No equivalent existing custom rule found. Distinct from template slot validity and slot-directive spelling. Existing explicit object key/value convention is reflected in the example.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3027,6 +3331,8 @@ this.$slots.default({ item: item, index: index })
 
 ### 115. Require optional defaulted props
 
+- **Implementation status:** Written as [vue-props-require-optional-defaulted-props-P1.js](rules/general/vue-props-require-optional-defaulted-props-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/no-required-prop-with-default`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/no-required-prop-with-default.js`.
 - **Custom filename:** `vue-props-require-optional-defaulted-props-P1.js`.
@@ -3037,7 +3343,7 @@ this.$slots.default({ item: item, index: index })
 - **Source guidance:** Native uses getComponentPropsFromOptions, defineScriptSetupVisitor, getWithDefaultsPropExpressions, getDefaultPropExpressionsForPropsDestructure, and static property detection. Reuse fitting helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Report only, matching native autofix=false. Manually remove required:true/change it to false or mark the typed prop optional after reviewing the public contract. Do not automatically weaken requiredness.
 - **Overlap:** Complements approved 103, which requires defaults for recognized optional nonboolean props. No equivalent existing custom rule found. The existing consumer withDefaults ban and runtime-argument restrictions are separate declaration-style constraints; this approval does not remove them or mandate withDefaults.
-- **User extensions / unresolved questions:** None. No implementation until review completes.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```typescript
@@ -3059,6 +3365,8 @@ withDefaults(defineProps<{
 
 
 ### 118. Ban redundant this in templates
+
+- **Implementation status:** Written as [vue-templates-ban-redundant-this-P1.js](rules/general/vue-templates-ban-redundant-this-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `vue/this-in-template`, eslint-plugin-vue 10.12.0; `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/this-in-template.js`.
@@ -3089,6 +3397,8 @@ Separate review queue: `/Users/christopher/Projects/workspace/shared/tooling/esl
 
 ### S001. Ban inner array bracket spacing
 
+- **Implementation status:** Written as [js-arrays-ban-inner-bracket-spacing-P3.js](rules/general/js-arrays-ban-inner-bracket-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”, including the proposed arrays naming subject.
 - **Native source:** `@stylistic/array-bracket-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/array-bracket-spacing.js`. Preset settings in dist/configs.js.
 - **Custom filename:** `js-arrays-ban-inner-bracket-spacing-P3.js`.
@@ -3115,6 +3425,8 @@ const [selected] = items
 
 
 ### S002. Require as-needed arrow parentheses
+
+- **Implementation status:** Written as [js-functions-require-as-needed-arrow-parentheses-P1.js](rules/general/js-functions-require-as-needed-arrow-parentheses-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/arrow-parens`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/arrow-parens.js`.
@@ -3148,6 +3460,8 @@ const value = computed((previous) => {
 
 ### S003. Require arrow spacing
 
+- **Implementation status:** Written as [js-functions-require-arrow-spacing-P3.js](rules/general/js-functions-require-arrow-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/arrow-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/arrow-spacing.js`.
 - **Custom filename:** `js-functions-require-arrow-spacing-P3.js`.
@@ -3157,7 +3471,7 @@ const value = computed((previous) => {
 - **Source guidance:** Native finds the arrow token before an arrow body or within the returnType of a function/constructor type, then inspects adjacent tokens including comments with sourceCode.isSpaceBetween. Reuse existing parser/token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Safely insert missing spaces immediately before/after the arrow token only; preserve comments, line endings, parameters, type annotations, and body semantics.
 - **Overlap:** No existing equivalent custom spacing rule found. Compatible with the computed-arrow exceptions to js-functions-ban-arrow-syntax-P1.js and approved S002 parameter parentheses. Does not authorize otherwise banned arrow functions or affect function-type validity.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3172,6 +3486,8 @@ const value = computed(previous => previous ?? 0)
 
 ### S004. Require inner block spacing
 
+- **Implementation status:** Written as [js-statements-require-inner-block-spacing-P3.js](rules/general/js-statements-require-inner-block-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/block-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/block-spacing.js`.
 - **Custom filename:** `js-statements-require-inner-block-spacing-P3.js`.
@@ -3181,7 +3497,7 @@ const value = computed(previous => previous ?? 0)
 - **Source guidance:** Native locates the first opening brace and final closing brace, checks adjacency including comments, and validates same-line spacing. Reuse existing token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Insert a missing space at eligible boundaries only. Do not move code, expand blocks, delete comments, or change line endings.
 - **Overlap:** No equivalent custom inner-block-spacing rule found. Independent of multiline-if expansion and brace-placement rules. Their multiline boundaries remain valid without adding padding; this rule does not authorize single-line blocks where other rules prohibit them.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3196,6 +3512,8 @@ function save() { persist() }
 
 ### S005. Require same-line block continuations
 
+- **Implementation status:** Written as [js-statements-require-same-line-block-continuations-P3.js](rules/general/js-statements-require-same-line-block-continuations-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** User rejected Stroustrup, explicitly requested `} else {`, then approved the revised 1tbs proposal with “go”.
 - **Native source:** `@stylistic/brace-style`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/brace-style.js`.
 - **Custom filename:** `js-statements-require-same-line-block-continuations-P3.js`.
@@ -3206,7 +3524,7 @@ function save() { persist() }
 - **Source guidance:** Native validateCurlyPair and validateCurlyBeforeKeyword plus safeReplaceTextBetween provide detection and safe gap-replacement foundations. Reuse existing if-formatting ownership where appropriate; discuss shared-helper extraction before implementation.
 - **Overlap:** Existing js-ifs-require-multiline-when-over-60-characters-P1.js partially overlaps by expanding long single-line chains; retain that stricter limit and coordinate its helper output with 1tbs so fixes converge. Approved S004 adds inner spaces in permitted single-line blocks; it does not conflict with multiline placement. No separate complete custom brace-style rule found during review.
 - **User extension:** Same-line `} else {`, `} catch (...) {`, and `} finally {` are required. Do not revert to native recommended Stroustrup. This does not authorize else-if chains banned by a separate rule.
-- **Unresolved questions:** None about policy. No implementation during review.
+- **Unresolved questions:** None about policy. 
 
 **Before**
 ```javascript
@@ -3230,6 +3548,8 @@ if (ready) {
 
 ### S006. Require multiline trailing commas
 
+- **Implementation status:** Written as [js-statements-require-multiline-trailing-commas-P1.js](rules/general/js-statements-require-multiline-trailing-commas-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/comma-dangle`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/comma-dangle.js`.
 - **Custom filename:** `js-statements-require-multiline-trailing-commas-P1.js`.
@@ -3240,7 +3560,7 @@ if (ready) {
 - **Source guidance:** Native normalizes the string option across categories, locates final items and closing delimiters, and distinguishes missing required commas from prohibited trailing commas. Read remaining type-specific visitors before implementation; reuse suitable parser/token helpers. Discuss shared-helper extraction before implementing.
 - **Fix policy:** Autofix only the trailing comma token, preserving comments, line endings, array shape, syntax, and semantics. Do not add newlines or reformat list items. Unknown or unsafe syntax stays manual.
 - **Overlap:** No equivalent existing custom trailing-comma rule found. Existing single-line import formatting determines layout; this rule then removes any optional trailing comma in that resulting same-line list. Coordinate sequencing with layout rules so fixes converge.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3263,6 +3583,8 @@ const items = [first, second]
 
 ### S007. Require comma spacing
 
+- **Implementation status:** Written as [js-statements-require-comma-spacing-P3.js](rules/general/js-statements-require-comma-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/comma-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/comma-spacing.js`.
 - **Custom filename:** `js-statements-require-comma-spacing-P3.js`.
@@ -3273,7 +3595,7 @@ const items = [first, second]
 - **Source guidance:** Native gathers ignored commas from array/pattern elements and type parameters, then examines sourceCode.tokensAndComments at Program:exit. Reuse token-aware existing architecture; discuss shared-helper extraction before implementing.
 - **Fix policy:** Remove only eligible same-line whitespace before commas and insert one missing space after them. Preserve comments, newlines, token values, syntax, and behavior.
 - **Overlap:** No equivalent existing custom comma-spacing rule found. Approved S006 controls whether trailing commas exist, not their spacing. Comma-placement and indentation rules own line layout; coordinate without moving commas here.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3290,6 +3612,8 @@ save(name, value)
 
 ### S008. Require line-ending commas
 
+- **Implementation status:** Written as [js-statements-require-line-ending-commas-P2.js](rules/general/js-statements-require-line-ending-commas-P2.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/comma-style`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/comma-style.js`.
 - **Custom filename:** `js-statements-require-line-ending-commas-P2.js`.
@@ -3300,7 +3624,7 @@ save(name, value)
 - **Source guidance:** Native extractCommaTokens and validateCommaItemSpacing provide list-aware traversal and comment handling. Reuse fitting parser/token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix only safe comma relocation, preserving surrounding comments, line endings, array shape, syntax, and evaluation order. Do not copy native newline removal blindly where line comments or line-sensitive directives could change meaning; uncertain cases remain manual.
 - **Overlap:** No equivalent existing custom comma-placement rule found. S006 controls trailing comma presence; S007 controls adjacent spacing. Coordinate with import/list layout and indentation rules without opposing fixes.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3321,6 +3645,8 @@ const items = [
 
 ### S009. Ban inner computed-property spacing
 
+- **Implementation status:** Written as [js-objects-ban-inner-computed-property-spacing-P3.js](rules/general/js-objects-ban-inner-computed-property-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/computed-property-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/computed-property-spacing.js`.
 - **Custom filename:** `js-objects-ban-inner-computed-property-spacing-P3.js`.
@@ -3330,7 +3656,7 @@ const items = [
 - **Source guidance:** Native visits Property and MemberExpression with computed=true, TSIndexedAccessType, and computed MethodDefinition/PropertyDefinition/AccessorProperty nodes. It finds brackets surrounding the key/property/indexType and uses adjacent tokens including comments. Reuse fitting parser/token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Remove only eligible whitespace between a bracket and its adjacent token. Preserve comments, line endings, expression evaluation, and valid optional-member syntax. Do not reconstruct expressions.
 - **Overlap:** No existing equivalent custom rule found. S001 applies to arrays/patterns; this rule owns computed-property/index brackets. Separate namespaces avoid duplicate reporting.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3347,6 +3673,8 @@ const record = { [key]: value }
 
 ### S010. Require dots before property names
 
+- **Implementation status:** Written as [js-objects-require-dots-before-property-names-P2.js](rules/general/js-objects-require-dots-before-property-names-P2.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/dot-location`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/dot-location.js`.
 - **Custom filename:** `js-objects-require-dots-before-property-names-P2.js`.
@@ -3356,7 +3684,7 @@ const record = { [key]: value }
 - **Source guidance:** Native gets the property/right/qualifier and its preceding punctuation token, then moves that token immediately before the property. Reuse existing parser/token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix safe token relocation only. Preserve optional-chain token semantics, comments, line endings, syntax, and evaluation order. Keep uncertain comment/line-directive cases manual. Do not convert computed access to dot access or rename properties.
 - **Overlap:** No equivalent existing custom rule found. Distinct from inner computed-property spacing and property whitespace rules. Coordinate indentation after movement without requiring new line breaks.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3375,6 +3703,8 @@ const name = user
 
 ### S011. Require a final newline
 
+- **Implementation status:** Written as [general-files-require-final-newline-P3.js](rules/general/general-files-require-final-newline-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”, including the proposed files naming subject and line-ending preservation.
 - **Native source:** `@stylistic/eol-last`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/eol-last.js`.
 - **Custom filename:** `general-files-require-final-newline-P3.js`.
@@ -3386,7 +3716,7 @@ const name = user
 - **Source guidance:** Native reads sourceCode.text, ignores empty/nontext sources, and reports at EOF using getLocFromIndex. Reuse existing source/line-ending helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Append only the missing final newline. Preserve file contents and valid syntax. Avoid doubling CR when completing an existing trailing CR; do not rewrite mixed endings across the file.
 - **Overlap:** No equivalent existing custom rule found. Extra-empty-line and trailing-space rules have separate responsibilities. Coordinate EOF handling to avoid adding/removing the same newline repeatedly.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before** (`[EOF]` is explanatory, not source text)
 ```text
@@ -3402,6 +3732,8 @@ const ready = true⏎
 
 ### S012. Require generator-star spacing
 
+- **Implementation status:** Written as [js-functions-require-generator-star-spacing-P3.js](rules/general/js-functions-require-generator-star-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/generator-star-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/generator-star-spacing.js`.
 - **Custom filename:** `js-functions-require-generator-star-spacing-P3.js`.
@@ -3411,7 +3743,7 @@ const ready = true⏎
 - **Source guidance:** Native detects generator=true, locates the star on the function or owning method, and selects named/anonymous/method/shorthand mode. Reuse fitting token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix safe whitespace gaps only. Preserve comments and line-sensitive syntax; unlike a blind native range deletion, never delete comments between function/modifier and star. Existing whitespace after the star satisfies the policy rather than requiring normalization to exactly one space. Unsafe comment or newline changes remain manual.
 - **Overlap:** No equivalent custom generator-star rule found. Function parenthesis spacing and yield-star spacing are separate responsibilities. This rule does not change whether generator functions are allowed by other rules.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3430,6 +3762,8 @@ function* items() {
 
 ### S013. Require four-space indentation
 
+- **Implementation status:** Written as [js-statements-require-four-space-indentation-P3.js](rules/general/js-statements-require-four-space-indentation-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following the four-space proposal.
 - **Native source:** `@stylistic/indent`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/indent.js`. Preset customization defaults in dist/configs.js:205 onward.
 - **Custom filename:** `js-statements-require-four-space-indentation-P3.js`.
@@ -3441,7 +3775,7 @@ function* items() {
 - **Fix policy:** Autofix indentation only where parsed ownership is known, preserving comments, literal contents, line endings, and semantics. Do not create/remove line breaks or change brace style. Preserve relative formatting of comment contents where required by the native implementation.
 - **Overlap:** Existing if-formatting, prop-formatting, and layout helpers produce indentation in limited scopes. Reconcile them with four spaces so no fixes compete. Keep Vue template indentation separately owned. No dedicated complete general JS/TS indentation rule found during review.
 - **User extension:** Four spaces, not recommended two. This overrides the preset width without silently changing other approved formatting policies.
-- **Unresolved questions:** Detailed native node support and ownership reconciliation remain implementation work; no change to the agreed width. No implementation during review.
+- **Unresolved questions:** Detailed native node support and ownership reconciliation remain implementation work; no change to the agreed width. 
 
 **Before**
 ```javascript
@@ -3464,6 +3798,8 @@ function save() {
 
 ### S014. Require four-space operator continuation indentation
 
+- **Implementation status:** Written as [js-statements-require-four-space-operator-continuation-indentation-P3.js](rules/general/js-statements-require-four-space-operator-continuation-indentation-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go” following the four-space proposal.
 - **Native source:** `@stylistic/indent-binary-ops`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/indent-binary-ops.js`.
 - **Custom filename:** `js-statements-require-four-space-operator-continuation-indentation-P3.js`.
@@ -3474,7 +3810,7 @@ function save() {
 - **Fix policy:** Replace leading indentation only. Do not move operators, create line breaks, rewrite expressions, change comments/literal contents, or alter evaluation. Preserve line endings and treat uncertain node boundaries conservatively.
 - **Overlap:** S013 excludes TSUnionType/TSIntersectionType and is complemented here. Reconcile overlapping binary/logical expression indentation with S013 so one policy owns each line and fixes do not fight. No existing dedicated custom binary-continuation rule found.
 - **User extension:** Four-space steps, consistent with S013. Operator position is a separate later review item.
-- **Unresolved questions:** Implementation must reconcile ownership with S013; no change to the agreed four-space behavior. No implementation during review.
+- **Unresolved questions:** Implementation must reconcile ownership with S013; no change to the agreed four-space behavior. 
 
 **Before**
 ```javascript
@@ -3493,6 +3829,8 @@ const total = first
 
 ### S015. Require property colon spacing
 
+- **Implementation status:** Written as [js-objects-require-property-colon-spacing-P3.js](rules/general/js-objects-require-property-colon-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/key-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/key-spacing.js`.
 - **Custom filename:** `js-objects-require-property-colon-spacing-P3.js`.
@@ -3502,7 +3840,7 @@ const total = first
 - **Source guidance:** Native uses property detection, token boundaries, and separate supported TypeScript member checks. Inspect complete source before implementing; reuse fitting helpers. Discuss shared-helper extraction before implementation.
 - **Fix policy:** Safely edit eligible whitespace gaps only, preserving comments, line endings, values/types, optional markers, and multiline expression semantics. Do not reconstruct properties or rename keys.
 - **Overlap:** No equivalent existing custom rule found. Existing props member layout owns line placement; this rule owns colon gaps. Reconcile upcoming type-annotation-spacing coverage so overlapping annotations have consistent diagnostics/fixes.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3523,6 +3861,8 @@ const user = {
 
 ### S016. Require keyword spacing
 
+- **Implementation status:** Written as [js-statements-require-keyword-spacing-P3.js](rules/general/js-statements-require-keyword-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/keyword-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/keyword-spacing.js`.
 - **Custom filename:** `js-statements-require-keyword-spacing-P3.js`.
@@ -3533,7 +3873,7 @@ const user = {
 - **Source guidance:** Native keyword/token classification, same-line checks, ignored-token tracking, and specialized syntax visitors provide the detection foundation. Reuse fitting existing helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Insert missing spaces only, preserving comments, line endings, valid token separation, and semantics. Do not move keywords or braces between lines.
 - **Overlap:** No equivalent custom keyword-spacing rule found. Compatible with approved S005 1tbs continuation placement, S004 inner block spacing, and function/generator spacing, which own different token boundaries. Existing if-formatting may produce the same spacing without owning general keyword coverage.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3556,6 +3896,9 @@ if (ready) {
 
 ### S017. Require blank lines after multiline class members
 
+- **Implementation status:** Written as [js-classes-require-blank-lines-after-multiline-members-P3.js](rules/general/js-classes-require-blank-lines-after-multiline-members-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** The existing function-spacing rule owns boundaries adjacent to function-valued class members; this rule supplies the remaining multiline-member coverage.
+
 - **Approval:** Explicitly approved with “go”, including the proposed classes subject.
 - **Native source:** `@stylistic/lines-between-class-members`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/lines-between-class-members.js`.
 - **Custom filename:** `js-classes-require-blank-lines-after-multiline-members-P3.js`.
@@ -3566,7 +3909,7 @@ if (ready) {
 - **Source guidance:** Native ClassBody traversal filters recognized overload signatures, checks boundary tokens including semicolon placement, and tracks attached comments. Reuse existing function-spacing/comment helpers where suitable; discuss shared-helper extraction before implementation.
 - **Fix policy:** Insert missing blank-line whitespace only when comment ownership and line-sensitive directive targets are preserved. Keep docs attached to their member; ambiguous boundaries remain manual. Preserve line endings and avoid deleting existing blank lines.
 - **Overlap:** Existing js-functions-require-blank-lines-around-them-P3.js already covers methods more strictly, including single-line methods. Do not weaken it. Added behavior primarily covers multiline non-function fields and other class members; consolidate duplicate method reports while retaining the stricter existing rule.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3592,6 +3935,8 @@ class Store {
 
 ### S019. Require layout-based member delimiters
 
+- **Implementation status:** Written as [js-interfaces-require-layout-based-member-delimiters-P1.js](rules/general/js-interfaces-require-layout-based-member-delimiters-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/member-delimiter-style`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/member-delimiter-style.js`.
 - **Custom filename:** `js-interfaces-require-layout-based-member-delimiters-P1.js`.
@@ -3601,7 +3946,7 @@ class Store {
 - **Fix policy:** Safely insert/remove/replace member delimiter tokens only. Preserve comments, optional markers, type contents, line endings, and parseable member boundaries. If multiple members on one line inside a multiline type still need separators, do not remove required syntax; report manual layout correction or coordinate the owning line-layout rule before removal.
 - **Source guidance:** Native merges interface/type-literal options, classifies layout, and withholds some removals when delimiters are not at eligible line/comment boundaries. Read the full member traversal before implementation; reuse fitting token helpers. Discuss shared-helper extraction before implementing.
 - **Overlap:** Existing props one-property-per-line and closing-brace rules own line placement, not this delimiter policy. S006 trailing commas concerns other supported list constructs and must not impose runtime-object commas on type members. Reconcile colon/type-spacing and interface padding without duplicate ownership.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```typescript
@@ -3626,6 +3971,8 @@ type Pair = { first: string, second: string }
 
 ### S020. Require consistent ternary line breaks
 
+- **Implementation status:** Written as [js-statements-require-consistent-ternary-line-breaks-P3.js](rules/general/js-statements-require-consistent-ternary-line-breaks-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/multiline-ternary`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/multiline-ternary.js`.
 - **Custom filename:** `js-statements-require-consistent-ternary-line-breaks-P3.js`.
@@ -3635,7 +3982,7 @@ type Pair = { first: string, second: string }
 - **Source guidance:** Native locates question/colon tokens while handling closing parentheses, checks operand token lines, and detects comments inside the expression. Reuse fitting parser/token helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Autofix safe whitespace boundaries by inserting missing line breaks; preserve line-ending style and let indentation ownership apply four-space layout. Native withholds fixes when comments occur inside the expression; retain conservative comment handling and preserve line-sensitive directives. Never change operands, evaluation order, or create a nested conditional.
 - **Overlap:** No equivalent custom formatting rule found. Existing click-handler restrictions may ban ternaries in their own scope; this does not override them. Coordinate S013 indentation and future operator-linebreak policy without opposing edits. Single-line ternaries remain permitted regardless of this rule's title.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3658,6 +4005,8 @@ const label = ready ? 'Ready' : 'Waiting'
 
 ### S021. Require empty constructor parentheses
 
+- **Implementation status:** Written as [js-functions-require-empty-constructor-parentheses-P1.js](rules/general/js-functions-require-empty-constructor-parentheses-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/new-parens`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/new-parens.js`.
 - **Custom filename:** `js-functions-require-empty-constructor-parentheses-P1.js`.
@@ -3667,7 +4016,7 @@ const label = ready ? 'Ready' : 'Waiting'
 - **Source guidance:** Native checks argument count, final opening/closing tokens, and callee versus expression ranges before appending (). Reuse fitting parser/token helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Safely append missing () at the constructor-expression boundary only. Preserve comments, type arguments, nested new/member/call grouping, valid syntax, and evaluation. Do not remove grouping parentheses or alter arguments; uncertain boundaries remain manual.
 - **Overlap:** No equivalent existing custom rule found. Coordinate general redundant-parenthesis rules so mandatory invocation parentheses are never removed. This rule does not authorize top-level variable storage otherwise prohibited by another rule.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3684,6 +4033,8 @@ const cache = new Map()
 
 ### S022. Ban redundant function-expression parentheses
 
+- **Implementation status:** Written as [js-functions-ban-redundant-expression-parentheses-P1.js](rules/general/js-functions-ban-redundant-expression-parentheses-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/no-extra-parens`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/no-extra-parens.js`.
 - **Custom filename:** `js-functions-ban-redundant-expression-parentheses-P1.js`.
@@ -3693,7 +4044,7 @@ const cache = new Map()
 - **Source guidance:** Native ruleApplies limits functions mode; precedence/context checks, isParenthesized, token adjacency, comment directives, and fixability guards decide safe removal. Read full relevant contexts before implementation rather than stripping every parenthesized function. Reuse fitting helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix safe parenthesis-token removal while preserving comments, type meaning, token separation, evaluation order, and valid syntax. Preserve any whitespace necessary to avoid joining adjacent tokens. Uncertain cases stay manual.
 - **Overlap:** S002 owns arrow parameter parentheses, not whole-function grouping. S021 owns constructor argument parentheses. Existing arrow syntax ban remains authoritative except computed getter/setter exemptions. Coordinate later wrap-iife policy so fixes do not remove grouping that it requires. No equivalent existing custom whole-function parentheses rule found during review.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3712,6 +4063,8 @@ const save = function () {
 
 ### S023. Require digits around decimal points
 
+- **Implementation status:** Written as [js-numbers-require-digits-around-decimal-points-P1.js](rules/general/js-numbers-require-digits-around-decimal-points-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”, including the proposed numbers subject.
 - **Native source:** `@stylistic/no-floating-decimal`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/no-floating-decimal.js`.
 - **Custom filename:** `js-numbers-require-digits-around-decimal-points-P1.js`.
@@ -3722,7 +4075,7 @@ const save = function () {
 - **Source guidance:** Native checks typeof node.value === number and node.raw boundaries, using canTokensBeAdjacent when adding a leading zero. Reuse fitting parser/token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Safely insert the missing zero only, adding preceding token-separation whitespace when required to preserve valid parsing. Preserve comments, line endings, member-access semantics, and numeric value.
 - **Overlap:** No existing equivalent custom rule found. Distinct from property dot placement and arithmetic operator spacing.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3739,6 +4092,8 @@ const amount = 2.0
 
 ### S024. Require explicit mixed-operator grouping
 
+- **Implementation status:** Written as [js-statements-require-explicit-mixed-operator-grouping-P1.js](rules/general/js-statements-require-explicit-mixed-operator-grouping-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/no-mixed-operators`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/no-mixed-operators.js`.
 - **Custom filename:** `js-statements-require-explicit-mixed-operator-grouping-P1.js`.
@@ -3748,7 +4103,7 @@ const amount = 2.0
 - **Source guidance:** Native checks parent/child expression operators, precedence, and existing parentheses, and reports both participating operator tokens. Reuse fitting parser/precedence helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Report only, matching native. User manually groups the intended expression; preserve current evaluation unless explicitly correcting logic. Do not guess whether (a && b) || c or a && (b || c) is intended.
 - **Overlap:** No equivalent existing custom mixed-operator rule found. S022 only removes redundant whole-function parentheses and must not remove these groupings. Indentation/operator-placement rules own layout, not precedence.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3763,6 +4118,8 @@ const allowed = (isOwner && isActive) || isAdmin
 
 ### S026. Ban repeated token spacing
 
+- **Implementation status:** Written as [js-statements-ban-repeated-token-spacing-P3.js](rules/general/js-statements-ban-repeated-token-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/no-multi-spaces`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/no-multi-spaces.js`.
 - **Custom filename:** `js-statements-ban-repeated-token-spacing-P3.js`.
@@ -3773,7 +4130,7 @@ const allowed = (isOwner && isActive) || isAdmin
 - **Source guidance:** Native traverses sourceCode.tokensAndComments, tests the gap for repeated horizontal whitespace, compares token end/start lines, and resolves configured exceptions with getNodeByRangeIndex. Reuse fitting helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Replace eligible whitespace gaps only. Preserve comments, line endings, literal values, indentation, and valid token separation. Do not format the inside of any token.
 - **Overlap:** No equivalent existing custom JS spacing rule found. Approved Vue item 098 owns corresponding Vue-template token gaps. S015 owns property-colon spacing, including areas this rule exempts. Coordinate other zero-space gap rules to avoid duplicate diagnostics; reducing a gap to one must never reinsert whitespace where another rule removed it entirely.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3788,38 +4145,10 @@ save(name, value)
 ```
 
 
-### S027. Ban excess empty lines
-
-- **Approval:** Explicitly approved with “go”.
-- **Native source:** `@stylistic/no-multiple-empty-lines`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/no-multiple-empty-lines.js`.
-- **Custom filename:** `general-files-ban-excess-empty-lines-P3.js`.
-- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
-- **Naming prerequisite:** Reuse general/files subject addition approved under S011; do not create a second naming authority.
-- **Priority/scope:** P3; nonsemantic blank-line runs in text files actually handled by ESLint. Whole Vue SFC handling must preserve significant template/style/literal content rather than blindly applying script-only detection to all source text.
-- **Behavior/defaults:** max=1, maxBOF=0, maxEOF=0. Allow one blank line between content; remove leading/trailing blank lines. Whitespace-only lines count as blank. The final line terminator is not an extra blank line and must remain compatible with S011.
-- **Exceptions:** Preserve literal contents. Native excludes template-literal quasi lines; custom integration must also avoid altering other significant source content such as Vue preformatted text. Respect line-sensitive directive targets and comment ownership; uncertain removals stay manual.
-- **Source guidance:** Native gathers template-literal lines, counts blank runs using sourceCode.lines while excluding the terminal empty entry, and removes excess line ranges. Reuse existing source and semantic-region helpers; discuss shared-helper extraction before implementation.
-- **Fix policy:** Remove only safe excess blank-line ranges. Preserve remaining line endings, literal values, comments/directive meaning, and the required final newline. Do not add blank lines where none are required.
-- **Overlap:** Existing import/function/interface/comment/region spacing rules require separation; retain one required blank line. They must not demand conflicting extra leading/trailing blank lines. Coordinate S011 final newline and future padded-block policy. No dedicated existing general maximum-empty-line rule found during review.
-- **User extensions / unresolved questions:** None. No implementation during review.
-
-**Before**
-```javascript
-load()
-
-
-save()
-```
-
-**After**
-```javascript
-load()
-
-save()
-```
-
-
 ### S029. Ban trailing whitespace
+
+- **Implementation status:** Written as [general-files-ban-trailing-whitespace-P3.js](rules/general/general-files-ban-trailing-whitespace-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Parsed code whitespace is handled separately from literal, template, and embedded-style payloads; meaningful documentation hard breaks remain manual.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/no-trailing-spaces`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/no-trailing-spaces.js`.
@@ -3832,7 +4161,7 @@ save()
 - **Source guidance:** Native computes line ranges with actual linebreak lengths and detects template-literal containment. Reuse existing source/semantic-region helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Remove safe trailing whitespace ranges only. Preserve line-ending style, literal values, syntax, comments' meaning, and runtime/rendered behavior. Ambiguous significant content remains manual.
 - **Overlap:** No dedicated equivalent existing custom rule found. S027 controls blank-line counts and S011 final newline; this rule trims whitespace without adding/removing lines. No blanket tab-character ban is authorized by this approval.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before** (`·` denotes a trailing space)
 ```text
@@ -3847,6 +4176,8 @@ save()
 
 ### S030. Ban property-access spacing
 
+- **Implementation status:** Written as [js-objects-ban-property-access-spacing-P3.js](rules/general/js-objects-ban-property-access-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/no-whitespace-before-property`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/no-whitespace-before-property.js`.
 - **Custom filename:** `js-objects-ban-property-access-spacing-P3.js`.
@@ -3857,7 +4188,7 @@ save()
 - **Source guidance:** Native chooses token boundaries per computed/optional access and uses safeReplaceTextBetween, retaining . or ?. as needed. Read TypeScript visitor behavior and reuse fitting token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Autofix safe whitespace-only gap removal while preserving access punctuation, comments, syntax, and behavior. Numeric or comment-sensitive cases requiring a structural rewrite remain manual. Coordinate any TypeScript newline removal with approved dot placement rather than introducing oscillating fixes.
 - **Overlap:** No equivalent existing custom rule found. S009 owns inside-bracket whitespace, S010 owns dot line placement, and S026 repeated gaps; keep ownership consistent. This rule does not force multiline runtime chains onto a single line.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3874,6 +4205,8 @@ const value = record[key]
 
 ### S031. Require inner object brace spacing
 
+- **Implementation status:** Written as [js-objects-require-inner-brace-spacing-P3.js](rules/general/js-objects-require-inner-brace-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/object-curly-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/object-curly-spacing.js`.
 - **Custom filename:** `js-objects-require-inner-brace-spacing-P3.js`.
@@ -3883,7 +4216,7 @@ const value = record[key]
 - **Source guidance:** Native selects matching object-like brace tokens per node kind, uses adjacent tokens including comments, and separately handles empty forms. Reuse existing token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Insert missing spaces at eligible brace boundaries only. Preserve comments, expressions, type contents, line endings, syntax, and behavior; do not change line layout.
 - **Overlap:** No dedicated equivalent custom inner-object-brace rule found. S004 owns executable block braces. Import/props layout rules may independently move tokens onto different lines; this rule must respect those boundaries. Coordinate S026 repeated whitespace without competing insert/remove behavior.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3900,6 +4233,8 @@ const user = { name: 'Ada' }
 
 ### S032. Require line-leading operators
 
+- **Implementation status:** Written as [js-statements-require-line-leading-operators-P2.js](rules/general/js-statements-require-line-leading-operators-P2.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/operator-linebreak`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/operator-linebreak.js`.
 - **Custom filename:** `js-statements-require-line-leading-operators-P2.js`.
@@ -3909,7 +4244,7 @@ const user = { name: 'Ada' }
 - **Source guidance:** Native selects relevant operator tokens per AST context and relocates surrounding gaps while guarding comment arrangements and accidental ++/-- token formation. Read full visitor coverage before implementation; reuse fitting token/helpers. Discuss shared-helper extraction before implementing.
 - **Fix policy:** Autofix safe operator/gap relocation only. Preserve comments, line endings, line-sensitive directives, token separation, precedence, and evaluation. Uncertain comment placement remains manual.
 - **Overlap:** No equivalent custom linebreak rule found. S014 controls continuation indentation; S020 controls ternary operand line separation. Coordinate them so ?/: lead continuation lines and fixes converge. S024 grouping remains unchanged.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3924,37 +4259,9 @@ const total = first
 ```
 
 
-### S033. Ban inner block blank lines
-
-- **Approval:** Explicitly approved with “go”.
-- **Native source:** `@stylistic/padded-blocks`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/padded-blocks.js`.
-- **Custom filename:** `js-statements-ban-inner-block-blank-lines-P3.js`.
-- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
-- **Priority/scope:** P3; native-supported executable blocks/static blocks, class bodies, and switches in applicable JS/TS and Vue scripts. Not arbitrary object/type braces or template markup.
-- **Behavior/defaults:** blocks=never, classes=never, switches=never. Remove blank-line padding at opening/closing block edges, respecting native comment-aware first/last-content boundaries. Interior blank lines between statements/members are outside scope. Do not force single-line or multiline block shape.
-- **Source guidance:** Native identifies opening braces by node kind and treats adjacent comments as part of boundary content before detecting padding. Read full traversal/empty-block guards before implementing; reuse fitting spacing helpers. Discuss shared-helper extraction before implementation.
-- **Fix policy:** Safely remove excess boundary blank-line whitespace only, retaining required line separation, line endings, comments, and directive meaning. Never delete body content or significant literal whitespace; ambiguous boundaries remain manual.
-- **Overlap:** Existing function/interface blank-line rules explicitly avoid enclosing-brace padding. S027 permits at most one interior blank line generally; this more specific rule requires zero padding at block edges. Reconcile comment/region spacing rules that might request a boundary blank line so fixes do not fight; preserve required interior separation.
-- **User extensions / unresolved questions:** None about behavior. Resolve boundary ownership with comment/region rules during implementation. No implementation during review.
-
-**Before**
-```javascript
-function save() {
-
-    persist()
-
-}
-```
-
-**After**
-```javascript
-function save() {
-    persist()
-}
-```
-
-
 ### S034. Require consistent-as-needed property quotes
+
+- **Implementation status:** Written as [js-objects-require-consistent-as-needed-property-quotes-P1.js](rules/general/js-objects-require-consistent-as-needed-property-quotes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/quote-props`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/quote-props.js`.
@@ -3965,7 +4272,7 @@ function save() {
 - **Source guidance:** Native checks key tokenization/redundancy and group consistency with context-specific member filtering. Read full eligibility/escaping helpers before implementation; reuse fitting parser helpers. Discuss shared-helper extraction before implementing.
 - **Fix policy:** Safely add/remove property-name quotes while preserving exact property identity, numeric spelling semantics, escapes, comments, and syntax. Do not convert quoted numeric keys when doing so would change their runtime string key. Coordinate quote delimiter policy without opposing fixes.
 - **Overlap:** No equivalent existing custom property-quote rule found. Existing explicit-key/value rule owns shorthand expansion; this rule owns quoting of eligible explicit keys. Future string-quotes rule owns quote characters. Do not change Vue template attribute quoting.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -3995,6 +4302,8 @@ const user = { name: 'Ada' }
 
 ### S035. Require double quotes in scripts
 
+- **Implementation status:** Written as [js-strings-require-double-quotes-P1.js](rules/general/js-strings-require-double-quotes-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** User explicitly approved “double quotes enforced in js/scripts” after the proposal to retain backticks and exempt Vue template expressions.
 - **Native source:** `@stylistic/quotes`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/quotes.js`.
 - **Custom filename:** `js-strings-require-double-quotes-P1.js`.
@@ -4006,7 +4315,7 @@ const user = { name: 'Ada' }
 - **Fix policy:** Safely convert string delimiters/necessary escapes while preserving exact runtime/type values, directive-prologue meaning, comments, line endings, and valid syntax. Do not rewrite template literals or convert an ordinary string into a template literal automatically.
 - **Overlap:** S034 determines whether property keys need quotes; this rule determines double-quote spelling where present in script. Existing Vue script-tag/approved template attribute rules require double HTML delimiters separately. Template expression strings remain exempt and must not be rewritten to HTML entities by this rule. No existing equivalent general script string-quote rule found.
 - **User extension:** Double quotes, not native recommended single quotes. Backticks allowed; single quotes remain permitted inside Vue template expressions. Earlier approved examples using single quotes illustrate their own isolated constraints and do not override this policy.
-- **Unresolved questions:** None. No implementation during review.
+- **Unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4032,6 +4341,8 @@ const message = "It's ready"
 
 ### S036. Ban spacing after rest and spread
 
+- **Implementation status:** Written as [js-statements-ban-spacing-after-rest-and-spread-P3.js](rules/general/js-statements-ban-spacing-after-rest-and-spread-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/rest-spread-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/rest-spread-spacing.js`.
 - **Custom filename:** `js-statements-ban-spacing-after-rest-and-spread-P3.js`.
@@ -4041,7 +4352,7 @@ const message = "It's ready"
 - **Source guidance:** Native gets the first operator token and following token, then checks isSpaceBetween. Reuse fitting token helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Remove only safe whitespace after the operator. Native raw range deletion can encompass comments; do not delete comments or alter line-sensitive directives. Preserve syntax, line endings elsewhere, operand evaluation, and rest/spread meaning. Comment-sensitive cases remain manual.
 - **Overlap:** No equivalent existing custom rule found. Comma/indentation rules own surrounding list structure; this rule only owns the operator-to-operand gap. Does not remove necessary separation elsewhere.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4064,6 +4375,8 @@ function save(...args) {
 
 ### S037. Require semicolons
 
+- **Implementation status:** Written as [js-statements-require-semicolons-P1.js](rules/general/js-statements-require-semicolons-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** User requested semicolons whenever possible/needed even if optional, then approved the explicit-semicolon proposal with “go”.
 - **Native source:** `@stylistic/semi`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/semi.js`.
 - **Custom filename:** `js-statements-require-semicolons-P1.js`.
@@ -4075,7 +4388,7 @@ function save(...args) {
 - **Fix policy:** Safely insert missing terminators at the actual parsed statement boundary, preserving comments, types, line endings, and behavior. Do not assume ASI already parsed the author's intended separate statements; do not split an existing expression or infer missing boundaries. Preserve any necessary existing separators.
 - **Overlap:** No existing complete semicolon-style rule found. Existing one-statement-per-line preserves terminators and is compatible. Reconcile S019 on any overlapping bodyless type members so no rule adds separators another removes. Prior examples without semicolons illustrate their own constraints and do not override this approved policy.
 - **User extension:** Explicit semicolons are required even where optional under automatic semicolon insertion. This supersedes the proposed optional-semicolon ban.
-- **Unresolved questions:** None about policy; detailed type-member ownership remains implementation reconciliation. No implementation during review.
+- **Unresolved questions:** None about policy; detailed type-member ownership remains implementation reconciliation. 
 
 **Before**
 ```javascript
@@ -4100,6 +4413,8 @@ function save() {
 
 ### S038. Require semicolon spacing
 
+- **Implementation status:** Written as [js-statements-require-semicolon-spacing-P3.js](rules/general/js-statements-require-semicolon-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/semi-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/semi-spacing.js`.
 - **Custom filename:** `js-statements-require-semicolon-spacing-P3.js`.
@@ -4109,7 +4424,7 @@ function save() {
 - **Source guidance:** Native checks final statement tokens plus explicit for-init/test separators and supported TS nodes. Inspect token boundaries and reuse fitting helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Safely remove/insert eligible whitespace only. Native raw removals must not erase comments between tokens; preserve comments, line endings, syntax, and directive targets. Do not remove semicolons, merge statements, or move code between lines.
 - **Overlap:** Complements S037 required semicolons. S019 owns type-member delimiter choice; this rule only formats semicolons that remain valid under that policy. Existing one-statement-per-line still governs separate statements, while for-header separators stay on their intended line. No equivalent dedicated custom semicolon-spacing rule found during review.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4128,6 +4443,8 @@ for (let index = 0; index < 3; index++) {
 
 ### S039. Require space before block braces
 
+- **Implementation status:** Written as [js-statements-require-space-before-block-braces-P3.js](rules/general/js-statements-require-space-before-block-braces-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/space-before-blocks`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/space-before-blocks.js`.
 - **Custom filename:** `js-statements-require-space-before-block-braces-P3.js`.
@@ -4138,7 +4455,7 @@ for (let index = 0; index < 3; index++) {
 - **Source guidance:** Native identifies function bodies, computes switch opening tokens, classifies supported TS bodies, and checks sourceCode.isSpaceBetween. Reuse fitting parser/token helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Insert one missing space at an eligible opening-brace boundary only. Preserve comments, line endings, syntax, and behavior; no brace movement or body reformatting.
 - **Overlap:** Complements S005 brace line placement, S016 keyword spacing, S003 arrow spacing, and S004 inner block spacing. Existing if-formatting may produce matching spacing but does not own general coverage. No equivalent complete custom rule found.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4161,6 +4478,9 @@ function save() {
 
 ### S040. Require parameter-parenthesis spacing
 
+- **Implementation status:** Written as [js-functions-require-parameter-parenthesis-spacing-P3.js](rules/general/js-functions-require-parameter-parenthesis-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** The keyword-spacing rule owns catch parameter spacing.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/space-before-function-paren`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/space-before-function-paren.js`.
 - **Custom filename:** `js-functions-require-parameter-parenthesis-spacing-P3.js`.
@@ -4171,7 +4491,7 @@ function save() {
 - **Source guidance:** Native classifies named functions from identifiers or method ownership and locates parameter parentheses after type parameters where present. Reuse fitting parser/token helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Safely remove/insert eligible whitespace, preserving comments, line endings, type syntax, async parsing, and behavior. Native withholds removals around line comments; preserve conservative handling and never erase comments/directive targets.
 - **Overlap:** S002 controls whether arrow parameter parentheses exist; S003 arrow-token spacing; S012 generator stars; S016 catch keyword spacing. Consolidate duplicate catch diagnostics without changing policy. Existing arrow ban still applies outside its exemptions.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4188,6 +4508,8 @@ const handler = function () {};
 
 ### S041. Ban inner parenthesis spacing
 
+- **Implementation status:** Written as [js-statements-ban-inner-parenthesis-spacing-P3.js](rules/general/js-statements-ban-inner-parenthesis-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/space-in-parens`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/space-in-parens.js`.
 - **Custom filename:** `js-statements-ban-inner-parenthesis-spacing-P3.js`.
@@ -4197,7 +4519,7 @@ const handler = function () {};
 - **Source guidance:** Native token traversal classifies opening/closing parentheses and checks same-line adjacency. Read full comment/empty-parenthesis handling before implementation; reuse fitting token helpers. Discuss shared-helper extraction before implementing.
 - **Fix policy:** Remove safe eligible whitespace only; preserve comments, line endings, types, syntax, and evaluation. Never delete intervening comment tokens or collapse multiline expressions.
 - **Overlap:** S040 owns spacing before parameter parentheses; S002 owns arrow parenthesis presence; S022 owns redundant function-expression grouping. This rule only owns inner whitespace. No dedicated equivalent custom inner-parenthesis rule found during review.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4216,6 +4538,8 @@ if (ready) {
 
 ### S042. Require infix operator spacing
 
+- **Implementation status:** Written as [js-statements-require-infix-operator-spacing-P3.js](rules/general/js-statements-require-infix-operator-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/space-infix-ops`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/space-infix-ops.js`.
 - **Custom filename:** `js-statements-require-infix-operator-spacing-P3.js`.
@@ -4225,7 +4549,7 @@ if (ready) {
 - **Source guidance:** Native selects operators between operand/type boundaries and inserts missing spaces around the operator token. Reuse fitting parser/token helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Insert missing whitespace only while preserving comments, line endings, tokens, syntax, precedence, and evaluation. Do not interpret operators inside strings/comments or replace expression contents.
 - **Overlap:** S032 owns operator line placement, S014 continuation indentation, and S024 explicit grouping. S015 property colons differ from conditional colons; coordinate type annotation coverage without overlapping ownership. No existing dedicated equivalent infix spacing rule found during review.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4242,6 +4566,8 @@ const label = ready ? "Ready" : "Waiting";
 
 ### S043. Require unary operator spacing
 
+- **Implementation status:** Written as [js-statements-require-unary-operator-spacing-P3.js](rules/general/js-statements-require-unary-operator-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/space-unary-ops`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/space-unary-ops.js`.
 - **Custom filename:** `js-statements-require-unary-operator-spacing-P3.js`.
@@ -4251,7 +4577,7 @@ const label = ready ? "Ready" : "Waiting";
 - **Source guidance:** Native classifies operator kind and prefix/postfix position, applies canTokensBeAdjacent, and has specialized yield/await/non-null handlers. Read complete handlers before implementation; reuse fitting helpers. Discuss shared-helper extraction before implementing.
 - **Fix policy:** Safely insert/remove eligible whitespace only. Preserve comments, line endings where semantically significant, token identity, and parsing (for example, do not merge two unary plus tokens into ++). Unsafe comments or newline changes remain manual.
 - **Overlap:** Complements S042 infix spacing, S021 constructor parentheses, and future yield-star spacing. Does not authorize updates/unary operations forbidden by other semantic rules. No equivalent dedicated custom unary-spacing rule found during review.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4270,6 +4596,8 @@ count++;
 
 ### S044. Require comment delimiter spacing
 
+- **Implementation status:** Written as [general-comments-require-delimiter-spacing-P3.js](rules/general/general-comments-require-delimiter-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/spaced-comment`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/spaced-comment.js`.
 - **Custom filename:** `general-comments-require-delimiter-spacing-P3.js`.
@@ -4279,7 +4607,7 @@ count++;
 - **Source guidance:** Native marker/exception regex construction distinguishes marker prefixes from repeated-character banners and recognizes linebreak whitespace. Reuse installed source knowledge and existing comment helpers; discuss shared-helper extraction before implementation.
 - **Fix policy:** Insert missing eligible delimiter spacing only. Preserve documentation/directive semantics, comments, line endings, and special parser/tool annotations. Where changing a special comment would alter its meaning, require manual handling instead of blindly inserting text.
 - **Overlap:** Existing comment blank-line and region-format rules own placement and region syntax, not general delimiter spacing. Preserve their canonical output; avoid duplicate diagnostics or fixes that break annotation markers. No equivalent general delimiter-spacing custom rule found during review.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4296,6 +4624,8 @@ count++;
 
 ### S045. Ban inner template interpolation spacing
 
+- **Implementation status:** Written as [js-strings-ban-inner-template-interpolation-spacing-P3.js](rules/general/js-strings-ban-inner-template-interpolation-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/template-curly-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/template-curly-spacing.js`.
 - **Custom filename:** `js-strings-ban-inner-template-interpolation-spacing-P3.js`.
@@ -4306,7 +4636,7 @@ count++;
 - **Source guidance:** Native TemplateElement tokens identify ends/starts containing interpolation delimiters; neighboring tokens include comments and are compared by line. Reuse fitting token helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Remove only eligible expression-boundary whitespace. Do not alter raw/cooked template literal values, tagged-template segments, comments, or line endings. Never operate through a global string replacement.
 - **Overlap:** Vue item 097 requires spaces in {{ value }} and governs different syntax. S035 allows backticks; this formats interpolation boundaries without changing quote style. No equivalent existing custom rule found during review.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4321,6 +4651,8 @@ const greeting = `Hello ${name}`;
 
 ### S046. Ban spacing before tagged template literals
 
+- **Implementation status:** Written as [js-strings-ban-spacing-before-tagged-template-literals-P3.js](rules/general/js-strings-ban-spacing-before-tagged-template-literals-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/template-tag-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/template-tag-spacing.js`.
 - **Custom filename:** `js-strings-ban-spacing-before-tagged-template-literals-P3.js`.
@@ -4331,7 +4663,7 @@ const greeting = `Hello ${name}`;
 - **Source guidance:** Native uses the token before node.quasi and its first token, preserving block comments during gap replacement and withholding fixes around line comments. Reuse fitting token/comment helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Remove safe gap whitespace only. Preserve comments, directive meaning, type arguments, raw/cooked template contents, substitutions, and evaluation. Line-comment or otherwise unsafe boundaries remain manual.
 - **Overlap:** No equivalent existing custom rule found. S045 owns interpolation interior gaps; S035 allows backticks and does not replace them. Do not reinterpret tagged calls as ordinary strings.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4346,6 +4678,9 @@ const path = String.raw`C:\Users\Ada`;
 
 ### S047. Require type annotation spacing
 
+- **Implementation status:** Written as [js-types-require-annotation-spacing-P3.js](rules/general/js-types-require-annotation-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Property annotations are owned by the property-colon rule; function-type arrows are owned by the arrow-spacing rule.
+
 - **Approval:** Explicitly approved with “go”, including the types naming subject and consolidation of overlapping coverage.
 - **Native source:** `@stylistic/type-annotation-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/type-annotation-spacing.js`.
 - **Custom filename:** `js-types-require-annotation-spacing-P3.js`.
@@ -4356,7 +4691,7 @@ const path = String.raw`C:\Users\Ada`;
 - **Source guidance:** Native createRules/getRules selects category and walks TSTypeAnnotation/TSMappedType punctuation boundaries. Reuse fitting helpers; discuss shared-helper extraction before implementing. Avoid deprecated configurable arrow overrides except supported ignore when delegating ownership.
 - **Fix policy:** Safely insert/remove annotation gap whitespace only, preserving comments, line endings where significant, type syntax, and semantics. Do not delete comments through raw range removal or rewrite type contents.
 - **Overlap:** S015 already owns supported property annotation colon spacing; S003 owns function/constructor-type arrow spacing. Consolidate diagnostics/ownership rather than duplicating those checks, while covering variables, parameters, returns, and other remaining annotations here. Existing props layout rules own line placement.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```typescript
@@ -4375,6 +4710,8 @@ function greet(name: string): string {
 
 ### S048. Require generic type spacing
 
+- **Implementation status:** Written as [js-types-require-generic-spacing-P3.js](rules/general/js-types-require-generic-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/type-generic-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/type-generic-spacing.js`.
 - **Custom filename:** `js-types-require-generic-spacing-P3.js`.
@@ -4386,7 +4723,7 @@ function greet(name: string): string {
 - **Source guidance:** Use native AST coverage and token boundaries as foundations, not its unchecked raw gap deletion. Reuse fitting helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Autofix only safe whitespace gaps, preserving comments, line endings, nested types, trailing commas, and semantics. Retain/report manually any boundary requiring judgment; never erase comments or collapse intended multiline layout.
 - **Overlap:** No existing custom generic-spacing coverage found. Coordinate default equals spacing with S042 infix spacing to avoid duplicate diagnostics or competing fixes. S047 owns annotation boundaries; this owns generic brackets and defaults.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```typescript
@@ -4401,6 +4738,8 @@ type Box<T = string> = T;
 
 ### S049. Require named tuple spacing
 
+- **Implementation status:** Written as [js-types-require-named-tuple-spacing-P3.js](rules/general/js-types-require-named-tuple-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/type-named-tuple-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/type-named-tuple-spacing.js`.
 - **Custom filename:** `js-types-require-named-tuple-spacing-P3.js`.
@@ -4411,7 +4750,7 @@ type Box<T = string> = T;
 - **Source guidance:** Native uses a whole-member regex and replacement. Use token-aware whitespace edits instead to handle comments, Unicode labels, and complex/multiline types safely. Reuse fitting helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Autofix safe whitespace boundaries only. Preserve comments, line endings, type contents and semantics; do not replace the entire tuple member or collapse multiline type layouts. Unsafe/comment-separated boundaries stay manual when a correction cannot preserve their meaning.
 - **Overlap:** No existing custom named-tuple spacing coverage found. Complements S047 annotation spacing. Ensure named tuple punctuation has one diagnostic/fix owner if parser representation or shared annotation handling overlaps. S007 owns tuple comma spacing, not these colons.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```typescript
@@ -4426,6 +4765,8 @@ type Entry = [name: string, count?: number];
 
 ### S050. Require parentheses around immediate function invocations
 
+- **Implementation status:** Written as [js-functions-require-parentheses-around-immediate-invocations-P1.js](rules/general/js-functions-require-parentheses-around-immediate-invocations-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/wrap-iife`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/wrap-iife.js`.
 - **Custom filename:** `js-functions-require-parentheses-around-immediate-invocations-P1.js`.
@@ -4435,7 +4776,7 @@ type Entry = [name: string, count?: number];
 - **Source guidance:** Native getFunctionNodeFromIIFE uses skipChainExpression and static property-name resolution. Its any-mode fixer wraps the whole invocation; the approved example also illustrates accepted inner grouping. Reuse fitting token/parenthesis helpers, preserving existing call-delimiter handling. Discuss shared-helper extraction before implementing.
 - **Fix policy:** Safely insert parentheses around the complete invocation by default, preserving source contents, comments, evaluation, optional chains, and surrounding syntax/ASI boundaries. Do not relocate existing grouping or change invocation receiver/arguments. Withhold fixes if syntax or behavior preservation is uncertain.
 - **Overlap:** No equivalent existing custom IIFE grouping rule found. S022 redundant function-expression parentheses must preserve grouping accepted/required here; coordinate ownership so fixes cannot oscillate. S002 parameter parentheses and S021 constructor parentheses are separate concerns.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4461,6 +4802,8 @@ const result = (function () {
 
 ### S051. Require yield-star spacing
 
+- **Implementation status:** Written as [js-functions-require-yield-star-spacing-P3.js](rules/general/js-functions-require-yield-star-spacing-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/yield-star-spacing`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/yield-star-spacing.js`.
 - **Custom filename:** `js-functions-require-yield-star-spacing-P3.js`.
@@ -4470,7 +4813,7 @@ const result = (function () {
 - **Source guidance:** Native checks the first three tokens of delegated YieldExpression nodes using isSpaceBetween. Use its AST and token boundaries as foundations. Reuse fitting helpers; discuss shared-helper extraction before implementing.
 - **Fix policy:** Autofix safe whitespace gaps only. Never blindly delete a gap containing comments. Preserve comments, line endings where significant, expression contents, evaluation and valid yield syntax. Unsafe comment/newline changes remain manual; do not turn ordinary yield into delegation.
 - **Overlap:** No existing custom delegated-yield spacing coverage found. S012 owns generator declaration stars, not yield delegation. Coordinate keyword spacing and repeated-spacing rules without duplicate or conflicting fixes.
-- **User extensions / unresolved questions:** None. No implementation during review.
+- **User extensions / unresolved questions:** None. 
 
 **Before**
 ```javascript
@@ -4489,7 +4832,9 @@ function* items() {
 
 ### T001. @typescript-eslint/ban-ts-comment
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [general-comments-require-explained-typescript-error-suppressions-P1.js](rules/general/general-comments-require-explained-typescript-error-suppressions-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/ban-ts-comment`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/ban-ts-comment.js`.
 - **Custom filename:** `general-comments-require-explained-typescript-error-suppressions-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4516,7 +4861,10 @@ consume(value);
 
 ### T002. @typescript-eslint/no-array-constructor
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-arrays-ban-array-constructor-P1.js](rules/general/js-arrays-ban-array-constructor-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Shadowed Array bindings are exempt. Optional calls and uncertain spread arity do not receive automatic rewrites.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-array-constructor`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-array-constructor.js`.
 - **Custom filename:** `js-arrays-ban-array-constructor-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4541,7 +4889,9 @@ const values = [1, 2];
 
 ### T003. @typescript-eslint/no-duplicate-enum-values
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-ban-duplicate-enum-values-P1.js](rules/general/js-types-ban-duplicate-enum-values-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-duplicate-enum-values`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-duplicate-enum-values.js`.
 - **Custom filename:** `js-types-ban-duplicate-enum-values-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4564,34 +4914,11 @@ enum Status { Ready = 1, Done = 2 }
 ```
 
 
-### T004. @typescript-eslint/no-empty-object-type
-
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
-- **Native source/version:** `@typescript-eslint/no-empty-object-type`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-empty-object-type.js`.
-- **Custom filename:** `js-types-ban-empty-object-types-P1.js`.
-- **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
-- **Priority/scope:** P1; relevant JS/TS syntax and Vue scripts across app/shared source files. Type-only checks apply only to their supported TypeScript AST nodes; do not inspect template markup or require type-checker services.
-- **Naming:** Reuse approved js/types or js/arrays subjects where used; add naming-authority entries only at implementation. Other subjects already exist.
-- **Behavior/defaults/exceptions:** Defaults: allowInterfaces=never, allowObjectTypes=never, no allowWithName regex. Reject empty interfaces with zero or one base; interfaces with multiple bases are exempt. Reject empty object type literals except direct intersection members. Declaration merging/default exports suppress unsafe suggestions, not reports.
-- **Fix policy:** Report-only; choosing object, unknown, a real shape, or a base alias requires judgment. Preserve declaration-merging intent.
-- **Overlap/constraints:** No equivalent found. Potential conflict with the user-required named Props interface when it only extends a base: do not force a type alias or fabricate fields. Resolve this case explicitly before implementation; bulk approval does not override the established Props convention.
-- **Implementation guidance:** Use the installed native implementation and fitting existing bindings/token helpers. Preserve comments, scope, syntax and behavior except the expressly approved policy change. Discuss shared-helper extraction before implementation. Do not introduce legacy compatibility work or enable native presets.
-- **User extensions:** None beyond bulk approval and established workspace conventions. Any explicitly noted conflict remains to resolve before implementing that case.
-
-**Before**
-```typescript
-type Input = {};
-```
-
-**After**
-```typescript
-type Input = unknown;
-```
-
-
 ### T006. @typescript-eslint/no-extra-non-null-assertion
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-ban-redundant-non-null-assertions-P1.js](rules/general/js-types-ban-redundant-non-null-assertions-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-extra-non-null-assertion`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-extra-non-null-assertion.js`.
 - **Custom filename:** `js-types-ban-redundant-non-null-assertions-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4616,7 +4943,9 @@ const name = user!.name;
 
 ### T007. @typescript-eslint/no-misused-new
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-ban-misused-constructor-signatures-P1.js](rules/general/js-types-ban-misused-constructor-signatures-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-misused-new`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-misused-new.js`.
 - **Custom filename:** `js-types-ban-misused-constructor-signatures-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4642,7 +4971,9 @@ interface Factory { new (): Instance; }
 
 ### T009. @typescript-eslint/no-non-null-asserted-optional-chain
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-ban-non-null-asserted-optional-chains-P1.js](rules/general/js-types-ban-non-null-asserted-optional-chains-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-non-null-asserted-optional-chain`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-non-null-asserted-optional-chain.js`.
 - **Custom filename:** `js-types-ban-non-null-asserted-optional-chains-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4667,9 +4998,13 @@ const name = user?.name;
 
 ### T010. @typescript-eslint/no-require-imports
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Naming correction:** The approved draft `js-imports-ban-require-imports-P1.js` used two policy keywords, contrary to the existing policy meta rule. The final filename is `js-imports-ban-commonjs-imports-P1.js`; behavior is unchanged.
+
+- **Implementation status:** Written as [js-imports-ban-commonjs-imports-P1.js](rules/general/js-imports-ban-commonjs-imports-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-require-imports`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-require-imports.js`.
-- **Custom filename:** `js-imports-ban-require-imports-P1.js`.
+- **Custom filename:** `js-imports-ban-commonjs-imports-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
 - **Priority/scope:** P1; relevant JS/TS syntax and Vue scripts across app/shared source files. Type-only checks apply only to their supported TypeScript AST nodes; do not inspect template markup or require type-checker services.
 - **Naming:** Reuse approved js/types or js/arrays subjects where used; add naming-authority entries only at implementation. Other subjects already exist.
@@ -4692,7 +5027,9 @@ import * as fs from "node:fs";
 
 ### T011. @typescript-eslint/no-this-alias
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-statements-ban-this-aliases-P1.js](rules/general/js-statements-ban-this-aliases-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-this-alias`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-this-alias.js`.
 - **Custom filename:** `js-statements-ban-this-aliases-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4718,7 +5055,10 @@ this.save();
 
 ### T012. @typescript-eslint/no-unnecessary-type-constraint
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-ban-unnecessary-generic-constraints-P1.js](rules/general/js-types-ban-unnecessary-generic-constraints-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Correction is manual, including preservation of generic-arrow disambiguation commas.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-unnecessary-type-constraint`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-unnecessary-type-constraint.js`.
 - **Custom filename:** `js-types-ban-unnecessary-generic-constraints-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4743,7 +5083,9 @@ function identity<T>(value: T): T { return value; }
 
 ### T013. @typescript-eslint/no-unsafe-declaration-merging
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-ban-unsafe-class-interface-merging-P1.js](rules/general/js-types-ban-unsafe-class-interface-merging-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-unsafe-declaration-merging`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-unsafe-declaration-merging.js`.
 - **Custom filename:** `js-types-ban-unsafe-class-interface-merging-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4769,7 +5111,9 @@ class User { name: string = ""; }
 
 ### T014. @typescript-eslint/no-unsafe-function-type
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-ban-unsafe-function-type-P1.js](rules/general/js-types-ban-unsafe-function-type-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-unsafe-function-type`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-unsafe-function-type.js`.
 - **Custom filename:** `js-types-ban-unsafe-function-type-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4794,7 +5138,9 @@ let callback: () => void;
 
 ### T017. @typescript-eslint/no-wrapper-object-types
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-ban-wrapper-object-types-P1.js](rules/general/js-types-ban-wrapper-object-types-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/no-wrapper-object-types`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-wrapper-object-types.js`.
 - **Custom filename:** `js-types-ban-wrapper-object-types-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4819,7 +5165,9 @@ const label: string = "Ready";
 
 ### T018. @typescript-eslint/prefer-as-const
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-types-require-const-literal-assertions-P1.js](rules/general/js-types-require-const-literal-assertions-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `@typescript-eslint/prefer-as-const`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/prefer-as-const.js`.
 - **Custom filename:** `js-types-require-const-literal-assertions-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4844,7 +5192,9 @@ const direction = "up" as const;
 
 ### T021. no-var
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-statements-ban-var-declarations-P1.js](rules/general/js-statements-ban-var-declarations-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `no-var`, ESLint 10.14.0; inherited by @typescript-eslint/eslint-plugin 8.72.1 recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint/lib/rules/no-var.js`.
 - **Custom filename:** `js-statements-ban-var-declarations-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4871,7 +5221,9 @@ count++;
 
 ### T022. prefer-const
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-statements-require-const-for-unreassigned-bindings-P1.js](rules/general/js-statements-require-const-for-unreassigned-bindings-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `prefer-const`, ESLint 10.14.0; inherited by @typescript-eslint/eslint-plugin 8.72.1 recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint/lib/rules/prefer-const.js`.
 - **Custom filename:** `js-statements-require-const-for-unreassigned-bindings-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4898,7 +5250,9 @@ consume(count);
 
 ### T023. prefer-rest-params
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-functions-require-rest-parameters-P1.js](rules/general/js-functions-require-rest-parameters-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `prefer-rest-params`, ESLint 10.14.0; inherited by @typescript-eslint/eslint-plugin 8.72.1 recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint/lib/rules/prefer-rest-params.js`.
 - **Custom filename:** `js-functions-require-rest-parameters-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4923,7 +5277,9 @@ function log(...values: unknown[]) { consume(values); }
 
 ### T024. prefer-spread
 
-- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. This records policy only; no code implementation authorized in this review phase.
+- **Implementation status:** Written as [js-functions-require-spread-call-arguments-P1.js](rules/general/js-functions-require-spread-call-arguments-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
+- **Approval:** User bulk-approved the sensible defaults, excluding the six specifically flagged for individual review. The user subsequently authorized implementation of these approved specifications.
 - **Native source/version:** `prefer-spread`, ESLint 10.14.0; inherited by @typescript-eslint/eslint-plugin 8.72.1 recommended; `/Users/christopher/Projects/workspace/shared/node_modules/eslint/lib/rules/prefer-spread.js`.
 - **Custom filename:** `js-functions-require-spread-call-arguments-P1.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
@@ -4947,6 +5303,9 @@ Math.max(...values);
 
 
 ### T005. Ban explicit any
+
+- **Implementation status:** Written as [js-types-ban-explicit-any-P1.js](rules/general/js-types-ban-explicit-any-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** An extends any constraint is reported by T012 instead, so it remains banned without a duplicate diagnostic.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source/version:** `@typescript-eslint/no-explicit-any`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-explicit-any.js`.
@@ -4976,6 +5335,8 @@ function uppercase(value: string): string {
 
 
 ### T008. Ban TypeScript namespaces
+
+- **Implementation status:** Written as [js-types-ban-namespaces-P1.js](rules/general/js-types-ban-namespaces-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source/version:** `@typescript-eslint/no-namespace`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-namespace.js`.
@@ -5008,6 +5369,8 @@ export function double(value: number): number {
 
 ### T015. Ban unused expressions
 
+- **Implementation status:** Written as [js-statements-ban-unused-expressions-P1.js](rules/general/js-statements-ban-unused-expressions-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”, including the proposed exceptions to native defaults.
 - **Native source/version:** `@typescript-eslint/no-unused-expressions`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-unused-expressions.js`. Delegates to ESLint 10.14.0 `/Users/christopher/Projects/workspace/shared/node_modules/eslint/lib/rules/no-unused-expressions.js`.
 - **Custom filename:** `js-statements-ban-unused-expressions-P1.js`.
@@ -5018,7 +5381,7 @@ export function double(value: number): number {
 - **TypeScript behavior:** Inspect through as assertions, angle-bracket assertions, non-null assertions and generic instantiation expressions rather than letting those wrappers hide an otherwise unused expression. Do not treat type-only assertions as useful runtime work.
 - **Fix policy:** Report-only. Never delete expressions automatically: getters, nested calls, computed keys or constructors can have effects, and the intended correction may be an assignment, return, or call. Preserve evaluation when manually rewriting.
 - **Overlap:** No existing equivalent found. Existing one-statement-per-line and if-layout rules govern presentation, not whether an expression is useful. T016 unused-binding analysis is separate. Preserve the approved short-circuit/ternary exceptions rather than letting a duplicate native rule reimpose defaults.
-- **Implementation guidance:** Reuse fitting installed/native AST classification and shared helpers within custom architecture. Discuss shared-helper extractions before implementation. Do not enable presets or implement rule code during review.
+- **Implementation guidance:** Reuse fitting installed/native AST classification and shared helpers within custom architecture. Discuss shared-helper extractions before implementation. Native presets remain disabled.
 
 **Before**
 ```typescript
@@ -5043,6 +5406,9 @@ enabled ? start() : stop();
 
 ### T016. Ban unused bindings
 
+- **Implementation status:** Written as [js-statements-ban-unused-bindings-P1.js](rules/general/js-statements-ban-unused-bindings-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation decision:** Uses scope-aware collection and parser usage tracking. No import/declaration removal or suggestions are emitted.
+
 - **Approval:** Explicitly approved with “go”, including underscore exceptions for parameters and caught errors only.
 - **Native source/version:** `@typescript-eslint/no-unused-vars`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/no-unused-vars.js` and its scope-aware collection utilities.
 - **Custom filename:** `js-statements-ban-unused-bindings-P1.js`.
@@ -5053,7 +5419,7 @@ enabled ? start() : stop();
 - **Vue integration:** Honor vue-eslint-parser usage tracking so script-setup imports/declarations referenced by templates, component tags and supported SFC mechanisms count as used. Do not introduce false unused-binding reports by bypassing the configured parser scope manager.
 - **Fix policy:** Report-only. No automatic removal of imports, declarations, initializers, parameters, destructuring, using declarations or catches. Module evaluation, initializer/default expressions, static blocks, resource disposal, function signatures and positional arguments can matter. Examples show manual cleanup of known-safe dead code.
 - **Overlap:** No existing equivalent general script rule found. Approved Vue rule 046 owns unused template-local bindings and keeps its separately approved policy without underscore exemption; this approval does not change it. Approved Vue rule 045 owns unused explicit component registrations. Existing reactive-storage constraints remain independent. Coordinate collectors rather than duplicating equivalent script diagnostics.
-- **Implementation guidance:** Reuse fitting installed native scope utilities and configured parser integration; do not recreate usage analysis with identifier-text searches. Discuss shared-helper extraction before implementation. No native presets or rule implementation during review.
+- **Implementation guidance:** Reuse fitting installed native scope utilities and configured parser integration; do not recreate usage analysis with identifier-text searches. Discuss shared-helper extraction before implementation. Native presets remain disabled.
 - **User extensions/unresolved questions:** Only the stated parameter/catch underscore exceptions were approved.
 
 **Before**
@@ -5081,6 +5447,8 @@ items.map(function (_item, index) {
 
 ### T020. Ban triple-slash path and redundant type references
 
+- **Implementation status:** Written as [js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js](rules/general/js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+
 - **Approval:** Explicitly approved with “go”.
 - **Native source/version:** `@typescript-eslint/triple-slash-reference`, @typescript-eslint/eslint-plugin 8.72.1; `/Users/christopher/Projects/workspace/shared/node_modules/@typescript-eslint/eslint-plugin/dist/rules/triple-slash-reference.js`.
 - **Custom filename:** `js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js`.
@@ -5090,7 +5458,7 @@ items.map(function (_item, index) {
 - **Directive recognition:** Native inspects line comments before the first program token (all comments if no token exists), collecting types references for comparison with imports. Preserve this leading-directive scope; do not match arbitrary prose, block comments, or ineffective later directives. Use native syntax handling as a foundation while preserving comments and SFC script boundaries.
 - **Fix policy:** Report-only. Removal or migration can change declaration inclusion, global/module scope, augmentations, or runtime loading. Do not automatically replace a path reference with a runtime import or assume a declaration file can be imported at runtime. The before/after below is a manual removal of a matching type reference.
 - **Overlap:** No existing equivalent found. T010 bans require/import-equals forms but does not own reference directives; still recognize native import-equals matching without authorizing that syntax. Existing import path/layout rules apply independently. T001 owns ts-ignore/ts-expect-error/ts-nocheck comments, not reference directives.
-- **Implementation guidance:** Reuse fitting native directive/import handling and existing helpers; discuss shared-helper extraction before implementation. Deduplicate diagnostics for one reference matched by multiple imports. No native presets or rule implementation during review.
+- **Implementation guidance:** Reuse fitting native directive/import handling and existing helpers; discuss shared-helper extraction before implementation. Deduplicate diagnostics for one reference matched by multiple imports. Native presets remain disabled.
 - **User extensions/unresolved questions:** None.
 
 **Before**

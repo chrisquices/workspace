@@ -1,5 +1,7 @@
 # Stylistic recommended — review queue
 
+Implementation was subsequently authorized. Current specifications and implementation paths are in [approved.md](approved.md); unresolved implementation items are in [pending.md](pending.md). Review decisions below are retained as history. Native presets remain disabled.
+
 Source: installed `@stylistic/eslint-plugin` **5.10.0**, `configs.recommended` in [configs.js](/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/configs.js:205). Scope is the **65 recommended rules**, not every rule exported by the package. Includes 51 non-JSX and 14 JSX rules. Experimental rules are disabled.
 
 **Decided: 65/65 (S001–S017, S019–S024, S026–S027, and S029–S051 approved; S018, S025, S028, and 14 JSX rejected/skipped). Review complete: 48 approved, 17 rejected/skipped.**
@@ -16,6 +18,8 @@ Source: installed `@stylistic/eslint-plugin` **5.10.0**, `configs.recommended` i
 - Native indentation two is a proposal, not a decision overriding the user's existing four-space conventions. Existing custom formatting rules may duplicate or oppose preset choices.
 
 ### S001. @stylistic/array-bracket-spacing
+
+**Implementation:** Written: [js-arrays-ban-inner-bracket-spacing-P3.js](rules/general/js-arrays-ban-inner-bracket-spacing-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -43,6 +47,8 @@ const items = [1, 2]
 ```
 
 ### S002. @stylistic/arrow-parens
+
+**Implementation:** Written: [js-functions-require-as-needed-arrow-parentheses-P1.js](rules/general/js-functions-require-as-needed-arrow-parentheses-P1.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -75,6 +81,8 @@ const double = value => value * 2
 
 ### S003. @stylistic/arrow-spacing
 
+**Implementation:** Written: [js-functions-require-arrow-spacing-P3.js](rules/general/js-functions-require-arrow-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-functions-require-arrow-spacing-P3.js`
@@ -105,6 +113,8 @@ const double = value => value * 2
 
 ### S004. @stylistic/block-spacing
 
+**Implementation:** Written: [js-statements-require-inner-block-spacing-P3.js](rules/general/js-statements-require-inner-block-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-require-inner-block-spacing-P3.js`
@@ -131,6 +141,8 @@ if (ready) { run() }
 ```
 
 ### S005. @stylistic/brace-style
+
+**Implementation:** Written: [js-statements-require-same-line-block-continuations-P3.js](rules/general/js-statements-require-same-line-block-continuations-P3.js).
 
 **Decision:** Approved with user override: 1tbs, allowSingleLine=true, instead of recommended stroustrup. Independent specification recorded in approved.md. Native settings/examples below remain reference only.
 
@@ -172,6 +184,8 @@ else {
 
 ### S006. @stylistic/comma-dangle
 
+**Implementation:** Written: [js-statements-require-multiline-trailing-commas-P1.js](rules/general/js-statements-require-multiline-trailing-commas-P1.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-require-multiline-trailing-commas-P1.js`
@@ -205,6 +219,8 @@ const items = [
 
 ### S007. @stylistic/comma-spacing
 
+**Implementation:** Written: [js-statements-require-comma-spacing-P3.js](rules/general/js-statements-require-comma-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-require-comma-spacing-P3.js`
@@ -235,6 +251,8 @@ const items = [first, second]
 
 ### S008. @stylistic/comma-style
 
+**Implementation:** Written: [js-statements-require-line-ending-commas-P2.js](rules/general/js-statements-require-line-ending-commas-P2.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-require-line-ending-commas-P2.js`
@@ -263,6 +281,8 @@ const items = [first,
 ```
 
 ### S009. @stylistic/computed-property-spacing
+
+**Implementation:** Written: [js-objects-ban-inner-computed-property-spacing-P3.js](rules/general/js-objects-ban-inner-computed-property-spacing-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -295,6 +315,8 @@ const value = record[key]
 
 ### S010. @stylistic/dot-location
 
+**Implementation:** Written: [js-objects-require-dots-before-property-names-P2.js](rules/general/js-objects-require-dots-before-property-names-P2.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-objects-require-dots-before-property-names-P2.js`
@@ -324,6 +346,8 @@ const value = record
 
 ### S011. @stylistic/eol-last
 
+**Implementation:** Written: [general-files-require-final-newline-P3.js](rules/general/general-files-require-final-newline-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `general-files-require-final-newline-P3.js`
@@ -351,6 +375,8 @@ const ready = true /* file ends with a newline after this comment */
 ```
 
 ### S012. @stylistic/generator-star-spacing
+
+**Implementation:** Written: [js-functions-require-generator-star-spacing-P3.js](rules/general/js-functions-require-generator-star-spacing-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -381,6 +407,8 @@ function* items() {}
 ```
 
 ### S013. @stylistic/indent
+
+**Implementation:** Written: [js-statements-require-four-space-indentation-P3.js](rules/general/js-statements-require-four-space-indentation-P3.js).
 
 **Decision:** Approved with four spaces instead of the preset's two. Independent specification recorded in approved.md. Native settings/examples below remain reference only.
 
@@ -417,6 +445,8 @@ if (ready) {
 
 ### S014. @stylistic/indent-binary-ops
 
+**Implementation:** Written: [js-statements-require-four-space-operator-continuation-indentation-P3.js](rules/general/js-statements-require-four-space-operator-continuation-indentation-P3.js).
+
 **Decision:** Approved with four-space steps instead of two. Independent specification recorded in approved.md. Native settings/examples below remain reference only.
 
 **Proposed custom filename (draft):** `js-statements-require-four-space-operator-continuation-indentation-P3.js`
@@ -445,6 +475,8 @@ const total = first
 ```
 
 ### S015. @stylistic/key-spacing
+
+**Implementation:** Written: [js-objects-require-property-colon-spacing-P3.js](rules/general/js-objects-require-property-colon-spacing-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -476,6 +508,8 @@ const options = { name: 'Ada' }
 
 ### S016. @stylistic/keyword-spacing
 
+**Implementation:** Written: [js-statements-require-keyword-spacing-P3.js](rules/general/js-statements-require-keyword-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-require-keyword-spacing-P3.js`
@@ -505,6 +539,8 @@ if (ready) run()
 ```
 
 ### S017. @stylistic/lines-between-class-members
+
+**Implementation:** Written: [js-classes-require-blank-lines-after-multiline-members-P3.js](rules/general/js-classes-require-blank-lines-after-multiline-members-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -580,6 +616,8 @@ save()
 
 ### S019. @stylistic/member-delimiter-style
 
+**Implementation:** Written: [js-interfaces-require-layout-based-member-delimiters-P1.js](rules/general/js-interfaces-require-layout-based-member-delimiters-P1.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-interfaces-require-layout-based-member-delimiters-P1.js`
@@ -624,6 +662,8 @@ interface Item {
 
 ### S020. @stylistic/multiline-ternary
 
+**Implementation:** Written: [js-statements-require-consistent-ternary-line-breaks-P3.js](rules/general/js-statements-require-consistent-ternary-line-breaks-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-require-consistent-ternary-line-breaks-P3.js`
@@ -654,6 +694,8 @@ const value = ready
 
 ### S021. @stylistic/new-parens
 
+**Implementation:** Written: [js-functions-require-empty-constructor-parentheses-P1.js](rules/general/js-functions-require-empty-constructor-parentheses-P1.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-functions-require-empty-constructor-parentheses-P1.js`
@@ -680,6 +722,8 @@ const store = new Store()
 ```
 
 ### S022. @stylistic/no-extra-parens
+
+**Implementation:** Written: [js-functions-ban-redundant-expression-parentheses-P1.js](rules/general/js-functions-ban-redundant-expression-parentheses-P1.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -708,6 +752,8 @@ const run = function () {}
 
 ### S023. @stylistic/no-floating-decimal
 
+**Implementation:** Written: [js-numbers-require-digits-around-decimal-points-P1.js](rules/general/js-numbers-require-digits-around-decimal-points-P1.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-numbers-require-digits-around-decimal-points-P1.js`
@@ -734,6 +780,8 @@ const ratio = 0.5
 ```
 
 ### S024. @stylistic/no-mixed-operators
+
+**Implementation:** Written: [js-statements-require-explicit-mixed-operator-grouping-P1.js](rules/general/js-statements-require-explicit-mixed-operator-grouping-P1.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -809,6 +857,8 @@ if (ready) {
 
 ### S026. @stylistic/no-multi-spaces
 
+**Implementation:** Written: [js-statements-ban-repeated-token-spacing-P3.js](rules/general/js-statements-ban-repeated-token-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-ban-repeated-token-spacing-P3.js`
@@ -835,6 +885,8 @@ const value = 1
 ```
 
 ### S027. @stylistic/no-multiple-empty-lines
+
+**Implementation:** Deferred: complete specification moved to [pending.md](pending.md). maxBOF=0 conflicts with the active standalone-comment blank-line rule, which inserts a blank line before a comment at the beginning of a file. Resolve boundary ownership before enabling.
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -899,6 +951,8 @@ save()
 
 ### S029. @stylistic/no-trailing-spaces
 
+**Implementation:** Written: [general-files-ban-trailing-whitespace-P3.js](rules/general/general-files-ban-trailing-whitespace-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `general-files-ban-trailing-whitespace-P3.js`
@@ -928,6 +982,8 @@ load()
 
 ### S030. @stylistic/no-whitespace-before-property
 
+**Implementation:** Written: [js-objects-ban-property-access-spacing-P3.js](rules/general/js-objects-ban-property-access-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-objects-ban-property-access-spacing-P3.js`
@@ -955,6 +1011,8 @@ record.name
 
 ### S031. @stylistic/object-curly-spacing
 
+**Implementation:** Written: [js-objects-require-inner-brace-spacing-P3.js](rules/general/js-objects-require-inner-brace-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-objects-require-inner-brace-spacing-P3.js`
@@ -981,6 +1039,8 @@ const item = { name: 'Ada' }
 ```
 
 ### S032. @stylistic/operator-linebreak
+
+**Implementation:** Written: [js-statements-require-line-leading-operators-P2.js](rules/general/js-statements-require-line-leading-operators-P2.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -1010,6 +1070,8 @@ const total = first
 ```
 
 ### S033. @stylistic/padded-blocks
+
+**Implementation:** Deferred: complete specification moved to [pending.md](pending.md). The active comment/region spacing rules can insert padding after opening block braces, while this rule removes it. Resolve boundary ownership before enabling.
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -1048,6 +1110,8 @@ function run() {
 
 ### S034. @stylistic/quote-props
 
+**Implementation:** Written: [js-objects-require-consistent-as-needed-property-quotes-P1.js](rules/general/js-objects-require-consistent-as-needed-property-quotes-P1.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-objects-require-consistent-as-needed-property-quotes-P1.js`
@@ -1074,6 +1138,8 @@ const item = { name: 'Ada', age: 20 }
 ```
 
 ### S035. @stylistic/quotes
+
+**Implementation:** Written: [js-strings-require-double-quotes-P1.js](rules/general/js-strings-require-double-quotes-P1.js).
 
 **Decision:** Approved with double quotes in JS/TS and Vue scripts, backticks allowed, and Vue template expressions exempt. Overrides recommended single quotes; native settings/examples below remain reference only. Independent specification recorded in approved.md.
 
@@ -1109,6 +1175,8 @@ const name = 'Ada'
 
 ### S036. @stylistic/rest-spread-spacing
 
+**Implementation:** Written: [js-statements-ban-spacing-after-rest-and-spread-P3.js](rules/general/js-statements-ban-spacing-after-rest-and-spread-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-ban-spacing-after-rest-and-spread-P3.js`
@@ -1136,6 +1204,8 @@ const items = [...values]
 
 ### S037. @stylistic/semi
 
+**Implementation:** Written: [js-statements-require-semicolons-P1.js](rules/general/js-statements-require-semicolons-P1.js).
+
 **Decision:** Approved with always instead of recommended never. Require explicit semicolons even when optional. Native settings/examples below remain reference only; approved.md owns the agreed policy.
 
 **Proposed custom filename (draft):** `js-statements-require-semicolons-P1.js`
@@ -1162,6 +1232,8 @@ const ready = true
 ```
 
 ### S038. @stylistic/semi-spacing
+
+**Implementation:** Written: [js-statements-require-semicolon-spacing-P3.js](rules/general/js-statements-require-semicolon-spacing-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -1193,6 +1265,8 @@ for (let i = 0; i < 3; i++) {}
 
 ### S039. @stylistic/space-before-blocks
 
+**Implementation:** Written: [js-statements-require-space-before-block-braces-P3.js](rules/general/js-statements-require-space-before-block-braces-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-require-space-before-block-braces-P3.js`
@@ -1219,6 +1293,8 @@ if (ready) { run() }
 ```
 
 ### S040. @stylistic/space-before-function-paren
+
+**Implementation:** Written: [js-functions-require-parameter-parenthesis-spacing-P3.js](rules/general/js-functions-require-parameter-parenthesis-spacing-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -1251,6 +1327,8 @@ function run() {}
 
 ### S041. @stylistic/space-in-parens
 
+**Implementation:** Written: [js-statements-ban-inner-parenthesis-spacing-P3.js](rules/general/js-statements-ban-inner-parenthesis-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-ban-inner-parenthesis-spacing-P3.js`
@@ -1278,6 +1356,8 @@ run(value)
 
 ### S042. @stylistic/space-infix-ops
 
+**Implementation:** Written: [js-statements-require-infix-operator-spacing-P3.js](rules/general/js-statements-require-infix-operator-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-statements-require-infix-operator-spacing-P3.js`
@@ -1304,6 +1384,8 @@ const total = first + second
 ```
 
 ### S043. @stylistic/space-unary-ops
+
+**Implementation:** Written: [js-statements-require-unary-operator-spacing-P3.js](rules/general/js-statements-require-unary-operator-spacing-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -1334,6 +1416,8 @@ const ready = !value
 ```
 
 ### S044. @stylistic/spaced-comment
+
+**Implementation:** Written: [general-comments-require-delimiter-spacing-P3.js](rules/general/general-comments-require-delimiter-spacing-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -1376,6 +1460,8 @@ const ready = !value
 
 ### S045. @stylistic/template-curly-spacing
 
+**Implementation:** Written: [js-strings-ban-inner-template-interpolation-spacing-P3.js](rules/general/js-strings-ban-inner-template-interpolation-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-strings-ban-inner-template-interpolation-spacing-P3.js`
@@ -1402,6 +1488,8 @@ const text = `${name}`
 ```
 
 ### S046. @stylistic/template-tag-spacing
+
+**Implementation:** Written: [js-strings-ban-spacing-before-tagged-template-literals-P3.js](rules/general/js-strings-ban-spacing-before-tagged-template-literals-P3.js).
 
 **Decision:** Approved. Independent specification recorded in approved.md.
 
@@ -1430,6 +1518,8 @@ const text = tag`hello`
 
 ### S047. @stylistic/type-annotation-spacing
 
+**Implementation:** Written: [js-types-require-annotation-spacing-P3.js](rules/general/js-types-require-annotation-spacing-P3.js).
+
 **Decision:** Approved. Independent specification recorded in approved.md.
 
 **Proposed custom filename (draft):** `js-types-require-annotation-spacing-P3.js`
@@ -1456,6 +1546,8 @@ const name: string = 'Ada'
 ```
 
 ### S048. @stylistic/type-generic-spacing
+
+**Implementation:** Written: [js-types-require-generic-spacing-P3.js](rules/general/js-types-require-generic-spacing-P3.js).
 
 **Decision:** Approved. Independent specification: S048 in [approved.md](approved.md).
 
@@ -1484,6 +1576,8 @@ type Box<T> = T
 
 ### S049. @stylistic/type-named-tuple-spacing
 
+**Implementation:** Written: [js-types-require-named-tuple-spacing-P3.js](rules/general/js-types-require-named-tuple-spacing-P3.js).
+
 **Decision:** Approved. Independent specification: S049 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-types-require-named-tuple-spacing-P3.js`
@@ -1510,6 +1604,8 @@ type Pair = [name: string]
 ```
 
 ### S050. @stylistic/wrap-iife
+
+**Implementation:** Written: [js-functions-require-parentheses-around-immediate-invocations-P1.js](rules/general/js-functions-require-parentheses-around-immediate-invocations-P1.js).
 
 **Decision:** Approved. Independent specification: S050 in [approved.md](approved.md).
 
@@ -1541,6 +1637,8 @@ const result = (function () { return 1 })()
 ```
 
 ### S051. @stylistic/yield-star-spacing
+
+**Implementation:** Written: [js-functions-require-yield-star-spacing-P3.js](rules/general/js-functions-require-yield-star-spacing-P3.js).
 
 **Decision:** Approved. Independent specification: S051 in [approved.md](approved.md).
 

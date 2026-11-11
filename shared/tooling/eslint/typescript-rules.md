@@ -1,5 +1,7 @@
 # TypeScript recommended — review queue
 
+Implementation was subsequently authorized. Current specifications and implementation paths are in [approved.md](approved.md); unresolved implementation items are in [pending.md](pending.md). Review decisions below are retained as history. Native presets remain disabled.
+
 Source: installed `@typescript-eslint/eslint-plugin` **8.72.1**. The preset enables **24 rules**: 20 TypeScript plugin rules and four inherited ESLint core rules. Disabled core rules are not review items. This is `recommended`, not `recommended-type-checked`, `strict`, or `stylistic`.
 
 **Decided: 24/24. Review complete: 23 approved, 1 skipped (T019).**
@@ -20,6 +22,8 @@ Source: installed `@typescript-eslint/eslint-plugin` **8.72.1**. The preset enab
 ## Rules
 
 ### T001. @typescript-eslint/ban-ts-comment
+
+**Implementation:** Written: [general-comments-require-explained-typescript-error-suppressions-P1.js](rules/general/general-comments-require-explained-typescript-error-suppressions-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T001 in [approved.md](approved.md).
 
@@ -47,6 +51,8 @@ consume(value);
 
 ### T002. @typescript-eslint/no-array-constructor
 
+**Implementation:** Written: [js-arrays-ban-array-constructor-P1.js](rules/general/js-arrays-ban-array-constructor-P1.js).
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T002 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-arrays-ban-array-constructor-P1.js`
@@ -70,6 +76,8 @@ const values = [1, 2];
 ```
 
 ### T003. @typescript-eslint/no-duplicate-enum-values
+
+**Implementation:** Written: [js-types-ban-duplicate-enum-values-P1.js](rules/general/js-types-ban-duplicate-enum-values-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T003 in [approved.md](approved.md).
 
@@ -95,6 +103,8 @@ enum Status { Ready = 1, Done = 2 }
 
 ### T004. @typescript-eslint/no-empty-object-type
 
+**Implementation:** Deferred: complete specification moved to [pending.md](pending.md). Conflicts with the required Vue Props interface when it is empty and extends one base. The user instructed that conflicted rules be moved to pending instead of choosing an exception.
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T004 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-types-ban-empty-object-types-P1.js`
@@ -118,6 +128,8 @@ type Input = unknown;
 ```
 
 ### T005. @typescript-eslint/no-explicit-any
+
+**Implementation:** Written: [js-types-ban-explicit-any-P1.js](rules/general/js-types-ban-explicit-any-P1.js).
 
 **Decision:** Approved. Independent specification: T005 in [approved.md](approved.md).
 
@@ -143,6 +155,8 @@ function consume(value: unknown) {}
 
 ### T006. @typescript-eslint/no-extra-non-null-assertion
 
+**Implementation:** Written: [js-types-ban-redundant-non-null-assertions-P1.js](rules/general/js-types-ban-redundant-non-null-assertions-P1.js).
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T006 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-types-ban-redundant-non-null-assertions-P1.js`
@@ -166,6 +180,8 @@ const name = user!.name;
 ```
 
 ### T007. @typescript-eslint/no-misused-new
+
+**Implementation:** Written: [js-types-ban-misused-constructor-signatures-P1.js](rules/general/js-types-ban-misused-constructor-signatures-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T007 in [approved.md](approved.md).
 
@@ -192,6 +208,8 @@ interface Factory { new (): Instance; }
 
 ### T008. @typescript-eslint/no-namespace
 
+**Implementation:** Written: [js-types-ban-namespaces-P1.js](rules/general/js-types-ban-namespaces-P1.js).
+
 **Decision:** Approved. Independent specification: T008 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-types-ban-namespaces-P1.js`
@@ -215,6 +233,8 @@ export const size = 1;
 ```
 
 ### T009. @typescript-eslint/no-non-null-asserted-optional-chain
+
+**Implementation:** Written: [js-types-ban-non-null-asserted-optional-chains-P1.js](rules/general/js-types-ban-non-null-asserted-optional-chains-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T009 in [approved.md](approved.md).
 
@@ -240,9 +260,11 @@ const name = user?.name;
 
 ### T010. @typescript-eslint/no-require-imports
 
+**Implementation:** Written: [js-imports-ban-commonjs-imports-P1.js](rules/general/js-imports-ban-commonjs-imports-P1.js).
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T010 in [approved.md](approved.md).
 
-**Proposed custom filename (draft):** `js-imports-ban-require-imports-P1.js`
+**Proposed custom filename (draft):** `js-imports-ban-commonjs-imports-P1.js`
 
 **Folder:** `general`.
 
@@ -263,6 +285,8 @@ import * as fs from "node:fs";
 ```
 
 ### T011. @typescript-eslint/no-this-alias
+
+**Implementation:** Written: [js-statements-ban-this-aliases-P1.js](rules/general/js-statements-ban-this-aliases-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T011 in [approved.md](approved.md).
 
@@ -289,6 +313,8 @@ this.save();
 
 ### T012. @typescript-eslint/no-unnecessary-type-constraint
 
+**Implementation:** Written: [js-types-ban-unnecessary-generic-constraints-P1.js](rules/general/js-types-ban-unnecessary-generic-constraints-P1.js).
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T012 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-types-ban-unnecessary-generic-constraints-P1.js`
@@ -312,6 +338,8 @@ function identity<T>(value: T): T { return value; }
 ```
 
 ### T013. @typescript-eslint/no-unsafe-declaration-merging
+
+**Implementation:** Written: [js-types-ban-unsafe-class-interface-merging-P1.js](rules/general/js-types-ban-unsafe-class-interface-merging-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T013 in [approved.md](approved.md).
 
@@ -338,6 +366,8 @@ class User { name: string = ""; }
 
 ### T014. @typescript-eslint/no-unsafe-function-type
 
+**Implementation:** Written: [js-types-ban-unsafe-function-type-P1.js](rules/general/js-types-ban-unsafe-function-type-P1.js).
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T014 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-types-ban-unsafe-function-type-P1.js`
@@ -362,6 +392,8 @@ let callback: () => void;
 
 ### T015. @typescript-eslint/no-unused-expressions
 
+**Implementation:** Written: [js-statements-ban-unused-expressions-P1.js](rules/general/js-statements-ban-unused-expressions-P1.js).
+
 **Decision:** Approved with overrides: allowShortCircuit=true, allowTernary=true, allowTaggedTemplates=true. Independent specification: T015 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-statements-ban-unused-expressions-P1.js`
@@ -385,6 +417,8 @@ consume(ready);
 ```
 
 ### T016. @typescript-eslint/no-unused-vars
+
+**Implementation:** Written: [js-statements-ban-unused-bindings-P1.js](rules/general/js-statements-ban-unused-bindings-P1.js).
 
 **Decision:** Approved with argsIgnorePattern="^_" and caughtErrorsIgnorePattern="^_"; report-only. Independent specification: T016 in [approved.md](approved.md).
 
@@ -411,6 +445,8 @@ consume(2);
 
 ### T017. @typescript-eslint/no-wrapper-object-types
 
+**Implementation:** Written: [js-types-ban-wrapper-object-types-P1.js](rules/general/js-types-ban-wrapper-object-types-P1.js).
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T017 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-types-ban-wrapper-object-types-P1.js`
@@ -434,6 +470,8 @@ const label: string = "Ready";
 ```
 
 ### T018. @typescript-eslint/prefer-as-const
+
+**Implementation:** Written: [js-types-require-const-literal-assertions-P1.js](rules/general/js-types-require-const-literal-assertions-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T018 in [approved.md](approved.md).
 
@@ -483,6 +521,8 @@ declare namespace Utilities {}
 
 ### T020. @typescript-eslint/triple-slash-reference
 
+**Implementation:** Written: [js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js](rules/general/js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js).
+
 **Decision:** Approved. Independent specification: T020 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-imports-ban-triple-slash-path-and-redundant-type-references-P1.js`
@@ -506,6 +546,8 @@ import "./types";
 ```
 
 ### T021. no-var
+
+**Implementation:** Written: [js-statements-ban-var-declarations-P1.js](rules/general/js-statements-ban-var-declarations-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T021 in [approved.md](approved.md).
 
@@ -533,6 +575,8 @@ count++;
 
 ### T022. prefer-const
 
+**Implementation:** Written: [js-statements-require-const-for-unreassigned-bindings-P1.js](rules/general/js-statements-require-const-for-unreassigned-bindings-P1.js).
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T022 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-statements-require-const-for-unreassigned-bindings-P1.js`
@@ -559,6 +603,8 @@ consume(count);
 
 ### T023. prefer-rest-params
 
+**Implementation:** Written: [js-functions-require-rest-parameters-P1.js](rules/general/js-functions-require-rest-parameters-P1.js).
+
 **Decision:** Approved (bulk sensible defaults). Independent specification: T023 in [approved.md](approved.md).
 
 **Proposed custom filename (draft):** `js-functions-require-rest-parameters-P1.js`
@@ -582,6 +628,8 @@ function log(...values: unknown[]) { consume(values); }
 ```
 
 ### T024. prefer-spread
+
+**Implementation:** Written: [js-functions-require-spread-call-arguments-P1.js](rules/general/js-functions-require-spread-call-arguments-P1.js).
 
 **Decision:** Approved (bulk sensible defaults). Independent specification: T024 in [approved.md](approved.md).
 

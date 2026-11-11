@@ -1,14 +1,16 @@
 # Vue flat/recommended — complete review list
 
+Implementation was subsequently authorized. Current specifications and implementation paths are in [approved.md](approved.md); unresolved implementation items are in [pending.md](pending.md). Review decisions below are retained as history. Native presets remain disabled.
+
 Source: installed `eslint-plugin-vue` 10.12.0, `configs/flat/base.js`, `vue3-essential.js`, `vue3-strongly-recommended.js`, and `vue3-recommended.js`. **118 rules: 2 base + 83 essential + 25 strongly recommended + 8 recommended.** No Stylistic, core ESLint, TypeScript preset, or non-preset Vue rules are included.
 
 This is a fresh review. Earlier approvals, rejections, custom implementations, and the old Processed list do not decide this queue. **Numbered review complete: 116/118 approved or rejected; 2 deferred.** Items 096 and 111 are deferred in `/Users/christopher/Projects/workspace/TODO.md`; items 097–105, 107–110, and 113–115, and 118 are approved and recorded in approved.md. Items 001–003, 038, 041, 072, 077, 088, 095, 106, 112, 116, and 117 rejected; 004–037, 039–040, 042–071, 073–076, 078–087, and 089–094 approved and recorded in approved.md; No numbered proposals remain; deferred items still need final specifications. User instructions: automatically reject any JSX-related rule; preserve `deprecated` in proposed custom filenames for deprecated native rules; automatically approve deprecated-API rules.
 
-Each item gives the native rule name, a proposed custom filename, its behavior/defaults/exceptions, and before/after examples. Names are proposals, not implemented rules. Proposed rule folder: `general`; scope: all Vue files across apps and shared packages, limited to the syntax each native rule recognizes. Priority P1 covers code/token rules, P2 ordering, P3 whitespace.
+Each item gives the native rule name, a proposed custom filename, its behavior/defaults/exceptions, and before/after examples. Names below retain the original proposals; current approved names and implementation status are linked per item. Proposed rule folder: `general`; scope: all Vue files across apps and shared packages, limited to the syntax each native rule recognizes. Priority P1 covers code/token rules, P2 ordering, P3 whitespace.
 
 Examples isolate the named rule. They are not whole components passing every rule simultaneously. Some preset rules overlap or disagree (for example valid-v-is versus no-deprecated-v-is); all are included separately. Before/after shows a possible manual correction, not a promise of safe autofixing. Infrastructure examples show diagnostic effects rather than a required source rewrite.
 
-Review one item at a time in the order below. Approval copies a complete, independent specification into `approved.md`, including the chosen filename, native source/version, behavior, examples, scope, exceptions, user changes, overlap decisions, and intended fix policy. Rejection excludes the item from approved.md and is recorded in the review progress. After each decision, immediately present the next item. **Do not write or change rule implementations until all 118 items have decisions.**
+Review one item at a time in the order below. Approval copies a complete, independent specification into `approved.md`, including the chosen filename, native source/version, behavior, examples, scope, exceptions, user changes, overlap decisions, and intended fix policy. Rejection excludes the item from approved.md and is recorded in the review progress. After each decision, immediately present the next item. The later bulk implementation instruction supersedes the original review-only phase.
 
 ## Rules
 
@@ -83,7 +85,9 @@ defineOptions({ name: 'TodoItem' })
 
 ### 004. vue/no-arrow-functions-in-watch
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Covered by [js-functions-ban-arrow-syntax-P1.js](rules/general/js-functions-ban-arrow-syntax-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-arrow-watch-option-handlers-P1.js`
 
@@ -105,7 +109,9 @@ export default {
 
 ### 005. vue/no-async-in-computed-properties
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-async-computed-getters-P1.js](rules/general/vue-scripts-ban-async-computed-getters-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-async-computed-getters-P1.js`
 
@@ -130,7 +136,9 @@ const label = computed(() => loadedLabel.value)
 
 ### 006. vue/no-child-content
 
-**Decision:** Approved with the user-requested filename explicitly naming v-text and v-html. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-child-content-with-v-text-or-v-html-P1.js](rules/general/vue-templates-ban-child-content-with-v-text-or-v-html-P1.js).
+
+**Decision:** Approved with the user-requested filename explicitly naming v-text and v-html. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-child-content-with-v-text-or-v-html-P1.js`
 
@@ -148,7 +156,9 @@ const label = computed(() => loadedLabel.value)
 
 ### 007. vue/no-computed-properties-in-data
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-computed-access-in-data-initializers-P1.js](rules/general/vue-scripts-ban-computed-access-in-data-initializers-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-computed-access-in-data-initializers-P1.js`
 
@@ -172,7 +182,9 @@ export default {
 
 ### 008. vue/no-deprecated-data-object-declaration
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-deprecated-data-option-object-literals-P1.js](rules/general/vue-scripts-ban-deprecated-data-option-object-literals-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-data-option-object-literals-P1.js`
 
@@ -190,7 +202,9 @@ export default { data() { return { count: 0 } } }
 
 ### 009. vue/no-deprecated-delete-set
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js](rules/general/vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-reactivity-mutation-helpers-P1.js`
 
@@ -210,7 +224,9 @@ delete this.items.old
 
 ### 010. vue/no-deprecated-destroyed-lifecycle
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-deprecated-destroy-lifecycle-hooks-P1.js](rules/general/vue-scripts-ban-deprecated-destroy-lifecycle-hooks-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-destroy-lifecycle-hooks-P1.js`
 
@@ -234,7 +250,9 @@ export default {
 
 ### 011. vue/no-deprecated-dollar-listeners-api
 
-**Decision:** Approved with `deprecated` retained in the filename. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-deprecated-dollar-listeners-P1.js](rules/general/vue-scripts-ban-deprecated-dollar-listeners-P1.js).
+
+**Decision:** Approved with `deprecated` retained in the filename. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-dollar-listeners-P1.js`
 
@@ -252,7 +270,9 @@ export default {
 
 ### 012. vue/no-deprecated-dollar-scopedslots-api
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js](rules/general/vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-dollar-scoped-slots-P1.js`
 
@@ -270,7 +290,9 @@ this.$slots.default({ item })
 
 ### 013. vue/no-deprecated-events-api
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-deprecated-instance-event-bus-methods-P1.js](rules/general/vue-scripts-ban-deprecated-instance-event-bus-methods-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-instance-event-bus-methods-P1.js`
 
@@ -298,7 +320,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 014. vue/no-deprecated-filter
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-filter-syntax-P1.js](rules/general/vue-templates-ban-deprecated-filter-syntax-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-filter-syntax-P1.js`
 
@@ -316,7 +340,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 015. vue/no-deprecated-functional-template
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-files-ban-deprecated-functional-template-attribute-P1.js](rules/general/vue-files-ban-deprecated-functional-template-attribute-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-files-ban-deprecated-functional-template-attribute-P1.js`
 
@@ -334,7 +360,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 016. vue/no-deprecated-html-element-is
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js](rules/general/vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-legacy-native-is-attributes-P1.js`
 
@@ -352,7 +380,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 017. vue/no-deprecated-inline-template
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-inline-template-attributes-P1.js](rules/general/vue-templates-ban-deprecated-inline-template-attributes-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-inline-template-attributes-P1.js`
 
@@ -374,7 +404,9 @@ export default { methods: { onSaved() { refresh() } } }
 
 ### 018. vue/no-deprecated-model-definition
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-deprecated-model-options-P1.js](rules/general/vue-scripts-ban-deprecated-model-options-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-model-options-P1.js`
 
@@ -399,7 +431,9 @@ export default {
 
 ### 019. vue/no-deprecated-props-default-this
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-props-ban-deprecated-this-in-default-factories-P1.js](rules/general/vue-props-ban-deprecated-this-in-default-factories-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-props-ban-deprecated-this-in-default-factories-P1.js`
 
@@ -427,7 +461,9 @@ export default {
 
 ### 020. vue/no-deprecated-router-link-tag-prop
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-router-link-tag-props-P1.js](rules/general/vue-templates-ban-deprecated-router-link-tag-props-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-router-link-tag-props-P1.js`
 
@@ -447,7 +483,9 @@ export default {
 
 ### 021. vue/no-deprecated-scope-attribute
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-scope-attributes-P1.js](rules/general/vue-templates-ban-deprecated-scope-attributes-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-scope-attributes-P1.js`
 
@@ -465,7 +503,9 @@ export default {
 
 ### 022. vue/no-deprecated-slot-attribute
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Deferred: complete specification moved to [pending.md](pending.md). The approved policy exempts genuine web-component slot assignment, while the native detector does not. No authoritative custom-element registration/configuration source is available in the current rule architecture; broad hyphenated-tag exemptions would also hide Vue violations.
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-slot-attributes-P1.js`
 
@@ -483,7 +523,9 @@ export default {
 
 ### 023. vue/no-deprecated-slot-scope-attribute
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-slot-scope-attributes-P1.js](rules/general/vue-templates-ban-deprecated-slot-scope-attributes-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-slot-scope-attributes-P1.js`
 
@@ -501,7 +543,9 @@ export default {
 
 ### 024. vue/no-deprecated-v-bind-sync
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-sync-binding-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-sync-binding-modifiers-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-sync-binding-modifiers-P1.js`
 
@@ -519,7 +563,9 @@ export default {
 
 ### 025. vue/no-deprecated-v-is
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-v-is-P1.js](rules/general/vue-templates-ban-deprecated-v-is-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-v-is-P1.js`
 
@@ -537,7 +583,9 @@ export default {
 
 ### 026. vue/no-deprecated-v-on-native-modifier
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-native-event-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-native-event-modifiers-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-native-event-modifiers-P1.js`
 
@@ -555,7 +603,9 @@ export default {
 
 ### 027. vue/no-deprecated-v-on-number-modifiers
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-deprecated-numeric-key-modifiers-P1.js](rules/general/vue-templates-ban-deprecated-numeric-key-modifiers-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-deprecated-numeric-key-modifiers-P1.js`
 
@@ -573,7 +623,9 @@ export default {
 
 ### 028. vue/no-deprecated-vue-config-keycodes
 
-**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-deprecated-key-code-configuration-P1.js](rules/general/vue-scripts-ban-deprecated-key-code-configuration-P1.js).
+
+**Decision:** Approved under the blanket deprecated-rule instruction. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-deprecated-key-code-configuration-P1.js`
 
@@ -594,7 +646,9 @@ Vue.config.keyCodes.confirm = 13
 
 ### 029. vue/no-dupe-keys
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-duplicate-component-member-names-P1.js](rules/general/vue-scripts-ban-duplicate-component-member-names-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-duplicate-component-member-names-P1.js`
 
@@ -618,7 +672,9 @@ export default {
 
 ### 030. vue/no-dupe-v-else-if
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-duplicate-branch-conditions-P1.js](rules/general/vue-templates-ban-duplicate-branch-conditions-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-duplicate-branch-conditions-P1.js`
 
@@ -639,7 +695,9 @@ export default {
 
 ### 031. vue/no-duplicate-attributes
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-duplicate-attributes-P1.js](rules/general/vue-templates-ban-duplicate-attributes-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-duplicate-attributes-P1.js`
 
@@ -657,7 +715,9 @@ export default {
 
 ### 032. vue/no-export-in-script-setup
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-runtime-exports-in-setup-P1.js](rules/general/vue-scripts-ban-runtime-exports-in-setup-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-runtime-exports-in-setup-P1.js`
 
@@ -681,7 +741,9 @@ import { formatLabel } from './format-label.js'
 
 ### 033. vue/no-expose-after-await
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-expose-before-await-P2.js](rules/general/vue-scripts-require-expose-before-await-P2.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-expose-before-await-P2.js`
 
@@ -707,7 +769,9 @@ await loadData()
 
 ### 034. vue/no-lifecycle-after-await
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-lifecycle-registration-before-await-P2.js](rules/general/vue-scripts-require-lifecycle-registration-before-await-P2.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-lifecycle-registration-before-await-P2.js`
 
@@ -737,7 +801,9 @@ export default {
 
 ### 035. vue/no-mutating-props
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-props-ban-mutations-P1.js](rules/general/vue-props-ban-mutations-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-props-ban-mutations-P1.js`
 
@@ -762,7 +828,9 @@ function increment() { emit('update:count', props.count + 1) }
 
 ### 036. vue/no-parsing-error
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-parsing-errors-P1.js](rules/general/vue-templates-ban-parsing-errors-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-parsing-errors-P1.js`
 
@@ -780,7 +848,9 @@ function increment() { emit('update:count', props.count + 1) }
 
 ### 037. vue/no-ref-as-operand
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-ref-value-access-P1.js](rules/general/vue-scripts-require-ref-value-access-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-ref-value-access-P1.js`
 
@@ -820,7 +890,9 @@ export default { name: 'ActionButton' }
 
 ### 039. vue/no-reserved-keys
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-reserved-instance-member-names-P1.js](rules/general/vue-scripts-ban-reserved-instance-member-names-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-reserved-instance-member-names-P1.js`
 
@@ -838,7 +910,9 @@ export default { data() { return { element: null, count: 0 } } }
 
 ### 040. vue/no-reserved-props
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-props-ban-reserved-vnode-names-P1.js](rules/general/vue-props-ban-reserved-vnode-names-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-props-ban-reserved-vnode-names-P1.js`
 
@@ -874,7 +948,9 @@ export default { data() { return { selected: [] } } }
 
 ### 042. vue/no-side-effects-in-computed-properties
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-side-effects-in-computed-getters-P1.js](rules/general/vue-scripts-ban-side-effects-in-computed-getters-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-side-effects-in-computed-getters-P1.js`
 
@@ -894,7 +970,9 @@ const reversed = computed(() => [...items.value].reverse())
 
 ### 043. vue/no-template-key
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-keys-on-nonloop-templates-P1.js](rules/general/vue-templates-ban-keys-on-nonloop-templates-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-keys-on-nonloop-templates-P1.js`
 
@@ -912,7 +990,9 @@ const reversed = computed(() => [...items.value].reverse())
 
 ### 044. vue/no-textarea-mustache
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-textarea-interpolations-P1.js](rules/general/vue-templates-ban-textarea-interpolations-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-textarea-interpolations-P1.js`
 
@@ -930,7 +1010,9 @@ const reversed = computed(() => [...items.value].reverse())
 
 ### 045. vue/no-unused-components
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-unused-component-registrations-P1.js](rules/general/vue-scripts-ban-unused-component-registrations-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-unused-component-registrations-P1.js`
 
@@ -955,7 +1037,9 @@ export default {}
 
 ### 046. vue/no-unused-vars
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-unused-local-bindings-P1.js](rules/general/vue-templates-ban-unused-local-bindings-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-unused-local-bindings-P1.js`
 
@@ -973,7 +1057,9 @@ export default {}
 
 ### 047. vue/no-use-computed-property-like-method
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-ban-calling-nonfunction-computed-properties-P1.js](rules/general/vue-scripts-ban-calling-nonfunction-computed-properties-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-ban-calling-nonfunction-computed-properties-P1.js`
 
@@ -997,7 +1083,9 @@ export default { computed: { total() { return 2 } } }
 
 ### 048. vue/no-use-v-if-with-v-for
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-v-if-with-v-for-P1.js](rules/general/vue-templates-ban-v-if-with-v-for-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-v-if-with-v-for-P1.js`
 
@@ -1016,7 +1104,9 @@ export default { computed: { total() { return 2 } } }
 
 ### 049. vue/no-useless-template-attributes
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-ban-useless-fragment-attributes-P1.js](rules/general/vue-templates-ban-useless-fragment-attributes-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-ban-useless-fragment-attributes-P1.js`
 
@@ -1034,7 +1124,9 @@ export default { computed: { total() { return 2 } } }
 
 ### 050. vue/no-v-for-template-key-on-child
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-loop-template-keys-on-owner-P1.js](rules/general/vue-templates-require-loop-template-keys-on-owner-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-loop-template-keys-on-owner-P1.js`
 
@@ -1055,6 +1147,8 @@ export default { computed: { total() { return 2 } } }
 ```
 
 ### 051. vue/no-v-text-v-html-on-component
+
+**Implementation:** Written: [vue-templates-ban-v-text-on-components-P1.js](rules/general/vue-templates-ban-v-text-on-components-P1.js). Written: [vue-templates-ban-v-html-on-components-P1.js](rules/general/vue-templates-ban-v-html-on-components-P1.js).
 
 **Review note:** User requested two separate custom rules. Both 051a and 051b approved as component-only bans. Item 051 is complete; specifications saved in approved.md. The native-source queue remains 118 items.
 
@@ -1090,7 +1184,9 @@ export default { computed: { total() { return 2 } } }
 
 ### 052. vue/no-watch-after-await
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-watcher-registration-before-await-P2.js](rules/general/vue-scripts-require-watcher-registration-before-await-P2.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-watcher-registration-before-await-P2.js`
 
@@ -1120,7 +1216,9 @@ export default {
 
 ### 053. vue/prefer-import-from-vue
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-public-vue-imports-P1.js](rules/general/vue-scripts-require-public-vue-imports-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-public-vue-imports-P1.js`
 
@@ -1138,7 +1236,9 @@ import { ref, computed } from 'vue'
 
 ### 054. vue/require-component-is
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-component-is-targets-P1.js](rules/general/vue-templates-require-component-is-targets-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-component-is-targets-P1.js`
 
@@ -1156,7 +1256,9 @@ import { ref, computed } from 'vue'
 
 ### 055. vue/require-prop-type-constructor
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-props-require-runtime-type-constructors-P1.js](rules/general/vue-props-require-runtime-type-constructors-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-props-require-runtime-type-constructors-P1.js`
 
@@ -1174,7 +1276,9 @@ defineProps({ label: { type: String } })
 
 ### 056. vue/require-render-return
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-render-function-returns-P1.js](rules/general/vue-scripts-require-render-function-returns-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-render-function-returns-P1.js`
 
@@ -1194,7 +1298,9 @@ export default { render() { return h('div', 'Hello') } }
 
 ### 057. vue/require-slots-as-functions
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-slot-function-invocation-P1.js](rules/general/vue-scripts-require-slot-function-invocation-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-slot-function-invocation-P1.js`
 
@@ -1212,7 +1318,9 @@ const count = this.$slots.default().length
 
 ### 058. vue/require-toggle-inside-transition
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-transition-triggers-P1.js](rules/general/vue-templates-require-transition-triggers-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-transition-triggers-P1.js`
 
@@ -1230,7 +1338,9 @@ const count = this.$slots.default().length
 
 ### 059. vue/require-v-for-key
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-loop-keys-P1.js](rules/general/vue-templates-require-loop-keys-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-loop-keys-P1.js`
 
@@ -1248,7 +1358,9 @@ const count = this.$slots.default().length
 
 ### 060. vue/require-valid-default-prop
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-props-require-type-compatible-defaults-P1.js](rules/general/vue-props-require-type-compatible-defaults-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-props-require-type-compatible-defaults-P1.js`
 
@@ -1266,7 +1378,9 @@ defineProps({ items: { type: Array, default: () => [] }, count: { type: Number, 
 
 ### 061. vue/return-in-computed-property
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-computed-getter-return-values-P1.js](rules/general/vue-scripts-require-computed-getter-return-values-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-computed-getter-return-values-P1.js`
 
@@ -1286,7 +1400,9 @@ const title = computed(() => { return state.title.trim() })
 
 ### 062. vue/return-in-emits-validator
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-emits-validator-return-values-P1.js](rules/general/vue-scripts-require-emits-validator-return-values-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-emits-validator-return-values-P1.js`
 
@@ -1304,7 +1420,9 @@ defineEmits({ save(payload) { return typeof payload === 'string' } })
 
 ### 063. vue/use-v-on-exact
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-exact-for-overlapping-event-listeners-P1.js](rules/general/vue-templates-require-exact-for-overlapping-event-listeners-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Review note:** Separate user addition A001, `vue-click-handlers-require-modifiers-P1.js`, is approved and saved in approved.md. It bans modifier-free click listeners on native elements and components. Item 063 is now approved separately; A001 does not replace overlapping-listener detection.
 
@@ -1324,7 +1442,9 @@ defineEmits({ save(payload) { return typeof payload === 'string' } })
 
 ### 064. vue/valid-attribute-name
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-attribute-names-P1.js](rules/general/vue-templates-require-valid-attribute-names-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-attribute-names-P1.js`
 
@@ -1342,7 +1462,9 @@ defineEmits({ save(payload) { return typeof payload === 'string' } })
 
 ### 065. vue/valid-define-emits
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-valid-define-emits-P1.js](rules/general/vue-scripts-require-valid-define-emits-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-valid-define-emits-P1.js`
 
@@ -1364,7 +1486,9 @@ const emit = defineEmits<{ save: [] }>()
 
 ### 066. vue/valid-define-options
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-valid-define-options-P1.js](rules/general/vue-scripts-require-valid-define-options-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-valid-define-options-P1.js`
 
@@ -1387,7 +1511,9 @@ defineProps({ label: String })
 
 ### 067. vue/valid-define-props
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-props-require-valid-define-props-P1.js](rules/general/vue-props-require-valid-define-props-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-props-require-valid-define-props-P1.js`
 
@@ -1409,7 +1535,9 @@ const props = defineProps<{ label: string }>()
 
 ### 068. vue/valid-next-tick
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-valid-next-tick-usage-P1.js](rules/general/vue-scripts-require-valid-next-tick-usage-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-valid-next-tick-usage-P1.js`
 
@@ -1435,7 +1563,9 @@ async function focusAfterRender() {
 
 ### 069. vue/valid-template-root
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-files-require-valid-template-root-content-P1.js](rules/general/vue-files-require-valid-template-root-content-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-files-require-valid-template-root-content-P1.js`
 
@@ -1453,7 +1583,9 @@ async function focusAfterRender() {
 
 ### 070. vue/valid-v-bind
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-bind-P1.js](rules/general/vue-templates-require-valid-v-bind-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-bind-P1.js`
 
@@ -1471,7 +1603,9 @@ async function focusAfterRender() {
 
 ### 071. vue/valid-v-cloak
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-cloak-P1.js](rules/general/vue-templates-require-valid-v-cloak-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-cloak-P1.js`
 
@@ -1509,7 +1643,9 @@ async function focusAfterRender() {
 
 ### 073. vue/valid-v-else
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-else-P1.js](rules/general/vue-templates-require-valid-v-else-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-else-P1.js`
 
@@ -1529,7 +1665,9 @@ async function focusAfterRender() {
 
 ### 074. vue/valid-v-for
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-for-P1.js](rules/general/vue-templates-require-valid-v-for-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-for-P1.js`
 
@@ -1547,7 +1685,9 @@ async function focusAfterRender() {
 
 ### 075. vue/valid-v-html
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-html-P1.js](rules/general/vue-templates-require-valid-v-html-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-html-P1.js`
 
@@ -1565,7 +1705,9 @@ async function focusAfterRender() {
 
 ### 076. vue/valid-v-if
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-if-P1.js](rules/general/vue-templates-require-valid-v-if-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-if-P1.js`
 
@@ -1601,7 +1743,9 @@ async function focusAfterRender() {
 
 ### 078. vue/valid-v-memo
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-memo-P1.js](rules/general/vue-templates-require-valid-v-memo-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-memo-P1.js`
 
@@ -1619,7 +1763,9 @@ async function focusAfterRender() {
 
 ### 079. vue/valid-v-model
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-model-P1.js](rules/general/vue-templates-require-valid-v-model-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-model-P1.js`
 
@@ -1637,7 +1783,9 @@ async function focusAfterRender() {
 
 ### 080. vue/valid-v-on
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-on-P1.js](rules/general/vue-templates-require-valid-v-on-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-on-P1.js`
 
@@ -1655,7 +1803,9 @@ async function focusAfterRender() {
 
 ### 081. vue/valid-v-once
 
-**Decision:** Approved with the user-requested require-valid naming. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-once-P1.js](rules/general/vue-templates-require-valid-v-once-P1.js).
+
+**Decision:** Approved with the user-requested require-valid naming. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-once-P1.js`
 
@@ -1673,7 +1823,9 @@ async function focusAfterRender() {
 
 ### 082. vue/valid-v-pre
 
-**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-pre-P1.js](rules/general/vue-templates-require-valid-v-pre-P1.js).
+
+**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-pre-P1.js`
 
@@ -1691,7 +1843,9 @@ async function focusAfterRender() {
 
 ### 083. vue/valid-v-show
 
-**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-show-P1.js](rules/general/vue-templates-require-valid-v-show-P1.js).
+
+**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-show-P1.js`
 
@@ -1709,7 +1863,9 @@ async function focusAfterRender() {
 
 ### 084. vue/valid-v-slot
 
-**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-slot-P1.js](rules/general/vue-templates-require-valid-v-slot-P1.js).
+
+**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-slot-P1.js`
 
@@ -1729,7 +1885,9 @@ async function focusAfterRender() {
 
 ### 085. vue/valid-v-text
 
-**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-valid-v-text-P1.js](rules/general/vue-templates-require-valid-v-text-P1.js).
+
+**Decision:** Approved in the batch approval of 082–085. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-valid-v-text-P1.js`
 
@@ -1747,7 +1905,9 @@ async function focusAfterRender() {
 
 ### 086. vue/attribute-hyphenation
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-kebab-case-component-attributes-P1.js](rules/general/vue-templates-require-kebab-case-component-attributes-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-kebab-case-component-attributes-P1.js`
 
@@ -1765,7 +1925,9 @@ async function focusAfterRender() {
 
 ### 087. vue/component-definition-name-casing
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-scripts-require-pascal-case-component-names-P1.js](rules/general/vue-scripts-require-pascal-case-component-names-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-scripts-require-pascal-case-component-names-P1.js`
 
@@ -1806,7 +1968,9 @@ export default { name: 'UserCard' }
 
 ### 089. vue/html-closing-bracket-newline
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Deferred: complete specification moved to [pending.md](pending.md). Conflicts with active html-opening-tags-require-inline-closing-markers-P3.js, which keeps the marker on the final attribute line even for multiline tags. The approved new rule requires a separate marker line.
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `html-opening-tags-require-closing-marker-line-breaks-P3.js`
 
@@ -1829,7 +1993,9 @@ export default { name: 'UserCard' }
 
 ### 090. vue/html-closing-bracket-spacing
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [html-elements-require-closing-marker-spacing-P3.js](rules/general/html-elements-require-closing-marker-spacing-P3.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `html-elements-require-closing-marker-spacing-P3.js`
 
@@ -1849,7 +2015,9 @@ export default { name: 'UserCard' }
 
 ### 091. vue/html-end-tags
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [html-elements-require-closing-tags-P1.js](rules/general/html-elements-require-closing-tags-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `html-elements-require-closing-tags-P1.js`
 
@@ -1867,7 +2035,9 @@ export default { name: 'UserCard' }
 
 ### 092. vue/html-indent
 
-**Decision:** Approved with four-space indentation instead of native two-space default. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [vue-templates-require-four-space-indentation-P3.js](rules/general/vue-templates-require-four-space-indentation-P3.js).
+
+**Decision:** Approved with four-space indentation instead of native two-space default. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `vue-templates-require-four-space-indentation-P3.js`
 
@@ -1893,7 +2063,9 @@ export default { name: 'UserCard' }
 
 ### 093. vue/html-quotes
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [html-elements-require-double-quoted-attribute-values-P1.js](rules/general/html-elements-require-double-quoted-attribute-values-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `html-elements-require-double-quoted-attribute-values-P1.js`
 
@@ -1911,7 +2083,9 @@ export default { name: 'UserCard' }
 
 ### 094. vue/html-self-closing
 
-**Decision:** Approved. Specification saved in approved.md; implementation deferred.
+**Implementation:** Written: [html-elements-require-native-self-closing-style-P1.js](rules/general/html-elements-require-native-self-closing-style-P1.js).
+
+**Decision:** Approved. Specification saved in approved.md. Implementation status is recorded above.
 
 **Proposed custom name:** `html-elements-require-native-self-closing-style-P1.js`
 
@@ -1977,6 +2151,8 @@ export default { name: 'UserCard' }
 
 ### 097. vue/mustache-interpolation-spacing
 
+**Implementation:** Written: [vue-templates-require-mustache-spacing-P3.js](rules/general/vue-templates-require-mustache-spacing-P3.js).
+
 **Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-templates-require-mustache-spacing-P3.js`
@@ -1994,6 +2170,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 098. vue/no-multi-spaces
+
+**Implementation:** Written: [vue-templates-ban-repeated-token-spacing-P3.js](rules/general/vue-templates-ban-repeated-token-spacing-P3.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
@@ -2013,6 +2191,8 @@ export default { name: 'UserCard' }
 
 ### 099. vue/no-spaces-around-equal-signs-in-attribute
 
+**Implementation:** Written: [html-elements-ban-spaces-around-attribute-equals-P3.js](rules/general/html-elements-ban-spaces-around-attribute-equals-P3.js).
+
 **Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `html-elements-ban-spaces-around-attribute-equals-P3.js`
@@ -2030,6 +2210,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 100. vue/no-template-shadow
+
+**Implementation:** Written: [vue-templates-ban-shadowed-bindings-P1.js](rules/general/vue-templates-ban-shadowed-bindings-P1.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
@@ -2052,6 +2234,8 @@ export default { name: 'UserCard' }
 ```
 
 ### 101. vue/one-component-per-file
+
+**Implementation:** Written: [vue-files-ban-multiple-component-definitions-P1.js](rules/general/vue-files-ban-multiple-component-definitions-P1.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
@@ -2081,6 +2265,8 @@ export default defineComponent({ name: 'ParentCard', components: { ChildCard } }
 
 ### 102. vue/prop-name-casing
 
+**Implementation:** Written: [vue-props-require-camel-case-names-P1.js](rules/general/vue-props-require-camel-case-names-P1.js).
+
 **Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-props-require-camel-case-names-P1.js`
@@ -2099,6 +2285,8 @@ defineProps({ firstName: String })
 
 ### 103. vue/require-default-prop
 
+**Implementation:** Deferred: complete specification moved to [pending.md](pending.md). Conflicts with active vue-props-ban-with-defaults-P1.js and direct-defineProps initializer conventions when optional typed props require defaults. Resolve default declaration ownership before enabling.
+
 **Decision:** Approved. Specification and intentional-undefined handling recorded in approved.md.
 
 **Proposed custom name:** `vue-props-require-defaults-for-optional-nonboolean-props-P1.js`
@@ -2116,6 +2304,8 @@ defineProps({ label: { type: String, default: '' }, disabled: Boolean })
 ```
 
 ### 104. vue/require-explicit-emits
+
+**Implementation:** Written: [vue-scripts-require-declared-emitted-events-P1.js](rules/general/vue-scripts-require-declared-emitted-events-P1.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
@@ -2137,6 +2327,8 @@ export default {
 ```
 
 ### 105. vue/require-prop-types
+
+**Implementation:** Written: [vue-props-require-declared-types-P1.js](rules/general/vue-props-require-declared-types-P1.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
@@ -2176,6 +2368,8 @@ defineProps({ label: String, count: Number })
 
 ### 107. vue/v-bind-style
 
+**Implementation:** Written: [vue-templates-require-v-bind-shorthand-P1.js](rules/general/vue-templates-require-v-bind-shorthand-P1.js).
+
 **Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-templates-require-v-bind-shorthand-P1.js`
@@ -2193,6 +2387,8 @@ defineProps({ label: String, count: Number })
 ```
 
 ### 108. vue/v-on-event-hyphenation
+
+**Implementation:** Written: [vue-templates-require-kebab-case-component-events-P1.js](rules/general/vue-templates-require-kebab-case-component-events-P1.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
@@ -2212,6 +2408,8 @@ defineProps({ label: String, count: Number })
 
 ### 109. vue/v-on-style
 
+**Implementation:** Written: [vue-templates-require-v-on-shorthand-P1.js](rules/general/vue-templates-require-v-on-shorthand-P1.js).
+
 **Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-templates-require-v-on-shorthand-P1.js`
@@ -2229,6 +2427,8 @@ defineProps({ label: String, count: Number })
 ```
 
 ### 110. vue/v-slot-style
+
+**Implementation:** Written: [vue-templates-require-slot-directive-style-P1.js](rules/general/vue-templates-require-slot-directive-style-P1.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
@@ -2290,6 +2490,8 @@ defineProps({ label: String, count: Number })
 
 ### 113. vue/no-lone-template
 
+**Implementation:** Written: [vue-templates-ban-lone-template-elements-P1.js](rules/general/vue-templates-ban-lone-template-elements-P1.js).
+
 **Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-templates-ban-lone-template-elements-P1.js`
@@ -2308,6 +2510,8 @@ defineProps({ label: String, count: Number })
 
 ### 114. vue/no-multiple-slot-args
 
+**Implementation:** Written: [vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js](rules/general/vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js).
+
 **Decision:** Approved. Specification recorded in approved.md.
 
 **Proposed custom name:** `vue-scripts-ban-multiple-and-spread-slot-arguments-P1.js`
@@ -2325,6 +2529,8 @@ this.$slots.default({ item, index })
 ```
 
 ### 115. vue/no-required-prop-with-default
+
+**Implementation:** Written: [vue-props-require-optional-defaulted-props-P1.js](rules/general/vue-props-require-optional-defaulted-props-P1.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
@@ -2387,6 +2593,8 @@ export default {
 ```
 
 ### 118. vue/this-in-template
+
+**Implementation:** Written: [vue-templates-ban-redundant-this-P1.js](rules/general/vue-templates-ban-redundant-this-P1.js).
 
 **Decision:** Approved. Specification recorded in approved.md.
 
