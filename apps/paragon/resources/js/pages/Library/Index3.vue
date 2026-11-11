@@ -1220,38 +1220,6 @@ watch([selectionElement, libraryLoading], async function ([container, loading], 
 
 // endregion
 
-// region --- Rename File ----------------------------------------------------------------------------------------------
-const renameFileDialog = useInertiaHelperForm({
-  config: {
-    openable: true,
-    minimumLoading: true,
-  },
-  form: {
-    uid: "",
-    name: "",
-    newName: "",
-
-    handleSubmit(): void {
-      if (this.processing) return;
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.patch(FileController.update(this.uid).url, {
-        invalidateCacheTags: ["library"],
-        preserveScroll: true,
-        preserveState: true,
-
-        onSuccess: function () {
-          renameFileDialog.hide();
-        },
-      });
-    },
-  },
-});
-// endregion
-
 // region --- File moving ----------------------------------------------------------------------------------------------
 const libraryRoot = ref<HTMLElement | null>(null);
 const fileMove = reactive({
@@ -1511,46 +1479,8 @@ const contextMenu = reactive({
 
     contextMenu.moveDialogOpen = false;
   },
-
-  restore(uid: string): void {
-    restoreFiles.handleSubmit([uid]);
-  },
 });
 
-// endregion
-
-// region --- File restoration -----------------------------------------------------------------------------------------
-const restoreFiles = useInertiaHelperForm({
-  config: {
-    openable: false,
-    minimumLoading: false,
-  },
-  form: {
-    uids: [] as string[],
-
-    handleSubmit(uids: string[]): void {
-      if (this.processing) return;
-      if (!uids.length) return;
-
-      this.uids = [...uids];
-
-      this.submit();
-    },
-
-    submit(): void {
-      this.patch(FileController.restoreMultiple().url, {
-        invalidateCacheTags: ["library"],
-        only: ["items", "folders"],
-        showProgress: false,
-        preserveScroll: true,
-        onError: toastFirstValidationError,
-      });
-    },
-  },
-});
-const trashActionProcessing = computed(function () {
-  return restoreFiles.processing;
-});
 // endregion
 
 // region --- Downloads ------------------------------------------------------------------------------------------------

@@ -289,7 +289,7 @@ const newFolderDialog = useInertiaHelperForm({
 
 // endregion
 
-// region --- Rename File Dialog ----------------------------------------------------------------------------------------------
+// region --- Rename File ----------------------------------------------------------------------------------------------
 const renameFileDialog = useInertiaHelperForm({
   config: {
     openable: true,
@@ -298,7 +298,6 @@ const renameFileDialog = useInertiaHelperForm({
   form: {
     uid: "",
     name: "",
-    newName: "",
 
     handleSubmit(): void {
       if (this.processing) return;
@@ -315,6 +314,8 @@ const renameFileDialog = useInertiaHelperForm({
         onSuccess: function () {
           renameFileDialog.hide();
         },
+
+        onError: toastFirstValidationError,
       });
     },
   },
@@ -352,7 +353,7 @@ const restoreFiles = useInertiaHelperForm({
 });
 // endregion
 
-// region --- Delete File ----------------------------------------------------------------------------------------------
+// region --- Delete File Dialog ----------------------------------------------------------------------------------------------
 const deleteFileAlertDialog = useInertiaHelperForm({
   config: {
     openable: true,
@@ -387,7 +388,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
 });
 // endregion
 
-// region --- Delete Files ---------------------------------------------------------------------------------------------
+// region --- Delete Files Dialog ---------------------------------------------------------------------------------------------
 const deleteFilesAlertDialog = useInertiaHelperForm({
   config: {
     openable: true,
@@ -422,7 +423,7 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
 });
 // endregion
 
-// region --- Purge File -----------------------------------------------------------------------------------------------
+// region --- Purge File Alert Dialog -----------------------------------------------------------------------------------------------
 const purgeFileAlertDialog = useInertiaHelperForm({
   config: {
     openable: true,
@@ -457,7 +458,7 @@ const purgeFileAlertDialog = useInertiaHelperForm({
 });
 // endregion
 
-// region --- Purge Files -----------------------------------------------------------------------------------------------
+// region --- Purge Files Alert Dialog -----------------------------------------------------------------------------------------------
 const purgeFilesAlertDialog = useInertiaHelperForm({
   config: {
     openable: true,

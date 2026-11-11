@@ -82,6 +82,31 @@ Both rules are report-only. Update all references when manually renaming, preser
 
 Openable helper form names must not contain Selected as a subject word. Use the subject itself, singular for one item and plural for multiple items: `deleteSelectedFileAlertDialog` → `deleteFileAlertDialog`, `deleteSelectedFilesAlertDialog` → `deleteFilesAlertDialog`, `restoreSelectedFilesDialog` → `restoreFilesDialog`. Match words, not arbitrary substrings. Rename manually to preserve references and avoid binding collisions. Ordinary selection-state objects such as `selectedItems` remain valid; this restriction applies to openable helper form names.
 
+### Inertia Helper definition and configuration
+
+These rules were migrated from `shared/packages/js/inertia-helper/rules/consumer/` into the active custom-rule directory. Their old files were removed; other rules remaining in that package directory are not activated by this migration.
+
+| Active consumer rule | Requirement |
+| --- | --- |
+| [package-inertia-helper-forms-require-explicit-config-booleans-P1.js](rules/consumer/package-inertia-helper-forms-require-explicit-config-booleans-P1.js) | Inline config with explicitly authored boolean literals for openable and minimumLoading; later unknown overrides are not allowed. No automatic default selection. |
+| [package-inertia-helper-forms-require-config-before-form-P3.js](rules/consumer/package-inertia-helper-forms-require-config-before-form-P3.js) | One inline argument containing exactly config followed by form, both explicit inline objects. Safe call-opening/closing whitespace autofixes; structural changes remain manual. |
+| [package-inertia-helper-forms-require-inline-definitions-P1.js](rules/consumer/package-inertia-helper-forms-require-inline-definitions-P1.js) | Declare fields and methods in the inline form object; reject form-member spreads and unknown computed names. Does not independently enforce method count or method order. |
+| [package-inertia-helper-forms-require-openable-dialogs-P1.js](rules/consumer/package-inertia-helper-forms-require-openable-dialogs-P1.js) | Names ending in Dialog or AlertDialog require openable: true. No Sheet or Drawer naming extension. |
+
+Config and form use multiline object layout, supplied by the existing general object-layout and indentation rules. The older single-line config requirement is not migrated. Existing values are preserved; presence of minimumLoading does not require it to be true.
+
+```ts
+const newFolderDialog = useInertiaHelperForm({
+    config: {
+        openable: true,
+        minimumLoading: true,
+    },
+    form: {
+        // Existing fields, handleSubmit(), and submit() belong here.
+    },
+});
+```
+
 ### Inertia Helper lifecycle callbacks
 
 [package-inertia-helper-forms-require-explicit-lifecycle-functions-P1.js](rules/consumer/package-inertia-helper-forms-require-explicit-lifecycle-functions-P1.js) requires authored `onSuccess`, `onFinish`, and `onError` request callbacks on Inertia Helper forms to use explicit `function (...) { ... }` expressions. Missing callbacks are not required. Function references, arrows, and shorthand methods are rejected; async function expressions are allowed. Unrelated router requests and native Inertia useForm requests are outside this rule.

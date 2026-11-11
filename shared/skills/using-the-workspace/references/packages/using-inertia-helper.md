@@ -27,7 +27,7 @@ Import from `workspace-packages/inertia-helper`. Reuse Workspace's behavior inst
 
 ## Capabilities
 
-Pass one object: `config` contains settings; `form` contains data fields and methods. When first creating an action, use these config defaults:
+Pass exactly one inline object with `config` first and `form` second. Both are explicit inline objects formatted across multiple lines. Declare `openable` and `minimumLoading` as explicit boolean literals in config; do not allow later unknown spreads or computed keys to override them. Form fields and methods must be declared explicitly rather than spread or selected by unknown computed names. Names ending in Dialog or AlertDialog require `openable: true`. When first creating an action, use these config defaults:
 
 - Forms: `{ openable: false, minimumLoading: false }`.
 - Dialogs and alert dialogs: `{ openable: true, minimumLoading: true }`.
@@ -67,7 +67,10 @@ Use one const per action, with separate form and dialog versions. Examples assum
 
 ```ts
 const newKeyForm = useInertiaHelperForm({
-    config: { openable: false, minimumLoading: false },
+    config: {
+        openable: false,
+        minimumLoading: false,
+    },
     form: {
         name: '',
 
@@ -95,7 +98,10 @@ const newKeyForm = useInertiaHelperForm({
 });
 
 const deleteKeyForm = useInertiaHelperForm({
-    config: { openable: false, minimumLoading: false },
+    config: {
+        openable: false,
+        minimumLoading: false,
+    },
     form: {
         uid: '',
 
@@ -129,7 +135,10 @@ The UI calls `newKeyForm.handleSubmit()` or `deleteKeyForm.handleSubmit(key)`. T
 
 ```ts
 const newKeyDialog = useInertiaHelperForm({
-    config: { openable: true, minimumLoading: true },
+    config: {
+        openable: true,
+        minimumLoading: true,
+    },
     form: {
         name: '',
 
@@ -157,7 +166,10 @@ const newKeyDialog = useInertiaHelperForm({
 });
 
 const editKeyDialog = useInertiaHelperForm({
-    config: { openable: true, minimumLoading: true },
+    config: {
+        openable: true,
+        minimumLoading: true,
+    },
     form: {
         uid: '',
         name: '',
@@ -186,7 +198,10 @@ const editKeyDialog = useInertiaHelperForm({
 });
 
 const deleteKeyAlertDialog = useInertiaHelperForm({
-    config: { openable: true, minimumLoading: true },
+    config: {
+        openable: true,
+        minimumLoading: true,
+    },
     form: {
         uid: '',
         name: '',
