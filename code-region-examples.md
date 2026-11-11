@@ -24,7 +24,7 @@ The region title should closely match its main object's name. Split camelCase in
 | --- | --- |
 | `newFolderDialog` | New Folder |
 | `renameCustomerDialog` | Rename Customer |
-| `deleteSelectedItems` | Delete Selected Items |
+| `deleteItemsAlertDialog` | Delete Items |
 | `deleteFolderItemAlertDialog` | Delete Folder Item |
 | `selectedItems` | Selected Items |
 | `detailsSidebar` | Details Sidebar |
@@ -183,7 +183,7 @@ A component that also manages uploads, folder creation, and details is not singl
 
 Uploads can own both a queue object and a progress object when both serve the upload workflow. Splitting them into unrelated regions solely because they are separate declarations is unnecessary.
 
-Actual server operations belong to the existing `useInertiaHelperForm` pattern inside their owning domain. Use action-and-subject names such as `deleteSelectedItems` for those form helpers. Do not replace server workflows with ordinary reactive methods to imitate these local-state examples.
+Actual server operations belong to the existing `useInertiaHelperForm` pattern inside their owning domain. Use action-and-subject names with the appropriate suffix, such as `deleteItemsAlertDialog` for an openable confirmation. Do not put Selected in an openable form name: use `deleteFileAlertDialog` for one file and `deleteFilesAlertDialog` for multiple files, not `deleteSelectedFilesAlertDialog`. Ordinary selection-state objects such as `selectedItems` remain valid. Do not replace server workflows with ordinary reactive methods to imitate these local-state examples.
 
 ## When fixing existing code
 

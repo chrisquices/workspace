@@ -14,6 +14,7 @@ Import from `workspace-packages/inertia-helper`. Reuse Workspace's behavior inst
   - Alert Dialogs: `deleteKeyAlertDialog`, `deleteKeyFileAlertDialog`. 
   - Use `Dialog` for dialogs with forms in them. Use `Alert Dialogs` for dialogs with confirmations.
 - Avoid vague names such as `form`, `dialog`, or `uploadForm`. Dialog consts do not need an additional `Form` suffix.
+- Openable form names must not contain Selected as a subject word. Use singular/plural subjects: `deleteFileAlertDialog` or `deleteFilesAlertDialog`, never `deleteSelectedFilesAlertDialog`. Rename manually, preserving references and behavior and avoiding binding collisions. This does not ban selection-state objects such as `selectedItems`.
 - Give each form or dialog action its own const with one responsibility. Every `useInertiaHelperForm` definition must declare exactly two custom methods: `handleSubmit()` and `submit()`, in that order. Data fields and inherited form methods remain available. Keep broader domain state outside the form.
 - Buttons, form events, keyboard handlers, callbacks, and other callers must invoke `handleSubmit(...)`. Never call, pass, or extract the form's `submit` method externally.
 - `handleSubmit()` must start with `if (this.processing) return;` on one line, regardless of `minimumLoading`. It owns all validation, normalization, payload preparation, error clearing, and `this.transform(...)` setup.
