@@ -21,6 +21,7 @@ const attributeOrder = [
     'v-once',
     'v-memo',
     'ref',
+    '#indicator-icon',
 
     // Element identity
     'as',
@@ -32,27 +33,52 @@ const attributeOrder = [
     // Appearance
     'variant',
     'size',
+    'side',
+    'align',
     'class',
 
     // Value
     'v-model',
+    'v-model:expanded-ids',
+    'v-model:selected-node-id',
+    'model-value',
+    'default-value',
     'value',
+    'nodes',
+    'placeholder',
     'v-text',
     'v-html',
-    'value',
 
     // Behavior and state
+    'collapsible',
+    'required',
+    'min',
+    'minlength',
+    'max',
+    'maxlength',
+    'step',
+    'accept',
+    'multiple',
+    'webkitdirectory',
     'draggable',
     'autofocus',
+    'autocomplete',
+    'inputmode',
+    'passwordrules',
     'hidden',
     'loading',
+    'error',
     'disabled',
+    'readonly',
 
     // Metadata
     'data-slot',
     'data-variant',
     'data-size',
     'data-loading',
+    'data-state',
+    'data-library-folder-tree',
+    'data-demo-padding',
 
     // Accessibility and descriptions
     'role',
@@ -85,6 +111,12 @@ const attributeOrder = [
     '@click.meta.exact',
 
     '@dblclick',
+    '@activate',
+    '@select',
+    '@select.prevent',
+    '@change',
+    '@update:model-value',
+    '@submit.prevent',
     '@focus',
     '@blur',
     '@focusin',
