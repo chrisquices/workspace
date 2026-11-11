@@ -6,7 +6,7 @@ Import from `workspace-packages/inertia-helper`. Reuse Workspace's behavior inst
 
 ## Organization and Const Names
 
-- Supported actions: `new` for creating, `edit` for editing, `delete` for deleting, `rename` for renaming, `move` for moving, `upload` for uploading, `search` for searching, and `restore` for restoring. Correct existing names and all references when the operation clearly matches one of these meanings. For any other operation or unclear intent, stop and ask the developer. Do not disguise the operation, add keywords, or suppress diagnostics without approval. The authoritative allowlist is in `shared/tooling/eslint/rules/consumer/package-inertia-helper-forms-require-supported-action-keywords-P1.js`.
+- Supported actions: `new` for creating, `edit` for editing, `delete` for deleting, `rename` for renaming, `move` for moving, `upload` for uploading, `search` for searching, `restore` for restoring, and `purge` for purging. Correct existing names and all references when the operation clearly matches one of these meanings. For any other operation or unclear intent, stop and ask the developer. Do not disguise the operation, add keywords, or suppress diagnostics without approval. The authoritative allowlist is in `shared/tooling/eslint/rules/consumer/package-inertia-helper-forms-require-supported-action-keywords-P1.js`.
 
 - Name form/dialog/alert dialogs consts as **action + subject + purpose**. For example:
   - Forms: `newKeyForm`, `editKeyForm`, `renameKeyForm`, `moveKeyFileForm`.

@@ -5,7 +5,7 @@
 
 import { resolveImport, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
 
-const supportedActions = ['new', 'edit', 'delete', 'rename', 'move', 'upload', 'search', 'restore'];
+const supportedActions = ['new', 'edit', 'delete', 'rename', 'move', 'upload', 'search', 'restore', 'purge'];
 
 export default {
     meta: {
@@ -13,8 +13,8 @@ export default {
         docs: { description: 'Require every named Inertia Helper form declaration to begin with an explicitly developer-approved action keyword.' },
         schema: [],
         messages: {
-            unsupported: 'Unsupported action keyword "{{action}}" in Inertia Helper form "{{name}}". Supported actions: {{supported}}. Use new for creating, edit for editing, delete for deleting, rename for renaming, move for moving, upload for uploading, search for searching, and restore for restoring. When the operation clearly matches one of these meanings, correct the name and all references while preserving behavior and the required suffix; no new keyword is needed. For any operation outside this list or whose meaning is unclear, agents must stop and ask the developer. Do not disguise an unsupported operation with a supported name, add keywords, or suppress this diagnostic without explicit developer approval. The allowlist is owned by package-inertia-helper-forms-require-supported-action-keywords-P1.js.',
-            missing: 'Inertia Helper form "{{name}}" has no leading lowercase action keyword. Supported actions: {{supported}}. Use new for creating, edit for editing, delete for deleting, rename for renaming, move for moving, upload for uploading, search for searching, and restore for restoring. Correct the camelCase action-and-subject name, required suffix, and all references when the operation clearly matches; preserve behavior. For any operation outside this list or whose meaning is unclear, agents must stop and ask the developer. Do not disguise an unsupported operation with a supported name, add keywords, or suppress this diagnostic without explicit developer approval.',
+            unsupported: 'Unsupported action keyword "{{action}}" in Inertia Helper form "{{name}}". Supported actions: {{supported}}. Use new for creating, edit for editing, delete for deleting, rename for renaming, move for moving, upload for uploading, search for searching, restore for restoring, and purge for purging. When the operation clearly matches one of these meanings, correct the name and all references while preserving behavior and the required suffix; no new keyword is needed. For any operation outside this list or whose meaning is unclear, agents must stop and ask the developer. Do not disguise an unsupported operation with a supported name, add keywords, or suppress this diagnostic without explicit developer approval. The allowlist is owned by package-inertia-helper-forms-require-supported-action-keywords-P1.js.',
+            missing: 'Inertia Helper form "{{name}}" has no leading lowercase action keyword. Supported actions: {{supported}}. Use new for creating, edit for editing, delete for deleting, rename for renaming, move for moving, upload for uploading, search for searching, restore for restoring, and purge for purging. Correct the camelCase action-and-subject name, required suffix, and all references when the operation clearly matches; preserve behavior. For any operation outside this list or whose meaning is unclear, agents must stop and ask the developer. Do not disguise an unsupported operation with a supported name, add keywords, or suppress this diagnostic without explicit developer approval.',
         },
     },
 
