@@ -2,7 +2,6 @@ import {compileStructure, matchesComponent, matchStructure, walkStructure} from 
 import {checkComment, registerCommentBans} from '#eslint/helpers/ui-comments.js';
 import {checkSpacing} from '#eslint/helpers/ui-blank-lines.js';
 import {checkLayout} from '#eslint/helpers/ui-line-layout.js';
-import {checkAttributeOrder, attributeOrderMessages} from '#eslint/helpers/ui-attribute-order.js';
 import {checkAttributes, checkProps} from '#eslint/helpers/ui-props.js';
 import {checkLabel, labelMessages, registerUiLabels} from '#eslint/helpers/ui-labels.js';
 
@@ -98,13 +97,6 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
             labelMessages,
             checkLabel,
             {fixable: 'code'},
-        ),
-
-        [`require-${family}-attribute-order`]: createRule(
-            `Enforce declared attribute order within ${root.name}.`,
-            attributeOrderMessages,
-            checkAttributeOrder,
-            {fixable: 'code', type: 'layout'},
         ),
 
         [`require-valid-${family}-attributes`]: createRule(

@@ -3,6 +3,8 @@
 // require manual replacement to preserve behavior and choose the UI props.
 // The label helper hides the static label for icon/icon-* sizes or separate
 // dynamic display content, using only class="sr-only". Dynamic spans stay visible.
+// Synchronize aria-label and title from the stable static label regardless of
+// whether that span is visible, sr-only, or has no class attribute.
 
 import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 import {uiLabel} from '#eslint/helpers/ui-labels.js';
@@ -33,7 +35,7 @@ export default combineUiRules('Require Button structure, props, attributes, comm
         meta: {
             fixable: 'code',
             messages: {
-                syncLabelAttributes: 'Synchronize Button aria-label and title from its static sr-only label.',
+                syncLabelAttributes: 'Synchronize Button aria-label and title from its static label span, whether visible or sr-only.',
             },
         },
         create(context) {
@@ -49,11 +51,6 @@ export default combineUiRules('Require Button structure, props, attributes, comm
                     if (!matchesComponent(node, 'Button')) return;
                     const label = uiLabel(sourceCode, node);
                     if (!label?.text) return;
-                    const labelBindings = readAttributes(sourceCode, label.node);
-                    const labelClass = labelBindings?.attributes.get('class');
-                    if (!labelBindings || labelBindings.uncertain || labelClass?.value !== 'sr-only'
-                        || labelClass.node.type !== 'VAttribute' || labelClass.node.directive) return;
-
                     const bindings = readAttributes(sourceCode, node);
                     if (!bindings || bindings.uncertain) return;
                     const escaped = label.text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');

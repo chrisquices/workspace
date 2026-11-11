@@ -92,6 +92,127 @@ A region becomes accessible to other regions only when its title contains the ex
 
 [vue-scripts-ban-private-cross-region-references-P1.js](rules/general/vue-scripts-ban-private-cross-region-references-P1.js) reports resolved cross-region binding references in Vue scripts, including reads, writes, closures, and type references. It respects lexical shadowing and performs no autofixes. This is static binding enforcement, not runtime data-flow analysis of values passed through shared objects or dynamic property access. Existing region rules handle malformed markers; template access is outside this script-only isolation rule.
 
+## Central attribute vocabulary and order
+
+[html-opening-tags-require-attribute-order-P2.js](rules/general/html-opening-tags-require-attribute-order-P2.js) owns the ordered `attributeOrder` list for native elements and components in Vue templates across apps and shared packages. Skip absent attributes; never insert them merely because they appear in the list. Component structures no longer accept a separate `attributeOrder` property.
+
+The rule's list is the authoritative vocabulary and order. Only the developer authorizes new names and their positions. Existing attributes elsewhere in the codebase are not automatically approved or imported into the list.
+
+List each ordinary attribute name once. An entry such as `class` approves both `class` and `:class` at the same list position, always ordered static first and bound second. They remain separate attributes with their own values. When either form is absent, skip it; the next attribute name follows both forms of the previous name. This applies equally to approved data and ARIA names. Unknown names are reported whether static or bound; there are no wildcard approvals for `data-*` or `aria-*`.
+
+Other directives and events retain exact entries. Casing, longhand bindings, dynamic arguments, and modifiers are not automatically consolidated: `class` does not implicitly approve `v-bind:class` or `:class.prop`, and `@click` does not approve `@click.exact`. Dynamic directive keys are matched as written; approving a `v-bind` spread key does not statically enumerate or validate its runtime properties.
+
+Every unlisted key is reported in full, without truncation, with its element and location. Unknown attributes are never removed, renamed, or added to the list automatically, and the rule skips reordering that element until its unknown keys are resolved.
+
+**Agents must stop on unknown-attribute reports and ask the developer how to proceed. Do not add support, rename or remove the attribute, or suppress the diagnostic without explicit developer approval.** Approval must also establish the entry's position in the central order. ESLint supplies the diagnostic; this instruction governs agent behavior.
+
+Known attributes use safe autofixes: move whole attribute source tokens while retaining values and surrounding whitespace. Safety checks apply to pairs whose relative order actually changes, not every attribute on the tag. Structural directives such as `v-if` can cross ordinary props, and distinct static props can cross bound props or event listeners. An unrelated event or expression does not block reordering. Crossings that reverse competing runtime keys, two evaluated expressions, spreads, dynamic arguments, or unrecognized runtime directives remain manual, as do line-sensitive directive cases. In particular, a reversed static/bound pair is still reported for the required order but is not automatically swapped when it could change which value wins. Sharing a vocabulary position never merges or removes the actual attributes.
+
+## UI rule flag reference
+
+These are the flags supported by [create-ui-rules.js](helpers/create-ui-rules.js), as parsed by [ui-structure.js](helpers/ui-structure.js). Flags belong to the declared structure position; setting a flag on one occurrence does not automatically change every declaration of that component elsewhere. Each entry must select exactly one of `required`, `optional`, or `forbidden`, and flag values cannot be duplicated.
+
+### Presence, structure, and placement
+
+| Flag | Applies to | Meaning |
+|---|---|---|
+| `required` | Components, `Group`, `Comment`, `BlankLine` | Require the entry at its declared position. A required root describes checks for existing instances; it does not require every file to contain that component. |
+| `optional` | Components, `Group`, `Comment`, `BlankLine` | Permit omission. Component checks still apply when present. An optional `BlankLine` does not require spacing. |
+| `forbidden` | Component declarations inside a structure | Ban the named component throughout the template. Must be its only flag, with no children; cannot be the root. |
+| `repeatable` | Components, sequence `Group` entries | Allow multiple occurrences at this position; repeat a Group's sibling pattern as a unit. |
+| `one-of` | `Group` only | Select one component alternative. A required Group needs exactly one; an optional Group allows zero or one. |
+| `non-empty` | Components | Require meaningful child content, rather than only whitespace/comments. |
+| `unordered` | Components with declared children | Allow declared children in any order. Child names must be unique; use `repeatable` for repetition. Groups are not supported inside unordered children. |
+| `first-in-parent` | Components with a declared parent | Place the component before other content in that parent. Repeated instances of the same component can remain together at the start. |
+| `top-level` | Root component only | Require the component directly under the Vue root `<template>`. |
+| `last-in-template` | Root component only | Place the component in the trailing group of components carrying this flag in active rules, after other root-template content. Order within that trailing group is unrestricted. |
+| `once-per-file` | Components | Allow only one occurrence of that component in the file's template. |
+
+`Group`, `Comment`, and `BlankLine` are structure entry names, not rendered components or flags. `Group` describes a sibling pattern without introducing a wrapper element. Group children cannot themselves be Groups, forbidden entries, or repeatable entries. A `one-of` Group contains only required component alternatives and cannot itself be repeatable.
+
+### Element and attribute layout
+
+| Flag | Meaning |
+|---|---|
+| `single-liner` | Require compact whole-element layout for text-only content when its opening tag is on one line. Nested element layout remains owned by the global template rules; existing multiline class-array exceptions remain. |
+| `single-liner:unless-child-elements` | Currently uses the same text-only compaction behavior as `single-liner`; explicitly defers when child elements exist. |
+| `multi-liner` | Require child content below the opening tag and the closing tag on a separate line. Does not itself split attributes. |
+| `single-liner-attributes` | Require the opening tag's attributes together in single-liner layout, retaining the existing multiline class-array exception. |
+| `multi-liner-attributes` | Put each attribute on its own indented line below the tag name; keep the closing marker on the last attribute line. |
+| `single-liner-attributes-otherwise-multi-liner-at-N` | Require single-liner below `N` written attributes and multi-liner at `N` or more. `N` is a positive safe integer, including 1 through 9. |
+| `self-closing` | Require `/>`; safely remove an empty paired closing tag. Existing meaningful content requires manual correction. |
+
+Layout flags apply to components, not `Comment`, `BlankLine`, or `Group`. Select at most one element layout and one attribute layout. Neither single-liner element layout can be combined with unconditional or count-based multi-liner attributes. `self-closing` cannot be combined with `non-empty`, `multi-liner`, or nonempty child declarations. See [UI attribute layout flags](#ui-attribute-layout-flags) for threshold and autofix details.
+
+### Spacing and comments
+
+| Flag | Applies to | Meaning |
+|---|---|---|
+| `blank-line-between-children` | Components | Require exactly one blank line between direct child elements. |
+| `blank-line-after-if-next-sibling` | Components | Require exactly one blank line before following sibling content. Add nothing when the component is the last content child. |
+| `no-blank-line-between-children` | Components | Remove blank lines between direct child elements and at the inner opening/closing boundaries. |
+| `no-direct-child-comments` | Components | Ban direct child comments and suppress comment requirements attached at that level. |
+| `comment-source` | Components | Supply usable literal child text for the owning comment requirement; do not take text owned by another active comment declaration. |
+| `comment-source:<attribute>` | Components | Supply usable static text from the named attribute, for example `comment-source:aria-label`. Dynamic values that cannot be resolved to literal text are not guessed. |
+| `text:<content>` | `Comment` only | Require this fixed, nonempty, single-line comment text, for example `text:Separator`. |
+| `comment-from:<Component>` | `Comment` only | Copy the comment associated with the referenced component in the resolved structure scope. The target must be declared and cannot itself use `comment-from`. Ambiguous occurrences require a configured comment matcher. |
+| `not-within:<Component,...>` | `Comment` only | Disable this comment requirement beneath any listed ancestor component, for example `not-within:Field,FieldContent`. |
+
+A `Comment` entry must immediately precede its component declaration. `text:` and `comment-from:` are mutually exclusive. Each Comment can have at most one `text:`, one `comment-from:`, and one `not-within:` flag. Multiple distinct comment sources may be declared on a component.
+
+`blank-line-between-children` conflicts with `no-blank-line-between-children`, `self-closing`, and whole-element `single-liner`. A parent's `no-blank-line-between-children` conflicts with required child `BlankLine` entries and declared children carrying `blank-line-after-if-next-sibling`. Required direct-child Comments conflict with `no-direct-child-comments` unless their `not-within:` exemption covers that parent. See [UI blank-line entries](#ui-blank-line-entries) for explicit boundary spacing.
+
+### Labels
+
+| Flag | Meaning |
+|---|---|
+| `label-required` | Require a stable static label in a direct child span. Safe plain-text labels can be wrapped automatically; missing or ambiguous text needs manual correction. |
+| `label-after-first-icon` | Place the label after the first direct imported icon, keeping a conditional `v-if`/`v-else` icon chain together. Requires `label-required`. |
+| `label-sr-only-when-dynamic` | Hide the static label when separate dynamic content supplies the visible display; keep dynamic spans visible. For Button, `icon` and `icon-*` sizes also hide the static label. Hidden static labels use exactly `class="sr-only"`. Requires `label-required`. |
+
+Label flags apply to components with child content; they cannot be used on self-closing components or special entries.
+
+### Attribute constraints
+
+These values go inside `attributes`, not the component's `flags` array. Attribute names accept camelCase/kebab-case aliases; listeners use `@event`. Constraints such as `bound`, `value:`, and `non-empty` do not independently require an omitted attribute: add `required` or a conditional requirement when presence is mandatory.
+
+| Constraint | Meaning |
+|---|---|
+| `required` | Require an explicitly authored attribute or listener. |
+| `bound` | Require a binding rather than a static attribute. Not valid for `@event` constraints. |
+| `non-empty` | Reject known null/undefined values and blank strings. |
+| `required-if-bound:<attribute>` | Require this attribute/listener when the named controlling attribute is bound. |
+| `required-if-descendant:<Component>` | Require it when the component contains the named descendant; traversal respects the helper's component/dialog boundaries. |
+| `value:<text>` | Require the resolved value to equal the specified nonempty string. Unverifiable values remain reported. |
+| `matches:<Component>.<attribute>` | Require the same value/binding as the target component's attribute within the resolved structure scope. Missing or ambiguous matches remain reported. |
+
+Conditional requirements activate the constraint list when any condition matches, or when `required` is also present. Constraint lists must be nonempty with no duplicates; allow at most one `value:` and one `matches:` constraint per attribute. A `matches:` target must be an allowed declaration in the structure.
+
+```js
+attributes: {
+    id: ['required', 'non-empty'],
+    open: ['bound'],
+    '@update:open': ['required-if-bound:open'],
+    'as-child': ['required-if-descendant:Button'],
+    type: ['required', 'value:button'],
+    for: ['required', 'matches:Input.id'],
+}
+```
+
+The other entry properties are `children` (nested structure) and `attributes` (the constraints above). They are not flags. Attribute order is owned by the central HTML rule, not component definitions. The factory's second-argument options are also separate from this flag vocabulary; their authority is [create-ui-rules.js](helpers/create-ui-rules.js).
+
+## UI attribute layout flags
+
+Choose at most one attribute layout per component:
+
+- `single-liner-attributes`: always require the existing single-liner attribute layout.
+- `multi-liner-attributes`: always require the existing multi-liner attribute layout.
+- `single-liner-attributes-otherwise-multi-liner-at-N`: `N` is a positive integer threshold, including every value from 1 through 9. Below `N`, require a single-liner opening tag; at `N` or more, require each attribute on its own indented line below the tag name. For example, `-at-4` switches at four attributes and `-at-9` switches at nine. There is no unrestricted layout below the threshold. Character length does not affect the decision. Reject zero, negative or fractional values, leading zeros, and numbers outside JavaScript's safe integer range.
+
+The count-based flag counts written attributes and directives, including `v-if`, bindings, event listeners, and a spread-style `v-bind` as one attribute each. Keep the closing `>` or `/>` on the final attribute line in the multi-liner case. The flag controls the opening tag, not child content. It cannot be combined with another attribute-layout flag or an entire-element `single-liner` / `single-liner:unless-child-elements` requirement.
+
+Safe whitespace changes autofix through the existing layout helper. Values that cannot safely collapse, preserved-whitespace contexts, and line-sensitive directives remain reported for manual correction. Unlike the existing unconditional single-liner flag, the count-based flag does not exempt multiline class arrays from the single-liner requirement; those conflicting values remain reported without an automatic rewrite.
+
 ## UI blank-line entries
 
 Use the component flag `blank-line-after-if-next-sibling` to separate a component from following sibling content without adding padding before its parent's closing tag:

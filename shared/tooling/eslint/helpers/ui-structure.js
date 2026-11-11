@@ -1,4 +1,5 @@
 const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'blank-line-after-if-next-sibling', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file', 'label-required', 'label-after-first-icon', 'label-sr-only-when-dynamic']);
+const countedAttributeLayout = /^single-liner-attributes-otherwise-multi-liner-at-([1-9]\d*)$/;
 const attributeCommentSource = /^comment-source:[a-zA-Z_][\w.:-]*$/;
 const specialNames = new Set(['Comment', 'BlankLine']);
 const attributeName = /^@?[a-zA-Z_][\w:-]*$/;
@@ -34,13 +35,13 @@ export function compileStructure(structure) {
             if (!name || !options || typeof options !== 'object' || Array.isArray(options)) {
                 invalid(position, 'expected a name and an options object.');
             }
-            if (Object.keys(options).some((key) => !['flags', 'children', 'attributes', 'attributeOrder'].includes(key))) {
-                invalid(position, 'only flags, children, attributes, and attributeOrder are supported.');
+            if (Object.keys(options).some((key) => !['flags', 'children', 'attributes'].includes(key))) {
+                invalid(position, 'only flags, children, and attributes are supported. Attribute order belongs to html-opening-tags-require-attribute-order-P2.js.');
             }
             if (!Array.isArray(options.flags) || options.flags.some((flag) => typeof flag !== 'string'
-                || (!supportedFlags.has(flag) && !attributeCommentSource.test(flag) && !flag.startsWith('text:') && !flag.startsWith('not-within:') && !flag.startsWith('comment-from:')))
+                || (!supportedFlags.has(flag) && !countedAttributeLayout.test(flag) && !attributeCommentSource.test(flag) && !flag.startsWith('text:') && !flag.startsWith('not-within:') && !flag.startsWith('comment-from:')))
                 || new Set(options.flags).size !== options.flags.length) {
-                invalid(position, `flags must contain unique, supported values: ${[...supportedFlags].join(', ')}, comment-source:<attribute>, text:<content>, not-within:<component,...>, comment-from:<component>.`);
+                invalid(position, `flags must contain unique, supported values: ${[...supportedFlags].join(', ')}, single-liner-attributes-otherwise-multi-liner-at-<positive integer>, comment-source:<attribute>, text:<content>, not-within:<component,...>, comment-from:<component>.`);
             }
             const textFlags = options.flags.filter((flag) => flag.startsWith('text:'));
             const text = textFlags[0]?.slice('text:'.length).trim();
@@ -80,13 +81,19 @@ export function compileStructure(structure) {
             }
             const layout = options.flags.find((flag) => flag === 'single-liner'
                 || flag === 'single-liner:unless-child-elements' || flag === 'multi-liner');
-            const attributeLayout = options.flags.find((flag) => flag === 'single-liner-attributes' || flag === 'multi-liner-attributes');
-            if (options.flags.includes('single-liner-attributes') && options.flags.includes('multi-liner-attributes')) {
-                invalid(position, 'single-liner-attributes and multi-liner-attributes cannot be used together.');
+            const attributeLayouts = options.flags.filter((flag) => ['single-liner-attributes', 'multi-liner-attributes'].includes(flag) || countedAttributeLayout.test(flag));
+            const attributeLayout = attributeLayouts[0];
+            const threshold = attributeLayout?.match(countedAttributeLayout);
+            const attributeMultilineAt = threshold ? Number(threshold[1]) : undefined;
+            if (threshold && !Number.isSafeInteger(attributeMultilineAt)) {
+                invalid(position, 'the attribute layout threshold must be a positive safe integer.');
+            }
+            if (attributeLayouts.length > 1) {
+                invalid(position, 'choose only one attribute layout: single-liner-attributes, multi-liner-attributes, or single-liner-attributes-otherwise-multi-liner-at-<positive integer>.');
             }
             if ((layout === 'single-liner' || layout === 'single-liner:unless-child-elements')
-                && attributeLayout === 'multi-liner-attributes') {
-                invalid(position, `${layout} and multi-liner-attributes cannot be used together.`);
+                && (attributeLayout === 'multi-liner-attributes' || attributeMultilineAt !== undefined)) {
+                invalid(position, `${layout} and ${attributeLayout} cannot be used together.`);
             }
             const nonEmpty = options.flags.includes('non-empty');
             const selfClosing = options.flags.includes('self-closing');
@@ -116,15 +123,6 @@ export function compileStructure(structure) {
             }
             if (oncePerFile && (special || group)) {
                 invalid(position, 'once-per-file can only be declared on a component.');
-            }
-            const attributeOrder = options.attributeOrder;
-            if ('attributeOrder' in options) {
-                if (special || group || forbidden) invalid(position, 'attributeOrder can only be declared on an allowed component.');
-                if (!Array.isArray(attributeOrder) || !attributeOrder.length
-                    || attributeOrder.some((name) => typeof name !== 'string' || !/^@?[a-zA-Z_][\w:-]*$/.test(name))
-                    || new Set(attributeOrder.map((name) => name.replaceAll('-', '').toLowerCase())).size !== attributeOrder.length) {
-                    invalid(position, 'attributeOrder must contain unique attribute names, including camelCase/kebab-case aliases; use @event for listeners.');
-                }
             }
             const attributes = [];
             if ('attributes' in options) {
@@ -238,7 +236,7 @@ export function compileStructure(structure) {
                 oneOf,
                 layout,
                 attributeLayout,
-                attributeOrder,
+                attributeMultilineAt,
                 selfClosing,
                 blankLineBetweenChildren,
                 blankLineAfterIfNextSibling,

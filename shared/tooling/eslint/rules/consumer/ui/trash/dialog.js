@@ -30,7 +30,6 @@ export const structure = [
     {
         Dialog: {
             flags: ['required', 'top-level', 'last-in-template', 'multi-liner-attributes', 'blank-line-after-if-next-sibling'],
-            attributeOrder: ['open', 'dismissible', 'processing', '@update:open'],
             attributes: {
                 dismissible: ['required-if-bound:open', 'bound'],
                 processing: ['required-if-bound:open', 'bound'],

@@ -5960,11 +5960,11 @@ const groups = [
 
 ### Custom: Synchronize Button label attributes silently
 
-- **Approval:** User requested automatic `aria-label` and `title` derived from the static `sr-only` span, without missing-attribute violations.
+- **Approval:** User requested automatic `aria-label` and `title` derived from the static label span, without missing-attribute violations. Subsequently clarified that visible and sr-only spans both qualify; sr-only is not a prerequisite.
 - **Owning rule:** `rules/consumer/ui-button-require-conventions-P2.js`.
-- **Behavior:** During the runner's autofix passes, add missing static `aria-label` and `title` attributes or update stale static values to match the existing stable `class="sr-only"` label. Decode and normalize label text through `uiLabel`, then escape it for quoted attributes. Label fixes can establish the source span on an earlier ESLint fix iteration.
+- **Behavior:** During the runner's autofix passes, add missing static `aria-label` and `title` attributes or update stale static values to match the existing stable static label span. Its visibility and classes do not control synchronization: visible, sr-only, and classless spans qualify. Decode and normalize label text through `uiLabel`, then escape it for quoted attributes. Label fixes can establish the source span on an earlier ESLint fix iteration.
 - **Reporting:** Internal fix reports exist only while the runner sets `ESLINT_PASS`. Final reports and ordinary editor linting do not report missing `aria-label` or `title`. Direct ESLint runs without the runner's pass environment do not perform this synchronization.
-- **Boundaries:** Do not invent label text, use dynamic display text, change existing bound/spread attribute values, rewrite multiline attributes, or resolve ambiguous duplicate attributes. Existing label/visibility rules remain responsible for correcting the source span. Buttons without a valid static sr-only label are skipped.
+- **Boundaries:** Do not invent label text, use dynamic display text, change existing bound/spread attribute values, rewrite multiline attributes, or resolve ambiguous duplicate attributes. Existing label/visibility rules remain responsible for correcting the source span. The first direct span remains the label source; Buttons without a valid static label are skipped.
 - **Implementation status:** Written; no tests or checks run.
 
 **Before**
@@ -6049,6 +6049,74 @@ const groups = [
 **After**
 ```vue
 <Button @click="toggleTrash">
+```
+
+### Custom: Central approved attribute vocabulary and ordering
+
+- **Approval:** User approved `html-opening-tags-require-attribute-order-P2.js`, full unknown-attribute reports, and developer approval for additions. Subsequently approved consolidating each ordinary attribute name into one list entry that covers its static and shorthand-bound forms, always static first.
+- **Destination/scope:** `rules/general/`; native and component opening tags within Vue templates across apps and shared packages.
+- **Authority:** The rule's current `attributeOrder` list is authoritative. Preserve the developer's expanded list and name order; remove redundant bound entries paired with listed ordinary names. Do not infer approvals from existing component usage or former local order lists. Missing attributes are skipped rather than added.
+- **Static/bound ordering:** Each ordinary entry, such as `class`, permits `class` then `:class` within its list position. The next listed name follows both forms; absent forms are skipped. Actual attributes and values remain distinct. Every new ordinary name still needs developer approval regardless of whether authored statically or with `:`.
+- **Other exact matching:** Directives/events, longhand bindings, case, dynamic arguments, and modifiers keep exact approval entries. `class` does not automatically approve `v-bind:class` or `:class.prop`; `@click` does not approve `@click.exact`. No wildcard approval for data or ARIA attributes. Dynamic keys/spreads are recognized by their written key only; this does not infer their runtime properties.
+- **Unknown keys:** Report every unlisted key in full without truncation and identify its element/location. Tell agents to stop and ask the developer how to proceed and where to place an approved addition. No automatic addition, removal, renaming, suppression, or order fix on that element. README records the mandatory agent instruction; the linter cannot enforce authorship or conversation behavior.
+- **Order fixes:** Stable ordering of approved existing attributes, with static before shorthand-bound forms. Move complete attribute source tokens after checking only pairs whose relative order reverses. Structural directives such as `v-if` may cross ordinary props; distinct static props may cross dynamic props/events. Unchanged relative order never creates a barrier merely because an event or expression exists elsewhere on the tag. Block crossings that reverse competing runtime keys, two evaluated expressions, spreads, dynamic arguments, or unknown runtime directives; keep line-sensitive comments manual. Never merge or remove the source attributes.
+- **Autofix correction:** The reported Button case now permits moving static `key` before `v-if` while retaining its `@click.exact` handler. The previous whole-tag static/literal-only guard was unnecessarily restrictive and has been replaced with pairwise crossing checks. No tests or checks run.
+- **Previous coverage:** Remove the per-component `attributeOrder` option and generated ordering checks, along with the old `ui-attribute-order.js` helper and declarations in archived Input/Dialog/AlertDialog rules. One central owner prevents conflicting orders.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<div title="Selected items" class="selection" id="selection"></div>
+```
+
+**After**
+```vue
+<div id="selection" class="selection" title="Selected items"></div>
+```
+
+**Unknown attribute: report only**
+```vue
+<div data-this-and-that="selection"></div>
+```
+
+The full `data-this-and-that` name is reported for developer direction. Leave the source unchanged until that decision.
+
+### Custom: Strict attribute layout switching at a declared count
+
+- **Approval:** User approved creating `single-liner-attributes-otherwise-multi-liner-at-4`, explicitly without applying it anywhere.
+- **Threshold correction:** User requires a dynamic threshold, including every value 1 through 9. Accept `single-liner-attributes-otherwise-multi-liner-at-N` with a positive safe integer `N`; compile the count once and use it for layout selection. Reject zero, negatives, fractions, leading zeros, and unsafe integers. Below `N` requires single-liner; at `N` or above requires multi-liner. The four-attribute examples below illustrate one threshold, not a fixed limit.
+- **Implementation:** Existing `helpers/ui-structure.js` validates the flag and `helpers/ui-line-layout.js` selects and enforces its layout. No new rule file or shared extraction.
+- **Behavior:** Fewer than `N` written attributes require a single-liner opening tag. `N` or more require a multi-liner opening tag with each attribute on its own indented line below the tag name and the closing marker on the last attribute line. No character-length decision or unrestricted state. All authored attributes/directives count, including bare directives, bindings, event listeners, and spread-style `v-bind` (one written attribute).
+- **Validation:** At most one attribute-layout flag per component. Existing unconditional `single-liner-attributes` and `multi-liner-attributes` remain available. Reject combinations with entire-element `single-liner` or `single-liner:unless-child-elements`, because the multi-liner branch would contradict them. Existing checks reject attribute layouts on special entries and Group.
+- **Fix policy:** Reuse existing opening-tag whitespace and safe expression compaction. Preserve values and child content. Unsafe multiline values, preserved-whitespace contexts, and line-sensitive directives remain report-only. Below the threshold, multiline class arrays are reported manually instead of inheriting the older unconditional flag's exception or fighting their dedicated formatting rule.
+- **Activation:** No component definitions changed; the flag is available only.
+- **Implementation status:** Written; no tests or checks run.
+
+**Three attributes: before**
+```vue
+<DropdownMenuCheckboxItem
+    :model-value="selected"
+    @select.prevent
+    @update:model-value="setSelected">
+```
+
+**Three attributes: after**
+```vue
+<DropdownMenuCheckboxItem :model-value="selected" @select.prevent @update:model-value="setSelected">
+```
+
+**Four attributes: before**
+```vue
+<DropdownMenuCheckboxItem :model-value="selected" class="ml-4" @select.prevent @update:model-value="setSelected">
+```
+
+**Four attributes: after**
+```vue
+<DropdownMenuCheckboxItem
+    :model-value="selected"
+    class="ml-4"
+    @select.prevent
+    @update:model-value="setSelected">
 ```
 
 ### Custom: Component spacing only when sibling content follows

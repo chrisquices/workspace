@@ -12,7 +12,15 @@ const dropdownMenuItemFlags = [
     'label-sr-only-when-dynamic',
     'comment-source',
     'non-empty',
-    'single-liner-attributes'
+    'single-liner-attributes-otherwise-multi-liner-at-4'
+];
+
+const dropdownMenuCheckboxItemFlags = [
+    'optional',
+    'repeatable',
+    'comment-source',
+    'non-empty',
+    'single-liner-attributes-otherwise-multi-liner-at-4'
 ];
 
 export const structure = [
@@ -25,7 +33,7 @@ export const structure = [
                     Group: {
                         flags: ['required', 'one-of'],
                         children: [
-                            {DropdownMenuTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
+                            {DropdownMenuTrigger: {flags: ['required', 'comment-source', 'non-empty', 'single-liner']}},
                             {
                                 Tooltip: {
                                     flags: ['required'],
@@ -58,13 +66,13 @@ export const structure = [
                             {Comment: {flags: ['required']}},
                             {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                             {Comment: {flags: ['required']}},
-                            {DropdownMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty', 'multi-liner-attributes']}},
+                            {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
                             {Comment: {flags: ['required']}},
                             {
                                 DropdownMenuRadioGroup: {
                                     flags: ['optional', 'repeatable'],
                                     children: [
-                                        {DropdownMenuRadioItem: {flags: ['required', 'repeatable', 'non-empty']}},
+                                        {DropdownMenuRadioItem: {flags: ['required', 'repeatable', 'non-empty', 'single-liner']}},
                                     ],
                                 },
                             },
@@ -80,7 +88,7 @@ export const structure = [
                                         {Comment: {flags: ['required']}},
                                         {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                                         {Comment: {flags: ['required']}},
-                                        {DropdownMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty', 'multi-liner-attributes']}},
+                                        {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
                                         {Comment: {flags: ['required']}},
                                         {
                                             DropdownMenuRadioGroup: {
@@ -110,7 +118,7 @@ export const structure = [
                                                     {Comment: {flags: ['required']}},
                                                     {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                                                     {Comment: {flags: ['required']}},
-                                                    {DropdownMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                                    {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
                                                     {Comment: {flags: ['required']}},
                                                     {
                                                         DropdownMenuRadioGroup: {
@@ -132,7 +140,7 @@ export const structure = [
                                                                 {Comment: {flags: ['required']}},
                                                                 {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                                                                 {Comment: {flags: ['required']}},
-                                                                {DropdownMenuCheckboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
+                                                                {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
                                                                 {Comment: {flags: ['required']}},
                                                                 {
                                                                     DropdownMenuRadioGroup: {

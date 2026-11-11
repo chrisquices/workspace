@@ -215,7 +215,8 @@ function checkAttributeLayout(context, instance) {
     const {node, entry} = instance;
     const {startTag} = node;
     const attributes = startTag.attributes;
-    const oneLine = entry.attributeLayout === 'single-liner-attributes';
+    const countBased = entry.attributeMultilineAt !== undefined;
+    const oneLine = entry.attributeLayout === 'single-liner-attributes' || (countBased && attributes.length < entry.attributeMultilineAt);
     if (oneLine && startTag.loc.start.line === startTag.loc.end.line) return;
     if (!oneLine && !attributes.length) return;
 
@@ -243,7 +244,13 @@ function checkAttributeLayout(context, instance) {
 
     if (oneLine) {
         for (const attribute of attributes) {
-            if (multilineClassArray(attribute)) continue;
+            if (multilineClassArray(attribute)) {
+                // Keep the old unconditional flag's class-array exception. The
+                // count-based flag is strict: conflicting multiline class values
+                // remain reported, without fighting their own formatting rule.
+                if (countBased && attribute.loc.start.line !== attribute.loc.end.line) attributesSafe = false;
+                continue;
+            }
             const compact = singleLineAttribute(sourceCode, attribute);
             if (compact === undefined) {
                 attributesSafe = false;
@@ -253,9 +260,11 @@ function checkAttributeLayout(context, instance) {
         }
     }
     if (!oneLine && !edits.length) return;
-    if (oneLine && !edits.length && attributes.every((attribute) => attribute.loc.start.line === attribute.loc.end.line || multilineClassArray(attribute))) return;
+    if (oneLine && !edits.length && attributes.every((attribute) => attribute.loc.start.line === attribute.loc.end.line || (!countBased && multilineClassArray(attribute)))) return;
 
-    const safe = !preservesWhitespace(node)
+    const lineSensitive = countBased && sourceCode.lines.slice(Math.max(0, startTag.loc.start.line - 2), startTag.loc.end.line)
+        .some((line) => /eslint-(?:disable|enable)-(?:next-line|line)\b/u.test(line));
+    const safe = !preservesWhitespace(node) && !lineSensitive
         && gaps.every(({range}) => /^[\t \r\n\f]*$/.test(sourceCode.text.slice(...range)))
         && attributesSafe;
 
