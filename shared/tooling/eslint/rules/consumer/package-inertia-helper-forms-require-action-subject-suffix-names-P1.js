@@ -13,7 +13,7 @@ export default {
         docs: { description: 'Require action, subject, and Dialog or AlertDialog suffixes in names of Inertia Helper forms with statically enabled openable configuration.' },
         schema: [],
         messages: {
-            name: 'Openable Inertia Helper form "{{name}}" must use a camelCase action + subject + Dialog or AlertDialog name, such as newFolderDialog, newFolderItemDialog, deleteFolderAlertDialog, or deleteFolderItemAlertDialog. Include a nonempty subject. Resolve any unsupported-action report with the developer before renaming. Update all references and match the owning region title to the action and subject without the suffix; preserve behavior and initialization order. Correct manually.',
+            name: 'Openable Inertia Helper form "{{name}}" must use a camelCase action + subject + Dialog or AlertDialog name, such as newFolderDialog, newFolderItemDialog, deleteFolderAlertDialog, or deleteFolderItemAlertDialog. Include a nonempty subject. Use new for creating, edit for editing, delete for deleting, rename for renaming, move for moving, upload for uploading, search for searching, and restore for restoring; ask the developer when the operation falls outside this list or its meaning is unclear. Update all references and match the owning region title to the action and subject without the suffix; preserve behavior and initialization order. Correct manually.',
         },
     },
 

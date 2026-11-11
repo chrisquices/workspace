@@ -100,8 +100,8 @@ onBeforeUnmount(function () {
 
 // endregion
 
-// region --- Folder creation ------------------------------------------------------------------------------------------
-const createFolder = useInertiaHelperForm({
+// region --- New Folder -----------------------------------------------------------------------------------------------
+const newFolderDialog = useInertiaHelperForm({
     config: {
         openable: true,
         minimumLoading: true,
@@ -124,7 +124,7 @@ const createFolder = useInertiaHelperForm({
                 invalidateCacheTags: ["library"],
 
                 onSuccess() {
-                    createFolder.hide();
+                    newFolderDialog.hide();
                 },
             });
         },
@@ -1718,7 +1718,7 @@ const downloadFile = reactive({
                     <DropdownMenuContent align="end">
 
                         <!-- New Folder -->
-                        <DropdownMenuItem @select="createFolder.show()">
+                        <DropdownMenuItem @select="newFolderDialog.show()">
                             <FolderPlus />
                             <span>New Folder</span>
                         </DropdownMenuItem>
@@ -1970,7 +1970,7 @@ const downloadFile = reactive({
                                                 <EmptyContent v-if="!props.isTrash" class="max-w-none flex-row justify-center">
 
                                                     <!-- New Folder -->
-                                                    <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click.exact="createFolder.show()">
+                                                    <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click.exact="newFolderDialog.show()">
                                                         <Plus />
                                                         <span>New Folder</span>
                                                     </Button>
@@ -2321,7 +2321,7 @@ const downloadFile = reactive({
                                 </ContextMenuItem>
 
                                 <!-- New Folder -->
-                                <ContextMenuItem v-if="!props.isTrash && (!contextMenu.item)" @select="createFolder.show()">
+                                <ContextMenuItem v-if="!props.isTrash && (!contextMenu.item)" @select="newFolderDialog.show()">
                                     <Plus />
                                     <span>New Folder</span>
                                 </ContextMenuItem>
@@ -2654,21 +2654,21 @@ const downloadFile = reactive({
 
     <!-- New Folder -->
     <Dialog
-        :open="createFolder.isOpen"
-        :dismissible="!createFolder.processing"
-        :processing="createFolder.processing"
-        @update:open="createFolder.setOpen">
+        :open="newFolderDialog.isOpen"
+        :dismissible="!newFolderDialog.processing"
+        :processing="newFolderDialog.processing"
+        @update:open="newFolderDialog.setOpen">
         <DialogContent>
             <DialogHeader>
                 <DialogTitle>New Folder</DialogTitle>
             </DialogHeader>
 
             <div>
-                <form id="new-folder-form" @submit.prevent="createFolder.handleSubmit()">
+                <form id="new-folder-form" @submit.prevent="newFolderDialog.handleSubmit()">
                     <FieldGroup>
 
                         <!-- Folder Name -->
-                        <Field orientation="vertical" :data-invalid="Boolean(createFolder.errors.name)">
+                        <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
                             <FieldLabel for="folder-name">Folder Name</FieldLabel>
                             <FieldContent>
 
@@ -2676,12 +2676,12 @@ const downloadFile = reactive({
                                 <Input
                                     id="folder-name"
                                     type="text"
-                                    v-model="createFolder.name"
+                                    v-model="newFolderDialog.name"
                                     required
                                     maxlength="255"
-                                    :disabled="createFolder.processing" />
+                                    :disabled="newFolderDialog.processing" />
 
-                                <FieldError v-if="createFolder.errors.name" :errors="[createFolder.errors.name]" />
+                                <FieldError v-if="newFolderDialog.errors.name" :errors="[newFolderDialog.errors.name]" />
                             </FieldContent>
                         </Field>
                     </FieldGroup>
@@ -2694,13 +2694,13 @@ const downloadFile = reactive({
                 <DialogClose as-child>
 
                     <!-- Cancel -->
-                    <Button type="button" variant="outline" size="default" :disabled="createFolder.processing" title="Cancel" aria-label="Cancel">
+                    <Button type="button" variant="outline" size="default" :disabled="newFolderDialog.processing" title="Cancel" aria-label="Cancel">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
 
                 <!-- Save -->
-                <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="createFolder.processing" :disabled="createFolder.processing" title="Save" aria-label="Save">
+                <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing" title="Save" aria-label="Save">
                     <span>Save</span>
                 </Button>
             </DialogFooter>

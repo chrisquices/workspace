@@ -6,9 +6,11 @@ Import from `workspace-packages/inertia-helper`. Reuse Workspace's behavior inst
 
 ## Organization and Const Names
 
+- Supported actions: `new` for creating, `edit` for editing, `delete` for deleting, `rename` for renaming, `move` for moving, `upload` for uploading, `search` for searching, and `restore` for restoring. Correct existing names and all references when the operation clearly matches one of these meanings. For any other operation or unclear intent, stop and ask the developer. Do not disguise the operation, add keywords, or suppress diagnostics without approval. The authoritative allowlist is in `shared/tooling/eslint/rules/consumer/package-inertia-helper-forms-require-supported-action-keywords-P1.js`.
+
 - Name form/dialog/alert dialogs consts as **action + subject + purpose**. For example:
-  - Forms: `addKeyForm`, `editKeyForm`, `syncKeysForm`, `uploadKeyFileForm`.
-  - Dialogs: `addKeyDialog`, `editKeyDialog`, `syncKeysDialog`, `uploadKeyFileDialog`.
+  - Forms: `newKeyForm`, `editKeyForm`, `renameKeyForm`, `moveKeyFileForm`.
+  - Dialogs: `newKeyDialog`, `editKeyDialog`, `renameKeyDialog`, `moveKeyFileDialog`.
   - Alert Dialogs: `deleteKeyAlertDialog`, `deleteKeyFileAlertDialog`. 
   - Use `Dialog` for dialogs with forms in them. Use `Alert Dialogs` for dialogs with confirmations.
 - Avoid vague names such as `form`, `dialog`, or `uploadForm`. Dialog consts do not need an additional `Form` suffix.
@@ -63,7 +65,7 @@ Use one const per action, with separate form and dialog versions. Examples assum
 #### Forms
 
 ```ts
-const addKeyForm = useInertiaHelperForm({
+const newKeyForm = useInertiaHelperForm({
     config: { openable: false, minimumLoading: false },
     form: {
         name: '',
@@ -116,12 +118,12 @@ const deleteKeyForm = useInertiaHelperForm({
 });
 ```
 
-The UI calls `addKeyForm.handleSubmit()` or `deleteKeyForm.handleSubmit(key)`. The handler guards processing, prepares the form, and finishes with `this.submit()`.
+The UI calls `newKeyForm.handleSubmit()` or `deleteKeyForm.handleSubmit(key)`. The handler guards processing, prepares the form, and finishes with `this.submit()`.
 
 #### Dialogs
 
 ```ts
-const addKeyDialog = useInertiaHelperForm({
+const newKeyDialog = useInertiaHelperForm({
     config: { openable: true, minimumLoading: true },
     form: {
         name: '',
@@ -202,7 +204,7 @@ const deleteKeyAlertDialog = useInertiaHelperForm({
 
 Open with:
 
-- `addKeyDialog.show()`
+- `newKeyDialog.show()`
 - `editKeyDialog.show({ uid: key.uid, name: key.name })`
 - `deleteKeyAlertDialog.show({ uid: key.uid, name: key.name })`
 
