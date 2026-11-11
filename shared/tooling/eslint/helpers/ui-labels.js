@@ -1,8 +1,11 @@
 // Opt in through label-required on any component definition. Its first direct
 // span is the stable, nonempty, plain-text label and the comment-source text.
-// label-after-first-icon places it after the first imported icon, or first
-// without an icon. label-sr-only-when-dynamic hides that stable label only when
-// other content contains interpolation or text-changing directives. Dynamic
+// label-after-first-icon places it after the first imported icon and its
+// conditional branches, or first without an icon. Never split a v-if/v-else
+// chain with the label. label-sr-only-when-dynamic hides that stable label when
+// other content contains interpolation or text-changing directives, or a Button
+// uses an icon size. Hidden static labels have only class="sr-only"; dynamic
+// spans never have sr-only. Unknown size/class bindings remain manual. Dynamic
 // content belongs in separate direct-child spans. Ordinary attribute bindings
 // such as :disabled do not make label content dynamic.
 // A missing label can be autofixed when there is one plain-text child and the
@@ -77,14 +80,63 @@ export const labelMessages = {
     labelRequired: 'Add a direct-child <span> containing a nonempty static label to <{{element}}>. Its first direct-child span supplies the stable label and comment text. A single plain-text label can be wrapped automatically. Resolve mixed or dynamic content manually and keep dynamic display content in a separate span.',
     labelPosition: 'Place the static label span {{placement}} inside <{{element}}>. Preserve its text, bindings, and surrounding comments.',
     labelDynamicSpan: 'Wrap this dynamic display content in a separate direct-child <span> inside <{{element}}>. Keep the first span static so comment inference has a stable label.',
-    labelVisibility: '{{action}} sr-only on the static label span in <{{element}}> because its other display content is {{content}}. Preserve unrelated classes and bindings. Resolve dynamic class bindings manually when their value cannot be determined.',
+    labelVisibility: '{{instruction}} in <{{element}}>. Hidden static labels must have only class="sr-only"; visible spans must not have sr-only. Preserve text and resolve uncertain size or class bindings manually.',
 };
+
+function checkLabelVisibility(context, owner, span, hidden) {
+    const sourceCode = context.sourceCode;
+    const bindings = readAttributes(sourceCode, span);
+    if (!bindings) return;
+    const classBinding = bindings.attributes.get('class');
+    const classAttributes = span.startTag.attributes.filter((attribute) => !attribute.directive
+        ? attribute.key.name === 'class'
+        : attribute.key.name.name === 'bind'
+            && (attribute.key.argument?.type !== 'VIdentifier' || attribute.key.argument.name === 'class'));
+    const staticAttributes = classAttributes.filter((attribute) => !attribute.directive);
+    const staticClasses = staticAttributes
+        .flatMap((attribute) => (attribute.value?.value ?? '').split(/\s+/u)).filter(Boolean);
+    const known = !bindings.uncertain && !hasUnknownClass(classBinding?.value)
+        && classAttributes.every((attribute) => !attribute.directive || attribute === classBinding?.node);
+    const classes = [...staticClasses, ...(known ? normalizeClass(classBinding?.value).split(/\s+/u).filter(Boolean) : [])];
+    const staticOnly = known && classAttributes.length === staticAttributes.length && staticAttributes.length <= 1
+        && (!classBinding || staticAttributes.includes(classBinding.node));
+    if (hidden === true && staticOnly && staticAttributes[0]?.value?.value === 'sr-only') return;
+    if (hidden === false && known && !classes.includes('sr-only')) return;
+
+    context.report({
+        loc: span.startTag.loc,
+        messageId: 'labelVisibility',
+        data: {
+            element: owner.rawName,
+            instruction: hidden === null ? 'Resolve whether the static label must be hidden for this dynamic Button size'
+                : hidden ? 'Set exactly class="sr-only" on the static label span'
+                    : 'Remove sr-only from this visible span, preserving its other classes',
+        },
+        fix(fixer) {
+            // Never flatten bindings or overwrite classes supplied by a spread.
+            if (hidden === null || !staticOnly) return null;
+            const attribute = staticAttributes[0];
+            if (attribute && /[\r\n\u2028\u2029]/u.test(sourceCode.getText(attribute))) return null;
+            const updated = hidden ? 'sr-only' : staticClasses.filter((name) => name !== 'sr-only').join(' ');
+            const escaped = updated.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+            if (attribute) return updated ? fixer.replaceText(attribute, `class="${escaped}"`) : fixer.remove(attribute);
+            return fixer.insertTextAfterRange([span.startTag.range[0], span.startTag.range[0] + '<span'.length], ' class="sr-only"');
+        },
+    });
+}
 
 export function checkLabel(context, instance) {
     const {entry, node} = instance;
     if (!entry.labelRequired) return;
     const sourceCode = context.sourceCode;
     const label = uiLabel(sourceCode, node);
+    const children = node.children.filter((child) => child.type !== 'VText' || child.value.trim());
+    const dynamic = children.filter((child) => hasDynamicContent(sourceCode, child));
+    if (entry.labelSrOnlyWhenDynamic) {
+        for (const child of dynamic) {
+            if (child.type === 'VElement' && child.rawName === 'span') checkLabelVisibility(context, node, child, false);
+        }
+    }
     if (!label?.text) {
         context.report({
             loc: label?.node?.startTag.loc ?? node.startTag.loc,
@@ -121,8 +173,6 @@ export function checkLabel(context, instance) {
         return;
     }
 
-    const children = node.children.filter((child) => child.type !== 'VText' || child.value.trim());
-    const dynamic = children.filter((child) => child !== label.node && hasDynamicContent(sourceCode, child));
     for (const child of dynamic) {
         if (child.type === 'VElement' && child.rawName === 'span') continue;
         context.report({
@@ -144,13 +194,29 @@ export function checkLabel(context, instance) {
 
     if (entry.labelAfterFirstIcon) {
         const icon = children.find((child) => child.type === 'VElement' && isImportedIcon(child, sourceCode));
-        const expected = icon ? children.indexOf(icon) + 1 : 0;
+        let anchor = icon ?? node.startTag;
+        if (icon?.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'if')) {
+            // Ignore the label itself so an already-split chain can be repaired.
+            // Other meaningful content still terminates the adjacent icon chain.
+            const siblings = children.filter((child) => child !== label.node);
+            for (let index = siblings.indexOf(icon) + 1; index < siblings.length; index++) {
+                const branch = siblings[index];
+                if (branch.type !== 'VElement' || !isImportedIcon(branch, sourceCode)) break;
+                const directive = branch.startTag.attributes.find((attribute) => attribute.directive
+                    && ['if', 'else-if', 'else'].includes(attribute.key.name.name))?.key.name.name;
+                if (!['else-if', 'else'].includes(directive)) break;
+                anchor = branch;
+                if (directive === 'else') break;
+            }
+        }
+        const expected = icon ? children.indexOf(anchor) + 1 : 0;
         if (children.indexOf(label.node) !== expected) {
-            const anchor = icon ?? node.startTag;
             context.report({
                 loc: label.node.loc,
                 messageId: 'labelPosition',
-                data: {element: node.rawName, placement: icon ? 'immediately after the first icon' : 'before all other content'},
+                data: {element: node.rawName, placement: icon
+                    ? anchor === icon ? 'immediately after the first icon' : 'immediately after the first icon’s conditional chain'
+                    : 'before all other content'},
                 fix(fixer) {
                     if (label.node.startTag.attributes.some((attribute) => attribute.directive)) return null;
                     for (let ancestor = node; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
@@ -171,32 +237,13 @@ export function checkLabel(context, instance) {
     }
 
     if (!entry.labelSrOnlyWhenDynamic) return;
-    const bindings = readAttributes(sourceCode, label.node);
-    const classBinding = bindings.attributes.get('class');
-    const classAttributes = label.node.startTag.attributes.filter((attribute) => !attribute.directive
-        ? attribute.key.name === 'class'
-        : attribute.key.name.name === 'bind'
-            && (attribute.key.argument?.type !== 'VIdentifier' || attribute.key.argument.name === 'class'));
-    const staticClasses = classAttributes.filter((attribute) => !attribute.directive)
-        .flatMap((attribute) => (attribute.value?.value ?? '').split(/\s+/u)).filter(Boolean);
-    const known = !bindings.uncertain && !hasUnknownClass(classBinding?.value)
-        && classAttributes.every((attribute) => !attribute.directive || attribute === classBinding?.node);
-    const classes = [...staticClasses, ...(known ? normalizeClass(classBinding?.value).split(/\s+/u).filter(Boolean) : [])];
-    const hidden = dynamic.length > 0;
-    if (hidden ? classes.includes('sr-only') : known && !classes.includes('sr-only')) return;
-    context.report({
-        loc: label.node.startTag.loc,
-        messageId: 'labelVisibility',
-        data: {element: node.rawName, action: hidden ? 'Add' : 'Remove', content: hidden ? 'dynamic' : 'static'},
-        fix(fixer) {
-            // Bound classes may merge with static classes. Preserve their
-            // runtime behavior instead of rewriting or flattening bindings.
-            if (!known || classAttributes.some((attribute) => attribute.directive)) return null;
-            const attribute = label.node.startTag.attributes.find((attribute) => attribute.key.name === 'class');
-            const updated = [...staticClasses.filter((name) => name !== 'sr-only'), ...(hidden ? ['sr-only'] : [])].join(' ');
-            const escaped = updated.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
-            if (attribute) return updated ? fixer.replaceText(attribute, `class="${escaped}"`) : fixer.remove(attribute);
-            return fixer.insertTextAfterRange([label.node.startTag.range[0], label.node.startTag.range[0] + '<span'.length], ' class="sr-only"');
-        },
-    });
+    let hidden = dynamic.length > 0;
+    if (!hidden && entry.name === 'Button') {
+        const bindings = readAttributes(sourceCode, node);
+        if (!bindings) return;
+        const size = bindings.attributes.get('size')?.value;
+        hidden = bindings.uncertain || typeof size === 'symbol' ? null
+            : typeof size === 'string' && (size === 'icon' || size.startsWith('icon-'));
+    }
+    checkLabelVisibility(context, node, label.node, hidden);
 }

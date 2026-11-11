@@ -264,16 +264,20 @@ export function compileStructure(structure) {
                 target.comment = entry;
             }
             if (entry.name !== 'BlankLine') continue;
+            const before = compiled.slice(0, index).reverse().find((item) => !item.special && !item.forbidden);
+            const after = compiled.slice(index + 1).find((item) => !item.special && !item.forbidden);
+            if (!before && !after) invalid(entry.path, 'BlankLine requires at least one component in its structure.');
             if (unorderedChildren) {
                 // Like Comment, spacing belongs to each occurrence of the following component.
                 const target = compiled[index + (compiled[index + 1]?.name === 'Comment' ? 2 : 1)];
+                if (!after) {
+                    before.blankLineAfter = entry;
+                    continue;
+                }
                 if (!target || target.special || target.group || target.forbidden) {
                     invalid(entry.path, 'BlankLine in unordered children must precede an allowed component, optionally with Comment between them.');
                 }
                 target.blankLine = entry;
-            } else if (!compiled.slice(0, index).some((item) => !item.special && !item.forbidden)
-                || !compiled.slice(index + 1).some((item) => !item.special && !item.forbidden)) {
-                invalid(entry.path, 'BlankLine must have a component before and after it.');
             }
         }
 
@@ -282,7 +286,10 @@ export function compileStructure(structure) {
 
     const entries = compile(structure, 'structure');
     const roots = entries.filter((entry) => !entry.special);
-    if (roots.length !== 1) invalid('structure', 'declare exactly one root component, optionally preceded by Comment.');
+    if (roots.length !== 1) invalid('structure', 'declare exactly one root component, optionally preceded by Comment and surrounded by BlankLine entries.');
+    const rootIndex = entries.indexOf(roots[0]);
+    roots[0].blankLineBeforeRoot = entries.slice(0, rootIndex).some((entry) => entry.name === 'BlankLine' && entry.required);
+    roots[0].blankLineAfterRoot = entries.slice(rootIndex + 1).some((entry) => entry.name === 'BlankLine' && entry.required);
     if (roots[0].group) invalid(roots[0].path, 'Group must be inside a component; it does not create an element.');
     if (roots[0].firstInParent) invalid(roots[0].path, 'first-in-parent requires a declared parent.');
     if (roots[0].forbidden) invalid(roots[0].path, 'the root component cannot be forbidden.');

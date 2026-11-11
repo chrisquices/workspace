@@ -65,3 +65,20 @@ Place rule files directly in their audience folder under `rules/`. Use the filen
 - Standalone rules default-export their own `meta` and `create(context)` implementation. Use installed rule source as a foundation and reuse suitable utilities; keep detection and reporting in the custom rule instead of delegating to a native rule through an adapter. Preserve source notices for adapted code in [UPSTREAM-LICENSES.md](UPSTREAM-LICENSES.md).
 - Autofixes must preserve valid syntax, behavior, comments, line endings, and unrelated code except for changes explicitly required by the rule. Account for aliases, shadowing, nested syntax, and repeated runs. Report a manual correction when a safe rewrite requires judgment.
 - Reuse ESLint's native checks for exports, message catalogs, schemas, and fixer metadata.
+
+## UI blank-line entries
+
+`BlankLine` supports leading, interior, and trailing positions. Required entries enforce exactly one blank line. Around a root component, spacing belongs outside that component; at the edges of a `children` list, spacing belongs inside the parent's tags.
+
+```js
+export const structure = [
+    {BlankLine: {flags: ['required']}},
+    {Comment: {flags: ['required']}},
+    {Sidebar: {flags: ['required']}},
+    {BlankLine: {flags: ['required']}},
+];
+```
+
+Leading comments stay attached to the following component, with the blank line before the comment. `Comment` still immediately precedes its component declaration. Interior blank lines do not create edge padding when optional neighboring components are absent. In unordered children, a blank line before a component applies to each occurrence; a trailing entry applies after each occurrence of the preceding component. A list containing only blank-line entries has no component to anchor and is invalid.
+
+Autofixes preserve line endings and comments. Text-sensitive boundaries, preformatted content, and line-sensitive directives remain manual. Required child `BlankLine` entries conflict with `no-blank-line-between-children` and remain invalid together.

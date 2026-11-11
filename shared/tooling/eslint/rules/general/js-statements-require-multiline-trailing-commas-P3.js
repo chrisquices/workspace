@@ -1,4 +1,6 @@
 // S006: Require multiline trailing commas.
+// Run with final layout so newly expanded literals get trailing commas in the
+// same autofix pass. The rule's public ID and comma policy remain unchanged.
 // Adapted from comma-dangle.js; implementation lives in this file.
 // Source and exceptions: approved.md. Upstream MIT notices: ../../UPSTREAM-LICENSES.md.
 // Fixed approved policy: ["always-multiline"].

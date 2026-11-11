@@ -260,10 +260,15 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                         const ordered = instance.children.map((child) => child.node);
                         const original = [...ordered].sort((left, right) => left.range[0] - right.range[0]);
                         const expected = instance.entries.filter((entry) => !entry.special && !entry.forbidden);
+                        const presentNames = new Set(instance.children.map((child) => child.entry.name));
+                        // Absent optional duplicates cannot make this reorder ambiguous.
+                        // Retain every declaration for a present name, even if only
+                        // one occurrence matched, because its placement may be unclear.
+                        const presentExpected = expected.filter((entry) => presentNames.has(entry.name));
                         const document = sourceCode.parserServices.getDocumentFragment();
 
                         if (!node.endTag || instance.missing.length || instance.choices.length || instance.unexpected.length
-                            || new Set(expected.map((entry) => entry.name)).size !== expected.length
+                            || new Set(presentExpected.map((entry) => entry.name)).size !== presentExpected.length
                             || document.errors.some((error) => error.code !== 'non-void-html-element-start-tag-with-trailing-solidus')
                             || original.some((child) => child.parent !== node || child.startTag.attributes.some((attribute) =>
                                 attribute.directive && ['if', 'else-if', 'else', 'for', 'slot', 'pre'].includes(attribute.key.name.name)))) {
@@ -381,6 +386,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
             {
                 spacing: 'Keep exactly one blank line between <{{ before }}> and <{{ after }}>, before any leading comments attached to <{{ after }}>.',
                 spacingAbove: 'Keep exactly one blank line above <{{ after }}>, before any leading comments attached to it.',
+                edgeSpacing: 'Keep exactly one blank line at this declared BlankLine boundary for <{{ element }}>. Preserve content and keep leading comments attached to their component.',
                 noSpacing: 'Remove blank lines between <{{ before }}> and <{{ after }}>. Preserve content and bindings; move intervening comments if needed.',
                 noEdgeSpacing: 'Remove blank lines at the start or end of <{{ element }}> content. Preserve its content.',
             },

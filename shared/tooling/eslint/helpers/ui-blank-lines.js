@@ -2,13 +2,26 @@ import {meaningfulToken} from '#eslint/helpers/ui-comments.js';
 
 export function checkSpacing(context, instance) {
     const checkEntries = instance.entries && !instance.outOfOrder && !instance.unexpected.length && !instance.choices.length;
-    if (!checkEntries && !instance.entry.blankLineBetweenChildren && !instance.entry.noBlankLineBetweenChildren) return;
+    const rootSpacing = !instance.parent && (instance.entry.blankLineBeforeRoot || instance.entry.blankLineAfterRoot);
+    if (!checkEntries && !rootSpacing && !instance.entry.blankLineBetweenChildren && !instance.entry.noBlankLineBetweenChildren) return;
 
     const sourceCode = context.sourceCode;
     const tokenStore = sourceCode.parserServices.getTemplateBodyTokenStore?.();
     if (!tokenStore) return;
 
     const boundaries = [];
+    if (rootSpacing && instance.node.parent?.type === 'VElement') {
+        const parent = instance.node.parent;
+        const siblings = parent.children.filter((child) => child.type === 'VElement' || child.type === 'VExpressionContainer'
+            || (child.type === 'VText' && child.value.trim()));
+        const index = siblings.indexOf(instance.node);
+        if (instance.entry.blankLineBeforeRoot) {
+            boundaries.push({left: siblings[index - 1] ?? parent.startTag, right: instance.node, edge: true});
+        }
+        if (instance.entry.blankLineAfterRoot) {
+            boundaries.push({left: instance.node, right: siblings[index + 1] ?? parent.endTag, edge: true});
+        }
+    }
     let preservesWhitespace = false;
     for (let node = instance.node; node?.type === 'VElement'; node = node.parent) {
         if (['pre', 'textarea', 'script', 'style'].includes(node.rawName)
@@ -63,6 +76,9 @@ export function checkSpacing(context, instance) {
             if (child.entry.blankLine?.required) {
                 boundaries.push({left: children[index - 1]?.node ?? instance.node.startTag, right: child.node});
             }
+            if (child.entry.blankLineAfter?.required) {
+                boundaries.push({left: child.node, right: children[index + 1]?.node ?? instance.node.endTag, edge: true});
+            }
         }
     } else if (checkEntries) {
         const entries = instance.entries;
@@ -77,15 +93,22 @@ export function checkSpacing(context, instance) {
             if (entry.name !== 'BlankLine' || !entry.required) continue;
             const before = entries.slice(0, index).reverse().find((candidate) => matched.has(candidate));
             const after = entries.slice(index + 1).find((candidate) => matched.has(candidate));
-            // No trailing gap when all following optional components are absent.
-            if (!before || !after) continue;
-
-            boundaries.push({left: matched.get(before).last, right: matched.get(after).first});
+            // Explicit list edges use the parent's tags. Interior separators
+            // still disappear when their optional neighboring components do.
+            const declaredBefore = entries.slice(0, index).some((candidate) => !candidate.special && !candidate.forbidden);
+            const declaredAfter = entries.slice(index + 1).some((candidate) => !candidate.special && !candidate.forbidden);
+            if ((!before && declaredBefore) || (!after && declaredAfter) || (!before && !after)) continue;
+            boundaries.push({
+                left: before ? matched.get(before).last : instance.node.startTag,
+                right: after ? matched.get(after).first : instance.node.endTag,
+                edge: !before || !after,
+            });
         }
     }
 
     const checked = new Set();
-    for (const {left, right, betweenChildren, noBlankLine} of boundaries) {
+    for (const {left, right, betweenChildren, noBlankLine, edge} of boundaries) {
+        if (!left || !right) continue;
         if (checked.has(right)) continue;
         checked.add(right);
 
@@ -132,15 +155,19 @@ export function checkSpacing(context, instance) {
         const gap = sourceCode.text.slice(left.range[1], end).match(/\s*$/)[0];
         if ((gap.match(/\r\n|\n|\r/g) ?? []).length === 2) continue;
 
-        const newline = sourceCode.text.includes('\r\n') ? '\r\n' : '\n';
+        const newline = sourceCode.text.match(/\r\n|\n|\r/u)?.[0] ?? '\n';
         const indentation = gap.split(/\r\n|\n|\r/).at(-1);
-        const safe = !preservesWhitespace && (!betweenChildren
-            || tokenStore.getTokensBetween(left, right, {includeComments: true})
-                .every((token) => ['HTMLWhitespace', 'HTMLComment'].includes(token.type)));
+        const markupBoundary = ['VElement', 'VStartTag', 'VEndTag'];
+        const lineSensitive = sourceCode.lines.slice(Math.max(0, left.loc.end.line - 2), anchor.loc.start.line)
+            .some((line) => /eslint-(?:disable|enable)-(?:next-line|line)\b/u.test(line));
+        const safe = !preservesWhitespace && !lineSensitive
+            && markupBoundary.includes(left.type) && markupBoundary.includes(right.type)
+            && tokenStore.getTokensBetween(left, right, {includeComments: true})
+                .every((token) => ['HTMLWhitespace', 'HTMLComment'].includes(token.type));
         context.report({
-            loc: right.startTag.loc,
-            messageId: instance.entry.unordered && !betweenChildren ? 'spacingAbove' : 'spacing',
-            data: {before: left.rawName, after: right.rawName},
+            loc: right.startTag?.loc ?? right.loc,
+            messageId: edge ? 'edgeSpacing' : instance.entry.unordered && !betweenChildren ? 'spacingAbove' : 'spacing',
+            data: {before: left.rawName, after: right.rawName, element: instance.node.rawName},
             fix: safe ? (fixer) => fixer.replaceTextRange([end - gap.length, end], newline + newline + indentation) : undefined,
         });
     }

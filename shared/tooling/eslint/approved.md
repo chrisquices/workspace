@@ -144,7 +144,7 @@ Copy the full agreed specification into this document; never use “same as the 
 | S003 | Written | [js-functions-require-arrow-spacing-P3.js](rules/general/js-functions-require-arrow-spacing-P3.js) |
 | S004 | Written | [js-statements-require-inner-block-spacing-P3.js](rules/general/js-statements-require-inner-block-spacing-P3.js) |
 | S005 | Written | [js-statements-require-same-line-block-continuations-P3.js](rules/general/js-statements-require-same-line-block-continuations-P3.js) |
-| S006 | Written | [js-statements-require-multiline-trailing-commas-P1.js](rules/general/js-statements-require-multiline-trailing-commas-P1.js) |
+| S006 | Written | [js-statements-require-multiline-trailing-commas-P3.js](rules/general/js-statements-require-multiline-trailing-commas-P3.js) |
 | S007 | Written | [js-statements-require-comma-spacing-P3.js](rules/general/js-statements-require-comma-spacing-P3.js) |
 | S008 | Written | [js-statements-require-line-ending-commas-P2.js](rules/general/js-statements-require-line-ending-commas-P2.js) |
 | S009 | Written | [js-objects-ban-inner-computed-property-spacing-P3.js](rules/general/js-objects-ban-inner-computed-property-spacing-P3.js) |
@@ -3554,13 +3554,13 @@ if (ready) {
 
 ### S006. Require multiline trailing commas
 
-- **Implementation status:** Written as [js-statements-require-multiline-trailing-commas-P1.js](rules/general/js-statements-require-multiline-trailing-commas-P1.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
+- **Implementation status:** Written as [js-statements-require-multiline-trailing-commas-P3.js](rules/general/js-statements-require-multiline-trailing-commas-P3.js) using the existing standalone `meta`/`create(context)` architecture. Not executed or tested.
 
 - **Approval:** Explicitly approved with “go”.
 - **Native source:** `@stylistic/comma-dangle`, @stylistic/eslint-plugin 5.10.0; `/Users/christopher/Projects/workspace/shared/node_modules/@stylistic/eslint-plugin/dist/rules/comma-dangle.js`.
-- **Custom filename:** `js-statements-require-multiline-trailing-commas-P1.js`.
+- **Custom filename:** `js-statements-require-multiline-trailing-commas-P3.js`.
 - **Destination:** `/Users/christopher/Projects/workspace/shared/tooling/eslint/rules/general/`.
-- **Priority/scope:** P1; supported JavaScript/TypeScript comma-delimited constructs including arrays/objects and patterns, named imports/exports and import attributes, function parameter/argument lists, supported dynamic imports, enums, generics, and tuples. Applicable Vue script syntax is included; not commas inside text/comments.
+- **Priority/scope:** P3; moved into the final layout pass so newly expanded array/object literals receive commas in the same run. Supported JavaScript/TypeScript comma-delimited constructs include arrays/objects and patterns, named imports/exports and import attributes, function parameter/argument lists, supported dynamic imports, enums, generics, and tuples. Applicable Vue script syntax is included; not commas inside text/comments.
 - **Behavior/defaults:** Adopt recommended always-multiline. Require a trailing comma when the closing delimiter is on a later line than the final item/trailing token; forbid it when the closing delimiter shares that line. Merely having earlier lines in the construct does not require a comma. Empty lists have no comma requirement.
 - **Exceptions:** Preserve array holes and skip missing final elements. Never add forbidden commas after RestElement. Respect parser/language-version syntax availability and native supported-node boundaries. Native retains grammar-disambiguating single-generic TSX commas; rejecting JSX-specific rules does not authorize syntax-breaking edits if such a file is encountered. Do not add legacy compatibility features.
 - **Source guidance:** Native normalizes the string option across categories, locates final items and closing delimiters, and distinguishes missing required commas from prohibited trailing commas. Read remaining type-specific visitors before implementation; reuse suitable parser/token helpers. Discuss shared-helper extraction before implementing.
@@ -5619,6 +5619,395 @@ padding: 7px 31px 3px 11px;
 .demo-row {
     display: flex;
 }
+```
+
+### Custom: Ban multiple ternaries per expression
+
+- **Approval:** User approved allowing only one ternary level, then extended the policy to at most one ternary per expression, including sibling ternaries.
+- **Custom filename:** `js-statements-ban-multiple-ternaries-per-expression-P1.js`.
+- **Destination:** `rules/general/`; JavaScript/TypeScript and Vue script/template expressions.
+- **Behavior:** Retain the nesting ban and also report every additional ternary in a shared enclosing expression, including sibling ternaries in arithmetic, call arguments, arrays, and objects. Parentheses and transparent type wrappers do not create an exception. Separate statement expressions, declaration initializers, and independent function bodies are separate expression contexts. TypeScript conditional types are not JavaScript ternary expressions.
+- **Fix policy:** Report-only. Use explicit if statements, guard returns, or appropriately named intermediate values while preserving evaluation order, short-circuit behavior, and side effects. No new helper or dependency.
+- **Source/overlap:** Native ESLint `no-nested-ternary` informed the policy; this implementation extends detection beyond direct consequent/alternate nodes. Existing ternary line formatting remains applicable to permitted single-level expressions.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```ts
+return count === keys.length ? true : count === 0 ? false : "indeterminate";
+```
+
+**After**
+```ts
+if (count === keys.length) return true;
+if (count === 0) return false;
+
+return "indeterminate";
+```
+
+### Custom: Ban inline styles
+
+- **Approval:** User approved banning inline styles with reports only and no autofixes.
+- **Custom filename:** `vue-templates-ban-inline-styles-P1.js`.
+- **Destination:** `rules/general/`; native elements and components in app and shared-package Vue templates.
+- **Behavior:** Report static `style` attributes (including empty/valueless attributes), `:style`/`v-bind:style`, statically identifiable computed style arguments, and identifiable `style` properties in inline `v-bind` object expressions. Inspect literal object spreads and conditional/logical result branches without treating unrelated nested object properties as element styles. Unknown dynamic keys, referenced objects, or spreads are not guessed.
+- **Message:** Remove this inline style. Move styling into CSS classes in the component’s style block or use existing utility classes. Preserve dynamic behavior when replacing bound styles.
+- **Fix policy:** Report-only. Class naming, style placement, and dynamic behavior require manual decisions. Reuse existing property-name and expression-unwrapping helpers; no new helper or dependency.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<div class="flex min-h-0 w-full overflow-auto" style="padding: 3px 11px 19px 2px">
+```
+
+**After**
+```vue
+<div class="library-layout flex min-h-0 w-full overflow-auto">
+```
+
+```vue
+<style scoped>
+.library-layout {
+    padding: 3px 11px 19px 2px;
+}
+</style>
+```
+
+### Custom: Named object parameter types
+
+- **Approval:** User approved banning inline object parameter types in favor of named types or interfaces.
+- **Custom filename:** `js-functions-ban-inline-object-parameter-types-P1.js`.
+- **Destination:** `rules/general/`; TypeScript syntax, including Vue script parameter annotations.
+- **Behavior:** Report inline object literal and mapped object types within parameter annotations, including array/tuple elements, unions/intersections, and generic arguments. Cover ordinary functions, methods, arrows, overloads, constructors/parameter properties, callable type signatures, destructured parameters, defaults, and rest parameters. Nested callbacks receive parameter checks separately. Named type references remain allowed.
+- **Boundaries:** Do not inspect object values passed as arguments, default initializer values, return types, or generic constraints as parameter types. Named type/interface bodies are permitted; their own callable signatures still follow the parameter rule. Report an outer inline object once instead of separately reporting every nested member shape.
+- **Fix policy:** Report-only. Reuse a suitable existing type or choose a meaningful name and declaration scope manually, preserving generic references, optional/readonly members, and semantics. No helper or dependency added.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```ts
+function openFolder(node: {
+    id: string
+    label: string
+}) {
+    currentFolder.value = node.id;
+}
+```
+
+**After**
+```ts
+interface FolderNode {
+    id: string
+    label: string
+}
+
+function openFolder(node: FolderNode) {
+    currentFolder.value = node.id;
+}
+```
+
+### Custom: Method chain layout
+
+- **Approval:** User approved breaking before every method in chains of two or more, including the first, and separating the enclosing call's closing parenthesis.
+- **Custom filenames:** `js-functions-require-newlines-before-chained-method-calls-P3.js` and `js-functions-require-separate-closing-parentheses-after-multiline-chains-P3.js`.
+- **Destination:** `rules/general/`; JavaScript/TypeScript and Vue script expressions.
+- **Behavior:** Follow the receiver chain rather than calls inside arguments. Count called members only; plain receiver properties such as `allItems.value` stay together. Break before each method when the chain contains two or more method calls. Single-method expressions stay unchanged. Handle optional/computed access and transparent TypeScript wrappers without changing tokens. When the final argument is a multiline chain, including a concise arrow/await expression yielding that chain, put the enclosing call's closing parenthesis on a separate line. Block callback bodies are outside the closing-parenthesis rule.
+- **Fix policy:** Edit whitespace only; preserve call order, arguments, optional-chain tokens, comments, and line endings. Comment-sensitive boundaries and line-sensitive directives remain manual. Existing indentation and trailing-comma rules own final alignment/commas, including a trailing comma before the separated enclosing parenthesis.
+- **Sources/overlap:** Installed Stylistic `newline-per-chained-call` informed receiver traversal and access-prefix handling, extended to include the first method. Upstream notices remain in `UPSTREAM-LICENSES.md`. Existing dot-placement agrees with the newlines. Reuse expression-unwrapping and comment helpers; no new shared helper, dependency, or native adapter.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```js
+const items = computed(() => allItems.value.filter(matchesType)
+    .sort(compareItems));
+```
+
+**After**
+```js
+const items = computed(() => allItems.value
+    .filter(matchesType)
+    .sort(compareItems),
+);
+```
+
+### Custom: Blank lines around standalone call groups
+
+- **Approval:** User approved blank lines before and after continuous standalone function/method call groups, without padding at block boundaries.
+- **Custom filename:** `js-statements-require-blank-lines-around-call-groups-P3.js`.
+- **Destination:** `rules/general/`; JavaScript/TypeScript statement lists, including Vue scripts.
+- **Behavior:** Consecutive standalone call expression statements form a group. Include awaited calls, optional/chained calls, and transparent TypeScript/parenthesis wrappers. Require separation where a call group meets a non-call statement. Assignments, declarations, returns, and conditional expressions are not call statements even when they contain calls. Do not add blank lines between consecutive calls, at file/block edges, or across separate Vue script blocks. Preserve existing blank lines.
+- **Fix policy:** Insert whitespace only. Keep trailing comments attached to the previous statement and leading documentation attached to the next. Preserve line endings; line-sensitive ambiguities remain manual. Reuse existing expression-unwrapping and comment helpers, and existing statement-spacing conventions. No new shared helper or dependency.
+- **Overlap:** Existing variable, loop, if, function, interface, and comment spacing can require the same blank line and agree with this rule.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```js
+async function toggleTrash() {
+    isTrash.value = !isTrash.value;
+    clearSelection();
+    refreshItems();
+    await saveState();
+    return 44;
+}
+```
+
+**After**
+```js
+async function toggleTrash() {
+    isTrash.value = !isTrash.value;
+
+    clearSelection();
+    refreshItems();
+    await saveState();
+
+    return 44;
+}
+```
+
+### Custom: If layout and single-line group spacing
+
+- **Approval:** User approved grouping consecutive single-line if statements, separating groups, requiring braces for multiline if statements, omitting safe single-line braces, and retaining the existing 60-character expansion limit.
+- **Custom filenames:** `js-ifs-require-layout-based-braces-P1.js` and `js-ifs-require-blank-line-after-single-line-groups-P3.js`.
+- **Destination:** `rules/general/`; use the existing if-formatting visitor for script and supported Vue template statement contexts.
+- **Behavior:** Multiline if-chain branches use braces with separate body/closing-brace lines. Single-line chains at or below 60 characters omit removable block braces. Expand blocks containing multiple statements, lexical declarations, nested control flow, or comments rather than deleting their scope/grouping. Preserve existing if/else relationships. Consecutive single-line if statements remain a group; insert a blank line before the next non-if statement without padding file/block edges.
+- **Existing coverage:** Reuse `js-ifs-require-multiline-when-over-60-characters-P1.js` for the 60-character threshold including indentation, and `js-ifs-require-blank-lines-around-them-when-multiline-P3.js` for separation around multiline if statements. Do not split an if from its else or introduce a condition-wrapping limit.
+- **Fix policy:** Reuse `createIfFormatting` and `isLineDirective`. Only unwrap one simple expression/return/throw/break/continue/debugger/empty statement with no internal comments, preserving an explicit semicolon where the closing brace previously supplied ASI. Line-sensitive or otherwise ambiguous changes remain manual. Keep documentation/trailing comments attached and preserve line endings. No new shared helper or dependency.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```js
+if (!name) { return; }
+if (busy) return;
+ready = true;
+if (enabled)
+    value = 1;
+finished = true;
+```
+
+**After**
+```js
+if (!name) return;
+if (busy) return;
+
+ready = true;
+
+if (enabled) {
+    value = 1;
+}
+
+finished = true;
+```
+
+### Custom: Blank line after for loops
+
+- **Approval:** User approved blank lines after every JavaScript for-loop variation.
+- **Custom filename:** `js-statements-require-blank-line-after-for-loops-P3.js`.
+- **Destination:** `rules/general/`; JavaScript/TypeScript statement lists, including Vue scripts.
+- **Behavior:** Require a blank line after `for`, `for...in`, `for...of`, and `for await...of` before the next sibling statement. Include braced, unbraced, empty-body, and labeled loops. Cover top-level statements, blocks, static blocks, TypeScript module bodies, and switch-case statement lists. Do not add padding at file/block edges, inside loop headers, or across separate Vue script blocks.
+- **Fix policy:** Insert whitespace only. Preserve loop bodies, labels, existing blank lines, line endings, trailing comments, and leading documentation. Line-sensitive ambiguities remain manual. Follow the existing declaration-group spacing pattern and reuse `isLineDirective`; no new helper or dependency.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```js
+for (const file of files) {
+    addFile(file);
+}
+notice.value = "Files added";
+```
+
+**After**
+```js
+for (const file of files) {
+    addFile(file);
+}
+
+notice.value = "Files added";
+```
+
+### Custom: Blank line after variable declaration groups
+
+- **Approval:** User approved a blank line after consecutive `const`/`let` declarations.
+- **Custom filename:** `js-statements-require-blank-line-after-variable-groups-P3.js`.
+- **Destination:** `rules/general/`; JavaScript/TypeScript statement lists, including Vue scripts.
+- **Behavior:** Require a blank line between the last consecutive `const`/`let` declaration and the next non-declaration statement. Include exported declarations, function/block bodies, static blocks, TypeScript module bodies, and switch-case statement lists. Do not add spacing between declarations, inside loop headers, at block/file edges, or across separate Vue script blocks. Preserve existing blank lines.
+- **Fix policy:** Reuse existing comment directive detection and the interface-spacing rule's boundary pattern. Keep trailing comments with declarations and leading comments/documentation with the next statement. Insert whitespace only, preserving line endings. Line-sensitive ambiguities remain manual.
+- **Overlap:** Existing import/interface/function/if/comment spacing rules may require the same blank line and agree with this rule. No new helper or dependency.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```ts
+const input = event.target as HTMLInputElement;
+const files = Array.from(input.files ?? []);
+let received = 0;
+for (const file of files) {
+    received++;
+}
+```
+
+**After**
+```ts
+const input = event.target as HTMLInputElement;
+const files = Array.from(input.files ?? []);
+let received = 0;
+
+for (const file of files) {
+    received++;
+}
+```
+
+### Custom: Consistent array and object literal layout
+
+- **Approval:** User approved the two-rule proposal to expand nested data literals consistently.
+- **Custom filenames:** `js-arrays-require-multiline-structured-literals-P3.js` and `js-objects-require-multiline-literals-P3.js`.
+- **Destination:** `rules/general/`; JavaScript/TypeScript literals, including Vue scripts. Destructuring, import/export specifiers, template expressions, and type bodies are outside these visitors.
+- **Behavior:** Arrays containing object/array literals (including wrapped or spread literal values), or already spanning multiple lines, put opening brackets, each non-hole element, and closing brackets on separate lines. Compact primitive arrays stay compact. Every nonempty object literal puts braces and each property/spread on separate lines. Rules recurse through normal AST traversal; empty literals are not expanded.
+- **Fix policy:** Edit whitespace between tokens only; preserve values, holes, spreads, methods, comments, and line endings. Comment-sensitive boundaries and line-sensitive directives remain manual. Existing four-space indentation supplies final alignment. Existing trailing-comma policy was moved from P1 to P3 so it follows final layout during iterative fixing without a second runner invocation.
+- **Sources:** Installed Stylistic `array-bracket-newline`, `array-element-newline`, `object-curly-newline`, and `object-property-newline` informed the token-gap implementations. Upstream notices remain in `UPSTREAM-LICENSES.md`. Each custom rule owns its own implementation; no native adapter or new shared helper.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```js
+const groups = [{ type: "image", formats: [{ key: "image", label: "Images" }] }];
+```
+
+**After**
+```js
+const groups = [
+    {
+        type: "image",
+        formats: [
+            {
+                key: "image",
+                label: "Images",
+            },
+        ],
+    },
+];
+```
+
+### Custom: Redundant icon span wrappers
+
+- **Approval:** User approved banning redundant spans around a lone imported icon across Vue templates.
+- **Custom filename:** `vue-templates-ban-redundant-icon-span-wrappers-P1.js`.
+- **Destination:** `rules/general/`; app and shared-package Vue templates.
+- **Behavior:** Report spans whose sole meaningful child is an imported icon. Icon-plus-text and multiple-child wrappers are excluded. Use existing import-aware icon detection, including aliases, namespace imports, and scope resolution.
+- **Fix policy:** Unwrap plain spans and transfer a single valid `v-if` or `v-else` to the icon, preserving icon source and neighboring branch order. Wrappers with other attributes, conflicting icon structural directives, meaningful child content, comments in discarded gaps, sensitive contexts, or nearby line-sensitive directives remain manual. No new helper or dependency.
+- **Overlap:** Existing label placement keeps the first icon's conditional chain together. The label helper does not autofix icon wrapping, so it does not recreate these spans.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<span v-if="libraryView === 'grid'">
+    <Grid2X2 />
+</span>
+<span v-else>
+    <List />
+</span>
+```
+
+**After**
+```vue
+<Grid2X2 v-if="libraryView === 'grid'" />
+<List v-else />
+```
+
+### Custom: Separate content after multiline opening tags
+
+- **Approval:** User approved generic separate content lines for multiline opening tags, regardless of native element or component.
+- **Custom filename:** `html-elements-require-separate-content-lines-with-multiline-opening-tags-P3.js`.
+- **Destination:** `rules/general/`; app and shared-package Vue templates.
+- **Behavior:** A multiline opening tag requires nonempty content to begin on the following line and the closing tag on a separate line. Compact opening tags are unaffected. Keep interpolation internals governed by the single-line interpolation rule.
+- **Fix policy:** Insert newlines/indentation at outer content boundaries only. Preserve existing content, spaces, entities, attribute values, and expressions. Preformatted content, SVG text, and affected line-sensitive comments remain manual; empty elements are unaffected.
+- **Overlap:** Existing child-element layout handles elements containing child elements, so this rule covers text/interpolation/comment content without duplicating that reporting. The UI single-line helper now defers for multiline opening tags and explicit `multi-liner-attributes` flags. No new shared helper or dependency.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<DropdownMenuCheckboxItem
+    v-for="format in group.formats"
+    :key="format.key">{{ format.label }}
+</DropdownMenuCheckboxItem>
+```
+
+**After**
+```vue
+<DropdownMenuCheckboxItem
+    v-for="format in group.formats"
+    :key="format.key">
+    {{ format.label }}
+</DropdownMenuCheckboxItem>
+```
+
+### Custom: Single-line Vue interpolations
+
+- **Approval:** User approved requiring `{{ expression }}` to stay together on one line.
+- **Custom filename:** `vue-templates-require-single-line-interpolations-P3.js`.
+- **Destination:** `rules/general/`; interpolations in app and shared-package Vue templates, independently of UI layout flags.
+- **Behavior:** Report multiline mustache interpolations and join safe whitespace gaps between tokens. Keep one space inside each brace pair when fixing. Preserve expression tokens and surrounding tag/content layout.
+- **Fix boundaries:** Comments, multiline literal tokens, multiline statement/class/type-member bodies, unknown AST nodes, and affected line-sensitive directives remain manual. Never remove separators or alter string/template-literal values. Attribute expressions are excluded by the mustache-token guards.
+- **Overlap:** Complements `vue-templates-require-mustache-spacing-P3.js`; existing component single-line fixes already agree for simple interpolations. No new shared helper or dependency.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+{{
+    format.label
+}}
+```
+
+**After**
+```vue
+{{ format.label }}
+```
+
+### Custom: Synchronize Button label attributes silently
+
+- **Approval:** User requested automatic `aria-label` and `title` derived from the static `sr-only` span, without missing-attribute violations.
+- **Owning rule:** `rules/consumer/ui-button-require-conventions-P2.js`.
+- **Behavior:** During the runner's autofix passes, add missing static `aria-label` and `title` attributes or update stale static values to match the existing stable `class="sr-only"` label. Decode and normalize label text through `uiLabel`, then escape it for quoted attributes. Label fixes can establish the source span on an earlier ESLint fix iteration.
+- **Reporting:** Internal fix reports exist only while the runner sets `ESLINT_PASS`. Final reports and ordinary editor linting do not report missing `aria-label` or `title`. Direct ESLint runs without the runner's pass environment do not perform this synchronization.
+- **Boundaries:** Do not invent label text, use dynamic display text, change existing bound/spread attribute values, rewrite multiline attributes, or resolve ambiguous duplicate attributes. Existing label/visibility rules remain responsible for correcting the source span. Buttons without a valid static sr-only label are skipped.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<Button size="icon">
+    <X />
+    <span class="sr-only">Clear selection</span>
+</Button>
+```
+
+**After**
+```vue
+<Button aria-label="Clear selection" title="Clear selection" size="icon">
+    <X />
+    <span class="sr-only">Clear selection</span>
+</Button>
+```
+
+### Custom: Static and dynamic label visibility
+
+- **Approval:** User approved exact `class="sr-only"` for hidden static labels and removal of `sr-only` from dynamic display spans.
+- **Owning rule:** `rules/consumer/ui-button-require-conventions-P2.js`, through the existing `helpers/ui-labels.js` helper.
+- **Behavior:** Button sizes `icon` and `icon-*` hide the stable static label. Separate dynamic display content also hides the static label. Hidden labels have exactly `class="sr-only"`, with other static classes removed. Dynamic direct-child spans remain visible and retain their other classes when `sr-only` is removed. Ordinary static labels on non-icon Buttons remain visible.
+- **Shared scope:** Exact hidden-label classes and visible dynamic spans apply to existing users of `label-sr-only-when-dynamic`, including dropdown items. Icon-size handling is Button-specific. Existing label creation, placement, and comment inference remain in place.
+- **Fix policy:** Autofix unambiguous static class attributes only. Unknown Button sizes and uncertain/bound classes are manual; preserve bindings, comments, and multiline attribute source. Literal bound size values can be recognized by the existing attribute reader.
+- **Implementation status:** Written; no tests or checks run.
+
+**Before**
+```vue
+<Button size="default">
+    <Check />
+    <span class="font-medium">Selected count</span>
+    <span class="sr-only font-medium">{{ value.selected }}</span>
+</Button>
+```
+
+**After**
+```vue
+<Button size="default">
+    <Check />
+    <span class="sr-only">Selected count</span>
+    <span class="font-medium">{{ value.selected }}</span>
+</Button>
 ```
 
 ### Custom: Single-line native opening tags below four attributes

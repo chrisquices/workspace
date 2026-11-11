@@ -1,6 +1,7 @@
 // The global child-element layout rule owns separation of nested elements.
 // Component single-line layouts apply to text-only content. Preserve attribute
 // values, expressions, comments, and whitespace-sensitive text during fixes.
+// Multiline opening tags keep separate content lines under the global rule.
 function preservesWhitespace(node) {
     for (let current = node; current?.type === 'VElement'; current = current.parent) {
         if (['pre', 'textarea', 'script', 'style'].includes(current.rawName)
@@ -286,6 +287,8 @@ export function checkLayout(context, instance) {
     if (instance.entry.layout === 'multi-liner') {
         checkMultiLine(context, instance.node);
     } else if (['single-liner', 'single-liner:unless-child-elements'].includes(instance.entry.layout)
+        && instance.entry.attributeLayout !== 'multi-liner-attributes'
+        && instance.node.startTag.loc.start.line === instance.node.startTag.loc.end.line
         && !instance.node.children.some((child) => child.type === 'VElement')
         && instance.node.loc.end.line - instance.node.loc.start.line > classArrayLines(instance.node)) {
         context.report({
