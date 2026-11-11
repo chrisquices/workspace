@@ -14,6 +14,7 @@ const subjectsByCategory = {
     ui: ['buttons', 'button-groups', 'dropdown-menus', 'sidebars'],
     general: ['files', 'code-regions', 'comments', 'navigation'],
     eslint: ['rules'],
+    'package-inertia-helper': ['forms'],
 };
 
 export function ruleSubject(name, category) {

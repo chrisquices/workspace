@@ -70,9 +70,23 @@ UI rule filename subjects use plural component names: `ui-buttons-require-conven
 
 ## Domains and code regions
 
+### Inertia Helper form names
+
+The `package-inertia-helper` category uses the `forms` subject. Its consumer rules apply to application JavaScript, TypeScript, and Vue scripts using the imported `useInertiaHelperForm`, including import aliases and namespace imports. Unrelated same-named functions are excluded.
+
+[package-inertia-helper-forms-require-supported-action-keywords-P1.js](rules/consumer/package-inertia-helper-forms-require-supported-action-keywords-P1.js) owns the action allowlist: **new, edit, delete, rename, move**. This applies whether the form is openable or not. Unsupported actions are reported in full. Agents must stop and ask the developer whether to add the keyword; do not add support, rename a binding to evade the requirement, or suppress the diagnostic without explicit developer approval. Existing code is not evidence of approval.
+
+[package-inertia-helper-forms-require-action-subject-suffix-names-P1.js](rules/consumer/package-inertia-helper-forms-require-action-subject-suffix-names-P1.js) requires statically known `config.openable: true` forms to use **action + subject + Dialog or AlertDialog**. Examples: `newFolderDialog`, `newFolderItemDialog`, `deleteFolderAlertDialog`, `deleteFolderItemAlertDialog`. Match AlertDialog as one suffix; `deleteAlertDialog` has no subject and is invalid. Subjects may contain multiple words. Dynamic or unresolved openable values are not assumed true; known static configuration and spreads use the existing binding resolver. Non-openable forms are outside this suffix rule.
+
+Both rules are report-only. Update all references when manually renaming, preserve behavior and initialization order, and title the owning region from the action and subject without Dialog or AlertDialog: `deleteFolderItemAlertDialog` → Delete Folder Item. These rules enforce name structure and action vocabulary, not the business meaning of a subject. Do not migrate existing names or activate older package rules automatically.
+
+### Domain ownership
+
 A domain is a coherent feature, responsibility, or thing the component manages: selected items, a details sidebar, creating a folder, uploads, or display preferences. Organize code around these responsibilities. Unrelated state must not be collected in a generic `state` object merely to satisfy the reactive-storage rule.
 
 Each domain belongs in its own named code region. Keep the domain's reactive objects, methods, related computed values, and other supporting declarations together inside that region. Name the region for the responsibility it contains, rather than technical categories such as “Variables” or “Functions”. Preserve initialization order and dependencies when arranging regions.
+
+Match the region title to its main reactive object or Inertia form helper, splitting camelCase into Title Case: `newFolderDialog` → New Folder, `selectedItems` → Selected Items, `preferences` → Preferences. Preserve the object's action and subject instead of rephrasing `newFolderDialog` as “Folder creation”. Omit presentation-only suffixes Dialog and AlertDialog: `renameCustomerDialog` → Rename Customer, `deleteCustomerAlertDialog` → Delete Customer. Keep words that identify the responsibility itself: `detailsSidebar` → Details Sidebar. When several related objects share a region, name it for the main owner. See the [domain code-region examples](../../../code-region-examples.md).
 
 Each domain region should contain its reactive object or objects. A domain may need several reactive objects when they represent distinct, related parts of the same responsibility; a region is not limited to one object. Conversely, do not merge unrelated responsibilities just because they each have little state. A reactive object may have one meaningful field, but must not be empty.
 

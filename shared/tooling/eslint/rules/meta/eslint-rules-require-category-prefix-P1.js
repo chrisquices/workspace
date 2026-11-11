@@ -6,7 +6,7 @@
 
 import { matchRulePrefix, ruleFilename } from '#eslint/rules/meta/shared/rule-filename.js';
 
-const categories = ['js', 'vue', 'html', 'ui', 'general', 'eslint'];
+const categories = ['js', 'vue', 'html', 'ui', 'general', 'eslint', 'package-inertia-helper'];
 
 export function ruleCategory(name) {
     return matchRulePrefix(name, categories);

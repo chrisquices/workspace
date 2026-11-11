@@ -1,0 +1,54 @@
+// Openable Inertia Helper forms use action + subject + Dialog or AlertDialog.
+// Strip AlertDialog first so its Alert part cannot masquerade as the subject.
+// Subjects can contain several camelCase words. Action vocabulary belongs to
+// the separate supported-action-keywords rule. Do not infer a name or rename
+// references automatically. Unknown/dynamic openable values are not assumed true.
+
+import { createInertiaBindings } from '#eslint/rules/consumer/shared/inertia-bindings.js';
+import { resolveImport, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
+
+export default {
+    meta: {
+        type: 'suggestion',
+        docs: { description: 'Require action, subject, and Dialog or AlertDialog suffixes in names of Inertia Helper forms with statically enabled openable configuration.' },
+        schema: [],
+        messages: {
+            name: 'Openable Inertia Helper form "{{name}}" must use a camelCase action + subject + Dialog or AlertDialog name, such as newFolderDialog, newFolderItemDialog, deleteFolderAlertDialog, or deleteFolderItemAlertDialog. Include a nonempty subject. Resolve any unsupported-action report with the developer before renaming. Update all references and match the owning region title to the action and subject without the suffix; preserve behavior and initialization order. Correct manually.',
+        },
+    },
+
+    create(context) {
+        const sourceCode = context.sourceCode;
+        const bindings = createInertiaBindings(sourceCode);
+
+        return {
+            VariableDeclarator(node) {
+                const call = unwrapExpression(node.init);
+                if (node.id.type !== 'Identifier' || call?.type !== 'CallExpression') return;
+
+                const factory = resolveImport(call.callee, sourceCode);
+                if (factory?.source !== 'workspace-packages/inertia-helper' || factory.name !== 'useInertiaHelperForm'
+                    || call.arguments.length !== 1 || call.arguments[0].type === 'SpreadElement') return;
+
+                const configs = bindings.objectProperty(call.arguments[0], 'config');
+                const openable = configs.every(function (config) {
+                    if (!config.expression) return false;
+
+                    return bindings.objectProperty(config.expression, 'openable', config.seen).every(function (value) {
+                        return value.expression && bindings.resolve(value.expression, value.seen ?? new Set(), function (expression) {
+                            return expression?.type === 'Literal' && expression.value === true;
+                        });
+                    });
+                });
+                if (!openable) return;
+
+                const name = node.id.name;
+                const suffix = name.endsWith('AlertDialog') ? 'AlertDialog' : name.endsWith('Dialog') ? 'Dialog' : null;
+                const stem = suffix ? name.slice(0, -suffix.length) : '';
+                if (/^[a-z]+(?:[A-Z][a-z0-9]*)+$/u.test(stem)) return;
+
+                context.report({ node: node.id, messageId: 'name', data: { name: name } });
+            },
+        };
+    },
+};
