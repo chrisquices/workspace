@@ -5644,14 +5644,14 @@ if (count === 0) return false;
 return "indeterminate";
 ```
 
-### Custom: Ban inline styles
+### Custom: Ban static inline styles
 
-- **Approval:** User approved banning inline styles with reports only and no autofixes.
-- **Custom filename:** `vue-templates-ban-inline-styles-P1.js`.
+- **Approval:** User narrowed the inline-style ban to static styles; styles with dynamic values are allowed. Reports only, no autofixes.
+- **Custom filename:** `vue-templates-ban-static-inline-styles-P1.js`.
 - **Destination:** `rules/general/`; native elements and components in app and shared-package Vue templates.
-- **Behavior:** Report static `style` attributes (including empty/valueless attributes), `:style`/`v-bind:style`, statically identifiable computed style arguments, and identifiable `style` properties in inline `v-bind` object expressions. Inspect literal object spreads and conditional/logical result branches without treating unrelated nested object properties as element styles. Unknown dynamic keys, referenced objects, or spreads are not guessed.
-- **Message:** Remove this inline style. Move styling into CSS classes in the component’s style block or use existing utility classes. Preserve dynamic behavior when replacing bound styles.
-- **Fix policy:** Report-only. Class naming, style placement, and dynamic behavior require manual decisions. Reuse existing property-name and expression-unwrapping helpers; no new helper or dependency.
+- **Behavior:** Report static `style` attributes (including empty/valueless attributes) and wholly static values supplied through `:style`, `v-bind:style`, statically identifiable computed style arguments, or inline `v-bind` style properties. Recognize literals, literal objects/arrays/spreads, static template strings, and expressions composed entirely of static operands. Runtime identifiers, member accesses, calls, and dynamic conditions remain allowed. Mixed static/dynamic styles are allowed as a whole. Do not infer values of referenced objects or unknown spreads. Inspect conditional/logical `v-bind` result branches only when their controlling expression is static, and do not inspect unrelated nested properties as element styles.
+- **Message:** Move this static inline style into CSS classes in the component’s style block or use existing utility classes. Literal bindings are still static. Preserve the styling when correcting manually; style bindings with runtime-dependent values are allowed.
+- **Fix policy:** Report-only. Class naming and style placement require manual decisions. Reuse existing property-name and expression-unwrapping helpers; no new shared helper or dependency.
 - **Implementation status:** Written; no tests or checks run.
 
 **Before**

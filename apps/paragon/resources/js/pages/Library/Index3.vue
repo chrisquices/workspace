@@ -71,7 +71,7 @@ const filePreview = reactive({
     open(item: LibraryItem) {
         if (item.type === "folder") {
             if (!props.isTrash) {
-                folderNavigation.open(item.uid);
+                folders.open(item.uid);
             }
 
             return;
@@ -312,64 +312,53 @@ onBeforeUnmount(function () {
 // endregion
 
 // region --- Folder navigation ----------------------------------------------------------------------------------------
-const folderTree = reactive({
-    buildNodes(folders: LibraryFolder[]): LibraryFolderNode[] {
-        return folders.map(function (folder) {
-            return {
-                id: folder.uid,
-                label: folder.name,
-                icon: folder.uid === "/" ? House : Folder,
-                children: folderTree.buildNodes(folder.children),
-            };
-        });
-    },
-});
-
-const folderNodes = computed(function () {
-    return folderTree.buildNodes(props.folders);
-});
-const expandedFolderUids = computed(function () {
-    return props.folderPath.map(function (folder) {
-        return folder.uid;
+const folders = reactive({
+  nodes: computed(function (): LibraryFolderNode[] {
+    return props.folders.map(function buildNode(folder: LibraryFolder): LibraryFolderNode {
+      return {
+        id: folder.uid,
+        label: folder.name,
+        icon: folder.uid === "/" ? House : Folder,
+        children: folder.children.map(buildNode),
+      };
     });
-});
-const librarySidebar = reactive({
-    expandedFolderUids: useLocalPreference<string[]>("library.expanded-folder-uids", expandedFolderUids.value, function (value): value is string[] {
+  }),
+
+  expandedNodeUids: useLocalPreference<string[]>(
+      "library.expanded-folder-uids",
+      props.folderPath.map(function (folder) {
+        return folder.uid;
+      }),
+      function (value): value is string[] {
         return Array.isArray(value) && value.every(function (uid) {
-            return typeof uid === "string";
+          return typeof uid === "string";
         });
-    }),
+      },
+  ),
+
+  open(uid: string): void {
+    filePreview.controller.close();
+
+    detailsSidebar.uid = null;
+
+    selection.engine?.clear();
+
+    router.get(libraryIndex.url({
+      mergeQuery: {
+        folder: uid === "/" ? null : uid,
+        ...(props.isTrash ? { search: null } : {}),
+      },
+    }), {}, {
+      viewTransition: true,
+    });
+  }
 });
 
 const libraryRoute = computed(function () {
     return props.isTrash ? libraryTrash : libraryIndex;
 });
+
 const folderNavigation = reactive({
-    url(uid: string): string {
-        return libraryIndex.url({
-            mergeQuery: {
-                folder: uid === "/" ? null : uid,
-                ...(props.isTrash
-                    ? {
-                            search: null,
-                        }
-                    : {}),
-            },
-        });
-    },
-
-    open(uid: string): void {
-        filePreview.controller.close();
-
-        detailsSidebar.uid = null;
-
-        selection.engine?.clear();
-
-        router.get(folderNavigation.url(uid), {}, {
-            viewTransition: true,
-        });
-    },
-
     handleShortcut(event: KeyboardEvent): void {
         if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
             return;
@@ -409,7 +398,7 @@ const folderNavigation = reactive({
         }
 
         if (props.currentFolder) {
-            folderNavigation.open(props.folderPath.at(-2)?.uid ?? "/");
+            folders.open(props.folderPath.at(-2)?.uid ?? "/");
         }
     },
 });
@@ -420,7 +409,12 @@ useEventListener("keydown", folderNavigation.handleShortcut, {
 
 const folderPrefetch = reactive({
     delay: useTimeoutFn(function (uid: string) {
-        router.prefetch(folderNavigation.url(uid), {}, {
+        router.prefetch(libraryIndex.url({
+            mergeQuery: {
+                folder: uid === "/" ? null : uid,
+                ...(props.isTrash ? { search: null } : {}),
+            },
+        }), {}, {
             cacheTags: ["library"],
         });
     }, 75, {
@@ -632,7 +626,6 @@ onBeforeUnmount(function () {
 // endregion
 
 // region --- Sorting --------------------------------------------------------------------------------------------------
-type SortField = "name" | "type" | "size" | "created_at";
 const sorting = reactive({
     update(sortBy: string, sortDirection: string): void {
         if (!["name", "type", "size", "created_at"].includes(sortBy) || !["asc", "desc"].includes(sortDirection)) {
@@ -985,7 +978,7 @@ const gridColumns = computed(function () {
 const itemTable = reactive({
     component: useTemplateRef<InstanceType<typeof TableBody>>("libraryTableBody"),
 
-    sortColumn(field: SortField): void {
+    sortColumn(field: typeof props.sortBy): void {
         const direction = props.sortBy === field
             ? (props.sortDirection === "asc" ? "desc" : "asc")
             : props.sortDirection;
@@ -1393,7 +1386,7 @@ const fileMove = reactive({
         });
     },
 
-    submitContext(node: { id: string }): void {
+    submitContext(node: Pick<LibraryFolderNode, "id">): void {
         if (!contextMenu.item || movingFiles.value) return;
 
         const uids = selection.uids.length ? [...selection.uids] : [contextMenu.item.uid];
@@ -1474,7 +1467,7 @@ const movingFiles = computed(function () {
 const moveFolderNodes = computed(function () {
     const uids = selection.uids.length ? [...selection.uids] : contextMenu.item ? [contextMenu.item.uid] : [];
 
-    return fileMove.disableDestinations(folderNodes.value, uids);
+    return fileMove.disableDestinations(folders.nodes.value, uids);
 });
 
 onMounted(function () {
@@ -1557,7 +1550,7 @@ const contextMenu = reactive({
         contextMenu.item = item;
     },
 
-    moveToFolder(node: { id: string }): void {
+    moveToFolder(node: Pick<LibraryFolderNode, "id">): void {
         fileMove.submitContext(node);
 
         contextMenu.moveDialogOpen = false;
@@ -1837,7 +1830,7 @@ const downloadFile = reactive({
             <SidebarContent data-library-folder-tree>
 
                 <!-- Library folders -->
-                <Tree v-model:expanded-ids="librarySidebar.expandedFolderUids" :data="folderNodes" :selected-id="props.isTrash ? undefined : props.currentFolder ?? '/'" @activate="folderNavigation.open($event.id)" />
+                <Tree v-model:expanded-ids="librarySidebar.folders.expandedNodeUids" :data="folders.nodes" :selected-id="props.isTrash ? undefined : props.currentFolder ?? '/'" @activate="folders.open($event.id)" />
             </SidebarContent>
 
             <!-- Trash navigation -->
@@ -2816,7 +2809,7 @@ const downloadFile = reactive({
             <div class="max-h-80 overflow-y-auto">
 
                 <!-- Destination folders -->
-                <Tree :data="moveFolderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="props.currentFolder ?? '/'" @activate="contextMenu.moveToFolder" />
+                <Tree :data="moveFolderNodes" :default-expanded-ids="folders.expandedNodeUids" :selected-id="props.currentFolder ?? '/'" @activate="contextMenu.moveToFolder" />
             </div>
         </DialogContent>
     </Dialog>
