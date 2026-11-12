@@ -271,12 +271,6 @@ onBeforeUnmount(function () {
 
 // endregion
 
-// region --- Library Items -------------------------------------------------------------------------------------------
-const libraryItems = computed(function () {
-  return props.items ?? [];
-});
-// endregion
-
 // region --- Display preferences --------------------------------------------------------------------------------------
 const libraryView = reactive({
   mode: useLocalPreference("library.view-mode"),
@@ -310,7 +304,7 @@ const itemGrid = reactive({
 
     if (!scrollElement) return;
 
-    const items = libraryItems.value;
+    const items = props.items ?? [];
 
     const getItemKey = function (index: number) {
       return items[index]?.uid ?? `pending-${index}`;
@@ -384,46 +378,8 @@ const itemGrid = reactive({
   collectIndicesInRect(rect: SelectionRect): number[] {
     return itemGrid.virtualizer?.getIndicesInRect(rect) ?? [];
   },
-
-  focusFromCheckbox(event: MouseEvent): void {
-    if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
-      return;
-    }
-
-    event.currentTarget
-        .closest<HTMLElement>("[data-library-item]")
-        ?.focus({
-          preventScroll: true,
-        });
-  },
 });
 
-const visibleGridItems = computed(function () {
-  const items = libraryItems.value;
-  const rendered = itemGrid.state?.items ?? items
-      .slice(0, 1)
-      .map(function (item, index) {
-        return {
-          key: item.uid,
-          index: index,
-          style: {},
-        };
-      });
-
-  return rendered.flatMap(function (entry) {
-    const item = items[entry.index];
-
-    return item
-        ? [
-          {
-            item: item,
-            index: entry.index,
-            style: entry.style,
-          },
-        ]
-        : [];
-  });
-});
 const itemGridElement = computed(function () {
   return itemGrid.component?.$el as HTMLElement | undefined;
 });
@@ -433,7 +389,7 @@ onBeforeUnmount(itemGrid.unmount);
 watch([
   itemGridElement,
   function () {
-    return libraryItems.value;
+    return props.items;
   },
   function () {
     return libraryView.gridSize[0];
@@ -455,18 +411,6 @@ watch([
 // region --- Item table -----------------------------------------------------------------------------------------------
 const itemTable = reactive({
   component: useTemplateRef<InstanceType<typeof TableBody>>("libraryTableBody"),
-
-  focusFromCheckbox(event: MouseEvent): void {
-    if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
-      return;
-    }
-
-    event.currentTarget
-        .closest<HTMLElement>("[data-library-item]")
-        ?.focus({
-          preventScroll: true,
-        });
-  },
 });
 
 const tableElement = computed(function () {
@@ -484,7 +428,7 @@ const selection = reactive({
     if (!selectionElement.value) return;
     if (selection.engine) return;
 
-    const uids = libraryItems.value.map(function (item) {
+    const uids = (props.items ?? []).map(function (item) {
       return item.uid;
     });
 
@@ -543,13 +487,6 @@ const selection = reactive({
   },
 });
 
-const singleSelectedItem = computed(function () {
-  if (selection.uids.length !== 1) return null;
-
-  return libraryItems.value.find(function (item) {
-    return item.uid === selection.uids[0];
-  }) ?? null;
-});
 const selectionElement = computed(function () {
   return libraryView.mode === "grid"
       ? itemGridElement.value
@@ -560,7 +497,7 @@ onMounted(selection.mount);
 onBeforeUnmount(selection.unmount);
 watch([
   function () {
-    return libraryItems.value.map(function (item) {
+    return (props.items ?? []).map(function (item) {
       return item.uid;
     });
   },
@@ -656,7 +593,7 @@ const fileMove = reactive({
   },
 
   canMove(uids: string[], targetUid: string): boolean {
-    if (targetUid === (props.currentFolder ?? "/") || uids.includes(targetUid)) {
+    if (targetUid === (props.currentFolder ?? "/")) {
       return false;
     }
 
@@ -716,7 +653,7 @@ onMounted(function () {
               fileMove.previews = (state.payload ?? [])
                   .slice(0, 3)
                   .flatMap(function (uid) {
-                    const item = libraryItems.value.find(function (file) {
+                    const item = props.items?.find(function (file) {
                       return file.uid === uid;
                     });
 

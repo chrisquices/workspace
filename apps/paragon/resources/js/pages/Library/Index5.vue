@@ -75,7 +75,7 @@ import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, EmptyConte
 import {FileMetadata} from "workspace-packages/ui/file-metadata";
 import {TruncateMiddle} from "workspace-packages/ui/truncate-middle";
 import {createVirtualizer} from "workspace-packages/ui-engines/virtualize";
-import type {VirtualizerEngine, VirtualizerState} from "workspace-packages/ui-engines/virtualize";
+import type {VirtualizerEngine, VirtualizerItem, VirtualizerState} from "workspace-packages/ui-engines/virtualize";
 import {Checkbox} from "workspace-packages/ui/checkbox";
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from "workspace-packages/ui/grid";
 import {Avatar, AvatarFallback, AvatarImage} from "workspace-packages/ui/avatar";
@@ -151,12 +151,34 @@ const folderNavigation = reactive({
 // endregion
 
 // region --- Items ----------------------------------------------------------------------------------------------------
+type LibraryGridItem = Pick<VirtualizerItem, "index" | "style"> & {
+  item: LibraryItem;
+};
+
 const items = reactive({
+  list: computed(function () {
+    return props.items ?? [];
+  }),
   isLoading: computed(function () {
     return props.items === undefined;
   }),
   grid: {
     element: null as HTMLElement | null,
+    visible: computed(function (): LibraryGridItem[] {
+      if (!items.virtualizer.state) {
+        return items.list.slice(0, 1).map(function (item) {
+          return {item, index: 0, style: {}};
+        });
+      }
+
+      return items.virtualizer.state.items.flatMap(function (entry) {
+        const item = items.list[entry.index];
+
+        return item
+          ? [{item, index: entry.index, style: entry.style}]
+          : [];
+      });
+    }),
   },
   virtualizer: {
     engine: shallowRef<VirtualizerEngine | null>(null),
@@ -674,6 +696,7 @@ const moveFiles = useInertiaHelperForm({
             if (this.processing) return;
             if (!uids.length || props.isTrash) return;
             if (targetUid === (props.currentFolder ?? "/")) return;
+            if (uids.includes(targetUid)) return;
 
             this.uids = [...uids];
             this.destinationFolderUid = targetUid === "/" ? null : targetUid;
