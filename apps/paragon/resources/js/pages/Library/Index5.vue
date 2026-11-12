@@ -1448,7 +1448,7 @@ const moveFiles = useInertiaHelperForm({
                                     <TooltipTrigger as-child>
 
                                         <!-- Details -->
-                                        <Button type="button" variant="secondary" size="icon-xs" @click="detailsSidebar.toggle()">
+                                        <Button type="button" variant="secondary" size="icon-xs" @click.exact="detailsSidebar.toggle()">
                                             <Info />
                                         </Button>
                                     </TooltipTrigger>
@@ -1503,7 +1503,7 @@ const moveFiles = useInertiaHelperForm({
                                     <TooltipTrigger as-child>
 
                                         <!-- Sort direction -->
-                                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click="filters.sort(filters.sortBy)">
+                                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click.exact="filters.sort(filters.sortBy)">
                                             <ArrowDownAZ v-if="props.sortDirection === 'asc'" />
                                             <ArrowUpAZ v-else />
                                             {{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
@@ -1574,13 +1574,13 @@ const moveFiles = useInertiaHelperForm({
                                         <EmptyContent v-if="!props.isTrash" class="max-w-none flex-row justify-center">
 
                                             <!-- New Folder -->
-                                            <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click="newFolderDialog.show()">
+                                            <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click.exact="newFolderDialog.show()">
                                                 <Plus />
                                                 <span>New Folder</span>
                                             </Button>
 
                                             <!-- Upload Files -->
-                                            <Button type="button" variant="primary" size="default" title="Upload Files" aria-label="Upload Files" @click="upload.dropzone?.openFilePicker()">
+                                            <Button type="button" variant="primary" size="default" title="Upload Files" aria-label="Upload Files" @click.exact="upload.dropzone?.openFilePicker()">
                                                 <Upload />
                                                 <span>Upload Files</span>
                                             </Button>
@@ -1601,7 +1601,7 @@ const moveFiles = useInertiaHelperForm({
                                         <EmptyContent>
 
                                             <!-- Reset filters -->
-                                            <Button type="button" variant="secondary" size="default" title="Reset filters" aria-label="Reset filters" @click="filters.reset()">
+                                            <Button type="button" variant="secondary" size="default" title="Reset filters" aria-label="Reset filters" @click.exact="filters.reset()">
                                                 <span>Reset filters</span>
                                             </Button>
                                         </EmptyContent>
@@ -1697,22 +1697,22 @@ const moveFiles = useInertiaHelperForm({
                                                     </TableHead>
 
                                                     <!-- Name -->
-                                                    <TableHead :size="preferences.tableControlSize" sortable :sorted="props.sortBy === 'name'" :sort-direction="props.sortDirection" @click="filters.sort('name')">
+                                                    <TableHead :size="preferences.tableControlSize" sortable :sorted="props.sortBy === 'name'" :sort-direction="props.sortDirection" @click.exact="filters.sort('name')">
                                                         Name
                                                     </TableHead>
 
                                                     <!-- Type -->
-                                                    <TableHead :size="preferences.tableControlSize" sortable :sorted="props.sortBy === 'type'" :sort-direction="props.sortDirection" @click="filters.sort('type')">
+                                                    <TableHead :size="preferences.tableControlSize" sortable :sorted="props.sortBy === 'type'" :sort-direction="props.sortDirection" @click.exact="filters.sort('type')">
                                                         Type
                                                     </TableHead>
 
                                                     <!-- Size -->
-                                                    <TableHead :size="preferences.tableControlSize" sortable :sorted="props.sortBy === 'size'" :sort-direction="props.sortDirection" @click="filters.sort('size')">
+                                                    <TableHead :size="preferences.tableControlSize" sortable :sorted="props.sortBy === 'size'" :sort-direction="props.sortDirection" @click.exact="filters.sort('size')">
                                                         Size
                                                     </TableHead>
 
                                                     <!-- Created -->
-                                                    <TableHead :size="preferences.tableControlSize" sortable :sorted="props.sortBy === 'created_at'" :sort-direction="props.sortDirection" @click="filters.sort('created_at')">
+                                                    <TableHead :size="preferences.tableControlSize" sortable :sorted="props.sortBy === 'created_at'" :sort-direction="props.sortDirection" @click.exact="filters.sort('created_at')">
                                                         Created
                                                     </TableHead>
                                                 </TableRow>
@@ -1842,13 +1842,13 @@ const moveFiles = useInertiaHelperForm({
                     </span>
 
                     <!-- Deselect All -->
-                    <Button v-if="selection.uids.length === items.list.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click="selection.engine?.clear()">
+                    <Button v-if="selection.uids.length === items.list.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection.engine?.clear()">
                         <Square />
                         <span>Deselect All</span>
                     </Button>
 
                     <!-- Select All -->
-                    <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click="selection.engine?.selectAll()">
+                    <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="selection.engine?.selectAll()">
                         <SquareCheck />
                         <span>Select All</span>
                     </Button>
@@ -1857,13 +1857,13 @@ const moveFiles = useInertiaHelperForm({
                     <ButtonGroup v-if="props.isTrash">
 
                         <!-- Restore -->
-                        <Button type="button" variant="secondary" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Restore" aria-label="Restore" @click="restoreFiles.handleSubmit(selection.uids)">
+                        <Button type="button" variant="secondary" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Restore" aria-label="Restore" @click.exact="restoreFiles.handleSubmit(selection.uids)">
                             <RotateCcw />
                             <span>Restore</span>
                         </Button>
 
                         <!-- Delete permanently -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently" @click="purgeFilesAlertDialog.show({uids: [...selection.uids]})">
+                        <Button type="button" variant="destructive" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently" @click.exact="purgeFilesAlertDialog.show({uids: [...selection.uids]})">
                             <Trash2 />
                             <span>Delete permanently</span>
                         </Button>
@@ -1873,14 +1873,14 @@ const moveFiles = useInertiaHelperForm({
                     <ButtonGroup v-else-if="!props.isTrash">
 
                         <!-- Move to Trash -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click="deleteFilesAlertDialog.show({uids: [...selection.uids]})">
+                        <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click.exact="deleteFilesAlertDialog.show({uids: [...selection.uids]})">
                             <Trash2 />
                             <span class="sm:not-sr-only">Move to Trash</span>
                         </Button>
                     </ButtonGroup>
 
                     <!-- Clear Selection -->
-                    <Button type="button" variant="ghost" size="icon-sm" @click="selection.engine?.clear()">
+                    <Button type="button" variant="ghost" size="icon-sm" @click.exact="selection.engine?.clear()">
                         <X />
                     </Button>
                 </div>
@@ -1902,7 +1902,7 @@ const moveFiles = useInertiaHelperForm({
                     <SidebarHeader class="flex-row items-center justify-end px-4">
 
                         <!-- Close details -->
-                        <Button type="button" variant="ghost" size="icon-sm" @click="detailsSidebar.close()">
+                        <Button type="button" variant="ghost" size="icon-sm" @click.exact="detailsSidebar.close()">
                             <X />
                         </Button>
                     </SidebarHeader>
