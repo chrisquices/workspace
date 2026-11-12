@@ -80,7 +80,12 @@ const upload = reactive({
 
     enqueue(file: globalThis.File | null, folderPath: string[]): void {
         const type = file?.type.split("/")[0];
-        const icon = file ? (type === "image" || type === "video" || type === "audio" ? type : "file") : "folder";
+        let icon: keyof typeof mediaIcons = "folder";
+
+        if (file) {
+            icon = type === "image" || type === "video" || type === "audio" ? type : "file";
+        }
+
         const item: LibraryUploadItem = {
             id: crypto
                 .randomUUID()
@@ -273,10 +278,13 @@ const folderNavigation = reactive({
     })),
 
     open(uid: string): void {
+        const folder = uid === "/" ? null : uid;
+        const search = props.isTrash ? null : props.search || null;
+
         router.get(libraryIndex.url({
             mergeQuery: {
-                folder: uid === "/" ? null : uid,
-                search: props.isTrash ? null : props.search || null,
+                folder: folder,
+                search: search,
             },
         }), {}, {
             viewTransition: true,
@@ -1558,7 +1566,9 @@ const moveFiles = useInertiaHelperForm({
                                                 <Image v-else class="size-10" />
                                             </EmptyMedia>
 
-                                            <EmptyTitle>{{ props.isTrash ? 'Trash is empty' : props.currentFolder ? 'The folder is empty' : 'The library is empty' }}</EmptyTitle>
+                                            <EmptyTitle v-if="props.isTrash">Trash is empty</EmptyTitle>
+                                            <EmptyTitle v-else-if="props.currentFolder">The folder is empty</EmptyTitle>
+                                            <EmptyTitle v-else>The library is empty</EmptyTitle>
                                             <EmptyDescription v-if="!props.isTrash">Upload files to get started</EmptyDescription>
                                         </EmptyHeader>
 
