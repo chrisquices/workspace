@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {usePage, usePoll, Link, Head} from "@inertiajs/vue3";
+import {router, usePage, usePoll, Link, Head} from "@inertiajs/vue3";
 import {
   ArrowDownAZ,
   ArrowUpAZ,
@@ -79,16 +79,15 @@ import type {VirtualizerEngine, VirtualizerState} from "workspace-packages/ui-en
 import {Checkbox} from "workspace-packages/ui/checkbox";
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from "workspace-packages/ui/grid";
 import {Avatar, AvatarFallback, AvatarImage} from "workspace-packages/ui/avatar";
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "workspace-packages/ui/table";
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type tableSizes} from "workspace-packages/ui/table";
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from "workspace-packages/ui/breadcrumb";
 import FileName from "@/components/FileName.vue";
 import FileController, {store} from "@/actions/App/Http/Controllers/FileController";
 import {index as libraryIndex, trash as libraryTrash} from "@/actions/App/Http/Controllers/LibraryController";
-import {usePreview, MediaPreview} from "@/components/Preview";
 import {mediaIcons} from "@/lib/media";
 import {splitRenameFileName} from "@/lib/file-name";
 import {useLocalPreference} from "@/lib/local-preferences";
-import type {DownloadFormat, LibraryFolder, LibraryFolderNode, LibraryItem} from "@/types/library";
+import type {DownloadFormat, LibraryFilterPage, LibraryFolder, LibraryFolderNode, LibraryItem} from "@/types/library";
 import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
 import UploadController from "@/actions/App/Http/Controllers/UploadController";
 import {Dropzone, DropzoneOverlay, DropzoneProvider} from "@/components/Dropzone";
@@ -107,70 +106,17 @@ const props = defineProps<{
   isTrash: boolean
 }>();
 
-// region --- State ----------------------------------------------------------------------------------------------------
-const state = reactive({
-  isPageLoading: false,
-  isUploading: false,
-  isFolderNavigationLoading: false,
-  isItemsLoading: false,
-});
-
-// endregion
-
 // region --- Preferences ----------------------------------------------------------------------------------------------
-const editViewMode = useInertiaHelperForm({
-  config: {
-    openable: false,
-    minimumLoading: true,
-  },
-  form: {
-    viewMode: null,
+const preferences = reactive({
+    viewMode: useLocalPreference("library.view-mode"),
+    gridSize: useLocalPreference("library.grid-size"),
+    tableSize: useLocalPreference("library.table-size"),
 
-    handleSubmit(): void {
-      if (this.processing) return;
+    tableControlSize: computed(function (): keyof typeof tableSizes {
+        const sizes = ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const;
 
-      this.submit();
-    },
-
-    submit(): void {
-    },
-  },
-});
-const editGridSize = useInertiaHelperForm({
-  config: {
-    openable: false,
-    minimumLoading: true,
-  },
-  form: {
-    gridSize: null,
-
-    handleSubmit(): void {
-      if (this.processing) return;
-
-      this.submit();
-    },
-
-    submit(): void {
-    },
-  },
-});
-const editTableSize = useInertiaHelperForm({
-  config: {
-    openable: false,
-    minimumLoading: true,
-  },
-  form: {
-    tableSize: null,
-
-    handleSubmit(): void {
-      if (this.processing) return;
-
-      this.submit();
-    },
-
-    submit(): void {
-    },
-  },
+        return sizes[preferences.tableSize[0]] ?? "default";
+    }),
 });
 // endregion
 
@@ -191,6 +137,14 @@ const folderNavigation = reactive({
   })),
 
   open(uid: string): void {
+    router.get(libraryIndex.url({
+      mergeQuery: {
+        folder: uid === "/" ? null : uid,
+        search: props.isTrash ? null : props.search || null,
+      },
+    }), {}, {
+      viewTransition: true,
+    });
   },
 });
 
@@ -198,6 +152,9 @@ const folderNavigation = reactive({
 
 // region --- Items ----------------------------------------------------------------------------------------------------
 const items = reactive({
+  isLoading: computed(function () {
+    return props.items === undefined;
+  }),
   grid: {
     element: null as HTMLElement | null,
   },
@@ -206,17 +163,8 @@ const items = reactive({
     element: null as HTMLElement | null,
     state: shallowRef<VirtualizerState | null>(null),
 
-    onMounted() {
-    },
-
     unmount() {
       items.virtualizer?.engine?.destroy();
-
-      // items.virtualizer?.state? = null;
-      // items.virtualizer?.element? = null;
-    },
-
-    sync() {
     },
   },
 });
@@ -594,7 +542,7 @@ const detailsSidebar = reactive({
 
 // region --- Filters --------------------------------------------------------------------------------------------------
 const filters = reactive({
-    page: usePage(),
+    page: usePage<LibraryFilterPage>(),
     search: props.search,
     sortBy: props.sortBy,
     sortDirection: props.sortDirection,
@@ -709,6 +657,50 @@ watch([
 
 onBeforeUnmount(function () {
     searchFiles.cancel();
+});
+// endregion
+
+// region --- Move Files -----------------------------------------------------------------------------------------------
+const moveFiles = useInertiaHelperForm({
+    config: {
+        openable: false,
+        minimumLoading: false,
+    },
+    form: {
+        uids: [] as string[],
+        destinationFolderUid: null as string | null,
+
+        handleSubmit(uids: string[], targetUid: string): void {
+            if (this.processing) return;
+            if (!uids.length || props.isTrash) return;
+            if (targetUid === (props.currentFolder ?? "/")) return;
+
+            this.uids = [...uids];
+            this.destinationFolderUid = targetUid === "/" ? null : targetUid;
+
+            this.submit();
+        },
+
+        submit(): void {
+            const count = this.uids.length;
+
+            this.patch(FileController.move().url, {
+                invalidateCacheTags: ["library"],
+                only: ["items", "folders"],
+                showProgress: false,
+                preserveState: true,
+                preserveScroll: true,
+
+                onSuccess: function () {
+                    toast.success(count === 1 ? "File moved." : "Files moved.");
+                },
+
+                onError: function (errors) {
+                    toastFirstValidationError(errors);
+                },
+            });
+        },
+    },
 });
 // endregion
 

@@ -5,6 +5,41 @@ namespace App\Helpers;
 class LibraryHelper
 {
     /**
+     * @param  array<string, list<string>>  $formats
+     * @return list<array{type: string, label: string, formats: list<array{key: string, label: string}>}>
+     */
+    public static function fileTypeGroups(array $formats): array
+    {
+        $labels = [
+            'image' => 'Images',
+            'video' => 'Videos',
+            'audio' => 'Audio',
+            'document' => 'Documents',
+        ];
+
+        $groups = [];
+
+        foreach ($formats as $type => $extensions) {
+            $options = [];
+
+            foreach ($extensions as $extension) {
+                $options[] = [
+                    'key' => 'extension:'.strtolower($extension),
+                    'label' => strtoupper($extension),
+                ];
+            }
+
+            $groups[] = [
+                'type' => $type,
+                'label' => $labels[$type] ?? ucfirst($type),
+                'formats' => $options,
+            ];
+        }
+
+        return $groups;
+    }
+
+    /**
      * @param  array<array-key, array<string, mixed>>  $items
      * @param  list<string>  $types
      * @return list<array<string, mixed>>

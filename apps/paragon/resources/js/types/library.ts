@@ -18,6 +18,21 @@ export type LibraryResolution = {
 
 export type DownloadFormat = 'original' | `${LibraryResolution['value']}-${'source' | 'png' | 'jpg'}`;
 
+export type LibraryFileTypeGroup = {
+  type: string;
+  label: string;
+  formats: {
+    key: string;
+    label: string;
+  }[];
+};
+
+export type LibraryFilterPage = {
+  config: {
+    fileTypeGroups: LibraryFileTypeGroup[];
+  };
+};
+
 export type LibraryItem = {
   uid: string;
   name: string;

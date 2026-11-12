@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helpers\LibraryHelper;
 use App\Http\Resources\Library\SupportedFileFormatsResource;
 use App\Http\Resources\Preference\PreferenceResource;
 use App\Http\Resources\User\UserResource;
@@ -61,6 +62,7 @@ class HandleInertiaRequests extends Middleware
         $config = [
             'upload' => $upload,
             'supportedFileFormats' => $supportedFileFormats,
+            'fileTypeGroups' => LibraryHelper::fileTypeGroups($supportedFileFormats),
         ];
 
         $preferences = function () use ($userRaw, $request): ?array {

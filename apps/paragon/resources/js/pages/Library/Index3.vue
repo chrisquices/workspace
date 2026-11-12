@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import {router, usePage, Link, Head} from "@inertiajs/vue3";
+import {Link, Head} from "@inertiajs/vue3";
 import {
   ArrowDownAZ,
   ArrowUpAZ,
   ArrowUpDown,
-  Folder,
   Grid2X2,
-  House,
   Maximize2,
   List,
   Info,
@@ -81,12 +79,9 @@ import {Avatar, AvatarFallback, AvatarImage} from "workspace-packages/ui/avatar"
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "workspace-packages/ui/table";
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from "workspace-packages/ui/breadcrumb";
 import FileName from "@/components/FileName.vue";
-import FileController from "@/actions/App/Http/Controllers/FileController";
-import {index as libraryIndex} from "@/actions/App/Http/Controllers/LibraryController";
-import {usePreview, MediaPreview} from "@/components/Preview";
 import {mediaIcons} from "@/lib/media";
 import {useLocalPreference} from "@/lib/local-preferences";
-import type {LibraryFolder, LibraryFolderNode, LibraryItem} from "@/types/library";
+import type {LibraryFolder, LibraryItem} from "@/types/library";
 import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
 import UploadController from "@/actions/App/Http/Controllers/UploadController";
 import {Dropzone, DropzoneOverlay, DropzoneProvider} from "@/components/Dropzone";
@@ -105,39 +100,6 @@ const props = defineProps<{
   breadcrumbs: BreadcrumbItemData[]
   albumPath?: { label: string, href?: string }[]
 }>();
-
-// region --- Preview --------------------------------------------------------------------------------------------------
-const previewEngine = reactive({
-  controller: usePreview(),
-
-  open(item: LibraryItem) {
-    if (item.type === "folder") {
-      if (!props.isTrash) folders.open(item.uid);
-
-      return;
-    }
-
-    previewEngine.controller.open(function () {
-      return libraryItems.value.filter(function (file): file is LibraryItem & { type: Exclude<LibraryItem["type"], "folder"> } {
-        return file.type !== "folder";
-      });
-    }, item.uid);
-  },
-
-  openFocused(index: number | null): void {
-    if (index === null) return;
-
-    const item = libraryItems.value[index];
-
-    if (item) previewEngine.open(item);
-  },
-});
-
-onBeforeUnmount(function () {
-  previewEngine.controller.close();
-});
-
-// endregion
 
 // region --- Uploads --------------------------------------------------------------------------------------------------
 type LibraryUploadItem = UploadFile & { file: globalThis.File | null, parentUid: string | null, folderPath: string[] };
@@ -309,75 +271,7 @@ onBeforeUnmount(function () {
 
 // endregion
 
-// region --- Folder navigation ----------------------------------------------------------------------------------------
-const folders = reactive({
-  nodes: computed(function (): LibraryFolderNode[] {
-    return props.folders.map(function buildNode(folder: LibraryFolder): LibraryFolderNode {
-      return {
-        id: folder.uid,
-        label: folder.name,
-        icon: folder.uid === "/" ? House : Folder,
-        children: folder.children.map(buildNode),
-      };
-    });
-  }),
-
-  open(uid: string): void {
-    previewEngine.controller.close();
-
-    selection.engine?.clear();
-
-    router.get(libraryIndex.url({
-      mergeQuery: {
-        folder: uid === "/" ? null : uid,
-        ...(props.isTrash
-            ? {
-              search: null,
-            }
-            : {}),
-      },
-    }), {}, {
-      viewTransition: true,
-    });
-  },
-});
-
-const folderLoading = computed(function () {
-  return props.items === undefined;
-});
-// endregion
-
-// region --- File type filtering --------------------------------------------------------------------------------------
-const fileTypes = reactive({
-  page: usePage<{ config: { supportedFileFormats: Record<string, string[]> } }>(),
-  labels: {
-    image: "Images",
-    video: "Videos",
-    audio: "Audio",
-    document: "Documents",
-  } as Record<string, string>,
-
-
-});
-
-const fileTypeGroups = computed(function () {
-  return Object
-      .entries(fileTypes.page.props.config.supportedFileFormats)
-      .map(function ([type, extensions]) {
-        return {
-          type: type,
-          label: fileTypes.labels[type] ?? type
-              .charAt(0)
-              .toUpperCase() + type.slice(1),
-          formats: extensions.map(function (extension) {
-            return ({
-              key: `extension:${extension.toLowerCase()}`,
-              label: extension.toUpperCase(),
-            });
-          }),
-        };
-      });
-});
+// region --- Library Items -------------------------------------------------------------------------------------------
 const libraryItems = computed(function () {
   return props.items ?? [];
 });
@@ -387,34 +281,6 @@ const libraryItems = computed(function () {
 const libraryView = reactive({
   mode: useLocalPreference("library.view-mode"),
   gridSize: useLocalPreference("library.grid-size"),
-
-  set(value: unknown): void {
-    if (value === "grid" || value === "table") {
-      libraryView.mode = value;
-    }
-  },
-});
-
-const tableSizing = reactive({
-  steps: ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const,
-  value: useLocalPreference("library.table-size"),
-});
-
-const tableControlSize = computed(function () {
-  return tableSizing.steps[tableSizing.value[0]] ?? "default";
-});
-const viewSize = computed({
-  get: function () {
-    return libraryView.mode === "grid" ? libraryView.gridSize : tableSizing.value;
-  },
-
-  set: function (value: number[]) {
-    if (libraryView.mode === "grid") {
-      libraryView.gridSize = value;
-    } else {
-      tableSizing.value = value;
-    }
-  },
 });
 
 // endregion
@@ -584,9 +450,6 @@ watch([
   flush: "post",
 });
 
-const gridColumns = computed(function () {
-  return itemGrid.state?.columns ?? 1;
-});
 // endregion
 
 // region --- Item table -----------------------------------------------------------------------------------------------
@@ -642,7 +505,7 @@ const selection = reactive({
           },
 
           calculateColumnCount: function () {
-            return libraryView.mode === "grid" ? gridColumns.value ?? 1 : 1;
+            return libraryView.mode === "grid" ? itemGrid.state?.columns ?? 1 : 1;
           },
         },
         mode: "multi",
@@ -657,10 +520,6 @@ const selection = reactive({
           onChange: function (state) {
             selection.uids = state.selected;
             selection.marquee = state.marquee;
-          },
-
-          onEnter: function ({state}) {
-            previewEngine.openFocused(state.focused);
           },
 
           onFocusRequest: function ({index}) {
@@ -684,9 +543,6 @@ const selection = reactive({
   },
 });
 
-const allSelected = computed(function () {
-  return libraryItems.value.length > 0 && selection.uids.length === libraryItems.value.length;
-});
 const singleSelectedItem = computed(function () {
   if (selection.uids.length !== 1) return null;
 
@@ -723,13 +579,15 @@ watch([
 }, {
   flush: "post",
 });
-watch([selectionElement, folderLoading], async function ([container, loading], [, wasLoading]) {
+watch([selectionElement, function () {
+  return props.items === undefined;
+}], async function ([container, loading], [, wasLoading]) {
   if (!container || loading) return;
 
   // The loading transition can still have the item area hidden during this watcher.
   await nextTick();
 
-  if (selectionElement.value !== container || folderLoading.value) {
+  if (selectionElement.value !== container || props.items === undefined) {
     return;
   }
 
@@ -771,7 +629,7 @@ const fileMove = reactive({
   },
 
   getFiles(event: PointerEvent): string[] | null {
-    if (props.isTrash || event.button !== 0 || !event.isPrimary || moveFiles.processing) {
+    if (props.isTrash || event.button !== 0 || !event.isPrimary) {
       return null;
     }
 
@@ -798,7 +656,7 @@ const fileMove = reactive({
   },
 
   canMove(uids: string[], targetUid: string): boolean {
-    if (moveFiles.processing || targetUid === (props.currentFolder ?? "/") || uids.includes(targetUid)) {
+    if (targetUid === (props.currentFolder ?? "/") || uids.includes(targetUid)) {
       return false;
     }
 
@@ -822,30 +680,6 @@ const fileMove = reactive({
     });
   },
 
-  disableDestinations(nodes: LibraryFolderNode[], uids: string[]): LibraryFolderNode[] {
-    return nodes.map(function (node) {
-      return {
-        ...node,
-        selectionDisabled: !uids.length || !fileMove.canMove(uids, node.id),
-        children: fileMove.disableDestinations(node.children, uids),
-      };
-    });
-  },
-
-  submitContext(node: Pick<LibraryFolderNode, "id">): void {
-    if (!contextMenu.item || moveFiles.processing) return;
-
-    const uids = selection.uids.length ? [...selection.uids] : [contextMenu.item.uid];
-
-    if (!fileMove.canMove(uids, node.id)) {
-      toast.error("Choose a different destination folder.");
-
-      return;
-    }
-
-    moveFiles.handleSubmit(uids, node.id);
-  },
-
   refreshTargets(): void {
     fileMove.targetCleanups
         .splice(0)
@@ -865,52 +699,6 @@ const fileMove = reactive({
           fileMove.targetCleanups.push(fileMove.engine!.registerTarget(element, uid));
         });
   },
-});
-
-const moveFiles = useInertiaHelperForm({
-  config: {
-    openable: false,
-    minimumLoading: false,
-  },
-  form: {
-    uids: [] as string[],
-    destinationFolderUid: null as string | null,
-
-    handleSubmit(uids: string[], targetUid: string): void {
-      if (this.processing) return;
-      if (!fileMove.canMove(uids, targetUid)) return;
-
-      this.uids = [...uids];
-      this.destinationFolderUid = targetUid === "/" ? null : targetUid;
-
-      this.submit();
-    },
-
-    submit(): void {
-      const count = this.uids.length;
-
-      this.patch(FileController.move().url, {
-        invalidateCacheTags: ["library"],
-        only: ["items", "folders"],
-        showProgress: false,
-        preserveState: true,
-        preserveScroll: true,
-
-        onSuccess: function () {
-          contextMenu.isOpen = false;
-
-          toast.success(count === 1 ? "File moved." : "Files moved.");
-        },
-
-        onError: toastFirstValidationError,
-      });
-    },
-  },
-});
-const moveFolderNodes = computed(function () {
-  const uids = selection.uids.length ? [...selection.uids] : contextMenu.item ? [contextMenu.item.uid] : [];
-
-  return fileMove.disableDestinations(folders.nodes, uids);
 });
 
 onMounted(function () {
@@ -954,8 +742,6 @@ onMounted(function () {
         onError: function (error) {
           toast.error(error.message);
         },
-
-        onDrop: moveFiles.handleSubmit,
       },
     },
   });
@@ -983,24 +769,7 @@ onBeforeUnmount(function () {
 
 // endregion
 
-// region --- Context menu ---------------------------------------------------------------------------------------------
-const contextMenu = reactive({
-  item: null as LibraryItem | null,
-  isOpen: false,
-  moveDialogOpen: false,
 
-  show(item: LibraryItem | null): void {
-    contextMenu.item = item;
-  },
-
-  moveToFolder(node: Pick<LibraryFolderNode, "id">): void {
-    fileMove.submitContext(node);
-
-    contextMenu.moveDialogOpen = false;
-  },
-});
-
-// endregion
 
 </script>
 
