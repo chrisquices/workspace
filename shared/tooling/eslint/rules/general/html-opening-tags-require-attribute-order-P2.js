@@ -199,6 +199,7 @@ const attributeOrder = [
     '@focusout',
     '@keydown',
     '@keydown.enter',
+    '@keydown.enter.self',
     '@keydown.space',
     '@keyup',
 
