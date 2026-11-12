@@ -10,17 +10,16 @@ import { createDroppable } from "workspace-packages/ui-engines/droppable";
 import type { DroppableEngine, DroppableState } from "workspace-packages/ui-engines/droppable";
 import type { SelectionEngine, SelectionRect } from "workspace-packages/ui-engines/selection";
 import { createVirtualizer } from "workspace-packages/ui-engines/virtualize";
-import type { VirtualizerEngine, VirtualizerItem, VirtualizerState } from "workspace-packages/ui-engines/virtualize";
+import type { VirtualizerEngine, VirtualizerState } from "workspace-packages/ui-engines/virtualize";
 import type { tableSizes } from "workspace-packages/ui/table";
 import FileController, { store } from "@/actions/App/Http/Controllers/FileController";
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
 import { mediaIcons } from "@/lib/media";
 import { splitRenameFileName } from "@/lib/file-name";
 import { useLocalPreference } from "@/lib/local-preferences";
-import type { DownloadFormat, LibraryFilterPage, LibraryFolder, LibraryFolderNode, LibraryItem } from "@/types/library";
+import type { DownloadFormat, LibraryFilterPage, LibraryFolder, LibraryFolderNode, LibraryGridItem, LibraryItem, LibraryUploadItem } from "@/types/library";
 import type { BreadcrumbItem as BreadcrumbItemData } from "@/types/navigation";
 import { store as uploadStore } from "@/actions/App/Http/Controllers/UploadController";
-import type { UploadFile } from "@/components/Upload";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Badge } from "workspace-packages/ui/badge";
 import { Button } from "workspace-packages/ui/button";
@@ -48,14 +47,6 @@ import { Dropzone, DropzoneOverlay, DropzoneProvider } from "@/components/Dropzo
 import { UploadPanel } from "@/components/Upload";
 import FileName from "@/components/FileName.vue";
 
-type LibraryUploadItem = UploadFile & {
-    file: globalThis.File | null
-    parentUid: string | null
-    folderPath: string[]
-};
-type LibraryGridItem = Pick<VirtualizerItem, "index" | "style"> & {
-    item: LibraryItem
-};
 const props = defineProps<{
     folders: LibraryFolder[]
     selectedFolder: LibraryFolder[]
