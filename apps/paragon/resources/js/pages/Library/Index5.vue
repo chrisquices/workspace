@@ -206,6 +206,7 @@ watch([
     immediate: true,
     flush: "post",
 });
+
 watch(function () {
     return items.uids;
 }, function (uids) {
@@ -717,6 +718,7 @@ watch([
 }, {
     flush: "post",
 });
+
 watch([
     function () {
         return selection.element;
@@ -1305,6 +1307,7 @@ watch(function () {
 }, {
     immediate: true,
 });
+
 watch([
     function () { return filters.search; },
     function () { return filters.sortBy; },
@@ -1333,7 +1336,7 @@ onBeforeUnmount(function () {
 </script>
 
 <template>
-  <Head :title="props.isTrash ? 'Trash' : 'Library'" />
+    <Head :title="props.isTrash ? 'Trash' : 'Library'" />
 
     <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @dragstart.prevent>
 
@@ -1342,7 +1345,7 @@ onBeforeUnmount(function () {
             <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
                 <h1 class="font-semibold tracking-wide">Library</h1>
 
-                <!-- Library actions -->
+                <!-- New -->
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child :disabled="props.isTrash">
 
@@ -1387,7 +1390,7 @@ onBeforeUnmount(function () {
             <SidebarFooter>
 
                 <!-- Trash -->
-                <Button :as="Link" type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" title="Trash" aria-label="Trash" view-transition prefetch cache-tags="library">
+                <Button :as="Link" type="button" :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library" :variant="props.isTrash ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" title="Trash" aria-label="Trash">
                     <Trash2 />
                     <span>Trash</span>
                 </Button>
