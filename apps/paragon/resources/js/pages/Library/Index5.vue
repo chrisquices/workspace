@@ -96,32 +96,22 @@ const items = reactive({
             return items.grid.component?.$el ?? null;
         }),
         visible: computed(function (): LibraryGridItem[] {
-            if (!items.virtualizer.state) {
-                return items.loadedItems
-                    .slice(0, 1)
-                    .map(function (item) {
-                        return {
-                            item: item,
-                            index: 0,
-                            style: {},
-                        };
-                    });
-            }
+            const entries = items.grid.state?.items ?? [{index: 0, style: {}}];
 
-            return items.virtualizer.state.items.flatMap(function (entry) {
-                const item = items.loadedItems[entry.index];
+            return entries.flatMap(function ({index, style}) {
+                const item = items.loadedItems[index];
 
-                return item
-                    ? [
-                            {
-                                item: item,
-                                index: entry.index,
-                                style: entry.style,
-                            },
-                        ]
-                    : [];
+                if (!item) return [];
+
+                return [{
+                    item: item,
+                    index: index,
+                    style: style,
+                }];
             });
         }),
+        engine: shallowRef<VirtualizerEngine | null>(null),
+        state: shallowRef<VirtualizerState | null>(null),
     },
 
     table: {
@@ -130,16 +120,11 @@ const items = reactive({
             return items.table.component?.$el ?? null;
         }),
     },
-
-    virtualizer: {
-        engine: shallowRef<VirtualizerEngine | null>(null),
-        state: shallowRef<VirtualizerState | null>(null),
-    },
 });
 
 watch([
     function () {
-        return preferences.viewMode === "grid" && items.loadedItems.length ? items.grid.element : null;
+        return items.grid.element;
     },
     function () {
         return preferences.gridSize[0];
@@ -152,13 +137,10 @@ watch([
 
     onCleanup(function () {
         cancelled = true;
-
         engine?.destroy();
 
-        if (items.virtualizer.engine === engine) {
-            items.virtualizer.engine = null;
-            items.virtualizer.state = null;
-        }
+        items.grid.engine = null;
+        items.grid.state = null;
     });
 
     // Render the first item without the previous virtual rows before measuring it.
@@ -166,9 +148,9 @@ watch([
 
     if (cancelled) return;
 
-    const scrollElement = element
-        .closest("[data-slot=\"page-section-content\"]")
-        ?.querySelector<HTMLElement>("[data-slot=\"scroll-area-viewport\"]");
+    const scrollElement = element.closest<HTMLElement>(
+        '[data-slot="scroll-area-viewport"]',
+    );
 
     if (!scrollElement) return;
 
@@ -192,7 +174,7 @@ watch([
             },
             events: {
                 onChange: function (state) {
-                    items.virtualizer.state = state;
+                    items.grid.state = state;
                 },
 
                 onError: function (error) {
@@ -201,7 +183,7 @@ watch([
             },
         },
     });
-    items.virtualizer.engine = engine;
+    items.grid.engine = engine;
 }, {
     immediate: true,
     flush: "post",
@@ -210,9 +192,9 @@ watch([
 watch(function () {
     return items.loadedItemUids;
 }, function (uids) {
-    if (!items.virtualizer.engine) return;
+    if (!items.grid.engine) return;
 
-    items.virtualizer.engine.config.items = {
+    items.grid.engine.config.items = {
         count: uids.length,
 
         getItemKey: function (index) {
@@ -639,7 +621,7 @@ watch([
                 },
 
                 calculateColumnCount: function () {
-                    return preferences.viewMode === "grid" ? items.virtualizer.state?.columns ?? 1 : 1;
+                    return preferences.viewMode === "grid" ? items.grid.state?.columns ?? 1 : 1;
                 },
             },
             mode: "multi",
@@ -647,7 +629,7 @@ watch([
                 enabled: viewMode === "grid",
 
                 collectIndicesInRect: function (rect) {
-                    return items.virtualizer.engine?.getIndicesInRect(rect) ?? [];
+                    return items.grid.engine?.getIndicesInRect(rect) ?? [];
                 },
             },
             events: {
@@ -680,10 +662,10 @@ watch([
         return selection.pendingFocus;
     },
     function () {
-        return items.virtualizer.state;
+        return items.grid.state;
     },
     function () {
-        return items.virtualizer.engine;
+        return items.grid.engine;
     },
 ], function ([index, , engine]) {
     if (index === null) return;
@@ -1609,7 +1591,7 @@ onBeforeUnmount(function () {
                                         leave-to-class="opacity-0">
 
                                         <!-- Library files -->
-                                        <Grid v-if="items.loadedItems.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.virtualizer.state?.containerStyle" tabindex="0">
+                                        <Grid v-if="items.loadedItems.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.grid.state?.containerStyle" tabindex="0">
                                             <GridItem v-for="{item, index, style} in items.grid.visible" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                       :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button"
                                                       tabindex="0"
