@@ -1610,12 +1610,12 @@ onBeforeUnmount(function () {
 
                                         <!-- Library files -->
                                         <Grid v-if="items.list.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.virtualizer.state?.containerStyle" tabindex="0">
-                                            <GridItem v-for="{item, index, style} in items.grid.visible" :style="style" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
-                                                      class="group/grid-item relative" interactive
-                                                      :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid"
-                                                      @pointerenter="animatedThumbnail.play(item, $event)" @pointerleave="animatedThumbnail.stop()"
-                                                      @focusin="detailsSidebar.uid = item.uid" @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
-                                                      @keydown.enter.self="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)">
+                                            <GridItem v-for="{item, index, style} in items.grid.visible" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                                      :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button"
+                                                      tabindex="0"
+                                                      @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)" @focusin="detailsSidebar.uid = item.uid"
+                                                      @keydown.enter.self="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)" @pointerenter="animatedThumbnail.play(item, $event)"
+                                                      @pointerleave="animatedThumbnail.stop()">
 
                                                 <!-- File preview -->
                                                 <GridItemContent>
@@ -1712,9 +1712,9 @@ onBeforeUnmount(function () {
                                             <TableBody ref="libraryTableBody" tabindex="0">
 
                                                 <!-- Files -->
-                                                <TableRow v-for="(item, index) in items.list" :key="item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid" :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0"
-                                                          :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" class="cursor-pointer" @focusin="detailsSidebar.uid = item.uid"
-                                                          @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
+                                                <TableRow v-for="(item, index) in items.list" :key="item.uid" class="cursor-pointer" :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                                          :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
+                                                          @focusin="detailsSidebar.uid = item.uid"
                                                           @keydown.enter.self="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)">
 
                                                     <!-- Selection -->

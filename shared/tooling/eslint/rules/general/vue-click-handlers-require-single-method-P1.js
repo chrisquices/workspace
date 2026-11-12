@@ -1,5 +1,6 @@
 
 // Require one method reference or one direct method call in each Vue click handler.
+// Allow valueless handlers with .stop or .prevent for modifier-only behavior.
 // Allow ternaries inside arguments, including nested payload values. Keep method
 // selection direct. Move logical short-circuiting, mutations, inline functions,
 // and additional calls into the method, including logic nested in arguments or
@@ -79,6 +80,12 @@ export default {
             VAttribute(node) {
                 if (!node.directive || node.key.name.name !== 'on'
                     || node.key.argument?.type !== 'VIdentifier' || node.key.argument.name !== 'click') {
+                    return;
+                }
+
+                if (!node.value && node.key.modifiers.some(function (modifier) {
+                    return modifier.name === 'stop' || modifier.name === 'prevent';
+                })) {
                     return;
                 }
 
