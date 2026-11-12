@@ -59,6 +59,171 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
+// region --- Preferences #PUBLIC --------------------------------------------------------------------------------------
+const preferences = reactive({
+    viewMode: useLocalPreference("library.view-mode"),
+    gridSize: useLocalPreference("library.grid-size"),
+    tableSize: useLocalPreference("library.table-size"),
+
+    tableControlSize: computed(function (): keyof typeof tableSizes {
+        const sizes = ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const;
+
+        return sizes[preferences.tableSize[0]] ?? "default";
+    }),
+});
+
+// endregion
+
+// region --- Items #PUBLIC --------------------------------------------------------------------------------------------
+const items = reactive({
+    list: computed(function () {
+        return props.items ?? [];
+    }),
+
+    uids: computed(function (): string[] {
+        return items.list.map(function (item) {
+            return item.uid;
+        });
+    }),
+
+    isLoading: computed(function () {
+        return props.items === undefined;
+    }),
+
+    grid: {
+        component: useTemplateRef<InstanceType<typeof Grid>>("libraryGrid"),
+        element: computed(function (): HTMLElement | null {
+            return items.grid.component?.$el ?? null;
+        }),
+        visible: computed(function (): LibraryGridItem[] {
+            if (!items.virtualizer.state) {
+                return items.list
+                    .slice(0, 1)
+                    .map(function (item) {
+                        return {
+                            item: item,
+                            index: 0,
+                            style: {},
+                        };
+                    });
+            }
+
+            return items.virtualizer.state.items.flatMap(function (entry) {
+                const item = items.list[entry.index];
+
+                return item
+                    ? [
+                            {
+                                item: item,
+                                index: entry.index,
+                                style: entry.style,
+                            },
+                        ]
+                    : [];
+            });
+        }),
+    },
+
+    table: {
+        component: useTemplateRef<InstanceType<typeof TableBody>>("libraryTableBody"),
+        element: computed(function (): HTMLElement | null {
+            return items.table.component?.$el ?? null;
+        }),
+    },
+
+    virtualizer: {
+        engine: shallowRef<VirtualizerEngine | null>(null),
+        state: shallowRef<VirtualizerState | null>(null),
+    },
+});
+
+watch([
+    function () {
+        return preferences.viewMode === "grid" && items.list.length ? items.grid.element : null;
+    },
+    function () {
+        return preferences.gridSize[0];
+    },
+], async function ([element], _, onCleanup) {
+    if (!element) return;
+
+    let cancelled = false;
+    let engine: VirtualizerEngine | null = null;
+
+    onCleanup(function () {
+        cancelled = true;
+
+        engine?.destroy();
+
+        if (items.virtualizer.engine === engine) {
+            items.virtualizer.engine = null;
+            items.virtualizer.state = null;
+        }
+    });
+
+    // Render the first item without the previous virtual rows before measuring it.
+    await nextTick();
+
+    if (cancelled) return;
+
+    const scrollElement = element
+        .closest("[data-slot=\"page-section-content\"]")
+        ?.querySelector<HTMLElement>("[data-slot=\"scroll-area-viewport\"]");
+
+    if (!scrollElement) return;
+
+    const uids = items.uids;
+
+    engine = createVirtualizer({
+        element: element,
+        config: {
+            items: {
+                count: uids.length,
+
+                getItemKey: function (index) {
+                    return uids[index];
+                },
+            },
+            layout: {
+                strategy: "virtual",
+            },
+            viewport: {
+                scrollElement: scrollElement,
+            },
+            events: {
+                onChange: function (state) {
+                    items.virtualizer.state = state;
+                },
+
+                onError: function (error) {
+                    toast.error(error.message);
+                },
+            },
+        },
+    });
+    items.virtualizer.engine = engine;
+}, {
+    immediate: true,
+    flush: "post",
+});
+watch(function () {
+    return items.uids;
+}, function (uids) {
+    if (!items.virtualizer.engine) return;
+
+    items.virtualizer.engine.config.items = {
+        count: uids.length,
+
+        getItemKey: function (index) {
+            return uids[index];
+        },
+    };
+}, {
+    flush: "post",
+});
+
+// endregion
+
 // region --- Uploads --------------------------------------------------------------------------------------------------
 const upload = reactive({
     dropzone: useTemplateRef<InstanceType<typeof DropzoneProvider>>("libraryDropzone"),
@@ -166,8 +331,6 @@ const uploadFiles = useInertiaHelperForm({
         },
 
         submit(item: LibraryUploadItem): void {
-            const currentUpload = this;
-
             this.post(uploadStore.url(), {
                 invalidateCacheTags: ["library"],
                 only: ["items", "folders"],
@@ -216,10 +379,10 @@ const uploadFiles = useInertiaHelperForm({
                 },
 
                 onFinish: function () {
-                    currentUpload.transform(function (data) {
+                    uploadFiles.transform(function (data) {
                         return data;
                     });
-                    currentUpload.handleSubmit();
+                    uploadFiles.handleSubmit();
                 },
             });
         },
@@ -247,20 +410,6 @@ onBeforeUnmount(function () {
 
 // endregion
 
-// region --- Preferences ----------------------------------------------------------------------------------------------
-const preferences = reactive({
-    viewMode: useLocalPreference("library.view-mode"),
-    gridSize: useLocalPreference("library.grid-size"),
-    tableSize: useLocalPreference("library.table-size"),
-    tableControlSize: computed(function (): keyof typeof tableSizes {
-        const sizes = ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const;
-
-        return sizes[preferences.tableSize[0]] ?? "default";
-    }),
-});
-
-// endregion
-
 // region --- Folder Navigation ----------------------------------------------------------------------------------------
 const folderNavigation = reactive({
     nodes: computed(function (): LibraryFolderNode[] {
@@ -273,6 +422,7 @@ const folderNavigation = reactive({
             };
         });
     }),
+
     expandedNodeUids: useLocalPreference("library.expanded-folder-uids", props.selectedFolder.map(function (folder) {
         return folder.uid;
     })),
@@ -294,156 +444,12 @@ const folderNavigation = reactive({
 
 // endregion
 
-// region --- Items ----------------------------------------------------------------------------------------------------
-const items = reactive({
-    list: computed(function () {
-        return props.items ?? [];
-    }),
-    uids: computed(function (): string[] {
-        return items.list.map(function (item) {
-            return item.uid;
-        });
-    }),
-    isLoading: computed(function () {
-        return props.items === undefined;
-    }),
-    grid: {
-        component: useTemplateRef<InstanceType<typeof Grid>>("libraryGrid"),
-        element: computed(function (): HTMLElement | null {
-            return items.grid.component?.$el ?? null;
-        }),
-        visible: computed(function (): LibraryGridItem[] {
-            if (!items.virtualizer.state) {
-                return items.list
-                    .slice(0, 1)
-                    .map(function (item) {
-                        return {
-                            item: item,
-                            index: 0,
-                            style: {},
-                        };
-                    });
-            }
-
-            return items.virtualizer.state.items.flatMap(function (entry) {
-                const item = items.list[entry.index];
-
-                return item
-                    ? [
-                            {
-                                item: item,
-                                index: entry.index,
-                                style: entry.style,
-                            },
-                        ]
-                    : [];
-            });
-        }),
-    },
-    table: {
-        component: useTemplateRef<InstanceType<typeof TableBody>>("libraryTableBody"),
-        element: computed(function (): HTMLElement | null {
-            return items.table.component?.$el ?? null;
-        }),
-    },
-    virtualizer: {
-        engine: shallowRef<VirtualizerEngine | null>(null),
-        state: shallowRef<VirtualizerState | null>(null),
-    },
-});
-
-watch([
-    function () {
-        return preferences.viewMode === "grid" && items.list.length ? items.grid.element : null;
-    },
-    function () {
-        return preferences.gridSize[0];
-    },
-], async function ([element], _, onCleanup) {
-    if (!element) return;
-
-    let cancelled = false;
-    let engine: VirtualizerEngine | null = null;
-
-    onCleanup(function () {
-        cancelled = true;
-
-        engine?.destroy();
-
-        if (items.virtualizer.engine === engine) {
-            items.virtualizer.engine = null;
-            items.virtualizer.state = null;
-        }
-    });
-
-    // Render the first item without the previous virtual rows before measuring it.
-    await nextTick();
-
-    if (cancelled) return;
-
-    const scrollElement = element
-        .closest("[data-slot=\"page-section-content\"]")
-        ?.querySelector<HTMLElement>("[data-slot=\"scroll-area-viewport\"]");
-
-    if (!scrollElement) return;
-
-    const uids = items.uids;
-
-    engine = createVirtualizer({
-        element: element,
-        config: {
-            items: {
-                count: uids.length,
-
-                getItemKey: function (index) {
-                    return uids[index];
-                },
-            },
-            layout: {
-                strategy: "virtual",
-            },
-            viewport: {
-                scrollElement: scrollElement,
-            },
-            events: {
-                onChange: function (state) {
-                    items.virtualizer.state = state;
-                },
-
-                onError: function (error) {
-                    toast.error(error.message);
-                },
-            },
-        },
-    });
-    items.virtualizer.engine = engine;
-}, {
-    immediate: true,
-    flush: "post",
-});
-watch(function () {
-    return items.uids;
-}, function (uids) {
-    if (!items.virtualizer.engine) return;
-
-    items.virtualizer.engine.config.items = {
-        count: uids.length,
-
-        getItemKey: function (index) {
-            return uids[index];
-        },
-    };
-}, {
-    flush: "post",
-});
-
-// endregion
-
 // region --- Selection ------------------------------------------------------------------------------------------------
 const selection = reactive({
     element: computed(function (): HTMLElement | null {
         return preferences.viewMode === "grid" ? items.grid.element : items.table.element;
     }),
+
     engine: shallowRef<SelectionEngine<string> | null>(null),
     uids: [] as string[],
     marquee: shallowRef<SelectionRect | null>(null),
@@ -466,6 +472,128 @@ const selection = reactive({
 
         selection.engine?.handleItemClick(Number(item.dataset.libraryIndex), event);
     },
+
+    drag: {
+        element: useTemplateRef<HTMLElement>("libraryRoot"),
+        engine: shallowRef<DroppableEngine<string[], string> | null>(null),
+        suppressClick: false,
+
+        getFiles(event: PointerEvent): string[] | null {
+            if (props.isTrash || event.button !== 0 || !event.isPrimary) {
+                return null;
+            }
+
+            const target = event.target;
+
+            if (!(target instanceof Element)) return null;
+
+            if (target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) {
+                return null;
+            }
+
+            const uid = target.closest<HTMLElement>("[data-library-file]")?.dataset.libraryFile;
+
+            if (!uid) return null;
+
+            return selection.uids.includes(uid) ? [...selection.uids] : [uid];
+        },
+
+        onChange(state: DroppableState<string[], string>): void {
+            if (state.dragging) {
+                selection.drag.suppressClick = true;
+            }
+
+            selection.drag.element
+                ?.querySelectorAll<HTMLElement>("[data-library-folder], [data-tree-id]")
+                .forEach(function (element) {
+                    const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
+
+                    element.toggleAttribute(
+                        "data-drop-active",
+                        state.dragging && state.canDropHere && uid === state.activeTarget,
+                    );
+                });
+        },
+
+        onClick(event: MouseEvent): void {
+            if (!selection.drag.suppressClick) return;
+
+            selection.drag.suppressClick = false;
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        },
+    },
+
+    moveFiles: useInertiaHelperForm({
+        config: {
+            openable: false,
+            minimumLoading: false,
+        },
+        form: {
+            uids: [] as string[],
+            destinationFolderUid: null as string | null,
+
+            handleSubmit(uids: string[], targetUid: string): void {
+                if (this.processing) return;
+                if (!uids.length || props.isTrash) return;
+
+                if (targetUid === (props.currentFolder ?? "/")) {
+                    return;
+                }
+
+                if (uids.includes(targetUid)) return;
+
+                const pendingFolders = props.folders.map(function (folder) {
+                    return {
+                        folder: folder,
+                        insideFolderBeingMoved: false,
+                    };
+                });
+
+                while (pendingFolders.length) {
+                    const { folder, insideFolderBeingMoved } = pendingFolders.pop()!;
+
+                    if (folder.uid === targetUid && insideFolderBeingMoved) {
+                        return;
+                    }
+
+                    const movingFolder = insideFolderBeingMoved || uids.includes(folder.uid);
+
+                    for (const child of folder.children) {
+                        pendingFolders.push({
+                            folder: child,
+                            insideFolderBeingMoved: movingFolder,
+                        });
+                    }
+                }
+                this.uids = [...uids];
+                this.destinationFolderUid = targetUid === "/" ? null : targetUid;
+
+                this.submit();
+            },
+
+            submit(): void {
+                const count = this.uids.length;
+
+                this.patch(FileController.move().url, {
+                    invalidateCacheTags: ["library"],
+                    only: ["items", "folders"],
+                    showProgress: false,
+                    preserveState: true,
+                    preserveScroll: true,
+
+                    onSuccess: function () {
+                        toast.success(count === 1 ? "File moved." : "Files moved.");
+                    },
+
+                    onError: function (errors) {
+                        toastFirstValidationError(errors);
+                    },
+                });
+            },
+        },
+    }),
 });
 
 watch([
@@ -626,6 +754,84 @@ onBeforeUnmount(function () {
     selection.engine?.destroy();
 
     selection.engine = null;
+});
+useEventListener(function () {
+    return selection.drag.element;
+}, "pointerdown", function () {
+    selection.drag.suppressClick = false;
+}, {
+    capture: true,
+});
+useEventListener(function () {
+    return selection.drag.element;
+}, "click", selection.drag.onClick, {
+    capture: true,
+});
+watch(function () {
+    return selection.drag.element;
+}, function (root, _, onCleanup) {
+    if (!root) return;
+
+    const engine = createDroppable<string[], string>({
+        element: root,
+        config: {
+            getPayload: function (event) {
+                return selection.drag.getFiles(event);
+            },
+
+            events: {
+                onChange: function (state) {
+                    selection.drag.onChange(state);
+                },
+
+                onDrop: function (uids, folderUid) {
+                    selection.moveFiles.handleSubmit(uids, folderUid);
+                },
+
+                onError: function (error) {
+                    toast.error(error.message);
+                },
+            },
+        },
+    });
+
+    selection.drag.engine = engine;
+    const cleanups: (() => void)[] = [];
+
+    const refreshTargets = function (): void {
+        for (const cleanup of cleanups.splice(0)) cleanup();
+
+        for (const element of root.querySelectorAll<HTMLElement>(
+            "[data-library-folder], [data-tree-id]",
+        )) {
+            const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
+
+            if (uid) {
+                cleanups.push(engine.registerTarget(element, uid));
+            }
+        }
+    };
+
+    const observer = new MutationObserver(refreshTargets);
+
+    refreshTargets();
+    observer.observe(root, {
+        childList: true,
+        subtree: true,
+    });
+    onCleanup(function () {
+        observer.disconnect();
+
+        for (const cleanup of cleanups) cleanup();
+
+        engine.destroy();
+
+        selection.drag.engine = null;
+        selection.drag.suppressClick = false;
+    });
+}, {
+    immediate: true,
+    flush: "post",
 });
 
 // endregion
@@ -989,6 +1195,7 @@ const downloadFiles = reactive({
 const detailsSidebar = reactive({
     isOpen: useLocalPreference("library.details-sidebar-open"),
     uid: null as string | null,
+
     file: computed(function (): LibraryItem | null {
         return props.items?.find(function (item) {
             return item.uid === detailsSidebar.uid;
@@ -1121,237 +1328,14 @@ watch([
 onBeforeUnmount(function () {
     searchFiles.cancel();
 });
-
-// endregion
-
-// region --- File Drag ------------------------------------------------------------------------------------------------
-const fileDrag = reactive({
-    element: useTemplateRef<HTMLElement>("libraryRoot"),
-    engine: shallowRef<DroppableEngine<string[], string> | null>(null),
-    suppressClick: false,
-
-    mount(): void {
-        if (!this.element || this.engine) return;
-
-        this.engine = createDroppable<string[], string>({
-            element: this.element,
-            config: {
-                getPayload: function (event) {
-                    return fileDrag.getFiles(event, selection.uids);
-                },
-
-                events: {
-                    onChange: function (state) {
-                        fileDrag.onChange(state);
-                    },
-
-                    onDrop: function (uids, folderUid) {
-                        moveFiles.handleSubmit(uids, folderUid);
-                    },
-
-                    onError: function (error) {
-                        toast.error(error.message);
-                    },
-                },
-            },
-        });
-    },
-
-    getFiles(event: PointerEvent, selectedUids: string[]): string[] | null {
-        if (props.isTrash || event.button !== 0 || !event.isPrimary) {
-            return null;
-        }
-
-        const target = event.target;
-
-        if (!(target instanceof Element)) return null;
-
-        if (target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) {
-            return null;
-        }
-
-        const uid = target.closest<HTMLElement>("[data-library-file]")?.dataset.libraryFile;
-
-        if (!uid) return null;
-
-        return selectedUids.includes(uid) ? [...selectedUids] : [uid];
-    },
-
-    onPointerDown(): void {
-        this.suppressClick = false;
-    },
-
-    onDragStart(): void {
-        this.suppressClick = true;
-    },
-
-    onChange(state: DroppableState<string[], string>): void {
-        if (state.dragging) this.onDragStart();
-
-        this.element
-            ?.querySelectorAll<HTMLElement>("[data-library-folder], [data-tree-id]")
-            .forEach(function (element) {
-                const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
-
-                element.toggleAttribute(
-                    "data-drop-active",
-                    state.dragging && state.canDropHere && uid === state.activeTarget,
-                );
-            });
-    },
-
-    onClick(event: MouseEvent): void {
-        if (!this.suppressClick) return;
-
-        this.suppressClick = false;
-
-        event.preventDefault();
-        event.stopImmediatePropagation();
-    },
-});
-
-useEventListener(function () {
-    return fileDrag.element;
-}, "pointerdown", function () {
-    fileDrag.onPointerDown();
-}, {
-    capture: true,
-});
-useEventListener(function () {
-    return fileDrag.element;
-}, "click", function (event) {
-    fileDrag.onClick(event);
-}, {
-    capture: true,
-});
-watch(function () {
-    return fileDrag.element;
-}, function (root, _, onCleanup) {
-    if (!root) return;
-
-    fileDrag.mount();
-
-    const engine = fileDrag.engine;
-
-    if (!engine) return;
-
-    const cleanups: (() => void)[] = [];
-
-    const refreshTargets = function (): void {
-        for (const cleanup of cleanups.splice(0)) cleanup();
-
-        for (const element of root.querySelectorAll<HTMLElement>(
-            "[data-library-folder], [data-tree-id]",
-        )) {
-            const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
-
-            if (uid) {
-                cleanups.push(engine.registerTarget(element, uid));
-            }
-        }
-    };
-
-    const observer = new MutationObserver(refreshTargets);
-
-    refreshTargets();
-    observer.observe(root, {
-        childList: true,
-        subtree: true,
-    });
-    onCleanup(function () {
-        observer.disconnect();
-
-        for (const cleanup of cleanups) cleanup();
-
-        engine.destroy();
-
-        fileDrag.engine = null;
-        fileDrag.suppressClick = false;
-    });
-}, {
-    immediate: true,
-    flush: "post",
-});
-
-// endregion
-
-// region --- Move Files -----------------------------------------------------------------------------------------------
-const moveFiles = useInertiaHelperForm({
-    config: {
-        openable: false,
-        minimumLoading: false,
-    },
-    form: {
-        uids: [] as string[],
-        destinationFolderUid: null as string | null,
-
-        handleSubmit(uids: string[], targetUid: string): void {
-            if (this.processing) return;
-            if (!uids.length || props.isTrash) return;
-
-            if (targetUid === (props.currentFolder ?? "/")) {
-                return;
-            }
-
-            if (uids.includes(targetUid)) return;
-
-            const pendingFolders = props.folders.map(function (folder) {
-                return {
-                    folder: folder,
-                    insideFolderBeingMoved: false,
-                };
-            });
-
-            while (pendingFolders.length) {
-                const { folder, insideFolderBeingMoved } = pendingFolders.pop()!;
-
-                if (folder.uid === targetUid && insideFolderBeingMoved) {
-                    return;
-                }
-
-                const movingFolder = insideFolderBeingMoved || uids.includes(folder.uid);
-
-                for (const child of folder.children) {
-                    pendingFolders.push({
-                        folder: child,
-                        insideFolderBeingMoved: movingFolder,
-                    });
-                }
-            }
-            this.uids = [...uids];
-            this.destinationFolderUid = targetUid === "/" ? null : targetUid;
-
-            this.submit();
-        },
-
-        submit(): void {
-            const count = this.uids.length;
-
-            this.patch(FileController.move().url, {
-                invalidateCacheTags: ["library"],
-                only: ["items", "folders"],
-                showProgress: false,
-                preserveState: true,
-                preserveScroll: true,
-
-                onSuccess: function () {
-                    toast.success(count === 1 ? "File moved." : "Files moved.");
-                },
-
-                onError: function (errors) {
-                    toastFirstValidationError(errors);
-                },
-            });
-        },
-    },
-});
 // endregion
 
 </script>
 
 <template>
+  <Head :title="props.isTrash ? 'Trash' : 'Library'" />
+
     <div ref="libraryRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @dragstart.prevent>
-        <Head :title="props.isTrash ? 'Trash' : 'Library'" />
 
         <!-- Library sidebar -->
         <Sidebar size="default" class="shrink-0 border-r border-border" collapsible="none">
