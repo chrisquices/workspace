@@ -57,7 +57,7 @@ class LibraryController extends Controller
             ? $loadLibraryItems
             : Inertia::defer(callback: $loadLibraryItems);
 
-        return Inertia::render(component: 'Library/Index3', props: [
+        return Inertia::render(component: 'Library/Index5', props: [
             'items' => $items,
             'search' => $search,
             'folders' => $folders,
