@@ -33,17 +33,16 @@ class LibraryController extends Controller
         $search = $request->validated(key: 'search') ?? '';
         $sortBy = $request->validated(key: 'sortBy', default: 'created_at');
         $sortDirection = $request->validated(key: 'sortDirection', default: 'desc');
+        $types = $request->validated(key: 'types', default: []);
 
-        $loadLibraryItems = function () use ($user, $currentFolder, $search, $isTrash): array {
+        $loadLibraryItems = function () use ($user, $currentFolder, $search, $isTrash, $sortBy, $sortDirection, $types): array {
             if ($isTrash) {
-                $trashRaw = $this->fileService->getTrash(userId: $user->id, search: $search);
-
-                return FileResource::collection(resource: $trashRaw)->resolve();
+                $filesRaw = $this->fileService->getTrash(userId: $user->id, search: $search);
+            } else {
+                $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder, search: $search);
             }
 
-            $filesRaw = $this->fileService->getFiles(userId: $user->id, parentUid: $currentFolder, search: $search);
-
-            return FileResource::collection(resource: $filesRaw)->resolve();
+            return LibraryHelper::filterItems(items: FileResource::collection(resource: $filesRaw)->resolve(), types: $types, sortBy: $sortBy, sortDirection: $sortDirection);
         };
 
         $foldersRaw = $this->fileService->getFolders(userId: $user->id);

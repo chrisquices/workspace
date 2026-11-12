@@ -38,7 +38,6 @@ import {computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRe
 import {toast} from "vue-sonner";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
 import {createSelection} from "workspace-packages/ui-engines/selection";
-import {sort} from "workspace-packages/utilities/sort";
 import {createDroppable} from "workspace-packages/ui-engines/droppable";
 import type {DroppableState} from "workspace-packages/ui-engines/droppable";
 import type {SelectionRect} from "workspace-packages/ui-engines/selection";
@@ -119,7 +118,7 @@ const previewEngine = reactive({
     }
 
     previewEngine.controller.open(function () {
-      return sortedLibraryItems.value.filter(function (file): file is LibraryItem & { type: Exclude<LibraryItem["type"], "folder"> } {
+      return libraryItems.value.filter(function (file): file is LibraryItem & { type: Exclude<LibraryItem["type"], "folder"> } {
         return file.type !== "folder";
       });
     }, item.uid);
@@ -128,7 +127,7 @@ const previewEngine = reactive({
   openFocused(index: number | null): void {
     if (index === null) return;
 
-    const item = sortedLibraryItems.value[index];
+    const item = libraryItems.value[index];
 
     if (item) previewEngine.open(item);
   },
@@ -240,8 +239,8 @@ const upload = reactive({
       return file.id !== id;
     });
 
-    if (this.uploadForm.processing && this.uploadForm.clientId === id) {
-      this.uploadForm.cancel();
+    if (uploadFiles.processing && uploadFiles.clientId === id) {
+      uploadFiles.cancel();
     }
   },
 
@@ -257,7 +256,7 @@ const upload = reactive({
     file.error = undefined;
 
     this.pendingUploads.push(file);
-    this.uploadForm.handleSubmit();
+    uploadFiles.handleSubmit();
   },
 
   addFiles(files: globalThis.File[], folderPaths: string[][]): void {
@@ -270,20 +269,14 @@ const upload = reactive({
     }
 
     upload.dropzone?.engine?.clearFiles();
-    this.uploadForm.handleSubmit();
+    uploadFiles.handleSubmit();
   },
 
   enqueue(file: globalThis.File | null, folderPath: string[]): void {
     const type = file?.type.split("/")[0];
     const icon = file ? (type === "image" || type === "video" || type === "audio" ? type : "file") : "folder";
     const item: LibraryUploadItem = {
-      id: Array
-          .from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
-            return byte
-                .toString(16)
-                .padStart(2, "0");
-          })
-          .join(""),
+      id: crypto.randomUUID().replaceAll("-", ""),
       file: file,
       parentUid: props.currentFolder,
       folderPath: folderPath,
@@ -298,8 +291,6 @@ const upload = reactive({
     this.files.push(item);
     this.pendingUploads.push(item);
   },
-
-  uploadForm: uploadFiles,
 
   openFilePicker(): void {
     upload.dropzone?.openFilePicker();
@@ -359,7 +350,6 @@ const folderLoading = computed(function () {
 // region --- File type filtering --------------------------------------------------------------------------------------
 const fileTypes = reactive({
   page: usePage<{ config: { supportedFileFormats: Record<string, string[]> } }>(),
-  selected: null as string[] | null,
   labels: {
     image: "Images",
     video: "Videos",
@@ -367,33 +357,7 @@ const fileTypes = reactive({
     document: "Documents",
   } as Record<string, string>,
 
-  groupState(keys: string[]): boolean | "indeterminate" {
-    const count = keys.filter(function (key) {
-      return checkedFileTypeKeys.value.has(key);
-    }).length;
 
-    if (count === 0) return false;
-
-    return count === keys.length ? true : "indeterminate";
-  },
-
-  setChecked(keys: string[], checked: boolean): void {
-    const next = new Set(checkedFileTypeKeys.value);
-
-    for (const key of keys) {
-      if (checked) {
-        next.add(key);
-      } else {
-        next.delete(key);
-      }
-    }
-
-    fileTypes.selected = next.size ? [...next] : null;
-  },
-
-  selectAll(): void {
-    fileTypes.selected = null;
-  },
 });
 
 const fileTypeGroups = computed(function () {
@@ -414,44 +378,8 @@ const fileTypeGroups = computed(function () {
         };
       });
 });
-const checkedFileTypeKeys = computed(function () {
-  return new Set(fileTypes.selected ?? []);
-});
-const items = computed(function () {
-  const items = props.items ?? [];
-
-  if (fileTypes.selected === null) return items;
-
-  const selected = new Set(fileTypes.selected);
-
-  return items.filter(function (item) {
-    return selected.has(item.type === "folder" ? "folder" : `extension:${item.extension.toLowerCase()}`);
-  });
-});
-// endregion
-
-// region --- Sorting --------------------------------------------------------------------------------------------------
-const sortedLibraryItems = computed(function () {
-  const folders = sort(items.value.filter(function (item) {
-    return item.type === "folder";
-  }), {
-    by: function (item) {
-      return item.name;
-    },
-
-    direction: "asc",
-  });
-  const files = sort(items.value.filter(function (item) {
-    return item.type !== "folder";
-  }), {
-    by: function (item) {
-      return props.sortBy === "created_at" ? new Date(item.createdAt) : item[props.sortBy];
-    },
-
-    direction: props.sortDirection,
-  });
-
-  return [...folders, ...files];
+const libraryItems = computed(function () {
+  return props.items ?? [];
 });
 // endregion
 
@@ -488,19 +416,6 @@ const viewSize = computed({
     }
   },
 });
-const viewSpacing = reactive({
-  mode: libraryView.mode,
-
-  sync(): void {
-    viewSpacing.mode = libraryView.mode;
-  },
-});
-
-watch(function () {
-  return libraryView.mode;
-}, function () {
-  if (!items.value.length) viewSpacing.sync();
-});
 
 // endregion
 
@@ -529,7 +444,7 @@ const itemGrid = reactive({
 
     if (!scrollElement) return;
 
-    const items = sortedLibraryItems.value;
+    const items = libraryItems.value;
 
     const getItemKey = function (index: number) {
       return items[index]?.uid ?? `pending-${index}`;
@@ -618,7 +533,7 @@ const itemGrid = reactive({
 });
 
 const visibleGridItems = computed(function () {
-  const items = sortedLibraryItems.value;
+  const items = libraryItems.value;
   const rendered = itemGrid.state?.items ?? items
       .slice(0, 1)
       .map(function (item, index) {
@@ -652,7 +567,7 @@ onBeforeUnmount(itemGrid.unmount);
 watch([
   itemGridElement,
   function () {
-    return sortedLibraryItems.value;
+    return libraryItems.value;
   },
   function () {
     return libraryView.gridSize[0];
@@ -706,7 +621,7 @@ const selection = reactive({
     if (!selectionElement.value) return;
     if (selection.engine) return;
 
-    const uids = sortedLibraryItems.value.map(function (item) {
+    const uids = libraryItems.value.map(function (item) {
       return item.uid;
     });
 
@@ -769,27 +684,13 @@ const selection = reactive({
   },
 });
 
-const selectedSizeFormatted = computed(function () {
-  const selected = new Set(selection.uids);
-  let size = items.value.reduce(function (total, item) {
-    return total + (selected.has(item.uid) && item.type !== "folder" ? item.size : 0);
-  }, 0);
-  const units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
-  let unit = 0;
-
-  while (size >= 1000 && unit < units.length - 1) {
-    size /= 1000;
-    unit++;
-  }
-  return `${size.toFixed(1)} ${units[unit]}`;
-});
 const allSelected = computed(function () {
-  return sortedLibraryItems.value.length > 0 && selection.uids.length === sortedLibraryItems.value.length;
+  return libraryItems.value.length > 0 && selection.uids.length === libraryItems.value.length;
 });
 const singleSelectedItem = computed(function () {
   if (selection.uids.length !== 1) return null;
 
-  return items.value.find(function (item) {
+  return libraryItems.value.find(function (item) {
     return item.uid === selection.uids[0];
   }) ?? null;
 });
@@ -803,7 +704,7 @@ onMounted(selection.mount);
 onBeforeUnmount(selection.unmount);
 watch([
   function () {
-    return sortedLibraryItems.value.map(function (item) {
+    return libraryItems.value.map(function (item) {
       return item.uid;
     });
   },
@@ -870,7 +771,7 @@ const fileMove = reactive({
   },
 
   getFiles(event: PointerEvent): string[] | null {
-    if (props.isTrash || event.button !== 0 || !event.isPrimary || movingFiles.value) {
+    if (props.isTrash || event.button !== 0 || !event.isPrimary || moveFiles.processing) {
       return null;
     }
 
@@ -897,7 +798,7 @@ const fileMove = reactive({
   },
 
   canMove(uids: string[], targetUid: string): boolean {
-    if (movingFiles.value || targetUid === (props.currentFolder ?? "/") || uids.includes(targetUid)) {
+    if (moveFiles.processing || targetUid === (props.currentFolder ?? "/") || uids.includes(targetUid)) {
       return false;
     }
 
@@ -921,10 +822,6 @@ const fileMove = reactive({
     });
   },
 
-  submit(uids: string[], targetUid: string): void {
-    moveFiles.handleSubmit(uids, targetUid);
-  },
-
   disableDestinations(nodes: LibraryFolderNode[], uids: string[]): LibraryFolderNode[] {
     return nodes.map(function (node) {
       return {
@@ -936,7 +833,7 @@ const fileMove = reactive({
   },
 
   submitContext(node: Pick<LibraryFolderNode, "id">): void {
-    if (!contextMenu.item || movingFiles.value) return;
+    if (!contextMenu.item || moveFiles.processing) return;
 
     const uids = selection.uids.length ? [...selection.uids] : [contextMenu.item.uid];
 
@@ -1010,13 +907,10 @@ const moveFiles = useInertiaHelperForm({
     },
   },
 });
-const movingFiles = computed(function () {
-  return moveFiles.processing;
-});
 const moveFolderNodes = computed(function () {
   const uids = selection.uids.length ? [...selection.uids] : contextMenu.item ? [contextMenu.item.uid] : [];
 
-  return fileMove.disableDestinations(folders.nodes.value, uids);
+  return fileMove.disableDestinations(folders.nodes, uids);
 });
 
 onMounted(function () {
@@ -1034,7 +928,7 @@ onMounted(function () {
               fileMove.previews = (state.payload ?? [])
                   .slice(0, 3)
                   .flatMap(function (uid) {
-                    const item = sortedLibraryItems.value.find(function (file) {
+                    const item = libraryItems.value.find(function (file) {
                       return file.uid === uid;
                     });
 
@@ -1061,7 +955,7 @@ onMounted(function () {
           toast.error(error.message);
         },
 
-        onDrop: fileMove.submit,
+        onDrop: moveFiles.handleSubmit,
       },
     },
   });

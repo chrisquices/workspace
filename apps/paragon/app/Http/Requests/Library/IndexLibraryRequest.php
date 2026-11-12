@@ -26,6 +26,8 @@ class IndexLibraryRequest extends FormRequest
             'search' => $search,
             'sortBy' => $sortBy,
             'sortDirection' => $sortDirection,
+            'types' => ['sometimes', 'array', 'list'],
+            'types.*' => ['required', 'string', 'distinct', 'regex:/\A(?:folder|extension:[a-z0-9]+)\z/'],
         ];
     }
 }

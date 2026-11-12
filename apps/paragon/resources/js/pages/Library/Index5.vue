@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {router, usePage, usePoll, Link, Head} from "@inertiajs/vue3";
+import {usePage, usePoll, Link, Head} from "@inertiajs/vue3";
 import {
   ArrowDownAZ,
   ArrowUpAZ,
@@ -39,7 +39,6 @@ import {toast} from "vue-sonner";
 import {useEventListener, useTimeoutFn, useMediaQuery} from "@vueuse/core";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
 import {createSelection} from "workspace-packages/ui-engines/selection";
-import {sort} from "workspace-packages/utilities/sort";
 import {createDroppable} from "workspace-packages/ui-engines/droppable";
 import type {DroppableState} from "workspace-packages/ui-engines/droppable";
 import type {SelectionRect} from "workspace-packages/ui-engines/selection";
@@ -593,59 +592,60 @@ const detailsSidebar = reactive({
 });
 // endregion
 
-// region --- Sorting --------------------------------------------------------------------------------------------------
-const sorting = reactive({
-    update(sortBy: string, sortDirection: string): void {
-        if (!["name", "type", "size", "created_at"].includes(sortBy)) return;
-        if (!["asc", "desc"].includes(sortDirection)) return;
+// region --- Filters --------------------------------------------------------------------------------------------------
+const filters = reactive({
+    page: usePage(),
+    search: props.search,
+    sortBy: props.sortBy,
+    sortDirection: props.sortDirection,
+    types: [] as string[],
 
-        const route = props.isTrash ? libraryTrash : libraryIndex;
-
-        router.push({
-            url: route.url({
-                mergeQuery: {
-                    sortBy: sortBy,
-                    sortDirection: sortDirection,
-                },
-            }),
-
-            props: function (pageProps) {
-                return {
-                    ...pageProps,
-                    sortBy: sortBy,
-                    sortDirection: sortDirection,
-                };
-            },
-
-            preserveState: true,
-            preserveScroll: true,
-        });
+    apply(): void {
+        searchFiles.handleSubmit();
     },
 
-    toggle(field: string): void {
-        let direction = props.sortDirection;
-
-        if (field === props.sortBy) {
-            direction = direction === "asc" ? "desc" : "asc";
+    sort(field: typeof props.sortBy): void {
+        if (field === filters.sortBy) {
+            filters.sortDirection = filters.sortDirection === "asc" ? "desc" : "asc";
         }
 
-        this.update(field, direction);
+        filters.sortBy = field;
+    },
+
+    reset(): void {
+        filters.search = "";
+        filters.sortBy = "created_at";
+        filters.sortDirection = "desc";
+        filters.types = [];
     },
 });
-// endregion
 
-// region --- Search Files ---------------------------------------------------------------------------------------------
 const searchFiles = useInertiaHelperForm({
     config: {
         openable: false,
         minimumLoading: false,
     },
     form: {
-        search: props.search,
-
         handleSubmit(): void {
             if (this.processing) return;
-            if (this.search.trim() === props.search) return;
+
+            const types = new URLSearchParams(filters.page.url.split("?")[1]).getAll("types[]");
+
+            if (filters.search.trim() === props.search
+                && filters.sortBy === props.sortBy
+                && filters.sortDirection === props.sortDirection
+                && filters.types.join() === types.join()) {
+                return;
+            }
+
+            this.transform(function () {
+                return {
+                    search: filters.search,
+                    sortBy: filters.sortBy,
+                    sortDirection: filters.sortDirection,
+                    types: [...filters.types],
+                };
+            });
 
             this.submit();
         },
@@ -656,9 +656,12 @@ const searchFiles = useInertiaHelperForm({
             this.get(route.url({
                 mergeQuery: {
                     search: null,
+                    sortBy: null,
+                    sortDirection: null,
+                    types: null,
                 },
             }), {
-                only: ["items", "search"],
+                only: ["items", "search", "sortBy", "sortDirection"],
                 showProgress: false,
                 preserveState: true,
                 preserveScroll: true,
@@ -673,16 +676,39 @@ const searchFiles = useInertiaHelperForm({
 });
 
 watch(function () {
-    return searchFiles.search;
-}, function (_value, _previous, onCleanup) {
-    const timeout = setTimeout(function () {
-        searchFiles.handleSubmit();
-    }, 300);
+    return filters.page.url;
+}, function () {
+    filters.search = props.search;
+    filters.sortBy = props.sortBy;
+    filters.sortDirection = props.sortDirection;
+    filters.types = new URLSearchParams(filters.page.url.split("?")[1]).getAll("types[]");
+}, {
+    immediate: true,
+});
+
+watch([
+    function () { return filters.search; },
+    function () { return filters.sortBy; },
+    function () { return filters.sortDirection; },
+    function () { return [...filters.types]; },
+], function ([search, sortBy, sortDirection, types], [previousSearch, previousSortBy, previousDirection, previousTypes], onCleanup) {
+    searchFiles.cancel();
+
+    const delay = search !== previousSearch
+        && sortBy === previousSortBy
+        && sortDirection === previousDirection
+        && types.join() === previousTypes.join()
+        ? 300
+        : 0;
+    const timeout = setTimeout(filters.apply, delay);
 
     onCleanup(function () {
         clearTimeout(timeout);
-        searchFiles.cancel();
     });
+});
+
+onBeforeUnmount(function () {
+    searchFiles.cancel();
 });
 // endregion
 
