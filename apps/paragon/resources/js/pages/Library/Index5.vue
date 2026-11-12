@@ -1347,8 +1347,9 @@ onBeforeUnmount(function () {
                     <DropdownMenuTrigger as-child :disabled="props.isTrash">
 
                         <!-- New -->
-                        <Button type="button" variant="ghost" size="icon" :disabled="props.isTrash">
+                        <Button type="button" variant="ghost" size="icon" :disabled="props.isTrash" title="New" aria-label="New">
                             <Plus />
+                            <span class="sr-only">New</span>
                         </Button>
                     </DropdownMenuTrigger>
 
@@ -1385,12 +1386,10 @@ onBeforeUnmount(function () {
             <!-- Trash navigation -->
             <SidebarFooter>
 
-                <!-- Open Trash -->
-                <Button as-child type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="default" class="w-full justify-start">
-                    <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
-                        <Trash2 />
-                        Trash
-                    </Link>
+                <!-- Trash -->
+                <Button :as="Link" type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" title="Trash" aria-label="Trash" view-transition prefetch cache-tags="library">
+                    <Trash2 />
+                    <span>Trash</span>
                 </Button>
             </SidebarFooter>
         </Sidebar>
@@ -1431,8 +1430,9 @@ onBeforeUnmount(function () {
                                     <TooltipTrigger as-child>
 
                                         <!-- Details -->
-                                        <Button type="button" variant="secondary" size="icon-xs" @click.exact="detailsSidebar.toggle()">
+                                        <Button type="button" variant="secondary" size="icon-xs" title="Details" aria-label="Details" @click.exact="detailsSidebar.toggle()">
                                             <Info />
+                                            <span class="sr-only">Details</span>
                                         </Button>
                                     </TooltipTrigger>
 
@@ -1453,9 +1453,10 @@ onBeforeUnmount(function () {
                                                 <DropdownMenuTrigger as-child>
 
                                                     <!-- Sort -->
-                                                    <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer">
+                                                    <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" title="Sort" aria-label="Sort">
                                                         <ArrowUpDown />
-                                                        Sort by {{ {name: 'Name', type: 'Type', size: 'Size', created_at: 'Created'}[props.sortBy] }}
+                                                        <span class="sr-only">Sort</span>
+                                                        <span>Sort by {{ {name: 'Name', type: 'Type', size: 'Size', created_at: 'Created'}[props.sortBy] }}</span>
                                                     </Button>
                                                 </DropdownMenuTrigger>
 
@@ -1486,10 +1487,11 @@ onBeforeUnmount(function () {
                                     <TooltipTrigger as-child>
 
                                         <!-- Sort direction -->
-                                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click.exact="filters.sort(filters.sortBy)">
+                                        <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" title="Sort direction" aria-label="Sort direction" @click.exact="filters.sort(filters.sortBy)">
                                             <ArrowDownAZ v-if="props.sortDirection === 'asc'" />
                                             <ArrowUpAZ v-else />
-                                            {{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
+                                            <span class="sr-only">Sort direction</span>
+                                            <span>{{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}</span>
                                         </Button>
                                     </TooltipTrigger>
 
@@ -1499,10 +1501,11 @@ onBeforeUnmount(function () {
                                 <!-- View mode -->
                                 <DropdownMenu>
                                     <DropdownMenuTrigger as-child>
-                                        <Button type="button" variant="secondary" size="xs" class="cursor-pointer">
+                                        <Button type="button" variant="secondary" size="xs" class="cursor-pointer" title="View mode" aria-label="View mode">
                                             <Grid2X2 v-if="preferences.viewMode === 'grid'" />
                                             <List v-else />
-                                            {{ preferences.viewMode === 'grid' ? 'Grid' : 'Table' }}
+                                            <span class="sr-only">View mode</span>
+                                            <span>{{ preferences.viewMode === 'grid' ? 'Grid' : 'Table' }}</span>
                                         </Button>
                                     </DropdownMenuTrigger>
 
@@ -1865,8 +1868,9 @@ onBeforeUnmount(function () {
                     </ButtonGroup>
 
                     <!-- Clear Selection -->
-                    <Button type="button" variant="ghost" size="icon-sm" @click.exact="selection.engine?.clear()">
+                    <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="selection.engine?.clear()">
                         <X />
+                        <span class="sr-only">Clear Selection</span>
                     </Button>
                 </div>
             </footer>
@@ -1887,8 +1891,9 @@ onBeforeUnmount(function () {
                     <SidebarHeader class="flex-row items-center justify-end px-4">
 
                         <!-- Close details -->
-                        <Button type="button" variant="ghost" size="icon-sm" @click.exact="detailsSidebar.close()">
+                        <Button type="button" variant="ghost" size="icon-sm" title="Close details" aria-label="Close details" @click.exact="detailsSidebar.close()">
                             <X />
+                            <span class="sr-only">Close details</span>
                         </Button>
                     </SidebarHeader>
 
