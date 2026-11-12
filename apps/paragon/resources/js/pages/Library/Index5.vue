@@ -76,12 +76,12 @@ const preferences = reactive({
 
 // region --- Items #PUBLIC --------------------------------------------------------------------------------------------
 const items = reactive({
-    list: computed(function () {
+    loadedItems: computed(function () {
         return props.items ?? [];
     }),
 
-    uids: computed(function (): string[] {
-        return items.list.map(function (item) {
+    loadedItemUids: computed(function (): string[] {
+        return items.loadedItems.map(function (item) {
             return item.uid;
         });
     }),
@@ -97,7 +97,7 @@ const items = reactive({
         }),
         visible: computed(function (): LibraryGridItem[] {
             if (!items.virtualizer.state) {
-                return items.list
+                return items.loadedItems
                     .slice(0, 1)
                     .map(function (item) {
                         return {
@@ -109,7 +109,7 @@ const items = reactive({
             }
 
             return items.virtualizer.state.items.flatMap(function (entry) {
-                const item = items.list[entry.index];
+                const item = items.loadedItems[entry.index];
 
                 return item
                     ? [
@@ -139,7 +139,7 @@ const items = reactive({
 
 watch([
     function () {
-        return preferences.viewMode === "grid" && items.list.length ? items.grid.element : null;
+        return preferences.viewMode === "grid" && items.loadedItems.length ? items.grid.element : null;
     },
     function () {
         return preferences.gridSize[0];
@@ -172,7 +172,7 @@ watch([
 
     if (!scrollElement) return;
 
-    const uids = items.uids;
+    const uids = items.loadedItemUids;
 
     engine = createVirtualizer({
         element: element,
@@ -208,7 +208,7 @@ watch([
 });
 
 watch(function () {
-    return items.uids;
+    return items.loadedItemUids;
 }, function (uids) {
     if (!items.virtualizer.engine) return;
 
@@ -602,7 +602,7 @@ watch([
         return selection.element;
     },
     function () {
-        return items.uids;
+        return items.loadedItemUids;
     },
     function () {
         return preferences.viewMode;
@@ -1549,7 +1549,7 @@ onBeforeUnmount(function () {
                                 <div v-show="!(items.isLoading || searchFiles.processing)" class="flex min-w-0 flex-1 flex-col" :inert="(items.isLoading || searchFiles.processing)">
 
                                     <!-- The Library is empty -->
-                                    <Empty v-if="!items.list.length && !props.search && !filters.types.length">
+                                    <Empty v-if="!items.loadedItems.length && !props.search && !filters.types.length">
                                         <EmptyHeader>
                                             <EmptyMedia>
                                                 <Trash2 v-if="props.isTrash" class="size-10" />
@@ -1579,7 +1579,7 @@ onBeforeUnmount(function () {
                                     </Empty>
 
                                     <!-- No files found -->
-                                    <Empty v-if="!items.list.length && (props.search || filters.types.length)">
+                                    <Empty v-if="!items.loadedItems.length && (props.search || filters.types.length)">
                                         <EmptyHeader>
                                             <EmptyMedia>
                                                 <Search class="size-10" />
@@ -1609,7 +1609,7 @@ onBeforeUnmount(function () {
                                         leave-to-class="opacity-0">
 
                                         <!-- Library files -->
-                                        <Grid v-if="items.list.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.virtualizer.state?.containerStyle" tabindex="0">
+                                        <Grid v-if="items.loadedItems.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.virtualizer.state?.containerStyle" tabindex="0">
                                             <GridItem v-for="{item, index, style} in items.grid.visible" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                       :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button"
                                                       tabindex="0"
@@ -1676,7 +1676,7 @@ onBeforeUnmount(function () {
                                         </Grid>
 
                                         <!-- Library table -->
-                                        <Table v-else-if="items.list.length && preferences.viewMode === 'table'" key="table">
+                                        <Table v-else-if="items.loadedItems.length && preferences.viewMode === 'table'" key="table">
                                             <TableHeader>
                                                 <TableRow>
 
@@ -1684,7 +1684,7 @@ onBeforeUnmount(function () {
                                                     <TableHead :size="preferences.tableControlSize" class="w-10">
 
                                                         <!-- Select all -->
-                                                        <Checkbox :model-value="selection.uids.length === items.list.length" @update:model-value="selection.uids.length === items.list.length ? selection.engine?.clear() : selection.engine?.selectAll()" />
+                                                        <Checkbox :model-value="selection.uids.length === items.loadedItems.length" @update:model-value="selection.uids.length === items.loadedItems.length ? selection.engine?.clear() : selection.engine?.selectAll()" />
                                                     </TableHead>
 
                                                     <!-- Name -->
@@ -1712,7 +1712,7 @@ onBeforeUnmount(function () {
                                             <TableBody ref="libraryTableBody" tabindex="0">
 
                                                 <!-- Files -->
-                                                <TableRow v-for="(item, index) in items.list" :key="item.uid" class="cursor-pointer" :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                                <TableRow v-for="(item, index) in items.loadedItems" :key="item.uid" class="cursor-pointer" :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                           :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
                                                           @focusin="detailsSidebar.uid = item.uid"
                                                           @keydown.enter.self="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)">
@@ -1799,7 +1799,7 @@ onBeforeUnmount(function () {
 
                         <!-- Items -->
                         <Badge variant="ghost" size="default" class="ml-auto" role="status">
-                            {{ items.list.length }} items
+                            {{ items.loadedItems.length }} items
                         </Badge>
                     </TooltipTrigger>
 
@@ -1828,12 +1828,12 @@ onBeforeUnmount(function () {
 
                     <!-- Selection count -->
                     <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
-                        {{ selection.uids.length }} of {{ items.list.length }} selected
+                        {{ selection.uids.length }} of {{ items.loadedItems.length }} selected
 
                     </span>
 
                     <!-- Deselect All -->
-                    <Button v-if="selection.uids.length === items.list.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection.engine?.clear()">
+                    <Button v-if="selection.uids.length === items.loadedItems.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection.engine?.clear()">
                         <Square />
                         <span>Deselect All</span>
                     </Button>

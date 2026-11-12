@@ -63,7 +63,7 @@ class LibraryController extends Controller
             'folders' => $folders,
             'currentFolder' => $currentFolder,
             'isTrash' => $isTrash,
-            'folderPath' => $folderPath,
+            'selectedFolder' => $folderPath,
             'breadcrumbs' => $breadcrumbs,
             'sortBy' => $sortBy,
             'sortDirection' => $sortDirection,
