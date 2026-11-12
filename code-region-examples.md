@@ -12,7 +12,7 @@ Before moving code, identify the responsibilities already present and map their 
 - Name each region after its main reactive object or Inertia form helper, using readable Title Case: Selected Items, Details Sidebar, Uploads, New Folder, Preferences.
 - A region can contain multiple related objects. Do not create a region for each variable or each method.
 - Do not group by technical kind, such as Variables, Functions, or Computed.
-- Imports, interfaces, and the actual top-level `const props` declaration may remain outside regions. Do not move ordinary state outside regions to bypass isolation.
+- Imports, type aliases, interfaces, and the actual top-level `const props` declaration are exempt from region containment. In apps, named type aliases and interfaces must live under a `types` directory and be imported; shared packages may keep local declarations. Do not move ordinary state outside regions to bypass isolation.
 - Do not merge unrelated domains, add an outer catch-all region, rename a catch-all object, or relocate declarations merely to silence a diagnostic.
 - One region is valid when the script has one responsibility. Neither a minimum region count nor an arbitrary line limit defines a domain.
 
@@ -79,11 +79,9 @@ Selection, inspection, and display preferences have separate responsibilities. T
 ```ts
 import { computed, reactive } from "vue";
 
-interface Props {
+const props = withDefaults(defineProps<{
     initialSelectedUids?: string[];
-}
-
-const props = withDefaults(defineProps<Props>(), {
+}>(), {
     initialSelectedUids: () => [],
 });
 

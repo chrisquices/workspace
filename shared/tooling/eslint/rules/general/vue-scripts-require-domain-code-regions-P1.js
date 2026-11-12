@@ -1,7 +1,7 @@
 // Every non-exempt top-level statement must fit entirely inside a named,
 // balanced region in the same Vue script block. Wrapping a complete statement
 // also covers its nested code; markers inside a function cannot cover its owner.
-// Imports, interfaces, and a sole const props initialized by the props macros
+// Imports, type aliases, interfaces, and a sole const props initialized by the props macros
 // in script setup may remain outside. Comments are handled by the region rules.
 // Domain membership and names require judgment, so no regions are invented or
 // code moved automatically. A region can own several related reactive objects.
@@ -14,7 +14,7 @@ function isExempt(statement, script, sourceCode) {
     const node = ['ExportNamedDeclaration', 'ExportDefaultDeclaration'].includes(statement.type)
         ? statement.declaration : statement;
     if (!node) return false;
-    if (['ImportDeclaration', 'TSImportEqualsDeclaration', 'TSInterfaceDeclaration'].includes(node.type)) return true;
+    if (['ImportDeclaration', 'TSImportEqualsDeclaration', 'TSTypeAliasDeclaration', 'TSInterfaceDeclaration'].includes(node.type)) return true;
     if (node.type !== 'VariableDeclaration' || node.kind !== 'const' || node.declarations.length !== 1) return false;
     if (!script.startTag.attributes.some((attribute) => !attribute.directive && attribute.key.name === 'setup')) return false;
 
@@ -33,11 +33,11 @@ function isExempt(statement, script, sourceCode) {
 export default {
     meta: {
         type: 'suggestion',
-        docs: { description: 'Require Vue script code inside named domain regions, except imports, interfaces, and top-level const props declarations. Domain ownership must be chosen manually.' },
+        docs: { description: 'Require Vue script code inside named domain regions, except imports, type aliases, interfaces, and top-level const props declarations. Domain ownership must be chosen manually.' },
         schema: [],
         messages: {
             ...codeRegionMessages,
-            region: 'Place this complete statement inside the named code region for its domain, with matching region and endregion comments in this script block. Keep related reactive objects, methods, computed values, and supporting code together. Only imports, interfaces, and top-level const props declarations may remain outside. Choose the domain manually; preserve initialization order, scope, comments, and behavior.',
+            region: 'Place this complete statement inside the named code region for its domain, with matching region and endregion comments in this script block. Keep related reactive objects, methods, computed values, and supporting code together. Only imports, type aliases, interfaces, and top-level const props declarations may remain outside. App type aliases and interfaces must live in a types folder under the consumer placement rule. Choose the domain manually; preserve initialization order, scope, comments, and behavior.',
         },
     },
 

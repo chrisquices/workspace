@@ -71,7 +71,7 @@ export const structure = [
                             {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
                             {Comment: {flags: ['required']}},
                             {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
-                            {Comment: {flags: ['required']}},
+                            {BlankLine: {flags: ['required']}},
                             {
                                 DropdownMenuRadioGroup: {
                                     flags: ['optional', 'repeatable'],
