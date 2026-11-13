@@ -10,7 +10,7 @@ const props = defineProps<{
 <template>
   <section
     data-slot="page-section"
-    :class="cn('flex min-w-0 flex-col gap-4 sm:gap-6 mb-4 sm:mb-6', props.class)"
+    :class="cn('flex min-w-0 flex-col min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0', props.class)"
   >
     <slot />
   </section>

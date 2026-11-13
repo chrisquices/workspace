@@ -106,13 +106,13 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
     <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
 
       <!-- Library browser -->
-      <Page class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <Page>
 
         <!-- Library -->
-        <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
-          <PageSectionHeading class="relative shrink-0 px-4 py-4 pb-4 sm:flex-wrap h-auto!">
-            <PageSectionHeadingTitle as="div" class="h-auto min-w-0">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
-            <PageSectionHeadingActions class="contents">
+        <PageSection>
+          <PageSectionHeading>
+            <PageSectionHeadingTitle as="div">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
+            <PageSectionHeadingActions>
               <div class="flex flex-wrap items-center justify-end gap-2">
 
                 <!-- Search items -->
@@ -149,7 +149,7 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="library-view-content flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': preferences.viewMode === 'grid'}]">
+          <PageSectionContent class="library-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}">
 
             <!-- Library items -->
             <LoadingState :label="items.isLoading ? 'Loading files' : 'Searching files'" :loading="items.isLoading || (search?.processing ?? false)">

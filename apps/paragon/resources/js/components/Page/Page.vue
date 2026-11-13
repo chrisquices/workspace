@@ -10,7 +10,7 @@ const props = defineProps<{
 <template>
   <div
     data-slot="page"
-    :class="cn(props.class)"
+    :class="cn('relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden', props.class)"
   >
     <slot />
   </div>
