@@ -27,6 +27,7 @@ const attributeOrder = [
     'as',
     'as-child',
     'is',
+    'to',
     'id',
     'type',
     'name',
