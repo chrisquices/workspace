@@ -8,6 +8,7 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
+import type { VirtualizerConfig } from "workspace-packages/ui-engines/virtualize";
 import type { tableSizes } from "workspace-packages/ui/table";
 import FileController, { store } from "@/actions/App/Http/Controllers/FileController";
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
@@ -89,7 +90,7 @@ const items = reactive({
                 return items.grid.component?.$el ?? null;
             },
 
-            config: function () {
+            config: function (): VirtualizerConfig<LibraryItem> {
                 const element: HTMLElement | null = items.grid.component?.$el ?? null;
 
                 return {

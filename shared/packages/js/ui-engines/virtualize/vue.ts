@@ -1,4 +1,4 @@
-import {computed, nextTick, shallowReadonly, shallowRef, toValue, watch} from 'vue';
+import {computed, nextTick, shallowReadonly, shallowRef, toValue, watch, watchPostEffect} from 'vue';
 import type {MaybeRefOrGetter} from 'vue';
 import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
 import type {VirtualizerConfig, VirtualizerEngine, VirtualizerState} from 'workspace-packages/ui-engines/virtualize';
@@ -24,7 +24,9 @@ export function useVirtualizer<T = never>(options: UseVirtualizerOptions<T>) {
         };
     });
 
-    watch(function () {return toValue(options.element);}, async function (element, _, onCleanup) {
+    // Defer the first getter read until the consumer has finished constructing its state.
+    watchPostEffect(async function (onCleanup) {
+        const element = toValue(options.element);
         if (!element) return;
 
         let active = true;
@@ -65,11 +67,11 @@ export function useVirtualizer<T = never>(options: UseVirtualizerOptions<T>) {
         }
 
         engine.value = instance;
-    }, {immediate: true, flush: 'post'});
+    });
 
-    watch(config, function (value) {
+    watch(function () {return engine.value ? config.value : null;}, function (value) {
         const instance = engine.value;
-        if (!instance) return;
+        if (!instance || !value) return;
 
         Object.assign(instance.config, {
             ...value,
