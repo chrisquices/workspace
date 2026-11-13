@@ -85,7 +85,7 @@ const items = reactive({
 
     grid: {
         component: gridComponent,
-        ...useVirtualizer<LibraryItem>({
+        virtualizer: useVirtualizer<LibraryItem>({
             element: function (): HTMLElement | null {
                 return gridComponent.value?.$el ?? null;
             },
@@ -376,7 +376,7 @@ const folderNavigation = reactive({
 
 // region --- Selection ------------------------------------------------------------------------------------------------
 const selection = reactive({
-    ...useSelection<LibraryItem, string>({
+    adapter: useSelection<LibraryItem, string>({
         element: function (): HTMLElement | null {
             return (preferences.viewMode === "grid" ? items.grid.component?.$el : items.table.component?.$el) ?? null;
         },
@@ -406,7 +406,7 @@ const selection = reactive({
         },
 
         virtualizer: function () {
-            return preferences.viewMode === "grid" ? items.grid : null;
+            return preferences.viewMode === "grid" ? items.grid.virtualizer : null;
         },
     }),
 
@@ -483,7 +483,7 @@ const selection = reactive({
 
 watch([
     function () {
-        return selection.element;
+        return selection.adapter.element;
     },
     function () {
         return items.isLoading;
@@ -498,7 +498,7 @@ watch([
     });
     await nextTick();
 
-    if (cancelled || selection.element !== element || items.isLoading) {
+    if (cancelled || selection.adapter.element !== element || items.isLoading) {
         return;
     }
 
@@ -532,7 +532,7 @@ useDroppable<string[], string>({
 
             if (!uid) return null;
 
-            return selection.selected.includes(uid) ? [...selection.selected] : [uid];
+            return selection.adapter.selected.includes(uid) ? [...selection.adapter.selected] : [uid];
         },
 
         events: {
@@ -1435,8 +1435,8 @@ onBeforeUnmount(function () {
                                         leave-to-class="opacity-0">
 
                                         <!-- Library files -->
-                                        <Grid v-if="items.loadedItems.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.grid.state?.containerStyle" tabindex="0">
-                                            <GridItem v-for="{item, index, style} in items.grid.state?.items ?? []" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.selected.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                        <Grid v-if="items.loadedItems.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.grid.virtualizer.state?.containerStyle" tabindex="0">
+                                            <GridItem v-for="{item, index, style} in items.grid.virtualizer.state?.items ?? []" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.adapter.selected.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                       :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button"
                                                       tabindex="0"
                                                       @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)" @focusin="detailsSidebar.uid = item.uid"
@@ -1485,9 +1485,9 @@ onBeforeUnmount(function () {
                                                     <!-- Selection Checkbox -->
                                                     <Checkbox :class="[
                                                         'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
-                                                        {'opacity-75': selection.selected.length > 0},
-                                                        {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selection.selected.length},
-                                                    ]" :model-value="selection.selected.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.engine?.toggle(index)" />
+                                                        {'opacity-75': selection.adapter.selected.length > 0},
+                                                        {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selection.adapter.selected.length},
+                                                    ]" :model-value="selection.adapter.selected.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.adapter.engine?.toggle(index)" />
                                                 </GridItemOverlay>
 
                                                 <!-- Filename -->
@@ -1510,7 +1510,7 @@ onBeforeUnmount(function () {
                                                     <TableHead :size="preferences.tableControlSize" class="w-10">
 
                                                         <!-- Select all -->
-                                                        <Checkbox :model-value="selection.selected.length === items.loadedItems.length" @update:model-value="selection.selected.length === items.loadedItems.length ? selection.engine?.clear() : selection.engine?.selectAll()" />
+                                                        <Checkbox :model-value="selection.adapter.selected.length === items.loadedItems.length" @update:model-value="selection.adapter.selected.length === items.loadedItems.length ? selection.adapter.engine?.clear() : selection.adapter.engine?.selectAll()" />
                                                     </TableHead>
 
                                                     <!-- Name -->
@@ -1538,7 +1538,7 @@ onBeforeUnmount(function () {
                                             <TableBody ref="libraryTableBody" tabindex="0">
 
                                                 <!-- Files -->
-                                                <TableRow v-for="(item, index) in items.loadedItems" :key="item.uid" class="cursor-pointer" :data-state="selection.selected.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                                <TableRow v-for="(item, index) in items.loadedItems" :key="item.uid" class="cursor-pointer" :data-state="selection.adapter.selected.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                           :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
                                                           @focusin="detailsSidebar.uid = item.uid"
                                                           @keydown.enter.self="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)">
@@ -1547,7 +1547,7 @@ onBeforeUnmount(function () {
                                                     <TableCell :size="preferences.tableControlSize">
 
                                                         <!-- Select file -->
-                                                        <Checkbox :model-value="selection.selected.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.engine?.toggle(index)" />
+                                                        <Checkbox :model-value="selection.adapter.selected.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.adapter.engine?.toggle(index)" />
                                                     </TableCell>
 
                                                     <!-- Name -->
@@ -1585,7 +1585,7 @@ onBeforeUnmount(function () {
                                         </Table>
                                     </Transition>
 
-                                    <div v-if="selection.marquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15" :style="{left: `${selection.marquee.x}px`, top: `${selection.marquee.y}px`, width: `${selection.marquee.width}px`, height: `${selection.marquee.height}px`}" />
+                                    <div v-if="selection.adapter.marquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15" :style="{left: `${selection.adapter.marquee.x}px`, top: `${selection.adapter.marquee.y}px`, width: `${selection.adapter.marquee.width}px`, height: `${selection.adapter.marquee.height}px`}" />
                                 </div>
                             </Transition>
                         </div>
@@ -1650,22 +1650,22 @@ onBeforeUnmount(function () {
                 </Tooltip>
 
                 <!-- Floating selection toolbar -->
-                <div v-if="selection.selected.length" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
+                <div v-if="selection.adapter.selected.length" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
 
                     <!-- Selection count -->
                     <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
-                        {{ selection.selected.length }} of {{ items.loadedItems.length }} selected
+                        {{ selection.adapter.selected.length }} of {{ items.loadedItems.length }} selected
 
                     </span>
 
                     <!-- Deselect All -->
-                    <Button v-if="selection.selected.length === items.loadedItems.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection.engine?.clear()">
+                    <Button v-if="selection.adapter.selected.length === items.loadedItems.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection.adapter.engine?.clear()">
                         <Square />
                         <span>Deselect All</span>
                     </Button>
 
                     <!-- Select All -->
-                    <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="selection.engine?.selectAll()">
+                    <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="selection.adapter.engine?.selectAll()">
                         <SquareCheck />
                         <span>Select All</span>
                     </Button>
@@ -1674,13 +1674,13 @@ onBeforeUnmount(function () {
                     <ButtonGroup v-if="props.isTrash">
 
                         <!-- Restore -->
-                        <Button type="button" variant="secondary" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Restore" aria-label="Restore" @click.exact="restoreFiles.handleSubmit(selection.selected)">
+                        <Button type="button" variant="secondary" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Restore" aria-label="Restore" @click.exact="restoreFiles.handleSubmit(selection.adapter.selected)">
                             <RotateCcw />
                             <span>Restore</span>
                         </Button>
 
                         <!-- Delete permanently -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently" @click.exact="purgeFilesAlertDialog.show({uids: [...selection.selected]})">
+                        <Button type="button" variant="destructive" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently" @click.exact="purgeFilesAlertDialog.show({uids: [...selection.adapter.selected]})">
                             <Trash2 />
                             <span>Delete permanently</span>
                         </Button>
@@ -1690,14 +1690,14 @@ onBeforeUnmount(function () {
                     <ButtonGroup v-else-if="!props.isTrash">
 
                         <!-- Move to Trash -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click.exact="deleteFilesAlertDialog.show({uids: [...selection.selected]})">
+                        <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click.exact="deleteFilesAlertDialog.show({uids: [...selection.adapter.selected]})">
                             <Trash2 />
                             <span class="sm:not-sr-only">Move to Trash</span>
                         </Button>
                     </ButtonGroup>
 
                     <!-- Clear Selection -->
-                    <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="selection.engine?.clear()">
+                    <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="selection.adapter.engine?.clear()">
                         <X />
                         <span class="sr-only">Clear Selection</span>
                     </Button>
