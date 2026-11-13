@@ -6,9 +6,9 @@ import { toast } from "vue-sonner";
 import { useMediaQuery } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
+import type { SelectionConfig } from "workspace-packages/ui-engines/selection";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
-import type { VirtualizerConfig } from "workspace-packages/ui-engines/virtualize";
 import type { tableSizes } from "workspace-packages/ui/table";
 import FileController, { store } from "@/actions/App/Http/Controllers/FileController";
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
@@ -43,7 +43,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avata
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "workspace-packages/ui/breadcrumb";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
-import type { UploadConfig } from "@/types/upload";
+import type { DropzoneConfig } from "workspace-packages/ui-engines/dropzone";
+import { useUploadConstraints } from "@/lib/upload";
 import { UploadPanel } from "@/components/Upload";
 import FileName from "@/components/FileName.vue";
 
@@ -86,33 +87,33 @@ const items = reactive({
     grid: {
         component: useTemplateRef<InstanceType<typeof Grid>>("libraryGrid"),
         virtualizer: useVirtualizer<LibraryItem>({
-            element: function (): HTMLElement | null {
+            get element(): HTMLElement | null {
                 return items.grid.component?.$el ?? null;
             },
+            config: {
+                items: {
+                    get data() {
+                        return props.items ?? [];
+                    },
 
-            config: function (): VirtualizerConfig<LibraryItem> {
-                const element: HTMLElement | null = items.grid.component?.$el ?? null;
-
-                return {
-                    items: {
-                        data: props.items ?? [],
-
-                        getItemKey: function (item) {
-                            return item.uid;
-                        },
+                    getItemKey: function (item) {
+                        return item.uid;
                     },
-                    layout: {
-                        strategy: "virtual",
+                },
+                layout: {
+                    strategy: "virtual",
+                },
+                viewport: {
+                    get scrollElement(): HTMLElement | undefined {
+                        const element: HTMLElement | null = items.grid.component?.$el ?? null;
+                        return element?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined;
                     },
-                    viewport: {
-                        scrollElement: element?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
+                },
+                events: {
+                    onError: function (error) {
+                        toast.error(error.message);
                     },
-                    events: {
-                        onError: function (error) {
-                            toast.error(error.message);
-                        },
-                    },
-                };
+                },
             },
         }),
     },
@@ -125,7 +126,6 @@ const items = reactive({
 // endregion
 
 // region --- Uploads --------------------------------------------------------------------------------------------------
-const uploadPage = usePage<{ config: { upload: UploadConfig } }>();
 const uploadDropTarget = shallowRef<HTMLElement | null>(null);
 
 onMounted(function () {
@@ -133,40 +133,32 @@ onMounted(function () {
 });
 
 const upload = reactive({
+    constraints: useUploadConstraints(),
     dropzone: useDropzone({
         element: function () {
             return props.isTrash ? null : uploadDropTarget.value;
         },
-
-        config: function () {
-            const config = uploadPage.props.config.upload;
-            const accept = config.extensions.map(function (extension) {
-                return `.${extension}`;
-            });
-
-            return {
-                files: {
-                    accept: accept.length ? accept : undefined,
-                    limits: {
-                        maxSize: config.maxSize,
-                        maxFiles: config.maxFiles,
-                    },
+        config: {
+            get files(): DropzoneConfig["files"] {
+                return upload.constraints;
+            },
+            picker: {
+                openOnClick: {
+                    enabled: false,
                 },
-                picker: {
-                    openOnClick: {
-                        enabled: false,
-                    },
-                },
-                events: {
-                    onError: function (error) {
-                        toast.error(error.message);
-                    },
-                },
-            };
-        },
+            },
+            events: {
+                onChange: function (state): void {
+                    if (!state.files.length && !state.folderPaths?.length) return;
 
-        onFilesAdded: function (files, folderPaths) {
-            upload.addFiles(files, folderPaths);
+                    upload.addFiles(state.files.map(function (entry) {
+                        return entry.file;
+                    }), state.folderPaths ?? []);
+                },
+                onError: function (error) {
+                    toast.error(error.message);
+                },
+            },
         },
     }),
 
@@ -353,9 +345,7 @@ const folderNavigation = reactive({
         });
     }),
 
-    expandedNodeUids: useLocalPreference("library.expanded-folder-uids", props.selectedFolder.map(function (folder) {
-        return folder.uid;
-    })),
+    expandedNodeUids: useLocalPreference("library.expanded-folder-uids"),
 
     open(uid: string): void {
         const folder = uid === "/" ? null : uid;
@@ -376,37 +366,87 @@ const folderNavigation = reactive({
 
 // region --- Selection ------------------------------------------------------------------------------------------------
 const selection = reactive({
-    adapter: useSelection<LibraryItem, string>({
+    pendingFocus: null as number | null,
+    adapter: useSelection<string>({
         element: function (): HTMLElement | null {
             return (preferences.viewMode === "grid" ? items.grid.component?.$el : items.table.component?.$el) ?? null;
         },
+        config: function (): SelectionConfig<string> {
+            const uids = items.loadedItems.map(function (item) {
+                return item.uid;
+            });
 
-        items: function () {
-            return items.loadedItems;
-        },
-
-        getItemKey: function (item) {
-            return item.uid;
-        },
-
-        config: function () {
             return {
                 items: {
+                    count: uids.length,
+                    getItemKey: function (index) {
+                        return uids[index];
+                    },
                     selector: "[data-library-item]",
-
                     getItemIndex: function (element) {
                         return Number((element as HTMLElement).dataset.libraryIndex);
                     },
+                    calculateColumnCount: function () {
+                        return preferences.viewMode === "grid" ? items.grid.virtualizer.state?.columns ?? 1 : 1;
+                    },
                 },
                 mode: "multi",
+                click: {
+                    delegate: true,
+                },
                 marquee: {
                     enabled: preferences.viewMode === "grid",
+                    collectIndicesInRect: function (rect) {
+                        return items.grid.virtualizer.engine?.getIndicesInRect(rect) ?? [];
+                    },
+                },
+                events: {
+                    onChange: function (state) {
+                        if (selection.pendingFocus !== state.focused) selection.pendingFocus = null;
+                    },
+                    onFocusRequest: function (request) {
+                        if (preferences.viewMode === "grid") selection.pendingFocus = request.index;
+                    },
                 },
             };
         },
+    }),
 
-        virtualizer: function () {
-            return preferences.viewMode === "grid" ? items.grid.virtualizer : null;
+    drag: useDroppable<string[], string>({
+        element: useTemplateRef<HTMLElement>("libraryRoot"),
+        config: {
+            drag: {
+                suppressClick: true,
+            },
+            getPayload: function (event): string[] | null {
+                if (props.isTrash || event.button !== 0 || !event.isPrimary) {
+                    return null;
+                }
+
+                const target = event.target;
+
+                if (!(target instanceof Element)) return null;
+
+                if (target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) {
+                    return null;
+                }
+
+                const uid = target.closest<HTMLElement>("[data-library-file]")?.dataset.libraryFile;
+
+                if (!uid) return null;
+
+                return selection.adapter.selected.includes(uid) ? [...selection.adapter.selected] : [uid];
+            },
+
+            events: {
+                onDrop: function (uids, folderUid) {
+                    selection.moveFiles.handleSubmit(uids, folderUid);
+                },
+
+                onError: function (error) {
+                    toast.error(error.message);
+                },
+            },
         },
     }),
 
@@ -482,6 +522,38 @@ const selection = reactive({
 });
 
 watch([
+    function () {return selection.pendingFocus;},
+    function () {return items.grid.virtualizer.state;},
+    function () {return items.grid.virtualizer.engine;},
+], function ([index]) {
+    if (index === null) return;
+
+    const root = selection.adapter.element;
+    const engine = selection.adapter.engine;
+    if (!root || !engine || preferences.viewMode !== "grid" || engine.getState().focused !== index) {
+        selection.pendingFocus = null;
+        return;
+    }
+
+    const {activeElement, body} = root.ownerDocument;
+    if (activeElement && activeElement !== body && !root.contains(activeElement)) {
+        selection.pendingFocus = null;
+        return;
+    }
+
+    const item = root.querySelector<HTMLElement>(`[data-library-index="${index}"]`);
+    if (!item) {
+        items.grid.virtualizer.engine?.scrollToIndex(index);
+        return;
+    }
+
+    selection.pendingFocus = null;
+    if (root.ownerDocument.activeElement !== item) item.focus();
+}, {
+    flush: "post",
+});
+
+watch([
     function () {
         return selection.adapter.element;
     },
@@ -512,40 +584,12 @@ watch([
 }, {
     flush: "post",
 });
-useDroppable<string[], string>({
-    element: useTemplateRef<HTMLElement>("libraryRoot"),
-    config: {
-        getPayload: function (event) {
-            if (props.isTrash || event.button !== 0 || !event.isPrimary) {
-                return null;
-            }
+watch(function () {
+    return selection.drag.engine;
+}, function (engine, _, onCleanup) {
+    if (!engine) return;
 
-            const target = event.target;
-
-            if (!(target instanceof Element)) return null;
-
-            if (target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) {
-                return null;
-            }
-
-            const uid = target.closest<HTMLElement>("[data-library-file]")?.dataset.libraryFile;
-
-            if (!uid) return null;
-
-            return selection.adapter.selected.includes(uid) ? [...selection.adapter.selected] : [uid];
-        },
-
-        events: {
-            onDrop: function (uids, folderUid) {
-                selection.moveFiles.handleSubmit(uids, folderUid);
-            },
-
-            onError: function (error) {
-                toast.error(error.message);
-            },
-        },
-    },
-    targets: {
+    onCleanup(engine.bindTargets({
         selector: "[data-library-folder], [data-tree-id]",
 
         getData: function (element) {
@@ -554,7 +598,9 @@ useDroppable<string[], string>({
 
         attributes: ["data-library-folder", "data-tree-id"],
         activeAttribute: "data-drop-active",
-    },
+    }));
+}, {
+    flush: "post",
 });
 
 // endregion

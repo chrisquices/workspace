@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {markRaw, onBeforeUnmount, onMounted, reactive, shallowRef} from 'vue';
-import {usePage} from '@inertiajs/vue3';
 import {CloudUpload} from '@lucide/vue';
 import {Field, FieldContent, FieldError} from 'workspace-packages/ui/field';
 import {toast} from 'vue-sonner';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {useDropzone} from 'workspace-packages/ui-engines/dropzone/vue';
-import type {UploadConfig} from '@/types/upload';
+import type {DropzoneConfig} from 'workspace-packages/ui-engines/dropzone';
+import {useUploadConstraints} from '@/lib/upload';
 import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
@@ -21,7 +21,6 @@ const props = defineProps<{
   disabled: boolean;
 }>();
 
-const uploadPage = usePage<{config: {upload: UploadConfig}}>();
 const uploadDropTarget = shallowRef<HTMLElement | null>(null);
 
 onMounted(function () {
@@ -32,27 +31,27 @@ const dropzone = reactive(useDropzone({
   element: function () {
     return props.disabled ? null : uploadDropTarget.value;
   },
-  config: function () {
-    const config = uploadPage.props.config.upload;
-    const accept = config.extensions.map(function (extension) {
-      return `.${extension}`;
-    });
+  config: {
+    get files(): DropzoneConfig['files'] {
+      return upload.constraints;
+    },
+    picker: {
+      openOnClick: {
+        enabled: false,
+      },
+    },
+    events: {
+      onChange: function (state): void {
+        if (!state.files.length && !state.folderPaths?.length) return;
 
-    return {
-      files: {
-        accept: accept.length ? accept : undefined,
-        limits: {maxSize: config.maxSize, maxFiles: config.maxFiles},
+        upload.addFiles(state.files.map(function (entry) {
+          return entry.file;
+        }), state.folderPaths ?? []);
       },
-      picker: {openOnClick: {enabled: false}},
-      events: {
-        onError: function (error) {
-          toast.error(error.message);
-        },
+      onError: function (error) {
+        toast.error(error.message);
       },
-    };
-  },
-  onFilesAdded: function (files, folderPaths) {
-    upload.addFiles(files, folderPaths);
+    },
   },
 }));
 
@@ -130,6 +129,7 @@ const uploadForm = useInertiaHelperForm({
 });
 
 const upload = reactive({
+  constraints: useUploadConstraints(),
   files: [] as LibraryUploadItem[],
   pendingUploads: [] as LibraryUploadItem[],
 

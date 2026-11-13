@@ -1,78 +1,64 @@
-import {computed, shallowReadonly, shallowRef, toValue, watch} from 'vue';
+import {computed, nextTick, shallowReadonly, shallowRef, toValue, watch, watchPostEffect} from 'vue';
 import type {MaybeRefOrGetter} from 'vue';
 import {createDroppable} from 'workspace-packages/ui-engines/droppable';
-import type {DroppableConfig, DroppableEngine, DroppableState, DroppableTargetBinding} from 'workspace-packages/ui-engines/droppable';
+import type {DroppableConfig, DroppableEngine, DroppableState} from 'workspace-packages/ui-engines/droppable';
 
 export interface UseDroppableOptions<TPayload, TTarget> {
     element: MaybeRefOrGetter<HTMLElement | null | undefined>;
     config: MaybeRefOrGetter<DroppableConfig<TPayload, TTarget>>;
-    targets?: MaybeRefOrGetter<DroppableTargetBinding<TTarget> | null | undefined>;
 }
 
-/** Keep one drag engine per root element and dispose bindings with the Vue scope. */
+/** Bind the native drag engine to a Vue scope; targets use the engine's own binding API. */
 export function useDroppable<TPayload = unknown, TTarget = unknown>(options: UseDroppableOptions<TPayload, TTarget>) {
     const engine = shallowRef<DroppableEngine<TPayload, TTarget> | null>(null);
     const state = shallowRef<DroppableState<TPayload, TTarget> | null>(null);
     const config = computed(function (): DroppableConfig<TPayload, TTarget> {
         const value = toValue(options.config);
-        return {...value, drag: value.drag && {...value.drag}, events: value.events && {...value.events}};
-    });
-    const targets = computed(function () {
-        const value = toValue(options.targets);
-        return value && {...value, attributes: value.attributes?.slice()};
+        return {
+            getPayload: value.getPayload,
+            canDrop: value.canDrop,
+            drag: value.drag && {
+                threshold: value.drag.threshold,
+                suppressClick: value.drag.suppressClick,
+            },
+            events: value.events && {
+                onDrop: value.events.onDrop,
+                onChange: value.events.onChange,
+                onError: value.events.onError,
+            },
+        };
     });
 
-    watch(function () {return toValue(options.element);}, function (root, _, onCleanup) {
+    watchPostEffect(async function (onCleanup) {
+        const root = toValue(options.element);
         if (!root) return;
 
         let active = true;
         let instance: DroppableEngine<TPayload, TTarget> | null = null;
+        let unsubscribe: (() => void) | undefined;
         onCleanup(function () {
             active = false;
+            unsubscribe?.();
             instance?.destroy();
             engine.value = null;
             state.value = null;
         });
+        await nextTick();
+        if (!active) return;
 
-        const current = config.value;
-        instance = createDroppable<TPayload, TTarget>({
-            element: root,
-            config: {
-                ...current,
-                drag: {suppressClick: true, ...current.drag},
-                events: {
-                    ...current.events,
-                    onChange: function (value) {
-                        if (!active) return;
-                        state.value = value;
-                        const callback = config.value.events?.onChange;
-                        callback?.(value);
-                    },
-                },
-            },
-        });
-
+        instance = createDroppable<TPayload, TTarget>({element: root, config: config.value});
         if (!active) {
             instance.destroy();
             return;
         }
+        unsubscribe = instance.subscribe(function (value) {state.value = value;});
         engine.value = instance;
-    }, {immediate: true, flush: 'post'});
+        state.value = instance.getState();
+    });
 
-    watch(config, function (value) {
-        const instance = engine.value;
-        if (!instance) return;
-
-        Object.assign(instance.config, {
-            ...value,
-            drag: {suppressClick: true, ...value.drag},
-            events: {...value.events, onChange: instance.config.events.onChange},
-        });
+    watch(function () {return engine.value ? config.value : null;}, function (value) {
+        if (value && engine.value) Object.assign(engine.value.config, value);
     }, {flush: 'post'});
-
-    watch([engine, targets], function ([instance, binding], _, onCleanup) {
-        if (instance && binding) onCleanup(instance.bindTargets(binding));
-    }, {immediate: true, flush: 'post'});
 
     return {engine: shallowReadonly(engine), state: shallowReadonly(state)};
 }
