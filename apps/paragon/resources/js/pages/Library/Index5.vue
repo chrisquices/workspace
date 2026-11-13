@@ -676,7 +676,7 @@ const downloadFiles = reactive({
             </PageSectionHeadingActions>
           </PageSectionHeading>
 
-          <PageSectionContent class="library-view-content flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2 px-0', {'px-0': preferences.viewMode === 'grid'}]">
+          <PageSectionContent class="library-view-content flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': preferences.viewMode === 'grid'}]">
 
             <!-- Library items -->
             <div class="relative flex flex-1 flex-col">
@@ -747,7 +747,7 @@ const downloadFiles = reactive({
                         key="grid"
                         as="ul"
                         :item-size="`${preferences.gridSize[0]}rem`"
-                        class="relative flex-1 content-start select-none px-4"
+                        class="relative flex-1 content-start select-none"
                         :style="virtualizerEngine.state.value?.containerStyle"
                         tabindex="0">
                       <!-- File context menu -->
@@ -1014,7 +1014,7 @@ const downloadFiles = reactive({
 
         <div class="flex items-center gap-2">
 
-          <!-- Item size -->
+          <!-- Toggle view mode -->
           <Tooltip>
             <TooltipTrigger as-child>
               <Button type="button" variant="ghost" size="xs" class="rounded-full" title="Toggle view mode" aria-label="Toggle view mode" @click.exact="preferences.toggleView()">
@@ -1024,7 +1024,7 @@ const downloadFiles = reactive({
               </Button>
             </TooltipTrigger>
 
-            <TooltipContent>Item size</TooltipContent>
+            <TooltipContent>Toggle view mode</TooltipContent>
           </Tooltip>
 
           <!-- Item size -->
