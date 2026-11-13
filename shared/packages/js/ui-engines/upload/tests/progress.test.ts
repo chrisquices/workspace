@@ -104,7 +104,7 @@ test(
             url: "/uploaded.txt",
         };
 
-        for (const owned of [before, before.items, before.items[0], before.items[0].progress, before.config, before.config.queue]) {
+        for (const owned of [before, before.items, before.items[0], before.items[0].entry, before.items[0].progress, before.config, before.config.queue, before.config.files]) {
             assert.equal(Object.isFrozen(owned), true);
         }
 
@@ -122,7 +122,12 @@ test(
             assert.equal(complete.result, result);
         }
 
-        assert.equal(complete.file, value);
+        assert.equal(complete.entry.kind, "file");
+
+        if (complete.entry.kind === "file") {
+            assert.equal(complete.entry.file, value);
+        }
+
         assert.equal(Object.isFrozen(result), false);
         assert.deepEqual(complete.progress, {
             loaded: 0,
@@ -146,7 +151,7 @@ test(
                 onError: function (error) { errors.push(error); },
             },
         });
-        const [id] = engine.addFiles(file());
+        const [id] = engine.addFiles(file()).accepted;
         const cause = new DOMException("transport aborted independently", "AbortError");
 
         attempts[0].context.reportProgress({
@@ -166,6 +171,8 @@ test(
         assert.deepEqual(errors[0].metadata, {
             itemId: id,
             attempt: 1,
+            path: failed.entry.path,
+            entry: failed.entry,
             cause: cause,
         });
 

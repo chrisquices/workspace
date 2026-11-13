@@ -18,7 +18,7 @@ test(
 
         engine.config.events.onError = function (error) { errors.push(error); };
 
-        const [first, second] = engine.addFiles([file("first"), file("second")]);
+        const [first, second] = engine.addFiles([file("first"), file("second")]).accepted;
         const old = attempts[0];
 
         old.context.reportProgress({
@@ -88,7 +88,7 @@ test(
 
         engine.config.events.onError = function (error) { errors.push(error); };
 
-        const [first, second] = engine.addFiles([file("first"), file("second")]);
+        const [first, second] = engine.addFiles([file("first"), file("second")]).accepted;
 
         assert.equal(engine.remove(first), true);
         assert.equal(engine.remove(first), false);
@@ -121,7 +121,7 @@ test(
         assert.equal(engine.getState().activeCount, 2);
         assert.equal(attempts.every(function (attempt) { return attempt.context.signal.aborted; }), true);
 
-        const [next] = engine.addFiles(file("next"));
+        const [next] = engine.addFiles(file("next")).accepted;
 
         assert.equal(attempts.length, 2);
         attempts[0].resolve("old");
@@ -152,13 +152,13 @@ test(
         engine.clear();
         assert.deepEqual(engine
             .getState().items
-            .map(function (item) { return item.file.name; }), ["replacement"]);
+            .map(function (item) { return item.entry.path; }), ["replacement"]);
         assert.equal(attempts.length, 1);
         attempts[0].resolve("old");
 
         await attempts[0].promise;
 
-        assert.equal(attempts[1].file.name, "replacement");
+        assert.equal(attempts[1].entry.path, "replacement");
     },
 );
 
@@ -177,7 +177,7 @@ test(
 
         engine.config.events.onError = function (error) { errors.push(error); };
 
-        const [id] = engine.addFiles([file("a"), file("b")]);
+        const [id] = engine.addFiles([file("a"), file("b")]).accepted;
         const before = engine.getState();
         const count = received.length;
 
@@ -199,7 +199,10 @@ test(
         assert.deepEqual(engine.getState().items, []);
         assert.equal(engine.getState().destroyed, true);
         assert.equal(engine.getState().activeCount, 0);
-        assert.deepEqual(engine.addFiles(file()), []);
+        assert.deepEqual(engine.addFiles(file()), {
+            accepted: [],
+            rejected: [],
+        });
         assert.equal(engine.cancel(id), false);
         assert.equal(engine.retry(id), false);
         assert.equal(engine.remove(id), false);
@@ -220,7 +223,7 @@ test(
         const errors: UploadError[] = [];
         const engine = createUpload({
             transport: function (value) {
-                if (value.name === "bad") throw cause;
+                if (value.path === "bad") throw cause;
 
                 return Promise.resolve("accepted");
             },
@@ -276,3 +279,89 @@ test(
         assert.deepEqual(engine.getState().items, []);
     },
 );
+
+test(
+    "unreadable rejection messages fail safely and release the next queue slot",
+    async function (t) {
+        const { engine, attempts } = createFixture(t, {
+            queue: {
+                enabled: true,
+                concurrency: 1,
+            },
+        });
+        const errors: UploadError[] = [];
+        const cause = new Error("original");
+
+        engine.config.events.onError = function (error) { errors.push(error); };
+
+        Object.defineProperty(cause, "message", {
+            get: function () { throw new Error("message cannot be read"); },
+        });
+        engine.addFiles([file("bad"), file("next")]);
+        attempts[0].reject(cause);
+        await Promise.allSettled([attempts[0].promise]);
+        await setImmediate();
+
+        assert.deepEqual(engine
+            .getState().items
+            .map(function (item) { return item.status; }), ["failed", "uploading"]);
+        assert.equal(attempts.length, 2);
+        assert.equal(engine.getState().activeCount, 1);
+        assert.equal(errors.length, 1);
+        assert.equal(errors[0].message, "The upload failed.");
+        assert.equal(errors[0].metadata?.cause, cause);
+    },
+);
+
+for (const action of ["remove", "destroy", "retry"] as const) {
+    test(
+        `failure normalization cannot overwrite a reentrant ${action}`,
+        async function (t) {
+            const { engine, attempts } = createFixture(t, {
+                queue: {
+                    enabled: true,
+                    concurrency: 1,
+                },
+            });
+            const errors: UploadError[] = [];
+            const [id] = engine.addFiles(file()).accepted;
+            const cause = new Error("original");
+            let reads = 0;
+
+            engine.config.events.onError = function (error) { errors.push(error); };
+
+            Object.defineProperty(cause, "message", {
+                get: function () {
+                    reads++;
+
+                    if (action === "destroy") {
+                        engine.destroy();
+                    } else if (action === "remove") {
+                        engine.remove(id);
+                    } else {
+                        engine.cancel(id);
+                        engine.retry(id);
+                    }
+
+                    return "failure";
+                },
+            });
+            attempts[0].reject(cause);
+            await Promise.allSettled([attempts[0].promise]);
+
+            assert.equal(reads, 1);
+            assert.deepEqual(errors, []);
+
+            if (action === "retry") {
+                assert.equal(attempts.length, 2);
+                assert.equal(engine.getState().items[0].status, "uploading");
+                assert.equal(engine.getState().items[0].attempt, 2);
+                assert.equal(engine.getState().activeCount, 1);
+            } else {
+                assert.deepEqual(engine.getState().items, []);
+                assert.equal(engine.getState().activeCount, 0);
+                assert.equal(engine.getState().destroyed, action === "destroy");
+            }
+        },
+    );
+}

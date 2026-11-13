@@ -120,7 +120,7 @@ test(
             engine.retry(error.metadata!.itemId!);
         };
 
-        const [id] = engine.addFiles(file());
+        const [id] = engine.addFiles(file()).accepted;
 
         attempts[0].reject(new Error("first attempt"));
         await assert.rejects(attempts[0].promise, /first attempt/u);
@@ -147,5 +147,52 @@ test(
         engine.addFiles([file("a"), file("b")]);
         assert.equal(attempts.length, 0);
         assert.equal(engine.getState().destroyed, true);
+    },
+);
+
+test(
+    "filter changes inside an admission notification cannot prematurely start work",
+    function (t) {
+        const { engine, attempts } = createFixture(t, {
+            queue: {
+                enabled: true,
+            },
+        });
+        let changed = false;
+
+        engine.config.events.onChange = function () {
+            if (!changed) {
+                changed = true;
+                engine.config.files.accept = [".txt"];
+                engine.config.queue.enabled = false;
+            }
+        };
+
+        engine.addFiles(file());
+        assert.equal(attempts.length, 0);
+        assert.equal(engine.getState().items[0].status, "queued");
+    },
+);
+
+test(
+    "rejection callbacks finish their queue changes before any accepted upload can start",
+    function (t) {
+        const { engine, attempts } = createFixture(t, {
+            queue: {
+                enabled: true,
+            },
+            files: {
+                accept: [".txt"],
+            },
+        });
+
+        engine.config.events.onError = function () {
+            engine.config.files.accept = [".txt", ".md"];
+            engine.config.queue.enabled = false;
+        };
+
+        engine.addFiles([file("valid.txt"), file("invalid.exe")]);
+        assert.equal(attempts.length, 0);
+        assert.equal(engine.getState().items[0].status, "queued");
     },
 );

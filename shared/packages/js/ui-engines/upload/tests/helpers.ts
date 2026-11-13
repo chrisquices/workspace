@@ -1,9 +1,9 @@
 import type { TestContext } from "node:test";
 import { createUpload } from "workspace-packages/ui-engines/upload";
-import type { UploadConfig, UploadContext } from "workspace-packages/ui-engines/upload";
+import type { UploadConfig, UploadContext, UploadEntry } from "workspace-packages/ui-engines/upload";
 
 export interface ControlledAttempt {
-    file: File
+    entry: UploadEntry
     context: UploadContext
     promise: Promise<unknown>
     resolve: (value: unknown) => void
@@ -14,11 +14,11 @@ export interface ControlledAttempt {
 export function createTransport() {
     const attempts: ControlledAttempt[] = [];
 
-    function transport(file: File, context: UploadContext): Promise<unknown> {
+    function transport(entry: UploadEntry, context: UploadContext): Promise<unknown> {
         const completion = Promise.withResolvers<unknown>();
 
         attempts.push({
-            file: file,
+            entry: entry,
             context: context,
             promise: completion.promise,
             resolve: completion.resolve,

@@ -13,12 +13,12 @@ test(
             },
         });
         const files = [file("a"), file("b"), file("c"), file("d")];
-        const ids = engine.addFiles(files);
+        const ids = engine.addFiles(files).accepted;
 
         assert.equal(attempts.length, 0);
         engine.start();
         engine.start();
-        assert.deepEqual(attempts.map(function (attempt) { return attempt.file; }), files.slice(0, 2));
+        assert.deepEqual(attempts.map(function (attempt) { return attempt.entry.kind === "file" ? attempt.entry.file : undefined; }), files.slice(0, 2));
 
         engine.config.queue.concurrency = 1;
 
@@ -40,7 +40,7 @@ test(
         assert.equal(attempts.length, 2);
 
         engine.start();
-        assert.deepEqual(attempts.map(function (attempt) { return attempt.file; }), files);
+        assert.deepEqual(attempts.map(function (attempt) { return attempt.entry.kind === "file" ? attempt.entry.file : undefined; }), files);
         assert.equal(engine.getState().activeCount, 2);
         attempts[3].resolve("d");
         attempts[2].resolve("c");
@@ -77,7 +77,7 @@ test(
 );
 
 test(
-    "file intake is atomic and duplicate zero-byte files receive independent stable IDs",
+    "file shape validation is atomic and duplicate destinations are rejected with stable IDs",
     function (t) {
         const { engine, attempts } = createFixture(t);
         const empty = new File([], "empty.txt");
@@ -95,14 +95,22 @@ test(
         assert.equal(engine.getState(), before);
         assert.equal(attempts.length, 0);
 
-        const ids = engine.addFiles([empty, empty]);
+        const result = engine.addFiles([empty, empty]);
+        const ids = result.accepted;
 
-        assert.notEqual(ids[0], ids[1]);
-        assert.deepEqual(engine
-            .getState().items
-            .map(function (item) { return item.file; }), [empty, empty]);
+        assert.equal(ids.length, 1);
+        assert.equal(result.rejected[0].error.id, "path-conflict");
+
+        const item = engine.getState().items[0];
+
+        assert.equal(item.entry.kind, "file");
+
+        if (item.entry.kind === "file") {
+            assert.equal(item.entry.file, empty);
+        }
+
         engine.clear();
-        assert.equal(ids.includes(engine.addFiles(empty)[0]), false);
+        assert.equal(ids.includes(engine.addFiles(empty).accepted[0]), false);
     },
 );
 
@@ -184,5 +192,33 @@ test(
         for (const input of inputs) {
             assert.throws(function () { createUpload(input as UploadOptions); }, TypeError);
         }
+    },
+);
+
+test(
+    "construction captures and validates the transport only once",
+    async function (t) {
+        const requests = createTransport();
+        let reads = 0;
+        const engine = createUpload({
+            get transport() {
+                reads++;
+                return reads === 1 ? requests.transport : function () { throw new Error("transport was read again"); };
+            },
+
+            config: {
+                queue: {
+                    enabled: true,
+                },
+            },
+        });
+
+        t.after(async function () {
+            engine.destroy();
+            await requests.release();
+        });
+        engine.addFiles(file());
+        assert.equal(reads, 1);
+        assert.equal(requests.attempts.length, 1);
     },
 );

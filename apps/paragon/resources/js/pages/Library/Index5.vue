@@ -47,6 +47,7 @@ import FileName from "@/components/FileName.vue";
 import { usePreview } from "@/components/Preview";
 import type { PreviewFile } from "@/components/Preview";
 import ContextMenuItems from "@/pages/Library/newpartials/ContextMenuItems.vue";
+import UploadPanel from "@/pages/Library/newpartials/UploadPanel.vue";
 
 const props = defineProps<{
     folders: LibraryFolder[]
@@ -696,6 +697,9 @@ const downloadFiles = reactive({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarHeader>
+
+            <!-- Library uploads -->
+            <UploadPanel :selected-folder="props.selectedFolder" :disabled="props.isTrash" />
 
             <!-- Library content -->
             <SidebarContent data-library-folder-tree>

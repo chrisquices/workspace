@@ -3,3 +3,8 @@ export type UploadConfig = {
   maxSize: number;
   maxFiles: number;
 };
+
+export type LibraryUploadTarget = {
+  clientId: string;
+  parentUid: string | null;
+};

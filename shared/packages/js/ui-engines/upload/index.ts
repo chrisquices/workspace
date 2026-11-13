@@ -1,19 +1,23 @@
 import { createErrorReporter, createNotifier } from "workspace-packages/ui-engines/shared/core";
-import { captureEngineConfig, createEngineConfig } from "workspace-packages/ui-engines/shared/engine-config";
+import { createEngineConfig } from "workspace-packages/ui-engines/shared/engine-config";
 import type { ConfigUpdate } from "workspace-packages/ui-engines/shared/types";
-import type { UploadConfigFields, UploadEngine, UploadError, UploadErrorMetadata, UploadItem, UploadOptions, UploadProgress, UploadProgressInput, UploadReactiveConfig, UploadState } from "workspace-packages/ui-engines/upload/types";
+import type { UploadAddResult, UploadConfigFields, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadProgress, UploadProgressInput, UploadReactiveConfig, UploadRejection, UploadState } from "workspace-packages/ui-engines/upload/types";
+import { captureUploadConfig, configurationLayout, validateUploadConfigFields } from "#ui-engines/upload/configuration";
+import { captureEntries, collectHandles, parentPaths, rejectEntry, validateCandidate } from "#ui-engines/upload/intake";
+import type { UploadCandidate } from "#ui-engines/upload/intake";
 
-export type { UploadConfig, UploadConfigSnapshot, UploadContext, UploadEngine, UploadError, UploadErrorMetadata, UploadEvents, UploadItem, UploadOptions, UploadProgress, UploadProgressInput, UploadQueueConfig, UploadReactiveConfig, UploadState, UploadTransport } from "workspace-packages/ui-engines/upload/types";
+export type { UploadAddResult, UploadConfig, UploadConfigSnapshot, UploadContext, UploadDirectoryEntry, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadEvents, UploadFileConfig, UploadFileEntry, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadParent, UploadProgress, UploadProgressInput, UploadQueueConfig, UploadReactiveConfig, UploadRejection, UploadState, UploadTransport } from "workspace-packages/ui-engines/upload/types";
 
 interface UploadAttempt {
     id: string
+    entry: UploadEntry
     number: number
     controller: AbortController
 }
 
 type UploadOutcome<TResult> = { status: "succeeded", result: TResult } | { status: "failed", cause: unknown };
 
-/** Own an upload queue without prescribing file intake, requests, or a rendering framework. */
+/** Own file and directory intake, scheduling, and upload state. */
 export function createUpload<TResult = unknown>(options: UploadOptions<TResult>): UploadEngine<TResult> {
 
     // region --- Configuration ----------------------------------------------------------------------------------------
@@ -21,47 +25,35 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         throw new TypeError("createUpload: 'options' must be an object.");
     }
 
-    if (typeof options.transport !== "function") {
+    let transport: UploadOptions<TResult>["transport"] | undefined = options.transport;
+
+    if (typeof transport !== "function") {
         throw new TypeError("createUpload: 'transport' must be a function.");
     }
 
-    const input = captureEngineConfig(options.config, configurationLayout);
+    const input = captureUploadConfig(options.config);
     const {
         queue: { enabled: enabled = false, concurrency: concurrency = 3 } = {},
+        files: { accept: accept, exclude: exclude, minSize: minSize, maxSize: maxSize } = {},
         events: { onChange: onChange, onError: onError } = {},
     } = input;
     const configValues: UploadConfigFields<TResult> = {
         enabled: enabled,
         concurrency: concurrency,
+        accept: accept,
+        exclude: exclude,
+        minSize: minSize,
+        maxSize: maxSize,
         onChange: onChange,
         onError: onError,
     };
-    let transport: UploadOptions<TResult>["transport"] | undefined = options.transport;
     let destroyed = false;
     const cleanups: Array<() => void> = [];
-
-    validateConfig();
 
     function validateConfig(update?: ConfigUpdate<keyof UploadConfigFields<TResult>>): boolean {
         if (destroyed) return false;
 
-        const values = update?.values ?? configValues;
-
-        if (typeof values.enabled !== "boolean") {
-            throw new TypeError("queue.enabled must be a boolean.");
-        }
-
-        if (typeof values.concurrency !== "number" || !Number.isSafeInteger(values.concurrency) || values.concurrency <= 0) {
-            throw new TypeError("queue.concurrency must be a positive safe integer.");
-        }
-
-        if (values.onChange !== undefined && typeof values.onChange !== "function") {
-            throw new TypeError("events.onChange must be a function when provided.");
-        }
-
-        if (values.onError !== undefined && typeof values.onError !== "function") {
-            throw new TypeError("events.onError must be a function when provided.");
-        }
+        validateUploadConfigFields(update?.values ?? configValues);
 
         return true;
     }
@@ -72,6 +64,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     let itemSnapshot: readonly UploadItem<TResult>[] | null = null;
     let stateSnapshot: UploadState<TResult> | null = null;
     let lastNotifiedState: UploadState<TResult> | null = null;
+    let callbackDepth = 0;
     const notifier = createNotifier(getState);
 
     function getState(): UploadState<TResult> {
@@ -111,13 +104,33 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         const state = getState();
 
-        if (state !== lastNotifiedState) {
-            lastNotifiedState = state;
+        // Callback-only writes must not start work inside an ongoing notification.
+        if (state === lastNotifiedState) return;
 
-            notifier.notify();
+        const previous = lastNotifiedState;
+        const queueChanged = !previous || state.items !== previous.items || state.activeCount !== previous.activeCount
+            || state.config.queue.enabled !== previous.config.queue.enabled
+            || state.config.queue.concurrency !== previous.config.queue.concurrency;
+
+        lastNotifiedState = state;
+
+        deliver(function () { notifier.notify(); });
+
+        // Admission filters are visible settings, but changing them cannot start pending work.
+        if (queueChanged) schedule();
+    }
+
+    function deliver(callback: () => void): void {
+        callbackDepth++;
+        try {
+            callback();
+        } finally {
+            callbackDepth--;
+
+            if (!callbackDepth && scheduleRequested) {
+                schedule();
+            }
         }
-
-        schedule();
     }
     // endregion
 
@@ -145,16 +158,33 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
     // region --- Errors -----------------------------------------------------------------------------------------------
     const reportError = createErrorReporter<UploadErrorMetadata>(function (error) {
-        if (!destroyed) configValues.onError?.(error);
+        if (!destroyed) {
+            deliver(function () { configValues.onError?.(error); });
+        }
     });
 
     function createFailure(attempt: UploadAttempt, cause: unknown): UploadError {
+        let message = "The upload failed.";
+
+        try {
+            const value: unknown = cause instanceof Error ? cause.message : undefined;
+
+            if (typeof value === "string" && value.length) {
+                message = value;
+            }
+        } catch {
+
+            // Rejection values may have inaccessible properties; retain the cause and a safe message.
+        }
+
         return Object.freeze({
             id: "upload-failed",
-            message: cause instanceof Error && cause.message ? cause.message : "The upload failed.",
+            message: message,
             metadata: Object.freeze({
                 itemId: attempt.id,
                 attempt: attempt.number,
+                path: attempt.entry.path,
+                entry: attempt.entry,
                 cause: cause,
             }),
         });
@@ -164,12 +194,23 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     // region --- Queue ------------------------------------------------------------------------------------------------
     const pending = new Set<string>();
     const active = new Map<string, UploadAttempt>();
+    const paths = new Map<string, string>();
     let nextId = 0;
+    let intakeGeneration = 0;
     let scheduling = false;
+    let scheduleRequested = false;
 
-    function addFiles(files: File | FileList | readonly File[]): string[] {
-        if (destroyed) return [];
+    function addResult(accepted: string[] = [], rejected: UploadRejection[] = []): UploadAddResult {
+        return Object.freeze({
+            accepted: Object.freeze(accepted),
+            rejected: Object.freeze(rejected),
+        });
+    }
 
+    function addFiles(files: File | FileList | readonly File[]): UploadAddResult {
+        if (destroyed) return addResult();
+
+        const generation = intakeGeneration;
         let candidates: File[];
 
         if (typeof File !== "undefined" && files instanceof File) {
@@ -184,24 +225,127 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             throw new TypeError("Every upload item must be a File.");
         }
 
-        const ids = candidates.map(function (file) {
-            const id = `upload-${++nextId}`;
+        return destroyed || generation !== intakeGeneration ? addResult() : addEntries(candidates);
+    }
 
-            setItem({
-                id: id,
-                file: file,
-                attempt: 0,
-                status: "queued",
-                progress: emptyProgress(),
-            });
+    function addEntries(entries: UploadInput | readonly UploadInput[]): UploadAddResult {
+        if (destroyed) return addResult();
+
+        const generation = intakeGeneration;
+        const candidates = captureEntries(entries);
+
+        // Caller-owned getters can clear or destroy the engine while inputs are captured.
+        return destroyed || generation !== intakeGeneration ? addResult() : admit(candidates);
+    }
+
+    async function addHandles(handles: UploadHandle | readonly UploadHandle[]): Promise<UploadAddResult> {
+        if (destroyed) return addResult();
+
+        const generation = intakeGeneration;
+
+        const isCurrent = function () { return !destroyed && generation === intakeGeneration; };
+
+        const collection = await collectHandles(handles, isCurrent);
+
+        if (!isCurrent()) return addResult();
+
+        const candidates = captureEntries(collection.entries);
+
+        return isCurrent() ? admit(candidates, collection.rejected) : addResult();
+    }
+
+    function admit(candidates: UploadCandidate[], rejected: UploadRejection[] = []): UploadAddResult {
+        const accepted: string[] = [];
+        const before = items.size;
+
+        for (const candidate of candidates) {
+            const entry = candidate.entry;
+            const rejection = validateCandidate(candidate, configValues);
+
+            if (rejection) {
+                rejected.push(rejection);
+
+                continue;
+            }
+
+            const ancestors = parentPaths(entry.path);
+            const existing = items.get(paths.get(entry.path) ?? "");
+            const conflict = (existing && (entry.kind !== "directory" || existing.entry.kind !== "directory"))
+                || ancestors.some(function (path) { return items.get(paths.get(path) ?? "")?.entry.kind === "file"; });
+
+            if (conflict) {
+                rejected.push(rejectEntry(entry.path, entry, "path-conflict", "A file already occupies this path, or a file and directory would share a path."));
+
+                continue;
+            }
+
+            let parentId: string | null = null;
+
+            for (const path of ancestors) {
+                parentId = paths.get(path) ?? enqueue(Object.freeze({
+                    kind: "directory",
+                    path: path,
+                }), parentId);
+            }
+
+            accepted.push(existing?.id ?? enqueue(entry, parentId));
+        }
+
+        // Commit the complete batch before any external code can inspect or mutate it.
+        const result = addResult(accepted, rejected);
+        const changed = items.size !== before;
+
+        for (const rejection of rejected) {
+            reportError(rejection.error.id, rejection.error.message, rejection.error.metadata);
+        }
+
+        if (changed) notify();
+
+        return result;
+    }
+
+    function enqueue(entry: UploadEntry, parentId: string | null): string {
+        const id = `upload-${++nextId}`;
+        const blockedBy = blockingAncestor(parentId);
+        const fields = {
+            id: id,
+            entry: entry,
+            parentId: parentId,
+            attempt: 0,
+            progress: emptyProgress(),
+        };
+
+        if (blockedBy) {
+            setItem(Object.assign(fields, {
+                status: "blocked" as const,
+                blockedBy: blockedBy,
+            }));
+        } else {
+            setItem(Object.assign(fields, {
+                status: "queued" as const,
+            }));
             pending.add(id);
+        }
 
-            return id;
-        });
+        paths.set(entry.path, id);
 
-        if (ids.length) notify();
+        return id;
+    }
 
-        return ids;
+    function blockingAncestor(parentId: string | null): string | undefined {
+        while (parentId) {
+            const parent = items.get(parentId)!;
+
+            if (parent.status === "blocked") {
+                return parent.blockedBy;
+            }
+
+            if (parent.status === "failed" || parent.status === "cancelled") {
+                return parent.id;
+            }
+
+            parentId = parent.parentId;
+        }
     }
 
     function start(): void {
@@ -211,7 +355,9 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     }
 
     function schedule(): void {
-        if (scheduling || destroyed || configuration.isApplying()) {
+        scheduleRequested = true;
+
+        if (callbackDepth || scheduling || destroyed || configuration.isApplying()) {
             return;
         }
 
@@ -224,7 +370,9 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                 let id: string | undefined;
 
                 for (const candidate of pending) {
-                    if (!active.has(candidate)) {
+                    const item = items.get(candidate)!;
+
+                    if ((!item.parentId || items.get(item.parentId)?.status === "succeeded") && !pathIsActive(item.entry)) {
                         id = candidate;
                         break;
                     }
@@ -236,7 +384,26 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             }
         } finally {
             scheduling = false;
+            scheduleRequested = false;
         }
+    }
+
+    function pathIsActive(entry: UploadEntry): boolean {
+        for (const attempt of active.values()) {
+            if (attempt.entry.path === entry.path
+                || attempt.entry.path.startsWith(`${entry.path}/`)
+                || entry.path.startsWith(`${attempt.entry.path}/`)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    function subtree(root: UploadItem<TResult>): UploadItem<TResult>[] {
+        return [...items.values()].filter(function (item) {
+            return item.id === root.id || (root.entry.kind === "directory" && item.entry.path.startsWith(`${root.entry.path}/`));
+        });
     }
 
     function cancel(id: string): boolean {
@@ -244,21 +411,33 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         const item = items.get(id);
 
-        if (!item || (item.status !== "queued" && item.status !== "uploading")) {
-            return false;
+        if (!item) return false;
+
+        const targets = subtree(item).filter(function (child) { return child.status === "queued" || child.status === "uploading" || child.status === "blocked"; });
+
+        if (!targets.length) return false;
+
+        const attempts: UploadAttempt[] = [];
+
+        for (const child of targets) {
+            pending.delete(child.id);
+            setItem({
+                id: child.id,
+                entry: child.entry,
+                parentId: child.parentId,
+                attempt: child.attempt,
+                progress: child.progress,
+                status: "cancelled",
+            });
+
+            const attempt = active.get(child.id);
+
+            if (attempt) attempts.push(attempt);
         }
 
-        pending.delete(id);
-        setItem({
-            id: item.id,
-            file: item.file,
-            attempt: item.attempt,
-            progress: item.progress,
-            status: "cancelled",
-        });
-        active
-            .get(id)?.controller
-            .abort();
+        // All descendants are invalidated before an abort listener can reenter the queue.
+        for (const attempt of attempts) attempt.controller.abort();
+
         notify();
 
         return true;
@@ -269,44 +448,72 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         const item = items.get(id);
 
-        if (!item || (item.status !== "failed" && item.status !== "cancelled")) {
+        if (!item || blockingAncestor(item.parentId)) {
             return false;
         }
 
-        setItem({
-            id: id,
-            file: item.file,
-            attempt: item.attempt,
-            status: "queued",
-            progress: emptyProgress(),
+        const targets = subtree(item).filter(function (child) {
+            return child.status === "failed" || child.status === "cancelled" || child.status === "blocked";
         });
-        pending.add(id);
+
+        if (!targets.length) return false;
+
+        for (const child of targets) {
+            setItem({
+                id: child.id,
+                entry: child.entry,
+                parentId: child.parentId,
+                attempt: child.attempt,
+                status: "queued",
+                progress: emptyProgress(),
+            });
+            pending.add(child.id);
+        }
+
         notify();
 
         return true;
     }
 
     function remove(id: string): boolean {
-        if (destroyed || !items.delete(id)) return false;
+        if (destroyed) return false;
+
+        const item = items.get(id);
+
+        if (!item) return false;
+
+        const attempts: UploadAttempt[] = [];
+
+        for (const child of subtree(item)) {
+            items.delete(child.id);
+            paths.delete(child.entry.path);
+            pending.delete(child.id);
+
+            const attempt = active.get(child.id);
+
+            if (attempt) attempts.push(attempt);
+        }
 
         itemSnapshot = null;
 
-        pending.delete(id);
-        active
-            .get(id)?.controller
-            .abort();
+        for (const attempt of attempts) attempt.controller.abort();
+
         notify();
 
         return true;
     }
 
     function clear(): void {
-        if (destroyed || !items.size) return;
+        if (destroyed) return;
+
+        intakeGeneration++;
+        if (!items.size) return;
 
         const attempts = [...active.values()];
 
         items.clear();
         pending.clear();
+        paths.clear();
 
         itemSnapshot = null;
 
@@ -322,6 +529,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         const item = items.get(id)!;
         const attempt: UploadAttempt = {
             id: id,
+            entry: item.entry,
             number: item.attempt + 1,
             controller: new AbortController(),
         };
@@ -330,20 +538,29 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         active.set(id, attempt);
         setItem({
             id: item.id,
-            file: item.file,
+            entry: item.entry,
+            parentId: item.parentId,
             progress: item.progress,
             status: "uploading",
             attempt: attempt.number,
         });
 
         let completion: Promise<TResult>;
+        const parent = item.parentId ? items.get(item.parentId) : undefined;
 
         try {
 
             // Reserve the slot and publish state before transport code can report progress or cancel.
-            completion = Promise.resolve(transport!(item.file, Object.freeze({
+            completion = Promise.resolve(transport!(item.entry, Object.freeze({
                 id: id,
                 attempt: attempt.number,
+                parent: parent?.status === "succeeded"
+                    ? Object.freeze({
+                            id: parent.id,
+                            path: parent.entry.path,
+                            result: parent.result,
+                        })
+                    : null,
                 signal: attempt.controller.signal,
 
                 reportProgress: function (progress: UploadProgressInput) { reportProgress(attempt, progress); },
@@ -382,6 +599,13 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             return;
         }
 
+        const error = outcome.status === "failed" && isCurrentAttempt(attempt) ? createFailure(attempt, outcome.cause) : undefined;
+
+        // Reading a rejection's message can cancel, retry, remove, or destroy this attempt.
+        if (destroyed || active.get(attempt.id) !== attempt) {
+            return;
+        }
+
         const current = isCurrentAttempt(attempt);
 
         active.delete(attempt.id);
@@ -392,7 +616,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             if (outcome.status === "succeeded") {
                 setItem({
                     id: item.id,
-                    file: item.file,
+                    entry: item.entry,
+                    parentId: item.parentId,
                     attempt: item.attempt,
                     status: "succeeded",
                     result: outcome.result,
@@ -402,17 +627,36 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                         ratio: 1,
                     }),
                 });
-            } else {
-                const error = createFailure(attempt, outcome.cause);
-
+            } else if (error) {
                 setItem({
                     id: item.id,
-                    file: item.file,
+                    entry: item.entry,
+                    parentId: item.parentId,
                     attempt: item.attempt,
                     progress: item.progress,
                     status: "failed",
                     error: error,
                 });
+
+                if (item.entry.kind === "directory") {
+                    for (const child of subtree(item)) {
+                        if (child.status !== "queued") {
+                            continue;
+                        }
+
+                        pending.delete(child.id);
+                        setItem({
+                            id: child.id,
+                            entry: child.entry,
+                            parentId: child.parentId,
+                            attempt: child.attempt,
+                            progress: child.progress,
+                            status: "blocked",
+                            blockedBy: item.id,
+                        });
+                    }
+                }
+
                 reportError(error.id, error.message, error.metadata);
             }
         }
@@ -462,7 +706,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         setItem({
             id: item.id,
-            file: item.file,
+            entry: item.entry,
+            parentId: item.parentId,
             attempt: item.attempt,
             status: "uploading",
             progress: Object.freeze({
@@ -480,6 +725,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         if (destroyed) return;
 
         destroyed = true;
+        intakeGeneration++;
 
         notifier.destroy();
 
@@ -488,6 +734,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         active.clear();
         pending.clear();
         items.clear();
+        paths.clear();
 
         itemSnapshot = null;
         stateSnapshot = null;
@@ -512,6 +759,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         getState: getState,
         subscribe: subscribe,
         addFiles: addFiles,
+        addEntries: addEntries,
+        addHandles: addHandles,
         start: start,
         cancel: cancel,
         retry: retry,
@@ -521,19 +770,3 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     };
 }
 
-const configurationLayout = {
-    enabled: {
-        path: ["queue", "enabled"],
-    },
-    concurrency: {
-        path: ["queue", "concurrency"],
-    },
-    onChange: {
-        path: ["events", "onChange"],
-        optional: true,
-    },
-    onError: {
-        path: ["events", "onError"],
-        optional: true,
-    },
-} as const;

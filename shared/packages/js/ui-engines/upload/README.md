@@ -1,41 +1,46 @@
 # Upload
 
-A headless file upload queue. The core uses native `File`, `AbortController`, and promises, plus the shared engine configuration and notification helpers. It has no Vue, Dropzone, request-client, or backend dependency. Vue support is a separate import.
+A headless upload engine for files, directory trees, and mixed batches. Directories are real queue entries, so empty directories and entirely empty nested trees are preserved. The engine owns intake, paths, acceptance rules, scheduling, progress, cancellation, retries, and immutable state. Supply one transport function to perform each file or directory operation. Vue bindings are available through a separate import.
 
 ## Basic usage
-
-Supply the application's upload function. The engine owns scheduling and state; the function owns the request and response handling.
 
 ```ts
 import { createUpload } from "workspace-packages/ui-engines/upload";
 import type { UploadTransport } from "workspace-packages/ui-engines/upload";
 
-const transport: UploadTransport = async function (file, context) {
+const transport: UploadTransport = async function (entry, context) {
     const body = new FormData();
-    body.append("file", file);
+    body.append("kind", entry.kind);
+    body.append("path", entry.path);
+    if (entry.kind === "file") body.append("file", entry.file);
 
     const response = await fetch("/uploads", {
         method: "POST",
         body: body,
         signal: context.signal,
     });
-
     if (!response.ok) throw new Error(`Upload failed (${response.status}).`);
-
     return response.json();
 };
 
 const upload = createUpload({
     transport: transport,
-    config: { queue: { concurrency: 3 } },
+    config: {
+        queue: { concurrency: 3 },
+        files: { accept: [".txt", ".pdf", "image/*"], maxSize: 20 * 1024 * 1024 },
+    },
 });
 
 const unsubscribe = upload.subscribe(function (state) {
-    // Render status, progress, results, and failures from state.items.
-    console.log(state);
+    console.log(state.items);
 });
 
-const ids = upload.addFiles(new File(["Hello"], "hello.txt"));
+const result = upload.addEntries([
+    new File(["Hello"], "hello.txt"),
+    { kind: "directory", path: "documents/empty" },
+    { kind: "file", path: "documents/readme.txt", file: new File(["Read me"], "readme.txt") },
+]);
+console.log(result.accepted, result.rejected);
 upload.start();
 
 // When the owner no longer needs the queue:
@@ -43,99 +48,152 @@ unsubscribe();
 upload.destroy();
 ```
 
-The endpoint and field name above are application examples. Add authentication and validate response data in the transport as required by your backend. The example uses fetch and therefore has indeterminate upload progress. Use an existing client or native XHR when transfer progress is needed.
+The endpoint and form fields are examples. The transport must handle both entry kinds: a directory operation creates or confirms the destination directory, and a file operation sends its content. Resolve only after that operation succeeds. Request formatting, authentication, HTTP errors, response validation, and storage-specific behavior belong to the transport.
 
-`createUpload<TResult>()` preserves the transport's result type. The default is `unknown`.
+## Files and directories
+
+```ts
+type UploadEntry =
+    | { readonly kind: "file"; readonly path: string; readonly file: File }
+    | { readonly kind: "directory"; readonly path: string };
+```
+
+| Intake method | Input | Behavior |
+| --- | --- | --- |
+| `addFiles(files)` | `File`, `FileList`, or readonly array of Files | Uses each file's `webkitRelativePath` when available, otherwise its name. |
+| `addEntries(entries)` | One entry/File or a readonly mixed array | Supports explicit destination paths, files, and directories in the same batch. |
+| `await addHandles(handles)` | Native file/directory handle or readonly mixed array | Recursively reads directory contents, preserving every directory, including empty ones. |
+
+Missing parent directories are added automatically. This alone queues five directory operations, with no files required:
+
+```ts
+upload.addEntries({ kind: "directory", path: "one/two/three/four/five" });
+```
+
+To preserve empty folders selected from the filesystem, pass directory handles to `addHandles()` or explicit directory entries to `addEntries()`. A file input's `FileList` contains only files: their relative paths preserve their ancestors, but empty branches are absent from that input. Native handle acquisition depends on browser support and belongs to the application's selection UI; the engine performs the traversal.
+
+Handle intake stages the selection until traversal completes, then admits it using the current file rules and queue paths. A read failure is returned as `read-failed` with its path and cause; readable siblings and known directories remain available. A directory whose contents cannot be read may therefore be accepted alongside a rejection for that path. Check `rejected` to identify incomplete selections. `clear()` and `destroy()` invalidate in-progress collections; late reads cannot add anything and the invalidated call resolves with empty accepted/rejected arrays once its outstanding read returns.
+
+All three methods return an immutable `UploadAddResult`:
+
+```ts
+interface UploadAddResult {
+    readonly accepted: readonly string[];
+    readonly rejected: readonly {
+        readonly path: string;
+        readonly entry: UploadEntry | null;
+        readonly error: UploadError;
+    }[];
+}
+```
+
+`accepted` contains IDs for accepted inputs in input order. Implicit ancestors are available in `state.items`; reusing an existing directory returns its existing ID. A handle selection contributes each discovered file and directory as an input. Entries rejected by admission checks are never queued, and each rejection also reaches `events.onError`. An entry can be `null` when reading its filesystem handle failed before an entry was available.
+
+Malformed API input throws before admitting any of that batch. Valid entry shapes with unsupported file types, invalid paths, size violations, or destination conflicts produce individual rejections while other inputs are admitted. The entire batch is committed before callbacks run. Accepted IDs describe admission; callbacks can subsequently cancel or remove those entries.
+
+## Paths and hierarchy
+
+Paths are case-sensitive, relative, and use `/`. Absolute paths, drive paths, backslashes, control characters, empty segments, `.` and `..` are rejected. Paths are not silently rewritten.
+
+A directory path can be reused across additions. File destinations must be unique within the retained queue, including completed entries. A second file at the same path or a file/directory collision is rejected as `path-conflict`. The first admitted entry wins. To explicitly upload a completed file again, remove its old queue entry and add it again. The same File can be added at different explicit paths.
+
+Children start only after their immediate parent directory succeeds. Siblings and independent roots can run concurrently. A successful directory's result is supplied to each direct child's transport as `context.parent.result`, allowing the application to use server-assigned folder IDs.
+
+If a directory fails, its queued descendants become `blocked` with `blockedBy` identifying the failed ancestor. New entries under failed or cancelled ancestors are blocked too. Retry that ancestor to requeue its unsuccessful subtree; completed operations keep their results. Retrying a descendant alone cannot bypass a failed or cancelled ancestor outside its subtree.
 
 ## Configuration
 
-`config` is required and accepts `{}`. Only these settings are supported:
+`config` is required and accepts `{}`. Update settings through `upload.config` using nested assignments or partial group assignments.
 
 | Setting | Default | Behavior |
 | --- | --- | --- |
-| `queue.enabled` | `false` | Allows queued items to begin. Disabling it lets existing requests finish. |
-| `queue.concurrency` | `3` | Positive safe integer limiting unsettled transport calls. |
-| `events.onChange` | Unset | Receives state snapshots when visible state changes. |
-| `events.onError` | Unset | Receives operational errors, including upload failures. |
-
-Update settings through `upload.config`. Nested assignments and partial group assignments use the shared configuration system:
+| `queue.enabled` | `false` | Allows queued entries to begin. Disabling lets active operations finish. |
+| `queue.concurrency` | `3` | Positive safe integer limiting unsettled transport calls, including directory operations. |
+| `files.accept` | Unset | Accepts files matching any supplied extension or MIME pattern. |
+| `files.exclude` | Unset | Rejects matching files even when accepted by `files.accept`. |
+| `files.minSize` | Unset | Inclusive minimum size in bytes. |
+| `files.maxSize` | Unset | Inclusive maximum size in bytes. |
+| `events.onChange` | Unset | Receives snapshots when visible state changes. |
+| `events.onError` | Unset | Receives admission, read, and transport errors. |
 
 ```ts
 upload.config.queue.enabled = false;
 upload.config.queue = { concurrency: 2 };
-upload.config.events.onError = function (error) { console.error(error); };
+upload.config.files = { accept: [".png", ".tar.gz", "application/pdf", "image/*"], exclude: [".gif"] };
+upload.config.files.maxSize = undefined;
 ```
 
-Unknown keys and invalid values throw. A group assignment is validated before committing any member. Omitted settings retain their current values. Set an optional callback to `undefined` to clear it. Changing configuration does not replace the engine or reset uploads.
+Patterns match case-insensitively. Dotted extensions match the destination filename's suffix, including compound extensions such as `.tar.gz`. MIME patterns match the File's declared type; `image/*` matches that MIME family and `*/*` accepts all types, including files with an empty type. Use `.png`, not `*.png`. Empty pattern arrays impose no restriction. Exclusion takes precedence over acceptance.
 
-`start()` enables continuing queue processing, including files added later. Increasing concurrency starts additional eligible work; decreasing it leaves existing requests running. The transport function is fixed at construction.
+Size bounds are nonnegative safe integers and `minSize` cannot exceed `maxSize`. Zero-byte files are accepted unless a positive minimum excludes them. Directories are not subject to file rules. Filtering a file does not synthesize its missing ancestors; explicit directory entries remain even if all their files are rejected.
+
+Rules apply at admission; changing them does not remove or revalidate queued entries or retries. These rules inspect names, declared MIME types, and byte sizes, not file contents. The server remains responsible for content validation and destination policy.
+
+Unknown settings and invalid values throw. A group assignment validates all its members before committing. Omitted fields retain their values; setting an optional field to `undefined` clears it. Configuration changes preserve the queue and transport. `start()` enables ongoing processing, including later additions. Raising concurrency starts eligible work; lowering it leaves existing calls running.
 
 ## Actions
 
 | Method | Behavior |
 | --- | --- |
-| `addFiles(File \| FileList \| readonly File[])` | Validates the complete input, appends queued items, and returns IDs in input order. |
-| `start()` | Sets `queue.enabled` to `true`. |
-| `cancel(id)` | Cancels a queued/uploading item. Returns whether it changed state. |
-| `retry(id)` | Requeues a failed/cancelled item with cleared progress and outcome. Returns whether accepted. |
-| `remove(id)` | Cancels if needed and removes the visible item. Returns whether found. |
-| `clear()` | Removes all items and cancels their requests. Preserves configuration. |
+| `start()` | Enables queue processing. |
+| `cancel(id)` | Cancels queued, uploading, or blocked entries. For a directory, applies to its subtree; completed/failed outcomes remain. Returns whether anything changed. |
+| `retry(id)` | Requeues failed, cancelled, or blocked entries with cleared progress/outcome. A directory retries eligible entries throughout its subtree without redoing successes. Returns whether anything changed. |
+| `remove(id)` | Aborts and removes an entry and, for a directory, its subtree. Returns whether found. |
+| `clear()` | Removes all entries, aborts their requests, and invalidates pending intake. Preserves configuration. |
 | `getState()` | Returns the current immutable snapshot. |
 | `subscribe(listener)` | Subscribes to changes and returns an unsubscribe function. Does not emit immediately. |
-| `destroy()` | Permanently releases the queue and aborts outstanding requests. Safe to repeat. |
+| `destroy()` | Permanently releases the queue, invalidates intake, and aborts requests. Safe to repeat. |
 
-IDs are unique within an engine and are not reused after clear/removal. Adding the same `File` twice creates independent items. Zero-byte files are accepted. Validation of allowed file types, sizes, and counts belongs to file intake and the server.
+IDs are unique within one engine and are not reused after clear/removal. Display order is insertion order, with implicit ancestors inserted before their children. Scheduling is FIFO among eligible entries; retries join the end of the pending queue. Waiting descendants do not block unrelated work.
 
-Items keep their original display order. Scheduling uses FIFO order among eligible items; retries join the end of the pending queue. A retry waiting for its cancelled attempt to settle does not block other eligible files. Successful items must be added again to upload again.
+Cancelling/removing a directory commits the entire subtree change before abort listeners run. Cancellation does not delete or undo anything already created on the server. Removing a queue entry only removes its local state.
 
 ## Transport contract
 
 ```ts
 type UploadTransport<TResult = unknown> = (
-    file: File,
+    entry: UploadEntry,
     context: {
         readonly id: string;
         readonly attempt: number;
+        readonly parent: { readonly id: string; readonly path: string; readonly result: TResult } | null;
         readonly signal: AbortSignal;
-        readonly reportProgress: (progress: {
-            loaded: number;
-            total?: number;
-        }) => void;
+        readonly reportProgress: (progress: { loaded: number; total?: number }) => void;
     },
 ) => Promise<TResult>;
 ```
 
-One invocation performs one attempt. Resolve only after the application considers the request successful. Reject for HTTP, network, parsing, or application failures. Synchronous throws also become failed attempts. `attempt` starts at one for the first invocation.
+`parent` is `null` for a root. Otherwise it describes the immediate successful parent directory; `parent.id` is its engine ID and `parent.result` is its opaque transport result. `createUpload<TResult>()` preserves result types for files, directories, and parent context. Use a result union when file and directory responses differ.
 
-The transport must honor an already-aborted signal, respond to later aborts, settle promptly after cancellation, and clean up its request listeners/timers. Timeouts, request formatting, credentials, signed URLs, and response validation belong here.
+One invocation performs one attempt. Reject for HTTP, network, parsing, or application failures; synchronous throws also become failures. `attempt` starts at one. The transport is captured once at construction.
 
-Cancellation updates visible state immediately, but the attempt retains its concurrency slot until its promise settles. A retry cannot overlap that attempt. Removed requests retain their slots too. A transport that ignores cancellation and never settles will retain a slot.
+Honor an already-aborted signal, respond to later aborts, settle promptly after cancellation, and clean up request listeners/timers. Cancellation updates visible state immediately but holds the concurrency slot until the promise settles. Retries and replacement entries cannot overlap an unsettled operation at the same path. Recreating a directory also waits for unsettled operations within its old subtree. A transport that never settles retains its slot.
 
-Late progress and results from cancelled, removed, or destroyed attempts cannot change state. Cancellation does not undo server-side work. Safe retries of requests that might already have committed require application/server idempotency or reconciliation.
+Late progress and outcomes cannot revive cancelled, removed, or destroyed entries. A cancelled operation may already have committed on the server; the transport/server must provide idempotency or reconciliation when retrying it. An independent `AbortError` rejection counts as failure unless the engine cancelled that attempt.
 
 ## State and progress
 
-Snapshots contain `config`, `items`, `activeCount`, and `destroyed`. `activeCount` includes unsettled cancelled/removed requests. Configuration snapshots contain only queue settings.
+Snapshots contain `config`, `items`, `activeCount`, and `destroyed`. Configuration snapshots contain queue and file settings. `activeCount` includes unsettled cancelled/removed operations.
 
-Every item has `id`, `file`, `attempt`, `status`, and `progress`. Status is `queued`, `uploading`, `succeeded`, `failed`, or `cancelled`. Successful items have `result`; failed items have `error`. Narrow by `status` to access either. An item starts at attempt zero and increments immediately before each transport invocation.
+Every item has `id`, `entry`, `parentId`, `attempt`, `status`, and `progress`. Status is `queued`, `uploading`, `succeeded`, `failed`, `cancelled`, or `blocked`. Narrow by status to read `result`, `error`, or `blockedBy`. A directory's success means its own operation succeeded; descendants have independent states. Attempt zero means the entry has not started.
 
-Progress has `loaded`, `total`, and `ratio`:
+Progress is `{ loaded, total, ratio }`:
 
 - Initially `{ loaded: 0, total: null, ratio: null }`.
-- Report finite, nonnegative, cumulative loaded bytes. An optional total must be positive and at least the loaded value.
-- The first known total remains fixed for that attempt. Later reports may omit it.
-- Invalid, decreasing, conflicting, or stale reports are ignored. Identical reports do not notify.
-- With a known total, ratio is `loaded / total`; otherwise it is `null` for an indeterminate UI.
-- Reaching ratio `1` does not mean success: the item stays uploading until the transport resolves.
-- Success sets ratio to `1` while preserving the last reported byte counters. Failure/cancellation preserve progress; retry resets it.
+- Report finite, nonnegative, cumulative loaded bytes. A known total must be positive and at least the loaded value.
+- The first known total remains fixed for that attempt; later reports may omit it.
+- Invalid, decreasing, conflicting, duplicate, or stale reports do not change state.
+- Known total gives `loaded / total`; otherwise ratio is `null` for indeterminate progress.
+- Ratio `1` alone does not mean success. The transport must resolve.
+- Success sets ratio to `1` and preserves reported byte counters. Failure/cancellation preserve progress; retry resets it.
 
-Transfer bytes can include multipart overhead and need not equal `file.size`.
+Directories and zero-byte files can complete without reporting bytes. Transfer counts may include request overhead. Native fetch has no upload-progress callback; a transport using XHR can forward its progress events.
 
-Engine-owned state, item objects, progress, and error metadata are frozen. Files, results, and original error causes remain opaque application-owned values and retain their identity. Previously returned snapshots do not change.
+Engine-owned state, entries, progress, configuration snapshots, and error metadata are frozen. Files, results, and original error causes preserve their identity and are not frozen by the engine. Previous snapshots do not change.
 
-Each failed attempt produces one `upload-failed` error with `message` and metadata containing `itemId`, `attempt`, and `cause`. Explicit cancellation produces no error callback. A transport rejection named `AbortError` is still a failure unless the engine cancelled it.
+Admission error IDs are `invalid-path`, `path-conflict`, `unsupported-type`, `excluded-type`, `file-too-small`, and `file-too-large`. Handle reads can produce `read-failed`. Each failed transport attempt produces one `upload-failed` error with `itemId`, `attempt`, `path`, `entry`, and `cause` metadata. Explicit cancellation emits no error.
 
-State is committed before consumer callbacks run. Callbacks may modify the engine; subscribers receive current state rather than a guaranteed transition log. Synchronously thrown callback errors are isolated using the shared notifier/reporter.
+Unreadable error messages use a safe fallback. If reading a rejection message reenters the engine, newer cancellation/removal/destruction takes precedence. State commits before callbacks; synchronous callback errors are isolated. Callbacks may modify the engine, so subscriptions deliver current snapshots rather than a guaranteed transition log. Scheduling waits for the current callback delivery to finish.
 
 ## Vue
 
@@ -145,30 +203,35 @@ import { useUpload } from "workspace-packages/ui-engines/upload/vue";
 import type { UploadConfig } from "workspace-packages/ui-engines/upload";
 
 // In setup() or an active effectScope; transport is the application function above.
-const config = reactive<UploadConfig>({ queue: { concurrency: 2 } });
+const config = reactive<UploadConfig>({
+    queue: { concurrency: 2 },
+    files: { accept: [".txt"] },
+});
 const { engine, state } = useUpload({ transport: transport, config: config });
-
-engine.value?.addFiles(new File(["Hello"], "hello.txt"));
+engine.value?.addEntries({ kind: "directory", path: "empty/nested" });
 engine.value?.start();
-config.queue!.concurrency = 4;
 ```
 
-The wrapper creates one engine synchronously and accepts a config object, ref, or getter. It tracks nested config changes without rebuilding the queue. `engine` and `state` are shallow-readonly refs; the core engine's configuration remains writable.
+The wrapper creates one engine synchronously and accepts a config object, ref, or getter. Source changes are captured, validated against live settings, and applied only for changed supplied fields. Filter arrays are compared by contents. Unchanged or omitted source fields preserve direct engine writes; set optional fields to `undefined` to clear them.
 
-Scope disposal stops watching, unsubscribes, destroys the engine, and clears both refs. There is no element, mount measurement, or Dropzone coupling. An active Vue scope is required so automatic cleanup is guaranteed.
+Replacement callbacks are installed before changed settings can notify. Simultaneous queue disabling takes effect before file-setting callbacks can enqueue more work. Each group is applied together. `engine` and `state` are shallow-readonly refs; engine configuration remains writable.
 
-## Teardown and boundaries
+Scope disposal and manual `engine.value.destroy()` both stop watching, unsubscribe, destroy the engine, and clear both refs. Cleanup is idempotent, including reentrant abort listeners. An active scope is required.
 
-Destruction disables all work before aborting requests and emits no further callbacks. Afterwards `getState()` returns an empty destroyed snapshot, `addFiles()` returns `[]`, boolean actions return `false`, other actions/configuration writes do nothing, and subscriptions are inert.
+## Teardown and API changes
 
-The engine does not acquire files, render UI, create previews, deduplicate files, automatically retry, persist work, resume partial transfers, or provide storage-provider adapters. Dropzone and ordinary file inputs can pass their accepted `File` objects to `addFiles`; the application coordinates their separate lifecycles.
+Destruction disables work before aborting requests and emits no further callbacks. Afterwards state is empty and destroyed, intake returns empty accepted/rejected arrays, boolean actions return `false`, and retained actions/configuration writes/subscriptions are inert.
+
+The entry contract replaces the initial file-only API: transports receive `entry` instead of `file`, item files live at `item.entry.file` after narrowing `entry.kind`, and intake returns `{ accepted, rejected }` instead of a bare ID array. Consumers should handle directory operations explicitly.
+
+The engine provides no rendered UI, previews, automatic retry policy, persisted queue, or resumable-transfer protocol.
 
 ## Verification
 
-Run the focused regression suite from `shared/` with the Node version declared in its manifest:
+From `shared/`, using the Node version in its manifest:
 
 ```sh
 node --test packages/js/ui-engines/upload/tests/*.test.ts
 ```
 
-The suite uses native Files and promises, controlled request settlement, and Vue effect scopes. It covers queue limits, cancellation/retry races, stale callbacks, progress, immutable snapshots, callback reentrancy, configuration validation, and scope cleanup without network requests or browser mocks.
+The suite covers empty trees, mixed selections, handle traversal and read failures, hierarchy dependencies, path conflicts, file filters, subtree cancellation/retry/removal, stale intake/transport callbacks, concurrency, progress, immutable snapshots, callback reentrancy, and Vue cleanup. It uses native Files, controlled promises, native-handle-shaped fixtures, and Vue effect scopes without network requests.

@@ -9,19 +9,45 @@ export interface UploadProgress {
     readonly ratio: number | null
 }
 
-export interface UploadContext {
+export interface UploadFileEntry {
+    readonly kind: "file"
+    readonly path: string
+    readonly file: File
+}
+
+export interface UploadDirectoryEntry {
+    readonly kind: "directory"
+    readonly path: string
+}
+
+export type UploadEntry = UploadFileEntry | UploadDirectoryEntry;
+
+export type UploadInput = File | UploadEntry;
+
+export type UploadHandle = FileSystemFileHandle | FileSystemDirectoryHandle;
+
+export interface UploadParent<TResult = unknown> {
+    readonly id: string
+    readonly path: string
+    readonly result: TResult
+}
+
+export interface UploadContext<TResult = unknown> {
     readonly id: string
     readonly attempt: number
+    readonly parent: UploadParent<TResult> | null
     readonly signal: AbortSignal
     readonly reportProgress: (progress: UploadProgressInput) => void
 }
 
 /** Resolve after server acceptance; honor cancellation and settle after aborting. */
-export type UploadTransport<TResult = unknown> = (file: File, context: UploadContext) => Promise<TResult>;
+export type UploadTransport<TResult = unknown> = (entry: UploadEntry, context: UploadContext<TResult>) => Promise<TResult>;
 
 export interface UploadErrorMetadata {
     readonly itemId?: string
     readonly attempt?: number
+    readonly path?: string
+    readonly entry?: UploadEntry
     readonly cause: unknown
 }
 
@@ -33,16 +59,40 @@ export interface UploadError {
 
 interface UploadItemFields {
     readonly id: string
-    readonly file: File
+    readonly entry: UploadEntry
+    readonly parentId: string | null
     readonly attempt: number
     readonly progress: UploadProgress
 }
 
 export type UploadItem<TResult = unknown> = UploadItemFields & (
     | { readonly status: "queued" | "uploading" | "cancelled" }
+    | { readonly status: "blocked", readonly blockedBy: string }
     | { readonly status: "succeeded", readonly result: TResult }
     | { readonly status: "failed", readonly error: UploadError }
 );
+
+export interface UploadRejection {
+    readonly path: string
+    readonly entry: UploadEntry | null
+    readonly error: UploadError
+}
+
+export interface UploadAddResult {
+
+    /** IDs for accepted inputs, in input order. Implicit ancestors are available in state.items. */
+    readonly accepted: readonly string[]
+    readonly rejected: readonly UploadRejection[]
+}
+
+export interface UploadFileConfig {
+
+    /** Filename extensions, exact MIME types, and MIME wildcards such as image/*. */
+    accept?: readonly string[]
+    exclude?: readonly string[]
+    minSize?: number
+    maxSize?: number
+}
 
 export interface UploadQueueConfig {
     enabled: boolean
@@ -56,18 +106,22 @@ export interface UploadEvents<TResult = unknown> {
 
 export interface UploadConfig<TResult = unknown> {
     queue?: Partial<UploadQueueConfig>
+    files?: UploadFileConfig
     events?: UploadEvents<TResult>
 }
 
 export interface UploadReactiveConfig<TResult = unknown> {
     get queue(): UploadQueueConfig
     set queue(value: Partial<UploadQueueConfig>)
+    get files(): UploadFileConfig
+    set files(value: UploadFileConfig)
     get events(): UploadEvents<TResult>
     set events(value: UploadEvents<TResult>)
 }
 
 export interface UploadConfigSnapshot {
     readonly queue: Readonly<UploadQueueConfig>
+    readonly files: Readonly<UploadFileConfig>
 }
 
 export interface UploadState<TResult = unknown> {
@@ -88,7 +142,9 @@ export interface UploadEngine<TResult = unknown> {
     readonly config: UploadReactiveConfig<TResult>
     getState(): UploadState<TResult>
     subscribe(listener: (state: UploadState<TResult>) => void): () => void
-    addFiles(files: File | FileList | readonly File[]): string[]
+    addFiles(files: File | FileList | readonly File[]): UploadAddResult
+    addEntries(entries: UploadInput | readonly UploadInput[]): UploadAddResult
+    addHandles(handles: UploadHandle | readonly UploadHandle[]): Promise<UploadAddResult>
     start(): void
     cancel(id: string): boolean
     retry(id: string): boolean
@@ -97,4 +153,4 @@ export interface UploadEngine<TResult = unknown> {
     destroy(): void
 }
 
-export interface UploadConfigFields<TResult = unknown> extends UploadQueueConfig, UploadEvents<TResult> {}
+export interface UploadConfigFields<TResult = unknown> extends UploadQueueConfig, UploadFileConfig, UploadEvents<TResult> {}
