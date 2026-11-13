@@ -6,40 +6,43 @@ import { mediaIcons } from "@/lib/media";
 import type { DownloadFormat, LibraryItem } from "@/types/library";
 
 const props = defineProps<{
-    item: LibraryItem;
-    selectedUids: string[];
-    isTrash: boolean;
-    processingRename: boolean;
-    processingDeleteFile: boolean;
-    processingDeleteFiles: boolean;
-    processingRestore: boolean;
-    processingPurgeFile: boolean;
-    processingPurgeFiles: boolean;
+    item: LibraryItem
+    selectedUids: string[]
+    isTrash: boolean
+    processingRename: boolean
+    processingDeleteFile: boolean
+    processingDeleteFiles: boolean
+    processingRestore: boolean
+    processingPurgeFile: boolean
+    processingPurgeFiles: boolean
 }>();
 
 const emit = defineEmits<{
-    preview: [uid: string];
-    "close-auto-focus": [event: Event];
-    rename: [item: Pick<LibraryItem, "uid" | "name">];
-    download: [file: {uid: string; format: DownloadFormat}];
-    "download-zip": [uids: string[]];
-    "delete-file": [item: Pick<LibraryItem, "uid" | "name">];
-    "delete-files": [files: {uids: string[]}];
-    restore: [uids: string[]];
-    "purge-file": [item: Pick<LibraryItem, "uid" | "name">];
-    "purge-files": [files: {uids: string[]}];
+    "preview": [uid: string]
+    "close-auto-focus": [event: Event]
+    "rename": [item: Pick<LibraryItem, "uid" | "name">]
+    "download": [file: { uid: string, format: DownloadFormat }]
+    "download-zip": [uids: string[]]
+    "delete-file": [item: Pick<LibraryItem, "uid" | "name">]
+    "delete-files": [files: { uids: string[] }]
+    "restore": [uids: string[]]
+    "purge-file": [item: Pick<LibraryItem, "uid" | "name">]
+    "purge-files": [files: { uids: string[] }]
 }>();
 </script>
 
 <template>
     <ContextMenuContent class="w-64" @close-auto-focus="emit('close-auto-focus', $event)">
+
         <!-- Labels -->
         <ContextMenuLabelContainer>
+
             <!-- Label -->
             <ContextMenuLabel v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)">
                 <Files />
                 <span>{{ props.selectedUids.length }} selected items</span>
             </ContextMenuLabel>
+
             <!-- Label -->
             <ContextMenuLabel v-else>
                 <component :is="mediaIcons[props.item.type]" />
@@ -48,6 +51,7 @@ const emit = defineEmits<{
         </ContextMenuLabelContainer>
 
         <template v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)">
+
             <!-- Download ZIP -->
             <ContextMenuItem v-if="!props.isTrash" @select="emit('download-zip', props.selectedUids)">
                 <Download />
@@ -74,6 +78,7 @@ const emit = defineEmits<{
         </template>
 
         <template v-else>
+
             <!-- Preview -->
             <ContextMenuItem v-if="props.item.type !== 'folder'" @select="emit('preview', props.item.uid)">
                 <Scan />
@@ -92,7 +97,9 @@ const emit = defineEmits<{
                     <Download />
                     <span>Download</span>
                 </ContextMenuSubTrigger>
+
                 <ContextMenuSubContent class="w-64">
+
                     <!-- Source -->
                     <ContextMenuItem @select="emit('download', {uid: props.item.uid, format: 'original'})">
                         <component :is="mediaIcons[props.item.type]" />
@@ -111,6 +118,7 @@ const emit = defineEmits<{
                     </ContextMenuItem>
 
                     <template v-if="props.item.resolutions.length && !['jpg', 'jpeg'].includes(props.item.extension.toLowerCase())">
+
                         <!-- Separator -->
                         <ContextMenuSeparator />
 
@@ -156,3 +164,5 @@ const emit = defineEmits<{
         </template>
     </ContextMenuContent>
 </template>
+
+<style></style>
