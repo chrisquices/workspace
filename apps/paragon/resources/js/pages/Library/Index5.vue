@@ -73,7 +73,6 @@ const preferences = reactive({
 // endregion
 
 // region --- Items #PUBLIC --------------------------------------------------------------------------------------------
-const gridComponent = useTemplateRef<InstanceType<typeof Grid>>("libraryGrid");
 const items = reactive({
     isLoading: computed(function () {
         return props.items === undefined;
@@ -84,14 +83,14 @@ const items = reactive({
     }),
 
     grid: {
-        component: gridComponent,
+        component: useTemplateRef<InstanceType<typeof Grid>>("libraryGrid"),
         virtualizer: useVirtualizer<LibraryItem>({
             element: function (): HTMLElement | null {
-                return gridComponent.value?.$el ?? null;
+                return items.grid.component?.$el ?? null;
             },
 
             config: function () {
-                const element: HTMLElement | null = gridComponent.value?.$el ?? null;
+                const element: HTMLElement | null = items.grid.component?.$el ?? null;
 
                 return {
                     items: {
