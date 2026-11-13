@@ -108,7 +108,11 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                 <PageSectionHeading>
                     <PageSectionHeadingTitle as="div">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
                     <PageSectionHeadingActions>
+
+                        <!-- Sidebar Information Trigger -->
                         <SidebarInformationTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()" />
+
+                        <!-- Toolbar -->
                         <Toolbar
                             ref="toolbar"
                             :selected-folder="props.selectedFolder"
