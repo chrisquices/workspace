@@ -89,6 +89,5 @@ const emit = defineEmits<{
             </Tooltip>
         </div>
 
-        <slot />
     </footer>
 </template>

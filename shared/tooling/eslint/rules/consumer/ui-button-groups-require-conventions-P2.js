@@ -1,4 +1,3 @@
-// Keep ButtonGroup family conventions together as one active consumer rule.
 import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [

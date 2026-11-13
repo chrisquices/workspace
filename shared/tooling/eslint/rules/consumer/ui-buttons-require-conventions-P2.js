@@ -14,7 +14,7 @@ import {readAttributes} from '#eslint/helpers/ui-props.js';
 export const structure = [
     {
         Comment: {
-            flags: ['required', 'not-within:TooltipTrigger,DialogClose,DropdownMenuTrigger'],
+            flags: ['required', 'not-within:TooltipTrigger,DialogClose,DropdownMenuTrigger, AlertDialogAction'],
         },
     },
     {

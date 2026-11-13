@@ -23,7 +23,7 @@ import PurgeFilesAlertDialog from "@/pages/Library/newpartials/PurgeFilesAlertDi
 import Search from "@/pages/Library/newpartials/Search.vue";
 import Toolbar from "@/pages/Library/newpartials/Toolbar.vue";
 import BottomBar from "@/pages/Library/newpartials/BottomBar.vue";
-import SelectionBar from "@/pages/Library/newpartials/SelectionBar.vue";
+import FloatingActionBar from "@/pages/Library/newpartials/FloatingActionBar.vue";
 import EmptySearch from "@/pages/Library/newpartials/EmptySearch.vue";
 import EmptyTrash from "@/pages/Library/newpartials/EmptyTrash.vue";
 import EmptyFolder from "@/pages/Library/newpartials/EmptyFolder.vue";
@@ -247,22 +247,22 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                 v-model:table-size="preferences.tableSize"
                 :item-count="items.loadedItems.length"
                 :sort-by="props.sortBy"
-                :sort-direction="props.sortDirection">
-                <SelectionBar
-                    :item-count="items.loadedItems.length"
-                    :selected-count="selection?.selected.length ?? 0"
-                    :processing="{
-                        restore: restoreFiles?.processing ?? false,
-                        purge: purgeFilesAlertDialog?.processing ?? false,
-                        delete: deleteFilesAlertDialog?.processing ?? false,
-                    }"
-                    @select-all="selection?.engine?.selectAll()"
-                    @clear="selection?.engine?.clear()"
-                    :is-trash="props.isTrash"
-                    @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
-                    @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
-                    @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})" />
-            </BottomBar>
+                :sort-direction="props.sortDirection" />
+
+            <FloatingActionBar
+                :item-count="items.loadedItems.length"
+                :selected-count="selection?.selected.length ?? 0"
+                :processing="{
+                    restore: restoreFiles?.processing ?? false,
+                    purge: purgeFilesAlertDialog?.processing ?? false,
+                    delete: deleteFilesAlertDialog?.processing ?? false,
+                }"
+                @select-all="selection?.engine?.selectAll()"
+                @clear="selection?.engine?.clear()"
+                :is-trash="props.isTrash"
+                @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
+                @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
+                @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})" />
         </PageMain>
 
         <!-- File Information -->

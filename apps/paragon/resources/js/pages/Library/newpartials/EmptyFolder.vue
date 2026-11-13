@@ -1,38 +1,40 @@
 <script setup lang="ts">
-import { Image, Plus, Upload } from "@lucide/vue";
-import { Button } from "workspace-packages/ui/button";
-import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
+import {LibraryBig, Plus, Upload} from "@lucide/vue";
+import {Button} from "workspace-packages/ui/button";
+import {Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle} from "workspace-packages/ui/empty";
 
 const props = defineProps<{
-    uploadDisabled: boolean;
+  uploadDisabled: boolean;
 }>();
 
 const emit = defineEmits<{
-    "new-folder": [];
-    upload: [];
+  "new-folder": [];
+  upload: [];
 }>();
 </script>
 
 <template>
-    <Empty>
-        <EmptyHeader>
-            <EmptyMedia>
-                <Image class="size-10" />
-            </EmptyMedia>
-            <EmptyTitle>The folder is empty</EmptyTitle>
-        </EmptyHeader>
-        <EmptyContent class="max-w-none flex-row justify-center">
-            <!-- New Folder -->
-            <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click.exact="emit('new-folder')">
-                <Plus />
-                <span>New Folder</span>
-            </Button>
+  <Empty>
+    <EmptyHeader>
+      <EmptyMedia>
+        <LibraryBig class="size-10"/>
+      </EmptyMedia>
+      <EmptyTitle>The folder is empty</EmptyTitle>
+    </EmptyHeader>
 
-            <!-- Upload Files -->
-            <Button type="button" variant="secondary" size="default" :disabled="props.uploadDisabled" @click="emit('upload')">
-                <Upload />
-                <span>Upload Files</span>
-            </Button>
-        </EmptyContent>
-    </Empty>
+    <EmptyContent class="max-w-none flex-row justify-center">
+
+      <!-- New Folder -->
+      <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click.exact="emit('new-folder')">
+        <Plus/>
+        <span>New Folder</span>
+      </Button>
+
+      <!-- Upload Files -->
+      <Button type="button" variant="secondary" size="default" :disabled="props.uploadDisabled" @click="emit('upload')">
+        <Upload/>
+        <span>Upload Files</span>
+      </Button>
+    </EmptyContent>
+  </Empty>
 </template>

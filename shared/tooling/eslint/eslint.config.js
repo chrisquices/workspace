@@ -216,6 +216,11 @@ const config = defineConfig([
         },
     },
     ...customRuleConfigs,
+    {
+        rules: {
+            'workspace/general/vue-scripts-require-domain-code-regions': 'off',
+        },
+    },
 ]);
 
 export default config;

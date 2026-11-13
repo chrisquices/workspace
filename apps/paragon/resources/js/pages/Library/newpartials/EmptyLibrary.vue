@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Image, Plus, Upload } from "@lucide/vue";
+import { LibraryBig, Plus, Upload } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 
@@ -17,7 +17,7 @@ const emit = defineEmits<{
     <Empty>
         <EmptyHeader>
             <EmptyMedia>
-                <Image class="size-10" />
+                <LibraryBig class="size-10" />
             </EmptyMedia>
             <EmptyTitle>The library is empty</EmptyTitle>
         </EmptyHeader>
