@@ -2,9 +2,9 @@ import {callConsumer, createNotifier, createErrorReporter} from 'workspace-packa
 import type {DroppableReactiveConfig} from 'workspace-packages/ui-engines/droppable/types';
 import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
-import type {DroppableConfigFields, DroppablePoint, DroppableState, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
+import type {DroppableTargetBinding, DroppableConfigFields, DroppablePoint, DroppableState, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
 
-export type {DroppableConfigSnapshot, DroppableReactiveConfig, DroppablePoint, DroppableState, DroppableError, DroppableConfig, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
+export type {DroppableTargetBinding, DroppableConfigSnapshot, DroppableReactiveConfig, DroppablePoint, DroppableState, DroppableError, DroppableConfig, DroppableOptions, DroppableEngine} from 'workspace-packages/ui-engines/droppable/types';
 
 export function createDroppable<TPayload = unknown, TTarget = unknown>(options: DroppableOptions<TPayload, TTarget>): DroppableEngine<TPayload, TTarget> {
 
@@ -17,6 +17,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         canDrop: canDrop = function () {return true;},
         drag: {
             threshold: dragThreshold = 4,
+            suppressClick: suppressClick = false,
         } = {},
         events: {
             onDrop: onDrop,
@@ -56,6 +57,10 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
                 throw new TypeError(`canDrop must be a function.`);
             }
 
+            if (typeof values.suppressClick !== 'boolean') {
+                throw new TypeError(`drag.suppressClick must be a boolean.`);
+            }
+
             if (typeof values.dragThreshold !== 'number' || !Number.isFinite(values.dragThreshold) || values.dragThreshold < 0) {
                 throw new TypeError(`drag.threshold must be a non-negative number.`);
             }
@@ -83,6 +88,10 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
             throw new TypeError(`canDrop must be a function.`);
         }
 
+        if (typeof suppressClick !== 'boolean') {
+            throw new TypeError(`drag.suppressClick must be a boolean.`);
+        }
+
         if (typeof dragThreshold !== 'number' || !Number.isFinite(dragThreshold) || dragThreshold < 0) {
             throw new TypeError(`drag.threshold must be a non-negative number.`);
         }
@@ -108,6 +117,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         getPayload: getPayload,
         canDrop: canDrop,
         dragThreshold: dragThreshold,
+        suppressClick: suppressClick,
         onDrop: onDrop,
         onChange: onChange,
         onError: onError,
@@ -149,11 +159,18 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         registerEventListener(container, "pointermove", handlePointerMove);
         registerEventListener(container, "pointerup", handlePointerUp);
         registerEventListener(container, "pointercancel", handlePointerCancel);
+        registerEventListener(container, "click", function (event) {
+            if (destroyed || !suppressNextClick) return;
+            suppressNextClick = false;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, {capture: true});
     }
 
     // endregion
 
     // region ----- State --------------------------------------------------------------------------------------------------
+    let suppressNextClick = false;
     let dragging = false;
 
  // true once a press has moved past the threshold
@@ -279,6 +296,93 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
 
     // region ----- Targets ------------------------------------------------------------------------------------------------
     const targets = new Map<HTMLElement, TTarget>(); // registered drop zones, element → opaque data
+    const targetBindings = new Set<() => void>();
+
+    function bindTargets(binding: DroppableTargetBinding<TTarget>): () => void {
+        if (destroyed) return function () {};
+        if (!binding || typeof binding.selector !== 'string' || !binding.selector.trim() || typeof binding.getData !== 'function') {
+            throw new TypeError('bindTargets requires a selector and a getData function.');
+        }
+        if (binding.attributes !== undefined && (!Array.isArray(binding.attributes) || binding.attributes.some(function (attribute) {return typeof attribute !== 'string' || !attribute;}))) {
+            throw new TypeError('bindTargets attributes must be an array of attribute names.');
+        }
+        if (binding.activeAttribute !== undefined && (typeof binding.activeAttribute !== 'string' || !binding.activeAttribute)) {
+            throw new TypeError('bindTargets activeAttribute must be a nonempty attribute name.');
+        }
+
+        const registrations = new Map<HTMLElement, {data: TTarget; remove: () => void}>();
+        let active = true;
+        let observer: MutationObserver | null = null;
+        let unsubscribe = function () {};
+
+        function highlight(value: DroppableState<TPayload, TTarget>): void {
+            if (!active || !binding.activeAttribute) return;
+            for (const [element, registration] of registrations) {
+                element.toggleAttribute(binding.activeAttribute, value.dragging && value.canDropHere && Object.is(registration.data, value.activeTarget));
+            }
+        }
+
+        function refresh(): void {
+            if (!active || destroyed) return;
+            const next = new Map<HTMLElement, TTarget>();
+            for (const element of container.querySelectorAll<HTMLElement>(binding.selector)) {
+                const data = binding.getData(element);
+                if (!active || destroyed) return;
+                if (data !== undefined) next.set(element, data);
+            }
+
+            for (const [element, registration] of registrations) {
+                if (next.has(element) && Object.is(next.get(element), registration.data)) continue;
+                registration.remove();
+                registrations.delete(element);
+                if (binding.activeAttribute) element.removeAttribute(binding.activeAttribute);
+            }
+            for (const [element, data] of next) {
+                if (!registrations.has(element)) registrations.set(element, {data: data, remove: registerTarget(element, data)});
+            }
+            highlight(getState());
+        }
+
+        function unbind(): void {
+            if (!active) return;
+            active = false;
+            observer?.disconnect();
+            unsubscribe();
+            for (const [element, registration] of registrations) {
+                registration.remove();
+                if (binding.activeAttribute) element.removeAttribute(binding.activeAttribute);
+            }
+            registrations.clear();
+            targetBindings.delete(unbind);
+        }
+
+        targetBindings.add(unbind);
+        try {
+            unsubscribe = subscribe(highlight);
+            refresh();
+            const Observer = container.ownerDocument.defaultView?.MutationObserver;
+            if (active && Observer) {
+                observer = new Observer(function () {
+                    try {
+                        refresh();
+                    } catch (error) {
+                        reportError('target-binding-failed', 'Drop targets could not be updated.', {error: error});
+                    }
+                });
+                // Highlight writes must not retrigger discovery.
+                const attributes = binding.attributes?.filter(function (attribute) {return attribute !== binding.activeAttribute;});
+                observer.observe(container, {
+                    childList: true,
+                    subtree: true,
+                    ...(attributes?.length ? {attributes: true, attributeFilter: attributes} : {}),
+                });
+            }
+        } catch (error) {
+            unbind();
+            throw error;
+        }
+        return unbind;
+    }
 
     // Register a drop zone. Returns an unregister function (like subscribe). The data rides in getState() + onDrop.
     function registerTarget(element: HTMLElement, data: TTarget): () => void {
@@ -331,6 +435,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
 
     // A payload-bearing press arms the gesture; empty space returns null so selection's marquee can handle it instead.
     function handlePointerDown(event: PointerEvent) {
+        suppressNextClick = false;
         if (destroyed || pressed || dragging) return;
 
         const resolved = configValues.getPayload(event);
@@ -422,6 +527,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
     function startDrag() {
         pressed = false;
         dragging = true;
+        suppressNextClick = configValues.suppressClick;
         payload = pressPayload;
         origin = {x: pressStartX, y: pressStartY};
 
@@ -457,6 +563,8 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
 
         destroyed = true; // make future work and future destroy calls harmless
         resetDrag();
+        suppressNextClick = false;
+        for (const unbind of [...targetBindings]) unbind();
 
         cleanups.forEach(function (cleanup) {
             cleanup();
@@ -475,6 +583,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         getState: getState,
         subscribe: subscribe,
         registerTarget: registerTarget,
+        bindTargets: bindTargets,
         destroy: destroy
     };
 }
@@ -482,6 +591,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
 const configurationLayout = {
     getPayload: {path: ["getPayload"]},
     canDrop: {path: ["canDrop"]},
+    suppressClick: {path: ["drag","suppressClick"]},
     dragThreshold: {path: ["drag","threshold"]},
     onDrop: {path: ["events","onDrop"], optional: true},
     onChange: {path: ["events","onChange"], optional: true},

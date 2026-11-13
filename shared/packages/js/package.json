@@ -14,6 +14,7 @@
     "./ui/*": "./ui/src/components/*/index.ts",
     "./ui-engines/*": "./ui-engines/*/index.ts",
     "./ui-engines/*/types": "./ui-engines/*/types.ts",
+    "./ui-engines/*/vue": "./ui-engines/*/vue.ts",
     "./ui-engines/shared/*": "./ui-engines/shared/*.ts",
     "./ui-engines/selection/page-shortcuts": "./ui-engines/selection/page-shortcuts.ts"
   }

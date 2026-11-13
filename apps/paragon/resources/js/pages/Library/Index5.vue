@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { router, usePage, usePoll, Link, Head } from "@inertiajs/vue3";
-import { Folder, House, ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Grid2X2, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, Image, Music, Video, Upload, FolderPlus, FileUp, FolderUp, Filter, ChevronDown, Minus } from "@lucide/vue";
-import { computed, reactive, nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch, markRaw } from "vue";
+import { CloudUpload, Folder, House, ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Grid2X2, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, Image, Music, Video, Upload, FolderPlus, FileUp, FolderUp, Filter, ChevronDown, Minus } from "@lucide/vue";
+import { computed, reactive, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch, markRaw } from "vue";
 import { toast } from "vue-sonner";
-import { useEventListener, useMediaQuery } from "@vueuse/core";
+import { useMediaQuery } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
-import { createSelection } from "workspace-packages/ui-engines/selection";
-import { createDroppable } from "workspace-packages/ui-engines/droppable";
-import type { DroppableEngine, DroppableState } from "workspace-packages/ui-engines/droppable";
-import type { SelectionEngine, SelectionRect } from "workspace-packages/ui-engines/selection";
-import { createVirtualizer } from "workspace-packages/ui-engines/virtualize";
-import type { VirtualizerEngine, VirtualizerState } from "workspace-packages/ui-engines/virtualize";
+import { useSelection } from "workspace-packages/ui-engines/selection/vue";
+import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
+import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import type { tableSizes } from "workspace-packages/ui/table";
 import FileController, { store } from "@/actions/App/Http/Controllers/FileController";
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
@@ -44,7 +41,8 @@ import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from 
 import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "workspace-packages/ui/breadcrumb";
-import { Dropzone, DropzoneOverlay, DropzoneProvider } from "@/components/Dropzone";
+import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
+import type { UploadConfig } from "@/types/upload";
 import { UploadPanel } from "@/components/Upload";
 import FileName from "@/components/FileName.vue";
 
@@ -75,6 +73,8 @@ const preferences = reactive({
 // endregion
 
 // region --- Items #PUBLIC --------------------------------------------------------------------------------------------
+const gridComponent = useTemplateRef<InstanceType<typeof Grid>>("libraryGrid");
+
 const items = reactive({
     isLoading: computed(function () {
       return props.items === undefined;
@@ -84,16 +84,36 @@ const items = reactive({
         return props.items ?? [];
     }),
 
-    loadedItemUids: computed(function (): string[] {
-        return items.loadedItems.map(function (item) {
-            return item.uid;
-        });
-    }),
-
     grid: {
-        component: useTemplateRef<InstanceType<typeof Grid>>("libraryGrid"),
-        engine: shallowRef<VirtualizerEngine<LibraryItem> | null>(null),
-        state: shallowRef<VirtualizerState<LibraryItem> | null>(null),
+        component: gridComponent,
+        ...useVirtualizer<LibraryItem>({
+            element: function (): HTMLElement | null {
+                return gridComponent.value?.$el ?? null;
+            },
+            config: function () {
+                const element: HTMLElement | null = gridComponent.value?.$el ?? null;
+
+                return {
+                    items: {
+                        data: props.items ?? [],
+                        getItemKey: function (item) {
+                            return item.uid;
+                        },
+                    },
+                    layout: {
+                        strategy: "virtual",
+                    },
+                    viewport: {
+                        scrollElement: element?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
+                    },
+                    events: {
+                        onError: function (error) {
+                            toast.error(error.message);
+                        },
+                    },
+                };
+            },
+        }),
     },
 
     table: {
@@ -101,95 +121,57 @@ const items = reactive({
     },
 });
 
-watch(function (): HTMLElement | null {
-    return items.grid.component?.$el ?? null;
-}, async function (element, _, onCleanup) {
-    if (!element) return;
-
-    let cancelled = false;
-    let engine: VirtualizerEngine<LibraryItem> | null = null;
-
-    onCleanup(function () {
-        cancelled = true;
-
-        engine?.destroy();
-
-        items.grid.engine = null;
-        items.grid.state = null;
-    });
-
-    // Let Vue clear the previous layout before attaching the new engine.
-    await nextTick();
-
-    if (cancelled) return;
-
-    const scrollElement = element.closest<HTMLElement>(
-        "[data-slot=\"scroll-area-viewport\"]",
-    );
-
-    if (!scrollElement) return;
-
-    engine = createVirtualizer<LibraryItem>({
-        element: element,
-        config: {
-            items: {
-                data: items.loadedItems,
-
-                getItemKey: function (item) {
-                    return item.uid;
-                },
-            },
-            layout: {
-                strategy: "virtual",
-            },
-            viewport: {
-                scrollElement: scrollElement,
-            },
-            events: {
-                onChange: function (state) {
-                    items.grid.state = state;
-                },
-
-                onError: function (error) {
-                    toast.error(error.message);
-                },
-            },
-        },
-    });
-    items.grid.engine = engine;
-}, {
-    immediate: true,
-    flush: "post",
-});
-
-watch(function () {
-    return items.loadedItems;
-}, function (loadedItems) {
-    if (!items.grid.engine) return;
-
-    items.grid.engine.config.items.data = loadedItems;
-}, {
-    flush: "post",
-});
-
 // endregion
 
 // region --- Uploads --------------------------------------------------------------------------------------------------
+const uploadPage = usePage<{config: {upload: UploadConfig}}>();
+const uploadDropTarget = shallowRef<HTMLElement | null>(null);
+
+onMounted(function () {
+    uploadDropTarget.value = document.body;
+});
+
 const upload = reactive({
-    dropzone: useTemplateRef<InstanceType<typeof DropzoneProvider>>("libraryDropzone"),
+    dropzone: useDropzone({
+        element: function () {
+            return props.isTrash ? null : uploadDropTarget.value;
+        },
+        config: function () {
+            const config = uploadPage.props.config.upload;
+            const accept = config.extensions.map(function (extension) {
+                return `.${extension}`;
+            });
+
+            return {
+                files: {
+                    accept: accept.length ? accept : undefined,
+                    limits: {maxSize: config.maxSize, maxFiles: config.maxFiles},
+                },
+                picker: {openOnClick: {enabled: false}},
+                events: {
+                    onError: function (error) {
+                        toast.error(error.message);
+                    },
+                },
+            };
+        },
+        onFilesAdded: function (files, folderPaths) {
+            upload.addFiles(files, folderPaths);
+        },
+    }),
     files: [] as LibraryUploadItem[],
     pendingUploads: [] as LibraryUploadItem[],
 
     addFiles(files: globalThis.File[], folderPaths: string[][]): void {
         for (const file of files) {
-            upload.enqueue(file, upload.dropzone?.engine?.getFolderPath(file) ?? []);
+            upload.enqueue(file, upload.dropzone.engine?.getFolderPath(file) ?? []);
         }
 
         for (const folderPath of folderPaths) {
             upload.enqueue(null, folderPath);
         }
 
-        upload.dropzone?.engine?.clearFiles();
+        upload.dropzone.engine?.clearFiles();
         uploadFiles.handleSubmit();
     },
 
@@ -210,7 +192,7 @@ const upload = reactive({
             folderPath: [...folderPath],
             name: file?.name ?? folderPath[folderPath.length - 1],
             size: file?.size ?? 0,
-            sizeFormatted: file ? upload.dropzone?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B` : "Folder",
+            sizeFormatted: file ? upload.dropzone.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B` : "Folder",
             icon: markRaw(mediaIcons[icon]),
             state: "queued",
             progress: 0,
@@ -339,19 +321,6 @@ const uploadFiles = useInertiaHelperForm({
     },
 });
 
-watch(function () {
-    return upload.dropzone?.state;
-}, function (state) {
-    if (!state || (!state.files.length && !state.folderPaths?.length)) {
-        return;
-    }
-
-    upload.addFiles(state.files.map(function (entry) {
-        return entry.file;
-    }), state.folderPaths ?? []);
-}, {
-    flush: "post",
-});
 onBeforeUnmount(function () {
     upload.pendingUploads.length = 0;
 
@@ -396,84 +365,34 @@ const folderNavigation = reactive({
 
 // region --- Selection ------------------------------------------------------------------------------------------------
 const selection = reactive({
-    element: computed(function (): HTMLElement | null {
-        return (preferences.viewMode === "grid" ? items.grid.component?.$el : items.table.component?.$el) ?? null;
+    ...useSelection<LibraryItem, string>({
+        element: function (): HTMLElement | null {
+            return (preferences.viewMode === "grid" ? items.grid.component?.$el : items.table.component?.$el) ?? null;
+        },
+        items: function () {
+            return items.loadedItems;
+        },
+        getItemKey: function (item) {
+            return item.uid;
+        },
+        config: function () {
+            return {
+                items: {
+                    selector: "[data-library-item]",
+                    getItemIndex: function (element) {
+                        return Number((element as HTMLElement).dataset.libraryIndex);
+                    },
+                },
+                mode: "multi",
+                marquee: {
+                    enabled: preferences.viewMode === "grid",
+                },
+            };
+        },
+        virtualizer: function () {
+            return preferences.viewMode === "grid" ? items.grid : null;
+        },
     }),
-
-    engine: shallowRef<SelectionEngine<string> | null>(null),
-    uids: [] as string[],
-    marquee: shallowRef<SelectionRect | null>(null),
-    pendingFocus: null as number | null,
-
-    onClick(event: MouseEvent): void {
-        const target = event.target;
-
-        if (!(target instanceof Element)) return;
-
-        const item = target.closest<HTMLElement>("[data-library-item]");
-
-        if (!item || !selection.element?.contains(item)) {
-            return;
-        }
-
-        const control = target.closest("input, button, a, textarea, select, [contenteditable], [role=\"checkbox\"], [role=\"slider\"]");
-
-        if (control && control !== item) return;
-
-        selection.engine?.handleItemClick(Number(item.dataset.libraryIndex), event);
-    },
-
-    drag: {
-        element: useTemplateRef<HTMLElement>("libraryRoot"),
-        engine: shallowRef<DroppableEngine<string[], string> | null>(null),
-        suppressClick: false,
-
-        getFiles(event: PointerEvent): string[] | null {
-            if (props.isTrash || event.button !== 0 || !event.isPrimary) {
-                return null;
-            }
-
-            const target = event.target;
-
-            if (!(target instanceof Element)) return null;
-
-            if (target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) {
-                return null;
-            }
-
-            const uid = target.closest<HTMLElement>("[data-library-file]")?.dataset.libraryFile;
-
-            if (!uid) return null;
-
-            return selection.uids.includes(uid) ? [...selection.uids] : [uid];
-        },
-
-        onChange(state: DroppableState<string[], string>): void {
-            if (state.dragging) {
-                selection.drag.suppressClick = true;
-            }
-
-            selection.drag.element
-                ?.querySelectorAll<HTMLElement>("[data-library-folder], [data-tree-id]")
-                .forEach(function (element) {
-                    const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
-
-                    element.toggleAttribute(
-                        "data-drop-active",
-                        state.dragging && state.canDropHere && uid === state.activeTarget,
-                    );
-                });
-        },
-
-        onClick(event: MouseEvent): void {
-            if (!selection.drag.suppressClick) return;
-
-            selection.drag.suppressClick = false;
-
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        },
-    },
 
     moveFiles: useInertiaHelperForm({
         config: {
@@ -551,128 +470,6 @@ watch([
         return selection.element;
     },
     function () {
-        return items.loadedItemUids;
-    },
-    function () {
-        return preferences.viewMode;
-    },
-], function ([element, uids, viewMode]) {
-    selection.pendingFocus = null;
-
-    const getItemKey = function (index: number): string {
-        return uids[index];
-    };
-
-    if (selection.engine) {
-        selection.engine.setCollection(uids.length, getItemKey);
-
-        selection.engine.config.marquee.enabled = viewMode === "grid";
-
-        selection.engine.setElement(element);
-
-        return;
-    }
-
-    if (!element) return;
-
-    selection.engine = createSelection<string>({
-        element: element,
-        config: {
-            items: {
-                count: uids.length,
-                getItemKey: getItemKey,
-                selector: "[data-library-item]",
-
-                getItemIndex: function (element) {
-                    return Number((element as HTMLElement).dataset.libraryIndex);
-                },
-
-                calculateColumnCount: function () {
-                    return preferences.viewMode === "grid" ? items.grid.state?.columns ?? 1 : 1;
-                },
-            },
-            mode: "multi",
-            marquee: {
-                enabled: viewMode === "grid",
-
-                collectIndicesInRect: function (rect) {
-                    return items.grid.engine?.getIndicesInRect(rect) ?? [];
-                },
-            },
-            events: {
-                onChange: function (state) {
-                    selection.uids = state.selected;
-                    selection.marquee = state.marquee;
-
-                    if (selection.pendingFocus !== state.focused) {
-                        selection.pendingFocus = null;
-                    }
-                },
-
-                onFocusRequest: function ({ index }) {
-                    if (preferences.viewMode === "grid") {
-                        selection.pendingFocus = index;
-                    }
-                },
-            },
-        },
-    });
-}, {
-    immediate: true,
-    flush: "post",
-});
-useEventListener(function () {
-    return selection.element;
-}, "click", selection.onClick);
-watch([
-    function () {
-        return selection.pendingFocus;
-    },
-    function () {
-        return items.grid.state;
-    },
-    function () {
-        return items.grid.engine;
-    },
-], function ([index, , engine]) {
-    if (index === null) return;
-
-    const element = selection.element;
-
-    if (!element || preferences.viewMode !== "grid" || selection.engine?.getState().focused !== index) {
-        selection.pendingFocus = null;
-        return;
-    }
-
-    const { activeElement, body } = element.ownerDocument;
-
-    if (activeElement && activeElement !== body && !element.contains(activeElement)) {
-        selection.pendingFocus = null;
-        return;
-    }
-
-    const item = element.querySelector<HTMLElement>(`[data-library-index="${index}"]`);
-
-    if (!item) {
-        engine?.scrollToIndex(index);
-
-        return;
-    }
-
-    selection.pendingFocus = null;
-
-    if (element.ownerDocument.activeElement !== item) {
-        item.focus();
-    }
-}, {
-    flush: "post",
-});
-
-watch([
-    function () {
-        return selection.element;
-    },
-    function () {
         return items.isLoading;
     },
 ], async function ([element, loading], [, wasLoading], onCleanup) {
@@ -699,90 +496,38 @@ watch([
 }, {
     flush: "post",
 });
-onBeforeUnmount(function () {
-    selection.pendingFocus = null;
+useDroppable<string[], string>({
+    element: useTemplateRef<HTMLElement>("libraryRoot"),
+    config: {
+        getPayload: function (event) {
+            if (props.isTrash || event.button !== 0 || !event.isPrimary) return null;
 
-    selection.engine?.destroy();
+            const target = event.target;
+            if (!(target instanceof Element)) return null;
+            if (target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) return null;
 
-    selection.engine = null;
-});
-useEventListener(function () {
-    return selection.drag.element;
-}, "pointerdown", function () {
-    selection.drag.suppressClick = false;
-}, {
-    capture: true,
-});
-useEventListener(function () {
-    return selection.drag.element;
-}, "click", selection.drag.onClick, {
-    capture: true,
-});
-watch(function () {
-    return selection.drag.element;
-}, function (root, _, onCleanup) {
-    if (!root) return;
+            const uid = target.closest<HTMLElement>("[data-library-file]")?.dataset.libraryFile;
+            if (!uid) return null;
 
-    const engine = createDroppable<string[], string>({
-        element: root,
-        config: {
-            getPayload: function (event) {
-                return selection.drag.getFiles(event);
+            return selection.selected.includes(uid) ? [...selection.selected] : [uid];
+        },
+        events: {
+            onDrop: function (uids, folderUid) {
+                selection.moveFiles.handleSubmit(uids, folderUid);
             },
-
-            events: {
-                onChange: function (state) {
-                    selection.drag.onChange(state);
-                },
-
-                onDrop: function (uids, folderUid) {
-                    selection.moveFiles.handleSubmit(uids, folderUid);
-                },
-
-                onError: function (error) {
-                    toast.error(error.message);
-                },
+            onError: function (error) {
+                toast.error(error.message);
             },
         },
-    });
-
-    selection.drag.engine = engine;
-    const cleanups: (() => void)[] = [];
-
-    const refreshTargets = function (): void {
-        for (const cleanup of cleanups.splice(0)) cleanup();
-
-        for (const element of root.querySelectorAll<HTMLElement>(
-            "[data-library-folder], [data-tree-id]",
-        )) {
-            const uid = element.dataset.libraryFolder ?? element.dataset.treeId;
-
-            if (uid) {
-                cleanups.push(engine.registerTarget(element, uid));
-            }
-        }
-    };
-
-    const observer = new MutationObserver(refreshTargets);
-
-    refreshTargets();
-    observer.observe(root, {
-        childList: true,
-        subtree: true,
-    });
-    onCleanup(function () {
-        observer.disconnect();
-
-        for (const cleanup of cleanups) cleanup();
-
-        engine.destroy();
-
-        selection.drag.engine = null;
-        selection.drag.suppressClick = false;
-    });
-}, {
-    immediate: true,
-    flush: "post",
+    },
+    targets: {
+        selector: "[data-library-folder], [data-tree-id]",
+        getData: function (element) {
+            return (element.dataset.libraryFolder ?? element.dataset.treeId) || undefined;
+        },
+        attributes: ["data-library-folder", "data-tree-id"],
+        activeAttribute: "data-drop-active",
+    },
 });
 
 // endregion
@@ -1342,13 +1087,13 @@ onBeforeUnmount(function () {
                         </DropdownMenuItem>
 
                         <!-- Upload File -->
-                        <DropdownMenuItem @select="upload.dropzone?.openFilePicker()">
+                        <DropdownMenuItem @select="upload.dropzone.openFilePicker()">
                             <FileUp />
                             <span>Upload File</span>
                         </DropdownMenuItem>
 
                         <!-- Upload Folder -->
-                        <DropdownMenuItem @select="upload.dropzone?.openFolderPicker()">
+                        <DropdownMenuItem @select="upload.dropzone.openFolderPicker()">
                             <FolderUp />
                             <span>Upload Folder</span>
                         </DropdownMenuItem>
@@ -1375,12 +1120,34 @@ onBeforeUnmount(function () {
         </Sidebar>
 
         <!-- Library Dropzone -->
-        <DropzoneProvider v-if="!props.isTrash" ref="libraryDropzone"
-                          @error="error => toast.error(error.message)">
-            <DropzoneOverlay>
-                <Dropzone />
-            </DropzoneOverlay>
-        </DropzoneProvider>
+        <Teleport to="body">
+            <Transition
+                enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
+                enter-from-class="opacity-0"
+                enter-to-class="opacity-100"
+                leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
+                leave-from-class="opacity-100"
+                leave-to-class="opacity-0">
+                <div
+                    v-if="!props.isTrash && upload.dropzone.state?.draggingOver"
+                    data-slot="dropzone-overlay"
+                    class="pointer-events-none fixed inset-3 z-modal flex items-center justify-center rounded-lg border border-dashed border-accent/20 bg-overlay backdrop-blur-xs"
+                    role="status">
+                    <div class="w-full max-w-md space-y-4 p-4">
+                        <div class="flex h-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/5 px-5 py-12 text-center backdrop-blur-2xl">
+                            <CloudUpload class="mb-4 size-8 text-foreground-muted" aria-hidden="true" />
+                            <p class="text-sm font-medium">Drop your files here</p>
+                            <p class="mt-2 max-w-xs text-xs text-foreground-muted">Choose one or more files.</p>
+                        </div>
+                        <Field v-if="upload.dropzone.error" orientation="vertical" :data-invalid="true">
+                            <FieldContent>
+                                <FieldError :errors="[upload.dropzone.error.message]" />
+                            </FieldContent>
+                        </Field>
+                    </div>
+                </div>
+            </Transition>
+        </Teleport>
 
         <!-- Upload Panel -->
         <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)" />
@@ -1598,7 +1365,7 @@ onBeforeUnmount(function () {
                                             </Button>
 
                                             <!-- Upload Files -->
-                                            <Button type="button" variant="primary" size="default" title="Upload Files" aria-label="Upload Files" @click.exact="upload.dropzone?.openFilePicker()">
+                                            <Button type="button" variant="primary" size="default" title="Upload Files" aria-label="Upload Files" @click.exact="upload.dropzone.openFilePicker()">
                                                 <Upload />
                                                 <span>Upload Files</span>
                                             </Button>
@@ -1637,7 +1404,7 @@ onBeforeUnmount(function () {
 
                                         <!-- Library files -->
                                         <Grid v-if="items.loadedItems.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.grid.state?.containerStyle" tabindex="0">
-                                            <GridItem v-for="{item, index, style} in items.grid.state?.items ?? []" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                            <GridItem v-for="{item, index, style} in items.grid.state?.items ?? []" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.selected.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                       :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button"
                                                       tabindex="0"
                                                       @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)" @focusin="detailsSidebar.uid = item.uid"
@@ -1686,9 +1453,9 @@ onBeforeUnmount(function () {
                                                     <!-- Selection Checkbox -->
                                                     <Checkbox :class="[
                                                         'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
-                                                        {'opacity-75': selection.uids.length > 0},
-                                                        {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selection.uids.length},
-                                                    ]" :model-value="selection.uids.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.engine?.toggle(index)" />
+                                                        {'opacity-75': selection.selected.length > 0},
+                                                        {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selection.selected.length},
+                                                    ]" :model-value="selection.selected.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.engine?.toggle(index)" />
                                                 </GridItemOverlay>
 
                                                 <!-- Filename -->
@@ -1711,7 +1478,7 @@ onBeforeUnmount(function () {
                                                     <TableHead :size="preferences.tableControlSize" class="w-10">
 
                                                         <!-- Select all -->
-                                                        <Checkbox :model-value="selection.uids.length === items.loadedItems.length" @update:model-value="selection.uids.length === items.loadedItems.length ? selection.engine?.clear() : selection.engine?.selectAll()" />
+                                                        <Checkbox :model-value="selection.selected.length === items.loadedItems.length" @update:model-value="selection.selected.length === items.loadedItems.length ? selection.engine?.clear() : selection.engine?.selectAll()" />
                                                     </TableHead>
 
                                                     <!-- Name -->
@@ -1739,7 +1506,7 @@ onBeforeUnmount(function () {
                                             <TableBody ref="libraryTableBody" tabindex="0">
 
                                                 <!-- Files -->
-                                                <TableRow v-for="(item, index) in items.loadedItems" :key="item.uid" class="cursor-pointer" :data-state="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                                <TableRow v-for="(item, index) in items.loadedItems" :key="item.uid" class="cursor-pointer" :data-state="selection.selected.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                           :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
                                                           @focusin="detailsSidebar.uid = item.uid"
                                                           @keydown.enter.self="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)">
@@ -1748,7 +1515,7 @@ onBeforeUnmount(function () {
                                                     <TableCell :size="preferences.tableControlSize">
 
                                                         <!-- Select file -->
-                                                        <Checkbox :model-value="selection.uids.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.engine?.toggle(index)" />
+                                                        <Checkbox :model-value="selection.selected.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.engine?.toggle(index)" />
                                                     </TableCell>
 
                                                     <!-- Name -->
@@ -1851,16 +1618,16 @@ onBeforeUnmount(function () {
                 </Tooltip>
 
                 <!-- Floating selection toolbar -->
-                <div v-if="selection.uids.length" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
+                <div v-if="selection.selected.length" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
 
                     <!-- Selection count -->
                     <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
-                        {{ selection.uids.length }} of {{ items.loadedItems.length }} selected
+                        {{ selection.selected.length }} of {{ items.loadedItems.length }} selected
 
                     </span>
 
                     <!-- Deselect All -->
-                    <Button v-if="selection.uids.length === items.loadedItems.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection.engine?.clear()">
+                    <Button v-if="selection.selected.length === items.loadedItems.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection.engine?.clear()">
                         <Square />
                         <span>Deselect All</span>
                     </Button>
@@ -1875,13 +1642,13 @@ onBeforeUnmount(function () {
                     <ButtonGroup v-if="props.isTrash">
 
                         <!-- Restore -->
-                        <Button type="button" variant="secondary" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Restore" aria-label="Restore" @click.exact="restoreFiles.handleSubmit(selection.uids)">
+                        <Button type="button" variant="secondary" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Restore" aria-label="Restore" @click.exact="restoreFiles.handleSubmit(selection.selected)">
                             <RotateCcw />
                             <span>Restore</span>
                         </Button>
 
                         <!-- Delete permanently -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently" @click.exact="purgeFilesAlertDialog.show({uids: [...selection.uids]})">
+                        <Button type="button" variant="destructive" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently" @click.exact="purgeFilesAlertDialog.show({uids: [...selection.selected]})">
                             <Trash2 />
                             <span>Delete permanently</span>
                         </Button>
@@ -1891,7 +1658,7 @@ onBeforeUnmount(function () {
                     <ButtonGroup v-else-if="!props.isTrash">
 
                         <!-- Move to Trash -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click.exact="deleteFilesAlertDialog.show({uids: [...selection.uids]})">
+                        <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click.exact="deleteFilesAlertDialog.show({uids: [...selection.selected]})">
                             <Trash2 />
                             <span class="sm:not-sr-only">Move to Trash</span>
                         </Button>

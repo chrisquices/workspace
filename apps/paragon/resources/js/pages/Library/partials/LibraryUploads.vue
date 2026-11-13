@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import {markRaw, onBeforeUnmount, reactive, ref} from 'vue';
+import {markRaw, onBeforeUnmount, onMounted, reactive, shallowRef} from 'vue';
+import {usePage} from '@inertiajs/vue3';
+import {CloudUpload} from '@lucide/vue';
+import {Field, FieldContent, FieldError} from 'workspace-packages/ui/field';
 import {toast} from 'vue-sonner';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
-import {Dropzone, DropzoneOverlay, DropzoneProvider} from '@/components/Dropzone';
+import {useDropzone} from 'workspace-packages/ui-engines/dropzone/vue';
+import type {UploadConfig} from '@/types/upload';
 import {UploadPanel} from '@/components/Upload';
 import type {UploadFile} from '@/components/Upload';
 import {mediaIcons} from '@/lib/media';
@@ -17,7 +21,40 @@ const props = defineProps<{
   disabled: boolean;
 }>();
 
-const dropzone = ref<InstanceType<typeof DropzoneProvider> | null>(null);
+const uploadPage = usePage<{config: {upload: UploadConfig}}>();
+const uploadDropTarget = shallowRef<HTMLElement | null>(null);
+
+onMounted(function () {
+  uploadDropTarget.value = document.body;
+});
+
+const dropzone = reactive(useDropzone({
+  element: function () {
+    return props.disabled ? null : uploadDropTarget.value;
+  },
+  config: function () {
+    const config = uploadPage.props.config.upload;
+    const accept = config.extensions.map(function (extension) {
+      return `.${extension}`;
+    });
+
+    return {
+      files: {
+        accept: accept.length ? accept : undefined,
+        limits: {maxSize: config.maxSize, maxFiles: config.maxFiles},
+      },
+      picker: {openOnClick: {enabled: false}},
+      events: {
+        onError: function (error) {
+          toast.error(error.message);
+        },
+      },
+    };
+  },
+  onFilesAdded: function (files, folderPaths) {
+    upload.addFiles(files, folderPaths);
+  },
+}));
 
 const uploadForm = useInertiaHelperForm({
   config: {openable: false, minimumLoading: false},
@@ -125,14 +162,14 @@ const upload = reactive({
 
   addFiles(files: globalThis.File[], folderPaths: string[][]): void {
     for (const file of files) {
-      this.enqueue(file, dropzone.value?.engine?.getFolderPath(file) ?? []);
+      this.enqueue(file, dropzone.engine?.getFolderPath(file) ?? []);
     }
 
     for (const path of folderPaths) {
       this.enqueue(null, path);
     }
 
-    dropzone.value?.engine?.clearFiles();
+    dropzone.engine?.clearFiles();
     this.uploadForm.handleSubmit();
   },
 
@@ -148,7 +185,7 @@ const upload = reactive({
       folderPath: folderPath,
       name: file?.name ?? folderPath[folderPath.length - 1],
       size: file?.size ?? 0,
-      sizeFormatted: file ? dropzone.value?.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B` : 'Folder',
+      sizeFormatted: file ? dropzone.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B` : 'Folder',
       icon: markRaw(mediaIcons[icon]),
       state: 'queued',
       progress: 0,
@@ -162,11 +199,11 @@ const upload = reactive({
 });
 
 function openFilePicker(): void {
-  dropzone.value?.openFilePicker();
+  dropzone.openFilePicker();
 }
 
 function openFolderPicker(): void {
-  dropzone.value?.openFolderPicker();
+  dropzone.openFolderPicker();
 }
 
 onBeforeUnmount(function () {
@@ -182,12 +219,34 @@ defineExpose({openFilePicker: openFilePicker, openFolderPicker: openFolderPicker
 <template>
 
   <!-- Library Dropzone -->
-  <DropzoneProvider v-if="!props.disabled" ref="dropzone"
-    @files-added="(files, folderPaths) => upload.addFiles(files, folderPaths)" @error="error => toast.error(error.message)">
-    <DropzoneOverlay>
-      <Dropzone/>
-    </DropzoneOverlay>
-  </DropzoneProvider>
+  <Teleport to="body">
+    <Transition
+      enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0">
+      <div
+        v-if="!props.disabled && dropzone.state?.draggingOver"
+        data-slot="dropzone-overlay"
+        class="pointer-events-none fixed inset-3 z-modal flex items-center justify-center rounded-lg border border-dashed border-accent/20 bg-overlay backdrop-blur-xs"
+        role="status">
+        <div class="w-full max-w-md space-y-4 p-4">
+          <div class="flex h-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/5 px-5 py-12 text-center backdrop-blur-2xl">
+            <CloudUpload class="mb-4 size-8 text-foreground-muted" aria-hidden="true" />
+            <p class="text-sm font-medium">Drop your files here</p>
+            <p class="mt-2 max-w-xs text-xs text-foreground-muted">Choose one or more files.</p>
+          </div>
+          <Field v-if="dropzone.error" orientation="vertical" :data-invalid="true">
+            <FieldContent>
+              <FieldError :errors="[dropzone.error.message]" />
+            </FieldContent>
+          </Field>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
 
   <!-- Upload Panel -->
   <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>

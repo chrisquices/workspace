@@ -50,6 +50,9 @@ export interface SelectionConfigInputFields<TKey = string | number> {
 
     /** Clears selection on an empty-area click without dragging. Defaults to true. */
     clearOnEmptyClick?: boolean
+
+    /** Delegate item clicks from the bound element. Disabled by default for manual consumers. */
+    delegateClicks?: boolean
     collectIndicesInRect?: ((rect: SelectionRect) => number[]) | null
 
     /**
@@ -191,6 +194,7 @@ export type SelectionConfig<TKey = string | number> = {
     click?: {
         toggleWhenSelected?: SelectionConfigInputFields<TKey>['toggleOnClickWhenSelected'];
         clearOnEmpty?: SelectionConfigInputFields<TKey>['clearOnEmptyClick'];
+        delegate?: SelectionConfigInputFields<TKey>['delegateClicks'];
     };
     marquee?: {
         enabled?: SelectionConfigInputFields<TKey>['marqueeEnabled'];
@@ -230,6 +234,7 @@ export interface SelectionReactiveConfigShortcuts<TKey = string | number> {
 export interface SelectionReactiveConfigClick<TKey = string | number> {
     toggleWhenSelected: SelectionConfigFields<TKey>['toggleOnClickWhenSelected'];
     clearOnEmpty: SelectionConfigFields<TKey>['clearOnEmptyClick'];
+    delegate: SelectionConfigFields<TKey>['delegateClicks'];
 }
 
 export interface SelectionReactiveConfigMarquee<TKey = string | number> {
@@ -267,6 +272,7 @@ export interface SelectionReactiveConfig<TKey = string | number> {
     set click(value: {
         toggleWhenSelected?: SelectionConfigInputFields<TKey>['toggleOnClickWhenSelected'];
         clearOnEmpty?: SelectionConfigInputFields<TKey>['clearOnEmptyClick'];
+        delegate?: SelectionConfigInputFields<TKey>['delegateClicks'];
     });
     get marquee(): SelectionReactiveConfigMarquee<TKey>;
     set marquee(value: {

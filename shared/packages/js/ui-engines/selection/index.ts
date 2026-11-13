@@ -38,6 +38,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         click: {
             toggleWhenSelected: toggleOnClickWhenSelected = true,
             clearOnEmpty: clearOnEmptyClick = true,
+            delegate: delegateClicks = false,
         } = {},
         marquee: {
             enabled: marqueeEnabled = true,
@@ -105,6 +106,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
             if (typeof values.calculateColumnCount !== 'function') {
                 throw new TypeError(`items.calculateColumnCount must be a function.`);
+            }
+
+            if (typeof values.delegateClicks !== 'boolean') {
+                throw new TypeError(`click.delegate must be a boolean.`);
             }
 
             if (typeof values.clearOnEmptyClick !== 'boolean') {
@@ -182,6 +187,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`items.calculateColumnCount must be a function.`);
         }
 
+        if (typeof delegateClicks !== 'boolean') {
+            throw new TypeError(`click.delegate must be a boolean.`);
+        }
+
         if (typeof clearOnEmptyClick !== 'boolean') {
             throw new TypeError(`click.clearOnEmpty must be a boolean.`);
         }
@@ -239,6 +248,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         calculateColumnCount: calculateColumnCount,
         marqueeEnabled: marqueeEnabled,
         clearOnEmptyClick: clearOnEmptyClick,
+        delegateClicks: delegateClicks,
         collectIndicesInRect: collectIndicesInRect,
         itemSelector: itemSelector,
         getItemIndex: getItemIndex,
@@ -337,6 +347,8 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     function registerAllEventListeners() {
         syncShortcutTarget();
         if (!container) return;
+
+        registerEventListener(container, "click", handleDelegatedClick);
 
         // Focus — synchronize the active item when native DOM focus moves
         registerEventListener(container, "focusin", function (event) {
@@ -785,6 +797,24 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             replaceWith(next.selected, [index]);
             next.anchor = index;
         });
+    }
+
+    function handleDelegatedClick(event: MouseEvent): void {
+        if (!configValues.delegateClicks || !configValues.itemSelector || event.defaultPrevented) return;
+
+        const target = event.target as Element | null;
+        if (!target || typeof target.closest !== "function") return;
+
+        const item = target.closest(configValues.itemSelector);
+        if (!item || !container?.contains(item)) return;
+
+        const control = target.closest(interactiveControlSelector);
+        if (control && control !== item) return;
+
+        const index = configValues.getItemIndex
+            ? configValues.getItemIndex(item)
+            : collectItemElements().indexOf(item);
+        handleItemClick(index, event);
     }
 
     function handleItemClick(index: number, event?: MouseEvent): boolean {
@@ -1295,6 +1325,7 @@ const configurationLayout = {
     toggleOnClickWhenSelected: {path: ["click","toggleWhenSelected"]},
     calculateColumnCount: {path: ["items","calculateColumnCount"]},
     marqueeEnabled: {path: ["marquee","enabled"]},
+    delegateClicks: {path: ["click","delegate"]},
     clearOnEmptyClick: {path: ["click","clearOnEmpty"]},
     collectIndicesInRect: {path: ["marquee","collectIndicesInRect"]},
     itemSelector: {path: ["items","selector"]},

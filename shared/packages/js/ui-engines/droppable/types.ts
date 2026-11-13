@@ -23,6 +23,7 @@ export interface DroppableConfigInputFields<TPayload = unknown, TTarget = unknow
     getPayload?: (event: PointerEvent) => TPayload | null | undefined
     canDrop?: (payload: TPayload, target: TTarget) => boolean
     dragThreshold?: number
+    suppressClick?: boolean
     onDrop?: (payload: TPayload, target: TTarget) => void
     onChange?: (state: DroppableState<TPayload, TTarget>) => void
     onError?: (error: DroppableError) => void
@@ -39,11 +40,19 @@ export interface DroppableOptions<TPayload = unknown, TTarget = unknown> {
     config: DroppableConfig<TPayload, TTarget>
 }
 
+export interface DroppableTargetBinding<TTarget> {
+    selector: string;
+    getData: (element: HTMLElement) => TTarget | undefined;
+    attributes?: readonly string[];
+    activeAttribute?: string;
+}
+
 export interface DroppableEngine<TPayload = unknown, TTarget = unknown> {
     readonly config: DroppableReactiveConfig<TPayload, TTarget>
     getState(): DroppableState<TPayload, TTarget>
     subscribe(listener: (state: DroppableState<TPayload, TTarget>) => void): () => void
     registerTarget(element: HTMLElement, data: TTarget): () => void
+    bindTargets(binding: DroppableTargetBinding<TTarget>): () => void
     destroy(): void
 }
 
@@ -52,6 +61,7 @@ export type DroppableConfig<TPayload = unknown, TTarget = unknown> = {
     canDrop?: DroppableConfigInputFields<TPayload, TTarget>['canDrop'];
     drag?: {
         threshold?: DroppableConfigInputFields<TPayload, TTarget>['dragThreshold'];
+        suppressClick?: DroppableConfigInputFields<TPayload, TTarget>['suppressClick'];
     };
     events?: {
         onDrop?: DroppableConfigInputFields<TPayload, TTarget>['onDrop'];
@@ -62,6 +72,7 @@ export type DroppableConfig<TPayload = unknown, TTarget = unknown> = {
 
 export interface DroppableReactiveConfigDrag<TPayload = unknown, TTarget = unknown> {
     threshold: DroppableConfigFields<TPayload, TTarget>['dragThreshold'];
+    suppressClick: DroppableConfigFields<TPayload, TTarget>['suppressClick'];
 }
 
 export interface DroppableReactiveConfigEvents<TPayload = unknown, TTarget = unknown> {
@@ -76,6 +87,7 @@ export interface DroppableReactiveConfig<TPayload = unknown, TTarget = unknown> 
     get drag(): DroppableReactiveConfigDrag<TPayload, TTarget>;
     set drag(value: {
         threshold?: DroppableConfigInputFields<TPayload, TTarget>['dragThreshold'];
+        suppressClick?: DroppableConfigInputFields<TPayload, TTarget>['suppressClick'];
     });
     get events(): DroppableReactiveConfigEvents<TPayload, TTarget>;
     set events(value: {
