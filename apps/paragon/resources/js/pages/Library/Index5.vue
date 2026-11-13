@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router, usePoll, Link, Head } from "@inertiajs/vue3";
-import { Folder, House, Grid2X2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, Image, Music, Video, FolderPlus } from "@lucide/vue";
+import { ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, House, Grid2X2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, Image, Music, Video, FolderPlus } from "@lucide/vue";
 import { computed, onBeforeUnmount, reactive, useTemplateRef, watch } from "vue";
 import { toast } from "vue-sonner";
 import { useMediaQuery } from "@vueuse/core";
@@ -24,7 +24,7 @@ import { Button } from "workspace-packages/ui/button";
 import { ButtonGroup } from "workspace-packages/ui/button-group";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { DotLoader } from "workspace-packages/ui/dot-loader";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from "workspace-packages/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "workspace-packages/ui/dropdown-menu";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
 import { Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle } from "workspace-packages/ui/page";
 import { InputGroup, InputGroupInput } from "workspace-packages/ui/input-group";
@@ -235,6 +235,44 @@ watch(
     },
 );
 
+// endregion
+
+// region --- Sort Items -----------------------------------------------------------------------------------------------
+const sorting = reactive({
+    labels: {
+        name: "Name",
+        type: "Type",
+        size: "Size",
+        created_at: "Created",
+    },
+
+    apply(sortBy: typeof props.sortBy, sortDirection?: typeof props.sortDirection): void {
+        let direction = sortDirection ?? props.sortDirection;
+
+        if (sortDirection === undefined && sortBy === props.sortBy) {
+            direction = direction === "asc" ? "desc" : "asc";
+        }
+
+        const route = props.isTrash ? libraryTrash : libraryIndex;
+
+        router.get(route.url({
+            mergeQuery: {
+                sortBy: sortBy,
+                sortDirection: direction,
+            },
+        }), {}, {
+            only: ["items", "sortBy", "sortDirection"],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+
+            onError: function (errors) {
+                toastFirstValidationError(errors);
+            },
+        });
+    },
+
+});
 // endregion
 
 // region --- Animated Thumbnails --------------------------------------------------------------------------------------
@@ -729,7 +767,7 @@ const downloadFiles = reactive({
                     <PageSectionHeading class="relative shrink-0 px-4 py-4 pb-4 sm:flex-wrap h-auto!">
                         <PageSectionHeadingTitle as="div" class="h-auto min-w-0">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
                         <PageSectionHeadingActions class="contents">
-                            <div class="flex items-center gap-4">
+                            <div class="flex flex-wrap items-center justify-end gap-2">
 
                                 <!-- Search items -->
                                 <form class="flex items-center gap-2" @submit.prevent="searchItems.handleSubmit()">
@@ -762,6 +800,55 @@ const downloadFiles = reactive({
 
                                     <TooltipContent>Details</TooltipContent>
                                 </Tooltip>
+                            </div>
+                            <!-- Library sorting -->
+                            <div class="flex w-full basis-full flex-wrap items-center justify-start gap-2">
+                                <!-- Sort by -->
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger as-child>
+                                        <!-- Sort by -->
+                                        <Badge as-child variant="secondary" size="default">
+                                            <!-- Sort by -->
+                                            <Button type="button" variant="secondary" size="xs" class="rounded-full">
+                                                <ArrowUpDown />
+                                                <span>Sort by</span>
+                                                <span>{{ sorting.labels[props.sortBy] }}</span>
+                                            </Button>
+                                        </Badge>
+                                    </DropdownMenuTrigger>
+
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuRadioGroup :model-value="props.sortBy">
+                                            <!-- Name -->
+                                            <DropdownMenuRadioItem value="name" @select="sorting.apply('name', props.sortDirection)">
+                                                <span>Name</span>
+                                            </DropdownMenuRadioItem>
+                                            <!-- Type -->
+                                            <DropdownMenuRadioItem value="type" @select="sorting.apply('type', props.sortDirection)">
+                                                <span>Type</span>
+                                            </DropdownMenuRadioItem>
+                                            <!-- Size -->
+                                            <DropdownMenuRadioItem value="size" @select="sorting.apply('size', props.sortDirection)">
+                                                <span>Size</span>
+                                            </DropdownMenuRadioItem>
+                                            <!-- Created -->
+                                            <DropdownMenuRadioItem value="created_at" @select="sorting.apply('created_at', props.sortDirection)">
+                                                <span>Created</span>
+                                            </DropdownMenuRadioItem>
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+
+                                <!-- Sort direction -->
+                                <Badge as-child variant="secondary" size="default">
+                                    <!-- Sort direction -->
+                                    <Button type="button" variant="secondary" size="xs" class="rounded-full" @click="sorting.apply(props.sortBy)">
+                                        <ArrowDownAZ v-if="props.sortDirection === 'asc'" />
+                                        <ArrowUpAZ v-else />
+                                        <span class="sr-only">Sort direction</span>
+                                        <span>{{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}</span>
+                                    </Button>
+                                </Badge>
                             </div>
                         </PageSectionHeadingActions>
                     </PageSectionHeading>
@@ -961,23 +1048,35 @@ const downloadFiles = reactive({
                                                     </TableHead>
 
                                                     <!-- Name -->
-                                                    <TableHead :size="preferences.tableControlSize">
-                                                        Name
+                                                    <TableHead :size="preferences.tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sorting.apply('name')">
+                                                        <!-- Name -->
+                                                        <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
+                                                            <span>Name</span>
+                                                        </Button>
                                                     </TableHead>
 
                                                     <!-- Type -->
-                                                    <TableHead :size="preferences.tableControlSize">
-                                                        Type
+                                                    <TableHead :size="preferences.tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sorting.apply('type')">
+                                                        <!-- Type -->
+                                                        <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
+                                                            <span>Type</span>
+                                                        </Button>
                                                     </TableHead>
 
                                                     <!-- Size -->
-                                                    <TableHead :size="preferences.tableControlSize">
-                                                        Size
+                                                    <TableHead :size="preferences.tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sorting.apply('size')">
+                                                        <!-- Size -->
+                                                        <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
+                                                            <span>Size</span>
+                                                        </Button>
                                                     </TableHead>
 
                                                     <!-- Created -->
-                                                    <TableHead :size="preferences.tableControlSize">
-                                                        Created
+                                                    <TableHead :size="preferences.tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sorting.apply('created_at')">
+                                                        <!-- Created -->
+                                                        <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
+                                                            <span>Created</span>
+                                                        </Button>
                                                     </TableHead>
                                                 </TableRow>
                                             </TableHeader>
