@@ -44,7 +44,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avata
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "workspace-packages/ui/breadcrumb";
 import FileName from "@/components/FileName.vue";
-import { usePreview } from "@/components/Preview";
+import { MediaPreview, usePreview } from "@/components/Preview";
 import type { PreviewFile } from "@/components/Preview";
 import ContextMenuItems from "@/pages/Library/newpartials/ContextMenuItems.vue";
 import UploadPanel from "@/pages/Library/newpartials/UploadPanel.vue";
@@ -1312,6 +1312,16 @@ const downloadFiles = reactive({
                     <!-- Selected file information -->
                     <SidebarContent class="gap-4 p-4">
                         <template v-if="detailsSidebar.file">
+
+                            <!-- Media preview -->
+                            <MediaPreview
+                                :key="detailsSidebar.file.uid"
+                                :file="detailsSidebar.file"
+                                :source="detailsSidebar.file.type === 'folder' ? '' : FileController.show(detailsSidebar.file.uid).url"
+                                :player-id="`sidebar-${detailsSidebar.file.uid}`"
+                                :interactive="false"
+                                :autoplay="false"
+                                class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg" />
 
                             <!-- File name -->
                             <div class="flex min-w-0 items-center gap-2">
