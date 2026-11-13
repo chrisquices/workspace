@@ -193,10 +193,10 @@ const searchItems = useInertiaHelperForm({
   form: {
     searchQuery: props.search,
 
-    handleSubmit(): void {
+    handleSubmit(searchQuery: string = this.searchQuery): void {
       if (this.processing) return;
 
-      this.searchQuery = this.searchQuery.trim();
+      this.searchQuery = searchQuery.trim();
 
       this.transform(function (data) {
         return {search: data.searchQuery};
@@ -710,7 +710,7 @@ const downloadFiles = reactive({
               <div class="flex items-center gap-4">
 
                 <!-- Search items -->
-                <form @submit.prevent="searchItems.handleSubmit()">
+                <form class="flex items-center gap-2" @submit.prevent="searchItems.handleSubmit()">
                   <Input
                       id="library-search"
                       type="search"
@@ -718,7 +718,22 @@ const downloadFiles = reactive({
                       placeholder="Search items..."
                       aria-label="Search items"
                       :disabled="searchItems.processing"
+                      @keydown.esc.prevent="searchItems.handleSubmit('')"
                   />
+
+                  <!-- Clear search -->
+                  <Button
+                      v-if="searchItems.searchQuery || props.search"
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      title="Clear search"
+                      aria-label="Clear search"
+                      :disabled="searchItems.processing"
+                      @click.exact="searchItems.handleSubmit('')">
+                    <X/>
+                    <span class="sr-only">Clear search</span>
+                  </Button>
                 </form>
 
                 <!-- Details -->

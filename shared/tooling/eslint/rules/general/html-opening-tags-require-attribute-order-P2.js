@@ -201,6 +201,7 @@ const attributeOrder = [
     '@keydown',
     '@keydown.enter',
     '@keydown.enter.self',
+    '@keydown.esc.prevent',
     '@keydown.space',
     '@keyup',
 
