@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, toRef } from "vue";
+import { computed, nextTick, reactive, toRef, watch } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import type { VirtualizerEngine } from "workspace-packages/ui-engines/virtualize";
@@ -73,6 +73,20 @@ const selectionEngine = useSelection<string>({
         },
     }),
 });
+
+let initialFocusHandled = false;
+
+watch(function () {
+    return props.element;
+}, function (element) {
+    if (!element || initialFocusHandled) return;
+    initialFocusHandled = true;
+
+    const document = element.ownerDocument;
+    if (document.activeElement === document.body && !document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) {
+        element.focus({preventScroll: true});
+    }
+}, {immediate: true, flush: "post"});
 
 defineExpose({
     engine: selectionEngine.engine,

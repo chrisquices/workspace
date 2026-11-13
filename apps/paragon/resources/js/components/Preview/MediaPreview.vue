@@ -38,7 +38,7 @@ const mediaSources = computed(function () {
 const videoConfig = computed<Partial<VideoConfig>>(function () {
   return {
     persistSettings: {enabled: true},
-    playback: {autoplay: {enabled: props.autoplay ?? false}},
+    playback: {autoplay: {enabled: props.autoplay ?? true}},
     shortcuts: {enabled: props.interactive},
   };
 });

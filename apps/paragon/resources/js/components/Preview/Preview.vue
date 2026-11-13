@@ -49,6 +49,12 @@ function handleKeydown(event: KeyboardEvent): void {
     return;
   }
 
+  if (event.key === ' ') {
+    event.preventDefault();
+    closePreview();
+    return;
+  }
+
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
     return;
   }
@@ -74,7 +80,7 @@ function handleKeydown(event: KeyboardEvent): void {
     <DialogContent
       data-slot="preview"
       :show-close-button="false"
-      class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background/90 p-0 shadow-none duration-200 motion-reduce:animate-none sm:max-w-none"
+      class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background/90 p-0 shadow-none outline-none duration-200 motion-reduce:animate-none sm:max-w-none"
       style="--tw-enter-scale: 1; --tw-exit-scale: 1"
       @open-auto-focus="focusPreview"
       @keydown="handleKeydown"
@@ -83,7 +89,7 @@ function handleKeydown(event: KeyboardEvent): void {
       <!-- Header -->
       <DialogHeader class="pointer-events-auto h-topbar-height shrink-0 flex-row items-center justify-center border-b border-topbar-border bg-topbar px-4 text-topbar-foreground sm:text-center">
         <DialogTitle class="min-w-0 truncate text-center text-sm font-medium" :title="currentFile?.name">{{ currentFile?.name ?? 'Preview' }}</DialogTitle>
-        <DialogDescription class="sr-only">Use the left and right arrow keys to navigate files. Press Escape to close the preview.</DialogDescription>
+        <DialogDescription class="sr-only">Use the left and right arrow keys to navigate files. Press Space or Escape to close the preview.</DialogDescription>
       </DialogHeader>
 
       <!-- Media -->
