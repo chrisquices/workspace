@@ -1,4 +1,5 @@
-import {compileStructure, matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
+import {compileStructure, matchesComponent, matchesStructureComponent, matchStructure, structureEntry, walkStructure} from '#eslint/helpers/ui-structure.js';
+import {registerUiComponentRoots} from '#eslint/helpers/ui-component-roots.js';
 import {checkComment, registerCommentBans} from '#eslint/helpers/ui-comments.js';
 import {checkSpacing, registerUiSpacing} from '#eslint/helpers/ui-blank-lines.js';
 import {checkLayout} from '#eslint/helpers/ui-line-layout.js';
@@ -52,18 +53,19 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
     function analyze(sourceCode, node) {
         if (!analyses.has(sourceCode)) analyses.set(sourceCode, new WeakMap());
         const instances = analyses.get(sourceCode);
-        if (!instances.has(node)) instances.set(node, matchStructure(root, node));
+        if (!instances.has(node)) instances.set(node, matchStructure(structureEntry(root, node, sourceCode), node, null, sourceCode));
         return instances.get(node);
     }
 
     function misplacedParents(sourceCode, node) {
         if (allowAdditionalParent?.(node)) return;
+        if (structureEntry(root, node, sourceCode)) return;
         for (const [name, parents] of allowedParents) {
-            if (!matchesComponent(node, name)) continue;
+            if (!matchesStructureComponent(node, name, sourceCode)) continue;
             if ([...parents].some((parent) => matchesComponent(node.parent, parent))) return;
             // Use the same projection as child matching, including explicit-wrapper precedence.
             for (let ancestor = node.parent; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
-                if (!matchesComponent(ancestor, root.name)) continue;
+                if (!structureEntry(root, ancestor, sourceCode)) continue;
                 for (const instance of walkStructure(analyze(sourceCode, ancestor))) {
                     if (parents.has(instance.entry.name) && instance.actual.includes(node)) return;
                 }
@@ -77,6 +79,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
         type = fixable === 'whitespace' ? 'layout' : 'problem',
         checkElement,
         prepare,
+        checkExternal = false,
     } = {}) {
         return {
             meta: {
@@ -90,13 +93,14 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                 const sourceCode = context.sourceCode;
                 const services = sourceCode.parserServices;
                 if (!services.defineTemplateBodyVisitor) return {};
+                registerUiComponentRoots(context);
                 prepare?.(context);
 
                 return services.defineTemplateBodyVisitor({
                     VElement(node) {
                         checkElement?.(context, node);
-                        if (!matchesComponent(node, root.name)) return;
-                        for (const instance of walkStructure(analyze(sourceCode, node))) check(context, instance);
+                        if (!structureEntry(root, node, sourceCode)) return;
+                        for (const instance of walkStructure(analyze(sourceCode, node), checkExternal)) check(context, instance);
                     },
                 });
             },
@@ -150,7 +154,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                 directChildComment: 'Remove this comment directly inside <{{ element }}>; direct-child comments are forbidden.',
             },
             (context, instance) => checkComment(context, instance, commentMatchers, commentPolicy),
-            {fixable: 'code', prepare: (context) => registerCommentBans(context.sourceCode, root)},
+            {fixable: 'code', checkExternal: true, prepare: (context) => registerCommentBans(context.sourceCode, root)},
         ),
 
         [`require-${family}-structure`]: createRule(
@@ -174,7 +178,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                     const preceding = instance.parent.actual.filter((child) => child.range[0] < instance.node.range[0]
                         && child.type !== 'VComment' && child.type !== 'VHTMLComment'
                         && !(child.type === 'VText' && /^\s*$/.test(child.value)));
-                    if (preceding.some((child) => !matchesComponent(child, instance.entry.name))) {
+                    if (preceding.some((child) => !matchesStructureComponent(child, instance.entry.name, context.sourceCode))) {
                         context.report({
                             loc: instance.node.startTag.loc,
                             messageId: 'firstInParent',
@@ -227,7 +231,8 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                 }
                 for (const child of instance.unexpected) {
                     // The element visitor gives misplaced family children one specific repair.
-                    if (misplacedParents(context.sourceCode, child) || [...forbidden].some((name) => matchesComponent(child, name))) continue;
+                    if (misplacedParents(context.sourceCode, child)
+                        || [...forbidden].some((name) => matchesStructureComponent(child, name, context.sourceCode))) continue;
                     context.report({
                         loc: child.startTag?.loc ?? child.loc,
                         messageId: 'unexpected',
@@ -321,7 +326,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                 },
                 checkElement(context, node) {
                     for (const name of oncePerFile) {
-                        if (!matchesComponent(node, name)) continue;
+                        if (!matchesStructureComponent(node, name, context.sourceCode)) continue;
                         if (!occurrences.has(context)) occurrences.set(context, new Set());
                         const seen = occurrences.get(context);
                         if (seen.has(name)) {
@@ -359,7 +364,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                         return;
                     }
 
-                    if ([...forbidden].some((name) => matchesComponent(node, name))) {
+                    if ([...forbidden].some((name) => matchesStructureComponent(node, name, context.sourceCode))) {
                         context.report({
                             loc: node.startTag.loc,
                             messageId: 'forbidden',
@@ -397,7 +402,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                 noEdgeSpacing: 'Remove blank lines at the start or end of <{{ element }}> content. Preserve its content.',
             },
             checkSpacing,
-            {fixable: 'whitespace'},
+            {fixable: 'whitespace', checkExternal: true},
         ),
 
         [`require-${family}-line-layout`]: createRule(

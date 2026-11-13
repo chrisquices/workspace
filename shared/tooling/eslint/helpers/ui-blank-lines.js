@@ -1,5 +1,5 @@
 import {meaningfulToken} from '#eslint/helpers/ui-comments.js';
-import {matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
+import {matchStructure, structureEntry, walkStructure} from '#eslint/helpers/ui-structure.js';
 
 // Register at rule construction, before priority filtering, so general P3
 // spacing can defer to explicit component policies from the UI P2 pass.
@@ -17,8 +17,9 @@ export function uiOwnsChildSpacing(sourceCode, parent) {
         for (const element of elements) {
             elements.push(...element.children.filter((child) => child.type === 'VElement'));
             for (const root of spacingDefinitions) {
-                if (!matchesComponent(element, root.name)) continue;
-                for (const instance of walkStructure(matchStructure(root, element))) {
+                const matchedEntry = structureEntry(root, element, sourceCode);
+                if (!matchedEntry) continue;
+                for (const instance of walkStructure(matchStructure(matchedEntry, element, null, sourceCode))) {
                     const entry = instance.entry;
                     if (entry.blankLineBetweenChildren || entry.noBlankLineBetweenChildren
                         || ['single-liner', 'single-liner:unless-child-elements'].includes(entry.layout)) {
@@ -67,7 +68,7 @@ export function checkSpacing(context, instance) {
             break;
         }
     }
-    if (instance.entry.noBlankLineBetweenChildren && instance.node.endTag) {
+    if (!instance.external && instance.entry.noBlankLineBetweenChildren && instance.node.endTag) {
         const element = instance.node;
         const start = element.startTag.range[1];
         const end = element.endTag.range[0];
@@ -100,7 +101,7 @@ export function checkSpacing(context, instance) {
             });
         }
     }
-    if (instance.entry.blankLineBetweenChildren || instance.entry.noBlankLineBetweenChildren) {
+    if (!instance.external && (instance.entry.blankLineBetweenChildren || instance.entry.noBlankLineBetweenChildren)) {
         const children = instance.node.children.filter((child) => child.type === 'VElement');
         for (let index = 1; index < children.length; index++) {
             boundaries.push({left: children[index - 1], right: children[index], betweenChildren: true, noBlankLine: instance.entry.noBlankLineBetweenChildren});

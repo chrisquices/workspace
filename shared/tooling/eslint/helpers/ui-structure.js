@@ -1,3 +1,5 @@
+import {importedComponentRoots, singleTemplateRoot} from '#eslint/helpers/ui-component-roots.js';
+
 const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'blank-line-after-if-next-sibling', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file', 'label-required', 'label-after-first-icon', 'label-sr-only-when-dynamic']);
 const countedAttributeLayout = /^single-liner-attributes-otherwise-multi-liner-at-([1-9]\d*)$/;
 const attributeCommentSource = /^comment-source:[a-zA-Z_][\w.:-]*$/;
@@ -14,6 +16,24 @@ export function matchesComponent(node, name) {
 
     // A native <button> must never satisfy a <Button> requirement.
     return node.rawName === name || (kebab.includes('-') && node.rawName === kebab);
+}
+
+export function matchesStructureComponent(node, name, sourceCode) {
+    return matchesComponent(node, name) || (sourceCode && importedComponentRoots(sourceCode, node)
+        .some((rawName) => matchesComponent({type: 'VElement', rawName}, name)));
+}
+
+// A partial's single root can own a declared subtree when that declaration is
+// unambiguous. Caller-owned comments/placement do not move into the definition.
+export function structureEntry(root, node, sourceCode) {
+    if (matchesComponent(node, root.name)) return root;
+    if (!sourceCode || node !== singleTemplateRoot(sourceCode)) return undefined;
+    const entries = [...(root.children ?? [])];
+    for (const entry of entries) entries.push(...(entry.children ?? []));
+    const matches = entries.filter((entry) => !entry.special && !entry.group && !entry.forbidden
+        && matchesComponent(node, entry.name));
+    if (matches.length !== 1) return undefined;
+    return {...matches[0], comment: undefined, firstInParent: false, blankLine: undefined, blankLineAfter: undefined};
 }
 
 export function compileStructure(structure) {
@@ -384,12 +404,12 @@ function hasAsChild(node) {
 
 // Keep logical children separate from the source subtrees that contain them.
 // Explicit declarations (including forbidden ones) always take precedence.
-function projectChildren(node, entries) {
+function projectChildren(node, entries, matches) {
     const declarations = entries.flatMap((entry) => entry.group ? entry.children : [entry]);
 
     function project(child) {
         const direct = [{node: child, sourceNode: child, beforeNode: child, afterNode: child}];
-        if (declarations.some((entry) => matchesComponent(child, entry.name))) return direct;
+        if (declarations.some((entry) => matches(child, entry.name))) return direct;
         const wrapper = Object.entries(transparentWrappers).find(([name]) => matchesComponent(child, name))?.[1];
         if (!wrapper) return direct;
 
@@ -412,13 +432,13 @@ function projectChildren(node, entries) {
 }
 
 // Expand transparent sibling patterns per parent, keeping each occurrence distinct.
-function expandGroups(entries, actual) {
+function expandGroups(entries, actual, matches) {
     if (!entries.some((entry) => entry.group)) return {entries, choices: []};
 
     const remaining = new Map();
     for (const entry of entries.flatMap((entry) => entry.group ? entry.children : [entry])) {
         if (!entry.special && !remaining.has(entry.name)) {
-            remaining.set(entry.name, actual.filter((node) => matchesComponent(node, entry.name)).length);
+            remaining.set(entry.name, actual.filter((node) => matches(node, entry.name)).length);
         }
     }
     const minimum = (entries, name, consuming = [name]) => entries.reduce((count, entry) => {
@@ -479,21 +499,26 @@ function expandGroups(entries, actual) {
 
 // Match sibling occurrences, not a global map keyed by component name.
 // Matching independently of order allows order errors without false missing errors.
-export function matchStructure(entry, node, parent = null) {
-    const projected = projectChildren(node, entry.children ?? []);
+export function matchStructure(entry, node, parent = null, sourceCode = parent?.sourceCode) {
+    const external = !matchesComponent(node, entry.name);
+    const declarations = (entry.children ?? []).flatMap((child) => child.group ? child.children : [child]);
+    const matches = (candidate, name) => matchesComponent(candidate, name)
+        || (!declarations.some((child) => matchesComponent(candidate, child.name))
+            && matchesStructureComponent(candidate, name, sourceCode));
+    const projected = external ? [] : projectChildren(node, entry.children ?? [], matches);
     const actual = projected.map((child) => child.node);
     const groups = new Map(parent?.groups);
     if (entry.groupScope) groups.set(entry.groupScope.path, entry.groupScope.token);
-    const instance = {entry, node, sourceNode: node, beforeNode: node, afterNode: node, parent, groups, actual, hasContent: actual.length > 0, entries: entry.children, children: [], missing: [], choices: [], unexpected: [], outOfOrder: false};
-    if (entry.children === null) return instance;
+    const instance = {entry, node, sourceNode: node, beforeNode: node, afterNode: node, sourceCode, external, parent, groups, actual, hasContent: actual.length > 0, entries: external ? null : entry.children, children: [], missing: [], choices: [], unexpected: [], outOfOrder: false};
+    if (external || entry.children === null) return instance;
 
-    const expanded = expandGroups(entry.children, actual);
+    const expanded = expandGroups(entry.children, actual, matches);
     instance.entries = expanded.entries;
     const expected = instance.entries.filter((child) => !child.special && !child.forbidden);
     const available = new Set(actual);
 
     for (const [index, child] of expected.entries()) {
-        const candidates = actual.filter((candidate) => available.has(candidate) && matchesComponent(candidate, child.name));
+        const candidates = actual.filter((candidate) => available.has(candidate) && matches(candidate, child.name));
         const requiredLater = expected.slice(index + 1).filter((later) => later.required && later.name === child.name).length;
 
         if (!candidates.length) {
@@ -511,7 +536,7 @@ export function matchStructure(entry, node, parent = null) {
         if (nextSameName > index + 1) {
             const between = expected.slice(index + 1, nextSameName);
             const boundary = actual.find((candidate) => available.has(candidate)
-                && between.some((separator) => matchesComponent(candidate, separator.name)));
+                && between.some((separator) => matches(candidate, separator.name)));
             if (boundary) {
                 const beforeBoundary = candidates.filter((candidate) => candidate.range[0] < boundary.range[0]).length;
                 count = Math.min(count, Math.max(minimum, beforeBoundary));
@@ -537,7 +562,10 @@ export function matchStructure(entry, node, parent = null) {
     return instance;
 }
 
-export function* walkStructure(instance) {
+export function* walkStructure(instance, includeExternal = false) {
+    // The call site satisfies presence/order, but its implementation's flags
+    // must never edit the call site's attributes, slots, or source ranges.
+    if (instance.external && !includeExternal) return;
     yield instance;
-    for (const child of instance.children) yield* walkStructure(child);
+    for (const child of instance.children) yield* walkStructure(child, includeExternal);
 }

@@ -212,6 +212,35 @@ Direct children, nested wrappers, repeated occurrences, and mixtures of wrapped 
 
 The AST remains unchanged. Parent validation uses the same logical children as structure matching. Comments and spacing at outer boundaries anchor to the enclosing wrapper; boundaries between children within one wrapper remain inside it. Prop and element-layout fixes target the actual child. Safe order fixes move complete wrapper subtrees with their comments, never extract a child from its wrapper. Reordering multiple logical children sharing one wrapper remains manual, as do the existing conditional and directive-sensitive cases.
 
+### Extracted component roots
+
+The shared matcher also resolves direct default `.vue` imports exposed through script setup, using the importing file's nearest TypeScript/JavaScript configuration for path aliases. A component with one unconditional template root can satisfy the declaration for that root:
+
+```vue
+<!-- Calling component -->
+<ContextMenu>
+    <ContextMenuTrigger as-child>
+        <GridItem />
+    </ContextMenuTrigger>
+    <ContextMenuItems />
+</ContextMenu>
+```
+
+```vue
+<!-- ContextMenuItems.vue -->
+<template>
+    <ContextMenuContent>
+        <!-- Existing menu content -->
+    </ContextMenuContent>
+</template>
+```
+
+`ContextMenuItems` satisfies the required `ContextMenuContent` position. This applies to all UI structures, without a component-name allowlist or per-rule exception. Direct authored declarations take precedence. Chains of direct `.vue` imports are supported with cycle detection. Missing files, malformed templates, conditional/repeated roots, multiple roots, dynamic components, slots, and unresolved imports do not prove a required child. Barrel exports, async registration, and Options API component registration are not inferred.
+
+The caller retains its real component node for presence, repetition, order, comments, and spacing. Imported implementations are never transplanted into the caller's AST or used as caller fix ranges. The root's internal props, layout, labels, and children are checked in the definition file when that file is linted and its single root matches one unambiguous declaration in the UI structure. Caller-owned placement/comments stay at the call site. Cross-file value forwarding and comment-source inference are not guessed; unresolved references remain manual.
+
+Lint the partial as well as its caller to validate its implementation. Resolving an imported root does not run ESLint on that dependency or modify it. Definitions with multiple possible structure declarations retain their existing diagnostics rather than choosing an arbitrary declaration.
+
 ### Presence, structure, and placement
 
 | Flag | Applies to | Meaning |

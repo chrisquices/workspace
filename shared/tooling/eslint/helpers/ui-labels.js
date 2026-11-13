@@ -17,7 +17,7 @@
 // text, entities, and surrounding whitespace. Mixed content stays manual.
 
 import {normalizeClass} from '@vue/shared';
-import {matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
+import {matchesComponent, matchStructure, structureEntry, walkStructure} from '#eslint/helpers/ui-structure.js';
 import {readAttributes} from '#eslint/helpers/ui-props.js';
 import {isImportedIcon} from '#eslint/rules/consumer/shared/icons.js';
 
@@ -39,8 +39,9 @@ export function uiLabel(sourceCode, node) {
         for (const element of nodes) {
             nodes.push(...element.children.filter((child) => child.type === 'VElement'));
             for (const root of definitions) {
-                if (!matchesComponent(element, root.name)) continue;
-                for (const instance of walkStructure(matchStructure(root, element))) {
+                const entry = structureEntry(root, element, sourceCode);
+                if (!entry) continue;
+                for (const instance of walkStructure(matchStructure(entry, element, null, sourceCode))) {
                     if (instance.entry.labelRequired) labels.set(instance.node, readLabel(sourceCode, instance.node));
                 }
             }

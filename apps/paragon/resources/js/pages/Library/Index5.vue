@@ -897,9 +897,6 @@ const downloadFiles = reactive({
                                                 </ContextMenuTrigger>
 
                                                 <ContextMenuItems
-                                                    :item="item"
-                                                    :selected-uids="selectionEngine.selected.value"
-                                                    :is-trash="props.isTrash"
                                                     :processing="{
                                                         rename: renameFileDialog.processing,
                                                         deleteFile: deleteFileAlertDialog.processing,
@@ -908,6 +905,12 @@ const downloadFiles = reactive({
                                                         purgeFile: purgeFileAlertDialog.processing,
                                                         purgeFiles: purgeFilesAlertDialog.processing,
                                                     }"
+                                                    @close-auto-focus="event => { if (renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteFilesAlertDialog.isOpen || purgeFileAlertDialog.isOpen || purgeFilesAlertDialog.isOpen) {
+                                                        event.preventDefault();
+                                                    } }"
+                                                    :item="item"
+                                                    :selected-uids="selectionEngine.selected.value"
+                                                    :is-trash="props.isTrash"
                                                     @rename="renameFileDialog.show($event)"
                                                     @download="downloadFile.submit($event.uid, $event.format)"
                                                     @download-zip="downloadFiles.submit($event)"
@@ -915,10 +918,7 @@ const downloadFiles = reactive({
                                                     @delete-files="deleteFilesAlertDialog.show($event)"
                                                     @restore="restoreFiles.handleSubmit($event)"
                                                     @purge-file="purgeFileAlertDialog.show($event)"
-                                                    @purge-files="purgeFilesAlertDialog.show($event)"
-                                                    @close-auto-focus="event => { if (renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteFilesAlertDialog.isOpen || purgeFileAlertDialog.isOpen || purgeFilesAlertDialog.isOpen) {
-                                                        event.preventDefault();
-                                                    } }" />
+                                                    @purge-files="purgeFilesAlertDialog.show($event)" />
                                             </ContextMenu>
                                         </Grid>
 
@@ -1010,9 +1010,6 @@ const downloadFiles = reactive({
                                                     </ContextMenuTrigger>
 
                                                     <ContextMenuItems
-                                                        :item="item"
-                                                        :selected-uids="selectionEngine.selected.value"
-                                                        :is-trash="props.isTrash"
                                                         :processing="{
                                                             rename: renameFileDialog.processing,
                                                             deleteFile: deleteFileAlertDialog.processing,
@@ -1021,6 +1018,12 @@ const downloadFiles = reactive({
                                                             purgeFile: purgeFileAlertDialog.processing,
                                                             purgeFiles: purgeFilesAlertDialog.processing,
                                                         }"
+                                                        @close-auto-focus="event => { if (renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteFilesAlertDialog.isOpen || purgeFileAlertDialog.isOpen || purgeFilesAlertDialog.isOpen) {
+                                                            event.preventDefault();
+                                                        } }"
+                                                        :item="item"
+                                                        :selected-uids="selectionEngine.selected.value"
+                                                        :is-trash="props.isTrash"
                                                         @rename="renameFileDialog.show($event)"
                                                         @download="downloadFile.submit($event.uid, $event.format)"
                                                         @download-zip="downloadFiles.submit($event)"
@@ -1028,10 +1031,7 @@ const downloadFiles = reactive({
                                                         @delete-files="deleteFilesAlertDialog.show($event)"
                                                         @restore="restoreFiles.handleSubmit($event)"
                                                         @purge-file="purgeFileAlertDialog.show($event)"
-                                                        @purge-files="purgeFilesAlertDialog.show($event)"
-                                                        @close-auto-focus="event => { if (renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteFilesAlertDialog.isOpen || purgeFileAlertDialog.isOpen || purgeFilesAlertDialog.isOpen) {
-                                                            event.preventDefault();
-                                                        } }" />
+                                                        @purge-files="purgeFilesAlertDialog.show($event)" />
                                                 </ContextMenu>
                                             </TableBody>
                                         </Table>

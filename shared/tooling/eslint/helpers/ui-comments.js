@@ -1,4 +1,4 @@
-import {matchesComponent, matchStructure, walkStructure} from '#eslint/helpers/ui-structure.js';
+import {matchesComponent, matchStructure, structureEntry, walkStructure} from '#eslint/helpers/ui-structure.js';
 import {readAttributes} from '#eslint/helpers/ui-props.js';
 import {isImportedIcon} from '#eslint/rules/consumer/shared/icons.js';
 import {uiLabel} from '#eslint/helpers/ui-labels.js';
@@ -16,8 +16,9 @@ export function registerCommentBans(sourceCode, root) {
     const nodes = [sourceCode.ast.templateBody].filter(Boolean);
     for (const node of nodes) {
         nodes.push(...node.children.filter((child) => child.type === 'VElement'));
-        if (!matchesComponent(node, root.name)) continue;
-        for (const instance of walkStructure(matchStructure(root, node))) {
+        const entry = structureEntry(root, node, sourceCode);
+        if (!entry) continue;
+        for (const instance of walkStructure(matchStructure(entry, node, null, sourceCode))) {
             if (instance.entry.noDirectChildComments) bannedParents.add(instance.node);
         }
     }
@@ -128,6 +129,10 @@ function sourceText(sourceCode, instance) {
     const pending = [instance];
     while (pending.length) {
         const candidate = pending.pop();
+        if (candidate.external) {
+            boundaries.add(candidate.beforeNode);
+            continue;
+        }
         // An active declaration owns its subtree even when its comment is missing or optional.
         if (candidate !== instance && hasActiveComment(sourceCode, candidate)) {
             boundaries.add(candidate.beforeNode);
@@ -252,7 +257,7 @@ export function checkComment(context, instance, matchers = {}, commentPolicy) {
     if (!tokenStore) return;
 
     let node = instance.node;
-    if (instance.entry.noDirectChildComments && node.endTag) {
+    if (!instance.external && instance.entry.noDirectChildComments && node.endTag) {
         let preservesWhitespace = false;
         for (let parent = node; parent?.type === 'VElement'; parent = parent.parent) {
             if (['pre', 'textarea', 'script', 'style'].includes(parent.rawName)
