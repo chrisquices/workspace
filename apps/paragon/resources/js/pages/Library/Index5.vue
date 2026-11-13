@@ -51,7 +51,6 @@ import FileName from "@/components/FileName.vue";
 const props = defineProps<{
     folders: LibraryFolder[]
     selectedFolder: LibraryFolder[]
-    currentFolder: string | null
     breadcrumbs: BreadcrumbItemData[]
     items?: LibraryItem[]
     search: string
@@ -248,7 +247,7 @@ const upload = reactive({
                 .randomUUID()
                 .replaceAll("-", ""),
             file: file,
-            parentUid: props.currentFolder,
+            parentUid: props.selectedFolder.at(-1)?.uid ?? null,
             folderPath: [...folderPath],
             name: file?.name ?? folderPath[folderPath.length - 1],
             size: file?.size ?? 0,
@@ -530,7 +529,7 @@ const selection = reactive({
                 if (this.processing) return;
                 if (!uids.length || props.isTrash) return;
 
-                if (targetUid === (props.currentFolder ?? "/")) {
+                if (targetUid === (props.selectedFolder.at(-1)?.uid ?? "/")) {
                     return;
                 }
 
@@ -843,7 +842,7 @@ const newFolderDialog = useInertiaHelperForm({
             if (this.processing) return;
 
             this.name = this.name.trim();
-            this.parentUid = props.currentFolder;
+            this.parentUid = props.selectedFolder.at(-1)?.uid ?? null;
 
             this.submit();
         },
@@ -1402,7 +1401,7 @@ onBeforeUnmount(function () {
             <SidebarContent data-library-folder-tree>
 
                 <!-- Library folders -->
-                <Tree v-model:expanded-ids="folderNavigation.expandedNodeUids" :data="folderNavigation.nodes" :selected-id="props.isTrash ? undefined : props.currentFolder ?? '/'" @activate="folderNavigation.open($event.id)" />
+                <Tree v-model:expanded-ids="folderNavigation.expandedNodeUids" :data="folderNavigation.nodes" :selected-id="props.isTrash ? undefined : props.selectedFolder.at(-1)?.uid ?? '/'" @activate="folderNavigation.open($event.id)" />
             </SidebarContent>
 
             <!-- Trash navigation -->
@@ -1626,7 +1625,7 @@ onBeforeUnmount(function () {
                                             </EmptyMedia>
 
                                             <EmptyTitle v-if="props.isTrash">Trash is empty</EmptyTitle>
-                                            <EmptyTitle v-else-if="props.currentFolder">The folder is empty</EmptyTitle>
+                                            <EmptyTitle v-else-if="props.selectedFolder.length">The folder is empty</EmptyTitle>
                                             <EmptyTitle v-else>The library is empty</EmptyTitle>
                                             <EmptyDescription v-if="!props.isTrash">Upload files to get started</EmptyDescription>
                                         </EmptyHeader>

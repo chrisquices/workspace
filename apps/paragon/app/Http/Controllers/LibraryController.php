@@ -61,7 +61,6 @@ class LibraryController extends Controller
             'items' => $items,
             'search' => $search,
             'folders' => $folders,
-            'currentFolder' => $currentFolder,
             'isTrash' => $isTrash,
             'selectedFolder' => $folderPath,
             'breadcrumbs' => $breadcrumbs,
