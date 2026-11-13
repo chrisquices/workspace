@@ -58,8 +58,22 @@ const emit = defineEmits<{
 
                     <GridItemContent>
 
-                        <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
-                             class="size-full object-cover" draggable="false" loading="lazy">
+                        <Transition
+                            mode="out-in"
+                            enter-active-class="transition-opacity duration-200 motion-reduce:transition-none"
+                            enter-from-class="opacity-0"
+                            leave-active-class="transition-opacity duration-200 motion-reduce:transition-none"
+                            leave-to-class="opacity-0">
+                            <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
+                                 class="size-full object-cover" draggable="false" loading="lazy">
+
+                            <div v-else class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
+                                <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail" />
+                                <div v-else class="relative flex size-28 items-center justify-center">
+                                    <component :is="mediaIcons[item.type]" class="size-10" />
+                                </div>
+                            </div>
+                        </Transition>
 
                         <img
                             v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
@@ -71,14 +85,6 @@ const emit = defineEmits<{
                             draggable="false"
                             @error="emit('animation-error')">
 
-                        <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
-
-                            <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail" />
-                            <div v-else class="relative flex size-28 items-center justify-center">
-
-                                <component :is="mediaIcons[item.type]" class="size-10" />
-                            </div>
-                        </div>
                     </GridItemContent>
 
                     <GridItemOverlay class="pointer-events-none">
