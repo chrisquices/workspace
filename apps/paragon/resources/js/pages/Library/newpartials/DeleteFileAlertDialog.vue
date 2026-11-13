@@ -6,7 +6,6 @@ import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import FileName from "@/components/FileName.vue";
 
-// region --- Delete File Dialog ---------------------------------------------------------------------------------------
 const deleteFileAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -41,15 +40,16 @@ const deleteFileAlertDialog = useInertiaHelperForm({
         },
     },
 });
+
 defineExpose({
     show: deleteFileAlertDialog.show,
     isOpen: toRef(deleteFileAlertDialog, "isOpen"),
     processing: toRef(deleteFileAlertDialog, "processing"),
 });
-// endregion
 </script>
 
 <template>
+
     <!-- Confirm file deletion -->
     <AlertDialog
         :open="deleteFileAlertDialog.isOpen"
@@ -69,17 +69,12 @@ defineExpose({
             </AlertDialogHeader>
 
             <AlertDialogFooter>
-
-                <!-- Move to Trash -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
-
-                    <!-- Move to Trash -->
                     <Button type="button" variant="destructive" size="default" :loading="deleteFileAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash">
                         <span>Move to Trash</span>
                     </Button>
                 </AlertDialogAction>
 
-                <!-- Cancel -->
                 <AlertDialogCancel type="button" variant="primary" :disabled="deleteFileAlertDialog.processing">
                     Cancel
                 </AlertDialogCancel>
@@ -87,3 +82,5 @@ defineExpose({
         </AlertDialogContent>
     </AlertDialog>
 </template>
+
+<style></style>
