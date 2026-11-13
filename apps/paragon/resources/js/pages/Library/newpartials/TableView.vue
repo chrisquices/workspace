@@ -25,7 +25,13 @@ const emit = defineEmits<{
     toggle: [index: number];
     "toggle-all": [];
     open: [item: LibraryItem];
+    preview: [uid: string];
 }>();
+
+function focusItem(event: MouseEvent, uid: string): void {
+    emit("focus", uid);
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+}
 
 const tableBody = useTemplateRef<InstanceType<typeof TableBody>>("tableBody");
 const bodyElement = computed(function (): HTMLElement | null {
@@ -80,9 +86,9 @@ defineExpose({
                 <ContextMenuTrigger as-child>
                     <TableRow class="cursor-pointer" :data-state="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid ? 'selected' : undefined"
                               :data-library-index="index" data-library-item :data-library-file="item.uid"
-                              :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="emit('focus', item.uid)" @dblclick="emit('open', item)"
+                              :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="focusItem($event, item.uid)" @dblclick="emit('open', item)"
                               @focusin="emit('focus', item.uid)"
-                              @keydown.enter.self="emit('open', item)">
+                              @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('preview', item.uid)">
 
                         <TableCell :size="props.size">
 

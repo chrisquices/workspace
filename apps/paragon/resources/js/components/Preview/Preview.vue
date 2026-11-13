@@ -31,6 +31,11 @@ function closePreview(): void {
   open.value = false;
 }
 
+function focusPreview(event: Event): void {
+  event.preventDefault();
+  if (event.target instanceof HTMLElement) event.target.focus();
+}
+
 function navigate(direction: -1 | 1): void {
   if (!open.value || !(direction === -1 ? canGoPrevious.value : canGoNext.value)) {
     return;
@@ -71,6 +76,7 @@ function handleKeydown(event: KeyboardEvent): void {
       :show-close-button="false"
       class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background/90 p-0 shadow-none duration-200 motion-reduce:animate-none sm:max-w-none"
       style="--tw-enter-scale: 1; --tw-exit-scale: 1"
+      @open-auto-focus="focusPreview"
       @keydown="handleKeydown"
       @click.self="closePreview">
 

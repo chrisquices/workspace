@@ -62,7 +62,7 @@ function suppressKeysWhenInert(event: KeyboardEvent) {
       :as-child="props.asChild"
       :type="!props.asChild && resolvedAs === 'button' ? 'button' : undefined"
       :disabled="!props.asChild && resolvedAs === 'button' && props.disabled ? true : undefined"
-      :tabindex="!props.asChild && resolvedAs === 'a' && inert ? 0 : undefined"
+      :tabindex="!props.asChild && resolvedAs === 'a' && inert ? 0 : attrs.tabindex as HTMLAttributes['tabindex']"
       :aria-disabled="resolvedAs === 'button' ? (props.loading && !props.disabled ? 'true' : undefined) : inert ? 'true' : undefined"
       :aria-busy="props.loading || undefined"
       :data-interactive="props.interactive || undefined"

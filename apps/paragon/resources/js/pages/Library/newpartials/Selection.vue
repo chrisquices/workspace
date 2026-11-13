@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, toRef } from "vue";
+import { computed, nextTick, reactive, toRef } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import type { VirtualizerEngine } from "workspace-packages/ui-engines/virtualize";
@@ -51,6 +51,24 @@ const selectionEngine = useSelection<string>({
 
             collectIndicesInRect: function (rect: SelectionRect) {
                 return props.virtualizer?.getIndicesInRect(rect) ?? [];
+            },
+        },
+
+        events: {
+            async onFocusRequest({index}: {index: number}): Promise<void> {
+                const element = props.element;
+                if (props.viewMode !== "grid" || !element || element.querySelector(`[data-library-index="${index}"]`)) return;
+
+                props.virtualizer?.scrollToIndex(index);
+                await new Promise<void>(function (resolve) {
+                    requestAnimationFrame(function () {
+                        requestAnimationFrame(function () { resolve(); });
+                    });
+                });
+                await nextTick();
+
+                if (props.element !== element || selectionEngine.engine.value?.getState().focused !== index) return;
+                element.querySelector<HTMLElement>(`[data-library-index="${index}"]`)?.focus();
             },
         },
     }),

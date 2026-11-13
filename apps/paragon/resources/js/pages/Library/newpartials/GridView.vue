@@ -25,7 +25,13 @@ const emit = defineEmits<{
     "hover-end": []
     "animation-error": []
     "open": [item: LibraryItem]
+    "preview": [uid: string]
 }>();
+
+function focusItem(event: MouseEvent, uid: string): void {
+    emit("focus", uid);
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+}
 </script>
 
 <template>
@@ -40,7 +46,7 @@ const emit = defineEmits<{
             <ContextMenuTrigger as-child>
                 <GridItem
                     as="li"
-                    class="group/grid-item relative"
+                    class="group/grid-item relative focus-visible:ring-0 focus-visible:ring-offset-0"
                     :style="style"
                     interactive
                     :selected="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid"
@@ -50,10 +56,11 @@ const emit = defineEmits<{
                     :data-library-folder="item.type === 'folder' ? item.uid : undefined"
                     role="button"
                     tabindex="0"
-                    @click.exact="emit('focus', item.uid)"
+                    @click.exact="focusItem($event, item.uid)"
                     @dblclick="emit('open', item)"
                     @focusin="emit('focus', item.uid)"
                     @keydown.enter.self="emit('open', item)"
+                    @keydown.space.self.prevent.stop="emit('preview', item.uid)"
                     @pointerenter="emit('hover', item, $event)"
                     @pointerleave="emit('hover-end')">
 
