@@ -22,7 +22,6 @@ const props = defineProps<{
     disabled: boolean;
 }>();
 
-// region --- Library Uploads ------------------------------------------------------------------------------------------
 const dropTarget = shallowRef<HTMLElement | null>(null);
 const destinationUid = computed(function () {
     const uid = props.selectedFolder.at(-1)?.uid ?? null;
@@ -82,7 +81,6 @@ const uploads = reactive({
             uploads.folderName = props.selectedFolder.at(-1)?.name ?? "Library";
         }
 
-        // Intake can start requests synchronously. Assign destinations and retry IDs first.
         engine.config.queue.enabled = false;
 
         try {
@@ -248,12 +246,10 @@ defineExpose({
         return uploads.canAdd && Boolean(dropzone.engine.value);
     }),
 });
-// endregion
 </script>
 
 <template>
-    <Teleport to="body">
-        <!-- Drop files -->
+    <Teleport v-if="dropTarget" to="body">
         <div v-if="dropzone.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />
@@ -261,13 +257,11 @@ defineExpose({
             </div>
         </div>
 
-        <!-- Uploads -->
         <Card v-if="uploadEngine.state.value?.items.length" class="fixed inset-x-4 bottom-4 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
             <Collapsible v-model:open="uploads.expanded">
                 <CardHeader class="flex flex-row items-center gap-2 p-3">
                     <CardTitle class="sr-only">Uploads</CardTitle>
                     <CollapsibleTrigger as-child>
-                        <!-- Toggle uploads -->
                         <Button type="button" variant="ghost" size="sm" class="min-w-0 flex-1 justify-start">
                             <ChevronDown :class="{'rotate-180': uploads.expanded}" />
                             <span class="sr-only">Toggle uploads</span>
@@ -275,7 +269,6 @@ defineExpose({
                         </Button>
                     </CollapsibleTrigger>
 
-                    <!-- Clear uploads -->
                     <Button type="button" variant="ghost" size="icon-sm" :disabled="uploads.isBusy" @click="uploads.clear()">
                         <X />
                         <span class="sr-only">Clear uploads</span>
@@ -296,19 +289,16 @@ defineExpose({
                                         <p v-if="item.status === 'failed'" class="text-xs text-destructive">{{ item.error.message }}</p>
                                     </div>
 
-                                    <!-- Retry upload -->
                                     <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click="uploadEngine.engine.value?.retry(item.id)">
                                         <RotateCcw />
                                         <span class="sr-only">Retry upload</span>
                                     </Button>
 
-                                    <!-- Cancel upload -->
                                     <Button v-if="item.status === 'queued' || item.status === 'uploading' || item.status === 'blocked'" type="button" variant="ghost" size="icon-sm" @click="uploadEngine.engine.value?.cancel(item.id)">
                                         <X />
                                         <span class="sr-only">Cancel upload</span>
                                     </Button>
 
-                                    <!-- Remove upload -->
                                     <Button v-else type="button" variant="ghost" size="icon-sm" @click="uploadEngine.engine.value?.remove(item.id)">
                                         <X />
                                         <span class="sr-only">Remove upload</span>

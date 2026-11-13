@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { X } from "@lucide/vue";
+import { Search, X } from "@lucide/vue";
 import { onBeforeUnmount, reactive, toRef, useTemplateRef, watch } from "vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
-import { Button } from "workspace-packages/ui/button";
-import { Input } from "workspace-packages/ui/input";
+import { Form } from "workspace-packages/ui/form";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "workspace-packages/ui/input-group";
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
 
 const props = defineProps<{
@@ -12,8 +12,7 @@ const props = defineProps<{
     isTrash: boolean;
 }>();
 
-// region --- Search Items ---------------------------------------------------------------------------------------------
-const searchInput = useTemplateRef<InstanceType<typeof Input>>("searchInput");
+const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
 
 useEventListener("keydown", function (event: KeyboardEvent) {
     if (event.defaultPrevented || event.altKey || event.shiftKey) return;
@@ -85,7 +84,6 @@ const search = reactive({
         searchItems.searchQuery = query;
         search.delay.stop();
 
-        // Inertia cannot cancel a response that is already being applied.
         if (searchItems.processing) {
             search.delay.start();
 
@@ -130,25 +128,26 @@ defineExpose({
     processing: toRef(searchItems, "processing"),
     submit: search.submit,
 });
-// endregion
 </script>
 
 <template>
-    <!-- Search items -->
-    <form class="flex items-center gap-2" @submit.prevent="search.submit()">
-        <Input
-            id="library-search"
-            ref="searchInput"
-            type="search"
-            v-model="searchItems.searchQuery"
-            placeholder="Search items..."
-            aria-label="Search items"
-            @keydown.esc.prevent="search.submit('')" />
-
-        <!-- Clear search -->
-        <Button v-if="searchItems.searchQuery || props.search" type="button" variant="ghost" size="icon-xs" title="Clear search" aria-label="Clear search" @click.exact="search.submit('')">
-            <X />
-            <span class="sr-only">Clear search</span>
-        </Button>
-    </form>
+    <Form class="ml-auto w-64" @submit.prevent="search.submit()">
+        <InputGroup class="rounded-full">
+            <InputGroupAddon><Search /></InputGroupAddon>
+            <InputGroupInput
+                id="library-search"
+                ref="searchInput"
+                type="search"
+                v-model="searchItems.searchQuery"
+                placeholder="Search items..."
+                aria-label="Search items"
+                @keydown.esc.prevent="search.submit('')" />
+            <InputGroupAddon v-if="searchItems.searchQuery || props.search" align="inline-end">
+                <InputGroupButton type="button" size="icon-xs" title="Clear search" aria-label="Clear search" @click.exact="search.submit('')">
+                    <X />
+                    <span class="sr-only">Clear search</span>
+                </InputGroupButton>
+            </InputGroupAddon>
+        </InputGroup>
+    </Form>
 </template>

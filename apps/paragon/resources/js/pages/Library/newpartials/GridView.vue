@@ -36,7 +36,6 @@ const emit = defineEmits<{
         :style="props.state?.containerStyle"
         tabindex="0">
 
-        <!-- File context menu -->
         <ContextMenu v-for="{item, index, style} in props.state?.items ?? []" :key="item.uid">
             <ContextMenuTrigger as-child>
                 <GridItem
@@ -57,14 +56,11 @@ const emit = defineEmits<{
                     @pointerenter="emit('hover', item, $event)"
                     @pointerleave="emit('hover-end')">
 
-                    <!-- File preview -->
                     <GridItemContent>
 
-                        <!-- Thumbnail -->
                         <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
                              class="size-full object-cover" draggable="false" loading="lazy">
 
-                        <!-- Animated thumbnail -->
                         <img
                             v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
                             :key="item.thumbnailAnimatedUrl"
@@ -75,28 +71,22 @@ const emit = defineEmits<{
                             draggable="false"
                             @error="emit('animation-error')">
 
-                        <!-- Fallback thumbnail -->
                         <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
 
-                            <!-- Thumbnail loading -->
                             <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail" />
                             <div v-else class="relative flex size-28 items-center justify-center">
 
-                                <!-- Type icon -->
                                 <component :is="mediaIcons[item.type]" class="size-10" />
                             </div>
                         </div>
                     </GridItemContent>
 
-                    <!-- File selection and duration -->
                     <GridItemOverlay class="pointer-events-none">
 
-                        <!-- Media Duration -->
                         <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
                             {{ item.durationFormatted }}
                         </Badge>
 
-                        <!-- Selection Checkbox -->
                         <Checkbox :class="[
                             'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
                             {'opacity-75': props.selectedUids.length > 0},
@@ -104,7 +94,6 @@ const emit = defineEmits<{
                         ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="emit('toggle', index)" />
                     </GridItemOverlay>
 
-                    <!-- Filename -->
                     <GridItemLabel class="flex items-center gap-2 w-full" truncate>
                         <Folder v-if="item.type === 'folder'" class="size-3 shrink-0" />
                         <Image v-if="item.type === 'image'" class="size-3 shrink-0" />

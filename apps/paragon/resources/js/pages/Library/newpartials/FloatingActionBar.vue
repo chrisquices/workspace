@@ -29,13 +29,11 @@ const emit = defineEmits<{
             {{ props.selectedCount }} of {{ props.itemCount }} selected
         </span>
 
-        <!-- Deselect All -->
         <Button v-if="props.selectedCount === props.itemCount" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="emit('clear')">
             <Square />
             <span>Deselect All</span>
         </Button>
 
-        <!-- Select All -->
         <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="emit('select-all')">
             <SquareCheck />
             <span>Select All</span>
@@ -43,13 +41,11 @@ const emit = defineEmits<{
 
         <ButtonGroup v-if="props.isTrash">
 
-            <!-- Restore -->
             <Button type="button" variant="secondary" size="sm" :disabled="props.processing.restore || props.processing.purge" title="Restore" aria-label="Restore" @click.exact="emit('restore')">
                 <RotateCcw />
                 <span>Restore</span>
             </Button>
 
-            <!-- Delete permanently -->
             <Button type="button" variant="destructive" size="sm" :disabled="props.processing.restore || props.processing.purge" title="Delete permanently" aria-label="Delete permanently" @click.exact="emit('purge')">
                 <Trash2 />
                 <span>Delete permanently</span>
@@ -58,14 +54,12 @@ const emit = defineEmits<{
 
         <ButtonGroup v-else>
 
-            <!-- Move to Trash -->
             <Button type="button" variant="destructive" size="sm" :disabled="props.processing.delete" title="Move to Trash" aria-label="Move to Trash" @click.exact="emit('delete')">
                 <Trash2 />
                 <span class="sm:not-sr-only">Move to Trash</span>
             </Button>
         </ButtonGroup>
 
-        <!-- Clear Selection -->
         <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="emit('clear')">
             <X />
             <span class="sr-only">Clear Selection</span>

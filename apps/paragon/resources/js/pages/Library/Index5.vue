@@ -113,8 +113,10 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                         <SidebarInformationTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()" />
 
                         <!-- Toolbar -->
+                        <div class="flex w-full basis-full flex-wrap items-center gap-2">
                         <Toolbar
                             ref="toolbar"
+                            class="min-w-0 flex-1"
                             :selected-folder="props.selectedFolder"
                             :sort-by="props.sortBy"
                             :sort-direction="props.sortDirection"
@@ -123,6 +125,8 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                             @new-folder="newFolderDialog?.show()"
                             @upload-files="uploadPanel?.pickFiles()"
                             @upload-folder="uploadPanel?.pickFolder()" />
+                        <Search ref="search" :search="props.search" :is-trash="props.isTrash" />
+                        </div>
                     </PageSectionHeadingActions>
                 </PageSectionHeading>
 

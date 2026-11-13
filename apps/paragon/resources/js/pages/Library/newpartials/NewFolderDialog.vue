@@ -3,6 +3,7 @@ import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
+import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { LibraryFolder } from "@/types/library";
@@ -48,7 +49,6 @@ defineExpose({
 
 <template>
 
-    <!-- New Folder Dialog -->
     <Dialog
         :open="newFolderDialog.isOpen"
         :dismissible="!newFolderDialog.processing"
@@ -59,43 +59,36 @@ defineExpose({
                 <DialogTitle>New Folder</DialogTitle>
             </DialogHeader>
 
-            <div>
-                <form id="new-folder-form" @submit.prevent="newFolderDialog.handleSubmit()">
-                    <FieldGroup>
+            <Form id="new-folder-form" @submit.prevent="newFolderDialog.handleSubmit()">
+                <FieldGroup>
 
-                        <!-- Folder Name -->
-                        <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
-                            <FieldLabel for="folder-name">Folder Name</FieldLabel>
-                            <FieldContent>
+                    <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
+                        <FieldLabel for="folder-name">Folder Name</FieldLabel>
+                        <FieldContent>
 
-                                <!-- Folder Name -->
-                                <Input
-                                    id="folder-name"
-                                    type="text"
-                                    v-model="newFolderDialog.name"
-                                    required
-                                    maxlength="255"
-                                    :disabled="newFolderDialog.processing" />
+                            <Input
+                                id="folder-name"
+                                type="text"
+                                v-model="newFolderDialog.name"
+                                required
+                                maxlength="255"
+                                :disabled="newFolderDialog.processing" />
 
-                                <FieldError v-if="newFolderDialog.errors.name" :errors="[newFolderDialog.errors.name]" />
-                            </FieldContent>
-                        </Field>
-                    </FieldGroup>
-                </form>
-            </div>
+                            <FieldError v-if="newFolderDialog.errors.name" :errors="[newFolderDialog.errors.name]" />
+                        </FieldContent>
+                    </Field>
+                </FieldGroup>
+            </Form>
 
             <DialogFooter>
 
-                <!-- Cancel -->
                 <DialogClose as-child>
 
-                    <!-- Cancel -->
                     <Button type="button" variant="outline" size="default" :disabled="newFolderDialog.processing" title="Cancel" aria-label="Cancel">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
 
-                <!-- Save -->
                 <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing" title="Save" aria-label="Save">
                     <span>Save</span>
                 </Button>

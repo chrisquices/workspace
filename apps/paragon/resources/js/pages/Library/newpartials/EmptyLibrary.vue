@@ -15,7 +15,6 @@ const emit = defineEmits<{
 
 <template>
 
-    <!-- The library is empty -->
     <Empty>
         <EmptyHeader>
             <EmptyMedia>
@@ -27,13 +26,11 @@ const emit = defineEmits<{
 
         <EmptyContent class="max-w-none flex-row justify-center">
 
-            <!-- New Folder -->
             <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click.exact="emit('new-folder')">
                 <Plus />
                 <span>New Folder</span>
             </Button>
 
-            <!-- Upload Files -->
             <Button type="button" variant="secondary" size="default" :disabled="props.uploadDisabled" title="Upload Files" aria-label="Upload Files" @click="emit('upload')">
                 <Upload />
                 <span>Upload Files</span>

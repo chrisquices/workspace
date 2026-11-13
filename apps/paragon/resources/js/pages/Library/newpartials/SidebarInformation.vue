@@ -19,7 +19,6 @@ const props = defineProps<{
     isTrash: boolean;
 }>();
 
-// region --- Details Sidebar ------------------------------------------------------------------------------------------
 const detailsSidebar = reactive({
     isOpen: useLocalPreference("library.details-sidebar-open"),
     isClosing: false,
@@ -52,9 +51,7 @@ defineExpose({
     isClosing: toRef(detailsSidebar, "isClosing"),
     uid: toRef(detailsSidebar, "uid"),
 });
-// endregion
 
-// region --- Rename File (Inline) -------------------------------------------------------------------------------------
 const renameFileInline = useInertiaHelperForm({
     config: {
         openable: false,
@@ -90,11 +87,9 @@ const renameFileInline = useInertiaHelperForm({
         },
     },
 });
-// endregion
 </script>
 
 <template>
-    <!-- File details sidebar -->
     <Transition
         enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
         enter-from-class="w-0! opacity-0"
@@ -105,22 +100,18 @@ const renameFileInline = useInertiaHelperForm({
         @after-leave="detailsSidebar.finishClosing()">
         <div v-if="detailsSidebar.isOpen" id="library-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
 
-            <!-- File details -->
             <Sidebar size="default" side="right" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border" collapsible="none">
                 <SidebarHeader class="flex-row items-center justify-end px-4">
 
-                    <!-- Close details -->
                     <Button type="button" variant="ghost" size="icon-sm" title="Close details" aria-label="Close details" @click.exact="detailsSidebar.toggle()">
                         <X />
                         <span class="sr-only">Close details</span>
                     </Button>
                 </SidebarHeader>
 
-                <!-- Selected file information -->
                 <SidebarContent class="gap-4 p-4">
                     <template v-if="detailsSidebar.file">
 
-                        <!-- Media preview -->
                         <MediaPreview
                             :key="detailsSidebar.file.uid"
                             :file="detailsSidebar.file"
@@ -130,16 +121,13 @@ const renameFileInline = useInertiaHelperForm({
                             :autoplay="false"
                             class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg" />
 
-                        <!-- File name -->
                         <div class="flex min-w-0 items-center gap-2">
 
-                            <!-- Editable file name -->
                             <Editable :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileInline.processing"
                                       :readonly="props.isTrash" @submit="renameFileInline.handleSubmit(detailsSidebar.file, $event ?? '')">
                                 <EditableArea>
                                     <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
 
-                                        <!-- File name -->
                                         <TruncateMiddle optimize>{{ detailsSidebar.file.name }}</TruncateMiddle>
                                     </EditablePreview>
 
@@ -148,11 +136,9 @@ const renameFileInline = useInertiaHelperForm({
                             </Editable>
                         </div>
 
-                        <!-- File metadata -->
                         <FileMetadata :metadata="detailsSidebar.file.metadata" />
                     </template>
 
-                    <!-- No file selected -->
                     <Empty v-else class="p-4 md:p-4">
                         <EmptyHeader>
                             <EmptyMedia>

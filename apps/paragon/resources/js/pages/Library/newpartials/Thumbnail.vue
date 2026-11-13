@@ -8,7 +8,6 @@ const props = defineProps<{
     items?: LibraryItem[];
 }>();
 
-// region --- Animated Thumbnails --------------------------------------------------------------------------------------
 const animatedThumbnail = reactive({
     uid: null as string | null,
     enabled: useMediaQuery("(hover: hover) and (prefers-reduced-motion: no-preference)"),
@@ -41,9 +40,7 @@ defineExpose({
     uid: toRef(animatedThumbnail, "uid"),
     enabled: toRef(animatedThumbnail, "enabled"),
 });
-// endregion
 
-// region --- Refresh Item Thumbnail -----------------------------------------------------------------------------------
 usePoll(2000, {
     only: ["items"],
 
@@ -54,7 +51,6 @@ usePoll(2000, {
     },
 });
 
-// endregion
 </script>
 
 <template></template>

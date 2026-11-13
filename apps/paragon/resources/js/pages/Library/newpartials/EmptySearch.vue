@@ -18,7 +18,6 @@ const emit = defineEmits<{
             <EmptyDescription>No files match your search.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-            <!-- Clear Search -->
             <Button type="button" variant="secondary" size="default" @click="emit('clear')">
                 <span>Clear Search</span>
             </Button>

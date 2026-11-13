@@ -10,7 +10,6 @@ const props = defineProps<{
     items: LibraryItem[];
 }>();
 
-// region --- Virtualizer ----------------------------------------------------------------------------------------------
 const virtualizerEngine = useVirtualizer<LibraryItem>({
     element: toRef(props, "element"),
 
@@ -47,7 +46,6 @@ defineExpose({
     engine: virtualizerEngine.engine,
     state: virtualizerEngine.state,
 });
-// endregion
 </script>
 
 <template></template>

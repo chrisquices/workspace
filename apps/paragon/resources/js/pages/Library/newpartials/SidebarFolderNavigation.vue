@@ -14,7 +14,6 @@ const props = defineProps<{
     selectedFolder: LibraryFolder[];
 }>();
 
-// region --- Folder Tree ----------------------------------------------------------------------------------------------
 const folderTree = reactive({
     nodes: computed(function (): LibraryFolderNode[] {
         return props.folders.map(function buildNode(folder: LibraryFolder): LibraryFolderNode {
@@ -29,9 +28,7 @@ const folderTree = reactive({
 
     expandedNodeUids: useLocalPreference("library.expanded-folder-uids"),
 });
-// endregion
 
-// region --- Folder Navigation --------------------------------------------------------------------------------------
 const folderNavigation = reactive({
     open(uid: string): void {
         if (uid === "trash") {
@@ -66,28 +63,22 @@ const folderNavigation = reactive({
 defineExpose({
     open: folderNavigation.open,
 });
-// endregion
 </script>
 
 <template>
-    <!-- Library sidebar -->
     <Sidebar size="default" class="shrink-0 border-r border-border" collapsible="none">
         <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
             <h1 class="font-semibold tracking-wide">Library</h1>
 
         </SidebarHeader>
 
-        <!-- Library content -->
         <SidebarContent data-library-folder-tree>
 
-            <!-- Library folders -->
             <Tree v-model:expanded-ids="folderTree.expandedNodeUids" :data="folderTree.nodes" :selected-id="props.selectedFolder.at(-1)?.uid ?? '/'" @activate="folderNavigation.open($event.id)" />
         </SidebarContent>
 
-        <!-- Trash navigation -->
         <SidebarFooter>
 
-            <!-- Trash -->
             <Button type="button" :variant="props.selectedFolder.at(-1)?.uid === 'trash' ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" title="Trash" aria-label="Trash" @click="folderNavigation.open('trash')">
                 <Trash2 />
                 <span>Trash</span>

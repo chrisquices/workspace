@@ -6,7 +6,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 
-// region --- Purge Files Alert Dialog ---------------------------------------------------------------------------------
 const purgeFilesAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -46,11 +45,9 @@ defineExpose({
     isOpen: toRef(purgeFilesAlertDialog, "isOpen"),
     processing: toRef(purgeFilesAlertDialog, "processing"),
 });
-// endregion
 </script>
 
 <template>
-    <!-- Confirm permanent selected file deletion -->
     <AlertDialog
         :open="purgeFilesAlertDialog.isOpen"
         :dismissible="!purgeFilesAlertDialog.processing"
@@ -66,17 +63,14 @@ defineExpose({
 
             <AlertDialogFooter>
 
-                <!-- Delete permanently -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="purgeFilesAlertDialog.handleSubmit()">
 
-                    <!-- Delete permanently -->
                     <Button type="button" variant="destructive" size="default" :loading="purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently">
                         <Trash2 />
                         <span>Delete permanently</span>
                     </Button>
                 </AlertDialogAction>
 
-                <!-- Cancel -->
                 <AlertDialogCancel type="button" variant="outline" :disabled="purgeFilesAlertDialog.processing">
                     <X />
                     Cancel

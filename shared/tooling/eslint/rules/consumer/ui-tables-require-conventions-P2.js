@@ -1,4 +1,4 @@
-import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 import {matchCommentByColumn} from '#eslint/helpers/ui-comments.js';
 
 export const structure = [
@@ -92,6 +92,9 @@ export const structure = [
     },
 ];
 
-export default createUiRules(structure, {
-    commentMatchers: {TableHead: matchCommentByColumn},
-});
+export default combineUiRules(
+    'Require Table family structure, props, comments, spacing, and layout conventions.',
+    createUiRules(structure, {
+        commentMatchers: {TableHead: matchCommentByColumn},
+    }),
+);

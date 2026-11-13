@@ -6,7 +6,6 @@ import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import FileName from "@/components/FileName.vue";
 
-// region --- Purge File Alert Dialog ----------------------------------------------------------------------------------
 const purgeFileAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -46,11 +45,9 @@ defineExpose({
     isOpen: toRef(purgeFileAlertDialog, "isOpen"),
     processing: toRef(purgeFileAlertDialog, "processing"),
 });
-// endregion
 </script>
 
 <template>
-    <!-- Confirm permanent file deletion -->
     <AlertDialog
         :open="purgeFileAlertDialog.isOpen"
         :dismissible="!purgeFileAlertDialog.processing"
@@ -70,16 +67,13 @@ defineExpose({
 
             <AlertDialogFooter>
 
-                <!-- Delete permanently -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="purgeFileAlertDialog.handleSubmit()">
 
-                    <!-- Delete permanently -->
                     <Button type="button" variant="destructive" size="default" :loading="purgeFileAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently">
                         <span>Delete permanently</span>
                     </Button>
                 </AlertDialogAction>
 
-                <!-- Cancel -->
                 <AlertDialogCancel type="button" variant="primary" :disabled="purgeFileAlertDialog.processing">
                     Cancel
                 </AlertDialogCancel>

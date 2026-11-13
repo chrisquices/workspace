@@ -3,7 +3,6 @@ import { toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 
-// region --- Restore Files --------------------------------------------------------------------------------------------
 const restoreFiles = useInertiaHelperForm({
     config: {
         openable: false,
@@ -40,7 +39,6 @@ defineExpose({
     handleSubmit: restoreFiles.handleSubmit,
     processing: toRef(restoreFiles, "processing"),
 });
-// endregion
 </script>
 
 <template></template>

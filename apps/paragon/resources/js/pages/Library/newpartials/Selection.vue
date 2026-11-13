@@ -13,7 +13,6 @@ const props = defineProps<{
     columns: number;
 }>();
 
-// region --- Selection -----------------------------------------------------------------------------------------------
 const selectionEngine = useSelection<string>({
     element: toRef(props, "element"),
     config: reactive({
@@ -61,7 +60,6 @@ defineExpose({
     engine: selectionEngine.engine,
     selected: selectionEngine.selected,
 });
-// endregion
 </script>
 
 <template>

@@ -50,7 +50,6 @@ defineExpose({
 
 <template>
 
-    <!-- You can restore these items from Trash. -->
     <AlertDialog
         :open="deleteFilesAlertDialog.isOpen"
         :dismissible="!deleteFilesAlertDialog.processing"
@@ -66,7 +65,6 @@ defineExpose({
 
             <AlertDialogFooter>
 
-                <!-- Move to Trash -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFilesAlertDialog.handleSubmit()">
                     <Button type="button" variant="destructive" size="default" :loading="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash">
                         <Trash2 />
@@ -74,7 +72,6 @@ defineExpose({
                     </Button>
                 </AlertDialogAction>
 
-                <!-- Cancel -->
                 <AlertDialogCancel type="button" variant="outline" :disabled="deleteFilesAlertDialog.processing">
                     <X />
                     Cancel

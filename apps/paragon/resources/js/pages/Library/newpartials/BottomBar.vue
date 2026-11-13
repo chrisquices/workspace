@@ -46,10 +46,8 @@ const emit = defineEmits<{
       </BreadcrumbList>
     </Breadcrumb>
 
-    <!-- Spacer -->
     <Spacer side="left"/>
 
-    <!-- Items -->
     <Tooltip>
       <TooltipTrigger as-child>
         <Caption class="text-foreground">{{ props.itemCount }} items</Caption>
@@ -58,7 +56,6 @@ const emit = defineEmits<{
       <TooltipContent>Items</TooltipContent>
     </Tooltip>
 
-    <!-- Toggle view mode -->
     <Tooltip>
       <TooltipTrigger as-child>
         <Button type="button" variant="ghost" size="xs" class="rounded-full" title="Toggle view mode" aria-label="Toggle view mode" @click.exact="emit('update:viewMode', props.viewMode === 'grid' ? 'table' : 'grid')">
@@ -71,7 +68,6 @@ const emit = defineEmits<{
       <TooltipContent>Toggle view mode</TooltipContent>
     </Tooltip>
 
-    <!-- Item size -->
     <Tooltip>
       <TooltipTrigger as-child>
         <Slider v-if="props.viewMode === 'grid'" size="sm" class="w-20" :model-value="props.gridSize" :min="8" :max="20" :step="1" @update:model-value="emit('update:gridSize', $event ?? props.gridSize)"/>
