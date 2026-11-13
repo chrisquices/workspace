@@ -17,7 +17,7 @@ import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http
 import { mediaIcons } from "@/lib/media";
 import { splitRenameFileName } from "@/lib/file-name";
 import { useLocalPreference } from "@/lib/local-preferences";
-import type { DownloadFormat, LibraryFilterPage, LibraryFolder, LibraryFolderNode, LibraryGridItem, LibraryItem, LibraryUploadItem } from "@/types/library";
+import type { DownloadFormat, LibraryFilterPage, LibraryFolder, LibraryFolderNode, LibraryItem, LibraryUploadItem } from "@/types/library";
 import type { BreadcrumbItem as BreadcrumbItemData } from "@/types/navigation";
 import { store as uploadStore } from "@/actions/App/Http/Controllers/UploadController";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
@@ -95,30 +95,8 @@ const items = reactive({
         element: computed(function (): HTMLElement | null {
             return items.grid.component?.$el ?? null;
         }),
-        visible: computed(function (): LibraryGridItem[] {
-            const entries = items.grid.state?.items ?? [
-                {
-                    index: 0,
-                    style: {},
-                },
-            ];
-
-            return entries.flatMap(function ({ index, style }) {
-                const item = items.loadedItems[index];
-
-                if (!item) return [];
-
-                return [
-                    {
-                        item: item,
-                        index: index,
-                        style: style,
-                    },
-                ];
-            });
-        }),
-        engine: shallowRef<VirtualizerEngine | null>(null),
-        state: shallowRef<VirtualizerState | null>(null),
+        engine: shallowRef<VirtualizerEngine<LibraryItem> | null>(null),
+        state: shallowRef<VirtualizerState<LibraryItem> | null>(null),
     },
 
     table: {
@@ -140,7 +118,7 @@ watch([
     if (!element) return;
 
     let cancelled = false;
-    let engine: VirtualizerEngine | null = null;
+    let engine: VirtualizerEngine<LibraryItem> | null = null;
 
     onCleanup(function () {
         cancelled = true;
@@ -151,7 +129,7 @@ watch([
         items.grid.state = null;
     });
 
-    // Render the first item without the previous virtual rows before measuring it.
+    // Let Vue clear the previous layout before attaching the new engine.
     await nextTick();
 
     if (cancelled) return;
@@ -162,16 +140,14 @@ watch([
 
     if (!scrollElement) return;
 
-    const uids = items.loadedItemUids;
-
-    engine = createVirtualizer({
+    engine = createVirtualizer<LibraryItem>({
         element: element,
         config: {
             items: {
-                count: uids.length,
+                data: items.loadedItems,
 
-                getItemKey: function (index) {
-                    return uids[index];
+                getItemKey: function (item) {
+                    return item.uid;
                 },
             },
             layout: {
@@ -198,17 +174,11 @@ watch([
 });
 
 watch(function () {
-    return items.loadedItemUids;
-}, function (uids) {
+    return items.loadedItems;
+}, function (loadedItems) {
     if (!items.grid.engine) return;
 
-    items.grid.engine.config.items = {
-        count: uids.length,
-
-        getItemKey: function (index) {
-            return uids[index];
-        },
-    };
+    items.grid.engine.config.items.data = loadedItems;
 }, {
     flush: "post",
 });
@@ -1678,7 +1648,7 @@ onBeforeUnmount(function () {
 
                                         <!-- Library files -->
                                         <Grid v-if="items.loadedItems.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="items.grid.state?.containerStyle" tabindex="0">
-                                            <GridItem v-for="{item, index, style} in items.grid.visible" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                            <GridItem v-for="{item, index, style} in items.grid.state?.items ?? []" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive :selected="selection.uids.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                                       :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button"
                                                       tabindex="0"
                                                       @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)" @focusin="detailsSidebar.uid = item.uid"

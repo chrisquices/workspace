@@ -1,14 +1,9 @@
-import type {VirtualizerItem} from 'workspace-packages/ui-engines/virtualize';
 import type {UploadFile} from '@/components/Upload';
 
 export type LibraryUploadItem = UploadFile & {
   file: globalThis.File | null;
   parentUid: string | null;
   folderPath: string[];
-};
-
-export type LibraryGridItem = Pick<VirtualizerItem, 'index' | 'style'> & {
-  item: LibraryItem;
 };
 
 export type LibraryFolder = Pick<LibraryItem, 'uid' | 'name'> & {

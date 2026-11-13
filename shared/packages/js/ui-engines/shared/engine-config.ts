@@ -396,11 +396,15 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
         const tree = getTree();
         for (const key of ['events', 'document', ...(options.excludeSnapshot ?? [])]) delete tree[key];
 
-        if (!snapshot || !sameConfigValue(tree, snapshot)) {
-            snapshot = copyConfigValue(tree, true) as Record<string, unknown>;
+        if (!snapshot || !sameConfigValue(tree, snapshot, [], isSnapshotOpaque)) {
+            snapshot = copyConfigValue(tree, true, new WeakMap(), [], isSnapshotOpaque) as Record<string, unknown>;
         }
 
         return snapshot as Readonly<Omit<TConfig, 'events'>>;
+    }
+
+    function isSnapshotOpaque(value: unknown, path: readonly string[]): boolean {
+        return options.isOpaque?.(value, getFieldPath(path)) ?? false;
     }
 
     function hasChanges(): boolean {
@@ -433,7 +437,10 @@ function isSettingsObject(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 }
 
-function copyConfigValue(value: unknown, freeze = false, seen = new WeakMap<object, unknown>()): unknown {
+function copyConfigValue(value: unknown, freeze = false, seen = new WeakMap<object, unknown>(), path: readonly string[] = [], isOpaque?: (value: unknown, path: readonly string[]) => boolean): unknown {
+    // Application-owned values retain their identity; only engine-owned settings are copied and frozen.
+    if (isOpaque?.(value, path)) return value;
+
     if (!value || typeof value !== 'object' || (!Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value)))) {
         return value;
     }
@@ -441,7 +448,7 @@ function copyConfigValue(value: unknown, freeze = false, seen = new WeakMap<obje
     if (seen.has(value)) return seen.get(value);
     const copy: Record<string, unknown> = Array.isArray(value) ? [] as unknown as Record<string, unknown> : Object.create(Object.getPrototypeOf(value));
     seen.set(value, copy);
-    for (const key of Object.keys(value)) Object.defineProperty(copy, key, {value: copyConfigValue((value as Record<string, unknown>)[key], freeze, seen), enumerable: true, configurable: true, writable: true});
+    for (const key of Object.keys(value)) Object.defineProperty(copy, key, {value: copyConfigValue((value as Record<string, unknown>)[key], freeze, seen, [...path, key], isOpaque), enumerable: true, configurable: true, writable: true});
     if (Array.isArray(value)) copy.length = value.length;
     return freeze ? Object.freeze(copy) : copy;
 }
