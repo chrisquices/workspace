@@ -1,14 +1,14 @@
-import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
     {
         Grid: {
-            flags: ['required', 'blank-line-after-if-next-sibling'],
+            flags: ['required', 'blank-line-after-if-next-sibling', 'multi-liner-attributes'],
             children: [
                 {
                     GridItem: {
-                        flags: ['required', 'repeatable'],
+                        flags: ['required', 'repeatable', 'multi-liner-attributes'],
                         children: [
                             {Comment: {flags: ['required']}},
                             {GridItemContent: {flags: ['required', 'non-empty']}},
@@ -33,4 +33,7 @@ export const structure = [
     },
 ];
 
-export default createUiRules(structure);
+export default combineUiRules(
+    'Require Grid family structure, props, comments, spacing, and layout conventions.',
+    createUiRules(structure, {propsScope: 'family'}),
+);
