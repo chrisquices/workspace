@@ -34,7 +34,7 @@ const emit = defineEmits<{
             </Button>
 
             <!-- Upload Files -->
-            <Button type="button" variant="secondary" size="default" :disabled="props.uploadDisabled" title="Upload Files" aria-label="Upload Files" @click="emit('upload')">
+            <Button type="button" variant="secondary" size="default" :disabled="props.uploadDisabled" title="Upload Files" aria-label="Upload Files" @click.exact="emit('upload')">
                 <Upload />
                 <span>Upload Files</span>
             </Button>
