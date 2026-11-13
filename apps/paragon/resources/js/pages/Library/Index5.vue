@@ -76,6 +76,10 @@ const preferences = reactive({
 
 // region --- Items #PUBLIC --------------------------------------------------------------------------------------------
 const items = reactive({
+    isLoading: computed(function () {
+      return props.items === undefined;
+    }),
+
     loadedItems: computed(function () {
         return props.items ?? [];
     }),
@@ -84,10 +88,6 @@ const items = reactive({
         return items.loadedItems.map(function (item) {
             return item.uid;
         });
-    }),
-
-    isLoading: computed(function () {
-        return props.items === undefined;
     }),
 
     grid: {
