@@ -221,6 +221,17 @@ const attributeOrder = [
     '@touchstart',
     '@touchend',
     '@touchcancel',
+    'item',
+    'selected-uids',
+    'is-trash',
+    '@rename',
+    '@download',
+    '@download-zip',
+    '@delete-file',
+    '@delete-files',
+    '@restore',
+    '@purge-file',
+    '@purge-files',
 ];
 
 const ranks = new Map(attributeOrder.map((name, index) => [name, index]));
