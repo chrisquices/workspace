@@ -1,0 +1,118 @@
+<script setup lang="ts">
+import { Folder, Image, Music, Video } from "@lucide/vue";
+import type { VirtualizerState } from "workspace-packages/ui-engines/virtualize";
+import { Badge } from "workspace-packages/ui/badge";
+import { Checkbox } from "workspace-packages/ui/checkbox";
+import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { DotLoader } from "workspace-packages/ui/dot-loader";
+import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
+import FileName from "@/components/FileName.vue";
+import { mediaIcons } from "@/lib/media";
+import type { LibraryItem } from "@/types/library";
+
+const props = defineProps<{
+    state: VirtualizerState<LibraryItem> | null;
+    itemSize: number;
+    selectedUids: string[];
+    focusedUid?: string | null;
+    animatedUid?: string | null;
+}>();
+
+const emit = defineEmits<{
+    focus: [uid: string];
+    toggle: [index: number];
+    hover: [item: LibraryItem, event: PointerEvent];
+    "hover-end": [];
+    "animation-error": [];
+    open: [item: LibraryItem];
+}>();
+</script>
+
+<template>
+    <Grid
+        as="ul"
+        :item-size="`${props.itemSize}rem`"
+        class="relative flex-1 content-start select-none"
+        :style="props.state?.containerStyle"
+        tabindex="0">
+
+        <!-- File context menu -->
+        <ContextMenu v-for="{item, index, style} in props.state?.items ?? []" :key="item.uid">
+            <ContextMenuTrigger as-child>
+                <GridItem
+                    as="li"
+                    class="group/grid-item relative"
+                    :style="style"
+                    interactive
+                    :selected="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid"
+                    :data-library-index="index"
+                    data-library-item
+                    :data-library-file="item.uid"
+                    :data-library-folder="item.type === 'folder' ? item.uid : undefined"
+                    role="button"
+                    tabindex="0"
+                    @dblclick="emit('open', item)"
+                    @focusin="emit('focus', item.uid)"
+                    @keydown.enter.self="emit('open', item)"
+                    @pointerenter="emit('hover', item, $event)"
+                    @pointerleave="emit('hover-end')">
+
+                    <!-- File preview -->
+                    <GridItemContent>
+                        <!-- Thumbnail -->
+                        <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
+                             class="size-full object-cover" draggable="false" loading="lazy">
+
+                        <!-- Animated thumbnail -->
+                        <img
+                            v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
+                            :key="item.thumbnailAnimatedUrl"
+                            :src="item.thumbnailAnimatedUrl"
+                            alt=""
+                            decoding="async"
+                            class="pointer-events-none absolute inset-0 size-full object-cover"
+                            draggable="false"
+                            @error="emit('animation-error')">
+
+                        <!-- Fallback thumbnail -->
+                        <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
+                            <!-- Thumbnail loading -->
+                            <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail" />
+                            <div v-else class="relative flex size-28 items-center justify-center">
+                                <!-- Type icon -->
+                                <component :is="mediaIcons[item.type]" class="size-10" />
+                            </div>
+                        </div>
+                    </GridItemContent>
+
+                    <!-- File selection and duration -->
+                    <GridItemOverlay class="pointer-events-none">
+
+                        <!-- Media Duration -->
+                        <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
+                            {{ item.durationFormatted }}
+                        </Badge>
+
+                        <!-- Selection Checkbox -->
+                        <Checkbox :class="[
+                            'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
+                            {'opacity-75': props.selectedUids.length > 0},
+                            {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !props.selectedUids.length},
+                        ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="emit('toggle', index)" />
+                    </GridItemOverlay>
+
+                    <!-- Filename -->
+                    <GridItemLabel class="flex items-center gap-2 w-full" truncate>
+                        <Folder v-if="item.type === 'folder'" class="size-3 shrink-0" />
+                        <Image v-if="item.type === 'image'" class="size-3 shrink-0" />
+                        <Video v-if="item.type === 'video'" class="size-3 shrink-0" />
+                        <Music v-if="item.type === 'audio'" class="size-3 shrink-0" />
+                        <FileName class="w-full" optimize>{{ item.name }}</FileName>
+                    </GridItemLabel>
+                </GridItem>
+            </ContextMenuTrigger>
+
+            <slot name="context-menu" :item="item" />
+        </ContextMenu>
+    </Grid>
+</template>
