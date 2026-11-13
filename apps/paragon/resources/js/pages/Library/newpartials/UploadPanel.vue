@@ -239,6 +239,13 @@ const dropzone = useDropzone({
 onMounted(function () {
     dropTarget.value = document.body;
 });
+
+defineExpose({
+    pickFiles: dropzone.openFilePicker,
+    canPickFiles: computed(function () {
+        return uploads.canAdd && Boolean(dropzone.engine.value);
+    }),
+});
 // endregion
 </script>
 

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { Search } from "@lucide/vue";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
+import { Button } from "workspace-packages/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
+
+const emit = defineEmits<{
+    clear: [];
+}>();
 </script>
 
 <template>
@@ -12,5 +17,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "wo
             <EmptyTitle>No files found</EmptyTitle>
             <EmptyDescription>No files match your search.</EmptyDescription>
         </EmptyHeader>
+        <EmptyContent>
+            <!-- Clear Search -->
+            <Button type="button" variant="secondary" size="default" @click="emit('clear')">
+                <span>Clear Search</span>
+            </Button>
+        </EmptyContent>
     </Empty>
 </template>

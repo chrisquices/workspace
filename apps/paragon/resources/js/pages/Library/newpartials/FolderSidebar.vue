@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router, Link } from "@inertiajs/vue3";
 import { Folder, FolderPlus, House, Plus, Trash2 } from "@lucide/vue";
-import { computed, reactive } from "vue";
+import { computed, reactive, useTemplateRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from "workspace-packages/ui/dropdown-menu";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "workspace-packages/ui/sidebar";
@@ -23,6 +23,8 @@ const props = defineProps<{
 const emit = defineEmits<{
     "new-folder": [];
 }>();
+
+const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 
 // region --- Folder Tree ----------------------------------------------------------------------------------------------
 const folderTree = reactive({
@@ -60,6 +62,12 @@ const folderNavigation = reactive({
 
 defineExpose({
     open: folderNavigation.open,
+    pickFiles: function (): void {
+        uploadPanel.value?.pickFiles();
+    },
+    canPickFiles: computed(function () {
+        return uploadPanel.value?.canPickFiles ?? false;
+    }),
 });
 // endregion
 </script>
@@ -93,7 +101,7 @@ defineExpose({
         </SidebarHeader>
 
         <!-- Library uploads -->
-        <UploadPanel :selected-folder="props.selectedFolder" :disabled="props.isTrash" />
+        <UploadPanel ref="uploadPanel" :selected-folder="props.selectedFolder" :disabled="props.isTrash" />
 
         <!-- Library content -->
         <SidebarContent data-library-folder-tree>

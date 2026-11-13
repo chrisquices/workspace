@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { X } from "@lucide/vue";
-import { onBeforeUnmount, reactive, toRef, watch } from "vue";
-import { useTimeoutFn } from "@vueuse/core";
+import { onBeforeUnmount, reactive, toRef, useTemplateRef, watch } from "vue";
+import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Input } from "workspace-packages/ui/input";
@@ -13,6 +13,24 @@ const props = defineProps<{
 }>();
 
 // region --- Search Items ---------------------------------------------------------------------------------------------
+const searchInput = useTemplateRef<InstanceType<typeof Input>>("searchInput");
+
+useEventListener("keydown", function (event: KeyboardEvent) {
+    if (event.defaultPrevented || event.altKey || event.shiftKey) return;
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "f") return;
+
+    if (event.target instanceof Element
+        && event.target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+
+    const input = searchInput.value?.$el;
+
+    if (!(input instanceof HTMLInputElement)) return;
+
+    event.preventDefault();
+    input.focus();
+    input.select();
+});
+
 const searchItems = useInertiaHelperForm({
     config: {
         openable: false,
@@ -108,7 +126,10 @@ onBeforeUnmount(function () {
     searchItems.cancel();
 });
 
-defineExpose({processing: toRef(searchItems, "processing")});
+defineExpose({
+    processing: toRef(searchItems, "processing"),
+    submit: search.submit,
+});
 // endregion
 </script>
 
@@ -117,6 +138,7 @@ defineExpose({processing: toRef(searchItems, "processing")});
     <form class="flex items-center gap-2" @submit.prevent="search.submit()">
         <Input
             id="library-search"
+            ref="searchInput"
             type="search"
             v-model="searchItems.searchQuery"
             placeholder="Search items..."

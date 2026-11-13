@@ -1,21 +1,19 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
-import { Info, RotateCcw, Square, SquareCheck, Trash2, X } from "@lucide/vue";
+import { Info } from "@lucide/vue";
 import { computed, reactive, useTemplateRef } from "vue";
 import type { tableSizes } from "workspace-packages/ui/table";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { LibraryFolder, LibraryItem } from "@/types/library";
 import type { BreadcrumbItem as BreadcrumbItemData } from "@/types/navigation";
 import { Button } from "workspace-packages/ui/button";
-import { ButtonGroup } from "workspace-packages/ui/button-group";
 import { Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle } from "workspace-packages/ui/page";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import ContextMenuItems from "@/pages/Library/newpartials/ContextMenuItems.vue";
 import DetailsSidebar from "@/pages/Library/newpartials/DetailsSidebar.vue";
 import DeleteFileAlertDialog from "@/pages/Library/newpartials/DeleteFileAlertDialog.vue";
 import DeleteFilesAlertDialog from "@/pages/Library/newpartials/DeleteFilesAlertDialog.vue";
-import DownloadFile from "@/pages/Library/newpartials/DownloadFile.vue";
-import DownloadFiles from "@/pages/Library/newpartials/DownloadFiles.vue";
+import { downloadFile, downloadFiles } from "@/lib/paragon";
 import RestoreFiles from "@/pages/Library/newpartials/RestoreFiles.vue";
 import Preview from "@/pages/Library/newpartials/Preview.vue";
 import FolderSidebar from "@/pages/Library/newpartials/FolderSidebar.vue";
@@ -26,6 +24,7 @@ import PurgeFilesAlertDialog from "@/pages/Library/newpartials/PurgeFilesAlertDi
 import Search from "@/pages/Library/newpartials/Search.vue";
 import Sort from "@/pages/Library/newpartials/Sort.vue";
 import BottomBar from "@/pages/Library/newpartials/BottomBar.vue";
+import SelectionBar from "@/pages/Library/newpartials/SelectionBar.vue";
 import EmptySearch from "@/pages/Library/newpartials/EmptySearch.vue";
 import EmptyTrash from "@/pages/Library/newpartials/EmptyTrash.vue";
 import EmptyFolder from "@/pages/Library/newpartials/EmptyFolder.vue";
@@ -48,7 +47,6 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-// region --- Preferences #PUBLIC --------------------------------------------------------------------------------------
 const preferences = reactive({
     viewMode: useLocalPreference("library.view-mode"),
     gridSize: useLocalPreference("library.grid-size"),
@@ -61,27 +59,25 @@ const preferences = reactive({
     }),
 });
 
-// endregion
-
-const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
-
-const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
-
-// region --- Items #PUBLIC --------------------------------------------------------------------------------------------
 const items = reactive({
-    isLoading: computed(function () {
-        return props.items === undefined;
-    }),
+  isLoading: computed(function () {
+    return props.items === undefined;
+  }),
 
-    loadedItems: computed(function () {
-        return props.items ?? [];
-    }),
+  loadedItems: computed(function () {
+    return props.items ?? [];
+  }),
 
-    gridElement: useTemplateRef<InstanceType<typeof GridView>>("libraryGrid"),
-    tableElement: useTemplateRef<InstanceType<typeof TableView>>("libraryTable"),
+  gridElement: useTemplateRef<InstanceType<typeof GridView>>("libraryGrid"),
+  tableElement: useTemplateRef<InstanceType<typeof TableView>>("libraryTable"),
 });
 
-// endregion
+const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
+const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
+
+
+
+
 
 const search = useTemplateRef<InstanceType<typeof Search>>("search");
 const sorting = useTemplateRef<InstanceType<typeof Sort>>("sorting");
@@ -96,8 +92,11 @@ const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof DeleteFileAlert
 const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAlertDialog>>("deleteFilesAlertDialog");
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDialog>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
-const downloadFile = useTemplateRef<InstanceType<typeof DownloadFile>>("downloadFile");
-const downloadFiles = useTemplateRef<InstanceType<typeof DownloadFiles>>("downloadFiles");
+
+
+
+
+
 
 </script>
 
@@ -159,10 +158,18 @@ const downloadFiles = useTemplateRef<InstanceType<typeof DownloadFiles>>("downlo
                             :label="items.isLoading ? 'Loading files' : 'Searching files'">
                             <!-- Library empty state -->
                             <template v-if="!items.loadedItems.length">
-                                <EmptySearch v-if="props.search" />
+                                <EmptySearch v-if="props.search" @clear="search?.submit('')" />
                                 <EmptyTrash v-else-if="props.isTrash" />
-                                <EmptyFolder v-else-if="props.selectedFolder.length" @new-folder="newFolderDialog?.show()" />
-                                <EmptyLibrary v-else @new-folder="newFolderDialog?.show()" />
+                                <EmptyFolder
+                                    v-else-if="props.selectedFolder.length"
+                                    :upload-disabled="!folderSidebar?.canPickFiles"
+                                    @new-folder="newFolderDialog?.show()"
+                                    @upload="folderSidebar?.pickFiles()" />
+                                <EmptyLibrary
+                                    v-else
+                                    :upload-disabled="!folderSidebar?.canPickFiles"
+                                    @new-folder="newFolderDialog?.show()"
+                                    @upload="folderSidebar?.pickFiles()" />
                             </template>
 
                             <!-- Library view transition -->
@@ -209,8 +216,8 @@ const downloadFiles = useTemplateRef<InstanceType<typeof DownloadFiles>>("downlo
                                             :is-trash="props.isTrash"
                                             @preview="filePreview?.open($event)"
                                             @rename="renameFileDialog?.show($event)"
-                                            @download="downloadFile?.submit($event.uid, $event.format)"
-                                            @download-zip="downloadFiles?.submit($event)"
+                                            @download="downloadFile($event.uid, $event.format)"
+                                            @download-zip="downloadFiles($event)"
                                             @delete-file="deleteFileAlertDialog?.show($event)"
                                             @delete-files="deleteFilesAlertDialog?.show($event)"
                                             @restore="restoreFiles?.handleSubmit($event)"
@@ -253,8 +260,8 @@ const downloadFiles = useTemplateRef<InstanceType<typeof DownloadFiles>>("downlo
                                             :is-trash="props.isTrash"
                                             @preview="filePreview?.open($event)"
                                             @rename="renameFileDialog?.show($event)"
-                                            @download="downloadFile?.submit($event.uid, $event.format)"
-                                            @download-zip="downloadFiles?.submit($event)"
+                                            @download="downloadFile($event.uid, $event.format)"
+                                            @download-zip="downloadFiles($event)"
                                             @delete-file="deleteFileAlertDialog?.show($event)"
                                             @delete-files="deleteFilesAlertDialog?.show($event)"
                                             @restore="restoreFiles?.handleSubmit($event)"
@@ -285,84 +292,30 @@ const downloadFiles = useTemplateRef<InstanceType<typeof DownloadFiles>>("downlo
                 v-model:view-mode="preferences.viewMode"
                 v-model:grid-size="preferences.gridSize"
                 v-model:table-size="preferences.tableSize">
-                <!-- Floating selection toolbar -->
-                <div v-if="(selection?.selected.length ?? 0)" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
-
-                    <!-- Selection count -->
-                    <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
-                        {{ (selection?.selected.length ?? 0) }} of {{ items.loadedItems.length }} selected
-                    </span>
-
-                    <!-- Deselect All -->
-                    <Button v-if="(selection?.selected.length ?? 0) === items.loadedItems.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection?.engine?.clear()">
-                        <Square />
-                        <span>Deselect All</span>
-                    </Button>
-
-                    <!-- Select All -->
-                    <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="selection?.engine?.selectAll()">
-                        <SquareCheck />
-                        <span>Select All</span>
-                    </Button>
-
-                    <!-- Selected Media Actions -->
-                    <ButtonGroup v-if="props.isTrash">
-
-                        <!-- Restore -->
-                        <Button type="button" variant="secondary" size="sm" :disabled="(restoreFiles?.processing ?? false) || (purgeFilesAlertDialog?.processing ?? false)" title="Restore" aria-label="Restore" @click.exact="restoreFiles?.handleSubmit(selection?.selected ?? [])">
-                            <RotateCcw />
-                            <span>Restore</span>
-                        </Button>
-
-                        <!-- Delete permanently -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="(restoreFiles?.processing ?? false) || (purgeFilesAlertDialog?.processing ?? false)" title="Delete permanently" aria-label="Delete permanently" @click.exact="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})">
-                            <Trash2 />
-                            <span>Delete permanently</span>
-                        </Button>
-                    </ButtonGroup>
-
-                    <!-- Move selected files to Trash -->
-                    <ButtonGroup v-else-if="!props.isTrash">
-
-                        <!-- Move to Trash -->
-                        <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog?.processing ?? false" title="Move to Trash" aria-label="Move to Trash" @click.exact="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})">
-                            <Trash2 />
-                            <span class="sm:not-sr-only">Move to Trash</span>
-                        </Button>
-                    </ButtonGroup>
-
-                    <!-- Clear Selection -->
-                    <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="selection?.engine?.clear()">
-                        <X />
-                        <span class="sr-only">Clear Selection</span>
-                    </Button>
-                </div>
+                <SelectionBar
+                    :selected-count="selection?.selected.length ?? 0"
+                    :item-count="items.loadedItems.length"
+                    :is-trash="props.isTrash"
+                    :processing="{
+                        restore: restoreFiles?.processing ?? false,
+                        purge: purgeFilesAlertDialog?.processing ?? false,
+                        delete: deleteFilesAlertDialog?.processing ?? false,
+                    }"
+                    @select-all="selection?.engine?.selectAll()"
+                    @clear="selection?.engine?.clear()"
+                    @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
+                    @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
+                    @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})" />
             </BottomBar>
         </div>
 
-        <!-- File details sidebar -->
         <DetailsSidebar ref="detailsSidebar" :items="props.items" :is-trash="props.isTrash" />
-
-        <!-- Confirm file deletion -->
         <DeleteFileAlertDialog ref="deleteFileAlertDialog" />
-
-        <!-- Confirm selected file deletion -->
         <DeleteFilesAlertDialog ref="deleteFilesAlertDialog" />
-
-        <!-- Confirm permanent file deletion -->
         <PurgeFileAlertDialog ref="purgeFileAlertDialog" />
-
-        <!-- Confirm permanent selected file deletion -->
         <PurgeFilesAlertDialog ref="purgeFilesAlertDialog" />
-
-        <!-- Rename -->
         <RenameFileDialog ref="renameFileDialog" />
-
-        <!-- New Folder -->
         <NewFolderDialog ref="newFolderDialog" :selected-folder="props.selectedFolder" />
-
-        <DownloadFile ref="downloadFile" />
-        <DownloadFiles ref="downloadFiles" />
         <RestoreFiles ref="restoreFiles" />
         <Preview ref="filePreview" :items="props.items" />
         <Thumbnail ref="thumbnail" :items="props.items" />

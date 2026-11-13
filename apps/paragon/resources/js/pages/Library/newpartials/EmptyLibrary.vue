@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { Image, Plus } from "@lucide/vue";
+import { Image, Plus, Upload } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 
+const props = defineProps<{
+    uploadDisabled: boolean;
+}>();
+
 const emit = defineEmits<{
     "new-folder": [];
+    upload: [];
 }>();
 </script>
 
@@ -21,6 +26,12 @@ const emit = defineEmits<{
             <Button type="button" variant="primary" size="default" title="New Folder" aria-label="New Folder" @click.exact="emit('new-folder')">
                 <Plus />
                 <span>New Folder</span>
+            </Button>
+
+            <!-- Upload Files -->
+            <Button type="button" variant="secondary" size="default" :disabled="props.uploadDisabled" @click="emit('upload')">
+                <Upload />
+                <span>Upload Files</span>
             </Button>
         </EmptyContent>
     </Empty>
