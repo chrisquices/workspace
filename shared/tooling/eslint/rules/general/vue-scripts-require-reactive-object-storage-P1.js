@@ -8,13 +8,16 @@
 // useInertiaHelperForm, named by action and subject, such as deleteSelectedItems.
 // Function/loop locals and imports are outside this rule. Exceptions require recognizable initializers;
 // this is a syntax rule, not a TypeScript type-checker. Moving storage and its
-// references is intentionally manual. Reuse the installed Vue HTML tag list.
+// references is intentionally manual. Single HTML element and component template refs
+// may stand alone. Reuse the installed Vue tag list and component detection.
 
 import htmlElements from 'eslint-plugin-vue/dist/utils/html-elements.js';
+import vueUtils from 'eslint-plugin-vue/dist/utils/index.js';
 import { findVariable, propertyName, resolveImport, unwrapExpression } from '#eslint/rules/shared/import-bindings.js';
 import { propsMacroName } from '#eslint/rules/consumer/shared/vue-props.js';
 
 const htmlTags = new Set(htmlElements.default);
+const utils = vueUtils.default;
 
 function htmlType(type, sourceCode) {
     if (type?.type === 'TSUnionType') {
@@ -49,10 +52,10 @@ function htmlQuery(node, sourceCode) {
 export default {
     meta: {
         type: 'suggestion',
-        docs: { description: 'Require top-level Vue script state and behavior in reactive objects organized and named by coherent feature or responsibility. Domain boundaries and English naming require manual judgment. Except Inertia helper forms, props, computed values, and recognizable HTML element references; function and loop locals remain unrestricted.' },
+        docs: { description: 'Require top-level Vue script state and behavior in reactive objects organized and named by coherent feature or responsibility. Domain boundaries and English naming require manual judgment. Except Inertia helper forms, props, computed values, recognizable HTML element references, and single component template refs; function and loop locals remain unrestricted.' },
         schema: [],
         messages: {
-            storage: 'Move {{name}} into a reactive() object named for its feature or responsibility, such as selectedItems, detailsSidebar, newFolder, or preferences. Group related state and methods under a clear owner; do not collect unrelated page state in one generic state object. Omit the subject from method names: selectedItems.clear(), not selectedItems.clearSelectedItems(). A group may contain one field. Choose boundaries and update references manually, preserving initialization order and ref-dependent behavior. Standalone exceptions: useInertiaHelperForm objects for server actions, computed values, props declarations, and HTML element references.',
+            storage: 'Move {{name}} into a reactive() object named for its feature or responsibility, such as selectedItems, detailsSidebar, newFolder, or preferences. Group related state and methods under a clear owner; do not collect unrelated page state in one generic state object. Omit the subject from method names: selectedItems.clear(), not selectedItems.clearSelectedItems(). A group may contain one field. Choose boundaries and update references manually, preserving initialization order and ref-dependent behavior. Standalone exceptions: useInertiaHelperForm objects for server actions, computed values, props declarations, HTML element references, and single component template refs.',
         },
     },
 
@@ -73,11 +76,12 @@ export default {
                 && !attributes.some((attribute) => (!attribute.directive && attribute.key.name === 'is')
                     || (attribute.directive && (attribute.key.name.name === 'is'
                         || (attribute.key.name.name === 'bind' && (!attribute.key.argument || attribute.key.argument.name === 'is')))));
+            const component = utils.isCustomComponent(element);
 
             for (const attribute of attributes) {
                 if (attribute.directive || attribute.key.name !== 'ref' || !attribute.value) continue;
                 const name = attribute.value.value;
-                templateRefs.set(name, (templateRefs.get(name) ?? true) && native && !inLoop);
+                templateRefs.set(name, (templateRefs.get(name) ?? true) && (native || component) && !inLoop);
             }
 
             for (const child of element.children) collectRefs(child, inLoop);
@@ -102,8 +106,8 @@ export default {
 
                 if (['ref', 'shallowRef', 'useTemplateRef'].includes(binding.name)) {
                     const name = binding.name === 'useTemplateRef' ? init.arguments[0]?.value : declaration.id.name;
-                    // A known component or repeated ref is not a single HTML element,
-                    // even if an explicit annotation claims otherwise.
+                    // The template establishes a single element/component target;
+                    // an annotation cannot override a repeated or unsupported target.
                     if (templateRefs.has(name)) return templateRefs.get(name);
                     return htmlType(init.typeArguments?.params[0], sourceCode)
                         || (binding.name !== 'useTemplateRef' && htmlQuery(init.arguments[0], sourceCode));

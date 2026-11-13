@@ -74,10 +74,9 @@ const preferences = reactive({
 
 // region --- Items #PUBLIC --------------------------------------------------------------------------------------------
 const gridComponent = useTemplateRef<InstanceType<typeof Grid>>("libraryGrid");
-
 const items = reactive({
     isLoading: computed(function () {
-      return props.items === undefined;
+        return props.items === undefined;
     }),
 
     loadedItems: computed(function () {
@@ -90,12 +89,14 @@ const items = reactive({
             element: function (): HTMLElement | null {
                 return gridComponent.value?.$el ?? null;
             },
+
             config: function () {
                 const element: HTMLElement | null = gridComponent.value?.$el ?? null;
 
                 return {
                     items: {
                         data: props.items ?? [],
+
                         getItemKey: function (item) {
                             return item.uid;
                         },
@@ -124,7 +125,7 @@ const items = reactive({
 // endregion
 
 // region --- Uploads --------------------------------------------------------------------------------------------------
-const uploadPage = usePage<{config: {upload: UploadConfig}}>();
+const uploadPage = usePage<{ config: { upload: UploadConfig } }>();
 const uploadDropTarget = shallowRef<HTMLElement | null>(null);
 
 onMounted(function () {
@@ -136,6 +137,7 @@ const upload = reactive({
         element: function () {
             return props.isTrash ? null : uploadDropTarget.value;
         },
+
         config: function () {
             const config = uploadPage.props.config.upload;
             const accept = config.extensions.map(function (extension) {
@@ -145,9 +147,16 @@ const upload = reactive({
             return {
                 files: {
                     accept: accept.length ? accept : undefined,
-                    limits: {maxSize: config.maxSize, maxFiles: config.maxFiles},
+                    limits: {
+                        maxSize: config.maxSize,
+                        maxFiles: config.maxFiles,
+                    },
                 },
-                picker: {openOnClick: {enabled: false}},
+                picker: {
+                    openOnClick: {
+                        enabled: false,
+                    },
+                },
                 events: {
                     onError: function (error) {
                         toast.error(error.message);
@@ -155,10 +164,12 @@ const upload = reactive({
                 },
             };
         },
+
         onFilesAdded: function (files, folderPaths) {
             upload.addFiles(files, folderPaths);
         },
     }),
+
     files: [] as LibraryUploadItem[],
     pendingUploads: [] as LibraryUploadItem[],
 
@@ -369,16 +380,20 @@ const selection = reactive({
         element: function (): HTMLElement | null {
             return (preferences.viewMode === "grid" ? items.grid.component?.$el : items.table.component?.$el) ?? null;
         },
+
         items: function () {
             return items.loadedItems;
         },
+
         getItemKey: function (item) {
             return item.uid;
         },
+
         config: function () {
             return {
                 items: {
                     selector: "[data-library-item]",
+
                     getItemIndex: function (element) {
                         return Number((element as HTMLElement).dataset.libraryIndex);
                     },
@@ -389,6 +404,7 @@ const selection = reactive({
                 },
             };
         },
+
         virtualizer: function () {
             return preferences.viewMode === "grid" ? items.grid : null;
         },
@@ -500,21 +516,30 @@ useDroppable<string[], string>({
     element: useTemplateRef<HTMLElement>("libraryRoot"),
     config: {
         getPayload: function (event) {
-            if (props.isTrash || event.button !== 0 || !event.isPrimary) return null;
+            if (props.isTrash || event.button !== 0 || !event.isPrimary) {
+                return null;
+            }
 
             const target = event.target;
+
             if (!(target instanceof Element)) return null;
-            if (target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) return null;
+
+            if (target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) {
+                return null;
+            }
 
             const uid = target.closest<HTMLElement>("[data-library-file]")?.dataset.libraryFile;
+
             if (!uid) return null;
 
             return selection.selected.includes(uid) ? [...selection.selected] : [uid];
         },
+
         events: {
             onDrop: function (uids, folderUid) {
                 selection.moveFiles.handleSubmit(uids, folderUid);
             },
+
             onError: function (error) {
                 toast.error(error.message);
             },
@@ -522,9 +547,11 @@ useDroppable<string[], string>({
     },
     targets: {
         selector: "[data-library-folder], [data-tree-id]",
+
         getData: function (element) {
             return (element.dataset.libraryFolder ?? element.dataset.treeId) || undefined;
         },
+
         attributes: ["data-library-folder", "data-tree-id"],
         activeAttribute: "data-drop-active",
     },
@@ -1130,8 +1157,8 @@ onBeforeUnmount(function () {
                 leave-to-class="opacity-0">
                 <div
                     v-if="!props.isTrash && upload.dropzone.state?.draggingOver"
-                    data-slot="dropzone-overlay"
                     class="pointer-events-none fixed inset-3 z-modal flex items-center justify-center rounded-lg border border-dashed border-accent/20 bg-overlay backdrop-blur-xs"
+                    data-slot="dropzone-overlay"
                     role="status">
                     <div class="w-full max-w-md space-y-4 p-4">
                         <div class="flex h-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/5 px-5 py-12 text-center backdrop-blur-2xl">
@@ -1139,6 +1166,7 @@ onBeforeUnmount(function () {
                             <p class="text-sm font-medium">Drop your files here</p>
                             <p class="mt-2 max-w-xs text-xs text-foreground-muted">Choose one or more files.</p>
                         </div>
+
                         <Field v-if="upload.dropzone.error" orientation="vertical" :data-invalid="true">
                             <FieldContent>
                                 <FieldError :errors="[upload.dropzone.error.message]" />
@@ -1207,7 +1235,9 @@ onBeforeUnmount(function () {
 
                                         <!-- All file types -->
                                         <DropdownMenuCheckboxItem :model-value="filters.types.length ? 'indeterminate' : true" @select.prevent @update:model-value="filters.clearTypes">
-                                            <template v-if="filters.types.length" #indicator-icon><Minus /></template>
+                                            <template v-if="filters.types.length" #indicator-icon>
+                                                <Minus />
+                                            </template>
                                             <span>All file types</span>
                                         </DropdownMenuCheckboxItem>
 
@@ -1220,7 +1250,9 @@ onBeforeUnmount(function () {
 
                                             <!-- File type group -->
                                             <DropdownMenuCheckboxItem :model-value="filters.typeState(group.formats.map(format => format.key))" @select.prevent @update:model-value="filters.setTypes(group.formats.map(format => format.key), $event === true)">
-                                                <template v-if="filters.typeState(group.formats.map(format => format.key)) === 'indeterminate'" #indicator-icon><Minus /></template>
+                                                <template v-if="filters.typeState(group.formats.map(format => format.key)) === 'indeterminate'" #indicator-icon>
+                                                    <Minus />
+                                                </template>
                                                 <span class="sr-only">File type group</span>
                                                 <span>{{ group.label }}</span>
                                             </DropdownMenuCheckboxItem>
