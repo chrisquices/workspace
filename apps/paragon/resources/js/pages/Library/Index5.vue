@@ -92,29 +92,18 @@ const items = reactive({
 
     grid: {
         component: useTemplateRef<InstanceType<typeof Grid>>("libraryGrid"),
-        element: computed(function (): HTMLElement | null {
-            return items.grid.component?.$el ?? null;
-        }),
         engine: shallowRef<VirtualizerEngine<LibraryItem> | null>(null),
         state: shallowRef<VirtualizerState<LibraryItem> | null>(null),
     },
 
     table: {
         component: useTemplateRef<InstanceType<typeof TableBody>>("libraryTableBody"),
-        element: computed(function (): HTMLElement | null {
-            return items.table.component?.$el ?? null;
-        }),
     },
 });
 
-watch([
-    function () {
-        return items.grid.element;
-    },
-    function () {
-        return preferences.gridSize[0];
-    },
-], async function ([element], _, onCleanup) {
+watch(function (): HTMLElement | null {
+    return items.grid.component?.$el ?? null;
+}, async function (element, _, onCleanup) {
     if (!element) return;
 
     let cancelled = false;
@@ -408,7 +397,7 @@ const folderNavigation = reactive({
 // region --- Selection ------------------------------------------------------------------------------------------------
 const selection = reactive({
     element: computed(function (): HTMLElement | null {
-        return preferences.viewMode === "grid" ? items.grid.element : items.table.element;
+        return (preferences.viewMode === "grid" ? items.grid.component?.$el : items.table.component?.$el) ?? null;
     }),
 
     engine: shallowRef<SelectionEngine<string> | null>(null),

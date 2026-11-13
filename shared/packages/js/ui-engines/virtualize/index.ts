@@ -203,14 +203,16 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
             resizeObserver.observe(gridElement);
         }
 
-        // A collection can start with no rendered children. Measure the first natural-size item after the consumer renders it.
-        if (configValues.data !== undefined && typeof defaultView.MutationObserver === "function") {
-            measurementObserver = new defaultView.MutationObserver(function () {
-                if (!cellAspect) handleResize();
+        // Column styles can change without resizing the container. Child changes also let us measure the initial item.
+        if (typeof defaultView.MutationObserver === "function") {
+            layoutObserver = new defaultView.MutationObserver(function (records) {
+                if (!cellAspect || records.some(function (record) {return record.type === "attributes";})) {
+                    handleResize();
+                }
             });
-            measurementObserver.observe(gridElement, {childList: true});
+            layoutObserver.observe(gridElement, {childList: true, attributes: true, attributeFilter: ["style", "class"]});
             cleanups.push(function () {
-                measurementObserver?.disconnect();
+                layoutObserver?.disconnect();
             });
         }
 
@@ -434,7 +436,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
     let scrollFrame: number | null = null; // coalesces scroll events and owns the pending frame for teardown
     let scrollFrameRevision = 0;
     let resizeObserver: ResizeObserver | null = null; // re-reads geometry when the container width changes
-    let measurementObserver: MutationObserver | null = null;
+    let layoutObserver: MutationObserver | null = null;
     let measurementCell: Element | null = null;
 
     // Read the browser's RESOLVED grid: columns + track width from computed style; cell aspect measured once.
@@ -462,7 +464,6 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
             if (rect.width > 0 && rect.height > 0) {
                 cellAspect = rect.height / rect.width;
-                measurementObserver?.disconnect();
                 if (measurementCell) resizeObserver?.unobserve(measurementCell);
                 measurementCell = null;
             }
