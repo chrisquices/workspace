@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router, usePoll, Link, Head } from "@inertiajs/vue3";
 import { Folder, House, Grid2X2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, Image, Music, Video, FolderPlus } from "@lucide/vue";
-import { computed, reactive, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, useTemplateRef, watch } from "vue";
 import { toast } from "vue-sonner";
 import { useMediaQuery } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
@@ -44,6 +44,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avata
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "workspace-packages/ui/breadcrumb";
 import FileName from "@/components/FileName.vue";
+import { usePreview } from "@/components/Preview";
+import type { PreviewFile } from "@/components/Preview";
 import ContextMenuItems from "@/pages/Library/newpartials/ContextMenuItems.vue";
 
 const props = defineProps<{
@@ -305,6 +307,24 @@ const folderNavigation = reactive({
     },
 });
 
+// endregion
+
+// region --- File Preview ---------------------------------------------------------------------------------------------
+const filePreview = reactive({
+    viewer: usePreview(),
+
+    open(uid: string): void {
+        this.viewer.open(function () {
+            return (props.items ?? []).filter(function (item): item is LibraryItem & PreviewFile {
+                return item.type !== "folder";
+            });
+        }, uid);
+    },
+});
+
+onBeforeUnmount(function () {
+    filePreview.viewer.close();
+});
 // endregion
 
 // region --- Details Sidebar (Right Sidebar) --------------------------------------------------------------------------
@@ -832,9 +852,9 @@ const downloadFiles = reactive({
                                                         :data-library-folder="item.type === 'folder' ? item.uid : undefined"
                                                         role="button"
                                                         tabindex="0"
-                                                        @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
+                                                        @dblclick="item.type === 'folder' ? !props.isTrash && folderNavigation.open(item.uid) : filePreview.open(item.uid)"
                                                         @focusin="detailsSidebar.uid = item.uid"
-                                                        @keydown.enter.self="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
+                                                        @keydown.enter.self="item.type === 'folder' ? !props.isTrash && folderNavigation.open(item.uid) : filePreview.open(item.uid)"
                                                         @pointerenter="animatedThumbnail.play(item, $event)"
                                                         @pointerleave="animatedThumbnail.stop()">
 
@@ -905,12 +925,13 @@ const downloadFiles = reactive({
                                                         purgeFile: purgeFileAlertDialog.processing,
                                                         purgeFiles: purgeFilesAlertDialog.processing,
                                                     }"
-                                                    @close-auto-focus="event => { if (renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteFilesAlertDialog.isOpen || purgeFileAlertDialog.isOpen || purgeFilesAlertDialog.isOpen) {
+                                                    @close-auto-focus="event => { if (filePreview.viewer.isOpen || renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteFilesAlertDialog.isOpen || purgeFileAlertDialog.isOpen || purgeFilesAlertDialog.isOpen) {
                                                         event.preventDefault();
                                                     } }"
                                                     :item="item"
                                                     :selected-uids="selectionEngine.selected.value"
                                                     :is-trash="props.isTrash"
+                                                    @preview="filePreview.open($event)"
                                                     @rename="renameFileDialog.show($event)"
                                                     @download="downloadFile.submit($event.uid, $event.format)"
                                                     @download-zip="downloadFiles.submit($event)"
@@ -965,9 +986,9 @@ const downloadFiles = reactive({
                                                     <ContextMenuTrigger as-child>
                                                         <TableRow class="cursor-pointer" :data-state="selectionEngine.selected.value.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined"
                                                                   :data-library-index="index" data-library-item :data-library-file="item.uid"
-                                                                  :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
+                                                                  :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @dblclick="item.type === 'folder' ? !props.isTrash && folderNavigation.open(item.uid) : filePreview.open(item.uid)"
                                                                   @focusin="detailsSidebar.uid = item.uid"
-                                                                  @keydown.enter.self="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)">
+                                                                  @keydown.enter.self="item.type === 'folder' ? !props.isTrash && folderNavigation.open(item.uid) : filePreview.open(item.uid)">
 
                                                             <!-- Selection -->
                                                             <TableCell :size="preferences.tableControlSize">
@@ -1018,12 +1039,13 @@ const downloadFiles = reactive({
                                                             purgeFile: purgeFileAlertDialog.processing,
                                                             purgeFiles: purgeFilesAlertDialog.processing,
                                                         }"
-                                                        @close-auto-focus="event => { if (renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteFilesAlertDialog.isOpen || purgeFileAlertDialog.isOpen || purgeFilesAlertDialog.isOpen) {
+                                                        @close-auto-focus="event => { if (filePreview.viewer.isOpen || renameFileDialog.isOpen || deleteFileAlertDialog.isOpen || deleteFilesAlertDialog.isOpen || purgeFileAlertDialog.isOpen || purgeFilesAlertDialog.isOpen) {
                                                             event.preventDefault();
                                                         } }"
                                                         :item="item"
                                                         :selected-uids="selectionEngine.selected.value"
                                                         :is-trash="props.isTrash"
+                                                        @preview="filePreview.open($event)"
                                                         @rename="renameFileDialog.show($event)"
                                                         @download="downloadFile.submit($event.uid, $event.format)"
                                                         @download-zip="downloadFiles.submit($event)"

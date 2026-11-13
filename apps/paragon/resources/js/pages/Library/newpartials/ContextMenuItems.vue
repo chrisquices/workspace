@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Files, Image, Pencil, RotateCcw, Trash2 } from "@lucide/vue";
+import { Download, Files, Image, Pencil, RotateCcw, Scan, Trash2 } from "@lucide/vue";
 import { ContextMenuContent, ContextMenuLabelContainer, ContextMenuLabel, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent } from "workspace-packages/ui/context-menu";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { mediaIcons } from "@/lib/media";
@@ -20,6 +20,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    preview: [uid: string];
     "close-auto-focus": [event: Event];
     rename: [item: Pick<LibraryItem, "uid" | "name">];
     download: [file: {uid: string; format: DownloadFormat}];
@@ -75,6 +76,12 @@ const emit = defineEmits<{
         </template>
 
         <template v-else>
+            <!-- Preview -->
+            <ContextMenuItem v-if="props.item.type !== 'folder'" @select="emit('preview', props.item.uid)">
+                <Scan />
+                <span>Preview</span>
+            </ContextMenuItem>
+
             <!-- Rename -->
             <ContextMenuItem v-if="!props.isTrash" :disabled="props.processing.rename" @select="emit('rename', {uid: props.item.uid, name: props.item.name})">
                 <Pencil />
