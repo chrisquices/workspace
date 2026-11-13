@@ -169,8 +169,6 @@ const selectionEngine = useSelection<string>({
 
 // region --- Items #PUBLIC --------------------------------------------------------------------------------------------
 const items = reactive({
-  isSearching: false,
-
   isLoading: computed(function () {
     return props.items === undefined;
   }),
@@ -183,6 +181,58 @@ const items = reactive({
   tableElement: useTemplateRef<InstanceType<typeof TableBody>>("libraryTableBody"),
 });
 
+// endregion
+
+// region --- Search Items --------------------------------------------------------------------------------------------
+const searchItems = useInertiaHelperForm({
+  config: {
+    openable: false,
+    minimumLoading: false,
+  },
+
+  form: {
+    searchQuery: props.search,
+
+    handleSubmit(): void {
+      if (this.processing) return;
+
+      this.searchQuery = this.searchQuery.trim();
+
+      this.transform(function (data) {
+        return {search: data.searchQuery};
+      });
+
+      this.submit();
+    },
+
+    submit(): void {
+      const route = props.isTrash ? libraryTrash : libraryIndex;
+
+      this.get(route.url({
+        mergeQuery: {
+          search: null,
+        },
+      }), {
+        only: ["items", "search"],
+        preserveState: true,
+        replace: true,
+
+        onError: function (errors) {
+          toastFirstValidationError(errors);
+        },
+      });
+    },
+  },
+});
+
+watch(
+    function () {
+      return props.search;
+    },
+    function (search) {
+      searchItems.searchQuery = search;
+    },
+);
 // endregion
 
 // region --- Animated Thumbnails --------------------------------------------------------------------------------------
@@ -659,6 +709,18 @@ const downloadFiles = reactive({
             <PageSectionHeadingActions class="contents">
               <div class="flex items-center gap-4">
 
+                <!-- Search items -->
+                <form @submit.prevent="searchItems.handleSubmit()">
+                  <Input
+                      id="library-search"
+                      type="search"
+                      v-model="searchItems.searchQuery"
+                      placeholder="Search items..."
+                      aria-label="Search items"
+                      :disabled="searchItems.processing"
+                  />
+                </form>
+
                 <!-- Details -->
                 <Tooltip>
                   <TooltipTrigger as-child>
@@ -684,7 +746,7 @@ const downloadFiles = reactive({
               <!-- Library loading -->
               <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                           leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
-                <div v-if="(items.isLoading || items.isSearching)" class="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+                <div v-if="(items.isLoading || searchItems.processing)" class="pointer-events-none absolute inset-0 z-10 overflow-hidden">
 
                   <!-- Dot loader -->
                   <DotLoader view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice" :label="items.isLoading ? 'Loading files' : 'Searching files'" start-at-edge/>
@@ -693,7 +755,7 @@ const downloadFiles = reactive({
 
               <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                           leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
-                <div v-show="!(items.isLoading || items.isSearching)" class="flex min-w-0 flex-1 flex-col" :inert="(items.isLoading || items.isSearching)">
+                <div v-show="!(items.isLoading || searchItems.processing)" class="flex min-w-0 flex-1 flex-col" :inert="(items.isLoading || searchItems.processing)">
 
                   <!-- The Library is empty -->
                   <Empty v-if="!items.loadedItems.length && !props.search">
