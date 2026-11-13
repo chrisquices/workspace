@@ -60,6 +60,11 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
     function misplacedParents(sourceCode, node) {
         if (allowAdditionalParent?.(node)) return;
         if (structureEntry(root, node, sourceCode)) return;
+        // Slot content is placed by the receiving component. Its authored
+        // template parent does not identify its rendered component parent.
+        if (node.parent?.type === 'VElement' && node.parent.rawName === 'template'
+            && node.parent.startTag.attributes.some((attribute) => attribute.directive
+                && attribute.key.name.name === 'slot')) return;
         for (const [name, parents] of allowedParents) {
             if (!matchesStructureComponent(node, name, sourceCode)) continue;
             if ([...parents].some((parent) => matchesComponent(node.parent, parent))) return;

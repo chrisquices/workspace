@@ -214,6 +214,8 @@ The AST remains unchanged. Parent validation uses the same logical children as s
 
 ### Extracted component roots
 
+Components supplied directly through a slot template, such as `<template #context-menu="{ item }">`, are valid for parent-placement checks. The receiving component determines their rendered parent, so the shared helper does not demand a literal family parent at the slot declaration. This applies to named and default `v-slot` templates across all UI rules. It does not flatten slot content into the caller's direct-child structure or exempt ordinary conditional templates. Other checks, including forbidden components and validation of the extracted component's own definition, remain active.
+
 The shared matcher also resolves direct default `.vue` imports exposed through script setup, using the importing file's nearest TypeScript/JavaScript configuration for path aliases. A component with one unconditional template root can satisfy the declaration for that root:
 
 ```vue
