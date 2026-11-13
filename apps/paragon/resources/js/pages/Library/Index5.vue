@@ -35,9 +35,10 @@ import {toast} from "vue-sonner";
 import {useMediaQuery} from "@vueuse/core";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
 import {useSelection} from "workspace-packages/ui-engines/selection/vue";
-import type {SelectionConfig} from "workspace-packages/ui-engines/selection";
+import type {SelectionConfig, SelectionRect} from "workspace-packages/ui-engines/selection";
 import {useDroppable} from "workspace-packages/ui-engines/droppable/vue";
 import {useVirtualizer} from "workspace-packages/ui-engines/virtualize/vue";
+import type {VirtualizerConfig} from "workspace-packages/ui-engines/virtualize";
 import type {tableSizes} from "workspace-packages/ui/table";
 import FileController, {store} from "@/actions/App/Http/Controllers/FileController";
 import {index as libraryIndex, trash as libraryTrash} from "@/actions/App/Http/Controllers/LibraryController";
@@ -107,50 +108,57 @@ const virtualizerEngine = useVirtualizer<LibraryItem>({
   element: function (): HTMLElement | null {
     return items.gridElement?.$el ?? null;
   },
-  
-  config: {
+  config: reactive({
     items: {
-      get data() {
+      data: computed(function () {
         return props.items ?? [];
-      },
+      }),
 
-      getItemKey: function (item) {
+      getItemKey: function (item: LibraryItem) {
         return item.uid;
       },
     },
     layout: {
-      strategy: "virtual",
+      strategy: "virtual" as const,
     },
     viewport: {
-      get scrollElement(): HTMLElement | undefined {
+      scrollElement: computed(function (): HTMLElement | undefined {
         const element: HTMLElement | null = items.gridElement?.$el ?? null;
 
         return element?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined;
-      },
+      }),
     },
     events: {
       onError: function (error) {
         toast.error(error.message);
       },
-    },
-  },
+    } satisfies VirtualizerConfig<LibraryItem>["events"],
+  }),
 });
 // endregion
 
 // region --- Selection Engine #PUBLIC ------------------------------------------------------------------------------------------
-const selectionEngine = useSelection({
-  element: useTemplateRef("asdf"),
-  config: {
-    items: {
-      count: uids.length,
+const selectionEngine = useSelection<string>({
+  element: computed(function (): HTMLElement | null {
+    if (preferences.viewMode === "grid") {
+      return items.gridElement?.$el ?? null;
+    }
 
-      getItemKey: function (index) {
-        return uids[index];
+    return items.tableElement?.$el ?? null;
+  }),
+  config: reactive({
+    items: {
+      count: computed(function () {
+        return items.loadedItems.length;
+      }),
+
+      getItemKey: function (index: number) {
+        return items.loadedItems[index].uid;
       },
 
       selector: "[data-library-item]",
 
-      getItemIndex: function (element) {
+      getItemIndex: function (element: Element) {
         return Number((element as HTMLElement).dataset.libraryIndex);
       },
 
@@ -158,14 +166,16 @@ const selectionEngine = useSelection({
         return preferences.viewMode === "grid" ? virtualizerEngine.state.value?.columns ?? 1 : 1;
       },
     },
-    mode: "multi",
+    mode: "multi" as const,
     click: {
       delegate: true,
     },
     marquee: {
-      enabled: preferences.viewMode === "grid",
+      enabled: computed(function () {
+        return preferences.viewMode === "grid";
+      }),
 
-      collectIndicesInRect: function (rect) {
+      collectIndicesInRect: function (rect: SelectionRect) {
         return virtualizerEngine.engine.value?.getIndicesInRect(rect) ?? [];
       },
     },
@@ -181,8 +191,8 @@ const selectionEngine = useSelection({
           selection.pendingFocus = request.index;
         }
       },
-    },
-  },
+    } satisfies SelectionConfig<string>["events"],
+  }),
 });
 // endregion
 
@@ -966,7 +976,7 @@ const downloadFiles = reactive({
                     <Grid v-if="items.loadedItems.length && preferences.viewMode === 'grid'" ref="libraryGrid" key="grid" as="ul" :item-size="`${preferences.gridSize[0]}rem`" class="relative flex-1 content-start select-none"
                           :style="virtualizerEngine.state.value?.containerStyle" tabindex="0">
                       <GridItem v-for="{item, index, style} in virtualizerEngine.state.value?.items ?? []" :key="item.uid" as="li" class="group/grid-item relative" :style="style" interactive
-                                :selected="selection.adapter.selected.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
+                                :selected="selectionEngine.selected.value.includes(item.uid) || detailsSidebar.uid === item.uid" :data-library-index="index" data-library-item :data-library-file="item.uid"
                                 :data-library-folder="item.type === 'folder' ? item.uid : undefined" role="button"
                                 tabindex="0"
                                 @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)" @focusin="detailsSidebar.uid = item.uid"
@@ -1015,9 +1025,9 @@ const downloadFiles = reactive({
                           <!-- Selection Checkbox -->
                           <Checkbox :class="[
                                                         'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
-                                                        {'opacity-75': selection.adapter.selected.length > 0},
-                                                        {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selection.adapter.selected.length},
-                                                    ]" :model-value="selection.adapter.selected.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.adapter.engine?.toggle(index)"/>
+                                                        {'opacity-75': selectionEngine.selected.value.length > 0},
+                                                        {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selectionEngine.selected.value.length},
+                                                    ]" :model-value="selectionEngine.selected.value.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selectionEngine.engine.value?.toggle(index)"/>
                         </GridItemOverlay>
 
                         <!-- Filename -->
@@ -1040,8 +1050,8 @@ const downloadFiles = reactive({
                           <TableHead :size="preferences.tableControlSize" class="w-10">
 
                             <!-- Select all -->
-                            <Checkbox :model-value="selection.adapter.selected.length === items.loadedItems.length"
-                                      @update:model-value="selection.adapter.selected.length === items.loadedItems.length ? selection.adapter.engine?.clear() : selection.adapter.engine?.selectAll()"/>
+                            <Checkbox :model-value="selectionEngine.selected.value.length === items.loadedItems.length"
+                                      @update:model-value="selectionEngine.selected.value.length === items.loadedItems.length ? selectionEngine.engine.value?.clear() : selectionEngine.engine.value?.selectAll()"/>
                           </TableHead>
 
                           <!-- Name -->
@@ -1069,7 +1079,7 @@ const downloadFiles = reactive({
                       <TableBody ref="libraryTableBody" tabindex="0">
 
                         <!-- Files -->
-                        <TableRow v-for="(item, index) in items.loadedItems" :key="item.uid" class="cursor-pointer" :data-state="selection.adapter.selected.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined"
+                        <TableRow v-for="(item, index) in items.loadedItems" :key="item.uid" class="cursor-pointer" :data-state="selectionEngine.selected.value.includes(item.uid) || detailsSidebar.uid === item.uid ? 'selected' : undefined"
                                   :data-library-index="index" data-library-item :data-library-file="item.uid"
                                   :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @dblclick="item.type === 'folder' && !props.isTrash && folderNavigation.open(item.uid)"
                                   @focusin="detailsSidebar.uid = item.uid"
@@ -1079,7 +1089,7 @@ const downloadFiles = reactive({
                           <TableCell :size="preferences.tableControlSize">
 
                             <!-- Select file -->
-                            <Checkbox :model-value="selection.adapter.selected.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selection.adapter.engine?.toggle(index)"/>
+                            <Checkbox :model-value="selectionEngine.selected.value.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="selectionEngine.engine.value?.toggle(index)"/>
                           </TableCell>
 
                           <!-- Name -->
@@ -1117,8 +1127,8 @@ const downloadFiles = reactive({
                     </Table>
                   </Transition>
 
-                  <div v-if="selection.adapter.marquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
-                       :style="{left: `${selection.adapter.marquee.x}px`, top: `${selection.adapter.marquee.y}px`, width: `${selection.adapter.marquee.width}px`, height: `${selection.adapter.marquee.height}px`}"/>
+                  <div v-if="selectionEngine.marquee.value" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
+                       :style="{left: `${selectionEngine.marquee.value.x}px`, top: `${selectionEngine.marquee.value.y}px`, width: `${selectionEngine.marquee.value.width}px`, height: `${selectionEngine.marquee.value.height}px`}"/>
                 </div>
               </Transition>
             </div>
@@ -1183,22 +1193,22 @@ const downloadFiles = reactive({
         </Tooltip>
 
         <!-- Floating selection toolbar -->
-        <div v-if="selection.adapter.selected.length" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
+        <div v-if="selectionEngine.selected.value.length" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
 
           <!-- Selection count -->
           <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
-                        {{ selection.adapter.selected.length }} of {{ items.loadedItems.length }} selected
+                        {{ selectionEngine.selected.value.length }} of {{ items.loadedItems.length }} selected
 
                     </span>
 
           <!-- Deselect All -->
-          <Button v-if="selection.adapter.selected.length === items.loadedItems.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selection.adapter.engine?.clear()">
+          <Button v-if="selectionEngine.selected.value.length === items.loadedItems.length" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="selectionEngine.engine.value?.clear()">
             <Square/>
             <span>Deselect All</span>
           </Button>
 
           <!-- Select All -->
-          <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="selection.adapter.engine?.selectAll()">
+          <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="selectionEngine.engine.value?.selectAll()">
             <SquareCheck/>
             <span>Select All</span>
           </Button>
@@ -1207,14 +1217,14 @@ const downloadFiles = reactive({
           <ButtonGroup v-if="props.isTrash">
 
             <!-- Restore -->
-            <Button type="button" variant="secondary" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Restore" aria-label="Restore" @click.exact="restoreFiles.handleSubmit(selection.adapter.selected)">
+            <Button type="button" variant="secondary" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Restore" aria-label="Restore" @click.exact="restoreFiles.handleSubmit(selectionEngine.selected.value)">
               <RotateCcw/>
               <span>Restore</span>
             </Button>
 
             <!-- Delete permanently -->
             <Button type="button" variant="destructive" size="sm" :disabled="restoreFiles.processing || purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently"
-                    @click.exact="purgeFilesAlertDialog.show({uids: [...selection.adapter.selected]})">
+                    @click.exact="purgeFilesAlertDialog.show({uids: [...selectionEngine.selected.value]})">
               <Trash2/>
               <span>Delete permanently</span>
             </Button>
@@ -1224,14 +1234,14 @@ const downloadFiles = reactive({
           <ButtonGroup v-else-if="!props.isTrash">
 
             <!-- Move to Trash -->
-            <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click.exact="deleteFilesAlertDialog.show({uids: [...selection.adapter.selected]})">
+            <Button type="button" variant="destructive" size="sm" :disabled="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash" @click.exact="deleteFilesAlertDialog.show({uids: [...selectionEngine.selected.value]})">
               <Trash2/>
               <span class="sm:not-sr-only">Move to Trash</span>
             </Button>
           </ButtonGroup>
 
           <!-- Clear Selection -->
-          <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="selection.adapter.engine?.clear()">
+          <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="selectionEngine.engine.value?.clear()">
             <X/>
             <span class="sr-only">Clear Selection</span>
           </Button>
