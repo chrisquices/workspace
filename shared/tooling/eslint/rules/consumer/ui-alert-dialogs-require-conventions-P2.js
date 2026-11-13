@@ -1,4 +1,4 @@
-import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -45,6 +45,9 @@ export const structure = [
     },
 ];
 
-export default createUiRules(structure, {
-    forbiddenMessage: 'Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.',
-});
+export default combineUiRules(
+    'Require AlertDialog structure, props, attributes, comments, placement, spacing, and layout conventions.',
+    createUiRules(structure, {
+        forbiddenMessage: 'Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.',
+    }),
+);
