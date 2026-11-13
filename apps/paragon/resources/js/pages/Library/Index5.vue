@@ -35,7 +35,7 @@ import {toast} from "vue-sonner";
 import {useMediaQuery} from "@vueuse/core";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
 import {useSelection} from "workspace-packages/ui-engines/selection/vue";
-import type {SelectionConfig, SelectionRect} from "workspace-packages/ui-engines/selection";
+import type {SelectionRect} from "workspace-packages/ui-engines/selection";
 import {useDroppable} from "workspace-packages/ui-engines/droppable/vue";
 import {useVirtualizer} from "workspace-packages/ui-engines/virtualize/vue";
 import type {VirtualizerConfig} from "workspace-packages/ui-engines/virtualize";
@@ -179,19 +179,6 @@ const selectionEngine = useSelection<string>({
         return virtualizerEngine.engine.value?.getIndicesInRect(rect) ?? [];
       },
     },
-    events: {
-      onChange: function (state) {
-        if (selection.pendingFocus !== state.focused) {
-          selection.pendingFocus = null;
-        }
-      },
-
-      onFocusRequest: function (request) {
-        if (preferences.viewMode === "grid") {
-          selection.pendingFocus = request.index;
-        }
-      },
-    } satisfies SelectionConfig<string>["events"],
   }),
 });
 // endregion
