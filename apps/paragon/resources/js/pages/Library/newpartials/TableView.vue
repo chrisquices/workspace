@@ -80,7 +80,7 @@ defineExpose({
                 <ContextMenuTrigger as-child>
                     <TableRow class="cursor-pointer" :data-state="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid ? 'selected' : undefined"
                               :data-library-index="index" data-library-item :data-library-file="item.uid"
-                              :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @dblclick="emit('open', item)"
+                              :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="emit('focus', item.uid)" @dblclick="emit('open', item)"
                               @focusin="emit('focus', item.uid)"
                               @keydown.enter.self="emit('open', item)">
 

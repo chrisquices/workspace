@@ -50,6 +50,7 @@ const emit = defineEmits<{
                     :data-library-folder="item.type === 'folder' ? item.uid : undefined"
                     role="button"
                     tabindex="0"
+                    @click.exact="emit('focus', item.uid)"
                     @dblclick="emit('open', item)"
                     @focusin="emit('focus', item.uid)"
                     @keydown.enter.self="emit('open', item)"
