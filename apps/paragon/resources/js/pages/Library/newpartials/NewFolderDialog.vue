@@ -8,10 +8,9 @@ import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { LibraryFolder } from "@/types/library";
 
 const props = defineProps<{
-    selectedFolder: LibraryFolder[];
+    selectedFolder: LibraryFolder[]
 }>();
 
-// region --- New Folder -----------------------------------------------------------------------------------------------
 const newFolderDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -41,12 +40,15 @@ const newFolderDialog = useInertiaHelperForm({
         },
     },
 });
-defineExpose({show: newFolderDialog.show});
-// endregion
+
+defineExpose({
+    show: newFolderDialog.show,
+});
 </script>
 
 <template>
-    <!-- New Folder -->
+
+    <!-- New Folder Dialog -->
     <Dialog
         :open="newFolderDialog.isOpen"
         :dismissible="!newFolderDialog.processing"
@@ -101,3 +103,5 @@ defineExpose({show: newFolderDialog.show});
         </DialogContent>
     </Dialog>
 </template>
+
+<style></style>

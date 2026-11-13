@@ -11,7 +11,7 @@ const subjectsByCategory = {
     js: ['arrays', 'classes', 'numbers', 'strings', 'types', 'exports', 'functions', 'ifs', 'imports', 'inertia-requests', 'interfaces', 'objects', 'statements'],
     vue: ['click-handlers', 'files', 'heads', 'props', 'scripts', 'styles', 'templates'],
     html: ['elements', 'opening-tags', 'closing-tags'],
-    ui: ['alert-dialogs', 'buttons', 'button-groups', 'context-menus', 'dropdown-menus', 'emptys', 'grids', 'sidebars', 'spacers', 'tooltips'],
+    ui: ['alert-dialogs', 'buttons', 'button-groups', 'context-menus', 'dialogs', 'dropdown-menus', 'emptys', 'grids', 'sidebars', 'spacers', 'tooltips'],
     general: ['files', 'code-regions', 'comments', 'navigation'],
     eslint: ['rules'],
     'package-inertia-helper': ['forms'],

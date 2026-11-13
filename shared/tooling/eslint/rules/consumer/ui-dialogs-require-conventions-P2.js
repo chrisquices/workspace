@@ -1,4 +1,4 @@
-import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 import {matchesComponent} from '#eslint/helpers/ui-structure.js';
 
 function dialogObjectName(node, fallbackToProcessing = false) {
@@ -125,7 +125,7 @@ const componentRules = createUiRules(structure, {
     forbiddenMessage: 'Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.',
 });
 
-export default {
+export default combineUiRules('Require Dialog structure, family props, attributes, comments, placement, spacing, layout, and form ID conventions.', {
     ...componentRules,
     'require-dialog-form-id': {
         meta: {
@@ -212,4 +212,4 @@ export default {
             });
         },
     },
-};
+});

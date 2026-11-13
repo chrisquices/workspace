@@ -29,7 +29,7 @@ import EmptyTrash from "@/pages/Library/newpartials/EmptyTrash.vue";
 import EmptyFolder from "@/pages/Library/newpartials/EmptyFolder.vue";
 import EmptyLibrary from "@/pages/Library/newpartials/EmptyLibrary.vue";
 import Thumbnail from "@/pages/Library/newpartials/Thumbnail.vue";
-import LoadingState from "@/pages/Library/newpartials/LoadingState.vue";
+import LoadingContent from "@/pages/Library/newpartials/LoadingContent.vue";
 import GridView from "@/pages/Library/newpartials/GridView.vue";
 import TableView from "@/pages/Library/newpartials/TableView.vue";
 import Selection from "@/pages/Library/newpartials/Selection.vue";
@@ -128,7 +128,7 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
 
                 <!-- Library Content -->
                 <PageSectionContent class="library-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}">
-                    <LoadingState :label="items.isLoading ? 'Loading files' : 'Searching files'" :loading="items.isLoading || (search?.processing ?? false)">
+                    <LoadingContent :label="items.isLoading ? 'Loading files' : 'Searching files'" :loading="items.isLoading || (search?.processing ?? false)">
 
                         <!-- Library empty state -->
                         <template v-if="!items.loadedItems.length">
@@ -236,7 +236,7 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                             :columns="virtualizer?.state?.columns ?? 1"
                             :items="items.loadedItems"
                             :virtualizer="virtualizer?.engine ?? null" />
-                    </LoadingState>
+                    </LoadingContent>
                 </PageSectionContent>
             </PageSection>
 
