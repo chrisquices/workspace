@@ -1,0 +1,66 @@
+import type { TestContext } from "node:test";
+import { createUpload } from "workspace-packages/ui-engines/upload";
+import type { UploadConfig, UploadContext } from "workspace-packages/ui-engines/upload";
+
+export interface ControlledAttempt {
+    file: File
+    context: UploadContext
+    promise: Promise<unknown>
+    resolve: (value: unknown) => void
+    reject: (cause: unknown) => void
+}
+
+/** Cancellation is deliberately delayed until the test settles the request. */
+export function createTransport() {
+    const attempts: ControlledAttempt[] = [];
+
+    function transport(file: File, context: UploadContext): Promise<unknown> {
+        const completion = Promise.withResolvers<unknown>();
+
+        attempts.push({
+            file: file,
+            context: context,
+            promise: completion.promise,
+            resolve: completion.resolve,
+            reject: completion.reject,
+        });
+
+        return completion.promise;
+    }
+
+    async function release(): Promise<void> {
+        for (const attempt of attempts) attempt.resolve(undefined);
+
+        await Promise.allSettled(attempts.map(function (attempt) { return attempt.promise; }));
+    }
+
+    return {
+        attempts: attempts,
+        transport: transport,
+        release: release,
+    };
+}
+
+export function createFixture(t: TestContext, config: UploadConfig = {}) {
+    const requests = createTransport();
+    const engine = createUpload({
+        transport: requests.transport,
+        config: config,
+    });
+
+    t.after(async function () {
+        engine.destroy();
+        await requests.release();
+    });
+
+    return {
+        engine: engine,
+        attempts: requests.attempts,
+    };
+}
+
+export function file(name = "document.txt"): File {
+    return new File(["contents"], name, {
+        type: "text/plain",
+    });
+}

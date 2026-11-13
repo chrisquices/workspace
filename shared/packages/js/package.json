@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#ui-engines/*": "./ui-engines/*.ts",
     "#ui/*.vue": "./ui/src/*.vue",
     "#ui/*": "./ui/src/*.ts"
   },
