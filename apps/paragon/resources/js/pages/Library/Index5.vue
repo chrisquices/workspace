@@ -44,7 +44,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avata
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "workspace-packages/ui/breadcrumb";
 import FileName from "@/components/FileName.vue";
-import ContextMenuItems from "./newpartials/ContextMenuItems.vue";
+import ContextMenuItems from "@/pages/Library/newpartials/ContextMenuItems.vue";
 
 const props = defineProps<{
     folders: LibraryFolder[]
