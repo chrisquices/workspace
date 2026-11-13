@@ -9,7 +9,8 @@
 // Function/loop locals and imports are outside this rule. Exceptions require recognizable initializers;
 // this is a syntax rule, not a TypeScript type-checker. Moving storage and its
 // references is intentionally manual. Single HTML element and component template refs
-// may stand alone. Reuse the installed Vue tag list and component detection.
+// may stand alone. Script setup props and defineEmits declarations are also exempt.
+// Reuse the installed Vue tag list and component detection.
 
 import htmlElements from 'eslint-plugin-vue/dist/utils/html-elements.js';
 import vueUtils from 'eslint-plugin-vue/dist/utils/index.js';
@@ -52,10 +53,10 @@ function htmlQuery(node, sourceCode) {
 export default {
     meta: {
         type: 'suggestion',
-        docs: { description: 'Require top-level Vue script state and behavior in reactive objects organized and named by coherent feature or responsibility. Domain boundaries and English naming require manual judgment. Except Inertia helper forms, props, computed values, recognizable HTML element references, and single component template refs; function and loop locals remain unrestricted.' },
+        docs: { description: 'Require top-level Vue script state and behavior in reactive objects organized and named by coherent feature or responsibility. Domain boundaries and English naming require manual judgment. Except Inertia helper forms, props, defineEmits declarations, computed values, recognizable HTML element references, and single component template refs; function and loop locals remain unrestricted.' },
         schema: [],
         messages: {
-            storage: 'Move {{name}} into a reactive() object named for its feature or responsibility, such as selectedItems, detailsSidebar, newFolder, or preferences. Group related state and methods under a clear owner; do not collect unrelated page state in one generic state object. Omit the subject from method names: selectedItems.clear(), not selectedItems.clearSelectedItems(). A group may contain one field. Choose boundaries and update references manually, preserving initialization order and ref-dependent behavior. Standalone exceptions: useInertiaHelperForm objects for server actions, computed values, props declarations, HTML element references, and single component template refs.',
+            storage: 'Move {{name}} into a reactive() object named for its feature or responsibility, such as selectedItems, detailsSidebar, newFolder, or preferences. Group related state and methods under a clear owner; do not collect unrelated page state in one generic state object. Omit the subject from method names: selectedItems.clear(), not selectedItems.clearSelectedItems(). A group may contain one field. Choose boundaries and update references manually, preserving initialization order and ref-dependent behavior. Standalone exceptions: useInertiaHelperForm objects for server actions, computed values, props declarations, defineEmits declarations, HTML element references, and single component template refs.',
         },
     },
 
@@ -115,6 +116,11 @@ export default {
             }
 
             if (!script.startTag.attributes.some((attribute) => !attribute.directive && attribute.key.name === 'setup')) return false;
+
+            const callee = unwrapExpression(init.callee);
+            if (!init.optional && ((callee?.type === 'Identifier' && callee.name === 'defineEmits'
+                && !findVariable(callee, sourceCode)?.defs.length)
+                || (binding?.source === 'vue' && binding.name === 'defineEmits'))) return true;
 
             const macro = propsMacroName(init.callee, sourceCode);
             if (macro === 'defineProps') return true;

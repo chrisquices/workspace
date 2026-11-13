@@ -50,7 +50,7 @@ defineExpose({
 
 <template>
 
-    <!-- Confirm selected file deletion -->
+    <!-- You can restore these items from Trash. -->
     <AlertDialog
         :open="deleteFilesAlertDialog.isOpen"
         :dismissible="!deleteFilesAlertDialog.processing"

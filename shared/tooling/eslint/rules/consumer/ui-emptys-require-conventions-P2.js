@@ -1,4 +1,4 @@
-import createUiRules from '#eslint/helpers/create-ui-rules.js';
+import createUiRules, {combineUiRules} from '#eslint/helpers/create-ui-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -12,7 +12,7 @@ export const structure = [
                         children: [
                             {EmptyMedia: {flags: ['optional', 'multi-liner']}},
                             {EmptyTitle: {flags: ['required', 'comment-source', 'single-liner']}},
-                            {EmptyDescription: {flags: ['required', 'comment-source', 'single-liner']}},
+                            {EmptyDescription: {flags: ['optional', 'comment-source', 'single-liner']}},
                         ],
                     },
                 },
@@ -30,4 +30,7 @@ export const structure = [
     },
 ];
 
-export default createUiRules(structure, {propsScope: 'family'});
+export default combineUiRules(
+    'Require Empty structure, family props, comments, spacing, and layout conventions.',
+    createUiRules(structure, {propsScope: 'family'}),
+);
