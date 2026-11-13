@@ -5,7 +5,7 @@ import type {tableSizes} from "workspace-packages/ui/table";
 import {useLocalPreference} from "@/lib/local-preferences";
 import type {LibraryFolder, LibraryItem} from "@/types/library";
 import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
-import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
+import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import ContextMenuItems from "@/pages/Library/newpartials/ContextMenuItems.vue";
 import SidebarInformation from "@/pages/Library/newpartials/SidebarInformation.vue";
 import SidebarInformationTrigger from "@/pages/Library/newpartials/SidebarInformationTrigger.vue";
@@ -45,7 +45,6 @@ const props = defineProps<{
   sortDirection: "asc" | "desc"
   isTrash: boolean
 }>();
-
 const preferences = reactive({
   viewMode: useLocalPreference("library.view-mode"),
   gridSize: useLocalPreference("library.grid-size"),
@@ -73,8 +72,8 @@ const items = reactive({
 
 const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
 const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
-
-const search = useTemplateRef<InstanceType<typeof Search>>("search");
+xconst
+search = useTemplateRef<InstanceType<typeof Search>>("search");
 const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
@@ -118,11 +117,9 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                 :upload-disabled="!uploadPanel?.canPickFiles"
                 :sort-by="props.sortBy"
                 :sort-direction="props.sortDirection"
-
                 @new-folder="newFolderDialog?.show()"
                 @upload-files="uploadPanel?.pickFiles()"
-                @upload-folder="uploadPanel?.pickFolder()"
-            />
+                @upload-folder="uploadPanel?.pickFolder()"/>
           </PageSectionHeadingActions>
         </PageSectionHeading>
 
@@ -134,16 +131,8 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
             <template v-if="!items.loadedItems.length">
               <EmptySearch v-if="props.search" @clear="search?.submit('')"/>
               <EmptyTrash v-else-if="props.isTrash"/>
-              <EmptyFolder
-                  v-else-if="props.selectedFolder.length"
-                  :upload-disabled="!uploadPanel?.canPickFiles"
-                  @new-folder="newFolderDialog?.show()"
-                  @upload="uploadPanel?.pickFiles()"/>
-              <EmptyLibrary
-                  v-else
-                  :upload-disabled="!uploadPanel?.canPickFiles"
-                  @new-folder="newFolderDialog?.show()"
-                  @upload="uploadPanel?.pickFiles()"/>
+              <EmptyFolder v-else-if="props.selectedFolder.length" :upload-disabled="!uploadPanel?.canPickFiles" @new-folder="newFolderDialog?.show()" @upload="uploadPanel?.pickFiles()"/>
+              <EmptyLibrary v-else :upload-disabled="!uploadPanel?.canPickFiles" @new-folder="newFolderDialog?.show()" @upload="uploadPanel?.pickFiles()"/>
             </template>
 
             <!-- Library view transition -->
@@ -269,26 +258,23 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
             :item-count="items.loadedItems.length"
             :is-trash="props.isTrash"
             :processing="{
-                    restore: restoreFiles?.processing ?? false,
-                    purge: purgeFilesAlertDialog?.processing ?? false,
-                    delete: deleteFilesAlertDialog?.processing ?? false,
-                }"
+                        restore: restoreFiles?.processing ?? false,
+                        purge: purgeFilesAlertDialog?.processing ?? false,
+                        delete: deleteFilesAlertDialog?.processing ?? false,
+                    }"
             @select-all="selection?.engine?.selectAll()"
             @clear="selection?.engine?.clear()"
             @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
             @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
             @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"/>
       </BottomBar>
-
     </PageMain>
 
     <!-- File Information -->
     <PageAside>
       <SidebarInformation ref="detailsSidebar" :items="props.items" :is-trash="props.isTrash"/>
     </PageAside>
-  </Page>
 
-    <!-- Library status bar -->
     <DeleteFileAlertDialog ref="deleteFileAlertDialog"/>
     <DeleteFilesAlertDialog ref="deleteFilesAlertDialog"/>
     <PurgeFileAlertDialog ref="purgeFileAlertDialog"/>
@@ -299,6 +285,7 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
     <UploadPanel ref="uploadPanel" :selected-folder="props.selectedFolder" :disabled="props.isTrash"/>
     <Thumbnail ref="thumbnail" :items="props.items"/>
     <Virtualizer ref="virtualizer" :element="items.gridElement?.$el ?? null" :items="items.loadedItems"/>
+  </Page>
 </template>
 
 <style scoped>
