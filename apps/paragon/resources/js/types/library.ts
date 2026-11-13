@@ -59,6 +59,7 @@ export type LibraryItem = {
   sizeFormatted: string;
   createdAt: string;
   createdAtFormatted: string;
+  metadata: Record<string, string | number>;
   source: string;
   width: number | null;
   height: number | null;

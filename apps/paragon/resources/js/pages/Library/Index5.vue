@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router, usePage, usePoll, Link, Head } from "@inertiajs/vue3";
-import { Folder, House, ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Grid2X2, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, Image, Music, Video, Upload, FolderPlus, FileUp, FolderUp } from "@lucide/vue";
+import { Folder, House, ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Grid2X2, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, Image, Music, Video, Upload, FolderPlus, FileUp, FolderUp, Filter, ChevronDown, Minus } from "@lucide/vue";
 import { computed, reactive, nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch, markRaw } from "vue";
 import { toast } from "vue-sonner";
 import { useEventListener, useMediaQuery } from "@vueuse/core";
@@ -26,7 +26,7 @@ import { Button } from "workspace-packages/ui/button";
 import { ButtonGroup } from "workspace-packages/ui/button-group";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { DotLoader } from "workspace-packages/ui/dot-loader";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, DropdownMenuItem } from "workspace-packages/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuGroup } from "workspace-packages/ui/dropdown-menu";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
 import { Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle } from "workspace-packages/ui/page";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "workspace-packages/ui/input-group";
@@ -38,6 +38,7 @@ import { Tree } from "workspace-packages/ui/tree";
 import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, EmptyContent } from "workspace-packages/ui/empty";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
+import { FileMetadata } from "workspace-packages/ui/file-metadata";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
@@ -96,18 +97,25 @@ const items = reactive({
             return items.grid.component?.$el ?? null;
         }),
         visible: computed(function (): LibraryGridItem[] {
-            const entries = items.grid.state?.items ?? [{index: 0, style: {}}];
+            const entries = items.grid.state?.items ?? [
+                {
+                    index: 0,
+                    style: {},
+                },
+            ];
 
-            return entries.flatMap(function ({index, style}) {
+            return entries.flatMap(function ({ index, style }) {
                 const item = items.loadedItems[index];
 
                 if (!item) return [];
 
-                return [{
-                    item: item,
-                    index: index,
-                    style: style,
-                }];
+                return [
+                    {
+                        item: item,
+                        index: index,
+                        style: style,
+                    },
+                ];
             });
         }),
         engine: shallowRef<VirtualizerEngine | null>(null),
@@ -137,6 +145,7 @@ watch([
 
     onCleanup(function () {
         cancelled = true;
+
         engine?.destroy();
 
         items.grid.engine = null;
@@ -149,7 +158,7 @@ watch([
     if (cancelled) return;
 
     const scrollElement = element.closest<HTMLElement>(
-        '[data-slot="scroll-area-viewport"]',
+        "[data-slot=\"scroll-area-viewport\"]",
     );
 
     if (!scrollElement) return;
@@ -1205,6 +1214,34 @@ const filters = reactive({
     sortDirection: props.sortDirection,
     types: [] as string[],
 
+    typeState(keys: string[]): boolean | "indeterminate" {
+        const count = keys.filter(function (key) {
+            return filters.types.includes(key);
+        }).length;
+
+        if (!count) return false;
+
+        return count === keys.length ? true : "indeterminate";
+    },
+
+    setTypes(keys: string[], checked: boolean): void {
+        const types = new Set(filters.types);
+
+        for (const key of keys) {
+            if (checked) {
+                types.add(key);
+            } else {
+                types.delete(key);
+            }
+        }
+
+        filters.types = [...types];
+    },
+
+    clearTypes(): void {
+        filters.types = [];
+    },
+
     apply(): void {
         searchFiles.handleSubmit();
     },
@@ -1427,6 +1464,56 @@ onBeforeUnmount(function () {
 
                             <!-- Library sorting -->
                             <div class="flex w-full basis-full items-center justify-start gap-4">
+
+                                <!-- File types -->
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger as-child>
+
+                                        <!-- File types -->
+                                        <Button type="button" variant="secondary" size="xs" title="File types" aria-label="File types">
+                                            <Filter />
+                                            <span class="sr-only">File types</span>
+                                            <span>{{ filters.types.length ? 'File types' : 'All file types' }}</span>
+                                            <ChevronDown />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+
+                                    <DropdownMenuContent align="start" class="max-h-80 w-48 overflow-y-auto">
+
+                                        <!-- All file types -->
+                                        <DropdownMenuCheckboxItem :model-value="filters.types.length ? 'indeterminate' : true" @select.prevent @update:model-value="filters.clearTypes">
+                                            <template v-if="filters.types.length" #indicator-icon><Minus /></template>
+                                            <span>All file types</span>
+                                        </DropdownMenuCheckboxItem>
+
+                                        <!-- Folders -->
+                                        <DropdownMenuCheckboxItem :model-value="filters.types.includes('folder')" @select.prevent @update:model-value="filters.setTypes(['folder'], $event === true)">
+                                            <span>Folders</span>
+                                        </DropdownMenuCheckboxItem>
+
+                                        <DropdownMenuGroup v-for="group in filters.page.props.config.fileTypeGroups" :key="group.type">
+
+                                            <!-- File type group -->
+                                            <DropdownMenuCheckboxItem :model-value="filters.typeState(group.formats.map(format => format.key))" @select.prevent @update:model-value="filters.setTypes(group.formats.map(format => format.key), $event === true)">
+                                                <template v-if="filters.typeState(group.formats.map(format => format.key)) === 'indeterminate'" #indicator-icon><Minus /></template>
+                                                <span class="sr-only">File type group</span>
+                                                <span>{{ group.label }}</span>
+                                            </DropdownMenuCheckboxItem>
+
+                                            <!-- File format -->
+                                            <DropdownMenuCheckboxItem
+                                                v-for="format in group.formats"
+                                                :key="format.key"
+                                                class="ml-4"
+                                                :model-value="filters.types.includes(format.key)"
+                                                @select.prevent
+                                                @update:model-value="filters.setTypes([format.key], $event === true)">
+                                                <span class="sr-only">File format</span>
+                                                <span>{{ format.label }}</span>
+                                            </DropdownMenuCheckboxItem>
+                                        </DropdownMenuGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
 
                                 <!-- Sort -->
                                 <Tooltip>
@@ -1902,6 +1989,9 @@ onBeforeUnmount(function () {
                                     </EditableArea>
                                 </Editable>
                             </div>
+
+                            <!-- File metadata -->
+                            <FileMetadata :metadata="detailsSidebar.file.metadata" />
                         </template>
 
                         <!-- No file selected -->
