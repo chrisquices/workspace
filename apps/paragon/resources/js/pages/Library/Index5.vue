@@ -1,28 +1,29 @@
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3";
-import { Info } from "@lucide/vue";
-import { computed, reactive, useTemplateRef } from "vue";
-import type { tableSizes } from "workspace-packages/ui/table";
-import { useLocalPreference } from "@/lib/local-preferences";
-import type { LibraryFolder, LibraryItem } from "@/types/library";
-import type { BreadcrumbItem as BreadcrumbItemData } from "@/types/navigation";
-import { Button } from "workspace-packages/ui/button";
-import { Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle } from "workspace-packages/ui/page";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+import {Head} from "@inertiajs/vue3";
+import {Info} from "@lucide/vue";
+import {computed, reactive, useTemplateRef} from "vue";
+import type {tableSizes} from "workspace-packages/ui/table";
+import {useLocalPreference} from "@/lib/local-preferences";
+import type {LibraryFolder, LibraryItem} from "@/types/library";
+import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
+import {Button} from "workspace-packages/ui/button";
+import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
+import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
 import ContextMenuItems from "@/pages/Library/newpartials/ContextMenuItems.vue";
 import DetailsSidebar from "@/pages/Library/newpartials/DetailsSidebar.vue";
 import DeleteFileAlertDialog from "@/pages/Library/newpartials/DeleteFileAlertDialog.vue";
 import DeleteFilesAlertDialog from "@/pages/Library/newpartials/DeleteFilesAlertDialog.vue";
-import { downloadFile, downloadFiles } from "@/lib/paragon";
+import {downloadFile, downloadFiles} from "@/lib/paragon";
 import RestoreFiles from "@/pages/Library/newpartials/RestoreFiles.vue";
-import { usePreview } from "@/components/Preview";
+import {usePreview} from "@/components/Preview";
 import FolderSidebar from "@/pages/Library/newpartials/FolderSidebar.vue";
+import UploadPanel from "@/pages/Library/newpartials/UploadPanel.vue";
 import NewFolderDialog from "@/pages/Library/newpartials/NewFolderDialog.vue";
 import RenameFileDialog from "@/pages/Library/newpartials/RenameFileDialog.vue";
 import PurgeFileAlertDialog from "@/pages/Library/newpartials/PurgeFileAlertDialog.vue";
 import PurgeFilesAlertDialog from "@/pages/Library/newpartials/PurgeFilesAlertDialog.vue";
 import Search from "@/pages/Library/newpartials/Search.vue";
-import Sort from "@/pages/Library/newpartials/Sort.vue";
+import Toolbar from "@/pages/Library/newpartials/Toolbar.vue";
 import BottomBar from "@/pages/Library/newpartials/BottomBar.vue";
 import SelectionBar from "@/pages/Library/newpartials/SelectionBar.vue";
 import EmptySearch from "@/pages/Library/newpartials/EmptySearch.vue";
@@ -37,26 +38,26 @@ import Selection from "@/pages/Library/newpartials/Selection.vue";
 import Virtualizer from "@/pages/Library/newpartials/Virtualizer.vue";
 
 const props = defineProps<{
-    folders: LibraryFolder[]
-    selectedFolder: LibraryFolder[]
-    breadcrumbs: BreadcrumbItemData[]
-    items?: LibraryItem[]
-    search: string
-    sortBy: "name" | "type" | "size" | "created_at"
-    sortDirection: "asc" | "desc"
-    isTrash: boolean
+  folders: LibraryFolder[]
+  selectedFolder: LibraryFolder[]
+  breadcrumbs: BreadcrumbItemData[]
+  items?: LibraryItem[]
+  search: string
+  sortBy: "name" | "type" | "size" | "created_at"
+  sortDirection: "asc" | "desc"
+  isTrash: boolean
 }>();
 
 const preferences = reactive({
-    viewMode: useLocalPreference("library.view-mode"),
-    gridSize: useLocalPreference("library.grid-size"),
-    tableSize: useLocalPreference("library.table-size"),
+  viewMode: useLocalPreference("library.view-mode"),
+  gridSize: useLocalPreference("library.grid-size"),
+  tableSize: useLocalPreference("library.table-size"),
 
-    tableControlSize: computed(function (): keyof typeof tableSizes {
-        const sizes = ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const;
+  tableControlSize: computed(function (): keyof typeof tableSizes {
+    const sizes = ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const;
 
-        return sizes[preferences.tableSize[0]] ?? "default";
-    }),
+    return sizes[preferences.tableSize[0]] ?? "default";
+  }),
 });
 
 const items = reactive({
@@ -75,14 +76,11 @@ const items = reactive({
 const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
 const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
 
-
-
-
-
 const search = useTemplateRef<InstanceType<typeof Search>>("search");
-const sorting = useTemplateRef<InstanceType<typeof Sort>>("sorting");
+const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof FolderSidebar>>("folderSidebar");
+const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const preview = usePreview();
 const detailsSidebar = useTemplateRef<InstanceType<typeof DetailsSidebar>>("detailsSidebar");
 const newFolderDialog = useTemplateRef<InstanceType<typeof NewFolderDialog>>("newFolderDialog");
@@ -92,234 +90,235 @@ const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof DeleteFileAlert
 const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAlertDialog>>("deleteFilesAlertDialog");
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDialog>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
-
-
-
-
-
-
 </script>
 
 <template>
-    <Head :title="props.isTrash ? 'Trash' : 'Library'" />
+  <Head :title="props.isTrash ? 'Trash' : 'Library'"/>
 
-    <div class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+  <div class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
 
-        <!-- Library sidebar -->
-        <FolderSidebar
-            ref="folderSidebar"
-            :folders="props.folders"
-            :selected-folder="props.selectedFolder"
+    <!-- Library sidebar -->
+    <FolderSidebar
+        ref="folderSidebar"
+        :folders="props.folders"
+        :selected-folder="props.selectedFolder"/>
+
+    <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
+
+      <!-- Library browser -->
+      <Page class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+
+        <!-- Library -->
+        <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
+          <PageSectionHeading class="relative shrink-0 px-4 py-4 pb-4 sm:flex-wrap h-auto!">
+            <PageSectionHeadingTitle as="div" class="h-auto min-w-0">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
+            <PageSectionHeadingActions class="contents">
+              <div class="flex flex-wrap items-center justify-end gap-2">
+
+                <!-- Search items -->
+                <Search ref="search" :search="props.search" :is-trash="props.isTrash"/>
+
+                <!-- Details -->
+                <Tooltip>
+                  <TooltipTrigger as-child>
+
+                    <!-- Details -->
+                    <Button type="button" variant="secondary" size="icon-xs" title="Details" aria-label="Details" @click.exact="detailsSidebar?.toggle()">
+                      <Info/>
+                      <span class="sr-only">Details</span>
+                    </Button>
+                  </TooltipTrigger>
+
+                  <TooltipContent>Details</TooltipContent>
+                </Tooltip>
+              </div>
+
+              <!-- Toolbar -->
+              <Toolbar
+                  ref="toolbar"
+                  :selected-folder="props.selectedFolder"
+                  :upload-blocked="!props.isTrash && uploadPanel?.canAdd === false"
+                  :upload-disabled="!uploadPanel?.canPickFiles"
+                  :sort-by="props.sortBy"
+                  :sort-direction="props.sortDirection"
+
+                  @new-folder="newFolderDialog?.show()"
+                  @upload-files="uploadPanel?.pickFiles()"
+                  @upload-folder="uploadPanel?.pickFolder()"
+              />
+            </PageSectionHeadingActions>
+          </PageSectionHeading>
+
+          <PageSectionContent class="library-view-content flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': preferences.viewMode === 'grid'}]">
+
+            <!-- Library items -->
+            <LoadingState :label="items.isLoading ? 'Loading files' : 'Searching files'" :loading="items.isLoading || (search?.processing ?? false)">
+
+              <!-- Library empty state -->
+              <template v-if="!items.loadedItems.length">
+                <EmptySearch v-if="props.search" @clear="search?.submit('')"/>
+                <EmptyTrash v-else-if="props.isTrash"/>
+                <EmptyFolder
+                    v-else-if="props.selectedFolder.length"
+                    :upload-disabled="!uploadPanel?.canPickFiles"
+                    @new-folder="newFolderDialog?.show()"
+                    @upload="uploadPanel?.pickFiles()"/>
+                <EmptyLibrary
+                    v-else
+                    :upload-disabled="!uploadPanel?.canPickFiles"
+                    @new-folder="newFolderDialog?.show()"
+                    @upload="uploadPanel?.pickFiles()"/>
+              </template>
+
+              <!-- Library view transition -->
+              <Transition
+                  mode="out-in"
+                  enter-active-class="transition-opacity duration-160 ease-out motion-reduce:transition-none"
+                  enter-from-class="opacity-0"
+                  enter-to-class="opacity-100"
+                  leave-active-class="pointer-events-none transition-opacity duration-120 ease-in motion-reduce:transition-none"
+                  leave-from-class="opacity-100"
+                  leave-to-class="opacity-0">
+
+                <!-- Library files -->
+                <GridView
+                    v-if="items.loadedItems.length && preferences.viewMode === 'grid'"
+                    ref="libraryGrid"
+                    key="grid"
+                    :state="virtualizer?.state ?? null"
+                    :item-size="preferences.gridSize[0]"
+                    :selected-uids="selection?.selected ?? []"
+                    :focused-uid="detailsSidebar?.uid"
+                    :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
+                    @focus="detailsSidebar?.focus($event)"
+                    @toggle="selection?.engine?.toggle($event)"
+                    @hover="thumbnail?.play"
+                    @hover-end="thumbnail?.stop()"
+                    @animation-error="thumbnail?.stop()"
+                    @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid)">
+                  <template #context-menu="{ item }">
+                    <ContextMenuItems
+                        :processing="{
+                                                rename: renameFileDialog?.processing ?? false,
+                                                deleteFile: deleteFileAlertDialog?.processing ?? false,
+                                                deleteFiles: deleteFilesAlertDialog?.processing ?? false,
+                                                restore: restoreFiles?.processing ?? false,
+                                                purgeFile: purgeFileAlertDialog?.processing ?? false,
+                                                purgeFiles: purgeFilesAlertDialog?.processing ?? false,
+                                            }"
+                        @close-auto-focus="event => { if (preview.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
+                                                event.preventDefault();
+                                            } }"
+                        :item="item"
+                        :selected-uids="selection?.selected ?? []"
+                        :is-trash="props.isTrash"
+                        @preview="preview.open(() => props.items ?? [], $event)"
+                        @rename="renameFileDialog?.show($event)"
+                        @download="downloadFile($event.uid, $event.format)"
+                        @download-zip="downloadFiles($event)"
+                        @delete-file="deleteFileAlertDialog?.show($event)"
+                        @delete-files="deleteFilesAlertDialog?.show($event)"
+                        @restore="restoreFiles?.handleSubmit($event)"
+                        @purge-file="purgeFileAlertDialog?.show($event)"
+                        @purge-files="purgeFilesAlertDialog?.show($event)"/>
+                  </template>
+                </GridView>
+
+                <!-- Library table -->
+                <TableView
+                    v-else-if="items.loadedItems.length && preferences.viewMode === 'table'"
+                    ref="libraryTable"
+                    key="table"
+                    :items="items.loadedItems"
+                    :size="preferences.tableControlSize"
+                    :selected-uids="selection?.selected ?? []"
+                    :focused-uid="detailsSidebar?.uid"
+                    :sort-by="props.sortBy"
+                    :sort-direction="props.sortDirection"
+                    @sort="toolbar?.apply($event)"
+                    @focus="detailsSidebar?.focus($event)"
+                    @toggle="selection?.engine?.toggle($event)"
+                    @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
+                    @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid)">
+                  <template #context-menu="{ item }">
+                    <ContextMenuItems
+                        :processing="{
+                                                rename: renameFileDialog?.processing ?? false,
+                                                deleteFile: deleteFileAlertDialog?.processing ?? false,
+                                                deleteFiles: deleteFilesAlertDialog?.processing ?? false,
+                                                restore: restoreFiles?.processing ?? false,
+                                                purgeFile: purgeFileAlertDialog?.processing ?? false,
+                                                purgeFiles: purgeFilesAlertDialog?.processing ?? false,
+                                            }"
+                        @close-auto-focus="event => { if (preview.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
+                                                event.preventDefault();
+                                            } }"
+                        :item="item"
+                        :selected-uids="selection?.selected ?? []"
+                        :is-trash="props.isTrash"
+                        @preview="preview.open(() => props.items ?? [], $event)"
+                        @rename="renameFileDialog?.show($event)"
+                        @download="downloadFile($event.uid, $event.format)"
+                        @download-zip="downloadFiles($event)"
+                        @delete-file="deleteFileAlertDialog?.show($event)"
+                        @delete-files="deleteFilesAlertDialog?.show($event)"
+                        @restore="restoreFiles?.handleSubmit($event)"
+                        @purge-file="purgeFileAlertDialog?.show($event)"
+                        @purge-files="purgeFilesAlertDialog?.show($event)"/>
+                  </template>
+                </TableView>
+              </Transition>
+
+              <Selection
+                  ref="selection"
+                  :element="preferences.viewMode === 'grid' ? items.gridElement?.$el ?? null : items.tableElement?.bodyElement ?? null"
+                  :items="items.loadedItems"
+                  :view-mode="preferences.viewMode"
+                  :virtualizer="virtualizer?.engine ?? null"
+                  :columns="virtualizer?.state?.columns ?? 1"/>
+            </LoadingState>
+          </PageSectionContent>
+        </PageSection>
+      </Page>
+
+      <!-- Library status bar -->
+      <BottomBar
+          :breadcrumbs="props.breadcrumbs"
+          :sort-by="props.sortBy"
+          :sort-direction="props.sortDirection"
+          :item-count="items.loadedItems.length"
+          v-model:view-mode="preferences.viewMode"
+          v-model:grid-size="preferences.gridSize"
+          v-model:table-size="preferences.tableSize">
+        <SelectionBar
+            :selected-count="selection?.selected.length ?? 0"
+            :item-count="items.loadedItems.length"
             :is-trash="props.isTrash"
-            :sort-by="props.sortBy"
-            :sort-direction="props.sortDirection"
-            :search="props.search"
-            @new-folder="newFolderDialog?.show()" />
-
-        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
-
-            <!-- Library browser -->
-            <Page class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-
-                <!-- Library -->
-                <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
-                    <PageSectionHeading class="relative shrink-0 px-4 py-4 pb-4 sm:flex-wrap h-auto!">
-                        <PageSectionHeadingTitle as="div" class="h-auto min-w-0">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
-                        <PageSectionHeadingActions class="contents">
-                            <div class="flex flex-wrap items-center justify-end gap-2">
-
-                                <!-- Search items -->
-                                <Search ref="search" :search="props.search" :is-trash="props.isTrash" />
-
-                                <!-- Details -->
-                                <Tooltip>
-                                    <TooltipTrigger as-child>
-
-                                        <!-- Details -->
-                                        <Button type="button" variant="secondary" size="icon-xs" title="Details" aria-label="Details" @click.exact="detailsSidebar?.toggle()">
-                                            <Info />
-                                            <span class="sr-only">Details</span>
-                                        </Button>
-                                    </TooltipTrigger>
-
-                                    <TooltipContent>Details</TooltipContent>
-                                </Tooltip>
-                            </div>
-                            <!-- Library sorting -->
-                            <Sort ref="sorting" :is-trash="props.isTrash" :sort-by="props.sortBy" :sort-direction="props.sortDirection" />
-                        </PageSectionHeadingActions>
-                    </PageSectionHeading>
-
-                    <PageSectionContent class="library-view-content flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': preferences.viewMode === 'grid'}]">
-
-                        <!-- Library items -->
-                        <LoadingState
-                            :loading="items.isLoading || (search?.processing ?? false)"
-                            :label="items.isLoading ? 'Loading files' : 'Searching files'">
-                            <!-- Library empty state -->
-                            <template v-if="!items.loadedItems.length">
-                                <EmptySearch v-if="props.search" @clear="search?.submit('')" />
-                                <EmptyTrash v-else-if="props.isTrash" />
-                                <EmptyFolder
-                                    v-else-if="props.selectedFolder.length"
-                                    :upload-disabled="!folderSidebar?.canPickFiles"
-                                    @new-folder="newFolderDialog?.show()"
-                                    @upload="folderSidebar?.pickFiles()" />
-                                <EmptyLibrary
-                                    v-else
-                                    :upload-disabled="!folderSidebar?.canPickFiles"
-                                    @new-folder="newFolderDialog?.show()"
-                                    @upload="folderSidebar?.pickFiles()" />
-                            </template>
-
-                            <!-- Library view transition -->
-                            <Transition
-                                mode="out-in"
-                                enter-active-class="transition-opacity duration-160 ease-out motion-reduce:transition-none"
-                                enter-from-class="opacity-0"
-                                enter-to-class="opacity-100"
-                                leave-active-class="pointer-events-none transition-opacity duration-120 ease-in motion-reduce:transition-none"
-                                leave-from-class="opacity-100"
-                                leave-to-class="opacity-0">
-
-                                <!-- Library files -->
-                                <GridView
-                                    v-if="items.loadedItems.length && preferences.viewMode === 'grid'"
-                                    ref="libraryGrid"
-                                    key="grid"
-                                    :state="virtualizer?.state ?? null"
-                                    :item-size="preferences.gridSize[0]"
-                                    :selected-uids="selection?.selected ?? []"
-                                    :focused-uid="detailsSidebar?.uid"
-                                    :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
-                                    @focus="detailsSidebar?.focus($event)"
-                                    @toggle="selection?.engine?.toggle($event)"
-                                    @hover="thumbnail?.play"
-                                    @hover-end="thumbnail?.stop()"
-                                    @animation-error="thumbnail?.stop()"
-                                    @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid)">
-                                    <template #context-menu="{ item }">
-                                        <ContextMenuItems
-                                            :processing="{
-                                                rename: renameFileDialog?.processing ?? false,
-                                                deleteFile: deleteFileAlertDialog?.processing ?? false,
-                                                deleteFiles: deleteFilesAlertDialog?.processing ?? false,
-                                                restore: restoreFiles?.processing ?? false,
-                                                purgeFile: purgeFileAlertDialog?.processing ?? false,
-                                                purgeFiles: purgeFilesAlertDialog?.processing ?? false,
-                                            }"
-                                            @close-auto-focus="event => { if (preview.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
-                                                event.preventDefault();
-                                            } }"
-                                            :item="item"
-                                            :selected-uids="selection?.selected ?? []"
-                                            :is-trash="props.isTrash"
-                                            @preview="preview.open(() => props.items ?? [], $event)"
-                                            @rename="renameFileDialog?.show($event)"
-                                            @download="downloadFile($event.uid, $event.format)"
-                                            @download-zip="downloadFiles($event)"
-                                            @delete-file="deleteFileAlertDialog?.show($event)"
-                                            @delete-files="deleteFilesAlertDialog?.show($event)"
-                                            @restore="restoreFiles?.handleSubmit($event)"
-                                            @purge-file="purgeFileAlertDialog?.show($event)"
-                                            @purge-files="purgeFilesAlertDialog?.show($event)" />
-                                    </template>
-                                </GridView>
-
-                                <!-- Library table -->
-                                <TableView
-                                    v-else-if="items.loadedItems.length && preferences.viewMode === 'table'"
-                                    ref="libraryTable"
-                                    key="table"
-                                    :items="items.loadedItems"
-                                    :size="preferences.tableControlSize"
-                                    :selected-uids="selection?.selected ?? []"
-                                    :focused-uid="detailsSidebar?.uid"
-                                    :sort-by="props.sortBy"
-                                    :sort-direction="props.sortDirection"
-                                    @sort="sorting?.apply($event)"
-                                    @focus="detailsSidebar?.focus($event)"
-                                    @toggle="selection?.engine?.toggle($event)"
-                                    @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
-                                    @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid)">
-                                    <template #context-menu="{ item }">
-                                        <ContextMenuItems
-                                            :processing="{
-                                                rename: renameFileDialog?.processing ?? false,
-                                                deleteFile: deleteFileAlertDialog?.processing ?? false,
-                                                deleteFiles: deleteFilesAlertDialog?.processing ?? false,
-                                                restore: restoreFiles?.processing ?? false,
-                                                purgeFile: purgeFileAlertDialog?.processing ?? false,
-                                                purgeFiles: purgeFilesAlertDialog?.processing ?? false,
-                                            }"
-                                            @close-auto-focus="event => { if (preview.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
-                                                event.preventDefault();
-                                            } }"
-                                            :item="item"
-                                            :selected-uids="selection?.selected ?? []"
-                                            :is-trash="props.isTrash"
-                                            @preview="preview.open(() => props.items ?? [], $event)"
-                                            @rename="renameFileDialog?.show($event)"
-                                            @download="downloadFile($event.uid, $event.format)"
-                                            @download-zip="downloadFiles($event)"
-                                            @delete-file="deleteFileAlertDialog?.show($event)"
-                                            @delete-files="deleteFilesAlertDialog?.show($event)"
-                                            @restore="restoreFiles?.handleSubmit($event)"
-                                            @purge-file="purgeFileAlertDialog?.show($event)"
-                                            @purge-files="purgeFilesAlertDialog?.show($event)" />
-                                    </template>
-                                </TableView>
-                            </Transition>
-
-                            <Selection
-                                ref="selection"
-                                :element="preferences.viewMode === 'grid' ? items.gridElement?.$el ?? null : items.tableElement?.bodyElement ?? null"
-                                :items="items.loadedItems"
-                                :view-mode="preferences.viewMode"
-                                :virtualizer="virtualizer?.engine ?? null"
-                                :columns="virtualizer?.state?.columns ?? 1" />
-                        </LoadingState>
-                    </PageSectionContent>
-                </PageSection>
-            </Page>
-
-            <!-- Library status bar -->
-            <BottomBar
-                :breadcrumbs="props.breadcrumbs"
-                :sort-by="props.sortBy"
-                :sort-direction="props.sortDirection"
-                :item-count="items.loadedItems.length"
-                v-model:view-mode="preferences.viewMode"
-                v-model:grid-size="preferences.gridSize"
-                v-model:table-size="preferences.tableSize">
-                <SelectionBar
-                    :selected-count="selection?.selected.length ?? 0"
-                    :item-count="items.loadedItems.length"
-                    :is-trash="props.isTrash"
-                    :processing="{
+            :processing="{
                         restore: restoreFiles?.processing ?? false,
                         purge: purgeFilesAlertDialog?.processing ?? false,
                         delete: deleteFilesAlertDialog?.processing ?? false,
                     }"
-                    @select-all="selection?.engine?.selectAll()"
-                    @clear="selection?.engine?.clear()"
-                    @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
-                    @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
-                    @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})" />
-            </BottomBar>
-        </div>
-
-        <DetailsSidebar ref="detailsSidebar" :items="props.items" :is-trash="props.isTrash" />
-        <DeleteFileAlertDialog ref="deleteFileAlertDialog" />
-        <DeleteFilesAlertDialog ref="deleteFilesAlertDialog" />
-        <PurgeFileAlertDialog ref="purgeFileAlertDialog" />
-        <PurgeFilesAlertDialog ref="purgeFilesAlertDialog" />
-        <RenameFileDialog ref="renameFileDialog" />
-        <NewFolderDialog ref="newFolderDialog" :selected-folder="props.selectedFolder" />
-        <RestoreFiles ref="restoreFiles" />
-        <Thumbnail ref="thumbnail" :items="props.items" />
-        <Virtualizer ref="virtualizer" :element="items.gridElement?.$el ?? null" :items="items.loadedItems" />
+            @select-all="selection?.engine?.selectAll()"
+            @clear="selection?.engine?.clear()"
+            @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
+            @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
+            @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"/>
+      </BottomBar>
     </div>
+
+    <DetailsSidebar ref="detailsSidebar" :items="props.items" :is-trash="props.isTrash"/>
+    <DeleteFileAlertDialog ref="deleteFileAlertDialog"/>
+    <DeleteFilesAlertDialog ref="deleteFilesAlertDialog"/>
+    <PurgeFileAlertDialog ref="purgeFileAlertDialog"/>
+    <PurgeFilesAlertDialog ref="purgeFilesAlertDialog"/>
+    <RenameFileDialog ref="renameFileDialog"/>
+    <NewFolderDialog ref="newFolderDialog" :selected-folder="props.selectedFolder"/>
+    <RestoreFiles ref="restoreFiles"/>
+    <UploadPanel ref="uploadPanel" :selected-folder="props.selectedFolder" :disabled="props.isTrash"/>
+    <Thumbnail ref="thumbnail" :items="props.items"/>
+    <Virtualizer ref="virtualizer" :element="items.gridElement?.$el ?? null" :items="items.loadedItems"/>
+  </div>
 </template>
 
 <style scoped>
