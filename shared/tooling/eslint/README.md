@@ -185,6 +185,33 @@ Known attributes autofix by moving whole attribute source tokens while retaining
 
 These are the flags supported by [create-ui-rules.js](helpers/create-ui-rules.js), as parsed by [ui-structure.js](helpers/ui-structure.js). Flags belong to the declared structure position; setting a flag on one occurrence does not automatically change every declaration of that component elsewhere. Each entry must select exactly one of `required`, `optional`, or `forbidden`, and flag values cannot be duplicated.
 
+### Shared transparent wrappers
+
+UI structures recognize these wrappers centrally, without per-rule exceptions or extra flags:
+
+| Wrapper | Children checked against the surrounding structure |
+|---|---|
+| `Transition` | Its direct content |
+| `ContextMenu` | The content of its single direct `ContextMenuTrigger`, with `as-child` enabled |
+| `Tooltip` | The content of its single direct `TooltipTrigger`, with `as-child` enabled |
+
+```vue
+<Grid>
+    <ContextMenu>
+        <ContextMenuTrigger as-child>
+            <GridItem>...</GridItem>
+        </ContextMenuTrigger>
+        <ContextMenuItems />
+    </ContextMenu>
+</Grid>
+```
+
+The Grid structure sees `GridItem` as its child. GridItem still receives all declared child, prop, label, comment, and layout checks. The surrounding Grid structure does not inspect the menu's other content; independent ContextMenu rules still apply normally.
+
+Direct children, nested wrappers, repeated occurrences, and mixtures of wrapped and direct children are supported. An explicitly declared wrapper at that structure position always takes precedence, including forbidden declarations. Arbitrary wrappers are not transparent. Missing or multiple triggers, empty wrappers, and triggers without proven `as-child` remain visible to ordinary structure diagnostics. Static `as-child`/`as-child=""` and a literal `:as-child="true"` are supported; false, unresolved bindings, binding spreads, and dynamic binding arguments do not establish transparency.
+
+The AST remains unchanged. Parent validation uses the same logical children as structure matching. Comments and spacing at outer boundaries anchor to the enclosing wrapper; boundaries between children within one wrapper remain inside it. Prop and element-layout fixes target the actual child. Safe order fixes move complete wrapper subtrees with their comments, never extract a child from its wrapper. Reordering multiple logical children sharing one wrapper remains manual, as do the existing conditional and directive-sensitive cases.
+
 ### Presence, structure, and placement
 
 | Flag | Applies to | Meaning |

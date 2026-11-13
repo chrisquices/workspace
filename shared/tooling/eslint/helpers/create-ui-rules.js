@@ -49,12 +49,26 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
         }
     }
 
-    function misplacedParents(node) {
+    function analyze(sourceCode, node) {
+        if (!analyses.has(sourceCode)) analyses.set(sourceCode, new WeakMap());
+        const instances = analyses.get(sourceCode);
+        if (!instances.has(node)) instances.set(node, matchStructure(root, node));
+        return instances.get(node);
+    }
+
+    function misplacedParents(sourceCode, node) {
         if (allowAdditionalParent?.(node)) return;
         for (const [name, parents] of allowedParents) {
             if (!matchesComponent(node, name)) continue;
-            if (![...parents].some((parent) => matchesComponent(node.parent, parent))) return parents;
-            break;
+            if ([...parents].some((parent) => matchesComponent(node.parent, parent))) return;
+            // Use the same projection as child matching, including explicit-wrapper precedence.
+            for (let ancestor = node.parent; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
+                if (!matchesComponent(ancestor, root.name)) continue;
+                for (const instance of walkStructure(analyze(sourceCode, ancestor))) {
+                    if (parents.has(instance.entry.name) && instance.actual.includes(node)) return;
+                }
+            }
+            return parents;
         }
     }
 
@@ -77,15 +91,12 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                 const services = sourceCode.parserServices;
                 if (!services.defineTemplateBodyVisitor) return {};
                 prepare?.(context);
-                if (!analyses.has(sourceCode)) analyses.set(sourceCode, new WeakMap());
-                const instances = analyses.get(sourceCode);
 
                 return services.defineTemplateBodyVisitor({
                     VElement(node) {
                         checkElement?.(context, node);
                         if (!matchesComponent(node, root.name)) return;
-                        if (!instances.has(node)) instances.set(node, matchStructure(root, node));
-                        for (const instance of walkStructure(instances.get(node))) check(context, instance);
+                        for (const instance of walkStructure(analyze(sourceCode, node))) check(context, instance);
                     },
                 });
             },
@@ -160,7 +171,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
             },
             (context, instance) => {
                 if (instance.entry.firstInParent && instance.parent) {
-                    const preceding = instance.parent.node.children.filter((child) => child.range[0] < instance.node.range[0]
+                    const preceding = instance.parent.actual.filter((child) => child.range[0] < instance.node.range[0]
                         && child.type !== 'VComment' && child.type !== 'VHTMLComment'
                         && !(child.type === 'VText' && /^\s*$/.test(child.value)));
                     if (preceding.some((child) => !matchesComponent(child, instance.entry.name))) {
@@ -216,7 +227,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                 }
                 for (const child of instance.unexpected) {
                     // The element visitor gives misplaced family children one specific repair.
-                    if (misplacedParents(child) || [...forbidden].some((name) => matchesComponent(child, name))) continue;
+                    if (misplacedParents(context.sourceCode, child) || [...forbidden].some((name) => matchesComponent(child, name))) continue;
                     context.report({
                         loc: child.startTag?.loc ?? child.loc,
                         messageId: 'unexpected',
@@ -250,7 +261,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                     fix(fixer) {
                         const sourceCode = context.sourceCode;
                         const node = instance.node;
-                        const ordered = instance.children.map((child) => child.node);
+                        const ordered = instance.children.map((child) => child.sourceNode);
                         const original = [...ordered].sort((left, right) => left.range[0] - right.range[0]);
                         const expected = instance.entries.filter((entry) => !entry.special && !entry.forbidden);
                         const presentNames = new Set(instance.children.map((child) => child.entry.name));
@@ -261,6 +272,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                         const document = sourceCode.parserServices.getDocumentFragment();
 
                         if (!node.endTag || instance.missing.length || instance.choices.length || instance.unexpected.length
+                            || new Set(ordered).size !== ordered.length
                             || new Set(presentExpected.map((entry) => entry.name)).size !== presentExpected.length
                             || document.errors.some((error) => error.code !== 'non-void-html-element-start-tag-with-trailing-solidus')
                             || original.some((child) => child.parent !== node || child.startTag.attributes.some((attribute) =>
@@ -356,7 +368,7 @@ export default function createUiRules(structure, {forbiddenMessage, oncePerFileM
                         return;
                     }
 
-                    const parents = misplacedParents(node);
+                    const parents = misplacedParents(context.sourceCode, node);
                     if (!parents) return;
 
                     context.report({

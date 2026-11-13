@@ -43,16 +43,17 @@ export function checkSpacing(context, instance) {
     if (!tokenStore) return;
 
     const boundaries = [];
-    if ((rootSpacing || siblingSpacing) && instance.node.parent?.type === 'VElement') {
-        const parent = instance.node.parent;
+    const siblingNode = instance.afterNode;
+    if ((rootSpacing || siblingSpacing) && siblingNode.parent?.type === 'VElement') {
+        const parent = siblingNode.parent;
         const siblings = parent.children.filter((child) => child.type === 'VElement' || child.type === 'VExpressionContainer'
             || (child.type === 'VText' && child.value.trim()));
-        const index = siblings.indexOf(instance.node);
+        const index = siblings.indexOf(siblingNode);
         if (rootSpacing && instance.entry.blankLineBeforeRoot) {
             boundaries.push({left: siblings[index - 1] ?? parent.startTag, right: instance.node, edge: true});
         }
         if (siblingSpacing && siblings[index + 1]) {
-            boundaries.push({left: instance.node, right: siblings[index + 1], afterSibling: true});
+            boundaries.push({left: siblingNode, right: siblings[index + 1], afterSibling: true});
         }
         if (rootSpacing && instance.entry.blankLineAfterRoot) {
             boundaries.push({left: instance.node, right: siblings[index + 1] ?? parent.endTag, edge: true});
@@ -110,10 +111,10 @@ export function checkSpacing(context, instance) {
         const children = [...instance.children].sort((a, b) => a.node.range[0] - b.node.range[0]);
         for (const [index, child] of children.entries()) {
             if (child.entry.blankLine?.required) {
-                boundaries.push({left: children[index - 1]?.node ?? instance.node.startTag, right: child.node});
+                boundaries.push({left: children[index - 1]?.afterNode ?? instance.node.startTag, right: child.beforeNode});
             }
             if (child.entry.blankLineAfter?.required) {
-                boundaries.push({left: child.node, right: children[index + 1]?.node ?? instance.node.endTag, edge: true});
+                boundaries.push({left: child.afterNode, right: children[index + 1]?.beforeNode ?? instance.node.endTag, edge: true});
             }
         }
     } else if (checkEntries) {
@@ -121,8 +122,8 @@ export function checkSpacing(context, instance) {
         const matched = new Map();
         for (const child of instance.children) {
             const group = matched.get(child.entry);
-            if (group) group.last = child.node;
-            else matched.set(child.entry, {first: child.node, last: child.node});
+            if (group) group.last = child.afterNode;
+            else matched.set(child.entry, {first: child.beforeNode, last: child.afterNode});
         }
 
         for (const [index, entry] of entries.entries()) {

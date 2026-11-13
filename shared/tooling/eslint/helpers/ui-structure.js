@@ -357,6 +357,60 @@ function meaningfulChildren(node) {
         && !(child.type === 'VText' && /^\s*$/.test(child.value)));
 }
 
+const transparentWrappers = {
+    Transition: {children: 'default'},
+    ContextMenu: {children: 'ContextMenuTrigger', requireAsChild: true},
+    Tooltip: {children: 'TooltipTrigger', requireAsChild: true},
+};
+
+function hasAsChild(node) {
+    let enabled = false;
+    for (const attribute of node.startTag.attributes) {
+        if (!attribute.directive) {
+            if (['as-child', 'asChild'].includes(attribute.key.rawName)) enabled = !attribute.value || attribute.value.value === '';
+            continue;
+        }
+        if (attribute.key.name.name !== 'bind') continue;
+        const argument = attribute.key.argument;
+        // A spread or dynamic argument could override as-child.
+        if (argument?.type !== 'VIdentifier') return false;
+        if (['as-child', 'asChild'].includes(argument.rawName)) {
+            enabled = !attribute.key.modifiers.length && attribute.value?.expression?.type === 'Literal'
+                && attribute.value.expression.value === true;
+        }
+    }
+    return enabled;
+}
+
+// Keep logical children separate from the source subtrees that contain them.
+// Explicit declarations (including forbidden ones) always take precedence.
+function projectChildren(node, entries) {
+    const declarations = entries.flatMap((entry) => entry.group ? entry.children : [entry]);
+
+    function project(child) {
+        const direct = [{node: child, sourceNode: child, beforeNode: child, afterNode: child}];
+        if (declarations.some((entry) => matchesComponent(child, entry.name))) return direct;
+        const wrapper = Object.entries(transparentWrappers).find(([name]) => matchesComponent(child, name))?.[1];
+        if (!wrapper) return direct;
+
+        let content = child;
+        if (wrapper.children !== 'default') {
+            const triggers = meaningfulChildren(child).filter((candidate) => matchesComponent(candidate, wrapper.children));
+            if (triggers.length !== 1 || (wrapper.requireAsChild && !hasAsChild(triggers[0]))) return direct;
+            content = triggers[0];
+        }
+        const projected = meaningfulChildren(content).flatMap(project);
+        // An empty or invalid wrapper remains visible to ordinary diagnostics.
+        if (!projected.length) return direct;
+        for (const candidate of projected) candidate.sourceNode = child;
+        projected[0].beforeNode = child;
+        projected.at(-1).afterNode = child;
+        return projected;
+    }
+
+    return meaningfulChildren(node).flatMap(project);
+}
+
 // Expand transparent sibling patterns per parent, keeping each occurrence distinct.
 function expandGroups(entries, actual) {
     if (!entries.some((entry) => entry.group)) return {entries, choices: []};
@@ -426,10 +480,11 @@ function expandGroups(entries, actual) {
 // Match sibling occurrences, not a global map keyed by component name.
 // Matching independently of order allows order errors without false missing errors.
 export function matchStructure(entry, node, parent = null) {
-    const actual = meaningfulChildren(node);
+    const projected = projectChildren(node, entry.children ?? []);
+    const actual = projected.map((child) => child.node);
     const groups = new Map(parent?.groups);
     if (entry.groupScope) groups.set(entry.groupScope.path, entry.groupScope.token);
-    const instance = {entry, node, parent, groups, hasContent: actual.length > 0, entries: entry.children, children: [], missing: [], choices: [], unexpected: [], outOfOrder: false};
+    const instance = {entry, node, sourceNode: node, beforeNode: node, afterNode: node, parent, groups, actual, hasContent: actual.length > 0, entries: entry.children, children: [], missing: [], choices: [], unexpected: [], outOfOrder: false};
     if (entry.children === null) return instance;
 
     const expanded = expandGroups(entry.children, actual);
@@ -465,7 +520,9 @@ export function matchStructure(entry, node, parent = null) {
 
         for (const candidate of candidates.slice(0, count)) {
             available.delete(candidate);
-            instance.children.push(matchStructure(child, candidate, instance));
+            const matched = matchStructure(child, candidate, instance);
+            Object.assign(matched, projected.find((item) => item.node === candidate));
+            instance.children.push(matched);
         }
     }
 

@@ -113,7 +113,7 @@ function attributeText(node, name, owner) {
 function hasActiveComment(sourceCode, instance) {
     const comment = instance.entry.comment;
     if (!comment) return false;
-    if (commentBans.get(sourceCode)?.has(instance.node.parent)) return false;
+    if (commentBans.get(sourceCode)?.has(instance.beforeNode.parent)) return false;
     if (!comment.notWithin.length) return true;
 
     for (let parent = instance.node.parent; parent; parent = parent.parent) {
@@ -130,7 +130,7 @@ function sourceText(sourceCode, instance) {
         const candidate = pending.pop();
         // An active declaration owns its subtree even when its comment is missing or optional.
         if (candidate !== instance && hasActiveComment(sourceCode, candidate)) {
-            boundaries.add(candidate.node);
+            boundaries.add(candidate.beforeNode);
             continue;
         }
         candidates.push(candidate);
@@ -174,8 +174,8 @@ function referencedComment(sourceCode, tokenStore, instance, matchers) {
     const matcher = Object.hasOwn(matchers, reference.name) ? matchers[reference.name] : undefined;
     const matching = matcher ? matcher({sourceCode, instance, candidates, scope})
         : candidates.length === 1 ? candidates[0] : undefined;
-    if (!matching || !candidates.includes(matching) || commentBans.get(sourceCode)?.has(matching.node.parent)) return undefined;
-    const text = standaloneComment(sourceCode, tokenStore, matching.node)?.value.trim();
+    if (!matching || !candidates.includes(matching) || commentBans.get(sourceCode)?.has(matching.beforeNode.parent)) return undefined;
+    const text = standaloneComment(sourceCode, tokenStore, matching.beforeNode)?.value.trim();
     // Copy authored text, but never propagate tooling directives into another component.
     return text && !/^(?:eslint(?:\b|-)|@(?:vue|ts)-)/.test(text) ? text : undefined;
 }
@@ -251,7 +251,7 @@ export function checkComment(context, instance, matchers = {}, commentPolicy) {
     const tokenStore = sourceCode.parserServices.getTemplateBodyTokenStore?.();
     if (!tokenStore) return;
 
-    const node = instance.node;
+    let node = instance.node;
     if (instance.entry.noDirectChildComments && node.endTag) {
         let preservesWhitespace = false;
         for (let parent = node; parent?.type === 'VElement'; parent = parent.parent) {
@@ -285,6 +285,7 @@ export function checkComment(context, instance, matchers = {}, commentPolicy) {
     }
     if (!activeComment) return;
 
+    node = instance.beforeNode;
     const comment = standaloneComment(sourceCode, tokenStore, node);
     if (!comment && !instance.entry.comment.required) return;
     const fixedText = instance.entry.comment.text;
