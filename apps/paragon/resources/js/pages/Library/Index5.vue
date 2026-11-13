@@ -166,14 +166,11 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                 :selected-uids="selection?.selected ?? []">
                                 <template #context-menu="{ item }">
                                     <ContextMenuItems
-                                        :processing="{
-                                            rename: renameFileDialog?.processing ?? false,
-                                            deleteFile: deleteFileAlertDialog?.processing ?? false,
-                                            deleteFiles: deleteFilesAlertDialog?.processing ?? false,
-                                            restore: restoreFiles?.processing ?? false,
-                                            purgeFile: purgeFileAlertDialog?.processing ?? false,
-                                            purgeFiles: purgeFilesAlertDialog?.processing ?? false,
-                                        }"
+                                        :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
+                                        :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
+                                        :processing-restore="restoreFiles?.processing ?? false"
+                                        :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
+                                        :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
                                         @preview="preview.open(() => props.items ?? [], $event)"
                                         @close-auto-focus="event => { if (preview.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
                                             event.preventDefault();
@@ -210,14 +207,12 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                 :selected-uids="selection?.selected ?? []">
                                 <template #context-menu="{ item }">
                                     <ContextMenuItems
-                                        :processing="{
-                                            rename: renameFileDialog?.processing ?? false,
-                                            deleteFile: deleteFileAlertDialog?.processing ?? false,
-                                            deleteFiles: deleteFilesAlertDialog?.processing ?? false,
-                                            restore: restoreFiles?.processing ?? false,
-                                            purgeFile: purgeFileAlertDialog?.processing ?? false,
-                                            purgeFiles: purgeFilesAlertDialog?.processing ?? false,
-                                        }"
+                                        :processing-rename="renameFileDialog?.processing ?? false"
+                                        :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
+                                        :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
+                                        :processing-restore="restoreFiles?.processing ?? false"
+                                        :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
+                                        :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
                                         @preview="preview.open(() => props.items ?? [], $event)"
                                         @close-auto-focus="event => { if (preview.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
                                             event.preventDefault();

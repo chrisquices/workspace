@@ -9,14 +9,12 @@ const props = defineProps<{
     item: LibraryItem;
     selectedUids: string[];
     isTrash: boolean;
-    processing: {
-        rename: boolean;
-        deleteFile: boolean;
-        deleteFiles: boolean;
-        restore: boolean;
-        purgeFile: boolean;
-        purgeFiles: boolean;
-    };
+    processingRename: boolean;
+    processingDeleteFile: boolean;
+    processingDeleteFiles: boolean;
+    processingRestore: boolean;
+    processingPurgeFile: boolean;
+    processingPurgeFiles: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -57,19 +55,19 @@ const emit = defineEmits<{
             </ContextMenuItem>
 
             <!-- Move to Trash -->
-            <ContextMenuItem v-if="!props.isTrash" :disabled="props.processing.deleteFiles" @select="emit('delete-files', {uids: [...props.selectedUids]})">
+            <ContextMenuItem v-if="!props.isTrash" :disabled="props.processingDeleteFiles" @select="emit('delete-files', {uids: [...props.selectedUids]})">
                 <Trash2 />
                 <span>Move to Trash</span>
             </ContextMenuItem>
 
             <!-- Restore -->
-            <ContextMenuItem v-if="props.isTrash" :disabled="props.processing.restore || props.processing.purgeFiles" @select="emit('restore', props.selectedUids)">
+            <ContextMenuItem v-if="props.isTrash" :disabled="props.processingRestore || props.processingPurgeFiles" @select="emit('restore', props.selectedUids)">
                 <RotateCcw />
                 <span>Restore</span>
             </ContextMenuItem>
 
             <!-- Delete permanently -->
-            <ContextMenuItem v-if="props.isTrash" :disabled="props.processing.restore || props.processing.purgeFiles" @select="emit('purge-files', {uids: [...props.selectedUids]})">
+            <ContextMenuItem v-if="props.isTrash" :disabled="props.processingRestore || props.processingPurgeFiles" @select="emit('purge-files', {uids: [...props.selectedUids]})">
                 <Trash2 />
                 <span>Delete permanently</span>
             </ContextMenuItem>
@@ -83,7 +81,7 @@ const emit = defineEmits<{
             </ContextMenuItem>
 
             <!-- Rename -->
-            <ContextMenuItem v-if="!props.isTrash" :disabled="props.processing.rename" @select="emit('rename', {uid: props.item.uid, name: props.item.name})">
+            <ContextMenuItem v-if="!props.isTrash" :disabled="props.processingRename" @select="emit('rename', {uid: props.item.uid, name: props.item.name})">
                 <Pencil />
                 <span>Rename</span>
             </ContextMenuItem>
@@ -139,19 +137,19 @@ const emit = defineEmits<{
             </ContextMenuItem>
 
             <!-- Move to Trash -->
-            <ContextMenuItem v-if="!props.isTrash" :disabled="props.processing.deleteFile" @select="emit('delete-file', {uid: props.item.uid, name: props.item.name})">
+            <ContextMenuItem v-if="!props.isTrash" :disabled="props.processingDeleteFile" @select="emit('delete-file', {uid: props.item.uid, name: props.item.name})">
                 <Trash2 />
                 <span>Move to Trash</span>
             </ContextMenuItem>
 
             <!-- Restore -->
-            <ContextMenuItem v-if="props.isTrash" :disabled="props.processing.restore || props.processing.purgeFile" @select="emit('restore', [props.item.uid])">
+            <ContextMenuItem v-if="props.isTrash" :disabled="props.processingRestore || props.processingPurgeFile" @select="emit('restore', [props.item.uid])">
                 <RotateCcw />
                 <span>Restore</span>
             </ContextMenuItem>
 
             <!-- Delete permanently -->
-            <ContextMenuItem v-if="props.isTrash" :disabled="props.processing.restore || props.processing.purgeFile" @select="emit('purge-file', {uid: props.item.uid, name: props.item.name})">
+            <ContextMenuItem v-if="props.isTrash" :disabled="props.processingRestore || props.processingPurgeFile" @select="emit('purge-file', {uid: props.item.uid, name: props.item.name})">
                 <Trash2 />
                 <span>Delete permanently</span>
             </ContextMenuItem>
