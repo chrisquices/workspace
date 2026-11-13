@@ -2,7 +2,7 @@
 import {router} from "@inertiajs/vue3";
 import {toastFirstValidationError} from "workspace-packages/inertia-helper";
 import {index as libraryIndex, trash as libraryTrash} from "@/actions/App/Http/Controllers/LibraryController";
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, FolderPlus, FolderUp, Plus, Upload} from "@lucide/vue";
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, FolderPlus, FolderUp, Plus, Upload, Search} from "@lucide/vue";
 import {reactive} from "vue";
 import type {LibraryFolder} from "@/types/library";
 import {Badge} from "workspace-packages/ui/badge";
@@ -68,6 +68,13 @@ defineExpose({
 <template>
   <!-- Library toolbar -->
   <div class="flex w-full basis-full flex-wrap items-center gap-2">
+
+    <!-- Search -->
+    <Button type="button" variant="secondary" size="xs" title="Search" aria-label="Search" class="rounded-full">
+      <Search/>
+      <span>Search</span>
+    </Button>
+
     <!-- New -->
     <DropdownMenu>
       <DropdownMenuTrigger as-child :disabled="props.selectedFolder.at(-1)?.uid === 'trash'">

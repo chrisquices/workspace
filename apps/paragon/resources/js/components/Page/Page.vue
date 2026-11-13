@@ -12,6 +12,14 @@ const props = defineProps<{
     data-slot="page"
     :class="cn('relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden', props.class)"
   >
-    <slot />
+    <div class="flex min-h-0 min-w-0 flex-1">
+      <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <slot />
+      </div>
+
+      <slot name="sidebar" />
+    </div>
+
+    <slot name="bottom" />
   </div>
 </template>

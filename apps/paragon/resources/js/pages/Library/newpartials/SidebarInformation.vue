@@ -22,6 +22,7 @@ const props = defineProps<{
 // region --- Details Sidebar ------------------------------------------------------------------------------------------
 const detailsSidebar = reactive({
     isOpen: useLocalPreference("library.details-sidebar-open"),
+    isClosing: false,
     uid: null as string | null,
 
     file: computed(function (): LibraryItem | null {
@@ -31,7 +32,12 @@ const detailsSidebar = reactive({
     }),
 
     toggle(): void {
+        detailsSidebar.isClosing = detailsSidebar.isOpen;
         detailsSidebar.isOpen = !detailsSidebar.isOpen;
+    },
+
+    finishClosing(): void {
+        detailsSidebar.isClosing = false;
     },
 
     focus(uid: string): void {
@@ -42,6 +48,8 @@ const detailsSidebar = reactive({
 defineExpose({
     toggle: detailsSidebar.toggle,
     focus: detailsSidebar.focus,
+    isOpen: toRef(detailsSidebar, "isOpen"),
+    isClosing: toRef(detailsSidebar, "isClosing"),
     uid: toRef(detailsSidebar, "uid"),
 });
 // endregion
@@ -93,7 +101,8 @@ const renameFileInline = useInertiaHelperForm({
         enter-to-class="w-80 opacity-100"
         leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
         leave-from-class="w-80 opacity-100"
-        leave-to-class="w-0! opacity-0">
+        leave-to-class="w-0! opacity-0"
+        @after-leave="detailsSidebar.finishClosing()">
         <div v-if="detailsSidebar.isOpen" id="library-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
 
             <!-- File details -->
