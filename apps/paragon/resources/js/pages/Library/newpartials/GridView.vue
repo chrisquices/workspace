@@ -11,20 +11,20 @@ import { mediaIcons } from "@/lib/media";
 import type { LibraryItem } from "@/types/library";
 
 const props = defineProps<{
-    state: VirtualizerState<LibraryItem> | null;
-    itemSize: number;
-    selectedUids: string[];
-    focusedUid?: string | null;
-    animatedUid?: string | null;
+    state: VirtualizerState<LibraryItem> | null
+    itemSize: number
+    selectedUids: string[]
+    focusedUid?: string | null
+    animatedUid?: string | null
 }>();
 
 const emit = defineEmits<{
-    focus: [uid: string];
-    toggle: [index: number];
-    hover: [item: LibraryItem, event: PointerEvent];
-    "hover-end": [];
-    "animation-error": [];
-    open: [item: LibraryItem];
+    "focus": [uid: string]
+    "toggle": [index: number]
+    "hover": [item: LibraryItem, event: PointerEvent]
+    "hover-end": []
+    "animation-error": []
+    "open": [item: LibraryItem]
 }>();
 </script>
 
@@ -59,6 +59,7 @@ const emit = defineEmits<{
 
                     <!-- File preview -->
                     <GridItemContent>
+
                         <!-- Thumbnail -->
                         <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
                              class="size-full object-cover" draggable="false" loading="lazy">
@@ -76,9 +77,11 @@ const emit = defineEmits<{
 
                         <!-- Fallback thumbnail -->
                         <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
+
                             <!-- Thumbnail loading -->
                             <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail" />
                             <div v-else class="relative flex size-28 items-center justify-center">
+
                                 <!-- Type icon -->
                                 <component :is="mediaIcons[item.type]" class="size-10" />
                             </div>
@@ -116,3 +119,5 @@ const emit = defineEmits<{
         </ContextMenu>
     </Grid>
 </template>
+
+<style></style>

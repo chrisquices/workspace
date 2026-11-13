@@ -4,30 +4,27 @@ import { Button } from "workspace-packages/ui/button";
 import { ButtonGroup } from "workspace-packages/ui/button-group";
 
 const props = defineProps<{
-    selectedCount: number;
-    itemCount: number;
-    isTrash: boolean;
+    selectedCount: number
+    itemCount: number
+    isTrash: boolean
     processing: {
-        restore: boolean;
-        purge: boolean;
-        delete: boolean;
-    };
+        restore: boolean
+        purge: boolean
+        delete: boolean
+    }
 }>();
 
 const emit = defineEmits<{
-    "select-all": [];
-    clear: [];
-    restore: [];
-    purge: [];
-    delete: [];
+    "select-all": []
+    "clear": []
+    "restore": []
+    "purge": []
+    "delete": []
 }>();
 </script>
 
 <template>
-    <!-- Floating selection toolbar -->
     <div v-if="props.selectedCount" class="absolute bottom-topbar-height-xs left-1/2 z-20 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
-
-        <!-- Selection count -->
         <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
             {{ props.selectedCount }} of {{ props.itemCount }} selected
         </span>
@@ -44,7 +41,6 @@ const emit = defineEmits<{
             <span>Select All</span>
         </Button>
 
-        <!-- Selected Media Actions -->
         <ButtonGroup v-if="props.isTrash">
 
             <!-- Restore -->
@@ -60,7 +56,6 @@ const emit = defineEmits<{
             </Button>
         </ButtonGroup>
 
-        <!-- Move selected files to Trash -->
         <ButtonGroup v-else>
 
             <!-- Move to Trash -->
@@ -77,3 +72,5 @@ const emit = defineEmits<{
         </Button>
     </div>
 </template>
+
+<style></style>
