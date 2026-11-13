@@ -15,7 +15,7 @@ import DeleteFileAlertDialog from "@/pages/Library/newpartials/DeleteFileAlertDi
 import DeleteFilesAlertDialog from "@/pages/Library/newpartials/DeleteFilesAlertDialog.vue";
 import { downloadFile, downloadFiles } from "@/lib/paragon";
 import RestoreFiles from "@/pages/Library/newpartials/RestoreFiles.vue";
-import Preview from "@/pages/Library/newpartials/Preview.vue";
+import { usePreview } from "@/components/Preview";
 import FolderSidebar from "@/pages/Library/newpartials/FolderSidebar.vue";
 import NewFolderDialog from "@/pages/Library/newpartials/NewFolderDialog.vue";
 import RenameFileDialog from "@/pages/Library/newpartials/RenameFileDialog.vue";
@@ -83,7 +83,7 @@ const search = useTemplateRef<InstanceType<typeof Search>>("search");
 const sorting = useTemplateRef<InstanceType<typeof Sort>>("sorting");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof FolderSidebar>>("folderSidebar");
-const filePreview = useTemplateRef<InstanceType<typeof Preview>>("filePreview");
+const preview = usePreview();
 const detailsSidebar = useTemplateRef<InstanceType<typeof DetailsSidebar>>("detailsSidebar");
 const newFolderDialog = useTemplateRef<InstanceType<typeof NewFolderDialog>>("newFolderDialog");
 const renameFileDialog = useTemplateRef<InstanceType<typeof RenameFileDialog>>("renameFileDialog");
@@ -197,7 +197,7 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                     @hover="thumbnail?.play"
                                     @hover-end="thumbnail?.stop()"
                                     @animation-error="thumbnail?.stop()"
-                                    @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : filePreview?.open($event.uid)">
+                                    @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid)">
                                     <template #context-menu="{ item }">
                                         <ContextMenuItems
                                             :processing="{
@@ -208,13 +208,13 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                                 purgeFile: purgeFileAlertDialog?.processing ?? false,
                                                 purgeFiles: purgeFilesAlertDialog?.processing ?? false,
                                             }"
-                                            @close-auto-focus="event => { if (filePreview?.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
+                                            @close-auto-focus="event => { if (preview.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
                                                 event.preventDefault();
                                             } }"
                                             :item="item"
                                             :selected-uids="selection?.selected ?? []"
                                             :is-trash="props.isTrash"
-                                            @preview="filePreview?.open($event)"
+                                            @preview="preview.open(() => props.items ?? [], $event)"
                                             @rename="renameFileDialog?.show($event)"
                                             @download="downloadFile($event.uid, $event.format)"
                                             @download-zip="downloadFiles($event)"
@@ -241,7 +241,7 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                     @focus="detailsSidebar?.focus($event)"
                                     @toggle="selection?.engine?.toggle($event)"
                                     @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
-                                    @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : filePreview?.open($event.uid)">
+                                    @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid)">
                                     <template #context-menu="{ item }">
                                         <ContextMenuItems
                                             :processing="{
@@ -252,13 +252,13 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                                 purgeFile: purgeFileAlertDialog?.processing ?? false,
                                                 purgeFiles: purgeFilesAlertDialog?.processing ?? false,
                                             }"
-                                            @close-auto-focus="event => { if (filePreview?.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
+                                            @close-auto-focus="event => { if (preview.isOpen || renameFileDialog?.isOpen || deleteFileAlertDialog?.isOpen || deleteFilesAlertDialog?.isOpen || purgeFileAlertDialog?.isOpen || purgeFilesAlertDialog?.isOpen) {
                                                 event.preventDefault();
                                             } }"
                                             :item="item"
                                             :selected-uids="selection?.selected ?? []"
                                             :is-trash="props.isTrash"
-                                            @preview="filePreview?.open($event)"
+                                            @preview="preview.open(() => props.items ?? [], $event)"
                                             @rename="renameFileDialog?.show($event)"
                                             @download="downloadFile($event.uid, $event.format)"
                                             @download-zip="downloadFiles($event)"
@@ -317,7 +317,6 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
         <RenameFileDialog ref="renameFileDialog" />
         <NewFolderDialog ref="newFolderDialog" :selected-folder="props.selectedFolder" />
         <RestoreFiles ref="restoreFiles" />
-        <Preview ref="filePreview" :items="props.items" />
         <Thumbnail ref="thumbnail" :items="props.items" />
         <Virtualizer ref="virtualizer" :element="items.gridElement?.$el ?? null" :items="items.loadedItems" />
     </div>

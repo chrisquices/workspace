@@ -15,7 +15,7 @@ export interface PreviewProps<TFile extends PreviewFile = PreviewFile> {
   files: readonly TFile[];
 }
 
-export type PreviewSource = MaybeRefOrGetter<readonly PreviewFile[]>;
+export type PreviewSource = MaybeRefOrGetter<readonly MediaPreviewFile[]>;
 
 export interface PreviewContext {
   readonly isOpen: boolean;

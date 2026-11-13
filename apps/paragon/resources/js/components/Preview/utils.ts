@@ -1,25 +1,27 @@
 import { createContext } from 'reka-ui';
 import { reactive, toValue } from 'vue';
-import type { PreviewFile, PreviewSource } from '@/components/Preview/types';
+import type { MediaPreviewFile, PreviewFile, PreviewSource } from '@/components/Preview/types';
 
 function createPreview() {
   return reactive({
     isOpen: false,
-    source: function (): readonly PreviewFile[] {
-   return []; 
-  },
+    source: function (): readonly MediaPreviewFile[] {
+      return [];
+    },
     currentUid: null as string | null,
   
     get files(): readonly PreviewFile[] {
-      return this.source();
+      return this.source().filter(function (file): file is PreviewFile {
+        return file.type !== 'folder';
+      });
     },
   
     get index(): number {
       const currentUid = this.currentUid;
   
       return this.files.findIndex(function (file) {
-   return file.uid === currentUid; 
-  });
+        return file.uid === currentUid;
+      });
     },
   
     set index(index: number) {
@@ -32,14 +34,14 @@ function createPreview() {
   
     open(source: PreviewSource, uid: string): void {
       if (!toValue(source).some(function (file) {
-   return file.uid === uid; 
-  })) {
+        return file.uid === uid && file.type !== 'folder';
+      })) {
         return;
       }
   
       this.source = function () {
-   return toValue(source); 
-  };
+        return toValue(source);
+      };
       this.currentUid = uid;
       this.isOpen = true;
     },
