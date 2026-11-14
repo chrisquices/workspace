@@ -62,84 +62,86 @@ watch(function () {
       </slot>
     </template>
 
+    <!--
     <template v-if="imageEngine" #actions>
 
-      <!-- Image Zoom -->
+      Image Zoom
       <ButtonGroup>
 
-        <!-- Zoom Out -->
+        Zoom Out
         <Button type="button" variant="ghost" size="icon-sm" :disabled="!imageState?.loaded || !imageState.canZoomOut" @click="imageEngine.zoomOut()">
           <Minus />
         </Button>
 
-        <!-- Zoom percentage -->
+        Zoom percentage
         <ButtonGroupText class="min-w-14 justify-center text-xs tabular-nums">{{ imageState?.zoomPercent ?? 0 }}%</ButtonGroupText>
 
-        <!-- Zoom In -->
+        Zoom In
         <Button type="button" variant="ghost" size="icon-sm" :disabled="!imageState?.loaded || !imageState.canZoomIn" @click="imageEngine.zoomIn()">
           <Plus />
         </Button>
       </ButtonGroup>
 
-      <!-- Image Fit -->
+      Image Fit
       <ButtonGroup>
 
-        <!-- Fit -->
+        Fit
         <Button type="button" :variant="imageState?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="sm" :disabled="!imageState?.loaded" @click="setImageFit('contain')">
           <Minimize />
           Fit
         </Button>
 
-        <!-- Fill -->
+        Fill
         <Button type="button" :variant="imageState?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="sm" :disabled="!imageState?.loaded" @click="setImageFit('cover')">
           <Expand />
           Fill
         </Button>
 
-        <!-- 1:1 -->
+        1:1
         <Button type="button" :variant="imageState?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="sm" :disabled="!imageState?.loaded" @click="setImageFit('actual')">
           <Scaling />
           1:1
         </Button>
       </ButtonGroup>
 
-      <!-- Image Rotation -->
+      Image Rotation
       <ButtonGroup>
 
-        <!-- Rotate Counter-Clockwise -->
+        Rotate Counter-Clockwise
         <Button type="button" variant="ghost" size="icon-sm" :disabled="!imageState?.loaded" @click="imageEngine.rotateCounterClockwise()">
           <RotateCcw />
         </Button>
 
-        <!-- Rotate Clockwise -->
+        Rotate Clockwise
         <Button type="button" variant="ghost" size="icon-sm" :disabled="!imageState?.loaded" @click="imageEngine.rotateClockwise()">
           <RotateCw />
         </Button>
       </ButtonGroup>
 
-      <!-- Image Flip -->
+      Image Flip
       <ButtonGroup>
 
-        <!-- Flip Horizontal -->
+        Flip Horizontal
         <Button type="button" variant="ghost" size="icon-sm" :disabled="!imageState?.loaded" @click="imageEngine.toggleFlipHorizontal()">
           <FlipHorizontal />
         </Button>
 
-        <!-- Flip Vertical -->
+        Flip Vertical
         <Button type="button" variant="ghost" size="icon-sm" :disabled="!imageState?.loaded" @click="imageEngine.toggleFlipVertical()">
           <FlipVertical />
         </Button>
       </ButtonGroup>
 
-      <!-- Reset Image View -->
+      Reset Image View
       <Button type="button" variant="ghost" size="icon-sm" :disabled="!imageState?.loaded" @click="imageEngine.reset()">
         <Undo2 />
       </Button>
 
-      <!-- Image Fullscreen -->
+      Image Fullscreen
       <Button type="button" variant="ghost" size="icon-sm" :disabled="!imageState?.fullscreenSupported" @click="imageEngine.toggleFullscreen()">
         <Maximize />
       </Button>
     </template>
+    -->
   </Preview>
 </template>

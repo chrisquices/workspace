@@ -179,7 +179,7 @@ defineExpose({imageEngine: imageEngine, imageState: imageState, setImageFit: set
         ref="imageElement"
         :alt="file.name"
         draggable="false"
-        class="absolute top-1/2 left-1/2 max-w-none rounded-[inherit] select-none"
+        class="absolute top-1/2 left-1/2 max-w-none rounded-lg select-none"
       :style="{transform: `translate(-50%, -50%) ${imageState?.transform ?? ''}`, transformOrigin: 'center center'}"/>
 
       <!-- Image loading -->

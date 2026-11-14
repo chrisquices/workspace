@@ -103,7 +103,7 @@ function handleKeydown(event: KeyboardEvent): void {
           <ChevronLeft />
         </Button>
 
-        <div :key="currentFile?.uid" class="pointer-events-auto flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden p-2 sm:p-topbar-height sm:pb-topbar-height" @click.self="closePreview">
+        <div :key="currentFile?.uid" class="pointer-events-auto flex h-full min-h-0 min-w-0 items-center justify-center overflow-hidden p-2 sm:p-[calc(var(--spacing-topbar-height)/2)]" @click.self="closePreview">
           <slot v-if="currentFile" :file="currentFile" :index="index" />
         </div>
 
