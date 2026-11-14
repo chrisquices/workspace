@@ -55,7 +55,7 @@ const shortcutsSheetOpen = ref(false)
 const resumePromptDismissed = ref(false)
 const statusOverlay = ref<{
   icon: Component
-  label: string
+  label?: string
   detail?: string
 } | null>(null)
 const seekPreview = ref<{
@@ -410,7 +410,7 @@ const showCenterOverlay = computed(() => (
   (Boolean(statusOverlay.value) || isBuffering.value || !isPlaying.value)
 ))
 const centerOverlayIcon = computed(() => statusOverlay.value?.icon ?? (isBuffering.value ? LoaderCircle : Play))
-const centerOverlayLabel = computed(() => statusOverlay.value?.label ?? (isBuffering.value ? null : "Paused"))
+const centerOverlayLabel = computed(() => statusOverlay.value?.label ?? null)
 const centerOverlayDetail = computed(() => statusOverlay.value?.detail)
 const isCenterOverlayLoading = computed(() => !statusOverlay.value && isBuffering.value)
 
@@ -435,13 +435,11 @@ watch(state, function (nextState) {
   if (lastStatusSnapshot.muted !== nextSnapshot.muted) {
     showStatusOverlay(
       nextSnapshot.muted ? VolumeX : getVolumeIcon(nextSnapshot.volume),
-      nextSnapshot.muted ? "Muted" : "Unmuted",
       nextSnapshot.muted ? undefined : `${nextSnapshot.volume}%`,
     )
   } else if (lastStatusSnapshot.volume !== nextSnapshot.volume) {
     showStatusOverlay(
       getVolumeIcon(nextSnapshot.volume),
-      nextSnapshot.volume > lastStatusSnapshot.volume ? "Volume up" : "Volume down",
       `${nextSnapshot.volume}%`,
     )
   } else if (
@@ -450,21 +448,23 @@ watch(state, function (nextState) {
   ) {
     showStatusOverlay(
       Captions,
-      nextSnapshot.captionEnabled ? "Captions on" : "Captions off",
+      undefined,
       nextSnapshot.captionEnabled
         ? captionDisplayCode({language: nextSnapshot.captionLanguage, label: nextSnapshot.captionLabel})
         : undefined,
     )
   } else {
     const seekDelta = nextSnapshot.currentTime - lastStatusSnapshot.currentTime
+    const looped = nextState.loop
+      && lastStatusSnapshot.currentTime >= nextState.duration - 1
+      && nextSnapshot.currentTime <= 1
 
-    if (nextState.seeking && Math.abs(seekDelta) >= 2) {
+    if (nextState.seeking && Math.abs(seekDelta) >= 2 && !looped) {
       if (suppressSeekStatusOverlay) {
         suppressSeekStatusOverlay = false
       } else {
         showStatusOverlay(
           seekDelta > 0 ? RotateCw : RotateCcw,
-          seekDelta > 0 ? "Seek forward" : "Seek backward",
           `${Math.round(Math.abs(seekDelta))}s`,
         )
       }
@@ -494,7 +494,7 @@ function getVolumeIcon(value: number) {
   return value < 50 ? Volume1 : Volume2
 }
 
-function showStatusOverlay(icon: Component, label: string, detail?: string) {
+function showStatusOverlay(icon: Component, label?: string, detail?: string) {
   statusOverlay.value = {
     icon: icon,
     label: label,
@@ -691,7 +691,7 @@ function clearSeekPreview() {
       class="pointer-events-none absolute inset-0 z-40 flex items-center justify-center transition-all duration-200"
       :class="showCenterOverlay ? 'scale-100 opacity-100' : 'scale-105 opacity-0'"
     >
-      <div class="relative flex size-18 items-center justify-center rounded-full bg-surface shadow-raised backdrop-blur-sm">
+      <div class="relative flex size-18 items-center justify-center rounded-full bg-surface shadow-raised">
         <component
           :is="centerOverlayIcon"
           :class="cn('size-6 text-foreground', isCenterOverlayLoading ? 'animate-spin' : '')"
