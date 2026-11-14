@@ -109,7 +109,7 @@ useHotkeys({
     },
   }, {
     id: "open-parent-folder",
-    keys: "meta+arrowup",
+    keys: ["meta+arrowup", "ctrl+arrowup", "ctrl+meta+arrowup"],
     allowInControls: true,
     preventDefault: false,
     handler: function ({event}) {
@@ -119,7 +119,7 @@ useHotkeys({
     },
   }, {
     id: "open-focused-item",
-    keys: "meta+arrowdown",
+    keys: ["meta+arrowdown", "ctrl+arrowdown", "ctrl+meta+arrowdown"],
     allowInControls: true,
     preventDefault: false,
     handler: function ({event}) {

@@ -52,6 +52,11 @@ function focusItem(event: MouseEvent, uid: string): void {
     emit("focus", uid);
     if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
 }
+
+function toggleWithMeta(event: MouseEvent, index: number): void {
+    if (event.detail > 1) return;
+    emit("toggle", index);
+}
 </script>
 
 <template>
@@ -80,6 +85,7 @@ function focusItem(event: MouseEvent, uid: string): void {
                     role="button"
                     tabindex="0"
                     @click.exact="focusItem($event, item.uid)"
+                    @click.meta.exact.stop="toggleWithMeta($event, index)"
                     @dblclick="emit('open', item)"
                     @focusin="emit('focus', item.uid)"
                     @keydown.enter.self="emit('open', item)"

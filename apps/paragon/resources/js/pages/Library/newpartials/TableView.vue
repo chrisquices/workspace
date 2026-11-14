@@ -33,6 +33,11 @@ function focusItem(event: MouseEvent, uid: string): void {
     if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
 }
 
+function toggleWithMeta(event: MouseEvent, index: number): void {
+    if (event.detail > 1) return;
+    emit("toggle", index);
+}
+
 const tableBody = useTemplateRef<InstanceType<typeof TableBody>>("tableBody");
 const bodyElement = computed(function (): HTMLElement | null {
     return tableBody.value?.$el ?? null;
@@ -87,6 +92,7 @@ defineExpose({
                     <TableRow class="cursor-pointer data-[state=selected]:bg-accent/10" :data-state="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid ? 'selected' : undefined"
                               :data-library-index="index" data-library-item :data-library-file="item.uid"
                               :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="focusItem($event, item.uid)" @dblclick="emit('open', item)"
+                              @click.meta.exact.stop="toggleWithMeta($event, index)"
                               @focusin="emit('focus', item.uid)"
                               @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('preview', item.uid)">
 
