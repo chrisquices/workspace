@@ -116,7 +116,7 @@ const renameFileInline = useInertiaHelperForm({
                             v-if="detailsSidebar.file.thumbnailAnimatedUrl || detailsSidebar.file.thumbnailUrl"
                             :src="detailsSidebar.file.thumbnailAnimatedUrl || detailsSidebar.file.thumbnailUrl"
                             :alt="detailsSidebar.file.name"
-                            class="aspect-[2/3] w-full rounded-lg object-contain" />
+                            class="aspect-square w-full rounded-lg bg-surface object-contain" />
                         <component :is="mediaIcons[detailsSidebar.file.type]" v-else />
 
                         <div class="flex min-w-0 items-center gap-2">

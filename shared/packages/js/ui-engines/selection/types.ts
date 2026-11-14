@@ -35,7 +35,7 @@ export interface SelectionConfigInputFields<TKey = string | number> {
     mode?: SelectionMode
     keyboardShortcutsEnabled?: boolean
 
-    /** Routes page-wide Ctrl/Cmd+A and Escape to the active manager. Defaults to true; set false for container-only shortcuts. */
+    /** Routes page-wide arrow keys, Ctrl/Cmd+A and Escape to the active manager. Defaults to true; set false for container-only shortcuts. */
     pageShortcutsEnabled?: boolean
 
     /** Explicit default among multiple managers; a sole eligible manager is targeted automatically. Conflicting defaults handle nothing. */

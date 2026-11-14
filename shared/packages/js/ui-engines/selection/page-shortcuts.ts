@@ -2,6 +2,7 @@ import type {SelectionShortcutCoordinator, SelectionShortcutTarget} from 'worksp
 
 const coordinators = new WeakMap<Document, SelectionShortcutCoordinator>();
 const editableSelector = 'input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"]';
+const arrowControlSelector = 'audio, video, [role="slider"], [role="spinbutton"], [role="radio"], [role="radiogroup"], [role="tab"], [role="tablist"], [role="listbox"], [role="tree"], [role="treeitem"], [role="grid"]';
 const overlaySelector = 'dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]';
 
 export function registerSelectionShortcuts(target: SelectionShortcutTarget): () => void {
@@ -92,13 +93,16 @@ function createCoordinator(document: Document): SelectionShortcutCoordinator {
         }
 
         const selectAll = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a';
-        if (event.key !== 'Escape' && !selectAll) return;
+        const arrow = !event.metaKey && !event.ctrlKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key);
+        if (event.key !== 'Escape' && !selectAll && !arrow) return;
 
         const node = event.target as HTMLElement | null;
 
         if (node?.isContentEditable || node?.closest?.(editableSelector)) {
             return;
         }
+
+        if (arrow && node?.closest?.(arrowControlSelector)) return;
 
         // Container keyboard handlers already own events originating in any manager.
         if (findTarget(coordinator, node)) return;
