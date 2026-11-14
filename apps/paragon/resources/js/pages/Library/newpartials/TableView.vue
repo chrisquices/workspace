@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
-import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Button } from "workspace-packages/ui/button";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import type { tableSizes } from "workspace-packages/ui/table";
 import FileName from "@/components/FileName.vue";
-import { mediaIcons } from "@/lib/media";
+import ItemThumbnail from "@/pages/Library/newpartials/ItemThumbnail.vue";
 import type { LibraryItem } from "@/types/library";
 
 const props = defineProps<{
@@ -126,12 +125,7 @@ defineExpose({
                         <TableCell :size="props.size" class="max-w-80">
                             <div class="flex min-w-0 items-center gap-2">
 
-                                <Avatar class="rounded-[4px]">
-                                    <AvatarImage v-if="!item.thumbnailPending && item.thumbnailUrl" :src="item.thumbnailUrl" :alt="item.name" />
-                                    <AvatarFallback>
-                                        <component :is="mediaIcons[item.type]" class="size-4" />
-                                    </AvatarFallback>
-                                </Avatar>
+                                <ItemThumbnail :item="item" icon-class="size-4" class="size-10 rounded-[4px]" />
 
                                 <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
                             </div>

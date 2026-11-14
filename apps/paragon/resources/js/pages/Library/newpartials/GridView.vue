@@ -2,14 +2,12 @@
 import { Folder, Image, Music, Video } from "@lucide/vue";
 import { reactive } from "vue";
 import type { VirtualizerState } from "workspace-packages/ui-engines/virtualize";
-import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Badge } from "workspace-packages/ui/badge";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
-import { DotLoader } from "workspace-packages/ui/dot-loader";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import FileName from "@/components/FileName.vue";
-import { mediaIcons } from "@/lib/media";
+import ItemThumbnail from "@/pages/Library/newpartials/ItemThumbnail.vue";
 import type { LibraryItem } from "@/types/library";
 
 const props = defineProps<{
@@ -119,17 +117,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
 
                     <GridItemContent>
 
-                        <Avatar class="size-full rounded-none">
-                            <AvatarImage v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
-                                         class="border-0" draggable="false" aria-hidden="true" />
-
-                            <AvatarFallback class="rounded-none border-0 bg-surface-muted text-foreground-muted">
-                                <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail" />
-                                <div v-else class="relative flex size-28 items-center justify-center">
-                                    <component :is="mediaIcons[item.type]" class="size-10" />
-                                </div>
-                            </AvatarFallback>
-                        </Avatar>
+                        <ItemThumbnail :item="item" icon-class="size-10" class="size-full" />
 
                         <img
                             v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
