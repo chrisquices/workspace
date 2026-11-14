@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type {Component, HTMLAttributes} from "vue"
-import { AlertTriangle, Captions, Keyboard, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Volume1, Volume2, VolumeX } from "@lucide/vue"
+import { AlertTriangle, Captions, ExternalLink, Keyboard, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Video, Volume1, Volume2, VolumeX } from "@lucide/vue"
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch} from "vue"
 import { createVideo, type VideoCaption, type VideoConfig, type VideoEngine, type VideoError, type VideoMediaSession, type VideoSource } from "workspace-packages/ui-engines/video"
 import {cn} from "workspace-packages/ui/utils"
 import {Button} from "workspace-packages/ui/button"
 import {Caption} from "workspace-packages/ui/caption"
+import {ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger} from "workspace-packages/ui/context-menu"
 import {Field, FieldTitle} from "workspace-packages/ui/field"
 import {Kbd, KbdGroup} from "workspace-packages/ui/kbd"
 import {Label} from "workspace-packages/ui/label"
@@ -618,6 +619,10 @@ function clearSeekPreview() {
 </script>
 
 <template>
+  <!-- Video player -->
+  <ContextMenu>
+    <!-- Player -->
+    <ContextMenuTrigger as-child>
   <div
     ref="playerContainer"
     tabindex="0"
@@ -881,6 +886,58 @@ function clearSeekPreview() {
       </div>
     </div>
   </div>
+    </ContextMenuTrigger>
+
+    <ContextMenuContent>
+      <!-- Labels -->
+      <ContextMenuLabelContainer>
+        <!-- Label -->
+        <ContextMenuLabel>
+          <Video />
+          <span>Video</span>
+        </ContextMenuLabel>
+      </ContextMenuLabelContainer>
+
+      <!-- Playback -->
+      <ContextMenuItem :disabled="!videoEngine || showResumePrompt" @select="togglePlayback">
+        <Pause v-if="isPlaying" />
+        <Play v-else />
+        <span>{{ isPlaying ? "Pause" : "Play" }}</span>
+      </ContextMenuItem>
+
+      <!-- Separator -->
+      <ContextMenuSeparator />
+
+      <!-- Autoplay -->
+      <ContextMenuCheckboxItem v-model="autoplayEnabled" :disabled="!videoEngine">
+        <span>Autoplay</span>
+      </ContextMenuCheckboxItem>
+      <!-- Loop -->
+      <ContextMenuCheckboxItem v-model="loopEnabled" :disabled="!videoEngine">
+        <span>Loop</span>
+      </ContextMenuCheckboxItem>
+      <!-- Mute -->
+      <ContextMenuCheckboxItem :model-value="isMuted" :disabled="!videoEngine" @update:model-value="toggleMuted">
+        <span>Muted</span>
+      </ContextMenuCheckboxItem>
+
+      <!-- Separator -->
+      <ContextMenuSeparator />
+
+      <!-- Picture in picture -->
+      <ContextMenuItem :disabled="!isPictureInPictureSupported" @select="togglePictureInPicture">
+        <PictureInPicture2 />
+        <span>{{ isPictureInPicture ? "Exit Picture in Picture" : "Picture in Picture" }}</span>
+      </ContextMenuItem>
+      <!-- Open video -->
+      <ContextMenuItem v-if="state?.source" as-child>
+        <a :href="state.source" target="_blank" rel="noopener noreferrer">
+          <ExternalLink />
+          <span>Open in New Tab</span>
+        </a>
+      </ContextMenuItem>
+    </ContextMenuContent>
+  </ContextMenu>
 
   <!-- Captions -->
   <Sheet v-model:open="captionsSheetOpen" :portal-to="playerContainer">
