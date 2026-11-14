@@ -2,6 +2,7 @@
 import { Folder, Image, Music, Video } from "@lucide/vue";
 import { reactive } from "vue";
 import type { VirtualizerState } from "workspace-packages/ui-engines/virtualize";
+import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Badge } from "workspace-packages/ui/badge";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -91,7 +92,10 @@ function preserveRangeAnchor(event: PointerEvent): void {
             <ContextMenuTrigger as-child @contextmenu.stop>
                 <GridItem
                     as="li"
-                    :class="{'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid) && item.type !== 'folder'}"
+                    :class="{
+                        'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid) && item.type !== 'folder',
+                        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.recentUids.has(item.uid),
+                    }"
                     :style="style"
                     interactive
                     :selected="props.selectedUids.includes(item.uid)"
@@ -115,22 +119,17 @@ function preserveRangeAnchor(event: PointerEvent): void {
 
                     <GridItemContent>
 
-                        <Transition
-                            mode="out-in"
-                            enter-active-class="transition-opacity duration-200 motion-reduce:transition-none"
-                            enter-from-class="opacity-0"
-                            leave-active-class="transition-opacity duration-200 motion-reduce:transition-none"
-                            leave-to-class="opacity-0">
-                            <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
-                                 class="size-full object-cover" draggable="false" loading="lazy">
+                        <Avatar class="size-full rounded-none">
+                            <AvatarImage v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" decoding="async" width="500" height="500"
+                                         class="border-0" draggable="false" aria-hidden="true" />
 
-                            <div v-else class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
+                            <AvatarFallback class="rounded-none border-0 bg-surface-muted text-foreground-muted">
                                 <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail" />
                                 <div v-else class="relative flex size-28 items-center justify-center">
                                     <component :is="mediaIcons[item.type]" class="size-10" />
                                 </div>
-                            </div>
-                        </Transition>
+                            </AvatarFallback>
+                        </Avatar>
 
                         <img
                             v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
@@ -146,8 +145,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
 
                     </GridItemContent>
 
-                    <GridItemOverlay class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset"
-                                     :class="{'library-item-pulse': props.recentUids.has(item.uid)}">
+                    <GridItemOverlay class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
 
                         <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
                             {{ item.durationFormatted }}

@@ -49,6 +49,7 @@ export type LibraryItem = {
   type: 'image' | 'video' | 'audio' | 'file' | 'folder';
   thumbnailUrl: string | null;
   thumbnailAnimatedUrl: string | null;
+  supportsThumbnail: boolean;
   thumbnailPending: boolean;
   size: number;
   sizeFormatted: string;

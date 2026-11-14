@@ -13,7 +13,8 @@ Pinned priorities, in order:
 - No Windows-style cut mode or ⌘X. Copy first, choose copy versus move at the destination.
 - Clipboard contents persist across SPA folder navigation, scoped to the signed-in user; a full reload clears them.
 - Successful copy and move both clear Paragon's clipboard and dismiss the clipboard bar. Errors retain it for retry.
-- Successful copy and move briefly pulse the affected destination cards or rows for 2000ms, independently of selection. Reduced motion uses a static tint; no-op moves do not pulse. Manual source review only, runtime verification pending.
+- Successful copy and move give affected destination cards or rows a 300ms fade-and-grow entrance using the installed animation utilities. A synchronous flash-data watcher marks them before rendering; no-op moves do not animate. Selection is unchanged, and reduced motion disables the entrance. Manual source review only, runtime verification pending.
+- Grid thumbnails reuse Avatar's loading fallback and image entrance, matching table thumbnails while retaining fixed thumbnail dimensions.
 - Copies preserve originals, include folder contents, and receive a “copy” suffix when a destination name already exists.
 - Remaining priorities are pinned, not authorized for implementation yet.
 

@@ -107,7 +107,9 @@ defineExpose({
 
             <ContextMenu v-for="(item, index) in props.items" :key="item.uid">
                 <ContextMenuTrigger as-child @contextmenu.stop>
-                    <TableRow class="cursor-pointer data-[state=selected]:bg-accent/10" :class="{'library-item-pulse': props.recentUids.has(item.uid)}"
+                    <TableRow class="cursor-pointer data-[state=selected]:bg-accent/10" :class="{
+                                  'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.recentUids.has(item.uid),
+                              }"
                               :data-state="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid ? 'selected' : undefined"
                               :data-library-index="index" data-library-item :data-library-file="item.uid"
                               :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="focusItem($event, item.uid)" @dblclick="emit('open', item)"

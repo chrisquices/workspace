@@ -25,6 +25,7 @@ return new class extends Migration
             $table->double('duration')->nullable();
             $table->string('thumbnail_path')->nullable();
             $table->string('thumbnail_animated_path')->nullable();
+            $table->boolean('supports_thumbnail')->default(false);
             $table->boolean('thumbnail_pending')->default(false);
             $table->timestamps();
             $table->softDeletes();

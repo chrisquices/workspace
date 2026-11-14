@@ -26,6 +26,7 @@ class File extends Model
         'width' => 'integer',
         'height' => 'integer',
         'duration' => 'float',
+        'supports_thumbnail' => 'boolean',
         'thumbnail_pending' => 'boolean',
     ];
 

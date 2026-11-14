@@ -65,6 +65,9 @@ class FileResource extends JsonResource
         // Thumbnail Pending
         $thumbnailPending = $file->thumbnail_pending;
 
+        // Supports Thumbnail
+        $supportsThumbnail = $file->supports_thumbnail;
+
         // Size
         $size = $file->size;
         $sizeFormatted = FileHelper::formatSize($size);
@@ -116,6 +119,9 @@ class FileResource extends JsonResource
 
             // Thumbnail Pending
             'thumbnailPending' => $thumbnailPending,
+
+            // Supports Thumbnail
+            'supportsThumbnail' => $supportsThumbnail,
 
             // Size
             'size' => $size,

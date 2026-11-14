@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import {Head, router} from "@inertiajs/vue3";
+import {Head, usePage} from "@inertiajs/vue3";
 import {useEventListener, useTimeoutFn} from "@vueuse/core";
 import {Folder} from "@lucide/vue";
-import {computed, onBeforeUnmount, reactive, useTemplateRef, watch} from "vue";
+import {computed, reactive, toRef, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
 import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
@@ -85,13 +85,13 @@ const recentItems = reactive({
   }, 2000, {immediate: false}),
 });
 
-onBeforeUnmount(router.on("flash", function (event) {
-  const uids = event.detail.flash.affectedItemUids;
-  if (!uids?.length) return;
+watch(toRef(usePage(), "flash"), function (flash, previous) {
+  const uids = flash.affectedItemUids;
+  if (!uids?.length || uids === previous?.affectedItemUids) return;
 
   recentItems.uids = new Set(uids);
   recentItems.timeout.start();
-}));
+}, {immediate: true, flush: "sync"});
 // endregion
 
 const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
@@ -488,20 +488,6 @@ watch(function () {
 </template>
 
 <style scoped>
-:deep(.library-item-pulse) {
-  animation: library-item-pulse 1000ms ease-in-out 2;
-}
-
-@keyframes library-item-pulse {
-  0%, 100% {
-    background-color: color-mix(in oklab, var(--color-accent) 6%, transparent);
-  }
-
-  50% {
-    background-color: color-mix(in oklab, var(--color-accent) 18%, transparent);
-  }
-}
-
 .floating-bars-move,
 .floating-bars-enter-active,
 .floating-bars-leave-active {
@@ -520,11 +506,6 @@ watch(function () {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :deep(.library-item-pulse) {
-    animation: none;
-    background-color: color-mix(in oklab, var(--color-accent) 12%, transparent);
-  }
-
   .floating-bars-move,
   .floating-bars-enter-active,
   .floating-bars-leave-active {

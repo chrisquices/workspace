@@ -730,6 +730,10 @@ class FileService
         $uid = Str::uuid()->toString();
         $mimeType = $file->getMimeType() ?? 'application/octet-stream';
         $extension = $file->extension() ?: 'bin';
+        $supportsThumbnail = str_starts_with($mimeType, 'image/')
+            || str_starts_with($mimeType, 'video/')
+            || str_starts_with($mimeType, 'audio/')
+            || in_array($extension, ['mp4', 'mov', 'mp3', 'wav', 'ogg'], true);
         $directory = 'users/'.$userId.'/files';
         $filename = $uid.'.'.$extension;
         $path = $directory.'/'.$filename;
@@ -740,7 +744,7 @@ class FileService
                 throw new RuntimeException('Unable to store the uploaded file.');
             }
 
-            $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size, $parentId): File {
+            $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size, $parentId, $supportsThumbnail): File {
                 $this->lockFolderSizes($userId);
                 if ($parentId !== null) {
                     File::query()
@@ -761,7 +765,8 @@ class FileService
                     'path' => $path,
                     'mime_type' => $mimeType,
                     'size' => $size,
-                    'thumbnail_pending' => true,
+                    'supports_thumbnail' => $supportsThumbnail,
+                    'thumbnail_pending' => $supportsThumbnail,
                 ]);
 
                 $this->adjustFolderSizes($userId, $parentId, $size);
@@ -788,14 +793,16 @@ class FileService
             throw $exception;
         }
 
-        DB::afterCommit(function () use ($storedFile): void {
-            try {
-                GenerateFileThumbnail::dispatch($storedFile->getKey(), $this);
-            } catch (Throwable $exception) {
-                report($exception);
-                $this->completeThumbnail($storedFile->getKey());
-            }
-        });
+        if ($storedFile->supports_thumbnail) {
+            DB::afterCommit(function () use ($storedFile): void {
+                try {
+                    GenerateFileThumbnail::dispatch($storedFile->getKey(), $this);
+                } catch (Throwable $exception) {
+                    report($exception);
+                    $this->completeThumbnail($storedFile->getKey());
+                }
+            });
+        }
 
         return $storedFile;
     }
