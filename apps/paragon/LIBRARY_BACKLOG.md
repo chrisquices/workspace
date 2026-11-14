@@ -12,13 +12,13 @@ Pinned priorities, in order:
 - Copy with ⌘C; paste copies with ⌘V; move with ⌥⌘V. Ctrl replaces Cmd on non-Mac platforms, with Alt for Move here.
 - No Windows-style cut mode or ⌘X. Copy first, choose copy versus move at the destination.
 - Clipboard contents persist across SPA folder navigation, scoped to the signed-in user; a full reload clears them.
-- Successful copy retains the clipboard. Successful move clears it. Errors retain it for retry.
+- Successful copy and move both clear Paragon's clipboard and dismiss the clipboard bar. Errors retain it for retry.
 - Copies preserve originals, include folder contents, and receive a “copy” suffix when a destination name already exists.
 - Remaining priorities are pinned, not authorized for implementation yet.
 
 ## Drag navigation behavior
 
-- Hover over a folder for 700ms to open it from the grid, table, or folder tree without ending the drag.
+- Hover over a folder for 1000ms to open it from the grid, table, or folder tree without ending the drag.
 - Dragged item IDs, preview, and source folder survive navigation. Drop onto the opened folder's background to move there.
 - Hovering the original folder can navigate back; dropping into the original folder remains a no-op and is disabled.
 - The droppable engine supports opt-in `drag.autoScroll`, accelerating toward scrollable edges and refreshing targets while the pointer is stationary.

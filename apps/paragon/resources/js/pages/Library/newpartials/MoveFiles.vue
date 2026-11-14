@@ -130,7 +130,7 @@ watch(function () {
 
     const timer = setTimeout(function () {
         emit("open-folder", uid);
-    }, 700);
+    }, 1000);
 
     onCleanup(function () {
         clearTimeout(timer);

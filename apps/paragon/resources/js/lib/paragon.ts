@@ -22,13 +22,16 @@ export function useParagonClipboard() {
             destinationFolderUid: null as string | null,
 
             submit(): void {
+                const count = this.uids.length;
+
                 this.post(FileController.copy.url(), {
                     invalidateCacheTags: ["library"],
                     only: ["items", "folders"],
                     preserveScroll: true,
                     preserveState: true,
                     onSuccess: function () {
-                        toast.success("Copies added to this folder.");
+                        clipboardContents.uids = [];
+                        toast.success(`Copied ${count} ${count === 1 ? "item" : "items"} successfully`);
                     },
                     onError: function (errors) {
                         toastFirstValidationError(errors);
@@ -47,6 +50,8 @@ export function useParagonClipboard() {
             destinationFolderUid: null as string | null,
 
             submit(): void {
+                const count = this.uids.length;
+
                 this.patch(FileController.move.url(), {
                     invalidateCacheTags: ["library"],
                     only: ["items", "folders"],
@@ -54,7 +59,7 @@ export function useParagonClipboard() {
                     preserveState: true,
                     onSuccess: function () {
                         clipboardContents.uids = [];
-                        toast.success("Items moved to this folder.");
+                        toast.success(`Moved ${count} ${count === 1 ? "item" : "items"} successfully`);
                     },
                     onError: function (errors) {
                         toastFirstValidationError(errors);
