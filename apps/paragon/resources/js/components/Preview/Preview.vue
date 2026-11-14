@@ -81,7 +81,8 @@ function handleKeydown(event: KeyboardEvent): void {
     <DialogContent
       data-slot="preview"
       :show-close-button="false"
-      class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background/90 p-0 shadow-none outline-none duration-200 motion-reduce:animate-none sm:max-w-none"
+      overlay-class="duration-300 motion-reduce:animate-none"
+      class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background/90 p-0 shadow-none outline-none duration-300 motion-reduce:animate-none sm:max-w-none"
       style="--tw-enter-scale: 1; --tw-exit-scale: 1"
       @open-auto-focus="focusPreview"
       @close-auto-focus="emit('closeAutoFocus', $event)"
