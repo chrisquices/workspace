@@ -39,12 +39,13 @@ import {usePreview} from '@/components/Preview';
 import {mediaIcons} from '@/lib/media';
 import {splitRenameFileName} from '@/lib/file-name';
 import {useLocalPreference} from '@/lib/local-preferences';
-import type {LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
+import type {Library, LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
 import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
 
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
 const props = defineProps<{
+  library: Library;
   libraryItems?: LibraryItem[];
   folders: LibraryFolder[];
   currentFolder: string | null;
@@ -79,7 +80,7 @@ const librarySidebar = shallowRef<InstanceType<typeof LibrarySidebar> | null>(nu
 const libraryUploads = shallowRef<InstanceType<typeof LibraryUploads> | null>(null);
 
 function folderUrl(uid: string): string {
-  return libraryIndex.url({
+  return libraryIndex.url(props.library.uid, {
     mergeQuery: {
       folder: uid === '/' ? null : uid,
       ...(props.isTrash ? {search: null} : {}),
@@ -223,7 +224,7 @@ const searchFilesForm = useInertiaHelperForm({
     submit(): void {
       const submittedSearch = this.search.trim();
 
-      this.get(libraryRoute.value.url({mergeQuery: {search: null}}), {
+      this.get(libraryRoute.value.url(props.library.uid, {mergeQuery: {search: null}}), {
         showProgress: false,
         only: ['libraryItems', 'search'],
         preserveState: true,
@@ -300,7 +301,7 @@ function updateSort(sortBy: string, sortDirection: string): void {
   }
 
   router.push({
-    url: libraryRoute.value.url({mergeQuery: {sortBy: sortBy, sortDirection: sortDirection}}),
+    url: libraryRoute.value.url(props.library.uid, {mergeQuery: {sortBy: sortBy, sortDirection: sortDirection}}),
     props: function (pageProps) {
       return {...pageProps, sortBy: sortBy, sortDirection: sortDirection};
     },
@@ -1019,7 +1020,7 @@ function downloadArchive(uids: string[]): void {
     </Transition>
 
     <!-- Library sidebar -->
-    <LibrarySidebar
+    <LibrarySidebar :library-uid="props.library.uid"
       ref="librarySidebar"
       :folder-nodes="folderNodes"
       :initial-expanded-folder-uids="expandedFolderUids"

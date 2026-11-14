@@ -1,3 +1,7 @@
+export type UploadValidationResponse = {
+  message?: string;
+};
+
 export type UploadConfig = {
   extensions: string[];
   maxSize: number;
@@ -6,5 +10,6 @@ export type UploadConfig = {
 
 export type LibraryUploadTarget = {
   clientId: string;
+  libraryUid: string;
   parentUid: string | null;
 };

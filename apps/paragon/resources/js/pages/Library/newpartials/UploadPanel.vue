@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { router, usePage } from "@inertiajs/vue3";
+import { http, HttpResponseError, objectToFormData } from "@inertiajs/core";
+import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { Check, ChevronDown, CircleAlert, Clock9, CloudUpload, RotateCcw, X } from "@lucide/vue";
-import { computed, onMounted, reactive, shallowRef, toRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, toRef, watch } from "vue";
 import { toast } from "vue-sonner";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import type { DropzoneError, DropzoneState } from "workspace-packages/ui-engines/dropzone";
@@ -16,14 +18,16 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { store } from "@/actions/App/Http/Controllers/UploadController";
 import { useUploadConstraints } from "@/lib/upload";
 import { mediaIcons } from "@/lib/media";
-import type { LibraryFolder } from "@/types/library";
-import type { LibraryUploadTarget } from "@/types/upload";
+import type { Library, LibraryFolder } from "@/types/library";
+import type { LibraryUploadTarget, UploadValidationResponse } from "@/types/upload";
 
 const props = defineProps<{
+    library: Library;
     selectedFolder: LibraryFolder[];
     disabled: boolean;
 }>();
 
+// region --- Uploads --------------------------------------------------------------------------------------------------
 const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}}>();
 
 const dropTarget = shallowRef<HTMLElement | null>(null);
@@ -34,10 +38,13 @@ const destinationUid = computed(function () {
 });
 
 const uploads = reactive({
-    constraints: useUploadConstraints(),
+    constraints: useUploadConstraints(function () { return props.library.allowedExtensions; }),
     targets: new Map<string, LibraryUploadTarget>(),
     parentUid: null as string | null,
+    libraryUid: null as string | null,
     expanded: true,
+    refreshUrl: "",
+    cancelRefresh: null as (() => void) | null,
     labels: {
         queued: "Queued",
         uploading: "Uploading",
@@ -48,7 +55,7 @@ const uploads = reactive({
     },
 
     canAdd: computed(function (): boolean {
-        return !props.disabled && (!uploadEngine.state.value?.items.length || uploads.parentUid === destinationUid.value);
+        return !props.disabled && (!uploadEngine.state.value?.items.length || (uploads.parentUid === destinationUid.value && uploads.libraryUid === props.library.uid));
     }),
 
     isBusy: computed(function (): boolean {
@@ -104,6 +111,7 @@ const uploads = reactive({
 
         if (!engine.getState().items.length) {
             uploads.parentUid = destinationUid.value;
+            uploads.libraryUid = props.library.uid;
         }
 
         engine.config.queue.enabled = false;
@@ -116,6 +124,7 @@ const uploads = reactive({
 
                 uploads.targets.set(item.id, {
                     clientId: crypto.randomUUID().replaceAll("-", ""),
+                    libraryUid: props.library.uid,
                     parentUid: uploads.parentUid,
                 });
             }
@@ -134,7 +143,7 @@ const uploads = reactive({
         uploads.targets.clear();
     },
 
-    transport(entry: UploadEntry, context: UploadContext<void>): Promise<void> {
+    async transport(entry: UploadEntry, context: UploadContext<void>): Promise<void> {
         const target = uploads.targets.get(context.id);
 
         if (!target) throw new Error("The upload destination is missing.");
@@ -145,84 +154,51 @@ const uploads = reactive({
         const file = entry.kind === "file" ? entry.file : null;
         const folderPath = entry.kind === "directory" ? path : path.slice(0, -1);
 
-        return new Promise<void>(function (resolve, reject) {
-            let succeeded = false;
-            let failure: Error | null = null;
-            let cleanup = function (): void {};
-
-            try {
-                router.post(store.url(), {
+        try {
+            const response = await http.getClient().request({
+                method: "post",
+                url: store.url(),
+                data: objectToFormData({
                     file: file,
                     clientId: target.clientId,
+                    libraryUid: target.libraryUid,
                     parentUid: target.parentUid,
                     folderPath: folderPath,
-                }, {
-                    async: true,
-                    forceFormData: true,
-                    invalidateCacheTags: ["library"],
-                    only: ["items", "folders"],
-                    showProgress: false,
-                    preserveScroll: true,
-                    preserveState: true,
+                }),
+                headers: {Accept: "application/json"},
+                signal: context.signal,
+                onUploadProgress: function (progress) {
+                    context.reportProgress({loaded: progress.loaded, total: progress.total});
+                },
+            });
 
-                    onCancelToken: function (token) {
-                        const abort = function (): void {
-                            token.cancel();
-                        };
-
-                        context.signal.addEventListener("abort", abort, {once: true});
-                        cleanup = function (): void {
-                            context.signal.removeEventListener("abort", abort);
-                        };
-
-                        if (context.signal.aborted) abort();
-                    },
-
-                    onProgress: function (progress) {
-                        if (progress) context.reportProgress({loaded: progress.loaded, total: progress.total});
-                    },
-
-                    onSuccess: function () {
-                        succeeded = true;
-                    },
-
-                    onError: function (errors) {
-                        failure = new Error(Object.values(errors)[0] ?? "The upload failed.");
-                    },
-
-                    onHttpException: function () {
-                        failure = new Error("Upload failed. Please try again.");
-
-                        return false;
-                    },
-
-                    onNetworkError: function () {
-                        failure = new Error("Connection lost. Please try again.");
-
-                        return false;
-                    },
-
-                    onCancel: function () {
-                        failure = new DOMException("Upload cancelled.", "AbortError");
-                    },
-
-                    onFinish: function () {
-                        cleanup();
-
-                        if (context.signal.aborted) {
-                            reject(new DOMException("Upload cancelled.", "AbortError"));
-                        } else if (failure || !succeeded) {
-                            reject(failure ?? new Error("The upload did not complete."));
-                        } else {
-                            resolve();
-                        }
-                    },
-                });
-            } catch (error) {
-                cleanup();
-                reject(error);
+            if (!response.headers["content-type"]?.includes("application/json")) {
+                throw new Error("The upload could not finish. Please sign in and try again.");
             }
-        });
+        } catch (error) {
+            if (context.signal.aborted) throw new DOMException("Upload cancelled.", "AbortError");
+            if (error instanceof HttpResponseError && error.response.headers["content-type"]?.includes("application/json")) {
+                const response = JSON.parse(error.response.data) as UploadValidationResponse;
+                throw new Error(response.message ?? "The upload failed.");
+            }
+            throw error;
+        }
+
+        router.flushByCacheTags(["library"]);
+        if (page.props.library?.uid === target.libraryUid) {
+            uploads.cancelRefresh?.();
+            uploads.refreshUrl = page.url;
+            router.reload({
+                onCancelToken: function (token) {
+                    uploads.cancelRefresh = token.cancel;
+                },
+                only: ["items", "folders"],
+                showProgress: false,
+                onError: function (errors) {
+                    toastFirstValidationError(errors);
+                },
+            });
+        }
     },
 });
 
@@ -262,6 +238,15 @@ const dropzone = useDropzone({
 onMounted(function () {
     dropTarget.value = document.body;
 });
+
+watch(function () { return page.url; }, function (url) {
+    if (url !== uploads.refreshUrl) uploads.cancelRefresh?.();
+}, {flush: "sync"});
+
+onBeforeUnmount(function () {
+    uploads.cancelRefresh?.();
+});
+// endregion
 
 defineExpose({
     pickFiles: dropzone.openFilePicker,

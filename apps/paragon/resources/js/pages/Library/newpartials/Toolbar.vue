@@ -10,6 +10,7 @@ import {Button} from "workspace-packages/ui/button";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuItem} from "workspace-packages/ui/dropdown-menu";
 
 const props = defineProps<{
+    libraryUid: string;
   selectedFolder: LibraryFolder[];
   uploadBlocked: boolean;
   uploadDisabled: boolean;
@@ -40,7 +41,7 @@ const sorting = reactive({
 
     const route = props.selectedFolder.at(-1)?.uid === "trash" ? libraryTrash : libraryIndex;
 
-    router.get(route.url({
+    router.get(route.url(props.libraryUid, {
       mergeQuery: {
         sortBy: sortBy,
         sortDirection: direction,

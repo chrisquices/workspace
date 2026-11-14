@@ -21,19 +21,21 @@ use ZipArchive;
 
 class FileService
 {
+    public function __construct(private readonly LibraryService $libraryService) {}
 
     /** @return Collection<int, File> */
-    public function getFiles(int $userId, ?string $parentUid = null, ?string $search = null): Collection
+    public function getFiles(int $userId, int $libraryId, ?string $parentUid = null, ?string $search = null): Collection
     {
         $parentId = null;
 
         if ($parentUid !== null) {
-            $folderRaw = $this->getFolder(userId: $userId, uid: $parentUid);
+            $folderRaw = $this->getFolder(userId: $userId, libraryId: $libraryId, uid: $parentUid);
             $parentId = $folderRaw->id;
         }
 
         $files = File::query()
             ->where('user_id', $userId)
+            ->where('library_id', $libraryId)
             ->where('parent_id', $parentId);
 
         if ($search !== null && $search !== '') {
@@ -49,10 +51,11 @@ class FileService
     }
 
     /** @return Collection<int, File> */
-    public function getFolders(int $userId): Collection
+    public function getFolders(int $userId, int $libraryId): Collection
     {
         $folders = File::query()
             ->where('user_id', $userId)
+            ->where('library_id', $libraryId)
             ->where('mime_type', 'inode/directory')
             ->orderBy('name')
             ->orderBy('id')
@@ -82,26 +85,28 @@ class FileService
         return $folders->whereNull('parent_id')->values()->prepend($root);
     }
 
-    public function getFolder(int $userId, string $uid): File
+    public function getFolder(int $userId, int $libraryId, string $uid): File
     {
         return File::query()
             ->where('user_id', $userId)
+            ->where('library_id', $libraryId)
             ->where('mime_type', 'inode/directory')
             ->where('uid', $uid)
             ->firstOrFail();
     }
 
     /** @return Collection<int, File> */
-    public function getFolderPath(int $userId, ?string $uid): Collection
+    public function getFolderPath(int $userId, int $libraryId, ?string $uid): Collection
     {
         if ($uid === null) {
             return new Collection;
         }
 
-        $folderRaw = $this->getFolder(userId: $userId, uid: $uid);
+        $folderRaw = $this->getFolder(userId: $userId, libraryId: $libraryId, uid: $uid);
 
         $folders = File::query()
             ->where('user_id', $userId)
+            ->where('library_id', $libraryId)
             ->where('mime_type', 'inode/directory')
             ->get()
             ->keyBy('id');
@@ -167,11 +172,13 @@ class FileService
      * @param list<string> $uids
      * @return list<string>
      */
-    public function move(int $userId, array $uids, ?string $destinationFolderUid): array
+    public function move(int $userId, string $sourceLibraryUid, string $destinationLibraryUid, array $uids, ?string $destinationFolderUid): array
     {
-        return DB::transaction(function () use ($userId, $uids, $destinationFolderUid): array {
+        return DB::transaction(function () use ($userId, $sourceLibraryUid, $destinationLibraryUid, $uids, $destinationFolderUid): array {
             $movedUids = [];
             $this->lockFolderSizes($userId);
+            $sourceLibrary = $this->libraryService->getLibrary($userId, $sourceLibraryUid);
+            $destinationLibrary = $this->libraryService->getLibrary($userId, $destinationLibraryUid);
             $folders = File::query()
                 ->where('user_id', $userId)
                 ->where('mime_type', 'inode/directory')
@@ -179,7 +186,7 @@ class FileService
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
-            $destinationFolder = $destinationFolderUid === null ? null : $folders->firstWhere('uid', $destinationFolderUid);
+            $destinationFolder = $destinationFolderUid === null ? null : $folders->where('library_id', $destinationLibrary->id)->firstWhere('uid', $destinationFolderUid);
 
             if ($destinationFolderUid !== null && $destinationFolder === null) {
                 throw (new ModelNotFoundException)->setModel(File::class);
@@ -187,13 +194,20 @@ class FileService
 
             $files = File::query()
                 ->where('user_id', $userId)
-                ->whereIn('uid', $uids)
+                ->where('library_id', $sourceLibrary->id)->whereIn('uid', $uids)
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
             if ($files->count() !== count($uids)) {
                 throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            $transferFiles = $this->getTransferFiles($userId, $sourceLibrary->id, $files->modelKeys());
+            foreach ($transferFiles as $transferFile) {
+                if ($sourceLibrary->id !== $destinationLibrary->id && $transferFile->mime_type !== 'inode/directory') {
+                    $this->libraryService->ensureExtensionAllowed($destinationLibrary->allowed_extensions, $transferFile->name);
+                }
             }
 
             $ancestor = $destinationFolder;
@@ -228,7 +242,7 @@ class FileService
 
             foreach ($ordered as $file) {
                 $current = File::query()->where('user_id', $userId)->whereKey($file->id)->firstOrFail();
-                if ($current->parent_id === $destinationFolder?->id) {
+                if ($current->parent_id === $destinationFolder?->id && $current->library_id === $destinationLibrary->id) {
                     continue;
                 }
 
@@ -239,6 +253,12 @@ class FileService
                 $movedUids[] = $current->uid;
             }
 
+            if ($sourceLibrary->id !== $destinationLibrary->id) {
+                File::query()->withTrashed()->where('user_id', $userId)->whereIn('id', $transferFiles->modelKeys())->update([
+                    'library_id' => $destinationLibrary->id,
+                ]);
+            }
+
             return $movedUids;
         }, attempts: 3);
     }
@@ -247,18 +267,20 @@ class FileService
      * @param list<string> $uids
      * @return list<string>
      */
-    public function copy(int $userId, array $uids, ?string $destinationFolderUid): array
+    public function copy(int $userId, string $sourceLibraryUid, string $destinationLibraryUid, array $uids, ?string $destinationFolderUid): array
     {
         $storedPaths = [];
         $pendingThumbnails = [];
 
         try {
-            $copiedUids = DB::transaction(function () use ($userId, $uids, $destinationFolderUid, &$storedPaths, &$pendingThumbnails): array {
+            $copiedUids = DB::transaction(function () use ($userId, $sourceLibraryUid, $destinationLibraryUid, $uids, $destinationFolderUid, &$storedPaths, &$pendingThumbnails): array {
                 $copiedUids = [];
                 $this->lockFolderSizes($userId);
+                $sourceLibrary = $this->libraryService->getLibrary($userId, $sourceLibraryUid);
+                $destinationLibrary = $this->libraryService->getLibrary($userId, $destinationLibraryUid);
                 $folders = File::query()->where('user_id', $userId)->where('mime_type', 'inode/directory')->lockForUpdate()->get()->keyBy('id');
-                $destination = $destinationFolderUid === null ? null : $folders->firstWhere('uid', $destinationFolderUid);
-                $sources = File::query()->where('user_id', $userId)->whereIn('uid', $uids)->lockForUpdate()->get();
+                $destination = $destinationFolderUid === null ? null : $folders->where('library_id', $destinationLibrary->id)->firstWhere('uid', $destinationFolderUid);
+                $sources = File::query()->where('user_id', $userId)->where('library_id', $sourceLibrary->id)->whereIn('uid', $uids)->lockForUpdate()->get();
 
                 if (($destinationFolderUid !== null && $destination === null) || $sources->count() !== count($uids)) {
                     throw (new ModelNotFoundException)->setModel(File::class);
@@ -302,13 +324,15 @@ class FileService
                     $copy->uid = (string) Str::uuid();
                     $copy->client_id = Str::random(32);
                     $copy->parent_id = $parentId;
+                    $copy->library_id = $destinationLibrary->id;
                     $copy->path = '';
                     $extension = $source->mime_type === 'inode/directory' ? '' : pathinfo($source->name, PATHINFO_EXTENSION);
-                    $copy->name = $this->copyName($userId, $parentId, $source->name, $extension);
+                    $copy->name = $this->copyName($userId, $destinationLibrary->id, $parentId, $source->name, $extension);
 
                     if ($source->mime_type === 'inode/directory') {
                         $copy->size = 0;
                     } else {
+                        $this->libraryService->ensureExtensionAllowed($destinationLibrary->allowed_extensions, $source->name);
                         $disk = Storage::disk($source->disk);
                         foreach (['path', 'thumbnail_path', 'thumbnail_animated_path'] as $attribute) {
                             $path = $source->{$attribute};
@@ -336,7 +360,7 @@ class FileService
                     }
 
                     if ($source->mime_type === 'inode/directory') {
-                        $children = File::query()->where('user_id', $userId)->where('parent_id', $source->id)->lockForUpdate()->get();
+                        $children = File::query()->where('user_id', $userId)->where('library_id', $sourceLibrary->id)->where('parent_id', $source->id)->lockForUpdate()->get();
                         foreach ($children as $child) {
                             $queue[] = [$child, $copy->id];
                         }
@@ -371,14 +395,37 @@ class FileService
         return $copiedUids;
     }
 
-    private function copyName(int $userId, ?int $parentId, string $name, string $extension): string
+    /**
+     * @param list<int> $rootIds
+     * @return Collection<int, File>
+     */
+    private function getTransferFiles(int $userId, int $libraryId, array $rootIds): Collection
+    {
+        $files = new Collection;
+        $pending = $rootIds;
+
+        while ($pending !== []) {
+            $batch = File::query()->withTrashed()
+                ->where('user_id', $userId)->where('library_id', $libraryId)
+                ->whereIn('id', $pending)->orderBy('id')->lockForUpdate()->get();
+            $files = $files->merge($batch);
+            $pending = File::query()->withTrashed()
+                ->where('user_id', $userId)->where('library_id', $libraryId)
+                ->whereIn('parent_id', $pending)->whereNotIn('id', $files->modelKeys())
+                ->pluck('id')->all();
+        }
+
+        return $files;
+    }
+
+    private function copyName(int $userId, int $libraryId, ?int $parentId, string $name, string $extension): string
     {
         $candidate = $name;
         $suffix = $extension === '' ? '' : '.'.$extension;
         $base = $suffix !== '' && str_ends_with($name, $suffix) ? mb_substr($name, 0, -mb_strlen($suffix)) : $name;
         $number = 1;
 
-        while (File::query()->where('user_id', $userId)->where('parent_id', $parentId)->where('name', $candidate)->exists()) {
+        while (File::query()->where('user_id', $userId)->where('library_id', $libraryId)->where('parent_id', $parentId)->where('name', $candidate)->exists()) {
             $label = $number === 1 ? ' copy' : ' copy '.$number;
             $candidate = mb_substr($base, 0, 255 - mb_strlen($label.$suffix)).$label.$suffix;
             $number++;
@@ -393,9 +440,8 @@ class FileService
             ->where('user_id', $userId)
             ->where('uid', $uid)
             ->firstOrFail();
-        $filename = $file->mime_type === 'inode/directory' || $file->extension === ''
-            ? $name
-            : $name.'.'.$file->extension;
+        $extension = $file->mime_type === 'inode/directory' ? '' : pathinfo($file->name, PATHINFO_EXTENSION);
+        $filename = $extension === '' ? $name : $name.'.'.$extension;
 
         if (mb_strlen($filename) > 255) {
             throw new InvalidArgumentException('The file name must be 255 characters or fewer, including the extension.');
@@ -405,12 +451,14 @@ class FileService
         $file->save();
     }
 
-    public function store(int $userId, string $name, ?string $parentUid = null, ?string $uid = null): void
+    public function store(int $userId, string $libraryUid, string $name, ?string $parentUid = null, ?string $uid = null): void
     {
-        DB::transaction(function () use ($userId, $name, $parentUid, $uid): void {
+        DB::transaction(function () use ($userId, $libraryUid, $name, $parentUid, $uid): void {
             $this->lockFolderSizes($userId);
+            $library = $this->libraryService->getLibrary($userId, $libraryUid);
             $parent = $parentUid === null ? null : File::query()
                 ->where('user_id', $userId)
+                ->where('library_id', $library->id)
                 ->where('mime_type', 'inode/directory')
                 ->where('uid', $parentUid)
                 ->lockForUpdate()
@@ -420,6 +468,7 @@ class FileService
                 ->create([
                     'uid' => $uid ?? (string) Str::uuid(),
                     'user_id' => $userId,
+                    'library_id' => $library->id,
                     'parent_id' => $parent?->id,
                     'client_id' => Str::random(32),
                     'name' => $name,
@@ -689,17 +738,18 @@ class FileService
     }
 
     /** @param list<string> $folderPath */
-    public function uploadFile(?UploadedFile $file, int $userId, string $clientId, ?string $parentUid = null, array $folderPath = []): File
+    public function uploadFile(?UploadedFile $file, int $userId, string $libraryUid, string $clientId, ?string $parentUid = null, array $folderPath = []): File
     {
+        $library = $this->libraryService->getLibrary($userId, $libraryUid);
         $parentId = null;
 
         if ($parentUid !== null) {
-            $folderRaw = $this->getFolder(userId: $userId, uid: $parentUid);
+            $folderRaw = $this->getFolder(userId: $userId, libraryId: $library->id, uid: $parentUid);
             $parentId = $folderRaw->id;
         }
 
         if ($file === null) {
-            return $this->resolveUploadFolder(userId: $userId, parentId: $parentId, folderPath: $folderPath);
+            return $this->resolveUploadFolder(userId: $userId, libraryUid: $libraryUid, parentId: $parentId, folderPath: $folderPath);
         }
 
         $existingFileQuery = File::query()
@@ -710,6 +760,10 @@ class FileService
         $existingFile = $existingFileQuery->first();
 
         if ($existingFile) {
+            if ($existingFile->library_id !== $library->id) {
+                throw new InvalidArgumentException('This upload was already saved to another library.');
+            }
+
             return $existingFile;
         }
 
@@ -717,6 +771,7 @@ class FileService
             throw new RuntimeException('The uploaded file is not valid.');
         }
 
+        $this->libraryService->ensureExtensionAllowed($library->allowed_extensions, $file->getClientOriginalName());
         $size = $file->getSize();
 
         if ($size === false) {
@@ -724,7 +779,7 @@ class FileService
         }
 
         if ($folderPath !== []) {
-            $parentId = $this->resolveUploadFolder(userId: $userId, parentId: $parentId, folderPath: $folderPath)->id;
+            $parentId = $this->resolveUploadFolder(userId: $userId, libraryUid: $libraryUid, parentId: $parentId, folderPath: $folderPath)->id;
         }
 
         $uid = Str::uuid()->toString();
@@ -744,11 +799,14 @@ class FileService
                 throw new RuntimeException('Unable to store the uploaded file.');
             }
 
-            $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size, $parentId, $supportsThumbnail): File {
+            $storedFile = DB::transaction(function () use ($uid, $userId, $libraryUid, $clientId, $file, $extension, $path, $mimeType, $size, $parentId, $supportsThumbnail): File {
                 $this->lockFolderSizes($userId);
+                $library = $this->libraryService->getLibrary($userId, $libraryUid);
+                $this->libraryService->ensureExtensionAllowed($library->allowed_extensions, $file->getClientOriginalName());
                 if ($parentId !== null) {
                     File::query()
                         ->where('user_id', $userId)
+                        ->where('library_id', $library->id)
                         ->whereKey($parentId)
                         ->lockForUpdate()
                         ->firstOrFail();
@@ -757,6 +815,7 @@ class FileService
                 $stored = File::create([
                     'uid' => $uid,
                     'user_id' => $userId,
+                    'library_id' => $library->id,
                     'client_id' => $clientId,
                     'parent_id' => $parentId,
                     'name' => $file->getClientOriginalName(),
@@ -786,6 +845,10 @@ class FileService
                 $existingFile = $existingFileQuery->first();
 
                 if ($existingFile) {
+                    if ($existingFile->library_id !== $library->id) {
+                        throw new InvalidArgumentException('This upload was already saved to another library.');
+                    }
+
                     return $existingFile;
                 }
             }
@@ -808,17 +871,19 @@ class FileService
     }
 
     /** @param list<string> $folderPath */
-    private function resolveUploadFolder(int $userId, ?int $parentId, array $folderPath): File
+    private function resolveUploadFolder(int $userId, string $libraryUid, ?int $parentId, array $folderPath): File
     {
         if ($folderPath === []) {
             throw new InvalidArgumentException('An upload folder path is required.');
         }
 
-        return Cache::lock('folder-upload:'.$userId, 30)->block(10, function () use ($userId, $parentId, $folderPath): File {
-            return DB::transaction(function () use ($userId, $parentId, $folderPath): File {
+        return Cache::lock('folder-upload:'.$userId.':'.$libraryUid, 30)->block(10, function () use ($userId, $libraryUid, $parentId, $folderPath): File {
+            return DB::transaction(function () use ($userId, $libraryUid, $parentId, $folderPath): File {
                 $this->lockFolderSizes($userId);
+                $library = $this->libraryService->getLibrary($userId, $libraryUid);
                 $parent = $parentId === null ? null : File::query()
                     ->where('user_id', $userId)
+                    ->where('library_id', $library->id)
                     ->whereKey($parentId)
                     ->lockForUpdate()
                     ->firstOrFail();
@@ -826,6 +891,7 @@ class FileService
                 foreach ($folderPath as $name) {
                     $folderRaw = File::query()
                         ->where('user_id', $userId)
+                        ->where('library_id', $library->id)
                         ->where('parent_id', $parent?->id)
                         ->where('mime_type', 'inode/directory')
                         ->where('name', $name)
@@ -835,8 +901,8 @@ class FileService
 
                     if ($folderRaw === null) {
                         $uid = (string) Str::uuid();
-                        $this->store(userId: $userId, name: $name, parentUid: $parent?->uid, uid: $uid);
-                        $folderRaw = $this->getFolder(userId: $userId, uid: $uid);
+                        $this->store(userId: $userId, libraryUid: $libraryUid, name: $name, parentUid: $parent?->uid, uid: $uid);
+                        $folderRaw = $this->getFolder(userId: $userId, libraryId: $library->id, uid: $uid);
                     }
 
                     $parent = $folderRaw;
@@ -847,9 +913,13 @@ class FileService
         });
     }
 
-    public function deleteFile(int $userId, string $uid): void
+    public function deleteFile(int $userId, string $uid): string
     {
+        $file = $this->getFile($userId, $uid);
+        $libraryUid = $file->library->uid;
         $this->deleteMultiple(userId: $userId, uids: [$uid]);
+
+        return $libraryUid;
     }
 
     /** @param list<string> $uids */
@@ -911,11 +981,12 @@ class FileService
     }
 
     /** @return Collection<int, File> */
-    public function getTrash(int $userId, ?string $search = null): Collection
+    public function getTrash(int $userId, int $libraryId, ?string $search = null): Collection
     {
         $files = File::query()
             ->onlyTrashed()
             ->where('user_id', $userId)
+            ->where('library_id', $libraryId)
             ->whereNull('trash_root_uid');
 
         if ($search !== null && $search !== '') {
@@ -964,7 +1035,7 @@ class FileService
 
                 foreach ($roots as $root) {
                     $parent = $parents->get($root->parent_id);
-                    if ($parent === null || ($parent->trashed() && ! in_array($parent->trash_root_uid ?? $parent->uid, $rootUids, true))) {
+                    if ($parent === null || $parent->library_id !== $root->library_id || ($parent->trashed() && ! in_array($parent->trash_root_uid ?? $parent->uid, $rootUids, true))) {
                         $root->parent_id = null;
                     }
 

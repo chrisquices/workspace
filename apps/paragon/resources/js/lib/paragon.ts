@@ -8,6 +8,7 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 const clipboardContents = reactive({
     userId: null as number | null,
     uids: [] as string[],
+    libraryUid: null as string | null,
 });
 
 export function useParagonClipboard() {
@@ -19,7 +20,15 @@ export function useParagonClipboard() {
         },
         form: {
             uids: [] as string[],
+            sourceLibraryUid: "",
+            destinationLibraryUid: "",
             destinationFolderUid: null as string | null,
+
+            handleSubmit(): void {
+                if (this.processing) return;
+
+                this.submit();
+            },
 
             submit(): void {
                 const count = this.uids.length;
@@ -47,7 +56,15 @@ export function useParagonClipboard() {
         },
         form: {
             uids: [] as string[],
+            sourceLibraryUid: "",
+            destinationLibraryUid: "",
             destinationFolderUid: null as string | null,
+
+            handleSubmit(): void {
+                if (this.processing) return;
+
+                this.submit();
+            },
 
             submit(): void {
                 const count = this.uids.length;
@@ -77,6 +94,7 @@ export function useParagonClipboard() {
         moveFiles.cancel();
         clipboardContents.uids = [];
         clipboardContents.userId = userId;
+        clipboardContents.libraryUid = null;
     }, {immediate: true, flush: "sync"});
 
     onBeforeUnmount(function () {
@@ -89,8 +107,9 @@ export function useParagonClipboard() {
         processing: computed(function () { return newFiles.processing || moveFiles.processing; }),
 
         copy(uids: string[]): void {
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !uids.length) return;
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !page.props.library || !uids.length) return;
             clipboardContents.uids = Array.from(new Set(uids));
+            clipboardContents.libraryUid = page.props.library.uid;
         },
 
         clear(): void {
@@ -99,15 +118,17 @@ export function useParagonClipboard() {
         },
 
         paste(destinationFolderUid: string | null, move: boolean = false): void {
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || destinationFolderUid === "trash") return;
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.libraryUid || !page.props.library || destinationFolderUid === "trash") return;
             if (destinationFolderUid !== null && clipboardContents.uids.includes(destinationFolderUid)) {
                 toast.error("Choose a destination outside the copied folders.");
                 return;
             }
             const form = move ? moveFiles : newFiles;
             form.uids = clipboardContents.uids.slice();
+            form.sourceLibraryUid = clipboardContents.libraryUid;
+            form.destinationLibraryUid = page.props.library.uid;
             form.destinationFolderUid = destinationFolderUid === "/" ? null : destinationFolderUid;
-            form.submit();
+            form.handleSubmit();
         },
     });
 }

@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->uuid('uid')->unique();
             $table->foreignId('user_id')->constrained();
+            $table->foreignId('library_id')->constrained();
             $table->foreignId('parent_id')->nullable()->constrained('files')->nullOnDelete();
             $table->string('client_id', 32);
             $table->string('name');
@@ -31,8 +32,8 @@ return new class extends Migration
             $table->softDeletes();
             $table->uuid('trash_root_uid')->nullable();
 
-            $table->index(['user_id', 'created_at']);
-            $table->index(['user_id', 'deleted_at', 'trash_root_uid']);
+            $table->index(['library_id', 'parent_id', 'created_at']);
+            $table->index(['library_id', 'deleted_at', 'trash_root_uid']);
             $table->index('parent_id');
             $table->unique(['user_id', 'client_id']);
         });

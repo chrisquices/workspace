@@ -21,6 +21,7 @@ class File extends Model
 
     protected $casts = [
         'user_id' => 'integer',
+        'library_id' => 'integer',
         'parent_id' => 'integer',
         'size' => 'integer',
         'width' => 'integer',
@@ -34,6 +35,12 @@ class File extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Library, $this> */
+    public function library(): BelongsTo
+    {
+        return $this->belongsTo(Library::class);
     }
 
     /** @return BelongsTo<File, $this> */

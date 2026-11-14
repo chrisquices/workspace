@@ -3,16 +3,18 @@
 namespace App\Http\Middleware;
 
 use App\Helpers\LibraryHelper;
+use App\Http\Resources\Library\LibraryResource;
 use App\Http\Resources\Library\SupportedFileFormatsResource;
 use App\Http\Resources\Preference\PreferenceResource;
 use App\Http\Resources\User\UserResource;
+use App\Services\LibraryService;
 use App\Services\PreferenceService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    public function __construct(private readonly PreferenceService $preferenceService) {}
+    public function __construct(private readonly PreferenceService $preferenceService, private readonly LibraryService $libraryService) {}
 
     /**
      * The root template that's loaded on the first page visit.
@@ -81,6 +83,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => $auth,
             'config' => $config,
             'preferences' => $preferences,
+            'libraries' => fn (): array => $userRaw === null ? [] : LibraryResource::collection($this->libraryService->getLibraries($userRaw->id))->resolve(),
         ];
     }
 }

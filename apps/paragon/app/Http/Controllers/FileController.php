@@ -29,9 +29,10 @@ class FileController extends Controller
     {
         $user = $request->user();
         $data = $request->validated();
-        $this->fileService->store(userId: $user->id, name: $data['name'], parentUid: $data['parentUid'] ?? null);
+        $this->fileService->store(userId: $user->id, libraryUid: $data['libraryUid'], name: $data['name'], parentUid: $data['parentUid'] ?? null);
 
         return to_route('library.index', [
+            'uid' => $data['libraryUid'],
             'folder' => $data['parentUid'] ?? null,
         ]);
     }
@@ -56,7 +57,7 @@ class FileController extends Controller
         $data = $request->validated();
 
         try {
-            $movedUids = $this->fileService->move(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
+            $movedUids = $this->fileService->move(userId: $user->id, sourceLibraryUid: $data['sourceLibraryUid'], destinationLibraryUid: $data['destinationLibraryUid'], uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
                 'uids' => 'The selected files or destination folder are no longer available.',
@@ -82,7 +83,7 @@ class FileController extends Controller
         $data = $request->validated();
 
         try {
-            $copiedUids = $this->fileService->copy(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
+            $copiedUids = $this->fileService->copy(userId: $user->id, sourceLibraryUid: $data['sourceLibraryUid'], destinationLibraryUid: $data['destinationLibraryUid'], uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
                 'uids' => 'The selected files or destination folder are no longer available.',
@@ -198,7 +199,7 @@ class FileController extends Controller
         $user = $request->user();
 
         try {
-            $this->fileService->deleteFile(userId: $user->id, uid: $uid);
+            $libraryUid = $this->fileService->deleteFile(userId: $user->id, uid: $uid);
         } catch (ModelNotFoundException) {
             abort(404);
         } catch (Throwable $exception) {
@@ -209,7 +210,7 @@ class FileController extends Controller
             ]);
         }
 
-        return $request->header('X-Library-Return-Home') === '1' ? to_route('library.index') : back();
+        return $request->header('X-Library-Return-Home') === '1' ? to_route('library.index', ['uid' => $libraryUid]) : back();
     }
 
     public function deleteMultiple(DeleteMultipleFileRequest $request): RedirectResponse

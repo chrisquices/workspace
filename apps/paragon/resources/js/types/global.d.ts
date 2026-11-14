@@ -1,6 +1,7 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
 import type {Preferences} from '@/types/preferences';
+import type {Library} from '@/types/library';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -24,6 +25,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             preferences: Preferences | null;
+            libraries: Library[];
+            library?: Library;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

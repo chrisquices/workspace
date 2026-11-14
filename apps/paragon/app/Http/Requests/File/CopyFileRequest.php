@@ -21,6 +21,8 @@ class CopyFileRequest extends FormRequest
         $destinationFolderUid = ['present', 'nullable', 'uuid'];
 
         return [
+            'sourceLibraryUid' => ['required', 'uuid'],
+            'destinationLibraryUid' => ['required', 'uuid'],
             'uids' => $uids,
             'uids.*' => $uid,
             'destinationFolderUid' => $destinationFolderUid,

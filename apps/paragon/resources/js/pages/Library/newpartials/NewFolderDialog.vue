@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
+import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
@@ -9,6 +9,7 @@ import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { LibraryFolder } from "@/types/library";
 
 const props = defineProps<{
+    libraryUid: string;
     selectedFolder: LibraryFolder[]
 }>();
 
@@ -19,13 +20,17 @@ const newFolderDialog = useInertiaHelperForm({
     },
     form: {
         name: "",
+        libraryUid: props.libraryUid,
         parentUid: null as string | null,
 
         handleSubmit(): void {
             if (this.processing) return;
 
             this.name = this.name.trim();
+            this.libraryUid = props.libraryUid;
             this.parentUid = props.selectedFolder.at(-1)?.uid ?? null;
+            if (this.parentUid === "trash") return;
+            if (this.parentUid === "/") this.parentUid = null;
 
             this.submit();
         },
@@ -36,6 +41,9 @@ const newFolderDialog = useInertiaHelperForm({
 
                 onSuccess: function () {
                     newFolderDialog.hide();
+                },
+                onError: function (errors) {
+                    toastFirstValidationError(errors);
                 },
             });
         },

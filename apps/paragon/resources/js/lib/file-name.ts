@@ -1,14 +1,14 @@
-import type {LibraryItem} from '@/types/library';
+import type {LibraryItem, RenameFileName} from '@/types/library';
 
-export function splitRenameFileName(item: LibraryItem): {name: string; suffix: string} {
-  if (item.type === 'folder' || !item.extension) {
+export function splitRenameFileName(item: LibraryItem): RenameFileName {
+  if (item.type === 'folder' || !item.name.includes('.')) {
     return {name: item.name, suffix: ''};
   }
 
   const extensionStart = item.name.lastIndexOf('.');
 
   return {
-    name: extensionStart > 0 ? item.name.slice(0, extensionStart) : item.name,
-    suffix: `.${item.extension}`,
+    name: item.name.slice(0, extensionStart),
+    suffix: item.name.slice(extensionStart),
   };
 }

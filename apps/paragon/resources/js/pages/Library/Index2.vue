@@ -44,7 +44,7 @@ import {usePreview, MediaPreview} from '@/components/Preview';
 import {mediaIcons} from '@/lib/media';
 import {splitRenameFileName} from '@/lib/file-name';
 import {useLocalPreference} from '@/lib/local-preferences';
-import type {LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
+import type {Library, LibraryFolder, LibraryFolderNode, LibraryItem} from '@/types/library';
 import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {useDropzone} from 'workspace-packages/ui-engines/dropzone/vue';
@@ -63,6 +63,7 @@ type SortField = 'name' | 'type' | 'size' | 'created_at';
 // region --- Library ----------------------------------------------------------------------------------------------------------------------
 
 const props = defineProps<{
+  library: Library;
   items?: LibraryItem[];
   folders: LibraryFolder[];
   currentFolder: string | null;
@@ -322,7 +323,7 @@ onBeforeUnmount(function () {
 // endregion
 
 function folderUrl(uid: string): string {
-  return libraryIndex.url({
+  return libraryIndex.url(props.library.uid, {
     mergeQuery: {
       folder: uid === '/' ? null : uid,
       ...(props.isTrash ? {search: null} : {}),
@@ -511,7 +512,7 @@ const searchFilesForm = useInertiaHelperForm({
     submit(): void {
       const submittedSearch = this.search.trim();
 
-      this.get(libraryRoute.value.url({mergeQuery: {search: null}}), {
+      this.get(libraryRoute.value.url(props.library.uid, {mergeQuery: {search: null}}), {
         showProgress: false,
         only: ['items', 'search'],
         preserveState: true,
@@ -588,7 +589,7 @@ function updateSort(sortBy: string, sortDirection: string): void {
   }
 
   router.push({
-    url: libraryRoute.value.url({mergeQuery: {sortBy: sortBy, sortDirection: sortDirection}}),
+    url: libraryRoute.value.url(props.library.uid, {mergeQuery: {sortBy: sortBy, sortDirection: sortDirection}}),
     props: function (pageProps) {
       return {...pageProps, sortBy: sortBy, sortDirection: sortDirection};
     },
@@ -1641,7 +1642,7 @@ function confirmContextFileDeletion(item: LibraryItem): void {
 
         <!-- Open Trash -->
         <Button as-child type="button" size="default" :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
-          <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
+          <Link :href="libraryTrash(props.library.uid, {query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
             <Trash2/>
             Trash
           </Link>

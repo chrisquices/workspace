@@ -1,5 +1,11 @@
 import type {UploadFile} from '@/components/Upload';
 
+export type Library = {
+  uid: string;
+  name: string;
+  allowedExtensions: string[];
+};
+
 export type LibraryUploadItem = UploadFile & {
   file: globalThis.File | null;
   parentUid: string | null;
@@ -69,4 +75,9 @@ export type LibraryItem = {
   durationFormatted: string | null;
   album?: string[];
   tags?: string[];
+};
+
+export type RenameFileName = {
+  name: string;
+  suffix: string;
 };

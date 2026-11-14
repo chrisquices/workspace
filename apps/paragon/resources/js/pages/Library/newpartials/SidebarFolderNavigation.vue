@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3";
+import type { QueryParams } from "@/wayfinder";
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
-import { Folder, House, LibraryBig, Trash2 } from "@lucide/vue";
-import { computed, reactive } from "vue";
+import { Folder, House, LibraryBig, Settings2, Trash2 } from "@lucide/vue";
+import { computed, reactive, ref, useTemplateRef } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
-import { useLocalPreference } from "@/lib/local-preferences";
-import type { LibraryFolder, LibraryFolderMenuItem, LibraryFolderNode } from "@/types/library";
+import { toastFirstValidationError } from "workspace-packages/inertia-helper";
+import EditLibraryDialog from "@/pages/Library/newpartials/EditLibraryDialog.vue";
+import type { Library, LibraryFolder, LibraryFolderMenuItem, LibraryFolderNode } from "@/types/library";
 
 const props = defineProps<{
+    library: Library;
     folders: LibraryFolder[];
     selectedFolder: LibraryFolder[];
 }>();
+
+// region --- Edit Library ---------------------------------------------------------------------------------------------
+const editLibraryDialog = useTemplateRef<InstanceType<typeof EditLibraryDialog>>("editLibraryDialog");
+// endregion
 
 const folderTree = reactive({
     nodes: computed(function (): LibraryFolderNode[] {
@@ -28,7 +35,7 @@ const folderTree = reactive({
         });
     }),
 
-    expandedNodeUids: useLocalPreference("library.expanded-folder-uids"),
+    expandedNodeUids: ref<string[]>([]),
 
     contextItem: null as LibraryFolderMenuItem | null,
 
@@ -54,17 +61,15 @@ function findFolder(folders: LibraryFolder[], uid: string): LibraryFolder | unde
 
 const folderNavigation = reactive({
     url(uid: string): string {
-        return libraryIndex.url({
-            mergeQuery: {
-                folder: uid === "/" ? null : uid,
-                ...(props.selectedFolder.at(-1)?.uid === "trash" ? {search: null} : {}),
-            },
-        });
+        const query: QueryParams = {folder: uid === "/" ? null : uid};
+        if (props.selectedFolder.at(-1)?.uid === "trash") query.search = null;
+
+        return libraryIndex.url(props.library.uid, {mergeQuery: query});
     },
 
     open(uid: string, preserveState: boolean = false): void {
         if (uid === "trash") {
-            router.get(libraryTrash.url({
+            router.get(libraryTrash.url(props.library.uid, {
                 mergeQuery: {
                     folder: null,
                     search: null,
@@ -72,14 +77,21 @@ const folderNavigation = reactive({
                 },
             }), {}, {
                 viewTransition: true,
+                preserveState: true,
+                onError: function (errors) {
+                    toastFirstValidationError(errors);
+                },
             });
 
             return;
         }
 
         router.get(folderNavigation.url(uid), {}, {
-            preserveState: preserveState,
+            preserveState: true,
             viewTransition: !preserveState,
+            onError: function (errors) {
+                toastFirstValidationError(errors);
+            },
         });
     },
 
@@ -120,9 +132,13 @@ defineExpose({
         <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
             <div class="flex min-w-0 items-center gap-2">
                 <LibraryBig class="size-4 shrink-0" />
-                <h1 class="font-semibold tracking-wide">Library</h1>
+                <h1 class="truncate font-semibold tracking-wide" :title="props.library.name">{{ props.library.name }}</h1>
             </div>
 
+            <Button type="button" variant="ghost" size="icon-sm" title="Edit Library" @click="editLibraryDialog?.show({uid: props.library.uid, name: props.library.name, allowed_extensions: props.library.allowedExtensions.join(', ')})">
+                <Settings2 />
+                <span class="sr-only">Edit Library</span>
+            </Button>
         </SidebarHeader>
 
         <SidebarContent data-library-folder-tree>
@@ -142,5 +158,6 @@ defineExpose({
                 <span>Trash</span>
             </Button>
         </SidebarFooter>
+        <EditLibraryDialog ref="editLibraryDialog" />
     </Sidebar>
 </template>

@@ -73,8 +73,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Library routes
     Route::prefix('')->name('')->group(function () {
-        Route::get('library', [LibraryController::class, 'index'])->name('library.index');
-        Route::get('library/trash', [LibraryController::class, 'trash'])->name('library.trash');
+        Route::get('libraries/{uid}', [LibraryController::class, 'index'])->whereUuid('uid')->name('library.index');
+        Route::get('libraries/{uid}/trash', [LibraryController::class, 'trash'])->whereUuid('uid')->name('library.trash');
+        Route::post('libraries', [LibraryController::class, 'store'])->name('library.store');
+        Route::patch('libraries/{uid}', [LibraryController::class, 'update'])->whereUuid('uid')->name('library.update');
     });
 
     // Files

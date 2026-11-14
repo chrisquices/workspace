@@ -8,6 +8,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
 
 const props = defineProps<{
+    libraryUid: string;
     search: string;
     isTrash: boolean;
 }>();
@@ -55,7 +56,7 @@ const searchItems = useInertiaHelperForm({
         submit(): void {
             const route = props.isTrash ? libraryTrash : libraryIndex;
 
-            this.get(route.url({
+            this.get(route.url(props.libraryUid, {
                 mergeQuery: {
                     search: null,
                 },

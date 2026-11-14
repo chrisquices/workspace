@@ -1,13 +1,18 @@
 import {usePage} from '@inertiajs/vue3';
-import {computed} from 'vue';
+import {computed, toValue} from 'vue';
+import type {MaybeRefOrGetter} from 'vue';
 import type {UploadConfig} from '@/types/upload';
 
-export function useUploadConstraints() {
+export function useUploadConstraints(allowedExtensions?: MaybeRefOrGetter<readonly string[]>) {
     const page = usePage<{config: {upload: UploadConfig}}>();
 
     return computed(function () {
         const config = page.props.config.upload;
-        const accept = config.extensions.map(function (extension) {
+        const allowed = toValue(allowedExtensions) ?? [];
+        const extensions = config.extensions.filter(function (extension) {
+            return !allowed.length || allowed.includes(extension);
+        });
+        const accept = extensions.map(function (extension) {
             return `.${extension}`;
         });
 

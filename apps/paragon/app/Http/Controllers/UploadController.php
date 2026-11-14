@@ -4,29 +4,41 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Upload\StoreUploadRequest;
 use App\Services\FileService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Throwable;
 
 class UploadController extends Controller
 {
     public function __construct(private readonly FileService $fileService) {}
 
-    public function store(StoreUploadRequest $request): RedirectResponse
+    public function store(StoreUploadRequest $request): JsonResponse|RedirectResponse
     {
         $data = $request->validated();
         $user = $request->user();
         $file = $data['file'] ?? null;
 
         try {
-            $this->fileService->uploadFile(file: $file, userId: $user->id, clientId: $data['clientId'], parentUid: $data['parentUid'] ?? null, folderPath: $data['folderPath'] ?? []);
+            $this->fileService->uploadFile(file: $file, userId: $user->id, libraryUid: $data['libraryUid'], clientId: $data['clientId'], parentUid: $data['parentUid'] ?? null, folderPath: $data['folderPath'] ?? []);
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['file' => $exception->getMessage()]);
+        } catch (ModelNotFoundException) {
+            throw ValidationException::withMessages(['libraryUid' => 'The library or destination folder is no longer available.']);
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withErrors(provider: $file === null ? [
+            throw ValidationException::withMessages($file === null ? [
                 'folderPath' => 'Unable to upload the folder. Please try again.',
             ] : [
                 'file' => 'Unable to upload the file. Please try again.',
             ]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['uploaded' => true]);
         }
 
         return back();

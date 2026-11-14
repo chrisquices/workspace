@@ -82,19 +82,19 @@ class LibraryHelper
      * @param  array<array-key, array{name: string, uid: string}>  $folderPath
      * @return list<array{title: string, href: string}>
      */
-    public static function generateBreadcrumbs(array $folderPath, bool $isTrash = false): array
+    public static function generateBreadcrumbs(array $folderPath, string $libraryUid, string $libraryName, bool $isTrash = false): array
     {
         $breadcrumbs = [
             [
-                'title' => 'Library',
-                'href' => route('library.index'),
+                'title' => $libraryName,
+                'href' => route('library.index', ['uid' => $libraryUid]),
             ],
         ];
 
         if ($isTrash) {
             $breadcrumbs[] = [
                 'title' => 'Trash',
-                'href' => route('library.trash'),
+                'href' => route('library.trash', ['uid' => $libraryUid]),
             ];
         }
 
@@ -102,6 +102,7 @@ class LibraryHelper
             $breadcrumbs[] = [
                 'title' => $folder['name'],
                 'href' => route('library.index', [
+                    'uid' => $libraryUid,
                     'folder' => $folder['uid'],
                 ]),
             ];

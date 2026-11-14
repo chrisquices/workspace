@@ -17,6 +17,7 @@ import type {LibraryFolderNode} from '@/types/library';
 // region --- Library Sidebar --------------------------------------------------------------------------------------------------------------
 
 const props = defineProps<{
+  libraryUid: string;
   folderNodes: LibraryFolderNode[];
   initialExpandedFolderUids: string[];
   currentFolder: string | null;
@@ -87,7 +88,7 @@ defineExpose({openNewFolder: openNewFolder});
 
       <!-- Open Trash -->
       <Button as-child type="button" size="default" :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
-        <Link :href="libraryTrash({query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
+        <Link :href="libraryTrash(props.libraryUid, {query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="library">
           <Trash2/>
           Trash
         </Link>

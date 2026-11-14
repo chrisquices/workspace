@@ -9,6 +9,7 @@ import SelectionPreview from "@/pages/Library/newpartials/SelectionPreview.vue";
 import type { LibraryFolder, LibraryItem } from "@/types/library";
 
 const props = defineProps<{
+    libraryUid: string;
     element: HTMLElement | null;
     items: LibraryItem[];
     folders: LibraryFolder[];
@@ -28,13 +29,17 @@ const moveFilesForm = useInertiaHelperForm({
     },
     form: {
         uids: [] as string[],
+        sourceLibraryUid: props.libraryUid,
+        destinationLibraryUid: props.libraryUid,
         destinationFolderUid: null as string | null,
 
         handleSubmit(uids: string[], targetUid: string): void {
             if (this.processing) return;
             if (!moveFiles.canDrop(uids, targetUid)) return;
 
-            this.uids = [...uids];
+            this.uids = uids.slice();
+            this.sourceLibraryUid = props.libraryUid;
+            this.destinationLibraryUid = props.libraryUid;
             this.destinationFolderUid = targetUid === "/" ? null : targetUid;
             this.submit();
         },

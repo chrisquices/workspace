@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import {Link} from '@inertiajs/vue3';
-import {LayoutDashboard, LibraryBig} from '@lucide/vue';
+import {Link, usePage} from '@inertiajs/vue3';
+import {useTemplateRef} from 'vue';
+import {Button} from 'workspace-packages/ui/button';
+import NewLibraryDialog from '@/pages/Library/newpartials/NewLibraryDialog.vue';
+import {LayoutDashboard, LibraryBig, Plus} from '@lucide/vue';
 import {Toaster} from 'vue-sonner';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
 import {PreviewProvider} from '@/components/Preview';
@@ -8,6 +11,11 @@ import {providePreview} from '@/components/Preview/utils';
 import {index as dashboard} from '@/routes/dashboard';
 import {index as library} from '@/routes/library';
 import paragonLogo from '@/../img/paragon.png';
+
+// region --- Library Navigation ---------------------------------------------------------------------------------------
+const page = usePage();
+const newLibraryDialog = useTemplateRef<InstanceType<typeof NewLibraryDialog>>("newLibraryDialog");
+// endregion
 
 // region --- Preview ----------------------------------------------------------------------------------------------------------------------
 providePreview();
@@ -20,6 +28,7 @@ providePreview();
     <Toaster/>
 
     <PreviewProvider/>
+    <NewLibraryDialog ref="newLibraryDialog"/>
 
     <!-- Navigation -->
     <Sidebar collapsible="none" size="icon" class=" bg-transparent py-2">
@@ -39,12 +48,21 @@ providePreview();
             </SidebarMenuButton>
           </SidebarMenuItem>
 
-          <SidebarMenuItem>
-            <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Library/Index'">
-              <Link :href="library()" :view-transition="$page.component === 'Library/Index'" prefetch cache-tags="library">
+          <SidebarMenuItem v-for="entry in page.props.libraries" :key="entry.uid">
+            <SidebarMenuButton as-child size="icon" :is-active="page.component === 'Library/Index5' && page.props.library?.uid === entry.uid">
+              <Link :href="library(entry.uid)" :title="entry.name" preserve-state view-transition prefetch cache-tags="library">
                 <LibraryBig/>
-                <span class="sr-only">Library</span>
+                <span class="sr-only">{{ entry.name }}</span>
               </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+
+          <SidebarMenuItem>
+            <SidebarMenuButton as-child size="icon">
+              <Button type="button" variant="ghost" size="icon" title="New Library" @click="newLibraryDialog?.show()">
+                <Plus/>
+                <span class="sr-only">New Library</span>
+              </Button>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

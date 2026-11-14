@@ -7,7 +7,7 @@ import type {tableSizes} from "workspace-packages/ui/table";
 import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {useLocalPreference} from "@/lib/local-preferences";
-import type {LibraryFolder, LibraryItem} from "@/types/library";
+import type {Library, LibraryFolder, LibraryItem} from "@/types/library";
 import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import ContextMenuItems from "@/pages/Library/newpartials/ContextMenuItems.vue";
@@ -43,6 +43,7 @@ import Virtualizer from "@/pages/Library/newpartials/Virtualizer.vue";
 import MoveFiles from "@/pages/Library/newpartials/MoveFiles.vue";
 
 const props = defineProps<{
+  library: Library
   folders: LibraryFolder[]
   selectedFolder: LibraryFolder[]
   breadcrumbs: BreadcrumbItemData[]
@@ -92,6 +93,10 @@ watch(toRef(usePage(), "flash"), function (flash, previous) {
   recentItems.uids = new Set(uids);
   recentItems.timeout.start();
 }, {immediate: true, flush: "sync"});
+watch(function () { return props.library.uid; }, function () {
+  recentItems.uids.clear();
+  recentItems.timeout.stop();
+});
 // endregion
 
 const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
@@ -102,7 +107,13 @@ const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
+// region --- Preview --------------------------------------------------------------------------------------------------
 const preview = usePreview();
+
+watch(function () { return props.library.uid; }, function () {
+  preview.close();
+});
+// endregion
 const detailsSidebar = useTemplateRef<InstanceType<typeof SidebarInformation>>("detailsSidebar");
 const newFolderDialog = useTemplateRef<InstanceType<typeof NewFolderDialog>>("newFolderDialog");
 const renameFileDialog = useTemplateRef<InstanceType<typeof RenameFileDialog>>("renameFileDialog");
@@ -227,14 +238,14 @@ watch(function () {
 </script>
 
 <template>
-  <Head :title="props.isTrash ? 'Trash' : 'Library'"/>
+  <Head :title="props.isTrash ? `${props.library.name} — Trash` : props.library.name"/>
 
   <Page ref="libraryPage" class="[&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-accent [&_[data-drop-active]]:ring-inset" @dragstart.prevent
         @pointerover="folderSidebar?.prefetch($event)" @pointerout="folderSidebar?.prefetch($event)">
 
     <!-- Folder Navigation -->
     <PageAside>
-      <SidebarFolderNavigation ref="folderSidebar" :folders="props.folders" :selected-folder="props.selectedFolder">
+      <SidebarFolderNavigation :key="props.library.uid" ref="folderSidebar" :library="props.library" :folders="props.folders" :selected-folder="props.selectedFolder">
         <template #context-menu="{ item }">
           <ContextMenuItems
               :item="item"
@@ -257,7 +268,7 @@ watch(function () {
     </PageAside>
 
     <!-- Main -->
-    <PageMain>
+    <PageMain :key="props.library.uid">
 
       <!-- Library -->
       <ContextMenu>
@@ -278,6 +289,7 @@ watch(function () {
                 <div class="flex w-full basis-full flex-wrap items-center gap-2">
                   <Toolbar
                       ref="toolbar"
+                      :library-uid="props.library.uid"
                       class="min-w-0 flex-1"
                       :selected-folder="props.selectedFolder"
                       :sort-by="props.sortBy"
@@ -287,7 +299,7 @@ watch(function () {
                       @new-folder="newFolderDialog?.show()"
                       @upload-files="uploadPanel?.pickFiles()"
                       @upload-folder="uploadPanel?.pickFolder()"/>
-                  <Search ref="search" :search="props.search" :is-trash="props.isTrash"/>
+                  <Search ref="search" :library-uid="props.library.uid" :search="props.search" :is-trash="props.isTrash"/>
                 </div>
               </PageSectionHeadingActions>
             </PageSectionHeading>
@@ -484,22 +496,22 @@ watch(function () {
 
     <!-- File Information -->
     <PageAside>
-      <SidebarInformation ref="detailsSidebar" :items="props.items" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash"/>
+      <SidebarInformation :key="props.library.uid" ref="detailsSidebar" :items="props.items" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash"/>
     </PageAside>
 
-    <MoveFiles :element="libraryPage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
+    <MoveFiles :key="`MoveFiles-${props.library.uid}`" :library-uid="props.library.uid" :element="libraryPage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
                :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" @open-folder="folderSidebar?.open($event, true)" />
 
-    <DeleteFileAlertDialog ref="deleteFileAlertDialog" :selected-folder="props.selectedFolder"/>
-    <DeleteFilesAlertDialog ref="deleteFilesAlertDialog"/>
-    <PurgeFileAlertDialog ref="purgeFileAlertDialog"/>
-    <PurgeFilesAlertDialog ref="purgeFilesAlertDialog"/>
-    <RenameFileDialog ref="renameFileDialog"/>
-    <NewFolderDialog ref="newFolderDialog" :selected-folder="props.selectedFolder"/>
-    <RestoreFiles ref="restoreFiles"/>
-    <UploadPanel ref="uploadPanel" :selected-folder="props.selectedFolder" :disabled="props.isTrash"/>
-    <Thumbnail ref="thumbnail" :items="props.items"/>
-    <Virtualizer ref="virtualizer" :element="items.gridElement?.$el ?? null" :items="items.loadedItems"/>
+    <DeleteFileAlertDialog :key="`DeleteFileAlertDialog-${props.library.uid}`" ref="deleteFileAlertDialog" :selected-folder="props.selectedFolder"/>
+    <DeleteFilesAlertDialog :key="`DeleteFilesAlertDialog-${props.library.uid}`" ref="deleteFilesAlertDialog"/>
+    <PurgeFileAlertDialog :key="`PurgeFileAlertDialog-${props.library.uid}`" ref="purgeFileAlertDialog"/>
+    <PurgeFilesAlertDialog :key="`PurgeFilesAlertDialog-${props.library.uid}`" ref="purgeFilesAlertDialog"/>
+    <RenameFileDialog :key="`RenameFileDialog-${props.library.uid}`" ref="renameFileDialog"/>
+    <NewFolderDialog :key="`NewFolderDialog-${props.library.uid}`" ref="newFolderDialog" :library-uid="props.library.uid" :selected-folder="props.selectedFolder"/>
+    <RestoreFiles :key="`RestoreFiles-${props.library.uid}`" ref="restoreFiles"/>
+    <UploadPanel ref="uploadPanel" :library="props.library" :selected-folder="props.selectedFolder" :disabled="props.isTrash"/>
+    <Thumbnail :key="`Thumbnail-${props.library.uid}`" ref="thumbnail" :items="props.items"/>
+    <Virtualizer :key="`Virtualizer-${props.library.uid}`" ref="virtualizer" :element="items.gridElement?.$el ?? null" :items="items.loadedItems"/>
   </Page>
 </template>
 
