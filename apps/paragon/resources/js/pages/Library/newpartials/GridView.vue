@@ -71,7 +71,8 @@ function focusItem(event: MouseEvent, uid: string): void {
                     :class="{'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid) && item.type !== 'folder'}"
                     :style="style"
                     interactive
-                    :selected="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid"
+                    :selected="props.selectedUids.includes(item.uid)"
+                    :highlighted="props.focusedUid === item.uid"
                     :data-library-index="index"
                     data-library-item
                     :data-library-file="item.uid"

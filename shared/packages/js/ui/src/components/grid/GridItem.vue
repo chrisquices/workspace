@@ -13,6 +13,7 @@ interface Props extends PrimitiveProps {
   class?: HTMLAttributes["class"]
   interactive?: boolean
   selected?: boolean
+  highlighted?: boolean
   disabled?: boolean
   loading?: boolean
 }
@@ -20,6 +21,7 @@ interface Props extends PrimitiveProps {
 const props = withDefaults(defineProps<Props>(), {
   interactive: false,
   selected: false,
+  highlighted: false,
   disabled: false,
   loading: false,
 })
@@ -67,12 +69,14 @@ function suppressKeysWhenInert(event: KeyboardEvent) {
       :aria-busy="props.loading || undefined"
       :data-interactive="props.interactive || undefined"
       :data-selected="props.selected || undefined"
+      :data-highlighted="props.highlighted || undefined"
       :data-disabled="props.disabled || undefined"
       :data-loading="props.loading || undefined"
       :class="cn(
       gridItemVariants({
         interactive: props.interactive,
         selected: props.selected,
+        highlighted: props.highlighted,
         inert,
         virtualized,
       }),

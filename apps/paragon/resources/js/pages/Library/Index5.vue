@@ -125,7 +125,12 @@ useHotkeys({
     handler: function ({event}) {
       if (!libraryShortcutAllowed(event)) return;
       const item = items.loadedItems.find(function (candidate) { return candidate.uid === detailsSidebar.value?.uid; });
-      if (!item || (item.type === "folder" && props.isTrash)) return;
+      if (!item) {
+        const first = items.loadedItems[0];
+        if (first && focusPreviewedItem(first.uid)) event.preventDefault();
+        return;
+      }
+      if (item.type === "folder" && props.isTrash) return;
       event.preventDefault();
       if (item.type === "folder") folderSidebar.value?.open(item.uid);
       else preview.open(() => props.items ?? [], item.uid, focusPreviewedItem);
