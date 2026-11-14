@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {Head} from "@inertiajs/vue3";
+import {useEventListener} from "@vueuse/core";
 import {Folder} from "@lucide/vue";
 import {computed, reactive, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
@@ -15,7 +16,7 @@ import SidebarInformation from "@/pages/Library/newpartials/SidebarInformation.v
 import SidebarInformationTrigger from "@/pages/Library/newpartials/SidebarInformationTrigger.vue";
 import DeleteFileAlertDialog from "@/pages/Library/newpartials/DeleteFileAlertDialog.vue";
 import DeleteFilesAlertDialog from "@/pages/Library/newpartials/DeleteFilesAlertDialog.vue";
-import {downloadFile, downloadFiles} from "@/lib/paragon";
+import {downloadFile, downloadFiles, useParagonClipboard} from "@/lib/paragon";
 import RestoreFiles from "@/pages/Library/newpartials/RestoreFiles.vue";
 import {usePreview} from "@/components/Preview";
 import SidebarFolderNavigation from "@/pages/Library/newpartials/SidebarFolderNavigation.vue";
@@ -28,6 +29,7 @@ import Search from "@/pages/Library/newpartials/Search.vue";
 import Toolbar from "@/pages/Library/newpartials/Toolbar.vue";
 import BottomBar from "@/pages/Library/newpartials/BottomBar.vue";
 import FloatingActionBar from "@/pages/Library/newpartials/FloatingActionBar.vue";
+import FloatingClipboardBar from "@/pages/Library/newpartials/FloatingClipboardBar.vue";
 import EmptySearch from "@/pages/Library/newpartials/EmptySearch.vue";
 import EmptyTrash from "@/pages/Library/newpartials/EmptyTrash.vue";
 import EmptyFolder from "@/pages/Library/newpartials/EmptyFolder.vue";
@@ -93,7 +95,7 @@ const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAle
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDialog>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
 
-useHotkeys({
+const libraryHotkeys = useHotkeys({
   config: function () {
     return {input: {target: libraryPage.value?.$el?.ownerDocument ?? null}};
   },
@@ -154,14 +156,38 @@ useHotkeys({
   }],
 });
 
-function libraryShortcutAllowed(event: KeyboardEvent): boolean {
+// region --- Clipboard ------------------------------------------------------------------------------------------------
+const clipboard = useParagonClipboard();
+
+useEventListener(function () {
+  return libraryPage.value?.$el?.ownerDocument as Document | undefined;
+}, "keydown", function (event: KeyboardEvent) {
+  if (event.defaultPrevented || event.repeat || event.shiftKey || !libraryShortcutAllowed(event, true) || props.isTrash) return;
+  const mac = libraryHotkeys.state.value?.platform === "mac";
+  if (mac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return;
+
+  if (event.code === "KeyC" && !event.altKey) {
+    if (libraryPage.value?.$el?.ownerDocument.getSelection()?.toString()) return;
+    let uids = selection.value?.selected ?? [];
+    if (!uids.length && detailsSidebar.value?.uid) uids = [detailsSidebar.value.uid];
+    if (!uids.length || clipboard.processing) return;
+    event.preventDefault();
+    clipboard.copy(uids);
+  } else if (event.code === "KeyV" && clipboard.count) {
+    event.preventDefault();
+    clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null, event.altKey);
+  }
+});
+// endregion
+
+function libraryShortcutAllowed(event: KeyboardEvent, allowControls: boolean = false): boolean {
   const root = libraryPage.value?.$el as HTMLElement | undefined;
   const target = event.target;
   if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) return false;
   if (preview.isOpen || root.ownerDocument.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')) return false;
   if (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"], [contenteditable]:not([contenteditable="false"])')) return false;
   const control = target.closest('button, a[href], [role="checkbox"], [role="slider"], [role="menuitem"]');
-  return !control;
+  return allowControls || !control;
 }
 
 function focusPreviewedItem(uid: string): boolean {
@@ -289,6 +315,8 @@ watch(function () {
                           :item="item"
                           :selected-uids="selection?.selected ?? []"
                           :is-trash="props.isTrash"
+                          :clipboard-processing="clipboard.processing"
+                          @copy="clipboard.copy($event)"
                           @rename="renameFileDialog?.show($event)"
                           @download="downloadFile($event.uid, $event.format)"
                           @download-zip="downloadFiles($event)"
@@ -331,6 +359,8 @@ watch(function () {
                           :item="item"
                           :selected-uids="selection?.selected ?? []"
                           :is-trash="props.isTrash"
+                          :clipboard-processing="clipboard.processing"
+                          @copy="clipboard.copy($event)"
                           @rename="renameFileDialog?.show($event)"
                           @download="downloadFile($event.uid, $event.format)"
                           @download-zip="downloadFiles($event)"
@@ -357,6 +387,10 @@ watch(function () {
               :folder-name="props.breadcrumbs.at(-1)?.title ?? 'Library'"
               :is-trash="props.isTrash"
               :upload-disabled="!uploadPanel?.canPickFiles"
+              :clipboard-count="clipboard.count"
+              :clipboard-processing="clipboard.processing"
+              @paste="clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null)"
+              @move="clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null, true)"
               @new-folder="newFolderDialog?.show()"
               @upload-files="uploadPanel?.pickFiles()"
               @upload-folder="uploadPanel?.pickFolder()"/>
@@ -372,23 +406,44 @@ watch(function () {
           :sort-by="props.sortBy"
           :sort-direction="props.sortDirection"/>
 
-      <FloatingActionBar
-          :item-count="items.loadedItems.length"
-          :selected-count="selection?.selected.length ?? 0"
-          :items="items.loadedItems"
-          :selected-uids="selection?.selected ?? []"
-          :processing="{
-                    restore: restoreFiles?.processing ?? false,
-                    purge: purgeFilesAlertDialog?.processing ?? false,
-                    delete: deleteFilesAlertDialog?.processing ?? false,
-                }"
-          @select-all="selection?.engine?.selectAll()"
-          @clear="selection?.engine?.clear()"
-          @download="downloadFiles(selection?.selected ?? [])"
-          :is-trash="props.isTrash"
-          @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
-          @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
-          @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"/>
+      <TransitionGroup
+          tag="div"
+          name="floating-bars"
+          class="pointer-events-none absolute bottom-topbar-height-xs inset-x-2 z-20 mb-2 flex flex-col items-center gap-2">
+        <FloatingClipboardBar
+            v-if="clipboard.count"
+            key="clipboard"
+            class="pointer-events-auto"
+            :count="clipboard.count"
+            :processing="clipboard.processing"
+            :disabled="props.isTrash"
+            :mac="libraryHotkeys.state.value?.platform === 'mac'"
+            @paste="clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null)"
+            @move="clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null, true)"
+            @clear="clipboard.clear()" />
+        <FloatingActionBar
+            v-if="selection?.selected.length"
+            key="selection"
+            class="pointer-events-auto"
+            :clipboard-processing="clipboard.processing"
+            @copy="clipboard.copy(selection?.selected ?? [])"
+            :item-count="items.loadedItems.length"
+            :selected-count="selection?.selected.length ?? 0"
+            :items="items.loadedItems"
+            :selected-uids="selection?.selected ?? []"
+            :processing="{
+                      restore: restoreFiles?.processing ?? false,
+                      purge: purgeFilesAlertDialog?.processing ?? false,
+                      delete: deleteFilesAlertDialog?.processing ?? false,
+                  }"
+            @select-all="selection?.engine?.selectAll()"
+            @clear="selection?.engine?.clear()"
+            @download="downloadFiles(selection?.selected ?? [])"
+            :is-trash="props.isTrash"
+            @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
+            @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
+            @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"/>
+      </TransitionGroup>
     </PageMain>
 
     <!-- File Information -->
@@ -413,5 +468,28 @@ watch(function () {
 </template>
 
 <style scoped>
-/* Keep this block available to Vite during hot updates. */
+.floating-bars-move,
+.floating-bars-enter-active,
+.floating-bars-leave-active {
+  transition: transform 200ms ease, opacity 200ms ease;
+}
+
+.floating-bars-enter-from,
+.floating-bars-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.floating-bars-leave-active {
+  position: absolute;
+  bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-bars-move,
+  .floating-bars-enter-active,
+  .floating-bars-leave-active {
+    transition: none;
+  }
+}
 </style>

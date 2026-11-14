@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, RotateCcw, Square, SquareCheck, Trash2, X } from "@lucide/vue";
+import { Copy, Download, RotateCcw, Square, SquareCheck, Trash2, X } from "@lucide/vue";
 import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { ButtonGroup } from "workspace-packages/ui/button-group";
@@ -7,6 +7,7 @@ import type { LibraryItem } from "@/types/library";
 
 const props = defineProps<{
     selectedCount: number
+    clipboardProcessing: boolean
     itemCount: number
     selectedUids: string[]
     items: LibraryItem[]
@@ -25,6 +26,7 @@ const emit = defineEmits<{
     "purge": []
     "delete": []
     "download": []
+    "copy": []
 }>();
 
 // region --- Selected Size --------------------------------------------------------------------------------------------
@@ -49,7 +51,7 @@ const selectedSize = computed(function (): string {
 </script>
 
 <template>
-    <div v-if="props.selectedCount" class="absolute bottom-topbar-height-xs left-1/2 z-20 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
+    <div class="flex max-w-full flex-wrap justify-center items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
         <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
             {{ props.selectedCount }} of {{ props.itemCount }} selected
             <span class="mx-1">·</span>
@@ -64,6 +66,12 @@ const selectedSize = computed(function (): string {
         <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="emit('select-all')">
             <SquareCheck />
             <span>Select All</span>
+        </Button>
+
+        <!-- Copy -->
+        <Button v-if="!props.isTrash" type="button" variant="secondary" size="sm" :disabled="props.clipboardProcessing" @click="emit('copy')">
+            <Copy />
+            <span>Copy</span>
         </Button>
 
         <Button v-if="!props.isTrash" type="button" variant="secondary" size="sm" title="Download ZIP" aria-label="Download ZIP" @click.exact="emit('download')">

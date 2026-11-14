@@ -1,5 +1,111 @@
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import type { DownloadFormat } from "@/types/library";
+import { computed, onBeforeUnmount, reactive, watch } from "vue";
+import { usePage } from "@inertiajs/vue3";
+import { toast } from "vue-sonner";
+import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
+
+const clipboardContents = reactive({
+    userId: null as number | null,
+    uids: [] as string[],
+});
+
+export function useParagonClipboard() {
+    const page = usePage();
+    const newFiles = useInertiaHelperForm({
+        config: {
+            openable: false,
+            minimumLoading: false,
+        },
+        form: {
+            uids: [] as string[],
+            destinationFolderUid: null as string | null,
+
+            submit(): void {
+                this.post(FileController.copy.url(), {
+                    invalidateCacheTags: ["library"],
+                    only: ["items", "folders"],
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: function () {
+                        toast.success("Copies added to this folder.");
+                    },
+                    onError: function (errors) {
+                        toastFirstValidationError(errors);
+                    },
+                });
+            },
+        },
+    });
+    const moveFiles = useInertiaHelperForm({
+        config: {
+            openable: false,
+            minimumLoading: false,
+        },
+        form: {
+            uids: [] as string[],
+            destinationFolderUid: null as string | null,
+
+            submit(): void {
+                this.patch(FileController.move.url(), {
+                    invalidateCacheTags: ["library"],
+                    only: ["items", "folders"],
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: function () {
+                        clipboardContents.uids = [];
+                        toast.success("Items moved to this folder.");
+                    },
+                    onError: function (errors) {
+                        toastFirstValidationError(errors);
+                    },
+                });
+            },
+        },
+    });
+
+    watch(function () {
+        return page.props.auth.user?.id ?? null;
+    }, function (userId) {
+        if (clipboardContents.userId === userId) return;
+        newFiles.cancel();
+        moveFiles.cancel();
+        clipboardContents.uids = [];
+        clipboardContents.userId = userId;
+    }, {immediate: true, flush: "sync"});
+
+    onBeforeUnmount(function () {
+        newFiles.cancel();
+        moveFiles.cancel();
+    });
+
+    return reactive({
+        count: computed(function () { return clipboardContents.uids.length; }),
+        processing: computed(function () { return newFiles.processing || moveFiles.processing; }),
+
+        copy(uids: string[]): void {
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !uids.length) return;
+            clipboardContents.uids = Array.from(new Set(uids));
+        },
+
+        clear(): void {
+            if (newFiles.processing || moveFiles.processing) return;
+            clipboardContents.uids = [];
+        },
+
+        paste(destinationFolderUid: string | null, move: boolean = false): void {
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || destinationFolderUid === "trash") return;
+            if (destinationFolderUid !== null && clipboardContents.uids.includes(destinationFolderUid)) {
+                toast.error("Choose a destination outside the copied folders.");
+                return;
+            }
+            const form = move ? moveFiles : newFiles;
+            form.uids = clipboardContents.uids.slice();
+            form.destinationFolderUid = destinationFolderUid === "/" ? null : destinationFolderUid;
+            form.submit();
+        },
+    });
+}
 
 export function downloadFile(uid: string, format: DownloadFormat): void {
     window.location.assign(FileController.download.url(uid, {

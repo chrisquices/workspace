@@ -236,6 +236,138 @@ class FileService
         }, attempts: 3);
     }
 
+    /** @param list<string> $uids */
+    public function copy(int $userId, array $uids, ?string $destinationFolderUid): void
+    {
+        $storedPaths = [];
+        $pendingThumbnails = [];
+
+        try {
+            DB::transaction(function () use ($userId, $uids, $destinationFolderUid, &$storedPaths, &$pendingThumbnails): void {
+                $this->lockFolderSizes($userId);
+                $folders = File::query()->where('user_id', $userId)->where('mime_type', 'inode/directory')->lockForUpdate()->get()->keyBy('id');
+                $destination = $destinationFolderUid === null ? null : $folders->firstWhere('uid', $destinationFolderUid);
+                $sources = File::query()->where('user_id', $userId)->whereIn('uid', $uids)->lockForUpdate()->get();
+
+                if (($destinationFolderUid !== null && $destination === null) || $sources->count() !== count($uids)) {
+                    throw (new ModelNotFoundException)->setModel(File::class);
+                }
+
+                $ancestor = $destination;
+                $visited = [];
+                while ($ancestor !== null) {
+                    if (isset($visited[$ancestor->id]) || $sources->contains('id', $ancestor->id)) {
+                        throw new InvalidArgumentException('A folder cannot be copied into itself or one of its descendants.');
+                    }
+                    $visited[$ancestor->id] = true;
+                    $ancestor = $folders->get($ancestor->parent_id);
+                }
+
+                $queue = [];
+                foreach ($sources as $source) {
+                    $ancestor = $folders->get($source->parent_id);
+                    $visited = [];
+                    while ($ancestor !== null) {
+                        if (isset($visited[$ancestor->id])) {
+                            throw new RuntimeException('Unable to copy items in a circular folder hierarchy.');
+                        }
+                        if ($sources->contains('id', $ancestor->id)) {
+                            continue 2;
+                        }
+                        $visited[$ancestor->id] = true;
+                        $ancestor = $folders->get($ancestor->parent_id);
+                    }
+                    $queue[] = [$source, $destination?->id];
+                }
+
+                $visited = [];
+                for ($index = 0; $index < count($queue); $index++) {
+                    [$source, $parentId] = $queue[$index];
+                    if (isset($visited[$source->id])) {
+                        throw new RuntimeException('Unable to copy items in a circular folder hierarchy.');
+                    }
+                    $visited[$source->id] = true;
+                    $copy = $source->replicate(['uid', 'client_id', 'path', 'thumbnail_path', 'thumbnail_animated_path', 'trash_root_uid', 'deleted_at']);
+                    $copy->uid = (string) Str::uuid();
+                    $copy->client_id = Str::random(32);
+                    $copy->parent_id = $parentId;
+                    $copy->path = '';
+                    $extension = $source->mime_type === 'inode/directory' ? '' : pathinfo($source->name, PATHINFO_EXTENSION);
+                    $copy->name = $this->copyName($userId, $parentId, $source->name, $extension);
+
+                    if ($source->mime_type === 'inode/directory') {
+                        $copy->size = 0;
+                    } else {
+                        $disk = Storage::disk($source->disk);
+                        foreach (['path', 'thumbnail_path', 'thumbnail_animated_path'] as $attribute) {
+                            $path = $source->{$attribute};
+                            if (! $path) {
+                                if ($attribute === 'path') {
+                                    throw new FileNotFoundException;
+                                }
+                                continue;
+                            }
+                            $copiedPath = dirname($path).'/'.$copy->uid;
+                            $copiedPath .= $attribute === 'thumbnail_animated_path' ? '.animated.webp' : '.'.pathinfo($path, PATHINFO_EXTENSION);
+                            $storedPaths[] = [$source->disk, $copiedPath];
+                            if (! $disk->copy($path, $copiedPath)) {
+                                throw new RuntimeException('Unable to copy the stored file.');
+                            }
+                            $copy->{$attribute} = $copiedPath;
+                        }
+                    }
+
+                    $copy->save();
+                    $this->adjustFolderSizes($userId, $parentId, $copy->size);
+
+                    if ($source->mime_type === 'inode/directory') {
+                        $children = File::query()->where('user_id', $userId)->where('parent_id', $source->id)->lockForUpdate()->get();
+                        foreach ($children as $child) {
+                            $queue[] = [$child, $copy->id];
+                        }
+                    } elseif ($copy->thumbnail_pending) {
+                        $pendingThumbnails[] = $copy->id;
+                    }
+                }
+            });
+        } catch (Throwable $exception) {
+            foreach ($storedPaths as [$disk, $path]) {
+                try {
+                    if (! Storage::disk($disk)->delete($path)) {
+                        throw new RuntimeException('Unable to clean up an incomplete file copy.');
+                    }
+                } catch (Throwable $cleanupException) {
+                    report($cleanupException);
+                }
+            }
+            throw $exception;
+        }
+
+        foreach ($pendingThumbnails as $fileId) {
+            try {
+                GenerateFileThumbnail::dispatch($fileId, $this);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+    }
+
+    private function copyName(int $userId, ?int $parentId, string $name, string $extension): string
+    {
+        $candidate = $name;
+        $suffix = $extension === '' ? '' : '.'.$extension;
+        $base = $suffix !== '' && str_ends_with($name, $suffix) ? mb_substr($name, 0, -mb_strlen($suffix)) : $name;
+        $number = 1;
+
+        while (File::query()->where('user_id', $userId)->where('parent_id', $parentId)->where('name', $candidate)->exists()) {
+            $label = $number === 1 ? ' copy' : ' copy '.$number;
+            $candidate = mb_substr($base, 0, 255 - mb_strlen($label.$suffix)).$label.$suffix;
+            $number++;
+        }
+
+        return $candidate;
+    }
+
     public function update(int $userId, string $uid, string $name): void
     {
         $file = File::query()

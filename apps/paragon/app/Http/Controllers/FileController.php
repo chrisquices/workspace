@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\File\CopyFileRequest;
 use App\Http\Requests\File\DeleteMultipleFileRequest;
 use App\Http\Requests\File\DownloadFileRequest;
 use App\Http\Requests\File\DownloadMultipleFileRequest;
@@ -68,6 +69,32 @@ class FileController extends Controller
 
             return back()->withErrors(provider: [
                 'uids' => 'Unable to move the selected files. Please try again.',
+            ]);
+        }
+
+        return back();
+    }
+
+    public function copy(CopyFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+
+        try {
+            $this->fileService->copy(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'uids' => 'The selected files or destination folder are no longer available.',
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: [
+                'destinationFolderUid' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'uids' => 'Unable to copy the selected files. Please try again.',
             ]);
         }
 

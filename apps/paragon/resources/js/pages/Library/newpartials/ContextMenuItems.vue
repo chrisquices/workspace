@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Files, Image, Pencil, RotateCcw, Scan, Trash2 } from "@lucide/vue";
+import { Copy, Download, Files, Image, Pencil, RotateCcw, Scan, Trash2 } from "@lucide/vue";
 import { ContextMenuContent, ContextMenuLabelContainer, ContextMenuLabel, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent } from "workspace-packages/ui/context-menu";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { mediaIcons } from "@/lib/media";
@@ -9,6 +9,7 @@ const props = defineProps<{
     item: LibraryItem
     selectedUids: string[]
     isTrash: boolean
+    clipboardProcessing: boolean
     processingRename: boolean
     processingDeleteFile: boolean
     processingDeleteFiles: boolean
@@ -19,6 +20,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "preview": [uid: string]
+    "copy": [uids: string[]]
     "close-auto-focus": [event: Event]
     "rename": [item: LibraryItem]
     "download": [file: { uid: string, format: DownloadFormat }]
@@ -46,6 +48,12 @@ const emit = defineEmits<{
                 <TruncateMiddle>{{ props.item.name }}</TruncateMiddle>
             </ContextMenuLabel>
         </ContextMenuLabelContainer>
+
+        <!-- Copy -->
+        <ContextMenuItem v-if="!props.isTrash" :disabled="props.clipboardProcessing" @select="emit('copy', props.selectedUids.includes(props.item.uid) ? props.selectedUids : [props.item.uid])">
+            <Copy />
+            <span>Copy</span>
+        </ContextMenuItem>
 
         <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && !props.isTrash" @select="emit('download-zip', props.selectedUids)">
             <Download />
