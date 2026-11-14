@@ -97,6 +97,17 @@ function focusItem(uid: string): boolean {
     return true;
 }
 
+function selectRange(index: number): void {
+    const engine = selectionEngine.engine.value;
+    const item = props.items[index];
+    if (!engine || !item) return;
+
+    const state = engine.getState();
+    if (state.anchor === null && state.focused !== null) engine.selectRange(state.focused, index);
+    else engine.select(index, {shift: true});
+    focusItem(item.uid);
+}
+
 watch(function () {
     return props.element;
 }, function (element) {
@@ -113,6 +124,7 @@ defineExpose({
     engine: selectionEngine.engine,
     selected: selectionEngine.selected,
     focusItem: focusItem,
+    selectRange: selectRange,
 });
 </script>
 

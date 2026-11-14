@@ -23,6 +23,7 @@ const emit = defineEmits<{
     sort: [field: typeof props.sortBy];
     focus: [uid: string];
     toggle: [index: number];
+    "select-range": [index: number];
     "toggle-all": [];
     open: [item: LibraryItem];
     preview: [uid: string];
@@ -36,6 +37,16 @@ function focusItem(event: MouseEvent, uid: string): void {
 function toggleWithMeta(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
     emit("toggle", index);
+}
+
+function selectWithShift(event: MouseEvent, index: number): void {
+    if (event.detail > 1) return;
+    emit("select-range", index);
+}
+
+function preserveRangeAnchor(event: PointerEvent): void {
+    if (event.target instanceof Element && event.target.closest('button, input, [role="checkbox"]')) return;
+    event.preventDefault();
 }
 
 const tableBody = useTemplateRef<InstanceType<typeof TableBody>>("tableBody");
@@ -93,6 +104,7 @@ defineExpose({
                               :data-library-index="index" data-library-item :data-library-file="item.uid"
                               :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="focusItem($event, item.uid)" @dblclick="emit('open', item)"
                               @click.meta.exact.stop="toggleWithMeta($event, index)"
+                              @pointerdown.shift.exact="preserveRangeAnchor($event)" @click.shift.exact.stop="selectWithShift($event, index)"
                               @focusin="emit('focus', item.uid)"
                               @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('preview', item.uid)">
 

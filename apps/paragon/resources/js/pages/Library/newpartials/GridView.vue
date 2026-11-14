@@ -24,6 +24,7 @@ const emit = defineEmits<{
     "focus": [uid: string]
     "clear-focus": []
     "toggle": [index: number]
+    "select-range": [index: number]
     "hover": [item: LibraryItem, event: PointerEvent]
     "hover-end": []
     "animation-error": []
@@ -57,6 +58,16 @@ function toggleWithMeta(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
     emit("toggle", index);
 }
+
+function selectWithShift(event: MouseEvent, index: number): void {
+    if (event.detail > 1) return;
+    emit("select-range", index);
+}
+
+function preserveRangeAnchor(event: PointerEvent): void {
+    if (event.target instanceof Element && event.target.closest('button, input, [role="checkbox"]')) return;
+    event.preventDefault();
+}
 </script>
 
 <template>
@@ -86,6 +97,8 @@ function toggleWithMeta(event: MouseEvent, index: number): void {
                     tabindex="0"
                     @click.exact="focusItem($event, item.uid)"
                     @click.meta.exact.stop="toggleWithMeta($event, index)"
+                    @pointerdown.shift.exact="preserveRangeAnchor($event)"
+                    @click.shift.exact.stop="selectWithShift($event, index)"
                     @dblclick="emit('open', item)"
                     @focusin="emit('focus', item.uid)"
                     @keydown.enter.self="emit('open', item)"
