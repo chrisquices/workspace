@@ -9,6 +9,7 @@ function createPreview() {
       return [];
     },
     currentUid: null as string | null,
+    onCloseFocus: null as ((uid: string) => boolean) | null,
   
     get files(): readonly PreviewFile[] {
       return this.source().filter(function (file): file is PreviewFile {
@@ -32,7 +33,7 @@ function createPreview() {
       }
     },
   
-    open(source: PreviewSource, uid: string): void {
+    open(source: PreviewSource, uid: string, onCloseFocus?: (uid: string) => boolean): void {
       if (!toValue(source).some(function (file) {
         return file.uid === uid && file.type !== 'folder';
       })) {
@@ -43,6 +44,7 @@ function createPreview() {
         return toValue(source);
       };
       this.currentUid = uid;
+      this.onCloseFocus = onCloseFocus ?? null;
       this.isOpen = true;
     },
   

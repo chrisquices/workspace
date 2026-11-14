@@ -28,6 +28,12 @@ function setImageFit(mode: 'contain' | 'cover' | 'actual'): void {
   mediaPreview.value?.setImageFit(mode);
 }
 
+function restorePreviewFocus(event: Event): void {
+  if (preview.currentUid && preview.onCloseFocus?.(preview.currentUid)) {
+    event.preventDefault();
+  }
+}
+
 watch(function () {
   return preview.index;
 }, function (index) {
@@ -41,7 +47,7 @@ watch(function () {
   <slot />
 
   <!-- File Preview -->
-  <Preview v-model:open="preview.isOpen" v-model:index="preview.index" :files="preview.files">
+  <Preview v-model:open="preview.isOpen" v-model:index="preview.index" :files="preview.files" @close-auto-focus="restorePreviewFocus">
     <template #default="{ file, index }">
       <slot name="media" :file="file" :index="index">
 

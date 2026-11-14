@@ -9,6 +9,7 @@ import type { PreviewFile, PreviewProps } from '@/components/Preview/types';
 // region --- Preview ----------------------------------------------------------------------------------------------------------------------
 
 const props = defineProps<PreviewProps<TFile>>();
+const emit = defineEmits<{ closeAutoFocus: [event: Event] }>();
 const open = defineModel<boolean>('open', { default: false });
 const index = defineModel<number>('index', { default: 0 });
 
@@ -83,6 +84,7 @@ function handleKeydown(event: KeyboardEvent): void {
       class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background/90 p-0 shadow-none outline-none duration-200 motion-reduce:animate-none sm:max-w-none"
       style="--tw-enter-scale: 1; --tw-exit-scale: 1"
       @open-auto-focus="focusPreview"
+      @close-auto-focus="emit('closeAutoFocus', $event)"
       @keydown="handleKeydown"
       @click.self="closePreview">
 

@@ -76,6 +76,27 @@ const selectionEngine = useSelection<string>({
 
 let initialFocusHandled = false;
 
+function focusItem(uid: string): boolean {
+    const element = props.element;
+    const index = props.items.findIndex(function (item) { return item.uid === uid; });
+    const engine = selectionEngine.engine.value;
+    if (!element || index < 0 || !engine) return false;
+
+    engine.setFocused(index);
+    if (props.viewMode === "grid" && !element.querySelector(`[data-library-index="${index}"]`)) {
+        props.virtualizer?.scrollToIndex(index);
+    }
+
+    requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+            if (props.element !== element || engine.getState().focused !== index) return;
+            element.querySelector<HTMLElement>(`[data-library-index="${index}"]`)?.focus();
+        });
+    });
+
+    return true;
+}
+
 watch(function () {
     return props.element;
 }, function (element) {
@@ -91,6 +112,7 @@ watch(function () {
 defineExpose({
     engine: selectionEngine.engine,
     selected: selectionEngine.selected,
+    focusItem: focusItem,
 });
 </script>
 

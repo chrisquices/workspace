@@ -86,6 +86,12 @@ const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof DeleteFileAlert
 const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAlertDialog>>("deleteFilesAlertDialog");
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDialog>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
+
+function focusPreviewedItem(uid: string): boolean {
+    if (!selection.value?.focusItem(uid)) return false;
+    detailsSidebar.value?.focus(uid);
+    return true;
+}
 </script>
 
 <template>
@@ -161,8 +167,8 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                 :focused-uid="detailsSidebar?.uid"
                                 :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
                                 :state="virtualizer?.state ?? null"
-                                @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid)"
-                                @preview="preview.open(() => props.items ?? [], $event)"
+                                @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid, focusPreviewedItem)"
+                                @preview="preview.open(() => props.items ?? [], $event, focusPreviewedItem)"
                                 @toggle="selection?.engine?.toggle($event)"
                                 @animation-error="thumbnail?.stop()"
                                 @focus="detailsSidebar?.focus($event)"
@@ -177,7 +183,7 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                         :processing-restore="restoreFiles?.processing ?? false"
                                         :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                                         :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                                        @preview="preview.open(() => props.items ?? [], $event)"
+                                        @preview="preview.open(() => props.items ?? [], $event, focusPreviewedItem)"
                                         @close-auto-focus.prevent
                                         :item="item"
                                         :selected-uids="selection?.selected ?? []"
@@ -203,8 +209,8 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                 :focused-uid="detailsSidebar?.uid"
                                 :sort-by="props.sortBy"
                                 :sort-direction="props.sortDirection"
-                                @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid)"
-                                @preview="preview.open(() => props.items ?? [], $event)"
+                                @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid, focusPreviewedItem)"
+                                @preview="preview.open(() => props.items ?? [], $event, focusPreviewedItem)"
                                 @toggle="selection?.engine?.toggle($event)"
                                 @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
                                 @sort="toolbar?.apply($event)"
@@ -218,7 +224,7 @@ const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlert
                                         :processing-restore="restoreFiles?.processing ?? false"
                                         :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                                         :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                                        @preview="preview.open(() => props.items ?? [], $event)"
+                                        @preview="preview.open(() => props.items ?? [], $event, focusPreviewedItem)"
                                         @close-auto-focus.prevent
                                         :item="item"
                                         :selected-uids="selection?.selected ?? []"
