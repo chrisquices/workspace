@@ -141,7 +141,7 @@ defineExpose({
             </Button>
         </SidebarHeader>
 
-        <SidebarContent data-library-folder-tree>
+        <SidebarContent data-library-folder-tree class="pt-0">
 
             <ContextMenu>
                 <ContextMenuTrigger as-child>
