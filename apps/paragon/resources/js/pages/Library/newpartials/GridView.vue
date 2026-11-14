@@ -123,6 +123,7 @@ function focusItem(event: MouseEvent, uid: string): void {
 
                         <Checkbox :class="[
                             'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
+                            'data-[state=checked]:bg-accent data-[state=checked]:border-accent data-[state=checked]:text-accent-foreground',
                             {'opacity-75': props.selectedUids.length > 0},
                             {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !props.selectedUids.length},
                         ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="emit('toggle', index)" />

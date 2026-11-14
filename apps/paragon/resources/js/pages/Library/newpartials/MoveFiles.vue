@@ -109,19 +109,33 @@ watch(droppable.engine, function (engine, _previous, onCleanup) {
     onCleanup(unbind);
 }, {immediate: true});
 
-const previewItems = computed(function (): LibraryItem[] {
-    return (droppable.state.value?.payload ?? []).flatMap(function (uid) {
+const dragPreview = reactive({
+    point: null as {x: number; y: number} | null,
+    items: [] as LibraryItem[],
+});
+
+watch(function () { return droppable.state.value?.point; }, function (point) {
+    if (point) dragPreview.point = point;
+}, {flush: "sync"});
+
+watch(function () { return droppable.state.value?.payload; }, function (payload) {
+    if (!payload) return;
+
+    dragPreview.items = payload.flatMap(function (uid) {
         const item = props.items.find(function (candidate) { return candidate.uid === uid; });
         return item ? [item] : [];
     });
-});
+}, {flush: "sync"});
 </script>
 
 <template>
     <Teleport to="body">
-        <div v-if="droppable.state.value?.dragging && droppable.state.value.point" class="pointer-events-none fixed left-0 top-0 z-overlay w-32"
-             :style="{transform: `translate(${droppable.state.value.point.x + 12}px, ${droppable.state.value.point.y + 12}px)`}">
-            <SelectionPreview :items="previewItems" />
-        </div>
+        <Transition enter-active-class="transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0 scale-95"
+                    leave-active-class="transition-[opacity,scale] duration-200 ease-in motion-reduce:transition-none" leave-to-class="opacity-0 scale-95">
+            <div v-if="droppable.state.value?.dragging && dragPreview.point" class="pointer-events-none fixed left-0 top-0 z-overlay w-32"
+                 :style="{transform: `translate(${dragPreview.point.x + 12}px, ${dragPreview.point.y + 12}px)`}">
+                <SelectionPreview :items="dragPreview.items" />
+            </div>
+        </Transition>
     </Teleport>
 </template>

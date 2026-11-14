@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CardFan } from "workspace-packages/ui/card-fan";
+import { Badge } from "workspace-packages/ui/badge";
 import { mediaIcons } from "@/lib/media";
 import type { LibraryItem } from "@/types/library";
 
@@ -31,8 +32,8 @@ function itemKey(item: LibraryItem): string {
                 </div>
             </template>
         </CardFan>
-        <div v-if="props.items.length > 1" class="absolute inset-x-0 bottom-4 text-center text-sm text-foreground-muted">
-            {{ props.items.length }} items selected
-        </div>
+        <Badge v-if="props.items.length > 1" variant="ghost" size="default" class="absolute left-0 top-0 bg-white font-mono font-semibold text-black">
+            {{ props.items.length }}
+        </Badge>
     </div>
 </template>
