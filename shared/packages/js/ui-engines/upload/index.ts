@@ -1,12 +1,14 @@
 import { createErrorReporter, createNotifier } from "workspace-packages/ui-engines/shared/core";
 import { createEngineConfig } from "workspace-packages/ui-engines/shared/engine-config";
 import type { ConfigUpdate } from "workspace-packages/ui-engines/shared/types";
-import type { UploadAddResult, UploadConfigFields, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadProgress, UploadProgressInput, UploadReactiveConfig, UploadRejection, UploadState } from "workspace-packages/ui-engines/upload/types";
+import type { UploadAddResult, UploadConfigFields, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadProgress, UploadProgressInput, UploadQueueStatus, UploadReactiveConfig, UploadRejection, UploadState } from "workspace-packages/ui-engines/upload/types";
 import { captureUploadConfig, configurationLayout, validateUploadConfigFields } from "#ui-engines/upload/configuration";
 import { captureEntries, collectHandles, parentPaths, rejectEntry, validateCandidate } from "#ui-engines/upload/intake";
 import type { UploadCandidate } from "#ui-engines/upload/intake";
+import { createMeter, createProgress, emptyProgress, measureRate } from "#ui-engines/upload/progress";
+import type { TransferMeter } from "#ui-engines/upload/progress";
 
-export type { UploadAddResult, UploadConfig, UploadConfigSnapshot, UploadContext, UploadDirectoryEntry, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadEvents, UploadFileConfig, UploadFileEntry, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadParent, UploadProgress, UploadProgressInput, UploadQueueConfig, UploadReactiveConfig, UploadRejection, UploadState, UploadTransport } from "workspace-packages/ui-engines/upload/types";
+export type { UploadAddResult, UploadConfig, UploadConfigSnapshot, UploadContext, UploadDirectoryEntry, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadEvents, UploadFileConfig, UploadFileEntry, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadParent, UploadProgress, UploadProgressInput, UploadQueueConfig, UploadQueueStatus, UploadReactiveConfig, UploadRejection, UploadState, UploadTransport } from "workspace-packages/ui-engines/upload/types";
 
 interface UploadAttempt {
     id: string
@@ -15,7 +17,32 @@ interface UploadAttempt {
     controller: AbortController
 }
 
+interface UploadTracking {
+    size: number
+    meter: TransferMeter | null
+}
+
 type UploadOutcome<TResult> = { status: "succeeded", result: TResult } | { status: "failed", cause: unknown };
+type WithoutStatusLabel<T> = T extends unknown ? Omit<T, "statusFormatted"> : never;
+type UploadSummaryCounts = Record<"uploading" | "queued" | "uploaded" | "finalizing" | "failed" | "cancelled" | "blocked", number>;
+
+const itemStatusLabels: Record<UploadItem["status"], string> = {
+    queued: "Queued",
+    uploading: "Uploading…",
+    cancelled: "Cancelled",
+    blocked: "Blocked",
+    succeeded: "Succeeded",
+    failed: "Failed",
+};
+
+const queueStatusLabels: Record<UploadQueueStatus, string> = {
+    "idle": "Idle",
+    "processing": "Processing…",
+    "finishing": "Finishing…",
+    "paused": "Paused",
+    "needs-attention": "Needs attention",
+    "completed": "Completed",
+};
 
 /** Own file and directory intake, scheduling, and upload state. */
 export function createUpload<TResult = unknown>(options: UploadOptions<TResult>): UploadEngine<TResult> {
@@ -73,10 +100,17 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         itemSnapshot ??= Object.freeze([...items.values()]);
 
         if (!stateSnapshot || stateSnapshot.config !== config || stateSnapshot.items !== itemSnapshot
-            || stateSnapshot.activeCount !== active.size || stateSnapshot.destroyed !== destroyed) {
+            || stateSnapshot.activeCount !== active.size || stateSnapshot.destroyed !== destroyed
+            || stateSnapshot.progress.elapsedSeconds !== queueElapsedMs / 1000) {
+            const summary = summarizeQueue(itemSnapshot);
+
             stateSnapshot = Object.freeze({
                 config: config,
                 items: itemSnapshot,
+                status: summary.status,
+                statusFormatted: queueStatusLabels[summary.status],
+                statusSummaryFormatted: summary.statusSummaryFormatted,
+                progress: summary.progress,
                 activeCount: active.size,
                 destroyed: destroyed,
             });
@@ -89,8 +123,10 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         return notifier.subscribe(listener);
     }
 
-    function setItem(item: UploadItem<TResult>): void {
-        items.set(item.id, Object.freeze(item));
+    function setItem(item: WithoutStatusLabel<UploadItem<TResult>>): void {
+        items.set(item.id, Object.freeze(Object.assign({}, item, {
+            statusFormatted: itemStatusLabels[item.status],
+        })));
 
         itemSnapshot = null;
     }
@@ -288,7 +324,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                 }), parentId);
             }
 
-            accepted.push(existing?.id ?? enqueue(entry, parentId));
+            accepted.push(existing?.id ?? enqueue(entry, parentId, candidate.size));
         }
 
         // Commit the complete batch before any external code can inspect or mutate it.
@@ -304,7 +340,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         return result;
     }
 
-    function enqueue(entry: UploadEntry, parentId: string | null): string {
+    function enqueue(entry: UploadEntry, parentId: string | null, size = 0): string {
         const id = `upload-${++nextId}`;
         const blockedBy = blockingAncestor(parentId);
         const fields = {
@@ -314,6 +350,11 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             attempt: 0,
             progress: emptyProgress(),
         };
+
+        tracking.set(id, {
+            size: size,
+            meter: null,
+        });
 
         if (blockedBy) {
             setItem(Object.assign(fields, {
@@ -418,6 +459,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         if (!targets.length) return false;
 
         const attempts: UploadAttempt[] = [];
+        const now = performance.now();
 
         for (const child of targets) {
             pending.delete(child.id);
@@ -426,14 +468,18 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                 entry: child.entry,
                 parentId: child.parentId,
                 attempt: child.attempt,
-                progress: child.progress,
+                progress: itemProgress(child, now, "cancelled"),
                 status: "cancelled",
             });
+
+            tracking.get(child.id)!.meter = null;
 
             const attempt = active.get(child.id);
 
             if (attempt) attempts.push(attempt);
         }
+
+        syncClock(now);
 
         // All descendants are invalidated before an abort listener can reenter the queue.
         for (const attempt of attempts) attempt.controller.abort();
@@ -486,6 +532,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         for (const child of subtree(item)) {
             items.delete(child.id);
+            tracking.delete(child.id);
             paths.delete(child.entry.path);
             pending.delete(child.id);
 
@@ -495,6 +542,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         }
 
         itemSnapshot = null;
+
+        syncClock(performance.now());
 
         for (const attempt of attempts) attempt.controller.abort();
 
@@ -514,6 +563,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         items.clear();
         pending.clear();
         paths.clear();
+        tracking.clear();
+        syncClock(performance.now());
 
         itemSnapshot = null;
 
@@ -527,6 +578,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     // region --- Attempts ---------------------------------------------------------------------------------------------
     function beginAttempt(id: string): void {
         const item = items.get(id)!;
+        const now = performance.now();
         const attempt: UploadAttempt = {
             id: id,
             entry: item.entry,
@@ -536,14 +588,18 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         pending.delete(id);
         active.set(id, attempt);
+
+        tracking.get(id)!.meter = createMeter(now);
+
         setItem({
             id: item.id,
             entry: item.entry,
             parentId: item.parentId,
-            progress: item.progress,
+            progress: itemProgress(item, now, "uploading"),
             status: "uploading",
             attempt: attempt.number,
         });
+        syncClock(now);
 
         let completion: Promise<TResult>;
         const parent = item.parentId ? items.get(item.parentId) : undefined;
@@ -607,6 +663,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         }
 
         const current = isCurrentAttempt(attempt);
+        const now = performance.now();
 
         active.delete(attempt.id);
 
@@ -621,11 +678,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                     attempt: item.attempt,
                     status: "succeeded",
                     result: outcome.result,
-                    progress: Object.freeze({
-                        loaded: item.progress.loaded,
-                        total: item.progress.total,
-                        ratio: 1,
-                    }),
+                    progress: itemProgress(item, now, "succeeded"),
                 });
             } else if (error) {
                 setItem({
@@ -633,7 +686,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                     entry: item.entry,
                     parentId: item.parentId,
                     attempt: item.attempt,
-                    progress: item.progress,
+                    progress: itemProgress(item, now, "failed"),
                     status: "failed",
                     error: error,
                 });
@@ -657,8 +710,15 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                     }
                 }
 
-                reportError(error.id, error.message, error.metadata);
             }
+
+            tracking.get(item.id)!.meter = null;
+        }
+
+        syncClock(now);
+
+        if (current && error) {
+            reportError(error.id, error.message, error.metadata);
         }
 
         notify();
@@ -666,12 +726,220 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     // endregion
 
     // region --- Progress ---------------------------------------------------------------------------------------------
-    function emptyProgress(): UploadProgress {
-        return Object.freeze({
-            loaded: 0,
-            total: null,
-            ratio: null,
+    const tracking = new Map<string, UploadTracking>();
+    let progressTimer: ReturnType<typeof setInterval> | null = null;
+    let queueElapsedMs = 0;
+    let queueObservedAt: number | null = null;
+
+    function syncClock(now: number): void {
+        if (queueObservedAt !== null) {
+            queueElapsedMs += Math.max(0, now - queueObservedAt);
+        }
+
+        const running = [...active.values()].some(isCurrentAttempt);
+
+        queueObservedAt = running ? now : null;
+        if (!items.size) queueElapsedMs = 0;
+
+        if (running && progressTimer === null) {
+            const timer = setInterval(
+                function () {
+                    if (destroyed || progressTimer !== timer) {
+                        return;
+                    }
+
+                    const time = performance.now();
+
+                    for (const attempt of active.values()) {
+                        if (!isCurrentAttempt(attempt)) {
+                            continue;
+                        }
+
+                        const item = items.get(attempt.id)!;
+
+                        setItem(Object.assign({}, item, {
+                            progress: itemProgress(item, time),
+                        }));
+                    }
+
+                    syncClock(time);
+                    notify();
+                },
+                1000,
+            );
+
+            progressTimer = timer;
+        } else if (!running && progressTimer !== null) {
+            clearInterval(progressTimer);
+
+            progressTimer = null;
+        }
+    }
+
+    function itemProgress(item: UploadItem<TResult>, now: number, status = item.status, bytes: Pick<UploadProgress, "loaded" | "total" | "ratio"> = item.progress): UploadProgress {
+        const value = tracking.get(item.id)!;
+        const meter = value.meter;
+        const uploading = status === "uploading" && item.entry.kind === "file";
+        const finishing = isFinishing(item, status, bytes);
+        const speed = uploading && !finishing && meter ? measureRate(meter, bytes.loaded, now) : null;
+        const ratio = status === "succeeded" ? 1 : bytes.ratio;
+        const elapsed = meter ? Math.max(0, now - meter.startedAt) / 1000 : item.progress.elapsedSeconds;
+        let remaining: number | null = null;
+
+        if (status === "succeeded") {
+            remaining = 0;
+        } else if (!finishing && bytes.total !== null && speed !== null && speed > 0) {
+            remaining = (bytes.total - bytes.loaded) / speed;
+        }
+
+        return createProgress({
+            loaded: bytes.loaded,
+            total: bytes.total,
+            ratio: ratio,
+            elapsedSeconds: elapsed,
+            remainingSeconds: remaining,
+            bytesPerSecond: speed,
+            calculating: uploading && !finishing,
         });
+    }
+
+    function isFinishing(item: UploadItem<TResult>, status = item.status, bytes: Pick<UploadProgress, "loaded" | "total"> = item.progress): boolean {
+        return status === "uploading" && item.entry.kind === "file"
+            && (bytes.total !== null ? bytes.loaded === bytes.total : tracking.get(item.id)!.size === 0);
+    }
+
+    function summarizeQueue(values: readonly UploadItem<TResult>[]): Pick<UploadState<TResult>, "status" | "statusSummaryFormatted" | "progress"> {
+        let loaded = 0;
+        let total = 0;
+        let speed = 0;
+        let measured = false;
+        let unknownRate = false;
+        let unknownProgress = false;
+        let estimable = true;
+        let calculating = false;
+        const counts: UploadSummaryCounts = {
+            uploading: 0,
+            queued: 0,
+            uploaded: 0,
+            finalizing: 0,
+            failed: 0,
+            cancelled: 0,
+            blocked: 0,
+        };
+
+        for (const item of values) {
+            if (item.status === "uploading") {
+                if (isFinishing(item)) {
+                    counts.finalizing++;
+                } else {
+                    counts.uploading++;
+
+                    if (item.entry.kind === "file") {
+                        calculating = true;
+                    }
+                }
+            } else if (item.status === "succeeded") {
+                counts.uploaded++;
+            } else {
+                counts[item.status]++;
+            }
+
+            if (item.status !== "succeeded") {
+                if (item.entry.kind === "directory" || (item.status !== "uploading" && item.status !== "queued")
+                    || (item.status === "queued" && !configValues.enabled)) {
+                    estimable = false;
+                }
+            }
+
+            if (item.entry.kind !== "file") continue;
+
+            const size = tracking.get(item.id)!.size;
+
+            total += size;
+
+            if (item.status === "succeeded") {
+                loaded += size;
+            } else if (item.progress.ratio !== null) {
+                loaded += size * item.progress.ratio;
+            } else if (item.status !== "queued" && size > 0) {
+                unknownProgress = true;
+            }
+
+            if (item.status === "uploading" && size > 0 && item.progress.ratio !== 1) {
+                if (item.progress.total === null || item.progress.bytesPerSecond === null) {
+                    unknownRate = true;
+                } else {
+                    measured = true;
+                    speed += (item.progress.bytesPerSecond / item.progress.total) * size;
+                }
+            }
+        }
+
+        let status: UploadQueueStatus = "completed";
+
+        if (!values.length) {
+            status = "idle";
+        } else if (counts.uploading || counts.finalizing) {
+            status = !counts.uploading && !counts.queued && !counts.blocked ? "finishing" : "processing";
+        } else if (counts.queued) {
+            status = configValues.enabled ? "processing" : "paused";
+        } else if (counts.blocked) {
+            status = "needs-attention";
+        }
+
+        const rate = measured && !unknownRate ? speed : null;
+        let ratio: number | null = null;
+        let remaining: number | null = null;
+
+        if (values.length > 0 && counts.uploaded === values.length) {
+            ratio = 1;
+            remaining = 0;
+        } else {
+            if (!unknownProgress && total > 0) {
+                ratio = loaded / total;
+            }
+
+            if (estimable && !unknownProgress && rate !== null && rate > 0 && loaded < total) {
+                remaining = (total - loaded) / rate;
+            }
+        }
+
+        return {
+            status: status,
+            statusSummaryFormatted: formatStatusSummary(counts, status),
+            progress: createProgress({
+                loaded: loaded,
+                total: total,
+                ratio: ratio,
+                elapsedSeconds: queueElapsedMs / 1000,
+                remainingSeconds: remaining,
+                bytesPerSecond: rate,
+                calculating: estimable && calculating,
+            }),
+        };
+    }
+
+    function formatStatusSummary(counts: UploadSummaryCounts, status: UploadQueueStatus): string {
+        const order: Array<keyof UploadSummaryCounts> = status === "paused"
+            ? ["uploaded", "queued", "uploading", "finalizing", "failed", "cancelled", "blocked"]
+            : ["uploading", "queued", "uploaded", "finalizing", "failed", "cancelled", "blocked"];
+        const populated = order.filter(function (key) { return counts[key] > 0; });
+
+        if (!populated.length) return "No items added";
+
+        return populated
+            .map(function (key, index) {
+                const count = counts[key];
+                const label = key === "queued" && status === "paused" && populated.length > 1 ? "waiting" : key;
+                const noun = count === 1 ? "item" : "items";
+
+                if (populated.length === 1 || (status === "completed" && index === 0)) {
+                    return `${count} ${noun} ${label}`;
+                }
+
+                return `${count} ${label}`;
+            })
+            .join(" · ");
     }
 
     function reportProgress(attempt: UploadAttempt, input: UploadProgressInput): void {
@@ -704,18 +972,23 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             return;
         }
 
+        const now = performance.now();
+
+        tracking.get(item.id)!.meter!.observed = true;
+
         setItem({
             id: item.id,
             entry: item.entry,
             parentId: item.parentId,
             attempt: item.attempt,
             status: "uploading",
-            progress: Object.freeze({
+            progress: itemProgress(item, now, "uploading", {
                 loaded: loaded,
                 total: total,
                 ratio: total === null ? null : loaded / total,
             }),
         });
+        syncClock(now);
         notify();
     }
     // endregion
@@ -735,6 +1008,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         pending.clear();
         items.clear();
         paths.clear();
+        tracking.clear();
+        syncClock(performance.now());
 
         itemSnapshot = null;
         stateSnapshot = null;

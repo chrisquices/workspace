@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { UploadError, UploadProgressInput } from "workspace-packages/ui-engines/upload";
+import type { UploadError, UploadProgress, UploadProgressInput } from "workspace-packages/ui-engines/upload";
 import { createFixture, file } from "#ui-engines/upload/tests/helpers";
+
+function bytes(progress: UploadProgress) {
+    return {
+        loaded: progress.loaded,
+        total: progress.total,
+        ratio: progress.ratio,
+    };
+}
 
 test(
     "progress is monotonic, retains its first known total, and does not imply server acceptance",
@@ -19,7 +27,7 @@ test(
         context.reportProgress({
             loaded: 2,
         });
-        assert.deepEqual(engine.getState().items[0].progress, {
+        assert.deepEqual(bytes(engine.getState().items[0].progress), {
             loaded: 2,
             total: null,
             ratio: null,
@@ -104,7 +112,7 @@ test(
             url: "/uploaded.txt",
         };
 
-        for (const owned of [before, before.items, before.items[0], before.items[0].entry, before.items[0].progress, before.config, before.config.queue, before.config.files]) {
+        for (const owned of [before, before.progress, before.items, before.items[0], before.items[0].entry, before.items[0].progress, before.config, before.config.queue, before.config.files]) {
             assert.equal(Object.isFrozen(owned), true);
         }
 
@@ -129,7 +137,7 @@ test(
         }
 
         assert.equal(Object.isFrozen(result), false);
-        assert.deepEqual(complete.progress, {
+        assert.deepEqual(bytes(complete.progress), {
             loaded: 0,
             total: null,
             ratio: 1,
@@ -186,7 +194,7 @@ test(
         engine.retry(id);
         assert.equal(engine.getState().items[0].status, "queued");
         assert.equal("error" in engine.getState().items[0], false);
-        assert.deepEqual(engine.getState().items[0].progress, {
+        assert.deepEqual(bytes(engine.getState().items[0].progress), {
             loaded: 0,
             total: null,
             ratio: null,

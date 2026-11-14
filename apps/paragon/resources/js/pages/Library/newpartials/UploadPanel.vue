@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router, usePage } from "@inertiajs/vue3";
-import { Check, ChevronDown, CloudUpload, RotateCcw, X } from "@lucide/vue";
+import { Check, ChevronDown, CircleAlert, Clock9, CloudUpload, RotateCcw, X } from "@lucide/vue";
 import { computed, onMounted, reactive, shallowRef, toRef } from "vue";
 import { toast } from "vue-sonner";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
@@ -62,10 +62,7 @@ const uploads = reactive({
     }),
 
     summary: computed(function (): string {
-        const items = uploadEngine.state.value?.items ?? [];
-        const completed = items.filter(function (item) { return item.status === "succeeded"; }).length;
-
-        if (uploads.isBusy) return `Uploading ${completed}/${items.length}`;
+        if (uploads.isBusy) return uploadEngine.state.value?.progress.remainingFormatted ?? "Processing";
         if (uploads.failedCount) return `${uploads.failedCount} Failed Upload${uploads.failedCount === 1 ? "" : "s"}`;
         return "Upload Complete";
     }),
@@ -287,7 +284,7 @@ defineExpose({
 
         <Card v-if="uploadEngine.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
             <Collapsible v-model:open="uploads.expanded">
-                <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3!" :class="{'border-b border-border-faint': uploads.expanded}">
+                <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">
                     <CardTitle class="sr-only">Uploads</CardTitle>
                     <CollapsibleTrigger as-child>
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
@@ -295,7 +292,12 @@ defineExpose({
                             <X v-else-if="uploads.failedCount" class="size-4 shrink-0 text-destructive" />
                             <Check v-else class="size-4 shrink-0 text-foreground" />
                             <span class="sr-only">Toggle uploads</span>
-                            <span class="truncate pl-1.5 text-sm">{{ uploads.summary }}</span>
+                            <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
+                              <span>{{ uploadEngine.state.value?.statusFormatted }}</span>
+                              <span class="text-xs tabular-nums text-foreground-muted">
+                                {{ uploadEngine.state.value?.progress.remainingFormatted ?? uploadEngine.state.value?.statusSummaryFormatted }}
+                              </span>
+                            </span>
                         </Button>
                     </CollapsibleTrigger>
 
@@ -310,29 +312,27 @@ defineExpose({
                         <ScrollArea class="h-[min(18rem,50dvh)] min-w-0 w-full [&_[data-slot=scroll-area-viewport]>div]:w-full [&_[data-slot=scroll-area-viewport]>div]:min-w-0!">
                             <ul class="w-full min-w-0 divide-y divide-border-faint">
                                 <li v-for="item in uploadEngine.state.value.items" :key="item.id"
-                                    class="relative isolate flex items-center gap-3 overflow-hidden pl-4 pr-3 py-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-z-10 before:w-(--upload-progress) before:bg-accent/10 after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-(--upload-progress) after:bg-accent"
+                                    class="relative isolate flex items-center gap-3 overflow-hidden h-topbar-height pl-4 pr-3 py-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-z-10 before:w-(--upload-progress) before:bg-accent/10 after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-(--upload-progress) after:bg-accent"
                                     :style="{'--upload-progress': `${item.status === 'uploading' && item.progress.ratio !== null ? item.progress.ratio * 100 : 0}%`}">
                                     <component :is="uploads.icon(item.entry)" class="size-4 shrink-0" />
                                     <div class="min-w-0 flex-1 space-y-1">
                                         <TruncateMiddle as="p" class="w-full text-sm" :title="item.entry.path">{{ item.entry.path }}</TruncateMiddle>
-                                        <p class="text-xs text-foreground-muted" role="status">{{ uploads.labels[item.status] }}<template v-if="item.status === 'uploading' && item.progress.ratio !== null"> · {{ Math.round(item.progress.ratio * 100) }}%</template></p>
                                         <span v-if="item.status === 'uploading'" class="sr-only" role="progressbar" :aria-label="item.entry.path" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="item.progress.ratio === null ? undefined : Math.round(item.progress.ratio * 100)" />
                                         <p v-if="item.status === 'failed'" class="break-words text-xs text-destructive">{{ item.error.message }}</p>
                                     </div>
 
                                     <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click="uploadEngine.engine.value?.retry(item.id)">
-                                        <RotateCcw />
+                                        <RotateCcw class="text-foreground-muted" />
                                         <span class="sr-only">Retry upload</span>
                                     </Button>
 
-                                    <Button v-if="item.status === 'queued' || item.status === 'uploading' || item.status === 'blocked'" type="button" variant="ghost" size="icon-sm" @click="uploadEngine.engine.value?.cancel(item.id)">
-                                        <X />
-                                        <span class="sr-only">Cancel upload</span>
-                                    </Button>
-
-                                    <Button v-else type="button" variant="ghost" size="icon-sm" @click="uploadEngine.engine.value?.remove(item.id)">
-                                        <X />
-                                        <span class="sr-only">Remove upload</span>
+                                    <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click="uploadEngine.engine.value?.remove(item.id)">
+                                        <Spinner v-if="item.status === 'uploading'" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" aria-hidden="true" />
+                                        <Check v-else-if="item.status === 'succeeded'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
+                                        <Clock9 v-else-if="item.status === 'queued' || item.status === 'blocked'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
+                                        <CircleAlert v-else-if="item.status === 'failed'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
+                                        <X v-else class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
+                                        <X class="hidden group-hover/upload-action:block group-focus-visible/upload-action:block" />
                                     </Button>
                                 </li>
                             </ul>

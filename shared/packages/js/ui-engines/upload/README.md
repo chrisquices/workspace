@@ -173,13 +173,48 @@ Late progress and outcomes cannot revive cancelled, removed, or destroyed entrie
 
 ## State and progress
 
-Snapshots contain `config`, `items`, `activeCount`, and `destroyed`. Configuration snapshots contain queue and file settings. `activeCount` includes unsettled cancelled/removed operations.
+Snapshots contain `config`, `items`, `status`, `statusFormatted`, `statusSummaryFormatted`, `progress`, `activeCount`, and `destroyed`. `progress` describes the whole retained queue. Configuration snapshots contain queue and file settings. `activeCount` includes unsettled cancelled/removed operations.
 
-Every item has `id`, `entry`, `parentId`, `attempt`, `status`, and `progress`. Status is `queued`, `uploading`, `succeeded`, `failed`, `cancelled`, or `blocked`. Narrow by status to read `result`, `error`, or `blockedBy`. A directory's success means its own operation succeeded; descendants have independent states. Attempt zero means the entry has not started.
+Every item has `id`, `entry`, `parentId`, `attempt`, `status`, `statusFormatted`, and `progress`. Item status IDs remain `queued`, `uploading`, `succeeded`, `failed`, `cancelled`, or `blocked`; their labels are `"Queued"`, `"Uploading…"`, `"Succeeded"`, `"Failed"`, `"Cancelled"`, and `"Blocked"`. Narrow by status to read `result`, `error`, or `blockedBy`. An item stays `uploading` through server confirmation. A directory's success means its own operation succeeded; descendants have independent states. Attempt zero means the entry has not started.
 
-Progress is `{ loaded, total, ratio }`:
+Overall status is derived from the retained queue, independently of ETA availability:
 
-- Initially `{ loaded: 0, total: null, ratio: null }`.
+| `state.status` | `state.statusFormatted` | Condition |
+| --- | --- | --- |
+| `idle` | `"Idle"` | No visible entries, including after clear/destruction. |
+| `processing` | `"Processing…"` | Operations are running, or queued work is enabled and waiting to start. |
+| `finishing` | `"Finishing…"` | All running operations are files awaiting confirmation, with no queued or blocked entries. |
+| `paused` | `"Paused"` | Queued work remains, scheduling is disabled, and no visible operation is running. |
+| `needs-attention` | `"Needs attention"` | Blocked entries remain with no queued or running work. |
+| `completed` | `"Completed"` | All visible entries have terminal outcomes: succeeded, failed, or cancelled. |
+
+Running work takes precedence over paused/blocked work, so disabling scheduling does not label an active request paused. One failed or cancelled entry does not replace the status of an otherwise running queue. `completed` describes the end of queue processing, not universal success; inspect item outcomes to display success/failure/cancellation counts. Aborted requests may still hold slots after their visible entries reach terminal states.
+
+`statusSummaryFormatted` is always a nonempty description of the current queue's counts and outcomes. Use `statusFormatted` for a header and prefer remaining-time text for its subtitle while an estimate is available or being calculated:
+
+```ts
+const state = upload.getState();
+const header = state.statusFormatted;
+const subtitle = state.progress.remainingFormatted ?? state.statusSummaryFormatted;
+```
+
+| Queue contents | `statusSummaryFormatted` |
+| --- | --- |
+| Empty | `"No items added"` |
+| Queued | `"12 items queued"` |
+| Uploading | `"3 uploading · 7 queued · 2 uploaded"` |
+| Paused | `"5 uploaded · 7 waiting"` |
+| Finalizing | `"10 uploaded · 2 finalizing"` |
+| Blocked | `"10 uploaded · 1 failed · 1 blocked"` |
+| Completed successfully | `"12 items uploaded"` |
+| Completed with failures | `"10 items uploaded · 2 failed"` |
+| Completed with cancellations | `"10 items uploaded · 2 cancelled"` |
+
+Zero counts are omitted. A single category includes `item`/`items` as appropriate, and completed summaries include that noun on their first category. In mixed paused summaries, queued entries are described as `waiting`. Counts include files and directories, including implicit parents, once per retained entry. Retries do not add to the count; removed entries disappear. Finalizing files are counted separately from active transfers and only become `uploaded` after their transport succeeds.
+
+Each item's progress includes byte counters `loaded`, `total`, and `ratio`:
+
+- Byte counters initially have `{ loaded: 0, total: null, ratio: null }`.
 - Report finite, nonnegative, cumulative loaded bytes. A known total must be positive and at least the loaded value.
 - The first known total remains fixed for that attempt; later reports may omit it.
 - Invalid, decreasing, conflicting, duplicate, or stale reports do not change state.
@@ -188,6 +223,56 @@ Progress is `{ loaded, total, ratio }`:
 - Success sets ratio to `1` and preserves reported byte counters. Failure/cancellation preserve progress; retry resets it.
 
 Directories and zero-byte files can complete without reporting bytes. Transfer counts may include request overhead. Native fetch has no upload-progress callback; a transport using XHR can forward its progress events.
+
+## Elapsed time, remaining time, and speed
+
+Timing fields and ready-to-display labels are included directly on both `item.progress` and `state.progress`:
+
+| Field | Meaning |
+| --- | --- |
+| `elapsedSeconds` | Elapsed duration in seconds, including fractional seconds. |
+| `elapsedMinutes` | Total elapsed seconds divided by 60. |
+| `elapsedHours` | Total elapsed seconds divided by 3,600. |
+| `elapsedFormatted` | Dynamic label such as `"1 hour 20 minutes elapsed"`. |
+| `remainingSeconds` | Estimated remaining transfer seconds, or `null` when unavailable. |
+| `remainingMinutes` | Total remaining minutes, or `null`. |
+| `remainingHours` | Total remaining hours, or `null`. |
+| `remainingFormatted` | A duration or `"Calculating time remaining…"` during active estimation; otherwise `null`, allowing the summary subtitle to take over. |
+| `bytesPerSecond` | Recent measured throughput, or `null` when unavailable. |
+| `speedFormatted` | Label such as `"1.5 MB/s"`, or `null`. |
+
+```ts
+const state = upload.getState();
+console.log(state.status, state.statusFormatted);        // "processing", "Processing…"
+console.log(state.progress.remainingFormatted);          // Whole queue
+console.log(state.items[0]?.progress.remainingFormatted); // Individual entry
+console.log(state.progress.elapsedMinutes);              // Fractional total minutes
+```
+
+All numeric units are total durations: 90 seconds is 1.5 minutes and 0.025 hours. Labels use English singular/plural units and omit zero secondary units:
+
+| Duration | Remaining label |
+| --- | --- |
+| 1h 20m 2s | `"1 hour 20 minutes remaining"` |
+| 2m | `"2 minutes remaining"` |
+| 1m 12s | `"1 minute 12 seconds remaining"` |
+| 8s | `"8 seconds remaining"` |
+
+Elapsed labels use the same format with `elapsed`. Labels show hours/minutes above an hour, minutes/seconds below an hour, and seconds below a minute. Elapsed display rounds down to whole seconds; remaining display rounds up before selecting units. Raw values retain their precision. Speed labels use decimal units (1 kB = 1,000 bytes).
+
+The engine measures time with a monotonic clock. Transfer speed uses a rolling five-second average and requires at least one progress report and one elapsed second. The transport must report a known total to obtain a per-file ETA. Unknown totals, missing progress observations, and stalled transfers yield `null` numeric remaining values. During active estimation, `remainingFormatted` says `"Calculating time remaining…"`. It returns `null` when estimation is inactive or cannot proceed, including queued/terminal entries, empty or paused queues, directory operations, and server finalization. It never returns `undefined` or an empty string. The queue's `statusSummaryFormatted` remains available in all those states.
+
+A stall gradually reduces measured speed to zero; fresh progress restores estimates. Success sets numeric remaining units to zero while `remainingFormatted` becomes `null`. A completed header can therefore show `"12 items uploaded"` as its subtitle instead of `"0 seconds remaining"`. When all reported bytes have transferred but the promise is unresolved, numeric remaining values stay `null`. Once all pending transfers are in that phase, the overall `status` is `finishing` and `statusFormatted` is `"Finishing…"`; `remainingFormatted` is `null` and the summary reports uploaded/finalizing counts. A zero-byte file can enter finalization without a byte report. Directories have elapsed time but no byte-based speed or ETA.
+
+One timer per engine refreshes active snapshots once per second, including during stalls and finalization. Progress reports also refresh the affected entry immediately. Subscribers and Vue bindings receive these updates. Terminal entries retain their final elapsed duration; retries reset the individual attempt's metrics. Timers stop when no visible attempt is running, even if an aborted transport has not settled, and are cleared during destruction.
+
+Queue elapsed time accumulates wall time while at least one visible operation is running. Concurrent operations share that time; idle and paused periods with no running operation do not add time. Directory creation, finalization, and time spent on failed attempts count toward queue elapsed time. Individual retries reset their own clocks while the queue clock retains time already spent. Clearing the queue, removing its last entry, or destroying it resets the queue clock.
+
+Queue byte totals use captured File sizes, including queued and completed files. An in-flight file's payload progress and speed are normalized using its reported transfer total, so request overhead does not inflate the queue's content totals. Files with no known transfer total contribute no inferred in-flight payload bytes; the queue ratio remains `null` while that progress is unknown. Successful files contribute their complete size even if their transport never reported progress.
+
+Queue ETA divides remaining content bytes by the combined measured payload speed of concurrent transfers. It includes files still waiting to start, and adapts as throughput and concurrency change. Numeric ETA stays `null` while rates are unknown or zero, an unfinished directory operation exists, failed/cancelled/blocked work remains, or scheduling is disabled with queued work. The queue time label says `"Calculating time remaining…"` while file transfers are collecting progress and no such directory/outcome/scheduling constraint prevents estimation. Otherwise it returns `null` so the consumer can show `statusSummaryFormatted`. Status text is carried only by `statusFormatted`, independently of remaining-time text. Estimates describe data transfer; unknown server processing time is not predicted.
+
+## Snapshot and error guarantees
 
 Engine-owned state, entries, progress, configuration snapshots, and error metadata are frozen. Files, results, and original error causes preserve their identity and are not frozen by the engine. Previous snapshots do not change.
 
@@ -234,4 +319,4 @@ From `shared/`, using the Node version in its manifest:
 node --test packages/js/ui-engines/upload/tests/*.test.ts
 ```
 
-The suite covers empty trees, mixed selections, handle traversal and read failures, hierarchy dependencies, path conflicts, file filters, subtree cancellation/retry/removal, stale intake/transport callbacks, concurrency, progress, immutable snapshots, callback reentrancy, and Vue cleanup. It uses native Files, controlled promises, native-handle-shaped fixtures, and Vue effect scopes without network requests.
+The suite covers empty trees, mixed selections, handle traversal and read failures, hierarchy dependencies, path conflicts, file filters, subtree cancellation/retry/removal, stale intake/transport callbacks, concurrency, progress, timing and dynamic labels, stalls, queue estimates, immutable snapshots, callback reentrancy, and Vue cleanup. It uses native Files, controlled promises and clocks, native-handle-shaped fixtures, and Vue effect scopes without network requests.

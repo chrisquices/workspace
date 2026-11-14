@@ -64,3 +64,25 @@ export function file(name = "document.txt"): File {
         type: "text/plain",
     });
 }
+
+export function createClock(t: TestContext) {
+    let now = 0;
+
+    t.mock.method(performance, "now", function () { return now; });
+    t.mock.timers.enable({
+        apis: ["setInterval"],
+    });
+
+    return {
+        advance(milliseconds: number) {
+            while (milliseconds > 0) {
+                const step = Math.min(1000, milliseconds);
+
+                now += step;
+                milliseconds -= step;
+
+                t.mock.timers.tick(step);
+            }
+        },
+    };
+}

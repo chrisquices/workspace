@@ -7,6 +7,16 @@ export interface UploadProgress {
     readonly loaded: number
     readonly total: number | null
     readonly ratio: number | null
+    readonly elapsedSeconds: number
+    readonly elapsedMinutes: number
+    readonly elapsedHours: number
+    readonly elapsedFormatted: string
+    readonly remainingSeconds: number | null
+    readonly remainingMinutes: number | null
+    readonly remainingHours: number | null
+    readonly remainingFormatted: string | null
+    readonly bytesPerSecond: number | null
+    readonly speedFormatted: string | null
 }
 
 export interface UploadFileEntry {
@@ -63,6 +73,7 @@ interface UploadItemFields {
     readonly parentId: string | null
     readonly attempt: number
     readonly progress: UploadProgress
+    readonly statusFormatted: string
 }
 
 export type UploadItem<TResult = unknown> = UploadItemFields & (
@@ -124,9 +135,17 @@ export interface UploadConfigSnapshot {
     readonly files: Readonly<UploadFileConfig>
 }
 
+export type UploadQueueStatus = "idle" | "processing" | "finishing" | "paused" | "needs-attention" | "completed";
+
 export interface UploadState<TResult = unknown> {
     readonly config: UploadConfigSnapshot
     readonly items: readonly UploadItem<TResult>[]
+    readonly status: UploadQueueStatus
+    readonly statusFormatted: string
+    readonly statusSummaryFormatted: string
+
+    /** File-content totals and timing for the retained queue. */
+    readonly progress: UploadProgress
 
     /** Unsettled transport calls, including cancelled or removed uploads. */
     readonly activeCount: number
