@@ -32,7 +32,7 @@ const emit = defineEmits<{
 const selectedSize = computed(function (): string {
     const selected = new Set(props.selectedUids);
     let size = props.items.reduce(function (total, item) {
-        return total + (selected.has(item.uid) && item.type !== "folder" ? item.size : 0);
+        return total + (selected.has(item.uid) ? item.size : 0);
     }, 0);
     const units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
     let unit = 0;

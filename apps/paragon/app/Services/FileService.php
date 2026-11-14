@@ -125,10 +125,49 @@ class FileService
             ->firstOrFail();
     }
 
+    private function lockFolderSizes(int $userId): void
+    {
+        if (DB::table('users')->where('id', $userId)->lockForUpdate()->first() === null) {
+            throw (new ModelNotFoundException)->setModel(File::class);
+        }
+    }
+
+    private function adjustFolderSizes(int $userId, ?int $parentId, int $change): void
+    {
+        if ($change === 0) {
+            return;
+        }
+
+        $visited = [];
+
+        while ($parentId !== null) {
+            if (isset($visited[$parentId])) {
+                throw new RuntimeException('Unable to update sizes in a circular folder hierarchy.');
+            }
+
+            $visited[$parentId] = true;
+            $folder = File::query()
+                ->where('user_id', $userId)
+                ->where('mime_type', 'inode/directory')
+                ->whereKey($parentId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($change < 0 && $folder->size < -$change) {
+                throw new RuntimeException('The stored folder size is inconsistent.');
+            }
+
+            $folder->size += $change;
+            $folder->save();
+            $parentId = $folder->parent_id;
+        }
+    }
+
     /** @param list<string> $uids */
     public function move(int $userId, array $uids, ?string $destinationFolderUid): void
     {
         DB::transaction(function () use ($userId, $uids, $destinationFolderUid): void {
+            $this->lockFolderSizes($userId);
             $folders = File::query()
                 ->where('user_id', $userId)
                 ->where('mime_type', 'inode/directory')
@@ -165,13 +204,36 @@ class FileService
                 $ancestor = $folders->get($ancestor->parent_id);
             }
 
-            File::query()
-                ->where('user_id', $userId)
-                ->whereIn('uid', $uids)
-                ->update([
-                    'parent_id' => $destinationFolder?->id,
-                ]);
-        });
+            $ordered = $files->sortByDesc(function (File $file) use ($folders): int {
+                $depth = 0;
+                $ancestor = $folders->get($file->parent_id);
+                $visited = [];
+
+                while ($ancestor !== null) {
+                    if (isset($visited[$ancestor->id])) {
+                        throw new RuntimeException('Unable to move items in a circular folder hierarchy.');
+                    }
+
+                    $visited[$ancestor->id] = true;
+                    $depth++;
+                    $ancestor = $folders->get($ancestor->parent_id);
+                }
+
+                return $depth;
+            });
+
+            foreach ($ordered as $file) {
+                $current = File::query()->where('user_id', $userId)->whereKey($file->id)->firstOrFail();
+                if ($current->parent_id === $destinationFolder?->id) {
+                    continue;
+                }
+
+                $this->adjustFolderSizes($userId, $current->parent_id, -$current->size);
+                $this->adjustFolderSizes($userId, $destinationFolder?->id, $current->size);
+                $current->parent_id = $destinationFolder?->id;
+                $current->save();
+            }
+        }, attempts: 3);
     }
 
     public function update(int $userId, string $uid, string $name): void
@@ -195,6 +257,7 @@ class FileService
     public function store(int $userId, string $name, ?string $parentUid = null, ?string $uid = null): void
     {
         DB::transaction(function () use ($userId, $name, $parentUid, $uid): void {
+            $this->lockFolderSizes($userId);
             $parent = $parentUid === null ? null : File::query()
                 ->where('user_id', $userId)
                 ->where('mime_type', 'inode/directory')
@@ -527,6 +590,7 @@ class FileService
             }
 
             $storedFile = DB::transaction(function () use ($uid, $userId, $clientId, $file, $extension, $path, $mimeType, $size, $parentId): File {
+                $this->lockFolderSizes($userId);
                 if ($parentId !== null) {
                     File::query()
                         ->where('user_id', $userId)
@@ -535,7 +599,7 @@ class FileService
                         ->firstOrFail();
                 }
 
-                return File::create([
+                $stored = File::create([
                     'uid' => $uid,
                     'user_id' => $userId,
                     'client_id' => $clientId,
@@ -548,7 +612,11 @@ class FileService
                     'size' => $size,
                     'thumbnail_pending' => true,
                 ]);
-            });
+
+                $this->adjustFolderSizes($userId, $parentId, $size);
+
+                return $stored;
+            }, attempts: 3);
         } catch (Throwable $exception) {
             try {
                 if (! $disk->delete($path)) {
@@ -590,6 +658,7 @@ class FileService
 
         return Cache::lock('folder-upload:'.$userId, 30)->block(10, function () use ($userId, $parentId, $folderPath): File {
             return DB::transaction(function () use ($userId, $parentId, $folderPath): File {
+                $this->lockFolderSizes($userId);
                 $parent = $parentId === null ? null : File::query()
                     ->where('user_id', $userId)
                     ->whereKey($parentId)
@@ -629,6 +698,7 @@ class FileService
     public function deleteMultiple(int $userId, array $uids): void
     {
         DB::transaction(function () use ($userId, $uids): void {
+            $this->lockFolderSizes($userId);
             $folders = File::query()
                 ->where('user_id', $userId)
                 ->where('mime_type', 'inode/directory')
@@ -664,6 +734,8 @@ class FileService
                 if ($ancestor !== null) {
                     continue;
                 }
+
+                $this->adjustFolderSizes($userId, $root->parent_id, -$root->size);
 
                 $pending = [$root];
                 while ($pending !== []) {
@@ -708,6 +780,7 @@ class FileService
     {
         Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids): void {
             DB::transaction(function () use ($userId, $uids): void {
+                $this->lockFolderSizes($userId);
                 $roots = File::query()
                     ->onlyTrashed()
                     ->where('user_id', $userId)
@@ -750,6 +823,10 @@ class FileService
                         'deleted_at' => null,
                         'trash_root_uid' => null,
                     ]);
+
+                foreach ($roots as $root) {
+                    $this->adjustFolderSizes($userId, $root->parent_id, $root->size);
+                }
             }, attempts: 3);
         });
     }
