@@ -56,7 +56,6 @@ class FileController extends Controller
         $data = $request->validated();
 
         try {
-            $this->fileService->move(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
             $movedUids = $this->fileService->move(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
