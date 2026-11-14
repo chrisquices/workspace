@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Folder, Image, Music, Video } from "@lucide/vue";
+import { reactive } from "vue";
 import type { VirtualizerState } from "workspace-packages/ui-engines/virtualize";
 import { Badge } from "workspace-packages/ui/badge";
 import { Checkbox } from "workspace-packages/ui/checkbox";
@@ -20,6 +21,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "focus": [uid: string]
+    "clear-focus": []
     "toggle": [index: number]
     "hover": [item: LibraryItem, event: PointerEvent]
     "hover-end": []
@@ -27,6 +29,22 @@ const emit = defineEmits<{
     "open": [item: LibraryItem]
     "preview": [uid: string]
 }>();
+
+const emptyArea = reactive({
+    startX: 0,
+    startY: 0,
+
+    start(event: PointerEvent): void {
+        this.startX = event.clientX;
+        this.startY = event.clientY;
+    },
+
+    click(event: MouseEvent): void {
+        if (event.detail === 0 || Math.abs(event.clientX - this.startX) >= 4 || Math.abs(event.clientY - this.startY) >= 4) return;
+        emit("clear-focus");
+        if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    },
+});
 
 function focusItem(event: MouseEvent, uid: string): void {
     emit("focus", uid);
@@ -40,13 +58,15 @@ function focusItem(event: MouseEvent, uid: string): void {
         :item-size="`${props.itemSize}rem`"
         class="relative flex-1 content-start select-none"
         :style="props.state?.containerStyle"
-        tabindex="0">
+        tabindex="0"
+        @pointerdown.self="emptyArea.start($event)"
+        @click.self.exact="emptyArea.click($event)">
 
         <ContextMenu v-for="{item, index, style} in props.state?.items ?? []" :key="item.uid">
             <ContextMenuTrigger as-child>
                 <GridItem
                     as="li"
-                    class="group/grid-item relative focus-visible:ring-0 focus-visible:ring-offset-0"
+                    class="group/grid-item relative data-[selected=true]:border-accent focus-visible:ring-0 focus-visible:ring-offset-0"
                     :style="style"
                     interactive
                     :selected="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid"

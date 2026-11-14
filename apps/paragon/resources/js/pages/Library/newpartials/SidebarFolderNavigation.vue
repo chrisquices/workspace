@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3";
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
-import { Folder, House, Trash2 } from "@lucide/vue";
+import { Folder, House, LibraryBig, Trash2 } from "@lucide/vue";
 import { computed, reactive } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "workspace-packages/ui/sidebar";
@@ -68,7 +68,10 @@ defineExpose({
 <template>
     <Sidebar size="default" class="shrink-0 border-r border-border" collapsible="none">
         <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
-            <h1 class="font-semibold tracking-wide">Library</h1>
+            <div class="flex min-w-0 items-center gap-2">
+                <LibraryBig class="size-4 shrink-0" />
+                <h1 class="font-semibold tracking-wide">Library</h1>
+            </div>
 
         </SidebarHeader>
 

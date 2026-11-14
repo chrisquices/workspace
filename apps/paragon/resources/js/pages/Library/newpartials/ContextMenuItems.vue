@@ -57,16 +57,6 @@ const emit = defineEmits<{
           <span>Download ZIP</span>
         </ContextMenuItem>
 
-        <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && !props.isTrash" :disabled="props.processingDeleteFiles" @select="emit('delete-files', {uids: [...props.selectedUids]})">
-            <Trash2 />
-            <span>Move to Trash</span>
-        </ContextMenuItem>
-
-        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash" :disabled="props.processingDeleteFile" @select="emit('delete-file', {uid: props.item.uid, name: props.item.name})">
-          <Trash2 />
-          <span>Move to Trash</span>
-        </ContextMenuItem>
-
         <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && props.isTrash" :disabled="props.processingRestore || props.processingPurgeFiles" @select="emit('restore', props.selectedUids)">
             <RotateCcw />
             <span>Restore</span>
@@ -136,6 +126,16 @@ const emit = defineEmits<{
                 </template>
             </ContextMenuSubContent>
         </ContextMenuSub>
+
+        <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && !props.isTrash" :disabled="props.processingDeleteFiles" @select="emit('delete-files', {uids: [...props.selectedUids]})">
+            <Trash2 />
+            <span>Move to Trash</span>
+        </ContextMenuItem>
+
+        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash" :disabled="props.processingDeleteFile" @select="emit('delete-file', {uid: props.item.uid, name: props.item.name})">
+          <Trash2 />
+          <span>Move to Trash</span>
+        </ContextMenuItem>
     </ContextMenuContent>
 </template>
 

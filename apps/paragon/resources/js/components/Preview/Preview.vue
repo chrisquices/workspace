@@ -2,7 +2,7 @@
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from 'workspace-packages/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'workspace-packages/ui/dialog';
 import { FloatingActionBar } from '@/components/FloatingActionBar';
 import type { PreviewFile, PreviewProps } from '@/components/Preview/types';
 
@@ -82,7 +82,7 @@ function handleKeydown(event: KeyboardEvent): void {
       data-slot="preview"
       :show-close-button="false"
       overlay-class="duration-300 motion-reduce:animate-none"
-      class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background/90 p-0 shadow-none outline-none duration-300 motion-reduce:animate-none sm:max-w-none"
+      class="pointer-events-auto inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 bg-overlay solid-surface-none noise-texture-none shadow-none outline-none duration-300 motion-reduce:animate-none sm:max-w-none"
       style="--tw-enter-scale: 1; --tw-exit-scale: 1"
       @open-auto-focus="focusPreview"
       @close-auto-focus="emit('closeAutoFocus', $event)"
@@ -90,8 +90,9 @@ function handleKeydown(event: KeyboardEvent): void {
       @click.self="closePreview">
 
       <!-- Header -->
-      <DialogHeader class="pointer-events-auto h-topbar-height shrink-0 flex-row items-center justify-center border-b border-topbar-border bg-topbar px-4 text-topbar-foreground sm:text-center">
-        <DialogTitle class="min-w-0 truncate text-center text-sm font-medium" :title="currentFile?.name">{{ currentFile?.name ?? 'Preview' }}</DialogTitle>
+      <DialogHeader class="pointer-events-auto relative h-topbar-height-sm shrink-0 flex-row items-center justify-center border-b border-border-faint px-4 text-topbar-foreground sm:text-center bg-topbar solid-surface noise-texture">
+        <span v-if="currentFile" class="absolute left-4 text-sm tabular-nums tracking-wide text-foreground-muted">{{ index + 1 }}/{{ props.files.length }}</span>
+        <DialogTitle class="min-w-0 truncate text-center text-sm font-medium tabular-nums tracking-wide text-foreground-muted" :title="currentFile?.name">{{ currentFile?.name ?? 'Preview' }}</DialogTitle>
         <DialogDescription class="sr-only">Use the left and right arrow keys to navigate files. Press Space or Escape to close the preview.</DialogDescription>
       </DialogHeader>
 
@@ -99,7 +100,7 @@ function handleKeydown(event: KeyboardEvent): void {
       <div class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-stretch gap-2 sm:gap-4" @click.self="closePreview">
 
         <!-- Previous File -->
-        <Button type="button" variant="ghost" size="icon-lg" class="pointer-events-auto h-full w-topbar-height-lg rounded-none p-0 focus-visible:ring-inset active:scale-100 disabled:pointer-events-auto hover:bg-topbar" :disabled="!canGoPrevious" @click="navigate(-1)">
+        <Button type="button" variant="outline" size="icon-lg" class="pointer-events-auto h-full w-topbar-height rounded-none p-0 focus-visible:ring-inset active:scale-100 disabled:pointer-events-auto border-0 hover:bg-topbar! hover:solid-surface! hover:noise-texture! transition-all duration-300" :disabled="!canGoPrevious" @click="navigate(-1)">
           <ChevronLeft />
         </Button>
 
@@ -108,17 +109,17 @@ function handleKeydown(event: KeyboardEvent): void {
         </div>
 
         <!-- Next File -->
-        <Button type="button" variant="ghost" size="icon-lg" class="pointer-events-auto h-full w-topbar-height-lg rounded-none p-0 focus-visible:ring-inset active:scale-100 disabled:pointer-events-auto hover:bg-topbar" :disabled="!canGoNext" @click="navigate(1)">
+        <Button type="button" variant="outline" size="icon-lg" class="pointer-events-auto h-full w-topbar-height rounded-none p-0 focus-visible:ring-inset active:scale-100 disabled:pointer-events-auto border-0 hover:bg-topbar! hover:solid-surface! hover:noise-texture! transition-all duration-300" :disabled="!canGoNext" @click="navigate(1)">
           <ChevronRight />
         </Button>
       </div>
 
       <!-- Preview Footer -->
-      <div v-if="currentFile?.type === 'image' && $slots.actions" class="shrink-0 flex-row items-center justify-center px-4 pb-4 sm:justify-center sm:pb-topbar-height" @click.self="closePreview">
-        <FloatingActionBar class="pointer-events-auto max-w-full flex-wrap justify-center">
+      <DialogFooter class="pointer-events-auto h-topbar-height-sm w-full shrink-0 flex-row items-center justify-center gap-2 border-t border-border-faint bg-topbar solid-surface noise-texture px-4 text-topbar-foreground sm:justify-center">
+        <FloatingActionBar v-if="currentFile?.type === 'image' && $slots.actions" class="pointer-events-auto max-w-full flex-wrap justify-center">
           <slot name="actions" :file="currentFile" :index="index" />
         </FloatingActionBar>
-      </div>
+      </DialogFooter>
     </DialogContent>
   </Dialog>
 </template>

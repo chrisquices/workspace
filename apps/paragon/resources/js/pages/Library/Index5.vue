@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
+import { Folder } from "@lucide/vue";
 import { computed, reactive, useTemplateRef, watch } from "vue";
 import type { tableSizes } from "workspace-packages/ui/table";
 import { useLocalPreference } from "@/lib/local-preferences";
@@ -93,6 +94,12 @@ function focusPreviewedItem(uid: string): boolean {
     return true;
 }
 
+function clearFocusedItem(): void {
+    selection.value?.engine?.clear();
+    selection.value?.engine?.setFocused(null);
+    detailsSidebar.value?.focus(null);
+}
+
 watch(function () {
     return [preview.isOpen, preview.currentUid] as const;
 }, function ([isOpen, uid]) {
@@ -118,7 +125,10 @@ watch(function () {
 
                 <!-- Library Header -->
                 <PageSectionHeading>
-                    <PageSectionHeadingTitle as="div">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
+                    <PageSectionHeadingTitle as="div" class="gap-2">
+                        <Folder class="size-[1em] shrink-0" />
+                        {{ props.breadcrumbs.at(-1)?.title }}
+                    </PageSectionHeadingTitle>
                     <PageSectionHeadingActions>
 
                         <!-- Sidebar Information Trigger -->
@@ -178,6 +188,7 @@ watch(function () {
                                 @toggle="selection?.engine?.toggle($event)"
                                 @animation-error="thumbnail?.stop()"
                                 @focus="detailsSidebar?.focus($event)"
+                                @clear-focus="clearFocusedItem()"
                                 @hover="thumbnail?.play"
                                 @hover-end="thumbnail?.stop()"
                                 :selected-uids="selection?.selected ?? []">

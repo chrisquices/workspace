@@ -34,10 +34,10 @@
   --topbar-accent-foreground: var(--accent-foreground);
   --topbar-border: var(--border);
   --topbar-ring: var(--ring);
-  --topbar-height-xs: 2rem;
-  --topbar-height-sm: 2.5rem;
-  --topbar-height: 4rem;
-  --topbar-height-lg: 5rem;
+  --topbar-height-xs: 2.5rem;
+  --topbar-height-sm: 3rem;
+  --topbar-height: 3.5rem;
+  --topbar-height-lg: 4rem;
 
   --sidebar: var(--surface);
   --sidebar-foreground: var(--foreground);
@@ -583,6 +583,21 @@
     &::after {
         z-index: -1;
         background: inherit;
+    }
+}
+
+@utility solid-surface-none {
+    &.solid-surface::before {
+        content: none;
+    }
+
+    &.solid-surface::after {
+        background: none;
+    }
+
+    &.solid-surface.noise-texture:not(.noise-texture-none)::after {
+        background-image: var(--noise-texture);
+        background-size: 180px 180px;
     }
 }
 

@@ -117,5 +117,5 @@ defineExpose({
 </script>
 
 <template>
-    <div v-if="selectionEngine.marquee.value" class="pointer-events-none absolute z-30 border border-primary bg-primary/15" :style="{left: `${selectionEngine.marquee.value.x}px`, top: `${selectionEngine.marquee.value.y}px`, width: `${selectionEngine.marquee.value.width}px`, height: `${selectionEngine.marquee.value.height}px`}" />
+    <div v-if="selectionEngine.marquee.value" class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5" :style="{left: `${selectionEngine.marquee.value.x}px`, top: `${selectionEngine.marquee.value.y}px`, width: `${selectionEngine.marquee.value.width}px`, height: `${selectionEngine.marquee.value.height}px`}" />
 </template>

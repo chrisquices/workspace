@@ -50,7 +50,7 @@ const emit = defineEmits<{
 
     <Tooltip>
       <TooltipTrigger as-child>
-        <Caption class="text-foreground">{{ props.itemCount }} items</Caption>
+        <Caption>{{ props.itemCount }} items</Caption>
       </TooltipTrigger>
 
       <TooltipContent>Items</TooltipContent>
@@ -61,7 +61,7 @@ const emit = defineEmits<{
         <Button type="button" variant="ghost" size="xs" class="rounded-full" title="Toggle view mode" aria-label="Toggle view mode" @click.exact="emit('update:viewMode', props.viewMode === 'grid' ? 'table' : 'grid')">
           <Grid2X2 v-if="props.viewMode === 'grid'"/>
           <List v-else/>
-          <span>Toggle view mode</span>
+          <span class="sr-only">Toggle view mode</span>
         </Button>
       </TooltipTrigger>
 

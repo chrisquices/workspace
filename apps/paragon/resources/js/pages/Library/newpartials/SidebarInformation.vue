@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Files, X } from "@lucide/vue";
+import { Files, Info, X } from "@lucide/vue";
 import { computed, reactive, toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
@@ -39,7 +39,7 @@ const detailsSidebar = reactive({
         detailsSidebar.isClosing = false;
     },
 
-    focus(uid: string): void {
+    focus(uid: string | null): void {
         detailsSidebar.uid = uid;
     },
 });
@@ -101,7 +101,21 @@ const renameFileInline = useInertiaHelperForm({
         <div v-if="detailsSidebar.isOpen" id="library-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
 
             <Sidebar size="default" side="right" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border" collapsible="none">
-                <SidebarHeader class="flex-row items-center justify-end px-4">
+                <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
+                    <Editable v-if="detailsSidebar.file" :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileInline.processing"
+                              :readonly="props.isTrash" @submit="renameFileInline.handleSubmit(detailsSidebar.file, $event ?? '')">
+                        <Info class="size-4 shrink-0" />
+                        <EditableArea>
+                            <EditablePreview as="h1" class="px-0 text-base font-semibold tracking-wide hover:bg-transparent focus-visible:ring-0 focus-visible:border-transparent">
+                                <TruncateMiddle optimize>{{ detailsSidebar.file.name }}</TruncateMiddle>
+                            </EditablePreview>
+                            <EditableInput class="border-transparent bg-transparent bg-none! noise-texture-none solid-surface-none px-0 text-base font-semibold tracking-wide shadow-none focus-visible:ring-0 focus-visible:border-transparent!" :maxlength="255 - splitRenameFileName(detailsSidebar.file).suffix.length" />
+                        </EditableArea>
+                    </Editable>
+                    <div v-else class="flex min-w-0 items-center gap-2">
+                        <Info class="size-4 shrink-0" />
+                        <h1 class="font-semibold tracking-wide">File Information</h1>
+                    </div>
 
                     <Button type="button" variant="ghost" size="icon-sm" title="Close details" aria-label="Close details" @click.exact="detailsSidebar.toggle()">
                         <X />
@@ -109,7 +123,7 @@ const renameFileInline = useInertiaHelperForm({
                     </Button>
                 </SidebarHeader>
 
-                <SidebarContent class="gap-4 p-4">
+                <SidebarContent class="gap-4 p-4 pt-0">
                     <template v-if="detailsSidebar.file">
 
                         <img
@@ -118,21 +132,6 @@ const renameFileInline = useInertiaHelperForm({
                             :alt="detailsSidebar.file.name"
                             class="aspect-square w-full rounded-lg bg-surface object-contain" />
                         <component :is="mediaIcons[detailsSidebar.file.type]" v-else />
-
-                        <div class="flex min-w-0 items-center gap-2">
-
-                            <Editable :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileInline.processing"
-                                      :readonly="props.isTrash" @submit="renameFileInline.handleSubmit(detailsSidebar.file, $event ?? '')">
-                                <EditableArea>
-                                    <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
-
-                                        <TruncateMiddle optimize>{{ detailsSidebar.file.name }}</TruncateMiddle>
-                                    </EditablePreview>
-
-                                    <EditableInput class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!" :maxlength="255 - splitRenameFileName(detailsSidebar.file).suffix.length" />
-                                </EditableArea>
-                            </Editable>
-                        </div>
 
                         <FileMetadata :metadata="detailsSidebar.file.metadata" />
                     </template>
