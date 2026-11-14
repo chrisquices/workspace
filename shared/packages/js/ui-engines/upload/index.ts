@@ -291,9 +291,13 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     }
 
     function admit(candidates: UploadCandidate[], rejected: UploadRejection[] = []): UploadAddResult {
-        const accepted: string[] = [];
-        const before = items.size;
+        const stagedPaths = new Map<string, UploadEntry["kind"]>();
 
+        function kindAt(path: string): UploadEntry["kind"] | undefined {
+            return stagedPaths.get(path) ?? items.get(paths.get(path) ?? "")?.entry.kind;
+        }
+
+        // Validate the entire selection, including collisions within it, without changing the queue.
         for (const candidate of candidates) {
             const entry = candidate.entry;
             const rejection = validateCandidate(candidate, configValues);
@@ -305,9 +309,9 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             }
 
             const ancestors = parentPaths(entry.path);
-            const existing = items.get(paths.get(entry.path) ?? "");
-            const conflict = (existing && (entry.kind !== "directory" || existing.entry.kind !== "directory"))
-                || ancestors.some(function (path) { return items.get(paths.get(path) ?? "")?.entry.kind === "file"; });
+            const existingKind = kindAt(entry.path);
+            const conflict = (existingKind && (entry.kind !== "directory" || existingKind !== "directory"))
+                || ancestors.some(function (path) { return kindAt(path) === "file"; });
 
             if (conflict) {
                 rejected.push(rejectEntry(entry.path, entry, "path-conflict", "A file already occupies this path, or a file and directory would share a path."));
@@ -315,25 +319,40 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                 continue;
             }
 
+            for (const path of ancestors) stagedPaths.set(path, "directory");
+            stagedPaths.set(entry.path, entry.kind);
+        }
+
+        if (rejected.length) {
+            const result = addResult([], rejected);
+
+            for (const rejection of rejected) {
+                reportError(rejection.error.id, rejection.error.message, rejection.error.metadata);
+            }
+
+            return result;
+        }
+
+        const accepted: string[] = [];
+        const before = items.size;
+
+        for (const candidate of candidates) {
+            const entry = candidate.entry;
             let parentId: string | null = null;
 
-            for (const path of ancestors) {
+            for (const path of parentPaths(entry.path)) {
                 parentId = paths.get(path) ?? enqueue(Object.freeze({
                     kind: "directory",
                     path: path,
                 }), parentId);
             }
 
-            accepted.push(existing?.id ?? enqueue(entry, parentId, candidate.size));
+            accepted.push(paths.get(entry.path) ?? enqueue(entry, parentId, candidate.size));
         }
 
         // Commit the complete batch before any external code can inspect or mutate it.
         const result = addResult(accepted, rejected);
         const changed = items.size !== before;
-
-        for (const rejection of rejected) {
-            reportError(rejection.error.id, rejection.error.message, rejection.error.metadata);
-        }
 
         if (changed) notify();
 

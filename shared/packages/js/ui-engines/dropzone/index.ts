@@ -589,7 +589,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     }
 
     // The intake for every source — drops, the picker, and programmatic callers alike. Filters the files
-    // through validate → dedupe → limits, commits the accepted ones, notifies, and reports the outcome.
+    // through validate → dedupe → limits and commits files and folders only if the entire selection passes.
     // Takes a File, a FileList, or an array of File objects. Returns { accepted, errors }.
     function addFiles(files: File | FileList | File[], folderPaths: string[][] = []): DropzoneAddResult {
         if (destroyed) {
@@ -598,6 +598,15 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
         const normalizedFiles = files instanceof File ? [files] : files; // wrap a lone File so Array.from doesn't silently drop it
         const {accepted: accepted, errors: errors} = validateFiles(normalizedFiles ? Array.from(normalizedFiles) : []);
+
+        if (errors.length) {
+            for (const error of errors) {
+                if (destroyed) break;
+                reportError(error.id, error.message, error.metadata);
+            }
+
+            return {accepted: [], errors: errors};
+        }
 
         // A plain loop rather than push(...accepted), because spreading a very large batch into push() can overflow the argument-count limit.
         for (const file of accepted) {
@@ -617,12 +626,6 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         // Collection grew — emit the new state to subscribers
         if (accepted.length || folderPaths.length) {
             notify();
-        }
-
-        // Fire each rejection/limit once at onError, fire-and-forget
-        for (const error of errors) {
-            if (destroyed) break;
-            reportError(error.id, error.message, error.metadata);
         }
 
         return {accepted: accepted, errors: errors}; // report to programmatic callers; drop and pick ignore it
@@ -778,34 +781,30 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             }
         }
 
-        // Phase 3 — whole-drop limits on the survivors. Tripping one blocks the whole drop;
-        // the blocked-but-valid files ride along on the message.
+        // Phase 3 — limits count every selected file, including files rejected above. Folders do not count.
 
         // one-file mode: any result past a single file is refused, not replaced
-        if (!configValues.multipleEnabled && acceptedFiles.length + accepted.length > 1) {
-            errors.push(createError("single-file", "Only one file can be selected at a time.", accepted));
-            return {accepted: [], errors: errors};
+        if (!configValues.multipleEnabled && acceptedFiles.length + files.length > 1) {
+            errors.push(createError("single-file", "Only one file can be selected at a time.", files));
         }
 
         // if the drop pushes the total count over the cap, block the whole drop (we can't pick which to keep)
-        if (configValues.maxFiles && acceptedFiles.length + accepted.length > configValues.maxFiles) {
-            errors.push(createError("max-files", `Too many files. At most ${configValues.maxFiles} can be added.`, accepted));
-            return {accepted: [], errors: errors};
+        if (configValues.maxFiles && acceptedFiles.length + files.length > configValues.maxFiles) {
+            errors.push(createError("max-files", `Too many files. At most ${configValues.maxFiles} can be added.`, files));
         }
 
         // if the drop pushes the combined size over the cap, block the whole drop
         if (configValues.maxTotalSize) {
-            const totalSize = acceptedFiles.concat(accepted).reduce(function (total, file) {
+            const totalSize = acceptedFiles.concat(files).reduce(function (total, file) {
                 return total + file.size;
             }, 0);
 
             if (totalSize > configValues.maxTotalSize) {
-                errors.push(createError("max-total-size", `These files exceed the total size limit of ${formatBytes(configValues.maxTotalSize)}.`, accepted));
-                return {accepted: [], errors: errors};
+                errors.push(createError("max-total-size", `These files exceed the total size limit of ${formatBytes(configValues.maxTotalSize)}.`, files));
             }
         }
 
-        return {accepted: accepted, errors: errors};
+        return {accepted: errors.length ? [] : accepted, errors: errors};
     }
 
     // endregion
@@ -1322,6 +1321,8 @@ async function collectDroppedFiles(dataTransferItems: DataTransferItemList, fold
                 fileCollectionPromises.push(
                     Promise.resolve([file]) // match the Promise-of-File-array shape returned by entry extraction
                 );
+            } else {
+                fileCollectionPromises.push(Promise.reject(new Error("Unable to read a dropped file.")));
             }
         }
     }
@@ -1330,11 +1331,11 @@ async function collectDroppedFiles(dataTransferItems: DataTransferItemList, fold
     return collectedFileGroups.flat();
 }
 
-function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry, folders: FolderCollection, parentPath: string[] = []): Promise<File[]> {
+async function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry, folders: FolderCollection, parentPath: string[] = []): Promise<File[]> {
     const path = [...parentPath, fileSystemEntry.name];
 
     if (fileSystemEntry.isFile) {
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
             (fileSystemEntry as FileSystemFileEntry).file(
                 function (file) {
                     if (parentPath.length) {
@@ -1343,9 +1344,7 @@ function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry, folde
 
                     resolve([file]); // return the file inside an array to match the folder-extraction result shape
                 },
-                function () {
-                    resolve([]); // treat an unreadable file as no result instead of rejecting or hanging
-                }
+                reject
             );
         });
     }
@@ -1354,46 +1353,23 @@ function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry, folde
     const collectedFiles: File[] = [];
     folders.paths.push(path);
 
-    return new Promise(function (resolve) {
+    while (true) {
+        // Readers return batches; a failure anywhere rejects the entire selection.
+        const children = await new Promise<FileSystemEntry[]>(function (resolve, reject) {
+            directoryReader.readEntries(resolve, reject);
+        });
 
-        // Read one batch of child entries, then call itself again until the directory is exhausted.
-        function readNextDirectoryBatch() {
-            directoryReader.readEntries(
-                function (childFileSystemEntries) {
-                    if (childFileSystemEntries.length === 0) { // an empty batch means there are no entries left to read
-                        resolve(collectedFiles); // finish with every File collected from this directory
-                        return;
-                    }
+        if (!children.length) return collectedFiles;
 
-                    // Start recursive extraction for every file or folder in the current batch.
-                    const extractionPromises = childFileSystemEntries.map(
-                        function (childFileSystemEntry) {
-                            return collectFilesFromFileSystemEntry(childFileSystemEntry, folders, path); // files resolve directly; folders recurse
-                        }
-                    );
+        const groups = await Promise.all(children.map(function (child) {
+            return collectFilesFromFileSystemEntry(child, folders, path);
+        }));
 
-                    // Wait for the entire batch to finish before requesting the next batch.
-                    Promise.all(extractionPromises).then(
-                        function (extractedFileGroups) {
-
-                            // A plain loop rather than push(...flat()), because a single deep subfolder can flatten to
-                            // tens of thousands of files and spreading them into push() overflows the argument-count limit.
-                            for (const file of extractedFileGroups.flat()) {
-                                collectedFiles.push(file);
-                            }
-
-                            readNextDirectoryBatch(); // continue because readEntries may return only part of the directory at once. Reader returns in batches of max 100 items
-                        }
-                    );
-                },
-                function () {
-                    resolve(collectedFiles); // on a read failure, return the files collected successfully so far
-                }
-            );
+        // Avoid spreading a large directory into push(), which can exceed the argument-count limit.
+        for (const file of groups.flat()) {
+            collectedFiles.push(file);
         }
-
-        readNextDirectoryBatch();
-    });
+    }
 }
 
 // endregion

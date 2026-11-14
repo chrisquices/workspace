@@ -72,7 +72,7 @@ upload.addEntries({ kind: "directory", path: "one/two/three/four/five" });
 
 To preserve empty folders selected from the filesystem, pass directory handles to `addHandles()` or explicit directory entries to `addEntries()`. A file input's `FileList` contains only files: their relative paths preserve their ancestors, but empty branches are absent from that input. Native handle acquisition depends on browser support and belongs to the application's selection UI; the engine performs the traversal.
 
-Handle intake stages the selection until traversal completes, then admits it using the current file rules and queue paths. A read failure is returned as `read-failed` with its path and cause; readable siblings and known directories remain available. A directory whose contents cannot be read may therefore be accepted alongside a rejection for that path. Check `rejected` to identify incomplete selections. `clear()` and `destroy()` invalidate in-progress collections; late reads cannot add anything and the invalidated call resolves with empty accepted/rejected arrays once its outstanding read returns.
+Handle intake stages the selection until traversal completes, then validates it using the current file rules and queue paths. A read failure is returned as `read-failed` with its path and cause and prevents the entire selection from being admitted, including readable siblings and known directories. `clear()` and `destroy()` invalidate in-progress collections; late reads cannot add anything and the invalidated call resolves with empty accepted/rejected arrays once its outstanding read returns.
 
 All three methods return an immutable `UploadAddResult`:
 
@@ -87,15 +87,15 @@ interface UploadAddResult {
 }
 ```
 
-`accepted` contains IDs for accepted inputs in input order. Implicit ancestors are available in `state.items`; reusing an existing directory returns its existing ID. A handle selection contributes each discovered file and directory as an input. Entries rejected by admission checks are never queued, and each rejection also reaches `events.onError`. An entry can be `null` when reading its filesystem handle failed before an entry was available.
+`accepted` contains IDs for accepted inputs in input order. Implicit ancestors are available in `state.items`; reusing an existing directory returns its existing ID. A handle selection contributes each discovered file and directory as an input. If any input fails admission or cannot be read, `accepted` is empty and nothing from that call is queued. `rejected` identifies the failing inputs, and each rejection also reaches `events.onError`; otherwise-valid inputs withheld from the batch do not receive individual rejections. An entry can be `null` when reading its filesystem handle failed before an entry was available.
 
-Malformed API input throws before admitting any of that batch. Valid entry shapes with unsupported file types, invalid paths, size violations, or destination conflicts produce individual rejections while other inputs are admitted. The entire batch is committed before callbacks run. Accepted IDs describe admission; callbacks can subsequently cancel or remove those entries.
+Admission is all-or-nothing for each call. Malformed API input throws before admitting any of that batch. Unsupported file types, invalid paths, size violations, destination conflicts, and handle read failures reject the entire batch without changing existing queue entries or creating implicit directories. Successful batches are committed completely before callbacks run. Accepted IDs describe admission; callbacks can subsequently cancel or remove those entries. Transport failures after admission remain independent per operation and do not roll back successful uploads.
 
 ## Paths and hierarchy
 
 Paths are case-sensitive, relative, and use `/`. Absolute paths, drive paths, backslashes, control characters, empty segments, `.` and `..` are rejected. Paths are not silently rewritten.
 
-A directory path can be reused across additions. File destinations must be unique within the retained queue, including completed entries. A second file at the same path or a file/directory collision is rejected as `path-conflict`. The first admitted entry wins. To explicitly upload a completed file again, remove its old queue entry and add it again. The same File can be added at different explicit paths.
+A directory path can be reused across additions. File destinations must be unique within the retained queue, including completed entries. A second file at the same path or a file/directory collision is rejected as `path-conflict`, preventing admission of its entire batch. Conflicts are checked against existing entries and within the new batch, including implicit ancestors. To explicitly upload a completed file again, remove its old queue entry and add it again. The same File can be added at different explicit paths.
 
 Children start only after their immediate parent directory succeeds. Siblings and independent roots can run concurrently. A successful directory's result is supplied to each direct child's transport as `context.parent.result`, allowing the application to use server-assigned folder IDs.
 
@@ -125,7 +125,7 @@ upload.config.files.maxSize = undefined;
 
 Patterns match case-insensitively. Dotted extensions match the destination filename's suffix, including compound extensions such as `.tar.gz`. MIME patterns match the File's declared type; `image/*` matches that MIME family and `*/*` accepts all types, including files with an empty type. Use `.png`, not `*.png`. Empty pattern arrays impose no restriction. Exclusion takes precedence over acceptance.
 
-Size bounds are nonnegative safe integers and `minSize` cannot exceed `maxSize`. Zero-byte files are accepted unless a positive minimum excludes them. Directories are not subject to file rules. Filtering a file does not synthesize its missing ancestors; explicit directory entries remain even if all their files are rejected.
+Size bounds are nonnegative safe integers and `minSize` cannot exceed `maxSize`. Zero-byte files are accepted unless a positive minimum excludes them. Directories are not subject to file rules, but any rejected file prevents all files and directories in that batch from being admitted.
 
 Rules apply at admission; changing them does not remove or revalidate queued entries or retries. These rules inspect names, declared MIME types, and byte sizes, not file contents. The server remains responsible for content validation and destination policy.
 
