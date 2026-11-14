@@ -37,6 +37,7 @@ import GridView from "@/pages/Library/newpartials/GridView.vue";
 import TableView from "@/pages/Library/newpartials/TableView.vue";
 import Selection from "@/pages/Library/newpartials/Selection.vue";
 import Virtualizer from "@/pages/Library/newpartials/Virtualizer.vue";
+import MoveFiles from "@/pages/Library/newpartials/MoveFiles.vue";
 
 const props = defineProps<{
   folders: LibraryFolder[]
@@ -74,6 +75,7 @@ const items = reactive({
 });
 
 const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
+const libraryPage = useTemplateRef<InstanceType<typeof Page>>("libraryPage");
 const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
 const search = useTemplateRef<InstanceType<typeof Search>>("search");
 const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
@@ -112,7 +114,7 @@ watch(function () {
 <template>
   <Head :title="props.isTrash ? 'Trash' : 'Library'"/>
 
-  <Page>
+  <Page ref="libraryPage" class="[&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-accent [&_[data-drop-active]]:ring-inset" @dragstart.prevent>
 
     <!-- Folder Navigation -->
     <PageAside>
@@ -313,6 +315,9 @@ watch(function () {
     <PageAside>
       <SidebarInformation ref="detailsSidebar" :items="props.items" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash"/>
     </PageAside>
+
+    <MoveFiles :element="libraryPage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
+               :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" />
 
     <DeleteFileAlertDialog ref="deleteFileAlertDialog"/>
     <DeleteFilesAlertDialog ref="deleteFilesAlertDialog"/>
