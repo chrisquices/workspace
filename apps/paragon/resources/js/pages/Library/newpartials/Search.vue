@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Search, X } from "@lucide/vue";
 import { computed, onBeforeUnmount, reactive, useTemplateRef, watch } from "vue";
-import { useEventListener, useTimeoutFn } from "@vueuse/core";
+import { useTimeoutFn } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "workspace-packages/ui/input-group";
@@ -14,10 +14,7 @@ const props = defineProps<{
 
 const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
 
-useEventListener("keydown", function (event: KeyboardEvent) {
-    if (event.defaultPrevented || event.altKey || event.shiftKey) return;
-    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "f") return;
-
+function focusSearch(event: KeyboardEvent): void {
     if (event.target instanceof Element
         && event.target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
 
@@ -28,7 +25,7 @@ useEventListener("keydown", function (event: KeyboardEvent) {
     event.preventDefault();
     input.focus();
     input.select();
-});
+}
 
 const searchItems = useInertiaHelperForm({
     config: {
@@ -126,6 +123,7 @@ onBeforeUnmount(function () {
 });
 
 defineExpose({
+    focus: focusSearch,
     loading: computed(function () {
         return search.delay.isPending || searchItems.processing;
     }),

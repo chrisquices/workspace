@@ -3,6 +3,7 @@ import {Head} from "@inertiajs/vue3";
 import {Folder} from "@lucide/vue";
 import {computed, reactive, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
+import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {useLocalPreference} from "@/lib/local-preferences";
 import type {LibraryFolder, LibraryItem} from "@/types/library";
@@ -91,6 +92,72 @@ const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof DeleteFileAlert
 const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAlertDialog>>("deleteFilesAlertDialog");
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDialog>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
+
+useHotkeys({
+  config: function () {
+    return {input: {target: libraryPage.value?.$el?.ownerDocument ?? null}};
+  },
+  bindings: [{
+    id: "focus-library-search",
+    keys: ["ctrl+f", "meta+f", "ctrl+meta+f"],
+    allowInEditable: true,
+    allowInControls: true,
+    repeat: true,
+    preventDefault: false,
+    handler: function ({event}) {
+      search.value?.focus(event);
+    },
+  }, {
+    id: "open-parent-folder",
+    keys: "meta+arrowup",
+    allowInControls: true,
+    preventDefault: false,
+    handler: function ({event}) {
+      if (!libraryShortcutAllowed(event) || props.isTrash || !props.selectedFolder.length) return;
+      event.preventDefault();
+      folderSidebar.value?.open(props.selectedFolder.at(-2)?.uid ?? "/");
+    },
+  }, {
+    id: "open-focused-item",
+    keys: "meta+arrowdown",
+    allowInControls: true,
+    preventDefault: false,
+    handler: function ({event}) {
+      if (!libraryShortcutAllowed(event)) return;
+      const item = items.loadedItems.find(function (candidate) { return candidate.uid === detailsSidebar.value?.uid; });
+      if (!item || (item.type === "folder" && props.isTrash)) return;
+      event.preventDefault();
+      if (item.type === "folder") folderSidebar.value?.open(item.uid);
+      else preview.open(() => props.items ?? [], item.uid, focusPreviewedItem);
+    },
+  }, {
+    id: "move-items-to-trash",
+    keys: ["meta+backspace", "meta+delete"],
+    allowInControls: true,
+    preventDefault: false,
+    handler: function ({event}) {
+      if (!libraryShortcutAllowed(event) || props.isTrash) return;
+      const selected = selection.value?.selected ?? [];
+      const uid = selected[0] ?? detailsSidebar.value?.uid;
+      if (!uid) return;
+      const item = items.loadedItems.find(function (candidate) { return candidate.uid === uid; });
+      if (!item) return;
+      event.preventDefault();
+      if (selected.length > 1) deleteFilesAlertDialog.value?.show({uids: [...selected]});
+      else deleteFileAlertDialog.value?.show({uid: item.uid, name: item.name});
+    },
+  }],
+});
+
+function libraryShortcutAllowed(event: KeyboardEvent): boolean {
+  const root = libraryPage.value?.$el as HTMLElement | undefined;
+  const target = event.target;
+  if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) return false;
+  if (preview.isOpen || root.ownerDocument.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')) return false;
+  if (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"], [contenteditable]:not([contenteditable="false"])')) return false;
+  const control = target.closest('button, a[href], [role="checkbox"], [role="slider"], [role="menuitem"]');
+  return !control;
+}
 
 function focusPreviewedItem(uid: string): boolean {
   if (!selection.value?.focusItem(uid)) return false;

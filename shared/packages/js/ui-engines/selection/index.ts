@@ -937,6 +937,8 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
         const key = event.key;
 
+        if (event.metaKey && (key === "ArrowUp" || key === "ArrowDown")) return;
+
         // Cancel an active marquee, or clear the selection when no gesture is running.
         if (key === "Escape") {
             if (marqueeing) {
