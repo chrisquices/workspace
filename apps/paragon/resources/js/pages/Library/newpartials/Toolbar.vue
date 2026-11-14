@@ -69,7 +69,7 @@ defineExpose({
     <DropdownMenu>
       <DropdownMenuTrigger as-child :disabled="props.selectedFolder.at(-1)?.uid === 'trash'">
 
-        <Button type="button" variant="secondary" size="xs" :disabled="props.selectedFolder.at(-1)?.uid === 'trash'" title="New" aria-label="New" class="rounded-full">
+        <Button type="button" variant="secondary" size="sm" :disabled="props.selectedFolder.at(-1)?.uid === 'trash'" title="New" aria-label="New" class="rounded-full">
           <Plus/>
           <span>New</span>
         </Button>
@@ -99,7 +99,7 @@ defineExpose({
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
         <Badge as-child variant="secondary" size="default">
-          <Button type="button" variant="secondary" size="xs" class="rounded-full">
+          <Button type="button" variant="secondary" size="sm" class="rounded-full">
             <ArrowUpDown/>
             <span>Sort by</span>
             <span>{{ sorting.labels[props.sortBy] }}</span>
@@ -126,7 +126,7 @@ defineExpose({
     </DropdownMenu>
 
     <Badge as-child variant="secondary" size="default">
-      <Button type="button" variant="secondary" size="xs" class="rounded-full" @click="sorting.apply(props.sortBy)">
+      <Button type="button" variant="secondary" size="sm" class="rounded-full" @click="sorting.apply(props.sortBy)">
         <ArrowDownAZ v-if="props.sortDirection === 'asc'"/>
         <ArrowUpAZ v-else/>
         <span class="sr-only">Sort direction</span>

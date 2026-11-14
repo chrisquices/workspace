@@ -25,8 +25,8 @@
     --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(6.5% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
     --bg-ambient-section-top-left: oklch(clamp(0%, calc(6.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 
-    --primary: oklch(22% var(--theme-chroma) var(--theme-hue));
-    --primary-foreground: oklch(30% var(--theme-chroma) var(--theme-hue));
+    --primary: oklch(90% calc(var(--theme-chroma) * 3) var(--theme-hue));
+    --primary-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
     --secondary: oklch(28% calc(var(--theme-chroma) * 2) var(--theme-hue));
     --secondary-foreground: oklch(90% var(--theme-chroma) var(--theme-hue));
     --accent: oklch(90% calc(var(--theme-chroma) * 3) var(--theme-hue));
