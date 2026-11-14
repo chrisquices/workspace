@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { router } from "@inertiajs/vue3";
-import { Check, ChevronDown, CloudUpload, File, Folder, RotateCcw, X } from "@lucide/vue";
+import { router, usePage } from "@inertiajs/vue3";
+import { Check, ChevronDown, CloudUpload, RotateCcw, X } from "@lucide/vue";
 import { computed, onMounted, reactive, shallowRef, toRef } from "vue";
 import { toast } from "vue-sonner";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
@@ -10,11 +10,12 @@ import type { UploadContext, UploadEntry, UploadError } from "workspace-packages
 import { Button } from "workspace-packages/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
-import { Progress } from "workspace-packages/ui/progress";
 import { ScrollArea } from "workspace-packages/ui/scroll-area";
 import { Spinner } from "workspace-packages/ui/spinner";
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { store } from "@/actions/App/Http/Controllers/UploadController";
 import { useUploadConstraints } from "@/lib/upload";
+import { mediaIcons } from "@/lib/media";
 import type { LibraryFolder } from "@/types/library";
 import type { LibraryUploadTarget } from "@/types/upload";
 
@@ -22,6 +23,8 @@ const props = defineProps<{
     selectedFolder: LibraryFolder[];
     disabled: boolean;
 }>();
+
+const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}}>();
 
 const dropTarget = shallowRef<HTMLElement | null>(null);
 const destinationUid = computed(function () {
@@ -66,6 +69,19 @@ const uploads = reactive({
         if (uploads.failedCount) return `${uploads.failedCount} Failed Upload${uploads.failedCount === 1 ? "" : "s"}`;
         return "Upload Complete";
     }),
+
+    icon(entry: UploadEntry) {
+        if (entry.kind === "directory") return mediaIcons.folder;
+
+        const name = entry.file.name.toLowerCase();
+        const extension = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
+
+        for (const type of ["image", "audio", "video"] as const) {
+            if (page.props.config.supportedFileFormats[type]?.includes(extension)) return mediaIcons[type];
+        }
+
+        return mediaIcons.file;
+    },
 
     add(state: DropzoneState): void {
         if (!state.files.length && !state.folderPaths?.length) return;
@@ -279,7 +295,7 @@ defineExpose({
                             <X v-else-if="uploads.failedCount" class="size-4 shrink-0 text-destructive" />
                             <Check v-else class="size-4 shrink-0 text-foreground" />
                             <span class="sr-only">Toggle uploads</span>
-                            <span class="truncate">{{ uploads.summary }}</span>
+                            <span class="truncate pl-1.5 text-sm">{{ uploads.summary }}</span>
                         </Button>
                     </CollapsibleTrigger>
 
@@ -293,13 +309,14 @@ defineExpose({
                     <CardContent class="min-w-0 p-0">
                         <ScrollArea class="h-[min(18rem,50dvh)] min-w-0 w-full [&_[data-slot=scroll-area-viewport]>div]:w-full [&_[data-slot=scroll-area-viewport]>div]:min-w-0!">
                             <ul class="w-full min-w-0 divide-y divide-border-faint">
-                                <li v-for="item in uploadEngine.state.value.items" :key="item.id" class="flex items-center gap-3 pl-4 pr-3 py-2">
-                                    <Folder v-if="item.entry.kind === 'directory'" class="size-4 shrink-0" />
-                                    <File v-else class="size-4 shrink-0" />
+                                <li v-for="item in uploadEngine.state.value.items" :key="item.id"
+                                    class="relative isolate flex items-center gap-3 overflow-hidden pl-4 pr-3 py-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-z-10 before:w-(--upload-progress) before:bg-accent/10 after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-(--upload-progress) after:bg-accent"
+                                    :style="{'--upload-progress': `${item.status === 'uploading' && item.progress.ratio !== null ? item.progress.ratio * 100 : 0}%`}">
+                                    <component :is="uploads.icon(item.entry)" class="size-4 shrink-0" />
                                     <div class="min-w-0 flex-1 space-y-1">
-                                        <p class="truncate text-sm" :title="item.entry.path">{{ item.entry.path }}</p>
-                                        <p class="text-xs text-foreground-muted" role="status">{{ uploads.labels[item.status] }}</p>
-                                        <Progress v-if="item.status === 'uploading'" :model-value="item.progress.ratio === null ? null : item.progress.ratio * 100" :aria-label="item.entry.path" />
+                                        <TruncateMiddle as="p" class="w-full text-sm" :title="item.entry.path">{{ item.entry.path }}</TruncateMiddle>
+                                        <p class="text-xs text-foreground-muted" role="status">{{ uploads.labels[item.status] }}<template v-if="item.status === 'uploading' && item.progress.ratio !== null"> · {{ Math.round(item.progress.ratio * 100) }}%</template></p>
+                                        <span v-if="item.status === 'uploading'" class="sr-only" role="progressbar" :aria-label="item.entry.path" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="item.progress.ratio === null ? undefined : Math.round(item.progress.ratio * 100)" />
                                         <p v-if="item.status === 'failed'" class="break-words text-xs text-destructive">{{ item.error.message }}</p>
                                     </div>
 
