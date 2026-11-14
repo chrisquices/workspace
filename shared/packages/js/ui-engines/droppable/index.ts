@@ -18,6 +18,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         drag: {
             threshold: dragThreshold = 4,
             suppressClick: suppressClick = false,
+            autoScroll: autoScroll = false,
         } = {},
         events: {
             onDrop: onDrop,
@@ -61,6 +62,10 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
                 throw new TypeError(`drag.suppressClick must be a boolean.`);
             }
 
+            if (typeof values.autoScroll !== 'boolean') {
+                throw new TypeError(`drag.autoScroll must be a boolean.`);
+            }
+
             if (typeof values.dragThreshold !== 'number' || !Number.isFinite(values.dragThreshold) || values.dragThreshold < 0) {
                 throw new TypeError(`drag.threshold must be a non-negative number.`);
             }
@@ -92,6 +97,10 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
             throw new TypeError(`drag.suppressClick must be a boolean.`);
         }
 
+        if (typeof autoScroll !== 'boolean') {
+            throw new TypeError(`drag.autoScroll must be a boolean.`);
+        }
+
         if (typeof dragThreshold !== 'number' || !Number.isFinite(dragThreshold) || dragThreshold < 0) {
             throw new TypeError(`drag.threshold must be a non-negative number.`);
         }
@@ -118,6 +127,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         canDrop: canDrop,
         dragThreshold: dragThreshold,
         suppressClick: suppressClick,
+        autoScroll: autoScroll,
         onDrop: onDrop,
         onChange: onChange,
         onError: onError,
@@ -159,6 +169,12 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         registerEventListener(container, "pointermove", handlePointerMove);
         registerEventListener(container, "pointerup", handlePointerUp);
         registerEventListener(container, "pointercancel", handlePointerCancel);
+        registerEventListener(container, "lostpointercapture", function (event) {
+            if (event.target === container) handlePointerCancel(event);
+        });
+        if (container.ownerDocument.defaultView) {
+            registerEventListener(container.ownerDocument.defaultView, "blur", cancelDrag);
+        }
         registerEventListener(container, "click", function (event) {
             if (destroyed || !suppressNextClick) return;
             suppressNextClick = false;
@@ -406,9 +422,15 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
     // region ----- Hit-Testing --------------------------------------------------------------------------------------------
     // The drop zone under a point — the smallest-area match, so nested zones resolve to the innermost. Null if none.
     function findTargetAtPoint(clientX: number, clientY: number) {
+        const hit = container.ownerDocument.elementFromPoint?.(clientX, clientY);
+        if (hit === null) return null;
+
         let bestEntry = null;
         let bestArea = Infinity;
         for (const [element, data] of targets) {
+            // Ignore targets hidden by clipping, overlays, or an outgoing view.
+            if (hit && !element.contains(hit)) continue;
+
             const rect = element.getBoundingClientRect();
             const inside = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
             if (!inside) continue;
@@ -422,6 +444,85 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         }
 
         return bestEntry;
+    }
+
+    function refreshTarget(): void {
+        if (destroyed || !dragging || !point) return;
+
+        const entry = findTargetAtPoint(point.x, point.y);
+        const previousPayload = payload;
+        const accepted = entry !== null && Boolean(configValues.canDrop(payload!, entry.data));
+        if (destroyed || !dragging || payload !== previousPayload) return;
+
+        activeTarget = entry ? entry.data : null;
+        canDropHere = accepted;
+    }
+
+    // endregion
+
+    // region ----- Drag Viewport ------------------------------------------------------------------------------------------
+    const browserWindow = container.ownerDocument.defaultView;
+    let dragFrame: number | null = null;
+    let lastFrameTime: number | null = null;
+
+    function edgeSpeed(position: number, start: number, size: number): number {
+        if (size <= 0 || position < start || position > start + size) return 0;
+
+        const edge = Math.min(48, size / 2);
+        if (position < start + edge) return -600 * (1 - (position - start) / edge);
+        if (position > start + size - edge) return 600 * (1 - (start + size - position) / edge);
+        return 0;
+    }
+
+    function scrollAtPoint(seconds: number): void {
+        if (!browserWindow || !point || !seconds) return;
+
+        let element = container.ownerDocument.elementFromPoint(point.x, point.y);
+        if (!element || !container.contains(element)) return;
+
+        while (element) {
+            const style = browserWindow.getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            let left = 0;
+            let top = 0;
+
+            if (/(auto|scroll|overlay)/.test(style.overflowX) && element.scrollWidth > element.clientWidth) {
+                left = edgeSpeed(point.x, rect.left + element.clientLeft, element.clientWidth) * seconds;
+            }
+            if (/(auto|scroll|overlay)/.test(style.overflowY) && element.scrollHeight > element.clientHeight) {
+                top = edgeSpeed(point.y, rect.top + element.clientTop, element.clientHeight) * seconds;
+            }
+
+            if (left || top) {
+                const previousLeft = element.scrollLeft;
+                const previousTop = element.scrollTop;
+                element.scrollBy({left: left, top: top, behavior: 'instant'});
+                if (element.scrollLeft !== previousLeft || element.scrollTop !== previousTop) return;
+            }
+
+            if (element === container) break;
+            element = element.parentElement;
+        }
+    }
+
+    function updateDragFrame(time: number): void {
+        dragFrame = null;
+        if (destroyed || !dragging) return;
+
+        const seconds = lastFrameTime === null ? 0 : Math.min((time - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = time;
+
+        try {
+            if (configValues.autoScroll) scrollAtPoint(seconds);
+            // Scrolling, virtualization, and navigation can change the target without a pointer move.
+            refreshTarget();
+            notify();
+        } catch (error) {
+            cancelDrag();
+            reportError('drag-update-failed', 'The drag could not be updated.', {error: error});
+        }
+
+        if (!destroyed && dragging) dragFrame = browserWindow?.requestAnimationFrame?.(updateDragFrame) ?? null;
     }
 
     // endregion
@@ -453,8 +554,6 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
             return;
         }
 
-        let changed = false;
-
         // Below the threshold it's still just a press — leave a plain click alone.
         if (!dragging) {
             const movedX = event.clientX - pressStartX;
@@ -465,36 +564,21 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
             }
 
             startDrag();
-            changed = true;
         }
 
-        if (!point || point.x !== event.clientX || point.y !== event.clientY) {
-            point = {x: event.clientX, y: event.clientY};
-            changed = true;
-        }
-
-        // Recompute the zone under the pointer and whether it accepts the payload.
-        const entry = findTargetAtPoint(event.clientX, event.clientY);
-        const nextTarget = entry ? entry.data : null;
-
-        if (!Object.is(activeTarget, nextTarget)) {
-            activeTarget = nextTarget;
-            changed = true;
-        }
-
-        const nextCanDropHere = entry !== null && Boolean(configValues.canDrop(payload!, entry.data));
-
-        if (canDropHere !== nextCanDropHere) {
-            canDropHere = nextCanDropHere;
-            changed = true;
-        }
-
-        if (changed) notify();
+        point = {x: event.clientX, y: event.clientY};
+        refreshTarget();
+        notify();
     }
 
     function handlePointerUp(event: PointerEvent) {
         if (destroyed || event.pointerId !== activePointerId) {
             return;
+        }
+
+        if (dragging) {
+            point = {x: event.clientX, y: event.clientY};
+            refreshTarget();
         }
 
         const droppedPayload = payload;
@@ -517,6 +601,10 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
             return;
         }
 
+        cancelDrag();
+    }
+
+    function cancelDrag(): void {
         const changed = dragging;
         resetDrag();
         if (changed) notify();
@@ -534,13 +622,17 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         if (container.setPointerCapture) {
             container.setPointerCapture(activePointerId!);
         }
+
+        dragFrame = browserWindow?.requestAnimationFrame?.(updateDragFrame) ?? null;
     }
 
     // Release the pointer and wipe every drag field back to idle.
     function resetDrag() {
-        if (activePointerId !== null && container.hasPointerCapture && container.hasPointerCapture(activePointerId)) {
-            container.releasePointerCapture(activePointerId);
-        }
+        const pointerId = activePointerId;
+        activePointerId = null;
+        if (dragFrame !== null) browserWindow?.cancelAnimationFrame(dragFrame);
+        dragFrame = null;
+        lastFrameTime = null;
 
         pressed = false;
         dragging = false;
@@ -550,9 +642,12 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         activeTarget = null;
         canDropHere = false;
         pressPayload = null;
-        activePointerId = null;
         pressStartX = 0;
         pressStartY = 0;
+
+        if (pointerId !== null && container.hasPointerCapture && container.hasPointerCapture(pointerId)) {
+            container.releasePointerCapture(pointerId);
+        }
     }
 
     // endregion
@@ -592,6 +687,7 @@ const configurationLayout = {
     getPayload: {path: ["getPayload"]},
     canDrop: {path: ["canDrop"]},
     suppressClick: {path: ["drag","suppressClick"]},
+    autoScroll: {path: ["drag","autoScroll"]},
     dragThreshold: {path: ["drag","threshold"]},
     onDrop: {path: ["events","onDrop"], optional: true},
     onChange: {path: ["events","onChange"], optional: true},

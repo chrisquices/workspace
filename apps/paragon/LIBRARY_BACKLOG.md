@@ -3,7 +3,7 @@
 Pinned priorities, in order:
 
 1. **Paragon Clipboard** — Finder-style Copy, Paste copies, and Move here across folders. `FloatingClipboardBar` stacks above `FloatingActionBar` and moves down/up as selection appears or disappears. Implemented; manual source review only, runtime verification pending.
-2. **Drag navigation** — hover over folders to open them while dragging; auto-scroll near viewport edges.
+2. **Drag navigation** — hover over folders to open them while dragging; auto-scroll near viewport edges. Implemented; manual source review only, runtime verification pending.
 3. **Folder-tree operations** — rename, move, delete, and context menus.
 4. **Navigation views** — My files, Recent, Starred, Shared, and Trash.
 
@@ -15,3 +15,11 @@ Pinned priorities, in order:
 - Successful copy retains the clipboard. Successful move clears it. Errors retain it for retry.
 - Copies preserve originals, include folder contents, and receive a “copy” suffix when a destination name already exists.
 - Remaining priorities are pinned, not authorized for implementation yet.
+
+## Drag navigation behavior
+
+- Hover over a folder for 700ms to open it from the grid, table, or folder tree without ending the drag.
+- Dragged item IDs, preview, and source folder survive navigation. Drop onto the opened folder's background to move there.
+- Hovering the original folder can navigate back; dropping into the original folder remains a no-op and is disabled.
+- The droppable engine supports opt-in `drag.autoScroll`, accelerating toward scrollable edges and refreshing targets while the pointer is stationary.
+- Hover timers stop when leaving a folder or ending the drag. Scrolling stops on drop, cancellation, lost capture, window blur, or teardown.

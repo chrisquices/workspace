@@ -40,7 +40,7 @@ const folderNavigation = reactive({
         });
     },
 
-    open(uid: string): void {
+    open(uid: string, preserveState: boolean = false): void {
         if (uid === "trash") {
             router.get(libraryTrash.url({
                 mergeQuery: {
@@ -56,7 +56,8 @@ const folderNavigation = reactive({
         }
 
         router.get(folderNavigation.url(uid), {}, {
-            viewTransition: true,
+            preserveState: preserveState,
+            viewTransition: !preserveState,
         });
     },
 

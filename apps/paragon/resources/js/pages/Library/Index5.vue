@@ -260,7 +260,8 @@ watch(function () {
             </PageSectionHeading>
 
 
-            <PageSectionContent class="library-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}">
+            <PageSectionContent class="library-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}"
+                                :data-library-folder="props.isTrash ? undefined : props.selectedFolder.at(-1)?.uid ?? '/'">
               <LoadingContent :label="items.isLoading ? 'Loading files' : 'Searching files'" :loading="items.isLoading || (search?.loading ?? false)">
 
                 <!-- Library empty state -->
@@ -452,7 +453,7 @@ watch(function () {
     </PageAside>
 
     <MoveFiles :element="libraryPage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
-               :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" />
+               :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" @open-folder="folderSidebar?.open($event, true)" />
 
     <DeleteFileAlertDialog ref="deleteFileAlertDialog"/>
     <DeleteFilesAlertDialog ref="deleteFilesAlertDialog"/>

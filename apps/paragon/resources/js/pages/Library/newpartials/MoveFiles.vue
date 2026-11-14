@@ -17,6 +17,10 @@ const props = defineProps<{
     isTrash: boolean;
 }>();
 
+const emit = defineEmits<{
+    "open-folder": [uid: string];
+}>();
+
 const moveFilesForm = useInertiaHelperForm({
     config: {
         openable: false,
@@ -51,6 +55,8 @@ const moveFilesForm = useInertiaHelperForm({
 });
 
 const moveFiles = reactive({
+    sourceFolderUid: "/",
+
     getPayload(event: PointerEvent): string[] | null {
         if (props.isTrash || moveFilesForm.processing || event.button !== 0 || !event.isPrimary) return null;
         if (!(event.target instanceof Element) || event.target.closest('input, button, a, [role="checkbox"], [role="slider"]')) return null;
@@ -58,13 +64,15 @@ const moveFiles = reactive({
         const uid = event.target.closest<HTMLElement>("[data-library-file]")?.dataset.libraryFile;
         if (!uid) return null;
 
+        moveFiles.sourceFolderUid = props.selectedFolder.at(-1)?.uid ?? "/";
+
         return props.selectedUids.includes(uid) ? [uid, ...props.selectedUids.filter(function (selectedUid) {
             return selectedUid !== uid;
         })] : [uid];
     },
 
     canDrop(uids: string[], targetUid: string): boolean {
-        if (props.isTrash || moveFilesForm.processing || targetUid === (props.selectedFolder.at(-1)?.uid ?? "/") || uids.includes(targetUid)) return false;
+        if (props.isTrash || moveFilesForm.processing || targetUid === "trash" || targetUid === moveFiles.sourceFolderUid || uids.includes(targetUid)) return false;
 
         function containsTarget(folder: LibraryFolder): boolean {
             if (uids.includes(folder.uid) && folder.children.some(containsDestination)) return true;
@@ -84,7 +92,7 @@ const droppable = useDroppable<string[], string>({
     config: {
         getPayload: moveFiles.getPayload,
         canDrop: moveFiles.canDrop,
-        drag: {suppressClick: true},
+        drag: {suppressClick: true, autoScroll: true},
         events: {
             onDrop: function (uids, targetUid) {
                 moveFilesForm.handleSubmit(uids, targetUid);
@@ -109,6 +117,25 @@ watch(droppable.engine, function (engine, _previous, onCleanup) {
     });
     onCleanup(unbind);
 }, {immediate: true});
+
+watch(function () {
+    const state = droppable.state.value;
+    if (!state?.dragging || props.isTrash || state.activeTarget === (props.selectedFolder.at(-1)?.uid ?? "/")) return null;
+    // Returning to the source folder is valid navigation, even though moving there would do nothing.
+    if (!state.canDropHere && state.activeTarget !== moveFiles.sourceFolderUid) return null;
+
+    return state.activeTarget;
+}, function (uid, _previous, onCleanup) {
+    if (!uid) return;
+
+    const timer = setTimeout(function () {
+        emit("open-folder", uid);
+    }, 700);
+
+    onCleanup(function () {
+        clearTimeout(timer);
+    });
+}, {flush: "sync"});
 
 const dragPreview = reactive({
     point: null as {x: number; y: number} | null,

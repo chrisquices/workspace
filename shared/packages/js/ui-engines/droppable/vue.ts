@@ -20,6 +20,7 @@ export function useDroppable<TPayload = unknown, TTarget = unknown>(options: Use
             drag: value.drag && {
                 threshold: value.drag.threshold,
                 suppressClick: value.drag.suppressClick,
+                autoScroll: value.drag.autoScroll,
             },
             events: value.events && {
                 onDrop: value.events.onDrop,
