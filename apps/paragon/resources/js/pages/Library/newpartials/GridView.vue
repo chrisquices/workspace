@@ -15,6 +15,7 @@ const props = defineProps<{
     state: VirtualizerState<LibraryItem> | null
     itemSize: number
     selectedUids: string[]
+    recentUids: ReadonlySet<string>
     focusedUid?: string | null
     animatedUid?: string | null
     animatedLoadedUrl?: string | null
@@ -145,7 +146,8 @@ function preserveRangeAnchor(event: PointerEvent): void {
 
                     </GridItemContent>
 
-                    <GridItemOverlay class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
+                    <GridItemOverlay class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset"
+                                     :class="{'library-item-pulse': props.recentUids.has(item.uid)}">
 
                         <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
                             {{ item.durationFormatted }}

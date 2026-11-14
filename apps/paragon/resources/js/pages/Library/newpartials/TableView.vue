@@ -14,6 +14,7 @@ const props = defineProps<{
     items: LibraryItem[];
     size: keyof typeof tableSizes;
     selectedUids: string[];
+    recentUids: ReadonlySet<string>;
     focusedUid?: string | null;
     sortBy: "name" | "type" | "size" | "created_at";
     sortDirection: "asc" | "desc";
@@ -106,7 +107,8 @@ defineExpose({
 
             <ContextMenu v-for="(item, index) in props.items" :key="item.uid">
                 <ContextMenuTrigger as-child @contextmenu.stop>
-                    <TableRow class="cursor-pointer data-[state=selected]:bg-accent/10" :data-state="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid ? 'selected' : undefined"
+                    <TableRow class="cursor-pointer data-[state=selected]:bg-accent/10" :class="{'library-item-pulse': props.recentUids.has(item.uid)}"
+                              :data-state="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid ? 'selected' : undefined"
                               :data-library-index="index" data-library-item :data-library-file="item.uid"
                               :data-library-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="focusItem($event, item.uid)" @dblclick="emit('open', item)"
                               @click.meta.exact.stop="toggleWithMeta($event, index)"

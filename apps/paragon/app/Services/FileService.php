@@ -163,10 +163,14 @@ class FileService
         }
     }
 
-    /** @param list<string> $uids */
-    public function move(int $userId, array $uids, ?string $destinationFolderUid): void
+    /**
+     * @param list<string> $uids
+     * @return list<string>
+     */
+    public function move(int $userId, array $uids, ?string $destinationFolderUid): array
     {
-        DB::transaction(function () use ($userId, $uids, $destinationFolderUid): void {
+        return DB::transaction(function () use ($userId, $uids, $destinationFolderUid): array {
+            $movedUids = [];
             $this->lockFolderSizes($userId);
             $folders = File::query()
                 ->where('user_id', $userId)
@@ -232,18 +236,25 @@ class FileService
                 $this->adjustFolderSizes($userId, $destinationFolder?->id, $current->size);
                 $current->parent_id = $destinationFolder?->id;
                 $current->save();
+                $movedUids[] = $current->uid;
             }
+
+            return $movedUids;
         }, attempts: 3);
     }
 
-    /** @param list<string> $uids */
-    public function copy(int $userId, array $uids, ?string $destinationFolderUid): void
+    /**
+     * @param list<string> $uids
+     * @return list<string>
+     */
+    public function copy(int $userId, array $uids, ?string $destinationFolderUid): array
     {
         $storedPaths = [];
         $pendingThumbnails = [];
 
         try {
-            DB::transaction(function () use ($userId, $uids, $destinationFolderUid, &$storedPaths, &$pendingThumbnails): void {
+            $copiedUids = DB::transaction(function () use ($userId, $uids, $destinationFolderUid, &$storedPaths, &$pendingThumbnails): array {
+                $copiedUids = [];
                 $this->lockFolderSizes($userId);
                 $folders = File::query()->where('user_id', $userId)->where('mime_type', 'inode/directory')->lockForUpdate()->get()->keyBy('id');
                 $destination = $destinationFolderUid === null ? null : $folders->firstWhere('uid', $destinationFolderUid);
@@ -320,6 +331,10 @@ class FileService
                     $copy->save();
                     $this->adjustFolderSizes($userId, $parentId, $copy->size);
 
+                    if ($parentId === $destination?->id) {
+                        $copiedUids[] = $copy->uid;
+                    }
+
                     if ($source->mime_type === 'inode/directory') {
                         $children = File::query()->where('user_id', $userId)->where('parent_id', $source->id)->lockForUpdate()->get();
                         foreach ($children as $child) {
@@ -329,6 +344,8 @@ class FileService
                         $pendingThumbnails[] = $copy->id;
                     }
                 }
+
+                return $copiedUids;
             });
         } catch (Throwable $exception) {
             foreach ($storedPaths as [$disk, $path]) {
@@ -350,6 +367,8 @@ class FileService
                 report($exception);
             }
         }
+
+        return $copiedUids;
     }
 
     private function copyName(int $userId, ?int $parentId, string $name, string $extension): string

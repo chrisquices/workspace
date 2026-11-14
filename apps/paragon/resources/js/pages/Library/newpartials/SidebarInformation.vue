@@ -156,7 +156,7 @@ const renameFileInline = useInertiaHelperForm({
                 </SidebarHeader>
 
                 <SidebarContent class="gap-4 p-4 pt-0">
-                    <SelectionPreview v-if="detailsSidebar.previewItems.length" :items="detailsSidebar.previewItems" />
+                    <SelectionPreview v-if="detailsSidebar.previewItems.length" :items="detailsSidebar.previewItems" :show-item-count="false" />
                     <template v-if="detailsSidebar.selectedItems.length > 1">
                         <FileMetadata :metadata="detailsSidebar.selectedMetadata" />
                     </template>

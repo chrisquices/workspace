@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import {Head} from "@inertiajs/vue3";
-import {useEventListener} from "@vueuse/core";
+import {Head, router} from "@inertiajs/vue3";
+import {useEventListener, useTimeoutFn} from "@vueuse/core";
 import {Folder} from "@lucide/vue";
-import {computed, reactive, useTemplateRef, watch} from "vue";
+import {computed, onBeforeUnmount, reactive, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
 import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
@@ -76,6 +76,23 @@ const items = reactive({
   gridElement: useTemplateRef<InstanceType<typeof GridView>>("libraryGrid"),
   tableElement: useTemplateRef<InstanceType<typeof TableView>>("libraryTable"),
 });
+
+// region --- Recent Items ---------------------------------------------------------------------------------------------
+const recentItems = reactive({
+  uids: new Set<string>(),
+  timeout: useTimeoutFn(function (): void {
+    recentItems.uids.clear();
+  }, 2000, {immediate: false}),
+});
+
+onBeforeUnmount(router.on("flash", function (event) {
+  const uids = event.detail.flash.affectedItemUids;
+  if (!uids?.length) return;
+
+  recentItems.uids = new Set(uids);
+  recentItems.timeout.start();
+}));
+// endregion
 
 const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
 const libraryPage = useTemplateRef<InstanceType<typeof Page>>("libraryPage");
@@ -288,6 +305,7 @@ watch(function () {
                       ref="libraryGrid"
                       key="grid"
                       :item-size="preferences.gridSize[0]"
+                      :recent-uids="recentItems.uids"
                       :focused-uid="detailsSidebar?.uid"
                       :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
                       :animated-loaded-url="thumbnail?.loadedUrl"
@@ -336,6 +354,7 @@ watch(function () {
                       key="table"
                       :size="preferences.tableControlSize"
                       :items="items.loadedItems"
+                      :recent-uids="recentItems.uids"
                       :focused-uid="detailsSidebar?.uid"
                       :sort-by="props.sortBy"
                       :sort-direction="props.sortDirection"
@@ -469,6 +488,20 @@ watch(function () {
 </template>
 
 <style scoped>
+:deep(.library-item-pulse) {
+  animation: library-item-pulse 1000ms ease-in-out 2;
+}
+
+@keyframes library-item-pulse {
+  0%, 100% {
+    background-color: color-mix(in oklab, var(--color-accent) 6%, transparent);
+  }
+
+  50% {
+    background-color: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  }
+}
+
 .floating-bars-move,
 .floating-bars-enter-active,
 .floating-bars-leave-active {
@@ -487,6 +520,11 @@ watch(function () {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :deep(.library-item-pulse) {
+    animation: none;
+    background-color: color-mix(in oklab, var(--color-accent) 12%, transparent);
+  }
+
   .floating-bars-move,
   .floating-bars-enter-active,
   .floating-bars-leave-active {

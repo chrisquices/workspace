@@ -15,6 +15,7 @@ use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -56,6 +57,7 @@ class FileController extends Controller
 
         try {
             $this->fileService->move(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
+            $movedUids = $this->fileService->move(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
                 'uids' => 'The selected files or destination folder are no longer available.',
@@ -72,7 +74,7 @@ class FileController extends Controller
             ]);
         }
 
-        return back();
+        return Inertia::flash(key: 'affectedItemUids', value: $movedUids)->back();
     }
 
     public function copy(CopyFileRequest $request): RedirectResponse
@@ -81,7 +83,7 @@ class FileController extends Controller
         $data = $request->validated();
 
         try {
-            $this->fileService->copy(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
+            $copiedUids = $this->fileService->copy(userId: $user->id, uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
                 'uids' => 'The selected files or destination folder are no longer available.',
@@ -98,7 +100,7 @@ class FileController extends Controller
             ]);
         }
 
-        return back();
+        return Inertia::flash(key: 'affectedItemUids', value: $copiedUids)->back();
     }
 
     public function thumbnail(Request $request, string $uid, bool $animated = false): BinaryFileResponse

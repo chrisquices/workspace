@@ -13,6 +13,7 @@ Pinned priorities, in order:
 - No Windows-style cut mode or ⌘X. Copy first, choose copy versus move at the destination.
 - Clipboard contents persist across SPA folder navigation, scoped to the signed-in user; a full reload clears them.
 - Successful copy and move both clear Paragon's clipboard and dismiss the clipboard bar. Errors retain it for retry.
+- Successful copy and move briefly pulse the affected destination cards or rows for 2000ms, independently of selection. Reduced motion uses a static tint; no-op moves do not pulse. Manual source review only, runtime verification pending.
 - Copies preserve originals, include folder contents, and receive a “copy” suffix when a destination name already exists.
 - Remaining priorities are pinned, not authorized for implementation yet.
 

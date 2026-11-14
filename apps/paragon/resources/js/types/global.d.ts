@@ -17,6 +17,9 @@ declare module 'vite/client' {
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
+        flashDataType: {
+            affectedItemUids?: string[];
+        };
         sharedPageProps: {
             name: string;
             auth: Auth;

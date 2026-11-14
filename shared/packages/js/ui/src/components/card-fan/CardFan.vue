@@ -1,10 +1,12 @@
 <script setup lang="ts" generic="T">
 import { computed } from "vue";
+import { Badge } from "workspace-packages/ui/badge";
 import { Card } from "workspace-packages/ui/card";
 
 const props = withDefaults(defineProps<{
   items: T[];
   itemKey: (item: T) => string | number;
+  showItemCount: boolean;
   visiblePreviews?: number | string;
   aspectRatio?: number;
 }>(), {
@@ -54,5 +56,8 @@ const cards = computed(function () {
         </Card>
       </div>
     </TransitionGroup>
+    <Badge v-if="props.showItemCount" variant="ghost" size="default" class="absolute left-0 top-0 z-10 bg-white font-mono font-semibold text-black">
+      {{ props.items.length }}
+    </Badge>
   </div>
 </template>
