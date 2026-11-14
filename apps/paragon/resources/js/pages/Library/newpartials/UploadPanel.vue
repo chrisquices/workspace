@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3";
-import { ChevronDown, CloudUpload, File, Folder, RotateCcw, X } from "@lucide/vue";
+import { Check, ChevronDown, CloudUpload, File, Folder, RotateCcw, X } from "@lucide/vue";
 import { computed, onMounted, reactive, shallowRef, toRef } from "vue";
 import { toast } from "vue-sonner";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
 import { Progress } from "workspace-packages/ui/progress";
 import { ScrollArea } from "workspace-packages/ui/scroll-area";
+import { Spinner } from "workspace-packages/ui/spinner";
 import { store } from "@/actions/App/Http/Controllers/UploadController";
 import { useUploadConstraints } from "@/lib/upload";
 import type { LibraryFolder } from "@/types/library";
@@ -33,7 +34,6 @@ const uploads = reactive({
     constraints: useUploadConstraints(),
     targets: new Map<string, LibraryUploadTarget>(),
     parentUid: null as string | null,
-    folderName: "Library",
     expanded: true,
     labels: {
         queued: "Queued",
@@ -52,6 +52,19 @@ const uploads = reactive({
         return Boolean(uploadEngine.state.value?.activeCount || uploadEngine.state.value?.items.some(function (item) {
             return item.status === "queued" || item.status === "uploading";
         }));
+    }),
+
+    failedCount: computed(function (): number {
+        return uploadEngine.state.value?.items.filter(function (item) { return item.status === "failed"; }).length ?? 0;
+    }),
+
+    summary: computed(function (): string {
+        const items = uploadEngine.state.value?.items ?? [];
+        const completed = items.filter(function (item) { return item.status === "succeeded"; }).length;
+
+        if (uploads.isBusy) return `Uploading ${completed}/${items.length}`;
+        if (uploads.failedCount) return `${uploads.failedCount} Failed Upload${uploads.failedCount === 1 ? "" : "s"}`;
+        return "Upload Complete";
     }),
 
     add(state: DropzoneState): void {
@@ -78,7 +91,6 @@ const uploads = reactive({
 
         if (!engine.getState().items.length) {
             uploads.parentUid = destinationUid.value;
-            uploads.folderName = props.selectedFolder.at(-1)?.name ?? "Library";
         }
 
         engine.config.queue.enabled = false;
@@ -257,15 +269,17 @@ defineExpose({
             </div>
         </div>
 
-        <Card v-if="uploadEngine.state.value?.items.length" class="fixed inset-x-4 bottom-4 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
+        <Card v-if="uploadEngine.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
             <Collapsible v-model:open="uploads.expanded">
-                <CardHeader class="flex flex-row items-center gap-2 p-3">
+                <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3!" :class="{'border-b border-border-faint': uploads.expanded}">
                     <CardTitle class="sr-only">Uploads</CardTitle>
                     <CollapsibleTrigger as-child>
-                        <Button type="button" variant="ghost" size="sm" class="min-w-0 flex-1 justify-start">
-                            <ChevronDown :class="{'rotate-180': uploads.expanded}" />
+                        <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
+                            <Spinner v-if="uploads.isBusy" class="size-4 shrink-0" />
+                            <X v-else-if="uploads.failedCount" class="size-4 shrink-0 text-destructive" />
+                            <Check v-else class="size-4 shrink-0 text-foreground" />
                             <span class="sr-only">Toggle uploads</span>
-                            <span class="truncate">Uploads to {{ uploads.folderName }} ({{ uploadEngine.state.value.items.length }})</span>
+                            <span class="truncate">{{ uploads.summary }}</span>
                         </Button>
                     </CollapsibleTrigger>
 
@@ -276,17 +290,17 @@ defineExpose({
                 </CardHeader>
 
                 <CollapsibleContent>
-                    <CardContent class="p-0">
-                        <ScrollArea class="h-72">
-                            <ul class="divide-y divide-border">
-                                <li v-for="item in uploadEngine.state.value.items" :key="item.id" class="flex items-start gap-3 p-3">
-                                    <Folder v-if="item.entry.kind === 'directory'" class="mt-1 size-4 shrink-0" />
-                                    <File v-else class="mt-1 size-4 shrink-0" />
+                    <CardContent class="min-w-0 p-0">
+                        <ScrollArea class="h-[min(18rem,50dvh)] min-w-0 w-full [&_[data-slot=scroll-area-viewport]>div]:w-full [&_[data-slot=scroll-area-viewport]>div]:min-w-0!">
+                            <ul class="w-full min-w-0 divide-y divide-border-faint">
+                                <li v-for="item in uploadEngine.state.value.items" :key="item.id" class="flex items-center gap-3 pl-4 pr-3 py-2">
+                                    <Folder v-if="item.entry.kind === 'directory'" class="size-4 shrink-0" />
+                                    <File v-else class="size-4 shrink-0" />
                                     <div class="min-w-0 flex-1 space-y-1">
                                         <p class="truncate text-sm" :title="item.entry.path">{{ item.entry.path }}</p>
                                         <p class="text-xs text-foreground-muted" role="status">{{ uploads.labels[item.status] }}</p>
                                         <Progress v-if="item.status === 'uploading'" :model-value="item.progress.ratio === null ? null : item.progress.ratio * 100" :aria-label="item.entry.path" />
-                                        <p v-if="item.status === 'failed'" class="text-xs text-destructive">{{ item.error.message }}</p>
+                                        <p v-if="item.status === 'failed'" class="break-words text-xs text-destructive">{{ item.error.message }}</p>
                                     </div>
 
                                     <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click="uploadEngine.engine.value?.retry(item.id)">
