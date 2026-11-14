@@ -300,6 +300,8 @@ watch(function () {
       <FloatingActionBar
           :item-count="items.loadedItems.length"
           :selected-count="selection?.selected.length ?? 0"
+          :items="items.loadedItems"
+          :selected-uids="selection?.selected ?? []"
           :processing="{
                     restore: restoreFiles?.processing ?? false,
                     purge: purgeFilesAlertDialog?.processing ?? false,
@@ -307,6 +309,7 @@ watch(function () {
                 }"
           @select-all="selection?.engine?.selectAll()"
           @clear="selection?.engine?.clear()"
+          @download="downloadFiles(selection?.selected ?? [])"
           :is-trash="props.isTrash"
           @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
           @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"

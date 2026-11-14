@@ -9,13 +9,13 @@
 
     --topbar: var(--surface);
 
-    --background: oklch(14% var(--theme-chroma) var(--theme-hue));
+    --background: oklch(15% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(calc(95% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
-    --foreground-muted: oklch(calc(70% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
+    --foreground-muted: oklch(calc(80% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-subtle: oklch(calc(60% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
 
     --surface: oklch(var(--theme-lightness) 0 0 / calc(var(--theme-opacity) * 0.5));
-    --surface-muted: oklch(17% var(--theme-chroma) var(--theme-hue));
+    --surface-muted: oklch(19% var(--theme-chroma) var(--theme-hue));
     --popover: oklch(5% calc(var(--theme-chroma) * 1) var(--theme-hue));
     --overlay: oklch(20% var(--theme-chroma) var(--theme-hue) / 60%);
 
@@ -27,12 +27,12 @@
 
     --primary: oklch(90% calc(var(--theme-chroma) * 3) var(--theme-hue));
     --primary-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
-    --secondary: oklch(28% calc(var(--theme-chroma) * 2) var(--theme-hue));
-    --secondary-foreground: oklch(90% var(--theme-chroma) var(--theme-hue));
+    --secondary: oklch(30% calc(var(--theme-chroma) * 2) var(--theme-hue));
+    --secondary-foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
     --accent: oklch(90% calc(var(--theme-chroma) * 3) var(--theme-hue));
     --accent-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
 
-    --sidebar: oklch(17% var(--theme-chroma) var(--theme-hue));;
+    --sidebar: oklch(19% var(--theme-chroma) var(--theme-hue));;
     --sidebar-width: 16rem;
     --sidebar-width-sm: 12rem;
     --sidebar-width-compact: 3.5rem;

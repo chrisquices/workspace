@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { RotateCcw, Square, SquareCheck, Trash2, X } from "@lucide/vue";
+import { Download, RotateCcw, Square, SquareCheck, Trash2, X } from "@lucide/vue";
+import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { ButtonGroup } from "workspace-packages/ui/button-group";
+import type { LibraryItem } from "@/types/library";
 
 const props = defineProps<{
     selectedCount: number
     itemCount: number
+    selectedUids: string[]
+    items: LibraryItem[]
     isTrash: boolean
     processing: {
         restore: boolean
@@ -20,13 +24,36 @@ const emit = defineEmits<{
     "restore": []
     "purge": []
     "delete": []
+    "download": []
 }>();
+
+// region --- Selected Size --------------------------------------------------------------------------------------------
+
+const selectedSize = computed(function (): string {
+    const selected = new Set(props.selectedUids);
+    let size = props.items.reduce(function (total, item) {
+        return total + (selected.has(item.uid) && item.type !== "folder" ? item.size : 0);
+    }, 0);
+    const units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
+    let unit = 0;
+
+    while (size >= 1000 && unit < units.length - 1) {
+        size /= 1000;
+        unit++;
+    }
+
+    return `${size.toFixed(1)} ${units[unit]}`;
+});
+
+// endregion
 </script>
 
 <template>
     <div v-if="props.selectedCount" class="absolute bottom-topbar-height-xs left-1/2 z-20 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
         <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
             {{ props.selectedCount }} of {{ props.itemCount }} selected
+            <span class="mx-1">·</span>
+            {{ selectedSize }}
         </span>
 
         <Button v-if="props.selectedCount === props.itemCount" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="emit('clear')">
@@ -37,6 +64,11 @@ const emit = defineEmits<{
         <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="emit('select-all')">
             <SquareCheck />
             <span>Select All</span>
+        </Button>
+
+        <Button v-if="!props.isTrash" type="button" variant="secondary" size="sm" title="Download ZIP" aria-label="Download ZIP" @click.exact="emit('download')">
+            <Download />
+            <span>Download ZIP</span>
         </Button>
 
         <ButtonGroup v-if="props.isTrash">
