@@ -3,6 +3,7 @@ import { router } from "@inertiajs/vue3";
 import { index as libraryIndex, trash as libraryTrash } from "@/actions/App/Http/Controllers/LibraryController";
 import { Folder, House, LibraryBig, Trash2 } from "@lucide/vue";
 import { computed, reactive } from "vue";
+import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
@@ -30,6 +31,15 @@ const folderTree = reactive({
 });
 
 const folderNavigation = reactive({
+    url(uid: string): string {
+        return libraryIndex.url({
+            mergeQuery: {
+                folder: uid === "/" ? null : uid,
+                ...(props.selectedFolder.at(-1)?.uid === "trash" ? {search: null} : {}),
+            },
+        });
+    },
+
     open(uid: string): void {
         if (uid === "trash") {
             router.get(libraryTrash.url({
@@ -45,23 +55,40 @@ const folderNavigation = reactive({
             return;
         }
 
-        const folder = uid === "/" ? null : uid;
-
-        router.get(libraryIndex.url({
-            mergeQuery: props.selectedFolder.at(-1)?.uid === "trash" ? {
-                folder: folder,
-                search: null,
-            } : {
-                folder: folder,
-            },
-        }), {}, {
+        router.get(folderNavigation.url(uid), {}, {
             viewTransition: true,
         });
     },
+
+    prefetch(event: PointerEvent): void {
+        const folder = folderTarget(event.target);
+        if (!folder || folder === folderTarget(event.relatedTarget)) return;
+
+        if (event.type === "pointerout") {
+            folderPrefetch.stop();
+            return;
+        }
+
+        if (event.buttons || event.pointerType === "touch") return;
+
+        const uid = folder.dataset.treeId ?? (props.selectedFolder.at(-1)?.uid === "trash" ? undefined : folder.dataset.libraryFolder);
+        if (uid) folderPrefetch.start(uid);
+    },
 });
+
+const folderPrefetch = useTimeoutFn(function (uid: string) {
+    router.prefetch(folderNavigation.url(uid), {}, {cacheTags: ["library"]});
+}, 75, {immediate: false});
+
+function folderTarget(target: EventTarget | null): HTMLElement | null {
+    return target instanceof Element
+        ? target.closest<HTMLElement>("[data-slot=grid] [data-library-folder], [data-library-folder-tree] [data-tree-id]")
+        : null;
+}
 
 defineExpose({
     open: folderNavigation.open,
+    prefetch: folderNavigation.prefetch,
 });
 </script>
 

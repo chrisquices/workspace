@@ -186,7 +186,8 @@ watch(function () {
 <template>
   <Head :title="props.isTrash ? 'Trash' : 'Library'"/>
 
-  <Page ref="libraryPage" class="[&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-accent [&_[data-drop-active]]:ring-inset" @dragstart.prevent>
+  <Page ref="libraryPage" class="[&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-accent [&_[data-drop-active]]:ring-inset" @dragstart.prevent
+        @pointerover="folderSidebar?.prefetch($event)" @pointerout="folderSidebar?.prefetch($event)">
 
     <!-- Folder Navigation -->
     <PageAside>
