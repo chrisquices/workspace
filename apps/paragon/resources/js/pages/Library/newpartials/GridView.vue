@@ -54,6 +54,12 @@ function focusItem(event: MouseEvent, uid: string): void {
     if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
 }
 
+function focusItemFromCheckbox(event: MouseEvent): void {
+    if (!event.detail || !(event.currentTarget instanceof HTMLElement)) return;
+
+    event.currentTarget.closest<HTMLElement>("[data-library-item]")?.focus({preventScroll: true});
+}
+
 function toggleWithMeta(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
     emit("toggle", index);
@@ -150,7 +156,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             'data-[state=checked]:bg-accent data-[state=checked]:border-accent data-[state=checked]:text-accent-foreground',
                             {'opacity-75': props.selectedUids.length > 0},
                             {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !props.selectedUids.length},
-                        ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="emit('toggle', index)" />
+                        ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
                     </GridItemOverlay>
 
                     <GridItemLabel class="flex items-center gap-2 w-full" truncate>

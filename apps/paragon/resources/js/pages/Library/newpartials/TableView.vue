@@ -34,6 +34,12 @@ function focusItem(event: MouseEvent, uid: string): void {
     if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
 }
 
+function focusItemFromCheckbox(event: MouseEvent): void {
+    if (!event.detail || !(event.currentTarget instanceof HTMLElement)) return;
+
+    event.currentTarget.closest<HTMLElement>("[data-library-item]")?.focus({preventScroll: true});
+}
+
 function toggleWithMeta(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
     emit("toggle", index);
@@ -110,7 +116,7 @@ defineExpose({
 
                         <TableCell :size="props.size">
 
-                            <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop @dblclick.stop @update:model-value="emit('toggle', index)" />
+                            <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
                         </TableCell>
 
                         <TableCell :size="props.size" class="max-w-80">
