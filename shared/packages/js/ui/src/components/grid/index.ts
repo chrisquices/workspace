@@ -42,7 +42,7 @@ export const gridItemVariants = cva(
   {
     variants: {
       interactive: {
-        true: "cursor-pointer transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        true: "cursor-pointer transition-[border-color,box-shadow,filter] duration-200 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0",
         false: "",
       },
       selected: {

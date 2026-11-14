@@ -66,7 +66,6 @@ function focusItem(event: MouseEvent, uid: string): void {
             <ContextMenuTrigger as-child @contextmenu.stop>
                 <GridItem
                     as="li"
-                    class="group/grid-item relative transition-[border-color,box-shadow,filter] focus-visible:ring-0 focus-visible:ring-offset-0"
                     :class="{'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid) && item.type !== 'folder'}"
                     :style="style"
                     interactive
