@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
-import { computed, reactive, useTemplateRef } from "vue";
+import { computed, reactive, useTemplateRef, watch } from "vue";
 import type { tableSizes } from "workspace-packages/ui/table";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { LibraryFolder, LibraryItem } from "@/types/library";
@@ -92,6 +92,12 @@ function focusPreviewedItem(uid: string): boolean {
     detailsSidebar.value?.focus(uid);
     return true;
 }
+
+watch(function () {
+    return [preview.isOpen, preview.currentUid] as const;
+}, function ([isOpen, uid]) {
+    if (isOpen && uid && preview.onCloseFocus === focusPreviewedItem) detailsSidebar.value?.focus(uid);
+});
 </script>
 
 <template>

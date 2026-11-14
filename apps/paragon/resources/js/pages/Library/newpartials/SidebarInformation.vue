@@ -9,9 +9,9 @@ import { FileMetadata } from "workspace-packages/ui/file-metadata";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import { MediaPreview } from "@/components/Preview";
 import { splitRenameFileName } from "@/lib/file-name";
 import { useLocalPreference } from "@/lib/local-preferences";
+import { mediaIcons } from "@/lib/media";
 import type { LibraryItem } from "@/types/library";
 
 const props = defineProps<{
@@ -112,14 +112,12 @@ const renameFileInline = useInertiaHelperForm({
                 <SidebarContent class="gap-4 p-4">
                     <template v-if="detailsSidebar.file">
 
-                        <MediaPreview
-                            :key="detailsSidebar.file.uid"
-                            :file="detailsSidebar.file"
-                            :source="detailsSidebar.file.type === 'folder' ? '' : FileController.show(detailsSidebar.file.uid).url"
-                            :player-id="`sidebar-${detailsSidebar.file.uid}`"
-                            :interactive="false"
-                            :autoplay="false"
-                            class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg" />
+                        <img
+                            v-if="detailsSidebar.file.thumbnailAnimatedUrl || detailsSidebar.file.thumbnailUrl"
+                            :src="detailsSidebar.file.thumbnailAnimatedUrl || detailsSidebar.file.thumbnailUrl"
+                            :alt="detailsSidebar.file.name"
+                            class="aspect-[2/3] w-full rounded-lg object-contain" />
+                        <component :is="mediaIcons[detailsSidebar.file.type]" v-else />
 
                         <div class="flex min-w-0 items-center gap-2">
 
