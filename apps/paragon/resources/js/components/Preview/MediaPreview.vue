@@ -57,11 +57,24 @@ const audioConfig = computed<Partial<AudioConfig>>(function () {
 // region --- Image ------------------------------------------------------------------------------------------------------------------------
 const imageViewport = ref<HTMLElement | null>(null);
 const imageElement = ref<HTMLImageElement | null>(null);
+const thumbnailAspectRatio = ref<number | null>(null);
 const imageEngine = shallowRef<ImageEngine | null>(null);
 const imageState = computed(function () {
   return imageEngine.value?.getState();
 });
 let imageBackgroundPointer: {id: number; x: number; y: number} | null = null;
+
+function handleThumbnailLoad(event: Event): void {
+  if (event.currentTarget instanceof HTMLImageElement && event.currentTarget.naturalHeight > 0) {
+    thumbnailAspectRatio.value = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight;
+  }
+}
+
+watch(function () {
+  return props.file.thumbnailUrl;
+}, function () {
+  thumbnailAspectRatio.value = null;
+});
 
 function unmountImage(): void {
   imageEngine.value?.destroy();
@@ -168,7 +181,7 @@ defineExpose({imageEngine: imageEngine, imageState: imageState, setImageFit: set
       ref="imageViewport"
       :tabindex="interactive ? 0 : undefined"
       :class="[
-      'absolute inset-0 overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+      'absolute inset-0 overflow-hidden rounded-[inherit] outline-none [container-type:size] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
       {'touch-none': interactive},
       ]"
       @pointerdown.capture="handleImagePointerDown"
@@ -176,17 +189,26 @@ defineExpose({imageEngine: imageEngine, imageState: imageState, setImageFit: set
       @pointercancel.capture="imageBackgroundPointer = null"
       @click="handleImageClick">
       <img
+        v-if="file.thumbnailUrl && !imageState?.loaded"
+        :src="file.thumbnailUrl"
+        alt=""
+        aria-hidden="true"
+        class="pointer-events-none absolute top-1/2 left-1/2 max-h-full max-w-full -translate-x-1/2 -translate-y-1/2 rounded-lg"
+        :style="thumbnailAspectRatio ? {width: `min(100cqw, ${thumbnailAspectRatio * 100}cqh)`} : {visibility: 'hidden'}"
+        @load="handleThumbnailLoad"/>
+      <img
         ref="imageElement"
         :alt="file.name"
         draggable="false"
         class="absolute top-1/2 left-1/2 max-w-none rounded-lg select-none"
+        :class="{'opacity-0': !imageState?.loaded}"
       :style="{transform: `translate(-50%, -50%) ${imageState?.transform ?? ''}`, transformOrigin: 'center center'}"/>
 
       <!-- Image loading -->
-      <div v-if="imageState?.loading" role="status" class="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60">
+      <div v-if="imageState?.loading" role="status" :class="file.thumbnailUrl ? 'sr-only' : 'pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60'">
 
         <!-- Loading -->
-        <Spinner class="size-8"/>
+        <Spinner v-if="!file.thumbnailUrl" class="size-8"/>
           <span class="sr-only">Loading image</span>
       </div>
 

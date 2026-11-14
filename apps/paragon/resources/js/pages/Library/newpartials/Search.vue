@@ -33,7 +33,8 @@ useEventListener("keydown", function (event: KeyboardEvent) {
 const searchItems = useInertiaHelperForm({
     config: {
         openable: false,
-        minimumLoading: false,
+        minimumLoading: true,
+        minimumLoadingDuration: 3000,
     },
     form: {
         searchQuery: props.search,
