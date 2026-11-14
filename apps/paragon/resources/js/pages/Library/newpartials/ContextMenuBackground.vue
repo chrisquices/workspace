@@ -28,16 +28,18 @@ const emit = defineEmits<{
             </ContextMenuLabel>
         </ContextMenuLabelContainer>
 
-        <!-- Paste copies -->
+        <!-- Paste -->
         <ContextMenuItem v-if="props.clipboardCount" :disabled="props.isTrash || props.clipboardProcessing" @select="emit('paste')">
             <ClipboardPaste />
-            <span>Paste copies</span>
+            <span class="sr-only">Paste</span>
+            <span>Paste {{ props.clipboardCount }} {{ props.clipboardCount === 1 ? 'item' : 'items' }}</span>
         </ContextMenuItem>
 
         <!-- Move here -->
         <ContextMenuItem v-if="props.clipboardCount" :disabled="props.isTrash || props.clipboardProcessing" @select="emit('move')">
             <FolderInput />
-            <span>Move here</span>
+            <span class="sr-only">Move here</span>
+            <span>Move {{ props.clipboardCount }} {{ props.clipboardCount === 1 ? 'item' : 'items' }} here</span>
         </ContextMenuItem>
 
         <ContextMenuItem :disabled="props.isTrash" @select="emit('new-folder')">
