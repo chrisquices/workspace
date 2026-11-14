@@ -5,10 +5,11 @@ import { Folder, House, LibraryBig, Trash2 } from "@lucide/vue";
 import { computed, reactive } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
+import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
 import { useLocalPreference } from "@/lib/local-preferences";
-import type { LibraryFolder, LibraryFolderNode } from "@/types/library";
+import type { LibraryFolder, LibraryFolderMenuItem, LibraryFolderNode } from "@/types/library";
 
 const props = defineProps<{
     folders: LibraryFolder[];
@@ -28,7 +29,28 @@ const folderTree = reactive({
     }),
 
     expandedNodeUids: useLocalPreference("library.expanded-folder-uids"),
+
+    contextItem: null as LibraryFolderMenuItem | null,
+
+    contextmenu(event: MouseEvent): void {
+        const uid = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-tree-id]")?.dataset.treeId : undefined;
+        const folder = uid && uid !== "/" ? findFolder(props.folders, uid) : null;
+        if (!folder) {
+            event.stopImmediatePropagation();
+            return;
+        }
+
+        this.contextItem = {uid: folder.uid, name: folder.name, type: "folder"};
+    },
 });
+
+function findFolder(folders: LibraryFolder[], uid: string): LibraryFolder | undefined {
+    for (const folder of folders) {
+        if (folder.uid === uid) return folder;
+        const child = findFolder(folder.children, uid);
+        if (child) return child;
+    }
+}
 
 const folderNavigation = reactive({
     url(uid: string): string {
@@ -105,7 +127,12 @@ defineExpose({
 
         <SidebarContent data-library-folder-tree>
 
-            <Tree v-model:expanded-ids="folderTree.expandedNodeUids" :nodes="folderTree.nodes" :selected-node-id="props.selectedFolder.at(-1)?.uid ?? '/'" @activate="folderNavigation.open($event.id)" />
+            <ContextMenu>
+                <ContextMenuTrigger as-child>
+                    <Tree v-model:expanded-ids="folderTree.expandedNodeUids" :nodes="folderTree.nodes" :selected-node-id="props.selectedFolder.at(-1)?.uid ?? '/'" @activate="folderNavigation.open($event.id)" @contextmenu.capture="folderTree.contextmenu($event)" />
+                </ContextMenuTrigger>
+                <slot v-if="folderTree.contextItem" name="context-menu" :item="folderTree.contextItem" />
+            </ContextMenu>
         </SidebarContent>
 
         <SidebarFooter>

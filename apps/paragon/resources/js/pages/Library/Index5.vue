@@ -234,19 +234,35 @@ watch(function () {
 
     <!-- Folder Navigation -->
     <PageAside>
-      <SidebarFolderNavigation ref="folderSidebar" :folders="props.folders" :selected-folder="props.selectedFolder"/>
+      <SidebarFolderNavigation ref="folderSidebar" :folders="props.folders" :selected-folder="props.selectedFolder">
+        <template #context-menu="{ item }">
+          <ContextMenuItems
+              :item="item"
+              :selected-uids="[]"
+              :is-trash="false"
+              :clipboard-processing="clipboard.processing"
+              :processing-rename="renameFileDialog?.processing ?? false"
+              :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
+              :processing-delete-files="false"
+              :processing-restore="false"
+              :processing-purge-file="false"
+              :processing-purge-files="false"
+              @close-auto-focus.prevent
+              @copy="clipboard.copy($event)"
+              @rename="renameFileDialog?.show($event)"
+              @download-zip="downloadFiles($event)"
+              @delete-file="deleteFileAlertDialog?.show($event)"/>
+        </template>
+      </SidebarFolderNavigation>
     </PageAside>
 
     <!-- Main -->
     <PageMain>
 
       <!-- Library -->
-      <PageSection>
-
-        <!-- Library Content -->
-        <ContextMenu>
-          <ContextMenuTrigger as-child>
-                  
+      <ContextMenu>
+        <ContextMenuTrigger as-child>
+          <PageSection>
             <!-- Library Header -->
             <PageSectionHeading>
               <PageSectionHeadingTitle as="div" class="gap-2">
@@ -402,8 +418,9 @@ watch(function () {
                     :virtualizer="virtualizer?.engine ?? null"/>
               </LoadingContent>
             </PageSectionContent>
-          </ContextMenuTrigger>
-          <ContextMenuBackground
+          </PageSection>
+        </ContextMenuTrigger>
+        <ContextMenuBackground
               :folder-name="props.breadcrumbs.at(-1)?.title ?? 'Library'"
               :is-trash="props.isTrash"
               :upload-disabled="!uploadPanel?.canPickFiles"
@@ -414,8 +431,7 @@ watch(function () {
               @new-folder="newFolderDialog?.show()"
               @upload-files="uploadPanel?.pickFiles()"
               @upload-folder="uploadPanel?.pickFolder()"/>
-        </ContextMenu>
-      </PageSection>
+      </ContextMenu>
 
       <BottomBar
           :breadcrumbs="props.breadcrumbs"
@@ -474,7 +490,7 @@ watch(function () {
     <MoveFiles :element="libraryPage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
                :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" @open-folder="folderSidebar?.open($event, true)" />
 
-    <DeleteFileAlertDialog ref="deleteFileAlertDialog"/>
+    <DeleteFileAlertDialog ref="deleteFileAlertDialog" :selected-folder="props.selectedFolder"/>
     <DeleteFilesAlertDialog ref="deleteFilesAlertDialog"/>
     <PurgeFileAlertDialog ref="purgeFileAlertDialog"/>
     <PurgeFilesAlertDialog ref="purgeFilesAlertDialog"/>

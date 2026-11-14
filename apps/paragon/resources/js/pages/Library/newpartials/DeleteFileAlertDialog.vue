@@ -5,6 +5,11 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import FileName from "@/components/FileName.vue";
+import type { LibraryFolder } from "@/types/library";
+
+const props = defineProps<{
+    selectedFolder: LibraryFolder[];
+}>();
 
 const deleteFileAlertDialog = useInertiaHelperForm({
     config: {
@@ -22,9 +27,11 @@ const deleteFileAlertDialog = useInertiaHelperForm({
         },
 
         submit(): void {
+            const returnHome = props.selectedFolder.some(function (folder) { return folder.uid === deleteFileAlertDialog.uid; });
             this.delete(FileController.deleteMethod(this.uid).url, {
                 invalidateCacheTags: ["library"],
-                only: ["items", "folders"],
+                only: returnHome ? [] : ["items", "folders"],
+                headers: returnHome ? {"X-Library-Return-Home": "1"} : {},
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,

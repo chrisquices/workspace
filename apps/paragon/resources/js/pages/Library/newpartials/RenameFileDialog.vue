@@ -8,7 +8,7 @@ import {Form} from "workspace-packages/ui/form";
 import {InputGroup, InputGroupAddon, InputGroupInput, InputGroupText} from "workspace-packages/ui/input-group";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import {splitRenameFileName} from "@/lib/file-name";
-import type {LibraryItem} from "@/types/library";
+import type {LibraryFolderMenuItem, LibraryItem} from "@/types/library";
 
 const suffix = ref("");
 
@@ -45,8 +45,8 @@ const renameFileDialog = useInertiaHelperForm({
   },
 });
 
-function show(item: LibraryItem): void {
-  const parts = splitRenameFileName(item);
+function show(item: LibraryItem | LibraryFolderMenuItem): void {
+  const parts = 'extension' in item ? splitRenameFileName(item) : {name: item.name, suffix: ''};
   suffix.value = parts.suffix;
   renameFileDialog.show({uid: item.uid, name: parts.name});
 }

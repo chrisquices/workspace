@@ -209,7 +209,7 @@ class FileController extends Controller
             ]);
         }
 
-        return back();
+        return $request->header('X-Library-Return-Home') === '1' ? to_route('library.index') : back();
     }
 
     public function deleteMultiple(DeleteMultipleFileRequest $request): RedirectResponse

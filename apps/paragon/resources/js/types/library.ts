@@ -10,6 +10,10 @@ export type LibraryFolder = Pick<LibraryItem, 'uid' | 'name'> & {
   children: LibraryFolder[];
 };
 
+export type LibraryFolderMenuItem = Pick<LibraryFolder, 'uid' | 'name'> & {
+  type: 'folder';
+};
+
 export type LibraryFolderNode = {
   id: string;
   label: string;

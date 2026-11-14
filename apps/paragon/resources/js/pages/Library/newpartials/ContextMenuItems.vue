@@ -3,10 +3,10 @@ import { Copy, Download, Files, Image, Pencil, RotateCcw, Scan, Trash2 } from "@
 import { ContextMenuContent, ContextMenuLabelContainer, ContextMenuLabel, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent } from "workspace-packages/ui/context-menu";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { mediaIcons } from "@/lib/media";
-import type { DownloadFormat, LibraryItem } from "@/types/library";
+import type { DownloadFormat, LibraryFolderMenuItem, LibraryItem } from "@/types/library";
 
 const props = defineProps<{
-    item: LibraryItem
+    item: LibraryItem | LibraryFolderMenuItem
     selectedUids: string[]
     isTrash: boolean
     clipboardProcessing: boolean
@@ -22,7 +22,7 @@ const emit = defineEmits<{
     "preview": [uid: string]
     "copy": [uids: string[]]
     "close-auto-focus": [event: Event]
-    "rename": [item: LibraryItem]
+    "rename": [item: LibraryItem | LibraryFolderMenuItem]
     "download": [file: { uid: string, format: DownloadFormat }]
     "download-zip": [uids: string[]]
     "delete-file": [item: Pick<LibraryItem, "uid" | "name">]
@@ -95,7 +95,7 @@ const emit = defineEmits<{
             <span>Rename</span>
         </ContextMenuItem>
 
-        <ContextMenuSub v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash && props.item.type !== 'folder'">
+        <ContextMenuSub v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash && props.item.type !== 'folder' && 'extension' in props.item">
             <ContextMenuSubTrigger>
                 <Download />
                 <span>Download</span>
