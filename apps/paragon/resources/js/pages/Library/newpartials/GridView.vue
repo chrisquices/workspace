@@ -17,6 +17,7 @@ const props = defineProps<{
     selectedUids: string[]
     focusedUid?: string | null
     animatedUid?: string | null
+    animatedLoadedUrl?: string | null
 }>();
 
 const emit = defineEmits<{
@@ -26,6 +27,7 @@ const emit = defineEmits<{
     "hover": [item: LibraryItem, event: PointerEvent]
     "hover-end": []
     "animation-error": []
+    "animation-load": [item: LibraryItem]
     "open": [item: LibraryItem]
     "preview": [uid: string]
 }>();
@@ -110,7 +112,9 @@ function focusItem(event: MouseEvent, uid: string): void {
                             alt=""
                             decoding="async"
                             class="pointer-events-none absolute inset-0 size-full object-cover"
+                            :class="{'opacity-0': props.animatedLoadedUrl !== item.thumbnailAnimatedUrl}"
                             draggable="false"
+                            @load="emit('animation-load', item)"
                             @error="emit('animation-error')">
 
                     </GridItemContent>
