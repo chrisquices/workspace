@@ -63,7 +63,7 @@ function focusItem(event: MouseEvent, uid: string): void {
         @click.self.exact="emptyArea.click($event)">
 
         <ContextMenu v-for="{item, index, style} in props.state?.items ?? []" :key="item.uid">
-            <ContextMenuTrigger as-child>
+            <ContextMenuTrigger as-child @contextmenu.stop>
                 <GridItem
                     as="li"
                     class="group/grid-item relative data-[selected=true]:border-accent focus-visible:ring-0 focus-visible:ring-offset-0"

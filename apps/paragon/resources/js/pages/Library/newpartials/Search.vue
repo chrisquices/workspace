@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Search, X } from "@lucide/vue";
-import { onBeforeUnmount, reactive, toRef, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, useTemplateRef, watch } from "vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Form } from "workspace-packages/ui/form";
@@ -126,7 +126,9 @@ onBeforeUnmount(function () {
 });
 
 defineExpose({
-    processing: toRef(searchItems, "processing"),
+    loading: computed(function () {
+        return search.delay.isPending || searchItems.processing;
+    }),
     submit: search.submit,
 });
 </script>
@@ -139,6 +141,7 @@ defineExpose({
                 id="library-search"
                 ref="searchInput"
                 type="search"
+                class="[&::-webkit-search-cancel-button]:hidden"
                 v-model="searchItems.searchQuery"
                 placeholder="Search items..."
                 aria-label="Search items"
