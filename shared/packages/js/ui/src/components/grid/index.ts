@@ -46,7 +46,7 @@ export const gridItemVariants = cva(
         false: "",
       },
       selected: {
-        true: "ring-2 ring-accent/5",
+        true: "ring-2 ring-accent/10",
         false: "",
       },
       highlighted: {

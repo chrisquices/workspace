@@ -98,6 +98,7 @@ const emit = defineEmits<{
                 <ContextMenuItem @select="emit('download', {uid: props.item.uid, format: 'original'})">
                     <span class="sr-only">Source</span>
                     <component :is="mediaIcons[props.item.type]" />
+                    <span>Source · {{ props.item.extension }}</span>
                     <span class="ml-auto text-xs text-foreground-muted">{{ props.item.sizeFormatted }}</span>
                 </ContextMenuItem>
 
