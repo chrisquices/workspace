@@ -139,7 +139,7 @@ const renameFileInline = useInertiaHelperForm({
                         <Info class="size-4 shrink-0" />
                         <EditableArea>
                             <EditablePreview as="h1" class="px-0 text-base font-semibold tracking-wide hover:bg-transparent focus-visible:ring-0 focus-visible:border-transparent">
-                                <TruncateMiddle optimize>{{ detailsSidebar.file.name }}</TruncateMiddle>
+                                <TruncateMiddle optimize>{{ splitRenameFileName(detailsSidebar.file).name }}</TruncateMiddle>
                             </EditablePreview>
                             <EditableInput class="border-transparent bg-transparent bg-none! noise-texture-none solid-surface-none px-0 text-base font-semibold tracking-wide shadow-none focus-visible:ring-0 focus-visible:border-transparent!" :maxlength="255 - splitRenameFileName(detailsSidebar.file).suffix.length" />
                         </EditableArea>

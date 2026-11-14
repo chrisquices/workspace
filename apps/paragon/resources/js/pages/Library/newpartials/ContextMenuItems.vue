@@ -20,7 +20,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     "preview": [uid: string]
     "close-auto-focus": [event: Event]
-    "rename": [item: Pick<LibraryItem, "uid" | "name">]
+    "rename": [item: LibraryItem]
     "download": [file: { uid: string, format: DownloadFormat }]
     "download-zip": [uids: string[]]
     "delete-file": [item: Pick<LibraryItem, "uid" | "name">]
@@ -82,7 +82,7 @@ const emit = defineEmits<{
             <span>Preview</span>
         </ContextMenuItem>
 
-        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash" :disabled="props.processingRename" @select="emit('rename', {uid: props.item.uid, name: props.item.name})">
+        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash" :disabled="props.processingRename" @select="emit('rename', props.item)">
             <Pencil />
             <span>Rename</span>
         </ContextMenuItem>

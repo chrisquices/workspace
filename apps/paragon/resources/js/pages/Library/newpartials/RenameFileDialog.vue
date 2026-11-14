@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import {toRef} from "vue";
+import {ref, toRef} from "vue";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
 import {Button} from "workspace-packages/ui/button";
 import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from "workspace-packages/ui/dialog";
 import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from "workspace-packages/ui/field";
 import {Form} from "workspace-packages/ui/form";
-import {InputGroup, InputGroupInput} from "workspace-packages/ui/input-group";
+import {InputGroup, InputGroupAddon, InputGroupInput, InputGroupText} from "workspace-packages/ui/input-group";
 import FileController from "@/actions/App/Http/Controllers/FileController";
+import {splitRenameFileName} from "@/lib/file-name";
+import type {LibraryItem} from "@/types/library";
+
+const suffix = ref("");
 
 const renameFileDialog = useInertiaHelperForm({
   config: {
@@ -40,8 +44,15 @@ const renameFileDialog = useInertiaHelperForm({
     },
   },
 });
+
+function show(item: LibraryItem): void {
+  const parts = splitRenameFileName(item);
+  suffix.value = parts.suffix;
+  renameFileDialog.show({uid: item.uid, name: parts.name});
+}
+
 defineExpose({
-  show: renameFileDialog.show,
+  show: show,
   isOpen: toRef(renameFileDialog, "isOpen"),
   processing: toRef(renameFileDialog, "processing"),
 });
@@ -66,7 +77,10 @@ defineExpose({
             <FieldContent>
 
               <InputGroup>
-                <InputGroupInput id="rename-file-name" type="text" v-model="renameFileDialog.name" required maxlength="255" :disabled="renameFileDialog.processing"/>
+                <InputGroupInput id="rename-file-name" type="text" v-model="renameFileDialog.name" required :maxlength="255 - suffix.length" :disabled="renameFileDialog.processing"/>
+                <InputGroupAddon v-if="suffix" align="inline-end">
+                  <InputGroupText>{{ suffix }}</InputGroupText>
+                </InputGroupAddon>
               </InputGroup>
 
               <FieldError v-if="renameFileDialog.errors.name" :errors="[renameFileDialog.errors.name]"/>
