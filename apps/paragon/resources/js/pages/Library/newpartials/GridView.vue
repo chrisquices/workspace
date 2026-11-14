@@ -66,7 +66,8 @@ function focusItem(event: MouseEvent, uid: string): void {
             <ContextMenuTrigger as-child @contextmenu.stop>
                 <GridItem
                     as="li"
-                    class="group/grid-item relative data-[selected=true]:border-accent focus-visible:ring-0 focus-visible:ring-offset-0"
+                    class="group/grid-item relative transition-[border-color,box-shadow,filter] focus-visible:ring-0 focus-visible:ring-offset-0"
+                    :class="{'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid) && item.type !== 'folder'}"
                     :style="style"
                     interactive
                     :selected="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid"
@@ -115,7 +116,7 @@ function focusItem(event: MouseEvent, uid: string): void {
 
                     </GridItemContent>
 
-                    <GridItemOverlay class="pointer-events-none">
+                    <GridItemOverlay class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
 
                         <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
                             {{ item.durationFormatted }}
