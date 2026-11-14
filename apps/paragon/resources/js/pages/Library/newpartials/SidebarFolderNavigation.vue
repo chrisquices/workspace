@@ -77,7 +77,7 @@ defineExpose({
 
         <SidebarContent data-library-folder-tree>
 
-            <Tree v-model:expanded-ids="folderTree.expandedNodeUids" :nodes="folderTree.nodes" :selected-id="props.selectedFolder.at(-1)?.uid ?? '/'" @activate="folderNavigation.open($event.id)" />
+            <Tree v-model:expanded-ids="folderTree.expandedNodeUids" :nodes="folderTree.nodes" :selected-node-id="props.selectedFolder.at(-1)?.uid ?? '/'" @activate="folderNavigation.open($event.id)" />
         </SidebarContent>
 
         <SidebarFooter>
