@@ -311,7 +311,7 @@ watch(function () {
 
     <!-- File Information -->
     <PageAside>
-      <SidebarInformation ref="detailsSidebar" :items="props.items" :is-trash="props.isTrash"/>
+      <SidebarInformation ref="detailsSidebar" :items="props.items" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash"/>
     </PageAside>
 
     <DeleteFileAlertDialog ref="deleteFileAlertDialog"/>

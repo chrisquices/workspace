@@ -11,12 +11,13 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import { splitRenameFileName } from "@/lib/file-name";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { mediaIcons } from "@/lib/media";
+import SelectionPreview from "@/pages/Library/newpartials/SelectionPreview.vue";
 import type { LibraryItem } from "@/types/library";
 
 const props = defineProps<{
     items?: LibraryItem[];
     isTrash: boolean;
+    selectedUids: string[];
 }>();
 
 const detailsSidebar = reactive({
@@ -28,6 +29,33 @@ const detailsSidebar = reactive({
         return props.items?.find(function (item) {
             return item.uid === detailsSidebar.uid;
         }) ?? null;
+    }),
+
+    selectedItems: computed(function (): LibraryItem[] {
+        return props.items?.filter(function (item) {
+            return props.selectedUids.includes(item.uid);
+        }) ?? [];
+    }),
+
+    previewItems: computed(function (): LibraryItem[] {
+        if (detailsSidebar.selectedItems.length > 1) return detailsSidebar.selectedItems;
+        return detailsSidebar.file ? [detailsSidebar.file] : [];
+    }),
+
+    selectedMetadata: computed(function (): Record<string, string | number> {
+        const files = detailsSidebar.selectedItems.filter(function (item) {
+            return item.type !== "folder";
+        });
+        const size = files.reduce(function (total, item) {
+            return total + item.size;
+        }, 0);
+
+        return {
+            Items: detailsSidebar.selectedItems.length,
+            Files: files.length,
+            Folders: detailsSidebar.selectedItems.length - files.length,
+            "File size": `${size.toLocaleString()} B`,
+        };
     }),
 
     toggle(): void {
@@ -102,7 +130,11 @@ const renameFileInline = useInertiaHelperForm({
 
             <Sidebar size="default" side="right" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border" collapsible="none">
                 <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
-                    <Editable v-if="detailsSidebar.file" :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileInline.processing"
+                    <div v-if="detailsSidebar.selectedItems.length > 1" class="flex min-w-0 flex-1 items-center gap-2">
+                        <Info class="size-4 shrink-0" />
+                        <h1 class="font-semibold tracking-wide">{{ detailsSidebar.selectedItems.length }} items selected</h1>
+                    </div>
+                    <Editable v-else-if="detailsSidebar.file" :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileInline.processing"
                               :readonly="props.isTrash" @submit="renameFileInline.handleSubmit(detailsSidebar.file, $event ?? '')">
                         <Info class="size-4 shrink-0" />
                         <EditableArea>
@@ -124,15 +156,11 @@ const renameFileInline = useInertiaHelperForm({
                 </SidebarHeader>
 
                 <SidebarContent class="gap-4 p-4 pt-0">
-                    <template v-if="detailsSidebar.file">
-
-                        <img
-                            v-if="detailsSidebar.file.thumbnailAnimatedUrl || detailsSidebar.file.thumbnailUrl"
-                            :src="detailsSidebar.file.thumbnailAnimatedUrl || detailsSidebar.file.thumbnailUrl"
-                            :alt="detailsSidebar.file.name"
-                            class="aspect-square w-full rounded-lg bg-surface object-contain" />
-                        <component :is="mediaIcons[detailsSidebar.file.type]" v-else />
-
+                    <SelectionPreview v-if="detailsSidebar.previewItems.length" :items="detailsSidebar.previewItems" />
+                    <template v-if="detailsSidebar.selectedItems.length > 1">
+                        <FileMetadata :metadata="detailsSidebar.selectedMetadata" />
+                    </template>
+                    <template v-else-if="detailsSidebar.file">
                         <FileMetadata :metadata="detailsSidebar.file.metadata" />
                     </template>
 
