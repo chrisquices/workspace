@@ -2,27 +2,19 @@
 import {router} from "@inertiajs/vue3";
 import {toastFirstValidationError} from "workspace-packages/inertia-helper";
 import {queryParams} from "@/wayfinder";
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, FolderPlus, FolderUp, Plus, Upload} from "@lucide/vue";
-import {reactive} from "vue";
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown} from "@lucide/vue";
+import {reactive, useTemplateRef} from "vue";
+import Search from "@/pages/Spaces/partials/Search.vue";
 import {Badge} from "workspace-packages/ui/badge";
 import {Button} from "workspace-packages/ui/button";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuItem} from "workspace-packages/ui/dropdown-menu";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem} from "workspace-packages/ui/dropdown-menu";
+import UtilityBar from "@/components/UtilityBar.vue";
 
 const props = defineProps<{
   url: string;
-  isTrash: boolean;
-  uploadBlocked: boolean;
-  uploadDisabled: boolean;
-  uploadFolderDisabled: boolean;
-  hasCollection: boolean;
+  search: string;
   sortBy: "name" | "type" | "size" | "created_at";
   sortDirection: "asc" | "desc";
-}>();
-
-const emit = defineEmits<{
-  "new-folder": [];
-  "upload-files": [];
-  "upload-folder": [];
 }>();
 
 const sorting = reactive({
@@ -58,48 +50,22 @@ const sorting = reactive({
   },
 });
 
+// region --- Search ---------------------------------------------------------------------------------------------------
+const search = useTemplateRef<InstanceType<typeof Search>>("search");
+// endregion
+
 defineExpose({
   apply: sorting.apply,
+  search: search,
 });
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
-
-    <DropdownMenu>
-      <DropdownMenuTrigger as-child :disabled="props.isTrash || !props.hasCollection">
-
-        <Button type="button" variant="secondary" size="sm" :disabled="props.isTrash || !props.hasCollection" title="New" aria-label="New" class="rounded-full">
-          <Plus/>
-          <span>New</span>
-        </Button>
-      </DropdownMenuTrigger>
-
-      <DropdownMenuContent align="end">
-
-        <DropdownMenuItem @select="emit('new-folder')">
-          <FolderPlus/>
-          <span>New Folder</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem :disabled="props.uploadDisabled" @select="emit('upload-files')">
-          <Upload/>
-          <span>Upload files</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem :disabled="props.uploadFolderDisabled" @select="emit('upload-folder')">
-          <FolderUp/>
-          <span>Upload folder</span>
-        </DropdownMenuItem>
-
-        <p v-if="props.uploadBlocked" class="px-2 py-1 text-xs text-foreground-muted">Clear the upload list before uploading to another folder.</p>
-      </DropdownMenuContent>
-    </DropdownMenu>
-
+  <UtilityBar>
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
-        <Badge as-child variant="secondary" size="default">
-          <Button type="button" variant="secondary" size="sm" class="rounded-full">
+        <Badge as-child variant="ghost" size="default">
+          <Button type="button" variant="ghost" size="sm" class="rounded-full">
             <ArrowUpDown/>
             <span>Sort by</span>
             <span>{{ sorting.labels[props.sortBy] }}</span>
@@ -125,13 +91,14 @@ defineExpose({
       </DropdownMenuContent>
     </DropdownMenu>
 
-    <Badge as-child variant="secondary" size="default">
-      <Button type="button" variant="secondary" size="sm" class="rounded-full" @click="sorting.apply(props.sortBy)">
+    <Badge as-child variant="ghost" size="default">
+      <Button type="button" variant="ghost" size="sm" class="rounded-full" @click="sorting.apply(props.sortBy)">
         <ArrowDownAZ v-if="props.sortDirection === 'asc'"/>
         <ArrowUpAZ v-else/>
         <span class="sr-only">Sort direction</span>
         <span>{{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}</span>
       </Button>
     </Badge>
-  </div>
+    <Search ref="search" :url="props.url" :search="props.search"/>
+  </UtilityBar>
 </template>

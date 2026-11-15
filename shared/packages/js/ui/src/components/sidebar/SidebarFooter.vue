@@ -11,7 +11,7 @@ const props = defineProps<{
   <div
     data-slot="sidebar-footer"
     data-sidebar="footer"
-    :class="cn('flex flex-col gap-2 min-h-control-height px-2 pb-2', props.class)"
+    :class="cn('flex items-center gap-2 justify-between px-4 py-4 font-medium tracking-wide [&_svg]:size-4 [&_svg]:shrink-0', props.class)"
   >
     <slot />
   </div>

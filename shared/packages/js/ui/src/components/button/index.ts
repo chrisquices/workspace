@@ -22,7 +22,7 @@ export const buttonVariants = cva(
       size: {
         "2xs": "h-control-height-2xs rounded-[4px] gap-1 px-1.5 has-[>svg]:px-1.5 text-xs [&_svg:not([class*='size-'])]:size-2.5",
         "xs": "h-control-height-xs rounded-[6px] gap-1.5 px-2 has-[>svg]:px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
-        "sm": "h-control-height-sm rounded-md gap-1.5 px-3 has-[>svg]:px-3 text-xs [&_svg:not([class*='size-'])]:size-2.5",
+        "sm": "h-control-height-sm rounded-md gap-1.5 px-3 has-[>svg]:px-3 text-xs [&_svg:not([class*='size-'])]:size-3",
         "default": "h-control-height rounded-md px-4 py-2 has-[>svg]:px-4",
         "lg": "h-control-height-lg rounded-md px-4 has-[>svg]:px-4",
         "xl": "h-control-height-xl rounded-md px-5 has-[>svg]:px-5",

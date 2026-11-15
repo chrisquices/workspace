@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {Head, usePage} from "@inertiajs/vue3";
 import {useEventListener, useTimeoutFn} from "@vueuse/core";
-import {Folder} from "@lucide/vue";
 import {computed, reactive, toRef, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
 import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
@@ -25,9 +24,9 @@ import NewFolderDialog from "@/pages/Spaces/partials/NewFolderDialog.vue";
 import RenameFileDialog from "@/pages/Spaces/partials/RenameFileDialog.vue";
 import PurgeFileAlertDialog from "@/pages/Spaces/partials/PurgeFileAlertDialog.vue";
 import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog.vue";
-import Search from "@/pages/Spaces/partials/Search.vue";
 import Toolbar from "@/pages/Spaces/partials/Toolbar.vue";
 import BottomBar from "@/pages/Spaces/partials/BottomBar.vue";
+import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
 import FloatingClipboardBar from "@/pages/Spaces/partials/FloatingClipboardBar.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
@@ -131,7 +130,6 @@ watch(function () { return props.selectedSpace.uid; }, function () {
 const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
 const spacePage = useTemplateRef<InstanceType<typeof Page>>("spacePage");
 const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
-const search = useTemplateRef<InstanceType<typeof Search>>("search");
 const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
@@ -164,7 +162,7 @@ const spaceHotkeys = useHotkeys({
     repeat: true,
     preventDefault: false,
     handler: function ({event}) {
-      search.value?.focus(event);
+      toolbar.value?.search?.focus(event);
     },
   }, {
     id: "open-parent-folder",
@@ -306,45 +304,51 @@ watch(function () {
             <!-- Space Header -->
             <PageSectionHeading>
               <PageSectionHeadingTitle as="div" class="gap-2">
-                <Folder class="size-[1em] shrink-0"/>
-                {{ pageTitle }}
+                <Breadcrumbs
+                    :selected-space="props.selectedSpace"
+                    :selected-collection="props.selectedCollection"
+                    :selected-folder="props.selectedFolder"
+                    :folders="props.folders"
+                    :is-trash="props.isTrash"
+                    :sort-by="props.filters.sortBy"
+                    :sort-direction="props.filters.sortDirection"
+                    :upload-folder-disabled="!uploadPanel?.canPickFolder"
+                    :upload-blocked="!props.isTrash && uploadPanel?.canAdd === false"
+                    :upload-disabled="!uploadPanel?.canPickFiles"
+                    @new-folder="newFolderDialog?.show()"
+                    @upload-files="uploadPanel?.pickFiles()"
+                    @upload-folder="uploadPanel?.pickFolder()"/>
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>
 
                 <!-- Sidebar Information Trigger -->
                 <SidebarInformationTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()"/>
 
-                <!-- Toolbar -->
-                <div class="flex w-full basis-full flex-wrap items-center gap-2">
-                  <Toolbar
-                      ref="toolbar"
-                      :url="currentUrl"
-                      class="min-w-0 flex-1"
-                      :is-trash="props.isTrash"
-                      :has-collection="Boolean(props.selectedCollection)"
-                      :upload-folder-disabled="!uploadPanel?.canPickFolder"
-                      :sort-by="props.filters.sortBy"
-                      :sort-direction="props.filters.sortDirection"
-                      :upload-blocked="!props.isTrash && uploadPanel?.canAdd === false"
-                      :upload-disabled="!uploadPanel?.canPickFiles"
-                      @new-folder="newFolderDialog?.show()"
-                      @upload-files="uploadPanel?.pickFiles()"
-                      @upload-folder="uploadPanel?.pickFolder()"/>
-                  <Search ref="search" :url="currentUrl" :search="props.filters.search"/>
-                </div>
+
               </PageSectionHeadingActions>
             </PageSectionHeading>
 
 
+            <!-- Toolbar -->
+            <div class="flex w-full">
+              <Toolbar
+                  ref="toolbar"
+                  :url="currentUrl"
+                  :search="props.filters.search"
+                  class="min-w-0 flex-1"
+                  :sort-by="props.filters.sortBy"
+                  :sort-direction="props.filters.sortDirection"/>
+            </div>
+
             <PageSectionContent class="space-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}"
                                 :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
                                 :data-space-collection="!props.isTrash && !props.selectedFolder ? props.selectedCollection?.uid : undefined">
-              <LoadingContent label="Searching files" :loading="search?.loading ?? false">
+              <LoadingContent label="Searching files" :loading="toolbar?.search?.loading ?? false">
 
                 <!-- Space empty state -->
                 <template v-if="!items.loadedItems.length">
                   <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @new-collection="folderSidebar?.newCollection()" @open-collection="folderSidebar?.openCollection($event)"/>
-                  <EmptySearch v-else-if="props.filters.search" @clear="search?.submit('')"/>
+                  <EmptySearch v-else-if="props.filters.search" @clear="toolbar?.search?.submit('')"/>
                   <EmptyTrash v-else-if="props.isTrash"/>
                   <EmptyFolder v-else-if="props.selectedFolder" :upload-disabled="!uploadPanel?.canPickFiles" @new-folder="newFolderDialog?.show()" @upload="uploadPanel?.pickFiles()"/>
                   <EmptyCollection v-else :upload-disabled="!uploadPanel?.canPickFolder" @new-folder="newFolderDialog?.show()" @upload-folder="uploadPanel?.pickFolder()"/>
@@ -481,17 +485,10 @@ watch(function () {
       </ContextMenu>
 
       <BottomBar
-          :selected-space="props.selectedSpace"
-          :selected-collection="props.selectedCollection"
-          :selected-folder="props.selectedFolder"
-          :folders="props.folders"
-          :is-trash="props.isTrash"
           v-model:view-mode="preferences.viewMode"
           v-model:grid-size="preferences.gridSize"
           v-model:table-size="preferences.tableSize"
-          :item-count="items.loadedItems.length"
-          :sort-by="props.filters.sortBy"
-          :sort-direction="props.filters.sortDirection"/>
+          :item-count="items.loadedItems.length"/>
 
       <TransitionGroup
           tag="div"

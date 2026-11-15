@@ -27,7 +27,7 @@ providePreview();
 </script>
 
 <template>
-  <SidebarProvider class="bg-transparent solid-surface noise-texture relative h-svh">
+  <SidebarProvider class="ambient-background">
     <Toast position="top-center"/>
 
     <PreviewProvider/>
@@ -35,7 +35,7 @@ providePreview();
     <DeleteSpaceDialog ref="deleteSpaceDialog"/>
 
     <!-- Navigation -->
-    <Sidebar collapsible="none" size="icon" class=" bg-transparent py-2">
+    <Sidebar collapsible="none" size="icon" class=" bg-transparent solid-surface-none noise-texture-none py-2">
       <SidebarHeader>
         <img :src="paragonLogo" alt="Paragon" class="h-topbar-height-xs w-full object-contain py-1.25"/>
       </SidebarHeader>
@@ -95,9 +95,9 @@ providePreview();
       </SidebarContent>
     </Sidebar>
 
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col py-1 pr-1 relative">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col py-2 pr-2 relative">
 
-      <main class="flex min-h-0 min-w-0 flex-1 rounded-xl bg-surface-muted border-[0.5px] border-border overflow-hidden solid-surface noise-texture">
+      <main class="flex min-h-0 min-w-0 flex-1 rounded-xl bg-surface border-[0.5px] border-border overflow-hidden solid-surface noise-texture">
         <slot/>
       </main>
 

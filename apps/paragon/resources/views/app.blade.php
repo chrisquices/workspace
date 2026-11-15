@@ -18,7 +18,7 @@
             <title>{{ config('app.name', 'Paragon') }}</title>
         </x-inertia::head>
     </head>
-    <body class="font-sans antialiased">
+    <body class="font-sans antialiased solid-surface noise-texture">
         <x-inertia::app />
     </body>
 </html>
