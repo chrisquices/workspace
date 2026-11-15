@@ -128,7 +128,7 @@ class FileService
 
     public function getFolder(int $userId, string $uid, ?int $spaceId = null, ?int $collectionId = null): File
     {
-        $uidWithoutPrefix = substr($uid, 3);
+        $uidWithoutPrefix = str_starts_with($uid, 'fo-') ? substr($uid, 3) : $uid;
 
         $query = File::query()
             ->with(['collection' => fn ($query) => $query->with('space')->withCount(['files' => fn ($files) => $files->withTrashed()])])
