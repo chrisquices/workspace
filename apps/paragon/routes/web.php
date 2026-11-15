@@ -74,6 +74,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Space routes
     Route::prefix('')->name('')->group(function () {
+        Route::get('spaces', [SpaceController::class, 'index'])->name('spaces.index');
         Route::get('spaces/{uid}', [SpaceController::class, 'show'])->name('spaces.show');
         Route::get('spaces/{uid}/trash', [SpaceController::class, 'show'])->name('spaces.trash');
         Route::post('spaces', [SpaceController::class, 'store'])->name('spaces.store');

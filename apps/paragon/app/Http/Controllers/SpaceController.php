@@ -27,6 +27,11 @@ class SpaceController extends Controller
     {
     }
 
+    public function index(): never
+    {
+        abort(404);
+    }
+
     public function store(StoreSpaceRequest $request): RedirectResponse
     {
         $data = $request->validated();
