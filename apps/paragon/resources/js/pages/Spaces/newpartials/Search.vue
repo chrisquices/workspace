@@ -6,7 +6,7 @@ import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "workspace-packages/ui/input-group";
-import { index as spaceIndex, trash as spaceTrash } from "@/actions/App/Http/Controllers/SpaceController";
+import { index as spaceIndex, trash as spaceTrash } from "@/routes/spaces";
 
 const props = defineProps<{
     viewUid: string;

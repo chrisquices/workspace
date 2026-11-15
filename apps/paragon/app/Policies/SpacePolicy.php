@@ -21,4 +21,9 @@ class SpacePolicy
     {
         return $user->id === $space->user_id;
     }
+
+    public function delete(User $user, Space $space): bool
+    {
+        return $user->id === $space->user_id;
+    }
 }

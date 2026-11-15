@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\SpaceHelper;
+use App\Http\Requests\Spaces\DeleteSpaceRequest;
 use App\Http\Requests\Spaces\IndexSpaceRequest;
 use App\Http\Requests\Spaces\StoreSpaceRequest;
 use App\Http\Requests\Spaces\UpdateSpaceRequest;
@@ -18,20 +19,11 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Inertia\Support\Header;
+use InvalidArgumentException;
 
 class SpaceController extends Controller
 {
     public function __construct(private readonly FileService $fileService, private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
-
-    public function index(IndexSpaceRequest $request, string $uid): Response
-    {
-        return $this->renderSpace(request: $request, uid: $uid, isTrash: false);
-    }
-
-    public function trash(IndexSpaceRequest $request, string $uid): Response
-    {
-        return $this->renderSpace(request: $request, uid: $uid, isTrash: true);
-    }
 
     public function store(StoreSpaceRequest $request): RedirectResponse
     {
@@ -49,13 +41,33 @@ class SpaceController extends Controller
         return back();
     }
 
-    private function renderSpace(IndexSpaceRequest $request, string $uid, bool $isTrash): Response
+    public function delete(DeleteSpaceRequest $request, string $uid): RedirectResponse
     {
+        try {
+            $this->spaceService->delete(userId: $request->user()->id, uid: $uid);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['space' => $exception->getMessage()]);
+        }
+
+        return to_route('spaces.index');
+    }
+
+    public function index(IndexSpaceRequest $request, ?string $uid = null): Response
+    {
+        if ($uid === null) {
+            return Inertia::render(component: 'Spaces/Index6');
+        }
+
         $user = $request->user();
         $view = $this->spaceService->getView(userId: $user->id, uid: $uid);
         $spaceRaw = $view['space'];
         Gate::authorize('view', $spaceRaw);
         $space = SpaceResource::make($spaceRaw)->resolve();
+        $isTrash = $request->routeIs('spaces.trash');
+
+        if (! $isTrash && $view['collection'] === null) {
+            return Inertia::render(component: 'Spaces/Index6', props: ['space' => $space]);
+        }
 
         $currentFolder = $view['folder']?->uid;
         $collectionRaw = $view['collection'];

@@ -88,6 +88,20 @@ class SpaceService
         }, attempts: 3);
     }
 
+    public function delete(int $userId, string $uid): void
+    {
+        DB::transaction(function () use ($userId, $uid): void {
+            User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
+            $space = $this->getSpace($userId, $uid);
+
+            if ($space->collections()->exists()) {
+                throw new InvalidArgumentException('Delete all collections in this space before deleting it.');
+            }
+
+            $space->delete();
+        }, attempts: 3);
+    }
+
     /** @param list<string> $allowedExtensions */
     public function ensureExtensionAllowed(array $allowedExtensions, string $filename): void
     {

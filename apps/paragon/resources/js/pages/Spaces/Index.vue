@@ -34,7 +34,7 @@ import SpaceSidebar from '@/pages/Spaces/partials/SpaceSidebar.vue';
 import SpaceDetailsSidebar from '@/pages/Spaces/partials/SpaceDetailsSidebar.vue';
 import SpaceUploads from '@/pages/Spaces/partials/SpaceUploads.vue';
 import FileController from '@/actions/App/Http/Controllers/FileController';
-import {index as spaceIndex, trash as spaceTrash} from '@/actions/App/Http/Controllers/SpaceController';
+import {index as spaceIndex, trash as spaceTrash} from '@/routes/spaces';
 import {usePreview} from '@/components/Preview';
 import {mediaIcons} from '@/lib/media';
 import {splitRenameFileName} from '@/lib/file-name';

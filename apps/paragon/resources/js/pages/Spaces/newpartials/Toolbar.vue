@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {router} from "@inertiajs/vue3";
 import {toastFirstValidationError} from "workspace-packages/inertia-helper";
-import {index as spaceIndex, trash as spaceTrash} from "@/actions/App/Http/Controllers/SpaceController";
+import {index as spaceIndex, trash as spaceTrash} from "@/routes/spaces";
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, FolderPlus, FolderUp, Plus, Upload} from "@lucide/vue";
 import {reactive} from "vue";
 import type {SpaceFolder} from "@/types/space";

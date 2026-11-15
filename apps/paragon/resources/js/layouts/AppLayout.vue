@@ -2,8 +2,10 @@
 import {Link, usePage} from '@inertiajs/vue3';
 import {useTemplateRef} from 'vue';
 import {Button} from 'workspace-packages/ui/button';
+import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
+import DeleteSpaceDialog from '@/pages/Spaces/newpartials/DeleteSpaceDialog.vue';
 import NewSpaceDialog from '@/pages/Spaces/newpartials/NewSpaceDialog.vue';
-import {LayoutDashboard, LibraryBig, Plus} from '@lucide/vue';
+import {LayoutDashboard, LibraryBig, Plus, Trash2} from '@lucide/vue';
 import {Toast} from 'workspace-packages/ui/toast';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
 import {PreviewProvider} from '@/components/Preview';
@@ -15,6 +17,7 @@ import paragonLogo from '@/../img/paragon.png';
 // region --- Space Navigation ---------------------------------------------------------------------------------------
 const page = usePage();
 const newSpaceDialog = useTemplateRef<InstanceType<typeof NewSpaceDialog>>("newSpaceDialog");
+const deleteSpaceDialog = useTemplateRef<InstanceType<typeof DeleteSpaceDialog>>("deleteSpaceDialog");
 // endregion
 
 // region --- Preview ----------------------------------------------------------------------------------------------------------------------
@@ -29,6 +32,7 @@ providePreview();
 
     <PreviewProvider/>
     <NewSpaceDialog ref="newSpaceDialog"/>
+    <DeleteSpaceDialog ref="deleteSpaceDialog"/>
 
     <!-- Navigation -->
     <Sidebar collapsible="none" size="icon" class=" bg-transparent py-2">
@@ -49,12 +53,34 @@ providePreview();
           </SidebarMenuItem>
 
           <SidebarMenuItem v-for="entry in page.props.spaces" :key="entry.uid">
-            <SidebarMenuButton as-child size="icon" :is-active="page.component === 'Spaces/Index5' && page.props.space?.uid === entry.uid">
-              <Link :href="space(`sp-${entry.uid}`)" :title="entry.name" preserve-state view-transition prefetch cache-tags="space">
-                <LibraryBig/>
-                <span class="sr-only">{{ entry.name }}</span>
-              </Link>
-            </SidebarMenuButton>
+            <!-- Space Context Menu -->
+            <ContextMenu>
+              <ContextMenuTrigger as-child>
+                <SidebarMenuButton as-child size="icon" :is-active="page.props.space?.uid === entry.uid">
+                  <Link :href="space(`sp-${entry.uid}`)" :title="entry.name" preserve-state view-transition prefetch cache-tags="space">
+                    <LibraryBig/>
+                    <span class="sr-only">{{ entry.name }}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </ContextMenuTrigger>
+
+              <ContextMenuContent>
+                <!-- Labels -->
+                <ContextMenuLabelContainer>
+                  <!-- Label -->
+                  <ContextMenuLabel>
+                    <LibraryBig/>
+                    <span>{{ entry.name }}</span>
+                  </ContextMenuLabel>
+                </ContextMenuLabelContainer>
+
+                <!-- Delete Space -->
+                <ContextMenuItem variant="destructive" @select="deleteSpaceDialog?.show({uid: entry.uid, name: entry.name})">
+                  <Trash2/>
+                  <span>Delete Space</span>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
           </SidebarMenuItem>
 
           <SidebarMenuItem>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
-import { index as spaceIndex, trash as spaceTrash } from "@/actions/App/Http/Controllers/SpaceController";
+import { index as spaceIndex, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
 import { reactive, useTemplateRef } from "vue";

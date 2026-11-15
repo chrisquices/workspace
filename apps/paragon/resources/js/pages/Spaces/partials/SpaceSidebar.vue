@@ -9,7 +9,7 @@ import {Input} from 'workspace-packages/ui/input';
 import {Sidebar, SidebarContent, SidebarFooter, SidebarHeader} from 'workspace-packages/ui/sidebar';
 import {Tree} from 'workspace-packages/ui/tree';
 import {store} from '@/actions/App/Http/Controllers/FileController';
-import {trash as spaceTrash} from '@/actions/App/Http/Controllers/SpaceController';
+import {trash as spaceTrash} from '@/routes/spaces';
 import {useLocalPreference} from '@/lib/local-preferences';
 import SpaceActions from '@/pages/Spaces/partials/SpaceActions.vue';
 import type {SpaceFolderNode} from '@/types/space';

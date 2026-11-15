@@ -39,7 +39,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from 'wor
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from 'workspace-packages/ui/breadcrumb';
 import FileName from '@/components/FileName.vue';
 import FileController, {store} from '@/actions/App/Http/Controllers/FileController';
-import {index as spaceIndex, trash as spaceTrash} from '@/actions/App/Http/Controllers/SpaceController';
+import {index as spaceIndex, trash as spaceTrash} from '@/routes/spaces';
 import {usePreview, MediaPreview} from '@/components/Preview';
 import {mediaIcons} from '@/lib/media';
 import {splitRenameFileName} from '@/lib/file-name';
