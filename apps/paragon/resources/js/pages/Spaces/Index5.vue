@@ -53,9 +53,12 @@ const props = defineProps<{
   selectedFolder: SpaceItem | null
   breadcrumbs: BreadcrumbItemData[]
   items: SpaceItem[]
-  search: string
-  sortBy: "name" | "type" | "size" | "created_at"
-  sortDirection: "asc" | "desc"
+  filters: {
+    search: string
+    sortBy: "name" | "type" | "size" | "created_at"
+    sortDirection: "asc" | "desc"
+    types: string[]
+  }
   isTrash: boolean
 }>();
 
@@ -314,14 +317,14 @@ watch(function () {
                       :is-trash="props.isTrash"
                       :has-collection="Boolean(props.selectedCollection)"
                       :upload-folder-disabled="!uploadPanel?.canPickFolder"
-                      :sort-by="props.sortBy"
-                      :sort-direction="props.sortDirection"
+                      :sort-by="props.filters.sortBy"
+                      :sort-direction="props.filters.sortDirection"
                       :upload-blocked="!props.isTrash && uploadPanel?.canAdd === false"
                       :upload-disabled="!uploadPanel?.canPickFiles"
                       @new-folder="newFolderDialog?.show()"
                       @upload-files="uploadPanel?.pickFiles()"
                       @upload-folder="uploadPanel?.pickFolder()"/>
-                  <Search ref="search" :url="currentUrl" :search="props.search"/>
+                  <Search ref="search" :url="currentUrl" :search="props.filters.search"/>
                 </div>
               </PageSectionHeadingActions>
             </PageSectionHeading>
@@ -335,7 +338,7 @@ watch(function () {
                 <!-- Space empty state -->
                 <template v-if="!items.loadedItems.length">
                   <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @new-collection="folderSidebar?.newCollection()" @open-collection="folderSidebar?.openCollection($event)"/>
-                  <EmptySearch v-else-if="props.search" @clear="search?.submit('')"/>
+                  <EmptySearch v-else-if="props.filters.search" @clear="search?.submit('')"/>
                   <EmptyTrash v-else-if="props.isTrash"/>
                   <EmptyFolder v-else-if="props.selectedFolder" :upload-disabled="!uploadPanel?.canPickFiles" @new-folder="newFolderDialog?.show()" @upload="uploadPanel?.pickFiles()"/>
                   <EmptyCollection v-else :upload-disabled="!uploadPanel?.canPickFolder" @new-folder="newFolderDialog?.show()" @upload-folder="uploadPanel?.pickFolder()"/>
@@ -408,8 +411,8 @@ watch(function () {
                       :items="items.loadedItems"
                       :recent-uids="recentItems.uids"
                       :focused-uid="detailsSidebar?.uid"
-                      :sort-by="props.sortBy"
-                      :sort-direction="props.sortDirection"
+                      :sort-by="props.filters.sortBy"
+                      :sort-direction="props.filters.sortDirection"
                       @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
                       @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
                       @toggle="selection?.engine?.toggle($event)"
@@ -477,8 +480,8 @@ watch(function () {
           v-model:grid-size="preferences.gridSize"
           v-model:table-size="preferences.tableSize"
           :item-count="items.loadedItems.length"
-          :sort-by="props.sortBy"
-          :sort-direction="props.sortDirection"/>
+          :sort-by="props.filters.sortBy"
+          :sort-direction="props.filters.sortDirection"/>
 
       <TransitionGroup
           tag="div"

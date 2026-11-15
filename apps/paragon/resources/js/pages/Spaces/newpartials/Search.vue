@@ -60,7 +60,7 @@ const searchItems = useInertiaHelperForm({
                     search: null,
                 },
             }), {
-                only: ["items", "search"],
+                only: ["items", "filters"],
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,

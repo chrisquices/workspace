@@ -46,7 +46,7 @@ const sorting = reactive({
         sortDirection: direction,
       },
     }), {}, {
-      only: ["items", "sortBy", "sortDirection"],
+      only: ["items", "filters"],
       preserveState: true,
       preserveScroll: true,
       replace: true,
