@@ -116,6 +116,9 @@ class SpaceController extends Controller
                     spaceId: $selectedSpaceRaw->id,
                     collectionId: $selectedCollectionRaw->id,
                     search: $filters['search'],
+                    types: $filters['types'],
+                    sortBy: $filters['sortBy'],
+                    sortDirection: $filters['sortDirection'],
                 );
                 $items = FileResource::collection($itemsRaw)->resolve();
                 break;
@@ -145,6 +148,9 @@ class SpaceController extends Controller
                     collectionId: $selectedCollectionRaw->id,
                     parentUid: $selectedFolderRaw->uid,
                     search: $filters['search'],
+                    types: $filters['types'],
+                    sortBy: $filters['sortBy'],
+                    sortDirection: $filters['sortDirection'],
                 );
                 $items = FileResource::collection($itemsRaw)->resolve();
                 break;
