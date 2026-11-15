@@ -54,7 +54,7 @@ class SpaceController extends Controller
         return to_route('spaces.index');
     }
 
-    public function index(IndexSpaceRequest $request, ?string $uid = null): Response
+    public function show(IndexSpaceRequest $request, ?string $uid = null): Response
     {
         $user = $request->user();
         $isTrash = $request->routeIs('spaces.trash');
@@ -169,7 +169,7 @@ class SpaceController extends Controller
                 break;
         }
 
-        return Inertia::render(component: 'Spaces/Index5', props: [
+        return Inertia::render(component: 'Spaces/Index', props: [
             'isTrash' => $isTrash,
             'filters' => $filters,
             'spaces' => $spaces,

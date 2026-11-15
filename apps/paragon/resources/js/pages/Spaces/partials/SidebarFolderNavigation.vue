@@ -12,10 +12,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
-import EditSpaceDialog from "@/pages/Spaces/newpartials/EditSpaceDialog.vue";
-import NewCollectionDialog from "@/pages/Spaces/newpartials/NewCollectionDialog.vue";
-import RenameCollectionDialog from "@/pages/Spaces/newpartials/RenameCollectionDialog.vue";
-import DeleteCollectionAlertDialog from "@/pages/Spaces/newpartials/DeleteCollectionAlertDialog.vue";
+import EditSpaceDialog from "@/pages/Spaces/partials/EditSpaceDialog.vue";
+import NewCollectionDialog from "@/pages/Spaces/partials/NewCollectionDialog.vue";
+import RenameCollectionDialog from "@/pages/Spaces/partials/RenameCollectionDialog.vue";
+import DeleteCollectionAlertDialog from "@/pages/Spaces/partials/DeleteCollectionAlertDialog.vue";
 import type { Space, SpaceCollection, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{

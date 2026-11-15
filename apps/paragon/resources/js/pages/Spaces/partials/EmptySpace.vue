@@ -1,46 +1,24 @@
 <script setup lang="ts">
-import {Image, Plus, Trash2, Upload} from '@lucide/vue';
-import {Button} from 'workspace-packages/ui/button';
-import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from 'workspace-packages/ui/empty';
+import { Folder, Plus } from "@lucide/vue";
+import { Button } from "workspace-packages/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-packages/ui/empty";
+import type { SpaceCollection } from "@/types/space";
 
-// region --- Empty Space ----------------------------------------------------------------------------------------------------------------
-
-const props = defineProps<{
-  isTrash: boolean;
-  currentFolder: string | null;
-  openNewFolder: () => void;
-  openFilePicker: () => void;
-}>();
-
-// endregion
+const props = defineProps<{collections: SpaceCollection[]}>();
+const emit = defineEmits<{"new-collection": []; "open-collection": [uid: string]}>();
 </script>
 
 <template>
-
-  <!-- Empty space -->
-  <Empty>
-    <EmptyHeader>
-      <EmptyMedia>
-        <Trash2 v-if="props.isTrash" class="size-10"/>
-        <Image v-else class="size-10"/>
-      </EmptyMedia>
-        <EmptyTitle>{{ props.isTrash ? 'Trash is empty' : props.currentFolder ? 'The folder is empty' : 'The space is empty' }}</EmptyTitle>
-        <EmptyDescription v-if="!props.isTrash">Upload files to get started</EmptyDescription>
-    </EmptyHeader>
-
-    <EmptyContent v-if="!props.isTrash" class="max-w-none flex-row justify-center">
-
-      <!-- New Folder -->
-      <Button type="button" variant="primary" size="default" @click="props.openNewFolder">
-        <Plus/>
-        New Folder
-      </Button>
-
-      <!-- Upload Files -->
-      <Button type="button" variant="primary" size="default" @click="props.openFilePicker">
-        <Upload/>
-        Upload Files
-      </Button>
-    </EmptyContent>
-  </Empty>
+    <Empty>
+        <EmptyHeader>
+            <EmptyTitle>{{ props.collections.length ? 'Choose a collection' : 'Create your first collection' }}</EmptyTitle>
+            <EmptyDescription>Collections contain folders. Open a collection to organize its folders and files.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+            <!-- Open Collection -->
+            <Button v-for="collection in props.collections" :key="collection.uid" type="button" variant="secondary" size="default" class="w-full justify-start" @click="emit('open-collection', collection.uid)"><Folder /><span class="sr-only">Open Collection</span><span class="truncate">{{ collection.name }}</span></Button>
+            <!-- New Collection -->
+            <Button type="button" variant="primary" size="default" @click="emit('new-collection')"><Plus /><span>New Collection</span></Button>
+        </EmptyContent>
+    </Empty>
 </template>

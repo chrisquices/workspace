@@ -18,7 +18,7 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { store } from "@/actions/App/Http/Controllers/UploadController";
 import { useUploadConstraints } from "@/lib/upload";
 import { mediaIcons } from "@/lib/media";
-import ExtendedUploadErrorsDialog from "@/pages/Spaces/newpartials/ExtendedUploadErrorsDialog.vue";
+import ExtendedUploadErrorsDialog from "@/pages/Spaces/partials/ExtendedUploadErrorsDialog.vue";
 import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
 import type { SpaceUploadIntake, SpaceUploadTarget, UploadValidationResponse } from "@/types/upload";
 

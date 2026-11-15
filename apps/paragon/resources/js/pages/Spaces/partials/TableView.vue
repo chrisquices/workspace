@@ -6,7 +6,7 @@ import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-m
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import type { tableSizes } from "workspace-packages/ui/table";
 import FileName from "@/components/FileName.vue";
-import ItemThumbnail from "@/pages/Spaces/newpartials/ItemThumbnail.vue";
+import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
