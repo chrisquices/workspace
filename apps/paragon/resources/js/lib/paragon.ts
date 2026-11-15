@@ -120,7 +120,7 @@ export function useParagonClipboard() {
         },
 
         paste(destinationFolderUid: string | null, move: boolean = false): void {
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.spaceUid || !page.props.space || !page.props.collection || destinationFolderUid === "trash") return;
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.spaceUid || !page.props.space || !page.props.collection || page.props.isTrash) return;
             if (destinationFolderUid !== null && clipboardContents.uids.includes(destinationFolderUid)) {
                 toast.error("Choose a destination outside the copied folders.");
                 return;

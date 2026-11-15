@@ -4,14 +4,13 @@ import {toastFirstValidationError} from "workspace-packages/inertia-helper";
 import {index as spaceIndex, trash as spaceTrash} from "@/routes/spaces";
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, FolderPlus, FolderUp, Plus, Upload} from "@lucide/vue";
 import {reactive} from "vue";
-import type {SpaceFolder} from "@/types/space";
 import {Badge} from "workspace-packages/ui/badge";
 import {Button} from "workspace-packages/ui/button";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuItem} from "workspace-packages/ui/dropdown-menu";
 
 const props = defineProps<{
     viewUid: string;
-  selectedFolder: SpaceFolder[];
+  isTrash: boolean;
   uploadBlocked: boolean;
   uploadDisabled: boolean;
   uploadFolderDisabled: boolean;
@@ -41,7 +40,7 @@ const sorting = reactive({
       direction = direction === "asc" ? "desc" : "asc";
     }
 
-    const route = props.selectedFolder.at(-1)?.uid === "trash" ? spaceTrash : spaceIndex;
+    const route = props.isTrash ? spaceTrash : spaceIndex;
 
     router.get(route.url(props.viewUid, {
       mergeQuery: {
@@ -70,9 +69,9 @@ defineExpose({
   <div class="flex flex-wrap items-center gap-2">
 
     <DropdownMenu>
-      <DropdownMenuTrigger as-child :disabled="props.selectedFolder.at(-1)?.uid === 'trash' || !props.hasCollection">
+      <DropdownMenuTrigger as-child :disabled="props.isTrash || !props.hasCollection">
 
-        <Button type="button" variant="secondary" size="sm" :disabled="props.selectedFolder.at(-1)?.uid === 'trash' || !props.hasCollection" title="New" aria-label="New" class="rounded-full">
+        <Button type="button" variant="secondary" size="sm" :disabled="props.isTrash || !props.hasCollection" title="New" aria-label="New" class="rounded-full">
           <Plus/>
           <span>New</span>
         </Button>

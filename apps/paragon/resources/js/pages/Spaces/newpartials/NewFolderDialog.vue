@@ -12,6 +12,7 @@ const props = defineProps<{
     spaceUid: string;
     collectionUid: string | null;
     selectedFolder: SpaceFolder[]
+    isTrash: boolean;
 }>();
 
 const newFolderDialog = useInertiaHelperForm({
@@ -32,8 +33,8 @@ const newFolderDialog = useInertiaHelperForm({
             this.spaceUid = props.spaceUid;
             this.collectionUid = this.collectionUid || props.collectionUid || "";
             if (!this.collectionUid) return;
+            if (props.isTrash && this.parentUid === undefined) return;
             if (this.parentUid === undefined) this.parentUid = props.selectedFolder.at(-1)?.uid ?? null;
-            if (this.parentUid === "trash") return;
 
             this.submit();
         },

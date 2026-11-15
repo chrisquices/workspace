@@ -28,6 +28,7 @@ declare module '@inertiajs/core' {
             spaces: Space[];
             space?: Space;
             collection?: SpaceCollection | null;
+            isTrash?: boolean;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

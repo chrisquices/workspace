@@ -24,6 +24,7 @@ const props = defineProps<{
     collection: SpaceCollection | null;
     folders: SpaceFolder[];
     selectedFolder: SpaceFolder[];
+    isTrash: boolean;
 }>();
 
 const emit = defineEmits<{"new-folder": [collectionUid: string]}>();
@@ -117,7 +118,7 @@ const folderNavigation = reactive({
         const folder = folderNavigation.find(uid);
         if (!folder) return null;
         const query: QueryParams = {};
-        if (props.collection?.uid !== folder.collectionUid || props.selectedFolder.at(-1)?.uid === "trash") query.search = null;
+        if (props.collection?.uid !== folder.collectionUid || props.isTrash) query.search = null;
         return spaceIndex.url(`fo-${uid}`, {mergeQuery: query});
     },
 
@@ -137,11 +138,21 @@ const folderNavigation = reactive({
             if (props.collection) folderNavigation.openCollection(props.collection.uid, dragging);
             return;
         }
-        const url = uid === "trash" ? spaceTrash.url(`sp-${props.space.uid}`) : folderNavigation.url(uid);
+        const url = folderNavigation.url(uid);
         if (!url) return;
         router.get(url, {}, {
             preserveState: true,
             viewTransition: !dragging,
+            onError: function (errors) {
+                toastFirstValidationError(errors);
+            },
+        });
+    },
+
+    openTrash(): void {
+        router.get(spaceTrash.url(`sp-${props.space.uid}`), {}, {
+            preserveState: true,
+            viewTransition: true,
             onError: function (errors) {
                 toastFirstValidationError(errors);
             },
@@ -160,7 +171,7 @@ const folderNavigation = reactive({
             return;
         }
         if (event.buttons || event.pointerType === "touch") return;
-        const uid = folder.dataset.treeId ?? (props.selectedFolder.at(-1)?.uid === "trash" ? undefined : folder.dataset.spaceFolder);
+        const uid = folder.dataset.treeId ?? (props.isTrash ? undefined : folder.dataset.spaceFolder);
         if (uid) folderPrefetch.start(uid);
     },
 });
@@ -221,7 +232,7 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
 
         <SidebarFooter>
             <!-- Trash -->
-            <Button type="button" :variant="props.selectedFolder.at(-1)?.uid === 'trash' ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" title="Trash" @click="folderNavigation.open('trash')"><Trash2 /><span>Trash</span></Button>
+            <Button type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" title="Trash" @click="folderNavigation.openTrash()"><Trash2 /><span>Trash</span></Button>
         </SidebarFooter>
         <EditSpaceDialog ref="editSpaceDialog" />
         <NewCollectionDialog ref="newCollectionDialog" :space-uid="props.space.uid" />

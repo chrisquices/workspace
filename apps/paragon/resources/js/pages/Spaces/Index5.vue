@@ -250,7 +250,7 @@ watch(function () {
 
     <!-- Folder Navigation -->
     <PageAside>
-      <SidebarFolderNavigation :key="props.selectedSpace.uid" ref="folderSidebar" :space="props.selectedSpace" :collections="props.collections" :collection="props.selectedCollection" :folders="props.folders" :selected-folder="props.selectedFolder" @new-folder="newFolderDialog?.show({collectionUid: $event, parentUid: null})">
+      <SidebarFolderNavigation :key="props.selectedSpace.uid" ref="folderSidebar" :space="props.selectedSpace" :collections="props.collections" :collection="props.selectedCollection" :folders="props.folders" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" @new-folder="newFolderDialog?.show({collectionUid: $event, parentUid: null})">
         <template #context-menu="{ item }">
           <ContextMenuItems
               :item="item"
@@ -296,7 +296,7 @@ watch(function () {
                       ref="toolbar"
                       :view-uid="props.viewUid"
                       class="min-w-0 flex-1"
-                      :selected-folder="props.selectedFolder"
+                      :is-trash="props.isTrash"
                       :has-collection="Boolean(props.selectedCollection)"
                       :upload-folder-disabled="!uploadPanel?.canPickFolder"
                       :sort-by="props.sortBy"
@@ -518,7 +518,7 @@ watch(function () {
     <PurgeFileAlertDialog :key="`PurgeFileAlertDialog-${props.selectedSpace.uid}`" ref="purgeFileAlertDialog"/>
     <PurgeFilesAlertDialog :key="`PurgeFilesAlertDialog-${props.selectedSpace.uid}`" ref="purgeFilesAlertDialog"/>
     <RenameFileDialog :key="`RenameFileDialog-${props.selectedSpace.uid}`" ref="renameFileDialog"/>
-    <NewFolderDialog :key="`NewFolderDialog-${props.selectedSpace.uid}`" ref="newFolderDialog" :space-uid="props.selectedSpace.uid" :collection-uid="props.selectedCollection?.uid ?? null" :selected-folder="props.selectedFolder"/>
+    <NewFolderDialog :key="`NewFolderDialog-${props.selectedSpace.uid}`" ref="newFolderDialog" :space-uid="props.selectedSpace.uid" :collection-uid="props.selectedCollection?.uid ?? null" :selected-folder="props.selectedFolder" :is-trash="props.isTrash"/>
     <RestoreFiles :key="`RestoreFiles-${props.selectedSpace.uid}`" ref="restoreFiles" :folders="props.folders" :collections="props.collections"/>
     <UploadPanel ref="uploadPanel" :space="props.selectedSpace" :collection="props.selectedCollection" :selected-folder="props.selectedFolder" :disabled="props.isTrash"/>
     <Thumbnail :key="`Thumbnail-${props.selectedSpace.uid}`" ref="thumbnail" :items="props.items"/>

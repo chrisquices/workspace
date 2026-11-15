@@ -104,7 +104,7 @@ const moveFiles = reactive({
     },
 
     canDrop(uids: string[], targetUid: string): boolean {
-        if (props.isTrash || moveFilesForm.processing || targetUid === "trash" || targetUid === moveFiles.sourceTarget || uids.includes(targetUid)) return false;
+        if (props.isTrash || moveFilesForm.processing || targetUid === moveFiles.sourceTarget || uids.includes(targetUid)) return false;
 
         const destination = moveFiles.target(targetUid);
         if (!destination || (destination.folderUid === null && moveFiles.containsFiles)) return false;
