@@ -89,7 +89,16 @@ class SpaceController extends Controller
                 $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
                 $folders = FolderResource::collection($foldersRaw)->resolve();
 
-                $itemsRaw = [];
+                $itemsRaw = $isTrash
+                    ? $this->fileService->getTrash(
+                        userId: $user->id,
+                        spaceId: $selectedSpaceRaw->id,
+                        search: $filters['search'],
+                        types: $filters['types'],
+                        sortBy: $filters['sortBy'],
+                        sortDirection: $filters['sortDirection'],
+                    )
+                    : [];
                 $items = FileResource::collection($itemsRaw)->resolve();
 
                 break;
