@@ -24,7 +24,7 @@ class CollectionService
 
     public function getCollection(int $userId, string $uid, ?int $spaceId = null): Collection
     {
-        $uidWithoutPrefix = substr($uid, 3);
+        $uidWithoutPrefix = str_starts_with($uid, 'co-') ? substr($uid, 3) : $uid;
 
         $query = Collection::query()->with('space')
             ->withCount(['files' => fn ($query) => $query->withTrashed()])

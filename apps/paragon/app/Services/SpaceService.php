@@ -19,7 +19,7 @@ class SpaceService
 
     public function getSpace(int $userId, string $uid): Space
     {
-        $uidWithoutPrefix = substr($uid, 3);
+        $uidWithoutPrefix = str_starts_with($uid, 'sp-') ? substr($uid, 3) : $uid;
 
         return Space::query()->where('user_id', $userId)->where('uid', $uidWithoutPrefix)->firstOrFail();
     }
