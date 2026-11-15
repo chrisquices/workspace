@@ -6,12 +6,11 @@ import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "workspace-packages/ui/input-group";
-import { index as spaceIndex, trash as spaceTrash } from "@/routes/spaces";
+import { queryParams } from "@/wayfinder";
 
 const props = defineProps<{
-    viewUid: string;
+    url: string;
     search: string;
-    isTrash: boolean;
 }>();
 
 const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
@@ -56,9 +55,7 @@ const searchItems = useInertiaHelperForm({
         },
 
         submit(): void {
-            const route = props.isTrash ? spaceTrash : spaceIndex;
-
-            this.get(route.url(props.viewUid, {
+            this.get(props.url + queryParams({
                 mergeQuery: {
                     search: null,
                 },

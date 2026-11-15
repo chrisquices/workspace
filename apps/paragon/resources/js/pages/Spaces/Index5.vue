@@ -7,6 +7,7 @@ import type {tableSizes} from "workspace-packages/ui/table";
 import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {useLocalPreference} from "@/lib/local-preferences";
+import {index as spaceIndex, trash as spaceTrash} from "@/routes/spaces";
 import type {Space, SpaceCollection, SpaceFolder, SpaceItem} from "@/types/space";
 import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
@@ -16,7 +17,7 @@ import SidebarInformation from "@/pages/Spaces/newpartials/SidebarInformation.vu
 import SidebarInformationTrigger from "@/pages/Spaces/newpartials/SidebarInformationTrigger.vue";
 import DeleteFileAlertDialog from "@/pages/Spaces/newpartials/DeleteFileAlertDialog.vue";
 import DeleteFilesAlertDialog from "@/pages/Spaces/newpartials/DeleteFilesAlertDialog.vue";
-import {downloadFile, downloadFiles, useParagonClipboard} from "@/lib/paragon";
+import {downloadFile, downloadFiles, getFolderPath, useParagonClipboard} from "@/lib/paragon";
 import RestoreFiles from "@/pages/Spaces/newpartials/RestoreFiles.vue";
 import {usePreview} from "@/components/Preview";
 import SidebarFolderNavigation from "@/pages/Spaces/newpartials/SidebarFolderNavigation.vue";
@@ -44,13 +45,12 @@ import Virtualizer from "@/pages/Spaces/newpartials/Virtualizer.vue";
 import MoveFiles from "@/pages/Spaces/newpartials/MoveFiles.vue";
 
 const props = defineProps<{
-  viewUid: string
   spaces: Space[]
   selectedSpace: Space
   collections: SpaceCollection[]
   selectedCollection: SpaceCollection | null
   folders: SpaceFolder[]
-  selectedFolder: SpaceFolder[]
+  selectedFolder: SpaceItem | null
   breadcrumbs: BreadcrumbItemData[]
   items: SpaceItem[]
   search: string
@@ -58,6 +58,25 @@ const props = defineProps<{
   sortDirection: "asc" | "desc"
   isTrash: boolean
 }>();
+
+// region --- Current URL ----------------------------------------------------------------------------------------------
+const currentUrl = computed(function () {
+  if (props.isTrash) {
+    return spaceTrash.url(`sp-${props.selectedSpace.uid}`);
+  }
+
+  if (props.selectedFolder) {
+    return spaceIndex.url(`fo-${props.selectedFolder.uid}`);
+  }
+
+  if (props.selectedCollection) {
+    return spaceIndex.url(`co-${props.selectedCollection.uid}`);
+  }
+
+  return spaceIndex.url(`sp-${props.selectedSpace.uid}`);
+});
+// endregion
+
 const preferences = reactive({
   viewMode: useLocalPreference("space.view-mode"),
   gridSize: useLocalPreference("space.grid-size"),
@@ -144,9 +163,9 @@ const spaceHotkeys = useHotkeys({
     allowInControls: true,
     preventDefault: false,
     handler: function ({event}) {
-      if (!spaceShortcutAllowed(event) || props.isTrash || !props.selectedFolder.length) return;
+      if (!spaceShortcutAllowed(event) || props.isTrash || !props.selectedFolder) return;
       event.preventDefault();
-      folderSidebar.value?.open(props.selectedFolder.at(-2)?.uid ?? null);
+      folderSidebar.value?.open(getFolderPath(props.folders, props.selectedFolder.uid).at(-2)?.uid ?? null);
     },
   }, {
     id: "open-focused-item",
@@ -204,7 +223,7 @@ useEventListener(function () {
     clipboard.copy(uids);
   } else if (event.code === "KeyV" && clipboard.count) {
     event.preventDefault();
-    clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null, event.altKey);
+    clipboard.paste(props.selectedFolder?.uid ?? null, event.altKey);
   }
 });
 // endregion
@@ -290,7 +309,7 @@ watch(function () {
                 <div class="flex w-full basis-full flex-wrap items-center gap-2">
                   <Toolbar
                       ref="toolbar"
-                      :view-uid="props.viewUid"
+                      :url="currentUrl"
                       class="min-w-0 flex-1"
                       :is-trash="props.isTrash"
                       :has-collection="Boolean(props.selectedCollection)"
@@ -302,15 +321,15 @@ watch(function () {
                       @new-folder="newFolderDialog?.show()"
                       @upload-files="uploadPanel?.pickFiles()"
                       @upload-folder="uploadPanel?.pickFolder()"/>
-                  <Search ref="search" :view-uid="props.viewUid" :search="props.search" :is-trash="props.isTrash"/>
+                  <Search ref="search" :url="currentUrl" :search="props.search"/>
                 </div>
               </PageSectionHeadingActions>
             </PageSectionHeading>
 
 
             <PageSectionContent class="space-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}"
-                                :data-space-folder="props.isTrash ? undefined : props.selectedFolder.at(-1)?.uid"
-                                :data-space-collection="!props.isTrash && !props.selectedFolder.length ? props.selectedCollection?.uid : undefined">
+                                :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
+                                :data-space-collection="!props.isTrash && !props.selectedFolder ? props.selectedCollection?.uid : undefined">
               <LoadingContent label="Searching files" :loading="search?.loading ?? false">
 
                 <!-- Space empty state -->
@@ -318,7 +337,7 @@ watch(function () {
                   <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @new-collection="folderSidebar?.newCollection()" @open-collection="folderSidebar?.openCollection($event)"/>
                   <EmptySearch v-else-if="props.search" @clear="search?.submit('')"/>
                   <EmptyTrash v-else-if="props.isTrash"/>
-                  <EmptyFolder v-else-if="props.selectedFolder.length" :upload-disabled="!uploadPanel?.canPickFiles" @new-folder="newFolderDialog?.show()" @upload="uploadPanel?.pickFiles()"/>
+                  <EmptyFolder v-else-if="props.selectedFolder" :upload-disabled="!uploadPanel?.canPickFiles" @new-folder="newFolderDialog?.show()" @upload="uploadPanel?.pickFiles()"/>
                   <EmptyCollection v-else :upload-disabled="!uploadPanel?.canPickFolder" @new-folder="newFolderDialog?.show()" @upload-folder="uploadPanel?.pickFolder()"/>
                 </template>
 
@@ -445,8 +464,8 @@ watch(function () {
               :upload-disabled="!uploadPanel?.canPickFiles"
               :clipboard-count="clipboard.count"
               :clipboard-processing="clipboard.processing"
-              @paste="clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null)"
-              @move="clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null, true)"
+              @paste="clipboard.paste(props.selectedFolder?.uid ?? null)"
+              @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
               @new-folder="newFolderDialog?.show()"
               @upload-files="uploadPanel?.pickFiles()"
               @upload-folder="uploadPanel?.pickFolder()"/>
@@ -473,8 +492,8 @@ watch(function () {
             :processing="clipboard.processing"
             :disabled="props.isTrash || !props.selectedCollection"
             :mac="spaceHotkeys.state.value?.platform === 'mac'"
-            @paste="clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null)"
-            @move="clipboard.paste(props.selectedFolder.at(-1)?.uid ?? null, true)"
+            @paste="clipboard.paste(props.selectedFolder?.uid ?? null)"
+            @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
             @clear="clipboard.clear()" />
         <FloatingActionBar
             v-if="selection?.selected.length"
@@ -509,7 +528,7 @@ watch(function () {
     <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :space-uid="props.selectedSpace.uid" :collection="props.selectedCollection" :collections="props.collections" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
                :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" @open-folder="folderSidebar?.open($event, true)" @open-collection="folderSidebar?.openCollection($event, true)" />
 
-    <DeleteFileAlertDialog :key="`DeleteFileAlertDialog-${props.selectedSpace.uid}`" ref="deleteFileAlertDialog" :selected-folder="props.selectedFolder"/>
+    <DeleteFileAlertDialog :key="`DeleteFileAlertDialog-${props.selectedSpace.uid}`" ref="deleteFileAlertDialog" :folders="props.folders" :selected-folder="props.selectedFolder"/>
     <DeleteFilesAlertDialog :key="`DeleteFilesAlertDialog-${props.selectedSpace.uid}`" ref="deleteFilesAlertDialog"/>
     <PurgeFileAlertDialog :key="`PurgeFileAlertDialog-${props.selectedSpace.uid}`" ref="purgeFileAlertDialog"/>
     <PurgeFilesAlertDialog :key="`PurgeFilesAlertDialog-${props.selectedSpace.uid}`" ref="purgeFilesAlertDialog"/>

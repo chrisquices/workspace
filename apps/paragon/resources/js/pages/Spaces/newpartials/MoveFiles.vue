@@ -15,7 +15,7 @@ const props = defineProps<{
     element: HTMLElement | null;
     items: SpaceItem[];
     folders: SpaceFolder[];
-    selectedFolder: SpaceFolder[];
+    selectedFolder: SpaceItem | null;
     selectedUids: string[];
     isTrash: boolean;
 }>();
@@ -94,7 +94,7 @@ const moveFiles = reactive({
         const uid = event.target.closest<HTMLElement>("[data-space-file]")?.dataset.spaceFile;
         if (!uid) return null;
 
-        moveFiles.sourceTarget = props.selectedFolder.at(-1)?.uid ?? `collection:${props.collection.uid}`;
+        moveFiles.sourceTarget = props.selectedFolder?.uid ?? `collection:${props.collection.uid}`;
 
         const uids = props.selectedUids.includes(uid) ? [uid, ...props.selectedUids.filter(function (selectedUid) {
             return selectedUid !== uid;
@@ -155,7 +155,7 @@ watch(droppable.engine, function (engine, _previous, onCleanup) {
 
 watch(function () {
     const state = droppable.state.value;
-    if (!state?.dragging || props.isTrash || state.activeTarget === (props.selectedFolder.at(-1)?.uid ?? `collection:${props.collection?.uid}`)) return null;
+    if (!state?.dragging || props.isTrash || state.activeTarget === (props.selectedFolder?.uid ?? `collection:${props.collection?.uid}`)) return null;
     // Collections can be browsed during a file drag even though files need a folder to be dropped.
     const target = state.activeTarget ? moveFiles.target(state.activeTarget) : null;
     if (!state.canDropHere && state.activeTarget !== moveFiles.sourceTarget && target?.folderUid !== null) return null;

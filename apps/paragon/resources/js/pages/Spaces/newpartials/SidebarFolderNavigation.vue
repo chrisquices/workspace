@@ -16,14 +16,14 @@ import EditSpaceDialog from "@/pages/Spaces/newpartials/EditSpaceDialog.vue";
 import NewCollectionDialog from "@/pages/Spaces/newpartials/NewCollectionDialog.vue";
 import RenameCollectionDialog from "@/pages/Spaces/newpartials/RenameCollectionDialog.vue";
 import DeleteCollectionAlertDialog from "@/pages/Spaces/newpartials/DeleteCollectionAlertDialog.vue";
-import type { Space, SpaceCollection, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode } from "@/types/space";
+import type { Space, SpaceCollection, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     space: Space;
     collections: SpaceCollection[];
     collection: SpaceCollection | null;
     folders: SpaceFolder[];
-    selectedFolder: SpaceFolder[];
+    selectedFolder: SpaceItem | null;
     isTrash: boolean;
 }>();
 
@@ -202,7 +202,7 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
             <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
                 <div class="flex items-center gap-1 px-2">
                     <!-- Open Collection -->
-                    <Button type="button" :variant="props.collection?.uid === collection.uid && !props.selectedFolder.length ? 'secondary' : 'ghost'" size="sm" class="min-w-0 flex-1 justify-start" :data-space-collection="collection.uid" @click="folderNavigation.openCollection(collection.uid)">
+                    <Button type="button" :variant="props.collection?.uid === collection.uid && !props.selectedFolder ? 'secondary' : 'ghost'" size="sm" class="min-w-0 flex-1 justify-start" :data-space-collection="collection.uid" @click="folderNavigation.openCollection(collection.uid)">
                         <span class="sr-only">Open Collection</span><span class="truncate">{{ collection.name }}</span>
                     </Button>
                     <DropdownMenu>
@@ -221,7 +221,7 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
                 </div>
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
-                        <Tree v-model:expanded-ids="folderNavigation.expandedNodeUids" :nodes="folderNavigation.nodes(collection.uid)" :selected-node-id="props.selectedFolder.at(-1)?.uid" @activate="folderNavigation.open($event.id)" @contextmenu.capture="folderNavigation.contextmenu($event)" />
+                        <Tree v-model:expanded-ids="folderNavigation.expandedNodeUids" :nodes="folderNavigation.nodes(collection.uid)" :selected-node-id="props.selectedFolder?.uid" @activate="folderNavigation.open($event.id)" @contextmenu.capture="folderNavigation.contextmenu($event)" />
                     </ContextMenuTrigger>
                     <slot v-if="folderNavigation.contextItem" name="context-menu" :item="folderNavigation.contextItem" />
                 </ContextMenu>

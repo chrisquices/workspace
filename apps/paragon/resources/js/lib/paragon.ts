@@ -1,5 +1,5 @@
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import type { DownloadFormat } from "@/types/space";
+import type { DownloadFormat, SpaceFolder } from "@/types/space";
 import { computed, onBeforeUnmount, reactive, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { toast } from "workspace-packages/ui/toast";
@@ -134,6 +134,19 @@ export function useParagonClipboard() {
             form.handleSubmit();
         },
     });
+}
+
+export function getFolderPath(folders: SpaceFolder[], uid: string | null): SpaceFolder[] {
+    if (uid === null) return [];
+
+    for (const folder of folders) {
+        if (folder.uid === uid) return [folder];
+
+        const path = getFolderPath(folder.children, uid);
+        if (path.length) return [folder, ...path];
+    }
+
+    return [];
 }
 
 export function downloadFile(uid: string, format: DownloadFormat): void {

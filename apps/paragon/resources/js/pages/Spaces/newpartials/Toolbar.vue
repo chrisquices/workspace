@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {router} from "@inertiajs/vue3";
 import {toastFirstValidationError} from "workspace-packages/inertia-helper";
-import {index as spaceIndex, trash as spaceTrash} from "@/routes/spaces";
+import {queryParams} from "@/wayfinder";
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, FolderPlus, FolderUp, Plus, Upload} from "@lucide/vue";
 import {reactive} from "vue";
 import {Badge} from "workspace-packages/ui/badge";
@@ -9,7 +9,7 @@ import {Button} from "workspace-packages/ui/button";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuItem} from "workspace-packages/ui/dropdown-menu";
 
 const props = defineProps<{
-    viewUid: string;
+  url: string;
   isTrash: boolean;
   uploadBlocked: boolean;
   uploadDisabled: boolean;
@@ -40,9 +40,7 @@ const sorting = reactive({
       direction = direction === "asc" ? "desc" : "asc";
     }
 
-    const route = props.isTrash ? spaceTrash : spaceIndex;
-
-    router.get(route.url(props.viewUid, {
+    router.get(props.url + queryParams({
       mergeQuery: {
         sortBy: sortBy,
         sortDirection: direction,

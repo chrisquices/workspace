@@ -5,10 +5,12 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import FileName from "@/components/FileName.vue";
-import type { SpaceFolder } from "@/types/space";
+import type { SpaceFolder, SpaceItem } from "@/types/space";
+import { getFolderPath } from "@/lib/paragon";
 
 const props = defineProps<{
-    selectedFolder: SpaceFolder[];
+    folders: SpaceFolder[];
+    selectedFolder: SpaceItem | null;
 }>();
 
 const deleteFileAlertDialog = useInertiaHelperForm({
@@ -27,7 +29,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            const returnCollection = props.selectedFolder.some(function (folder) { return folder.uid === deleteFileAlertDialog.uid; });
+            const returnCollection = getFolderPath(props.folders, props.selectedFolder?.uid ?? null).some(function (folder) { return folder.uid === deleteFileAlertDialog.uid; });
             this.delete(FileController.deleteMethod(this.uid).url, {
                 invalidateCacheTags: ["space"],
                 only: returnCollection ? [] : ["items", "folders", "collections", "collection"],

@@ -19,13 +19,13 @@ import { store } from "@/actions/App/Http/Controllers/UploadController";
 import { useUploadConstraints } from "@/lib/upload";
 import { mediaIcons } from "@/lib/media";
 import ExtendedUploadErrorsDialog from "@/pages/Spaces/newpartials/ExtendedUploadErrorsDialog.vue";
-import type { Space, SpaceCollection, SpaceFolder } from "@/types/space";
+import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
 import type { SpaceUploadIntake, SpaceUploadTarget, UploadValidationResponse } from "@/types/upload";
 
 const props = defineProps<{
     space: Space;
     collection: SpaceCollection | null;
-    selectedFolder: SpaceFolder[];
+    selectedFolder: SpaceItem | null;
     disabled: boolean;
 }>();
 
@@ -34,9 +34,7 @@ const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}}>
 
 const dropTarget = shallowRef<HTMLElement | null>(null);
 const destinationUid = computed(function () {
-    const uid = props.selectedFolder.at(-1)?.uid ?? null;
-
-    return uid;
+    return props.selectedFolder?.uid ?? null;
 });
 
 const uploads = reactive({
