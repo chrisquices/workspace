@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { router } from "@inertiajs/vue3";
+import { Link, router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
-import { ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
+import { ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Plus, Search, Settings, Trash2 } from "@lucide/vue";
 import { reactive, useTemplateRef } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
+import { Caption } from "workspace-packages/ui/caption";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import EditSpaceDialog from "@/pages/Spaces/partials/EditSpaceDialog.vue";
 import NewCollectionDialog from "@/pages/Spaces/partials/NewCollectionDialog.vue";
@@ -192,22 +194,59 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
                 <LibraryBig class="size-4 shrink-0" />
                 <h1 class="truncate font-semibold tracking-wide" :title="props.space.name">{{ props.space.name }}</h1>
             </div>
-            <!-- Edit Space -->
-            <Button type="button" variant="ghost" size="icon-sm" title="Edit Space" @click="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
-                <Settings2 /><span class="sr-only">Edit Space</span>
-            </Button>
         </SidebarHeader>
 
         <SidebarContent data-space-folder-tree class="gap-3 pt-0">
-          <!-- New Collection -->
-          <Button type="button" variant="ghost" size="sm" class="mx-2 justify-start" @click="showNewCollection()"><Plus /><span>New Collection</span></Button>
+            <div class="flex items-center gap-1 px-2 bg-surface-muted solid-texture noise-texture">
+                <Tooltip>
+                    <TooltipTrigger as-child>
+                        <!-- Edit Space -->
+                        <Button type="button" variant="ghost" size="icon" @click="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
+                            <Settings /><span class="sr-only">Edit Space</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Edit Space</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                    <TooltipTrigger as-child>
+                        <!-- New Collection -->
+                        <Button type="button" variant="ghost" size="icon" @click="showNewCollection()">
+                            <Plus /><span class="sr-only">New Collection</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>New Collection</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                    <TooltipTrigger as-child>
+                        <!-- Search in Space -->
+                        <Button type="button" variant="ghost" size="icon">
+                            <Search /><span class="sr-only">Search in Space</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Search in Space</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                    <TooltipTrigger as-child>
+                        <!-- Trash -->
+                        <Button type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="icon" @click="folderNavigation.openTrash()">
+                            <Trash2 /><span class="sr-only">Trash</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Trash</TooltipContent>
+                </Tooltip>
+            </div>
 
             <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
                 <div class="flex items-center gap-1 px-2">
                     <!-- Open Collection -->
-                    <Button type="button" :variant="props.collection?.uid === collection.uid && !props.selectedFolder ? 'ghost' : 'ghost'" size="sm" class="min-w-0 flex-1 justify-start" :data-space-collection="collection.uid" @click="folderNavigation.openCollection(collection.uid)">
-                        <span class="sr-only">Open Collection</span><span class="truncate">{{ collection.name }}</span>
-                    </Button>
+                    <Caption as-child class="min-w-0 flex-1 px-3 py-2 hover:text-foreground" :data-space-collection="collection.uid">
+                        <Link :href="spaceShow.url(`co-${collection.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
+                            <span class="truncate">{{ collection.name }}</span>
+                        </Link>
+                    </Caption>
 
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
@@ -233,10 +272,6 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
 
         </SidebarContent>
 
-        <SidebarFooter>
-            <!-- Trash -->
-            <Button type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" title="Trash" @click="folderNavigation.openTrash()"><Trash2 /><span>Trash</span></Button>
-        </SidebarFooter>
         <EditSpaceDialog ref="editSpaceDialog" />
         <NewCollectionDialog ref="newCollectionDialog" :space-uid="props.space.uid" />
         <RenameCollectionDialog ref="renameCollectionDialog" :space-uid="props.space.uid" />
