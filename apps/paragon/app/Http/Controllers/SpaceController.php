@@ -65,10 +65,6 @@ class SpaceController extends Controller
         $space = SpaceResource::make($spaceRaw)->resolve();
         $isTrash = $request->routeIs('spaces.trash');
 
-        if (! $isTrash && $view['collection'] === null) {
-            return Inertia::render(component: 'Spaces/Index6', props: ['space' => $space]);
-        }
-
         $currentFolder = $view['folder']?->uid;
         $collectionRaw = $view['collection'];
         $collection = $collectionRaw === null ? null : CollectionResource::make($collectionRaw)->resolve();
