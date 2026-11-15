@@ -720,7 +720,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
             // if file type isn't accepted
             if (configValues.accept && !hasExtension(file, configValues.accept)) {
-                errors.push(createError("invalid-extension", `This file type isn't accepted. Accepted types: ${configValues.accept.join(", ")}.`, [file]));
+                errors.push(createError("invalid-extension", "This file type isn't accepted.", [file]));
                 continue;
             }
 

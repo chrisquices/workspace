@@ -1,0 +1,100 @@
+import type {UploadFile} from '@/components/Upload';
+
+export type Space = {
+  uid: string;
+  name: string;
+  allowedExtensions: string[];
+};
+
+export type SpaceCollection = {
+  uid: string;
+  name: string;
+  position: number;
+  empty: boolean;
+};
+
+export type SpaceUploadItem = UploadFile & {
+  file: globalThis.File | null;
+  parentUid: string | null;
+  folderPath: string[];
+};
+
+export type SpaceFolder = Pick<SpaceItem, 'uid' | 'name' | 'collectionUid'> & {
+  children: SpaceFolder[];
+};
+
+export type SpaceFolderMenuItem = Pick<SpaceFolder, 'uid' | 'name'> & {
+  type: 'folder';
+};
+
+export type SpaceFolderNode = {
+  id: string;
+  label: string;
+  icon: unknown;
+  children: SpaceFolderNode[];
+  selectionDisabled?: boolean;
+};
+
+export type SpaceResolution = {
+  value: '1k' | '2k' | '3k' | '4k';
+  width: number;
+  height: number;
+};
+
+export type DownloadFormat = 'original' | `${SpaceResolution['value']}-${'source' | 'png' | 'jpg'}`;
+
+export type SpaceFileTypeGroup = {
+  type: string;
+  label: string;
+  formats: {
+    key: string;
+    label: string;
+  }[];
+};
+
+export type SpaceFilterPage = {
+  config: {
+    fileTypeGroups: SpaceFileTypeGroup[];
+  };
+};
+
+export type SpaceItem = {
+  uid: string;
+  collectionUid: string;
+  name: string;
+  extension: string;
+  mimeType: string;
+  type: 'image' | 'video' | 'audio' | 'file' | 'folder';
+  thumbnailUrl: string | null;
+  thumbnailAnimatedUrl: string | null;
+  supportsThumbnail: boolean;
+  thumbnailPending: boolean;
+  size: number;
+  sizeFormatted: string;
+  createdAt: string;
+  createdAtFormatted: string;
+  metadata: Record<string, string | number>;
+  source: string;
+  width: number | null;
+  height: number | null;
+  dimensions: string | null;
+  resolutions: SpaceResolution[];
+  duration: number | null;
+  durationFormatted: string | null;
+  album?: string[];
+  tags?: string[];
+};
+
+export type RenameFileName = {
+  name: string;
+  suffix: string;
+};
+
+export type SpaceDropTarget = {
+  collectionUid: string;
+  folderUid: string | null;
+};
+
+export type SpaceDragPoint = {x: number; y: number};
+
+export type RestoreFolderOption = {uid: string; label: string};

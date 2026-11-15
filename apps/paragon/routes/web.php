@@ -4,9 +4,10 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UploadController;
@@ -71,12 +72,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     });
 
-    // Library routes
+    // Space routes
     Route::prefix('')->name('')->group(function () {
-        Route::get('libraries/{uid}', [LibraryController::class, 'index'])->whereUuid('uid')->name('library.index');
-        Route::get('libraries/{uid}/trash', [LibraryController::class, 'trash'])->whereUuid('uid')->name('library.trash');
-        Route::post('libraries', [LibraryController::class, 'store'])->name('library.store');
-        Route::patch('libraries/{uid}', [LibraryController::class, 'update'])->whereUuid('uid')->name('library.update');
+        Route::get('spaces/{uid}', [SpaceController::class, 'index'])->whereUuid('uid')->name('space.index');
+        Route::get('spaces/{uid}/trash', [SpaceController::class, 'trash'])->whereUuid('uid')->name('space.trash');
+        Route::post('spaces', [SpaceController::class, 'store'])->name('space.store');
+        Route::patch('spaces/{uid}', [SpaceController::class, 'update'])->whereUuid('uid')->name('space.update');
+    });
+
+    // Collections
+    Route::prefix('spaces/{spaceUid}/collections')->name('collections.')->whereUuid('spaceUid')->group(function () {
+        Route::post('/', [CollectionController::class, 'store'])->name('store');
+        Route::patch('/reorder', [CollectionController::class, 'reorder'])->name('reorder');
+        Route::patch('/{uid}', [CollectionController::class, 'update'])->whereUuid('uid')->name('update');
+        Route::delete('/{uid}', [CollectionController::class, 'delete'])->whereUuid('uid')->name('delete');
     });
 
     // Files

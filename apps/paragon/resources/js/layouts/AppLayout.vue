@@ -2,19 +2,19 @@
 import {Link, usePage} from '@inertiajs/vue3';
 import {useTemplateRef} from 'vue';
 import {Button} from 'workspace-packages/ui/button';
-import NewLibraryDialog from '@/pages/Library/newpartials/NewLibraryDialog.vue';
+import NewSpaceDialog from '@/pages/Space/newpartials/NewSpaceDialog.vue';
 import {LayoutDashboard, LibraryBig, Plus} from '@lucide/vue';
 import {Toast} from 'workspace-packages/ui/toast';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
 import {PreviewProvider} from '@/components/Preview';
 import {providePreview} from '@/components/Preview/utils';
 import {index as dashboard} from '@/routes/dashboard';
-import {index as library} from '@/routes/library';
+import {index as space} from '@/routes/space';
 import paragonLogo from '@/../img/paragon.png';
 
-// region --- Library Navigation ---------------------------------------------------------------------------------------
+// region --- Space Navigation ---------------------------------------------------------------------------------------
 const page = usePage();
-const newLibraryDialog = useTemplateRef<InstanceType<typeof NewLibraryDialog>>("newLibraryDialog");
+const newSpaceDialog = useTemplateRef<InstanceType<typeof NewSpaceDialog>>("newSpaceDialog");
 // endregion
 
 // region --- Preview ----------------------------------------------------------------------------------------------------------------------
@@ -28,7 +28,7 @@ providePreview();
     <Toast position="top-center"/>
 
     <PreviewProvider/>
-    <NewLibraryDialog ref="newLibraryDialog"/>
+    <NewSpaceDialog ref="newSpaceDialog"/>
 
     <!-- Navigation -->
     <Sidebar collapsible="none" size="icon" class=" bg-transparent py-2">
@@ -48,9 +48,9 @@ providePreview();
             </SidebarMenuButton>
           </SidebarMenuItem>
 
-          <SidebarMenuItem v-for="entry in page.props.libraries" :key="entry.uid">
-            <SidebarMenuButton as-child size="icon" :is-active="page.component === 'Library/Index5' && page.props.library?.uid === entry.uid">
-              <Link :href="library(entry.uid)" :title="entry.name" preserve-state view-transition prefetch cache-tags="library">
+          <SidebarMenuItem v-for="entry in page.props.spaces" :key="entry.uid">
+            <SidebarMenuButton as-child size="icon" :is-active="page.component === 'Space/Index5' && page.props.space?.uid === entry.uid">
+              <Link :href="space(entry.uid)" :title="entry.name" preserve-state view-transition prefetch cache-tags="space">
                 <LibraryBig/>
                 <span class="sr-only">{{ entry.name }}</span>
               </Link>
@@ -59,9 +59,9 @@ providePreview();
 
           <SidebarMenuItem>
             <SidebarMenuButton as-child size="icon">
-              <Button type="button" variant="ghost" size="icon" title="New Library" @click="newLibraryDialog?.show()">
+              <Button type="button" variant="ghost" size="icon" title="New Space" @click="newSpaceDialog?.show()">
                 <Plus/>
-                <span class="sr-only">New Library</span>
+                <span class="sr-only">New Space</span>
               </Button>
             </SidebarMenuButton>
           </SidebarMenuItem>

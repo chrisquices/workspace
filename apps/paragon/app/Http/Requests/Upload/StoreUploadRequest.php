@@ -28,7 +28,8 @@ class StoreUploadRequest extends FormRequest
         $file = ['bail', 'required_without:folderPath', 'nullable', 'file', 'extensions:'.implode(',', $extensions), 'mimetypes:'.implode(',', array_unique($mimeTypes)), 'max:'.$maxSize];
 
         return [
-            'libraryUid' => ['required', 'uuid'],
+            'spaceUid' => ['required', 'uuid'],
+            'collectionUid' => ['required', 'uuid'],
             'clientId' => $clientId,
             'parentUid' => $parentUid,
             'folderPath' => $folderPath,

@@ -22,11 +22,11 @@ class UploadController extends Controller
         $file = $data['file'] ?? null;
 
         try {
-            $this->fileService->uploadFile(file: $file, userId: $user->id, libraryUid: $data['libraryUid'], clientId: $data['clientId'], parentUid: $data['parentUid'] ?? null, folderPath: $data['folderPath'] ?? []);
+            $this->fileService->uploadFile(file: $file, userId: $user->id, spaceUid: $data['spaceUid'], collectionUid: $data['collectionUid'], clientId: $data['clientId'], parentUid: $data['parentUid'] ?? null, folderPath: $data['folderPath'] ?? []);
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['file' => $exception->getMessage()]);
         } catch (ModelNotFoundException) {
-            throw ValidationException::withMessages(['libraryUid' => 'The library or destination folder is no longer available.']);
+            throw ValidationException::withMessages(['spaceUid' => 'The space or destination folder is no longer available.']);
         } catch (Throwable $exception) {
             report($exception);
 

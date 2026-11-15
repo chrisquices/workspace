@@ -32,7 +32,7 @@ onBeforeUnmount(host.destroy);
     <TransitionGroup
         tag="section"
         data-slot="toast-host"
-        class="pointer-events-none fixed inset-x-4 z-toast flex flex-col gap-3 sm:w-96"
+        class="pointer-events-none fixed inset-x-4 z-toast flex flex-col gap-3 sm:w-104"
         :class="positionClasses[props.position]"
         appear
         enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"

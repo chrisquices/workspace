@@ -1,0 +1,2640 @@
+<script setup lang="ts">
+import {router, usePage, usePoll, Link} from '@inertiajs/vue3';
+import {CloudUpload, ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, Grid2X2, House, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, ChevronDown, Filter, Minus, Image, Music, Video, Download, FolderInput, LibraryBig, Pencil, Scan, Upload} from '@lucide/vue';
+import {computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, markRaw} from 'vue';
+import {toast} from 'workspace-packages/ui/toast';
+import {useEventListener, useTimeoutFn, useMediaQuery} from '@vueuse/core';
+import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
+import {createSelection} from 'workspace-packages/ui-engines/selection';
+import {sort} from 'workspace-packages/utilities/sort';
+import {createDroppable} from 'workspace-packages/ui-engines/droppable';
+import type {DroppableState} from 'workspace-packages/ui-engines/droppable';
+import type {SelectionRect} from 'workspace-packages/ui-engines/selection';
+import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from 'workspace-packages/ui/alert-dialog';
+import {Badge} from 'workspace-packages/ui/badge';
+import {Button} from 'workspace-packages/ui/button';
+import {ButtonGroup} from 'workspace-packages/ui/button-group';
+import {ContextMenu, ContextMenuContent, ContextMenuTrigger, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger} from 'workspace-packages/ui/context-menu';
+import {Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog';
+import {DotLoader} from 'workspace-packages/ui/dot-loader';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuGroup} from 'workspace-packages/ui/dropdown-menu';
+import {Field, FieldContent, FieldError, FieldGroup, FieldLabel} from 'workspace-packages/ui/field';
+import {Page, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from '@/components/Page';
+import {InputGroup, InputGroupAddon, InputGroupInput} from 'workspace-packages/ui/input-group';
+import {Slider} from 'workspace-packages/ui/slider';
+import {Tooltip, TooltipContent, TooltipTrigger} from 'workspace-packages/ui/tooltip';
+import {Input} from 'workspace-packages/ui/input';
+import {Sidebar, SidebarContent, SidebarHeader} from 'workspace-packages/ui/sidebar';
+import {Tree} from 'workspace-packages/ui/tree';
+import {Editable, EditableArea, EditableInput, EditablePreview} from 'workspace-packages/ui/editable';
+import {Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, EmptyContent} from 'workspace-packages/ui/empty';
+import {FileMetadata} from 'workspace-packages/ui/file-metadata';
+import {TruncateMiddle} from 'workspace-packages/ui/truncate-middle';
+import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
+import type {VirtualizerEngine, VirtualizerState} from 'workspace-packages/ui-engines/virtualize';
+import {Checkbox} from 'workspace-packages/ui/checkbox';
+import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from 'workspace-packages/ui/grid';
+import {Avatar, AvatarFallback, AvatarImage} from 'workspace-packages/ui/avatar';
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from 'workspace-packages/ui/table';
+import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from 'workspace-packages/ui/breadcrumb';
+import FileName from '@/components/FileName.vue';
+import FileController, {store} from '@/actions/App/Http/Controllers/FileController';
+import {index as spaceIndex, trash as spaceTrash} from '@/actions/App/Http/Controllers/SpaceController';
+import {usePreview, MediaPreview} from '@/components/Preview';
+import {mediaIcons} from '@/lib/media';
+import {splitRenameFileName} from '@/lib/file-name';
+import {useLocalPreference} from '@/lib/local-preferences';
+import type {Space, SpaceFolder, SpaceFolderNode, SpaceItem} from '@/types/space';
+import type {BreadcrumbItem as BreadcrumbItemData} from '@/types/navigation';
+import UploadController from '@/actions/App/Http/Controllers/UploadController';
+import {useDropzone} from 'workspace-packages/ui-engines/dropzone/vue';
+import type {DropzoneConfig} from 'workspace-packages/ui-engines/dropzone';
+import {useUploadConstraints} from '@/lib/upload';
+import {UploadPanel} from '@/components/Upload';
+import type {UploadFile} from '@/components/Upload';
+
+// region --- Types ------------------------------------------------------------------------------------------------------------------------
+
+type SpaceUploadItem = UploadFile & {file: globalThis.File | null; parentUid: string | null; folderPath: string[]};
+type SortField = 'name' | 'type' | 'size' | 'created_at';
+
+// endregion
+
+// region --- Space ----------------------------------------------------------------------------------------------------------------------
+
+const props = defineProps<{
+  space: Space;
+  items?: SpaceItem[];
+  folders: SpaceFolder[];
+  currentFolder: string | null;
+  isTrash: boolean;
+  search: string;
+  sortBy: 'name' | 'type' | 'size' | 'created_at';
+  sortDirection: 'asc' | 'desc';
+  folderPath: SpaceItem[];
+  breadcrumbs: BreadcrumbItemData[];
+  albumPath?: {label: string; href?: string}[];
+}>();
+
+const spaceRoute = computed(function () {
+  return props.isTrash ? spaceTrash : spaceIndex;
+});
+
+onBeforeUnmount(function () {
+  preview.close();
+});
+
+const folderNodes = computed(function () {
+  return buildFolderNodes(props.folders);
+});
+
+const expandedFolderUids = computed(function () {
+  return props.folderPath.map(function (folder) {
+    return folder.uid;
+  });
+});
+
+// region --- SpaceSidebar (inlined) -----------------------------------------------------------------------------------------------------
+
+const sidebarExpandedFolderUids = useLocalPreference('space.expanded-folder-uids', expandedFolderUids.value);
+
+const newFolderDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: true},
+  form: {
+    name: '',
+    parentUid: null as string | null,
+
+    handleSubmit(): void {
+      if (this.processing) return;
+      this.name = this.name.trim();
+      this.parentUid = props.currentFolder;
+      this.submit();
+    },
+
+    submit(): void {
+      this.post(store.url(), {
+        invalidateCacheTags: ['space'],
+        onSuccess() {
+          newFolderDialog.hide();
+        },
+      });
+    },
+  },
+});
+
+function openNewFolder(): void {
+  newFolderDialog.show();
+}
+
+// endregion
+
+// region --- SpaceUploads (inlined) -----------------------------------------------------------------------------------------------------
+
+const uploadDropTarget = shallowRef<HTMLElement | null>(null);
+
+onMounted(function () {
+  uploadDropTarget.value = document.body;
+});
+
+const dropzone = reactive(useDropzone({
+  element: function () {
+    return props.isTrash ? null : uploadDropTarget.value;
+  },
+  config: {
+    get files(): DropzoneConfig['files'] {
+      return upload.constraints;
+    },
+    picker: {
+      openOnClick: {
+        enabled: false,
+      },
+    },
+    events: {
+      onChange: function (state): void {
+        if (!state.files.length && !state.folderPaths?.length) return;
+
+        upload.addFiles(state.files.map(function (entry) {
+          return entry.file;
+        }), state.folderPaths ?? []);
+      },
+      onError: function (error) {
+        toast.error(error.message);
+      },
+    },
+  },
+}));
+
+const uploadForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: false},
+  form: {
+    file: null as globalThis.File | null,
+    clientId: '',
+    parentUid: null as string | null,
+    folderPath: [] as string[],
+
+    handleSubmit(): void {
+      if (this.processing) return;
+
+      const item = upload.pendingUploads.shift();
+
+      if (!item) return;
+
+      item.state = 'uploading';
+      this.file = item.file;
+      this.clientId = item.id;
+      this.parentUid = item.parentUid;
+      this.folderPath = [...item.folderPath];
+
+      this.clearErrors();
+
+      this.submit(item);
+    },
+
+    submit(item: SpaceUploadItem): void {
+      this.post(UploadController.store().url, {
+        invalidateCacheTags: ['space'],
+        only: ['items', 'folders'],
+        showProgress: false,
+        preserveScroll: true,
+        preserveState: true,
+        onProgress: function (progress) {
+          item.progress = progress?.percentage ?? 0;
+        },
+        onSuccess: function () {
+          item.state = 'completed';
+          item.progress = 100;
+        },
+        onError: function (errors) {
+          item.state = 'failed';
+          item.error = Object.values(errors)[0];
+          toastFirstValidationError(errors);
+        },
+        onHttpException: function () {
+          item.state = 'failed';
+          item.error = 'Upload failed. Please try again.';
+          toast.error(item.error);
+
+          return false;
+        },
+        onNetworkError: function () {
+          item.state = 'failed';
+          item.error = 'Connection lost. Please try again.';
+          toast.error(item.error);
+
+          return false;
+        },
+        onCancel: function () {
+          upload.files = upload.files.filter(function (file) {
+            return file.id !== item.id;
+          });
+        },
+        onFinish: function () {
+          uploadForm.file = null;
+          uploadForm.handleSubmit();
+        },
+      });
+    },
+  },
+});
+
+const upload = reactive({
+  constraints: useUploadConstraints(),
+  files: [] as SpaceUploadItem[],
+  pendingUploads: [] as SpaceUploadItem[],
+
+  cancel(id: string): void {
+    this.pendingUploads = this.pendingUploads.filter(function (file) {
+      return file.id !== id;
+    });
+    this.files = this.files.filter(function (file) {
+      return file.id !== id;
+    });
+
+    if (this.uploadForm.processing && this.uploadForm.clientId === id) {
+      this.uploadForm.cancel();
+    }
+  },
+
+  retry(id: string): void {
+    const file = this.files.find(function (file) {
+      return file.id === id && file.state === 'failed';
+    });
+
+    if (!file) return;
+
+    file.state = 'queued';
+    file.progress = 0;
+    file.error = undefined;
+    this.pendingUploads.push(file);
+    this.uploadForm.handleSubmit();
+  },
+
+  addFiles(files: globalThis.File[], folderPaths: string[][]): void {
+    for (const file of files) {
+      this.enqueue(file, dropzone.engine?.getFolderPath(file) ?? []);
+    }
+
+    for (const path of folderPaths) {
+      this.enqueue(null, path);
+    }
+
+    dropzone.engine?.clearFiles();
+    this.uploadForm.handleSubmit();
+  },
+
+  enqueue(file: globalThis.File | null, folderPath: string[]): void {
+    const type = file?.type.split('/')[0];
+    const icon = file ? (type === 'image' || type === 'video' || type === 'audio' ? type : 'file') : 'folder';
+    const item: SpaceUploadItem = {
+      id: Array.from(crypto.getRandomValues(new Uint8Array(16)), function (byte) {
+        return byte.toString(16).padStart(2, '0');
+      }).join(''),
+      file: file,
+      parentUid: props.currentFolder,
+      folderPath: folderPath,
+      name: file?.name ?? folderPath[folderPath.length - 1],
+      size: file?.size ?? 0,
+      sizeFormatted: file ? dropzone.engine?.getFileSize(file).sizeFormatted ?? `${file.size} B` : 'Folder',
+      icon: markRaw(mediaIcons[icon]),
+      state: 'queued',
+      progress: 0,
+    };
+
+    this.files.push(item);
+    this.pendingUploads.push(item);
+  },
+
+  uploadForm: uploadForm,
+});
+
+function openFilePicker(): void {
+  dropzone.openFilePicker();
+}
+
+function openFolderPicker(): void {
+  dropzone.openFolderPicker();
+}
+
+onBeforeUnmount(function () {
+  upload.pendingUploads.length = 0;
+  uploadForm.cancel();
+});
+
+// endregion
+
+function folderUrl(uid: string): string {
+  return spaceIndex.url(props.space.uid, {
+    mergeQuery: {
+      folder: uid === '/' ? null : uid,
+      ...(props.isTrash ? {search: null} : {}),
+    },
+  });
+}
+
+function openFolder(uid: string): void {
+  preview.close();
+  detailsUid.value = null;
+  selection.value?.clear();
+
+  router.get(folderUrl(uid), {}, {
+    viewTransition: true
+  });
+}
+
+function handleSpaceNavigationShortcut(event: KeyboardEvent): void {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+    return;
+  }
+
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.defaultPrevented) {
+    return;
+  }
+
+  const root = spaceRoot.value;
+  const target = event.target;
+
+  if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) {
+    return;
+  }
+
+  if (
+    preview.isOpen || contextMenuOpen.value || target.isContentEditable ||
+    target.closest('input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"]') ||
+    target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')
+  ) {
+    return;
+  }
+
+  if (event.key === 'ArrowDown' && target !== selectionElement.value && !target.matches('[data-space-item]')) {
+    return;
+  }
+
+  event.preventDefault();
+  if (event.repeat) return;
+
+  if (event.key === 'ArrowDown') {
+    openFocusedItem(selection.value?.getState().focused ?? null);
+
+    return;
+  }
+
+  if (props.currentFolder) {
+    openFolder(props.folderPath.at(-2)?.uid ?? '/');
+  }
+}
+
+useEventListener('keydown', handleSpaceNavigationShortcut, {capture: true});
+
+const folderPrefetch = useTimeoutFn(function (uid: string) {
+  router.prefetch(folderUrl(uid), {}, {cacheTags: ['space']});
+}, 75, {immediate: false});
+
+function folderHoverTarget(target: EventTarget | null): HTMLElement | null {
+  return target instanceof Element
+    ? target.closest<HTMLElement>('[data-space-folder], [data-space-folder-tree] [data-tree-id]')
+    : null;
+}
+
+function scheduleFolderPrefetch(event: PointerEvent): void {
+  const folder = folderHoverTarget(event.target);
+
+  if (!folder || event.buttons || folder === folderHoverTarget(event.relatedTarget)) {
+    return;
+  }
+
+  const uid = folder.dataset.treeId ?? (props.isTrash ? undefined : folder.dataset.spaceFolder);
+  if (uid) folderPrefetch.start(uid);
+}
+
+function cancelFolderPrefetch(event: PointerEvent): void {
+  const folder = folderHoverTarget(event.target);
+
+  if (folder && folder !== folderHoverTarget(event.relatedTarget)) {
+    folderPrefetch.stop();
+  }
+}
+
+const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}}>();
+const selectedFileTypes = ref<string[] | null>(null);
+
+// region --- FileTypeFilter (inlined) -----------------------------------------------------------------------------------------------------
+
+const fileTypeLabels: Record<string, string> = {image: 'Images', video: 'Videos', audio: 'Audio', document: 'Documents'};
+const fileTypeGroups = computed(function () {
+  return Object.entries(page.props.config.supportedFileFormats).map(function ([type, extensions]) {
+    return {
+      type: type,
+      label: fileTypeLabels[type] ?? type.charAt(0).toUpperCase() + type.slice(1),
+      formats: extensions.map(function (extension) {
+        return ({key: `extension:${extension.toLowerCase()}`, label: extension.toUpperCase()});
+      }),
+    };
+  });
+});
+const checkedFileTypeKeys = computed(function () {
+  return new Set(selectedFileTypes.value ?? []);
+});
+
+function fileTypeGroupState(keys: string[]): boolean | 'indeterminate' {
+  const count = keys.filter(function (key) {
+    return checkedFileTypeKeys.value.has(key);
+  }).length;
+  if (count === 0) return false;
+
+  return count === keys.length ? true : 'indeterminate';
+}
+
+function setFileTypeChecked(keys: string[], checked: boolean): void {
+  const next = new Set(checkedFileTypeKeys.value);
+
+  for (const key of keys) {
+    if (checked) next.add(key);
+    else next.delete(key);
+  }
+
+  selectedFileTypes.value = next.size ? [...next] : null;
+}
+
+function setAllFileTypes(): void {
+  selectedFileTypes.value = null;
+}
+
+// endregion
+
+const items = computed(function () {
+  const items = props.items ?? [];
+  if (selectedFileTypes.value === null) return items;
+
+  const selected = new Set(selectedFileTypes.value);
+
+  return items.filter(function (item) {
+    return selected.has(item.type === 'folder' ? 'folder' : `extension:${item.extension.toLowerCase()}`);
+  });
+});
+
+const sortedSpaceItems = computed(function () {
+  const folders = sort(items.value.filter(function (item) {
+    return item.type === 'folder';
+  }), {    
+by: function (item) {
+      return item.name;
+    }, direction: 'asc'  
+});
+  const files = sort(items.value.filter(function (item) {
+    return item.type !== 'folder';
+  }), {
+    by: function (item) {
+      return props.sortBy === 'created_at' ? new Date(item.createdAt) : item[props.sortBy];
+    },
+    direction: props.sortDirection,
+  });
+
+  return [...folders, ...files];
+});
+
+// region --- Search -----------------------------------------------------------------------------------------------------------------------
+let searchActive = true;
+const searchFilesForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: true, minimumLoadingDuration: 3000},
+  form: {
+    search: props.search,
+
+    handleSubmit(): void {
+      if (this.processing) return;
+      if (this.search.trim() === props.search) return;
+
+      this.transform(function (data) {
+        return {search: data.search.trim()};
+      });
+      this.submit();
+    },
+
+    submit(): void {
+      const submittedSearch = this.search.trim();
+
+      this.get(spaceRoute.value.url(props.space.uid, {mergeQuery: {search: null}}), {
+        showProgress: false,
+        only: ['items', 'search'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        onError: toastFirstValidationError,
+        onFinish: function () {
+          if (searchActive && !searchDelay.isPending.value && searchFilesForm.search.trim() !== submittedSearch) {
+            searchFilesForm.handleSubmit();
+          }
+        },
+      });
+    },
+  },
+});
+
+function clearSearch(): void {
+  searchFilesForm.search = '';
+}
+
+function focusSpaceSearch(event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') {
+    return;
+  }
+
+  const input = document.getElementById('space-search');
+  if (!(input instanceof HTMLInputElement)) return;
+
+  event.preventDefault();
+  input.focus();
+  input.select();
+}
+
+useEventListener('keydown', focusSpaceSearch);
+
+const searchDelay = useTimeoutFn(function () {
+  searchFilesForm.handleSubmit();
+}, 300, {immediate: false});
+
+const searchLoading = computed(function () {
+  return searchDelay.isPending.value || searchFilesForm.processing;
+});
+
+watch(function () {
+  return searchFilesForm.search;
+}, function () {
+  searchFilesForm.cancel();
+  searchDelay.start();
+});
+
+onBeforeUnmount(function () {
+  searchActive = false;
+  searchDelay.stop();
+  searchFilesForm.cancel();
+});
+
+// endregion
+
+// region --- Folder Loading ---------------------------------------------------------------------------------------------------------------
+const folderLoading = computed(function () {
+  return props.items === undefined;
+});
+
+const spaceLoading = computed(function () {
+  return folderLoading.value || searchLoading.value;
+});
+
+// endregion
+
+// region --- Sorting ----------------------------------------------------------------------------------------------------------------------
+function updateSort(sortBy: string, sortDirection: string): void {
+  if (!['name', 'type', 'size', 'created_at'].includes(sortBy) || !['asc', 'desc'].includes(sortDirection)) {
+    return;
+  }
+
+  router.push({
+    url: spaceRoute.value.url(props.space.uid, {mergeQuery: {sortBy: sortBy, sortDirection: sortDirection}}),
+    props: function (pageProps) {
+      return {...pageProps, sortBy: sortBy, sortDirection: sortDirection};
+    },
+    preserveState: true,
+    preserveScroll: true,
+  });
+}
+
+function setSortBy(value: unknown): void {
+  if (typeof value !== 'string') return;
+
+  updateSort(value, props.sortDirection);
+}
+
+function setSortDirection(value: unknown): void {
+  if (typeof value !== 'string') return;
+
+  updateSort(props.sortBy, value);
+}
+
+// endregion
+
+// region --- Folder Actions ---------------------------------------------------------------------------------------------------------------
+function buildFolderNodes(folders: SpaceFolder[]): SpaceFolderNode[] {
+  return folders.map(function (folder) {
+    return {id: folder.uid, label: folder.name, icon: folder.uid === '/' ? House : Folder, children: buildFolderNodes(folder.children)};
+  });
+}
+
+// endregion
+
+// region --- Pending Thumbnails -----------------------------------------------------------------------------------------------------------
+// TODO Replace entire flow with laravel reverb
+const pendingThumbnails = reactive({
+  hasPendingThumbnails: computed(function () {
+    return sortedSpaceItems.value.some(function (item) {
+      return item.thumbnailPending;
+    });
+  }),
+  thumbnailPoll: usePoll(2000, {only: ['items']}, {autoStart: false}),
+
+  startPolling(): void {
+    onMounted(function () {
+      if (pendingThumbnails.hasPendingThumbnails) {
+        pendingThumbnails.thumbnailPoll.start();
+      }
+    });
+
+    watch(function () {
+      return pendingThumbnails.hasPendingThumbnails;
+    }, function (pending) {
+      return pending ? pendingThumbnails.thumbnailPoll.start() : pendingThumbnails.thumbnailPoll.stop();
+    });
+  },
+});
+
+pendingThumbnails.startPolling();
+
+// endregion
+
+// region --- Selection --------------------------------------------------------------------------------------------------------------------
+const selection = shallowRef<ReturnType<typeof createSelection<string>> | null>(null);
+const spaceView = useLocalPreference('space.view-mode');
+const gridSize = useLocalPreference('space.grid-size');
+const tableSizing = reactive({
+  steps: ['2xs', 'xs', 'sm', 'default', 'lg', 'xl', '2xl'] as const,
+  value: useLocalPreference('space.table-size'),
+});
+const tableControlSize = computed(function () {
+  return tableSizing.steps[tableSizing.value[0]] ?? 'default';
+});
+const viewSize = computed({
+  get: function () {
+    return spaceView.value === 'grid' ? gridSize.value : tableSizing.value;
+  },
+  set: function (value: number[]) {
+    if (spaceView.value === 'grid') gridSize.value = value;
+    else tableSizing.value = value;
+  },
+});
+
+const viewPaddingMode = ref(spaceView.value);
+
+function syncViewSpacing(): void {
+  viewPaddingMode.value = spaceView.value;
+}
+
+watch(spaceView, function () {
+  if (!items.value.length) syncViewSpacing();
+});
+
+function setSpaceView(value: unknown): void {
+  if (value === 'grid' || value === 'table') {
+    spaceView.value = value;
+  }
+}
+
+// region --- ItemGrid (inlined) -----------------------------------------------------------------------------------------------------------
+
+const thumbnails = reactive({
+  loadedAnimatedUrl: null as string | null,
+  activeThumbnailUid: null as string | null,
+  canAnimateThumbnails: useMediaQuery('(hover: hover) and (prefers-reduced-motion: no-preference)'),
+
+  showAnimatedThumbnail(item: SpaceItem, event: PointerEvent): void {
+    if (!this.canAnimateThumbnails || event.pointerType === 'touch' || !item.thumbnailAnimatedUrl) {
+      return;
+    }
+
+    this.activeThumbnailUid = item.uid;
+    this.loadedAnimatedUrl = null;
+  },
+
+  hideAnimatedThumbnail(): void {
+    this.activeThumbnailUid = null;
+    this.loadedAnimatedUrl = null;
+  },
+});
+
+watch(function () {
+  return thumbnails.canAnimateThumbnails;
+}, function () {
+  return thumbnails.hideAnimatedThumbnail();
+});
+
+const itemGrid = shallowRef<InstanceType<typeof Grid> | null>(null);
+const gridVirtualizer = shallowRef<VirtualizerEngine | null>(null);
+const virtualGridState = shallowRef<VirtualizerState | null>(null);
+let virtualizedGridElement: HTMLElement | null = null;
+
+const visibleGridItems = computed(function () {
+  const items = sortedSpaceItems.value;
+  const rendered = virtualGridState.value?.items ?? items.slice(0, 1).map(function (item, index) {
+    return {key: item.uid, index: index, style: {}};
+  });
+
+  return rendered.flatMap(function (entry) {
+    const item = items[entry.index];
+
+    return item ? [{item: item, index: entry.index, style: entry.style}] : [];
+  });
+});
+
+function unmountGridVirtualizer(): void {
+  gridVirtualizer.value?.destroy();
+  gridVirtualizer.value = null;
+  virtualGridState.value = null;
+  virtualizedGridElement = null;
+}
+
+const itemGridElement = computed(function () {
+  return itemGrid.value?.$el as HTMLElement | undefined;
+});
+
+function syncGridVirtualizer(): void {
+  if (!itemGridElement.value) return;
+  const gridElement = itemGridElement.value;
+
+  const scrollElement = gridElement.closest('[data-slot="page-section-content"]')?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+  if (!scrollElement) return;
+  const items = sortedSpaceItems.value;
+  const getItemKey = function (index: number) {
+    return items[index]?.uid ?? `pending-${index}`;
+  };
+
+  if (virtualizedGridElement === gridElement && gridVirtualizer.value) {
+    gridVirtualizer.value.config.items = {count: items.length, getItemKey: getItemKey};
+
+    return;
+  }
+
+  unmountGridVirtualizer();
+  virtualizedGridElement = gridElement;
+  gridVirtualizer.value = createVirtualizer({
+    element: itemGridElement.value,
+    config: {
+      items: {
+        count: items.length,
+        getItemKey: getItemKey,
+      },
+      layout: {
+        strategy: 'virtual',
+      },
+      viewport: {
+        scrollElement: scrollElement,
+      },
+      events: {
+        onChange: function (state) {
+          virtualGridState.value = state;
+        },
+        onError: function (error) {
+          toast.error(error.message);
+        },
+      },
+    },
+  });
+}
+
+async function focusVirtualGridItem(index: number): Promise<void> {
+  const gridElement = itemGridElement.value;
+
+  if (!gridElement || gridElement.querySelector(`[data-space-index="${index}"]`)) {
+    return;
+  }
+
+  gridVirtualizer.value?.scrollToIndex(index);
+  await new Promise<void>(function (resolve) {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        resolve();
+      });
+    });
+  });
+  await nextTick();
+  if (selection.value?.getState().focused !== index) return;
+  itemGridElement.value?.querySelector<HTMLElement>(`[data-space-index="${index}"]`)?.focus();
+}
+
+onMounted(syncGridVirtualizer);
+onBeforeUnmount(unmountGridVirtualizer);
+watch([itemGridElement, function () {
+  return sortedSpaceItems.value;
+}, function () {
+  return gridSize.value[0];
+}], function () {
+  if (!itemGridElement.value) {
+    unmountGridVirtualizer();
+    hideAnimatedThumbnail();
+
+    return;
+  }
+
+  syncGridVirtualizer();
+}, {flush: 'post'});
+
+const gridColumns = computed(function () {
+  return virtualGridState.value?.columns ?? 1;
+});
+
+function collectIndicesInRect(rect: SelectionRect): number[] {
+  return gridVirtualizer.value?.getIndicesInRect(rect) ?? [];
+}
+
+function hideAnimatedThumbnail(): void {
+  thumbnails.hideAnimatedThumbnail();
+}
+
+function focusItemFromCheckbox(event: MouseEvent): void {
+  if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
+    return;
+  }
+
+  event.currentTarget.closest<HTMLElement>('[data-space-item]')?.focus({preventScroll: true});
+}
+
+// endregion
+
+// region --- ItemTable (inlined) ----------------------------------------------------------------------------------------------------------
+
+const itemTable = shallowRef<InstanceType<typeof TableBody> | null>(null);
+const tableElement = computed(function () {
+  return itemTable.value?.$el as HTMLElement | undefined;
+});
+
+function sortTableColumn(field: SortField): void {
+  const direction = props.sortBy === field
+    ? (props.sortDirection === 'asc' ? 'desc' : 'asc')
+    : props.sortDirection;
+
+  updateSort(field, direction);
+}
+
+function focusTableItemFromCheckbox(event: MouseEvent): void {
+  if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
+    return;
+  }
+
+  event.currentTarget.closest<HTMLElement>('[data-space-item]')?.focus({preventScroll: true});
+}
+
+// endregion
+
+const selectionMarquee = shallowRef<SelectionRect | null>(null);
+const selectedUids = ref<string[]>([]);
+const detailsUid = ref<string | null>(null);
+
+// region --- SpaceDetailsSidebar (inlined) ----------------------------------------------------------------------------------------------
+
+const detailsSidebarOpen = useLocalPreference('space.details-sidebar-open');
+
+function toggleDetailsSidebar(): void {
+  detailsSidebarOpen.value = !detailsSidebarOpen.value;
+}
+
+function closeDetailsSidebar(): void {
+  detailsSidebarOpen.value = false;
+}
+
+const detailsMetadata = computed(function (): Record<string, string | number> {
+  const file = selectedFile.value;
+  if (!file) return {};
+
+  return {
+    Type: file.type.charAt(0).toUpperCase() + file.type.slice(1),
+    ...(file.type !== 'folder' ? {
+      Format: file.extension.toUpperCase() || file.mimeType,
+      Size: file.sizeFormatted,
+    } : {}),
+    ...(file.dimensions ? {Dimensions: file.dimensions} : {}),
+    ...(file.durationFormatted ? {Duration: file.durationFormatted} : {}),
+    Created: file.createdAtFormatted,
+  };
+});
+
+const detailsRenameEditing = ref(false);
+
+const detailsRenameName = computed(function () {
+  return selectedFile.value ? splitRenameFileName(selectedFile.value) : {name: '', suffix: ''};
+});
+
+const detailsRenameFileForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: false},
+  form: {
+    uid: '',
+    name: '',
+
+    handleSubmit(name: string | null | undefined): void {
+      if (this.processing) return;
+      const file = selectedFile.value;
+
+      if (props.isTrash || !file || `${name}${detailsRenameName.value.suffix}` === file.name) {
+        return;
+      }
+
+      this.uid = file.uid;
+      this.name = name ?? '';
+      this.submit();
+    },
+
+    submit(): void {
+      this.patch(FileController.update(this.uid).url, {
+        invalidateCacheTags: ['space'],
+        preserveScroll: true,
+        preserveState: true,
+        onError: toastFirstValidationError,
+      });
+    },
+  },
+});
+
+// endregion
+
+function showFileDetails(index: number): void {
+  detailsUid.value = sortedSpaceItems.value[index]?.uid ?? null;
+}
+
+const selectedFile = computed(function () {
+  return sortedSpaceItems.value.find(function (item) {
+    return item.uid === detailsUid.value;
+  }) ?? null;
+});
+watch(function () {
+  return selectedFile.value;
+}, function () {
+  detailsRenameEditing.value = false;
+});
+
+const selectedSizeFormatted = computed(function () {
+  const selected = new Set(selectedUids.value);
+  let size = items.value.reduce(function (total, item) {
+    return total + (selected.has(item.uid) && item.type !== 'folder' ? item.size : 0);
+  }, 0);
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB'];
+  let unit = 0;
+
+  while (size >= 1000 && unit < units.length - 1) {
+    size /= 1000;
+    unit++;
+  }
+
+  return `${size.toFixed(1)} ${units[unit]}`;
+});
+
+const allSelected = computed(function () {
+  return sortedSpaceItems.value.length > 0 && selectedUids.value.length === sortedSpaceItems.value.length;
+});
+
+const selectionElement = computed(function () {
+  return spaceView.value === 'grid'
+    ? itemGridElement.value
+    : tableElement.value;
+});
+
+function mountSelection(): void {
+  if (!selectionElement.value) return;
+  if (selection.value) return;
+
+  const uids = sortedSpaceItems.value.map(function (item) {
+    return item.uid;
+  });
+  selection.value = createSelection<string>({
+    element: selectionElement.value,
+    config: {
+      items: {
+        count: uids.length,
+        getItemKey: function (index) {
+          return uids[index];
+        },
+        selector: '[data-space-item]',
+        getItemIndex: function (element) {
+          return Number((element as HTMLElement).dataset.spaceIndex);
+        },
+        calculateColumnCount: function () {
+          return spaceView.value === 'grid' ? gridColumns.value ?? 1 : 1;
+        },
+      },
+      mode: 'multi',
+      marquee: {
+        enabled: spaceView.value === 'grid',
+        collectIndicesInRect: function (rect) {
+          return collectIndicesInRect(rect) ?? [];
+        },
+      },
+      events: {
+        onChange: function (state) {
+          selectedUids.value = state.selected;
+          selectionMarquee.value = state.marquee;
+        },
+        onItemClick: function ({index}) {
+          showFileDetails(index);
+        },
+        onEnter: function ({state}) {
+          openFocusedItem(state.focused);
+        },
+        onFocusRequest: function ({index}) {
+          showFileDetails(index);
+
+          if (spaceView.value === 'grid') {
+            void focusVirtualGridItem(index);
+          }
+        },
+      },
+    },
+  });
+
+}
+
+function unmountSelection(): void {
+  selection.value?.destroy();
+  selection.value = null;
+}
+
+onMounted(mountSelection);
+onBeforeUnmount(unmountSelection);
+watch([function () {
+  return sortedSpaceItems.value.map(function (item) {
+    return item.uid;
+  });
+}, selectionElement], function ([uids, container]) {
+  mountSelection();
+  if (!selection.value) return;
+
+  selection.value.setCollection(uids.length, function (index) {
+    return uids[index];
+  });
+  selection.value.setElement(container ?? null);
+  selection.value.config.marquee.enabled = spaceView.value === 'grid';
+}, {flush: 'post'});
+
+watch([selectionElement, spaceLoading], async function ([container, loading], [, wasLoading]) {
+  if (!container || loading) return;
+
+  // The loading transition can still have the item area hidden during this watcher.
+  await nextTick();
+
+  if (selectionElement.value !== container || spaceLoading.value) {
+    return;
+  }
+
+  const {activeElement, body} = container.ownerDocument;
+
+  if (activeElement === body || (wasLoading && activeElement?.id === 'space-search')) {
+    container.focus({preventScroll: true});
+  }
+}, {flush: 'post'});
+
+// endregion
+
+// region --- Rename File ------------------------------------------------------------------------------------------------------------------
+const renameSuffix = ref('');
+const renameDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: true},
+  form: {
+    uid: '',
+    name: '',
+
+    handleSubmit(): void {
+      if (this.processing) return;
+
+      this.submit();
+    },
+
+    submit(): void {
+      this.patch(FileController.update(this.uid).url, {
+        invalidateCacheTags: ['space'],
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: function () {
+          renameDialog.hide();
+        },
+      });
+    },
+  },
+});
+
+function openRenameDialog(item: SpaceItem): void {
+  const {name, suffix} = splitRenameFileName(item);
+  renameSuffix.value = suffix;
+  renameDialog.clearErrors();
+  renameDialog.show({uid: item.uid, name: name});
+}
+
+async function focusRenameName(event: Event): Promise<void> {
+  event.preventDefault();
+  await nextTick();
+  const input = document.getElementById('rename-file-name');
+  if (!(input instanceof HTMLInputElement)) return;
+
+  input.focus();
+  input.select();
+}
+
+// endregion
+
+// region --- File Actions -----------------------------------------------------------------------------------------------------------------
+function activateItem(index: number, event?: MouseEvent): void {
+  selection.value?.handleItemClick(index, event);
+}
+
+function openFocusedItem(index: number | null): void {
+  if (index === null) return;
+
+  const item = sortedSpaceItems.value[index];
+  if (item) showPreview(item);
+}
+
+// endregion
+
+// region --- Move Files -------------------------------------------------------------------------------------------------------------------
+const spaceRoot = ref<HTMLElement | null>(null);
+const fileDroppable = shallowRef<ReturnType<typeof createDroppable<string[], string>> | null>(null);
+const fileDragState = shallowRef<DroppableState<string[], string> | null>(null);
+const dragPreviewState = shallowRef<DroppableState<string[], string> | null>(null);
+const draggedPreviews = shallowRef<SpaceItem[]>([]);
+const moveFilesForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: false},
+  form: {
+    uids: [] as string[],
+    destinationFolderUid: null as string | null,
+
+    handleSubmit(uids: string[], targetUid: string): void {
+      if (this.processing) return;
+      if (!canMoveFiles(uids, targetUid)) return;
+
+      this.uids = [...uids];
+      this.destinationFolderUid = targetUid === '/' ? null : targetUid;
+      this.submit();
+    },
+
+    submit(): void {
+      const count = this.uids.length;
+
+      this.patch(FileController.move().url, {
+        invalidateCacheTags: ['space'],
+        only: ['items', 'folders'],
+        showProgress: false,
+        preserveState: true,
+        preserveScroll: true,
+        onSuccess: function () {
+          contextMenuOpen.value = false;
+          toast.success(count === 1 ? 'File moved.' : 'Files moved.');
+        },
+        onError: toastFirstValidationError,
+      });
+    },
+  },
+});
+const movingFiles = computed(function () {
+  return moveFilesForm.processing;
+});
+const dropTargetCleanups: (() => void)[] = [];
+let folderObserver: MutationObserver | null = null;
+let suppressDragClick = false;
+
+function resetDragClick(): void {
+  suppressDragClick = false;
+}
+
+function preventDragClick(event: MouseEvent): void {
+  if (!suppressDragClick) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  suppressDragClick = false;
+}
+
+function getDragFiles(event: PointerEvent): string[] | null {
+  if (props.isTrash || event.button !== 0 || !event.isPrimary || movingFiles.value) {
+    return null;
+  }
+
+  const target = event.target;
+  if (!(target instanceof Element)) return null;
+
+  if (target.closest('input, button, a, [role="checkbox"], [role="slider"]')) {
+    return null;
+  }
+
+  const uid = target.closest<HTMLElement>('[data-space-file]')?.dataset.spaceFile;
+  if (!uid) return null;
+
+  return selectedUids.value.includes(uid) ? [uid, ...selectedUids.value.filter(function (selectedUid) {
+    return selectedUid !== uid;
+  })] : [uid];
+}
+
+function canMoveFiles(uids: string[], targetUid: string): boolean {
+  if (movingFiles.value || targetUid === (props.currentFolder ?? '/') || uids.includes(targetUid)) {
+    return false;
+  }
+
+  const pending = [...props.folders];
+
+  while (pending.length) {
+    const folder = pending.pop()!;
+
+    if (uids.includes(folder.uid) && containsFolder(folder.children, targetUid)) {
+      return false;
+    }
+
+    pending.push(...folder.children);
+  }
+
+  return true;
+}
+
+function containsFolder(folders: SpaceFolder[], uid: string): boolean {
+  return folders.some(function (folder) {
+    return folder.uid === uid || containsFolder(folder.children, uid);
+  });
+}
+
+function moveFiles(uids: string[], targetUid: string): void {
+  moveFilesForm.handleSubmit(uids, targetUid);
+}
+
+const moveFolderNodes = computed(function () {
+  const uids = selectedUids.value.length ? [...selectedUids.value] : contextItem.value ? [contextItem.value.uid] : [];
+
+  return disableMoveDestinations(folderNodes.value, uids);
+});
+
+function disableMoveDestinations(nodes: SpaceFolderNode[], uids: string[]): SpaceFolderNode[] {
+  return nodes.map(function (node) {
+    return {
+      ...node,
+      selectionDisabled: !uids.length || !canMoveFiles(uids, node.id),
+      children: disableMoveDestinations(node.children, uids),
+    };
+  });
+}
+
+function moveContextItems(node: {id: string}): void {
+  if (!contextItem.value || movingFiles.value) return;
+  const uids = selectedUids.value.length ? [...selectedUids.value] : [contextItem.value.uid];
+
+  if (!canMoveFiles(uids, node.id)) {
+    toast.error('Choose a different destination folder.');
+
+    return;
+  }
+
+  moveFilesForm.handleSubmit(uids, node.id);
+}
+
+function refreshDropTargets(): void {
+  dropTargetCleanups.splice(0).forEach(function (cleanup) {
+    cleanup();
+  });
+  if (!spaceRoot.value || !fileDroppable.value) return;
+
+  spaceRoot.value.querySelectorAll<HTMLElement>('[data-space-folder], [data-tree-id]').forEach(function (element) {
+    const uid = element.dataset.spaceFolder ?? element.dataset.treeId;
+    if (!uid) return;
+
+    dropTargetCleanups.push(fileDroppable.value!.registerTarget(element, uid));
+  });
+}
+
+onMounted(function () {
+  if (!spaceRoot.value) return;
+
+  fileDroppable.value = createDroppable<string[], string>({
+    element: spaceRoot.value,
+    config: {
+      getPayload: getDragFiles,
+      canDrop: canMoveFiles,
+      events: {
+        onChange: function (state) {
+          if (state.dragging) {
+            if (!fileDragState.value?.dragging) {
+              draggedPreviews.value = (state.payload ?? []).slice(0, 3).flatMap(function (uid) {
+                const item = sortedSpaceItems.value.find(function (file) {
+                  return file.uid === uid;
+                });
+
+                return item ? [item] : [];
+              });
+            }
+
+            dragPreviewState.value = state;
+            suppressDragClick = true;
+          }
+
+          fileDragState.value = state;
+
+          spaceRoot.value?.querySelectorAll<HTMLElement>('[data-space-folder], [data-tree-id]').forEach(function (element) {
+            const uid = element.dataset.spaceFolder ?? element.dataset.treeId;
+            element.toggleAttribute('data-drop-active', state.dragging && state.canDropHere && uid === state.activeTarget);
+          });
+        },
+        onError: function (error) {
+          toast.error(error.message);
+        },
+        onDrop: moveFiles,
+      },
+    },
+  });
+  refreshDropTargets();
+  folderObserver = new MutationObserver(refreshDropTargets);
+  folderObserver.observe(spaceRoot.value, {childList: true, subtree: true});
+});
+
+onBeforeUnmount(function () {
+  folderObserver?.disconnect();
+  dropTargetCleanups.splice(0).forEach(function (cleanup) {
+    cleanup();
+  });
+  fileDroppable.value?.destroy();
+  fileDroppable.value = null;
+});
+
+// endregion
+
+// region --- Preview ----------------------------------------------------------------------------------------------------------------------
+const preview = usePreview();
+const contextItem = ref<SpaceItem | null>(null);
+const contextMenuOpen = ref(false);
+
+function showContextMenu(item: SpaceItem | null): void {
+  contextItem.value = item;
+}
+
+function showPreview(item: SpaceItem) {
+  if (item.type === 'folder') {
+    if (!props.isTrash) openFolder(item.uid);
+
+    return;
+  }
+
+  hideAnimatedThumbnail();
+  preview.open(function () {
+    return sortedSpaceItems.value.filter(function (file): file is SpaceItem & {type: Exclude<SpaceItem['type'], 'folder'>} {
+      return file.type !== 'folder';
+    });
+  }, item.uid);
+}
+
+// endregion
+
+// region --- Trash Actions ----------------------------------------------------------------------------------------------------------------
+const restoreFilesForm = useInertiaHelperForm({
+  config: {openable: false, minimumLoading: false},
+  form: {
+    uids: [] as string[],
+
+    handleSubmit(uids: string[]): void {
+      if (this.processing) return;
+      if (!uids.length) return;
+
+      this.uids = [...uids];
+      this.submit();
+    },
+
+    submit(): void {
+      this.patch(FileController.restoreMultiple().url, {
+        invalidateCacheTags: ['space'],
+        only: ['items', 'folders'],
+        showProgress: false,
+        preserveScroll: true,
+        onError: toastFirstValidationError,
+      });
+    },
+  },
+});
+
+const deleteFileActionLabel = computed(function () {
+  return props.isTrash ? 'Delete permanently' : 'Move to Trash';
+});
+
+const deleteFileAlertDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: false},
+  form: {
+    uid: '',
+    name: '',
+
+    handleSubmit(): void {
+      if (this.processing) return;
+
+      this.submit();
+    },
+
+    submit(): void {
+
+      const route = props.isTrash ? FileController.purge : FileController.deleteMethod;
+
+      this.delete(route(this.uid).url, {
+        invalidateCacheTags: ['space'],
+        only: ['items', 'folders'],
+        showProgress: false,
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: function () {
+          return deleteFileAlertDialog.hide();
+        },
+        onError: toastFirstValidationError,
+      });
+    },
+  },
+});
+
+const singleSelectedItem = computed(function () {
+  if (selectedUids.value.length !== 1) return null;
+
+  return items.value.find(function (item) {
+    return item.uid === selectedUids.value[0];
+  }) ?? null;
+});
+
+const trashActionProcessing = computed(function () {
+  return restoreFilesForm.processing || deleteFileAlertDialog.processing || deleteMultipleFilesAlertDialog.processing;
+});
+
+// endregion
+
+// region --- Delete Multiple Files --------------------------------------------------------------------------------------------------------
+// Keep the confirmation count visible while the form resets during its closing fade.
+const deleteMultipleCount = ref(0);
+const deleteMultipleFilesAlertDialog = useInertiaHelperForm({
+  config: {openable: true, minimumLoading: false},
+  form: {
+    uids: [] as string[],
+
+    handleSubmit(): void {
+      if (this.processing) return;
+      if (!this.uids.length) return;
+
+      this.submit();
+    },
+
+    submit(): void {
+
+      const route = props.isTrash ? FileController.purgeMultiple() : FileController.deleteMultiple();
+
+      this.delete(route.url, {
+        invalidateCacheTags: ['space'],
+        only: ['items', 'folders'],
+        showProgress: false,
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: function () {
+          return deleteMultipleFilesAlertDialog.hide();
+        },
+        onError: function (errors) {
+          const remainingUids = new Set(sortedSpaceItems.value.map(function (item) {
+            return item.uid;
+          }));
+          deleteMultipleFilesAlertDialog.uids = deleteMultipleFilesAlertDialog.uids.filter(function (uid) {
+            return remainingUids.has(uid);
+          });
+          toastFirstValidationError(errors);
+
+          if (deleteMultipleFilesAlertDialog.uids.length) {
+            deleteMultipleCount.value = deleteMultipleFilesAlertDialog.uids.length;
+          } else {
+            deleteMultipleFilesAlertDialog.hide();
+          }
+        },
+      });
+    },
+  },
+});
+
+function showDeleteMultipleFilesAlertDialog(): void {
+  if (deleteMultipleFilesAlertDialog.processing || !selectedUids.value.length) {
+    return;
+  }
+
+  const uids = [...selectedUids.value];
+  deleteMultipleCount.value = uids.length;
+  deleteMultipleFilesAlertDialog.clearErrors();
+  deleteMultipleFilesAlertDialog.show({uids: uids});
+}
+
+// endregion
+
+// region --- Download File ----------------------------------------------------------------------------------------------------------------
+const downloadFile = reactive({
+  submit(item: SpaceItem, format: 'original' | `${SpaceItem['resolutions'][number]['value']}-${'source' | 'png' | 'jpg'}`): void {
+    window.location.assign(FileController.download(item.uid, {query: {format: format}}).url);
+  },
+});
+
+function downloadArchive(uids: string[]): void {
+  if (!uids.length) return;
+
+  window.location.assign(FileController.downloadMultiple({query: {uids: uids}}).url);
+}
+
+// endregion
+
+// endregion
+
+// region --- ItemContextMenu (inlined) ----------------------------------------------------------------------------------------------------
+
+const moveDialogOpen = ref(false);
+
+function moveItemsToFolder(node: {id: string}): void {
+  moveContextItems(node);
+  moveDialogOpen.value = false;
+}
+
+function confirmTrashDeletion(item: SpaceItem): void {
+  if (selectedUids.value.length > 1 && selectedUids.value.includes(item.uid)) {
+    showDeleteMultipleFilesAlertDialog();
+
+    return;
+  }
+
+  confirmContextFileDeletion(item);
+}
+
+function restoreContextFile(uid: string): void {
+  restoreFilesForm.handleSubmit([uid]);
+}
+
+function confirmContextFileDeletion(item: SpaceItem): void {
+  deleteFileAlertDialog.show({uid: item.uid, name: item.name});
+}
+
+// endregion
+
+</script>
+
+<template>
+  <div ref="spaceRoot" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-primary [&_[data-drop-active]]:ring-inset" @pointerdown.capture="resetDragClick"
+    @click.capture="preventDragClick" @dragstart.prevent @pointerover="scheduleFolderPrefetch" @pointerout="cancelFolderPrefetch">
+
+    <Head :title="props.isTrash ? 'Trash' : 'Space'"/>
+
+    <!-- Dragged files -->
+    <Transition enter-active-class="transition-[opacity,scale] duration-400 ease-out" enter-from-class="opacity-0 scale-90" enter-to-class="opacity-100 scale-100"
+      leave-active-class="transition-[opacity,scale] duration-100 ease-in motion-reduce:transition-none" leave-from-class="opacity-100 scale-100" leave-to-class="opacity-0 scale-95">
+      <div v-if="fileDragState?.dragging && dragPreviewState?.point" class="pointer-events-none fixed z-50 w-28 translate-x-5 translate-y-5" :style="{left: `${dragPreviewState.point.x}px`, top: `${dragPreviewState.point.y}px`}">
+        <div class="relative size-28">
+          <div v-for="(item, index) in draggedPreviews" :key="item.uid" :class="[
+            'absolute inset-0 overflow-hidden rounded-xl border border-border bg-surface-muted shadow-xl',
+            {'ring-2 ring-primary': index === 0 && dragPreviewState.canDropHere},
+            ]" :style="{zIndex: 3 - index, transform: `translate(${index * 7}px, ${index * -6}px) rotate(${index * 6}deg)`}">
+            <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" class="size-full object-cover" draggable="false"/>
+            <div v-else class="flex size-full items-center justify-center text-foreground-muted">
+              <component :is="mediaIcons[item.type]" class="size-10"/>
+            </div>
+            <div v-if="index === 0" class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-2 pt-6 pb-2 text-white">
+                <span class="block truncate text-xs font-medium">{{ item.name }}</span>
+            </div>
+          </div>
+
+          <!-- Dragged file count -->
+          <Badge v-if="(dragPreviewState.payload?.length ?? 0) > 1" size="sm" class="absolute -top-2 -left-2 z-10 shadow-md">
+            {{ dragPreviewState.payload?.length }}
+          </Badge>
+        </div>
+
+        <!-- Move here -->
+          <Badge v-if="dragPreviewState.canDropHere" size="sm" class="mt-2 shadow-md">
+          Move here
+        </Badge>
+      </div>
+    </Transition>
+
+    <!-- Space sidebar -->
+    <Sidebar collapsible="none" size="default" class="shrink-0 border-r border-border">
+      <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
+        <h1 class="font-semibold tracking-wide">Space</h1>
+
+        <!-- Space actions -->
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child :disabled="props.isTrash">
+
+            <!-- New -->
+            <Button type="button" variant="ghost" size="icon" :disabled="props.isTrash">
+              <Plus/>
+            </Button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end">
+
+            <!-- New Folder -->
+            <DropdownMenuItem @select="openNewFolder()">
+              <FolderPlus/>
+              New Folder
+            </DropdownMenuItem>
+
+            <!-- Upload File -->
+            <DropdownMenuItem @select="openFilePicker()">
+              <FileUp/>
+              Upload File
+            </DropdownMenuItem>
+
+            <!-- Upload Folder -->
+            <DropdownMenuItem @select="openFolderPicker()">
+              <FolderUp/>
+              Upload Folder
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarHeader>
+
+      <!-- Space content -->
+      <SidebarContent data-space-folder-tree>
+
+        <!-- Space folders -->
+        <Tree v-model:expanded-ids="sidebarExpandedFolderUids" :data="folderNodes" :selected-id="props.isTrash ? undefined : props.currentFolder ?? '/'" @activate="openFolder($event.id)">
+        </Tree>
+      </SidebarContent>
+
+      <!-- Trash navigation -->
+      <SidebarFooter>
+
+        <!-- Open Trash -->
+        <Button as-child type="button" size="default" :variant="props.isTrash ? 'secondary' : 'ghost'" class="w-full justify-start">
+          <Link :href="spaceTrash(props.space.uid, {query: {sortBy: props.sortBy, sortDirection: props.sortDirection}})" view-transition prefetch cache-tags="space">
+            <Trash2/>
+            Trash
+          </Link>
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
+
+    <!-- Space Dropzone -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0">
+        <div
+          v-if="!props.isTrash && dropzone.state?.draggingOver"
+          data-slot="dropzone-overlay"
+          class="pointer-events-none fixed inset-3 z-modal flex items-center justify-center rounded-lg border border-dashed border-accent/20 bg-overlay backdrop-blur-xs"
+          role="status">
+          <div class="w-full max-w-md space-y-4 p-4">
+            <div class="flex h-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/5 px-5 py-12 text-center backdrop-blur-2xl">
+              <CloudUpload class="mb-4 size-8 text-foreground-muted" aria-hidden="true" />
+              <p class="text-sm font-medium">Drop your files here</p>
+              <p class="mt-2 max-w-xs text-xs text-foreground-muted">Choose one or more files.</p>
+            </div>
+            <Field v-if="dropzone.error" orientation="vertical" :data-invalid="true">
+              <FieldContent>
+                <FieldError :errors="[dropzone.error.message]" />
+              </FieldContent>
+            </Field>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- Upload Panel -->
+    <UploadPanel v-if="upload.files.length" :files="upload.files" @cancel="upload.cancel($event)" @retry="upload.retry($event)"/>
+
+    <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
+
+      <!-- Space browser -->
+      <Page class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+
+        <!-- Space -->
+        <PageSection class="min-h-0 flex-1 gap-0 mb-0 overflow-hidden sm:gap-0 sm:mb-0">
+          <PageSectionHeading class="relative shrink-0 px-4 py-4 pb-4 sm:flex-wrap h-auto!">
+              <PageSectionHeadingTitle as="div" class="h-auto min-w-0">{{ props.breadcrumbs.at(-1)?.title }}</PageSectionHeadingTitle>
+            <PageSectionHeadingActions class="contents">
+
+              <div class="flex items-center gap-4">
+
+                <!-- Search files -->
+                <InputGroup class="w-64">
+                  <InputGroupAddon align="inline-start">
+                    <Search/>
+                  </InputGroupAddon>
+
+                  <InputGroupInput id="space-search" v-model="searchFilesForm.search" type="search" maxlength="255" placeholder="Search files..."/>
+                </InputGroup>
+
+                <!-- Details -->
+                <Tooltip>
+                  <TooltipTrigger as-child>
+
+                    <!-- Details -->
+                    <Button type="button" variant="secondary" size="icon-xs" @click="toggleDetailsSidebar()">
+                      <Info/>
+                    </Button>
+                  </TooltipTrigger>
+
+                    <TooltipContent>Details</TooltipContent>
+                </Tooltip>
+
+              </div>
+
+              <!-- Space sorting -->
+              <div class="flex w-full basis-full items-center justify-start gap-4">
+
+                <!-- File type filter -->
+                <DropdownMenu>
+                  <DropdownMenuTrigger as-child>
+
+                    <!-- File types -->
+                    <Button type="button" variant="secondary" size="xs">
+                      <Filter/>
+                      {{ selectedFileTypes === null ? 'All file types' : 'File types' }}
+                      <ChevronDown/>
+                    </Button>
+                  </DropdownMenuTrigger>
+
+                  <DropdownMenuContent align="start" class="max-h-80 w-48 overflow-y-auto">
+
+                    <!-- All file types -->
+                    <DropdownMenuCheckboxItem :model-value="selectedFileTypes === null ? true : 'indeterminate'" @select.prevent @update:model-value="setAllFileTypes">
+                      <template v-if="selectedFileTypes?.length" #indicator-icon><Minus/></template>
+                      All file types
+                    </DropdownMenuCheckboxItem>
+
+                    <!-- Folders -->
+                      <DropdownMenuCheckboxItem :model-value="checkedFileTypeKeys.has('folder')" @select.prevent @update:model-value="setFileTypeChecked(['folder'], $event)">Folders</DropdownMenuCheckboxItem>
+
+                    <!-- Format groups -->
+                    <DropdownMenuGroup v-for="group in fileTypeGroups" :key="group.type">
+
+                      <!-- Format category -->
+                      <DropdownMenuCheckboxItem :model-value="fileTypeGroupState(group.formats.map(format => format.key))" @select.prevent @update:model-value="setFileTypeChecked(group.formats.map(format => format.key), $event)">
+                        <template v-if="fileTypeGroupState(group.formats.map(format => format.key)) === 'indeterminate'" #indicator-icon><Minus/></template>
+                        {{ group.label }}
+                      </DropdownMenuCheckboxItem>
+
+                      <!-- File format -->
+                        <DropdownMenuCheckboxItem v-for="format in group.formats" :key="format.key" :model-value="checkedFileTypeKeys.has(format.key)" class="ml-4" @select.prevent @update:model-value="setFileTypeChecked([format.key], $event)">{{ format.label }}</DropdownMenuCheckboxItem>
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <!-- Sort -->
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <span class="inline-flex">
+
+                      <!-- Sort -->
+                      <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+
+                          <!-- Sort -->
+                          <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer">
+                            <ArrowUpDown/>
+                            Sort by {{ {name: 'Name', type: 'Type', size: 'Size', created_at: 'Created'}[props.sortBy] }}
+                          </Button>
+                        </DropdownMenuTrigger>
+
+                        <DropdownMenuContent align="start" class="w-48">
+
+                          <!-- Label -->
+                            <DropdownMenuLabel>
+                            Sort by
+                          </DropdownMenuLabel>
+
+                          <!-- Sort field -->
+                          <DropdownMenuRadioGroup :model-value="props.sortBy" @update:model-value="setSortBy">
+                              <DropdownMenuRadioItem value="name" @select.prevent>Name</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="type" @select.prevent>Type</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="size" @select.prevent>Size</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="created_at" @select.prevent>Created</DropdownMenuRadioItem>
+                          </DropdownMenuRadioGroup>
+
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </span>
+                  </TooltipTrigger>
+
+                    <TooltipContent>Sort</TooltipContent>
+                </Tooltip>
+
+                <!-- Direction -->
+                <Tooltip>
+                  <TooltipTrigger as-child>
+
+                    <!-- Sort direction -->
+                    <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click="setSortDirection(props.sortDirection === 'asc' ? 'desc' : 'asc')">
+                      <ArrowDownAZ v-if="props.sortDirection === 'asc'"/>
+                      <ArrowUpAZ v-else/>
+                      {{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
+                    </Button>
+                  </TooltipTrigger>
+
+                    <TooltipContent>Direction</TooltipContent>
+                </Tooltip>
+
+                <!-- View mode -->
+                <Tooltip>
+                  <TooltipTrigger as-child>
+
+                    <!-- View mode -->
+                    <Button as="button" type="button" variant="secondary" size="xs" class="cursor-pointer" @click="setSpaceView(spaceView === 'grid' ? 'table' : 'grid')">
+                      <Grid2X2 v-if="spaceView === 'grid'"/>
+                      <List v-else/>
+                      {{ spaceView === 'grid' ? 'Grid' : 'Table' }}
+                    </Button>
+                  </TooltipTrigger>
+
+                    <TooltipContent>View mode</TooltipContent>
+                </Tooltip>
+              </div>
+            </PageSectionHeadingActions>
+          </PageSectionHeading>
+
+          <PageSectionContent class="space-view-content flex-1 gap-0 overflow-hidden" :content-class="['pt-[2px] pb-2', {'px-4': viewPaddingMode === 'grid'}]">
+
+            <!-- Space area actions -->
+            <ContextMenu v-model:open="contextMenuOpen">
+              <ContextMenuTrigger as-child>
+                <div class="relative flex flex-1 flex-col" @contextmenu.capture="showContextMenu(null)">
+
+                  <!-- Space loading -->
+                  <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
+                    leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
+                    <div v-if="spaceLoading" class="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+
+                      <!-- Dot loader -->
+                      <DotLoader :label="folderLoading ? 'Loading files' : 'Searching files'" view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice" start-at-edge/>
+                    </div>
+                  </Transition>
+
+                  <Transition enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
+                    leave-active-class="transition-opacity duration-200 ease-in motion-reduce:transition-none" leave-from-class="opacity-100" leave-to-class="opacity-0">
+                    <div v-show="!spaceLoading" :inert="spaceLoading" class="flex min-w-0 flex-1 flex-col">
+
+                      <!-- The Space is empty -->
+                      <Empty v-if="!items.length && !props.search && !props.items?.length">
+                        <EmptyHeader>
+                          <EmptyMedia>
+                            <Trash2 v-if="props.isTrash" class="size-10"/>
+                            <Image v-else class="size-10"/>
+                          </EmptyMedia>
+                            <EmptyTitle>{{ props.isTrash ? 'Trash is empty' : props.currentFolder ? 'The folder is empty' : 'The space is empty' }}</EmptyTitle>
+                            <EmptyDescription v-if="!props.isTrash">Upload files to get started</EmptyDescription>
+                        </EmptyHeader>
+
+                        <EmptyContent v-if="!props.isTrash" class="max-w-none flex-row justify-center">
+
+                          <!-- New Folder -->
+                          <Button type="button" variant="primary" size="default" @click="newFolderDialog.show()">
+                            <Plus/>
+                            New Folder
+                          </Button>
+
+                          <!-- Upload Files -->
+                          <Button type="button" variant="primary" size="default" @click="openFilePicker">
+                            <Upload/>
+                            Upload Files
+                          </Button>
+                        </EmptyContent>
+                      </Empty>
+
+                      <!-- No files found -->
+                      <Empty v-if="!items.length && (props.search || props.items?.length)">
+                        <EmptyHeader>
+                          <EmptyMedia>
+                            <Search class="size-10"/>
+                          </EmptyMedia>
+                            <EmptyTitle>No files found</EmptyTitle>
+                            <EmptyDescription>{{ props.search && !(selectedFileTypes !== null) ? `Nothing matches “${props.search}” in this folder.` : 'No files match the current filters.' }}</EmptyDescription>
+                        </EmptyHeader>
+
+                        <EmptyContent v-if="Boolean(searchFilesForm.search)">
+
+                          <!-- Clear search -->
+                            <Button type="button" variant="secondary" size="default" @click="clearSearch">
+                            Clear search
+                          </Button>
+                        </EmptyContent>
+                      </Empty>
+
+                      <!-- Space view transition -->
+                      <Transition
+                        mode="out-in"
+                        @before-enter="syncViewSpacing"
+                        enter-active-class="transition-opacity duration-160 ease-out motion-reduce:transition-none"
+                        enter-from-class="opacity-0"
+                        enter-to-class="opacity-100"
+                        leave-active-class="pointer-events-none transition-opacity duration-120 ease-in motion-reduce:transition-none"
+                        leave-from-class="opacity-100"
+                        leave-to-class="opacity-0">
+
+                        <!-- Space files -->
+                        <Grid v-if="items.length && spaceView === 'grid'" key="grid" ref="itemGrid" as="ul" :item-size="`${gridSize[0]}rem`" class="relative flex-1 content-start select-none" :style="virtualGridState?.containerStyle" tabindex="0">
+                          <GridItem v-for="{item, index, style} in visibleGridItems" :style="style" :data-space-index="index" data-space-item :data-space-file="item.uid" :data-space-folder="item.type === 'folder' ? item.uid : undefined" :key="item.uid" as="li" role="button" tabindex="0"
+                            class="group/grid-item relative" @contextmenu="showContextMenu(item)" interactive
+                            :selected="selectedUids.includes(item.uid) || detailsUid === item.uid"
+                            @pointerenter="thumbnails.showAnimatedThumbnail(item, $event)" @pointerleave="thumbnails.hideAnimatedThumbnail()"
+                            @click="activateItem(index, $event)" @dblclick="showPreview(item)">
+
+                            <!-- File preview -->
+                            <GridItemContent>
+
+                              <!-- Thumbnail -->
+                              <img v-if="item.thumbnailUrl && !item.thumbnailPending" :src="item.thumbnailUrl" alt="" width="500" height="500" loading="lazy"
+                              decoding="async" draggable="false" class="size-full object-cover"/>
+
+                              <!-- Thumbnail Animated (if available) -->
+                              <img
+                                v-if="!item.thumbnailPending && thumbnails.canAnimateThumbnails && thumbnails.activeThumbnailUid === item.uid && item.thumbnailAnimatedUrl"
+                                :key="item.thumbnailAnimatedUrl"
+                                :src="item.thumbnailAnimatedUrl"
+                                alt=""
+                                decoding="async"
+                                draggable="false"
+                                :class="[
+                                'pointer-events-none absolute inset-0 size-full object-cover',
+                                { 'opacity-0': thumbnails.loadedAnimatedUrl !== item.thumbnailAnimatedUrl },
+                                ]"
+                                @load="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.loadedAnimatedUrl = item.thumbnailAnimatedUrl; }"
+                              @error="() => { if (thumbnails.activeThumbnailUid === item.uid) thumbnails.hideAnimatedThumbnail(); }"/>
+
+                              <!-- Fallback Thumbnail -->
+                              <div v-if="!item.thumbnailUrl || item.thumbnailPending" class="flex size-full items-center justify-center bg-surface-muted text-foreground-muted">
+
+                                <!-- Thumbnail loading -->
+                                <DotLoader v-if="item.thumbnailPending" label="Generating thumbnail"/>
+
+                                <div v-else class="relative flex size-28 items-center justify-center">
+
+                                  <!-- Type Icon -->
+                                  <component :is="mediaIcons[item.type]" class="size-10"/>
+                                </div>
+                              </div>
+                            </GridItemContent>
+
+                            <!-- File selection and duration -->
+                            <GridItemOverlay class="pointer-events-none">
+
+                              <!-- Media Duration -->
+                              <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
+                                {{ item.durationFormatted }}
+                              </Badge>
+
+                              <!-- Selection Checkbox -->
+                              <Checkbox :model-value="selectedUids.includes(item.uid)" :class="[
+                                'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
+                                {'opacity-75': selectedUids.length > 0},
+                                {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !selectedUids.length},
+                              ]" @click.stop="focusItemFromCheckbox" @dblclick.stop @update:model-value="selection?.toggle(index)"/>
+                            </GridItemOverlay>
+
+                            <!-- Filename -->
+                            <GridItemLabel truncate class="flex items-center gap-2 w-full">
+                              <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
+                              <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
+                              <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
+                              <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
+                                <FileName class="w-full" optimize>{{ item.name }}</FileName>
+                            </GridItemLabel>
+                          </GridItem>
+
+                        </Grid>
+
+                        <!-- Space table -->
+                        <Table v-else-if="items.length && spaceView === 'table'" key="table">
+                          <TableHeader>
+                            <TableRow>
+
+                              <!-- Selection -->
+                              <TableHead :size="tableControlSize" class="w-10">
+
+                                <!-- Select all -->
+                                <Checkbox :model-value="allSelected" @update:model-value="allSelected ? selection?.clear() : selection?.selectAll()"/>
+                              </TableHead>
+
+                              <!-- Name -->
+                                <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'name'" @click="sortTableColumn('name')">
+                                Name
+                              </TableHead>
+
+                              <!-- Type -->
+                                <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'type'" @click="sortTableColumn('type')">
+                                Type
+                              </TableHead>
+
+                              <!-- Size -->
+                                <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'size'" @click="sortTableColumn('size')">
+                                Size
+                              </TableHead>
+
+                              <!-- Created -->
+                                <TableHead :size="tableControlSize" sortable :sort-direction="props.sortDirection" :sorted="props.sortBy === 'created_at'" @click="sortTableColumn('created_at')">
+                                Created
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+
+                          <TableBody ref="itemTable" tabindex="0">
+
+                            <!-- Files -->
+                            <TableRow v-for="(item, index) in sortedSpaceItems" :key="item.uid" :data-space-index="index" data-space-item :data-space-file="item.uid" :data-space-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0"
+                              :data-state="selectedUids.includes(item.uid) || detailsUid === item.uid ? 'selected' : undefined" class="cursor-pointer" @contextmenu="showContextMenu(item)" @click="activateItem(index, $event)"
+                              @dblclick="showPreview(item)">
+
+                              <!-- Selection -->
+                              <TableCell :size="tableControlSize">
+
+                                <!-- Select file -->
+                                <Checkbox :model-value="selectedUids.includes(item.uid)" @click.stop="focusTableItemFromCheckbox" @dblclick.stop @update:model-value="selection?.toggle(index)"/>
+                              </TableCell>
+
+                              <!-- Name -->
+                              <TableCell :size="tableControlSize" class="max-w-80">
+                                <div class="flex min-w-0 items-center gap-2">
+
+                                  <!-- File thumbnail -->
+                                  <Avatar class="rounded-[4px]">
+                                    <AvatarImage v-if="!item.thumbnailPending && item.thumbnailUrl" :src="item.thumbnailUrl" :alt="item.name"/>
+                                    <AvatarFallback>
+                                      <component :is="mediaIcons[item.type]" class="size-4"/>
+                                    </AvatarFallback>
+                                  </Avatar>
+                                    <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
+                                </div>
+                              </TableCell>
+
+                              <!-- Type -->
+                              <TableCell :size="tableControlSize" class="capitalize">
+                                {{ item.type }}
+                              </TableCell>
+
+                              <!-- Size -->
+                              <TableCell :size="tableControlSize" class="whitespace-nowrap">
+                                {{ item.type === 'folder' ? '—' : item.sizeFormatted }}
+                              </TableCell>
+
+                              <!-- Created -->
+                              <TableCell :size="tableControlSize" class="whitespace-nowrap">
+                                {{ item.createdAtFormatted }}
+                              </TableCell>
+                            </TableRow>
+                          </TableBody>
+                        </Table>
+                      </Transition>
+
+                      <div v-if="selectionMarquee" class="pointer-events-none absolute z-30 border border-primary bg-primary/15"
+                      :style="{left: `${selectionMarquee.x}px`, top: `${selectionMarquee.y}px`, width: `${selectionMarquee.width}px`, height: `${selectionMarquee.height}px`}"/>
+                    </div>
+                  </Transition>
+                </div>
+              </ContextMenuTrigger>
+
+              <ContextMenuContent class="w-56" @close-auto-focus="event => { if (moveDialogOpen || renameDialog.isOpen || deleteFileAlertDialog.isOpen || deleteMultipleFilesAlertDialog.isOpen) event.preventDefault(); }">
+
+                <!-- Labels -->
+                <ContextMenuLabelContainer v-if="contextItem">
+
+                  <!-- Label -->
+                  <ContextMenuLabel v-if="props.isTrash || !selectedUids.length">
+                    <component :is="mediaIcons[contextItem.type]"/>
+
+                    <!-- File name -->
+                      <TruncateMiddle>{{ contextItem.name }}</TruncateMiddle>
+                  </ContextMenuLabel>
+
+                  <!-- Label -->
+                  <ContextMenuLabel v-else>
+                    <Files/>
+                    Selected ({{ selectedUids.length }}) files
+                  </ContextMenuLabel>
+
+                </ContextMenuLabelContainer>
+
+                <!-- Labels -->
+                <ContextMenuLabelContainer v-if="!contextItem">
+
+                  <!-- Label -->
+                  <ContextMenuLabel>
+                    <LibraryBig/>
+                    {{ props.isTrash ? 'Trash' : 'Space Actions' }}
+                  </ContextMenuLabel>
+                </ContextMenuLabelContainer>
+
+                <!-- Preview -->
+                <ContextMenuItem v-if="contextItem && contextItem.type !== 'folder' && selectedUids.length <= 1" @select="showPreview(contextItem)">
+                  <Scan/>
+                  Preview
+                </ContextMenuItem>
+
+                <!-- Trash action -->
+                <ContextMenuItem v-if="props.isTrash && (contextItem)" :disabled="trashActionProcessing" @select="restoreContextFile(contextItem.uid)">
+                  <RotateCcw/>
+                  Restore
+                </ContextMenuItem>
+
+                <!-- Trash action -->
+                <ContextMenuItem v-if="props.isTrash && (contextItem)" :disabled="trashActionProcessing" @select="confirmTrashDeletion(contextItem)">
+                  <Trash2/>
+                  Delete permanently
+                </ContextMenuItem>
+
+                <!-- Rename -->
+                <ContextMenuItem v-if="!props.isTrash && (contextItem && !selectedUids.length)" @select="openRenameDialog(contextItem)">
+                  <Pencil/>
+                  Rename
+                </ContextMenuItem>
+
+                <!-- Move to folder -->
+                <ContextMenuItem v-if="!props.isTrash && contextItem" :disabled="movingFiles" @select="moveDialogOpen = true">
+                  <FolderInput/>
+                  Move to
+                </ContextMenuItem>
+
+                <!-- Download -->
+                <ContextMenuSub v-if="!props.isTrash && (contextItem && contextItem.type !== 'folder' && !selectedUids.length)">
+                  <ContextMenuSubTrigger>
+                    <Download/>
+                    Download
+                  </ContextMenuSubTrigger>
+
+                  <!-- Download Menu -->
+                  <ContextMenuSubContent class="w-80">
+
+                    <!-- Download Menu - Source -->
+                    <ContextMenuItem @select="downloadFile.submit(contextItem, 'original')">
+                      <component :is="mediaIcons[contextItem.type]"/>
+                      Source
+                        <template v-if="contextItem.dimensions">
+                        &nbsp; · &nbsp;
+                        {{ contextItem.dimensions }}
+                      </template>
+                      &nbsp; · &nbsp;
+                      {{ contextItem.extension.toUpperCase() }}
+                    </ContextMenuItem>
+
+                    <!-- Separator -->
+                    <ContextMenuSeparator v-if="contextItem.resolutions.length"/>
+
+                    <!-- Download Menu - Variants -->
+                    <ContextMenuItem v-for="resolution in contextItem.resolutions" :key="`${resolution.value}-source`"
+                      @select="downloadFile.submit(contextItem, `${resolution.value}-source`)">
+                      <Image/>
+                      {{ resolution.value.toUpperCase() }}
+                      &nbsp; · &nbsp;
+                      {{ resolution.width }} × {{ resolution.height }}
+                      &nbsp; · &nbsp;
+                      {{ contextItem.extension.toUpperCase() }}
+                    </ContextMenuItem>
+
+                    <ContextMenuGroup v-if="contextItem.resolutions.length && !['jpg', 'jpeg'].includes(contextItem.extension.toLowerCase())">
+
+                      <!-- Separator -->
+                      <ContextMenuSeparator/>
+
+                      <!-- Label -->
+                      <ContextMenuLabel>
+                        <Image/>
+                        JPG variants for max compatibility
+                      </ContextMenuLabel>
+
+                      <!-- Context Menu Item -->
+                      <ContextMenuItem v-for="resolution in contextItem.resolutions"
+                        :key="`${resolution.value}-jpg`" @select="downloadFile.submit(contextItem, `${resolution.value}-jpg`)">
+                        <Image/>
+                        {{ resolution.value.toUpperCase() }}
+                        &nbsp; · &nbsp;
+                        {{ resolution.width }} × {{ resolution.height }}
+                        &nbsp; · &nbsp;
+                        JPG
+                      </ContextMenuItem>
+                    </ContextMenuGroup>
+                  </ContextMenuSubContent>
+                </ContextMenuSub>
+
+                <!-- Download ZIP -->
+                <ContextMenuItem v-if="!props.isTrash && (contextItem && (selectedUids.length || contextItem.type === 'folder'))" @select="downloadArchive(selectedUids.length ? selectedUids : [contextItem.uid])">
+                  <Download/>
+                  Download ({{ selectedUids.length || 1 }})
+                </ContextMenuItem>
+
+                <!-- Move to Trash -->
+                <ContextMenuItem v-if="!props.isTrash && (contextItem && !selectedUids.length)" :disabled="deleteFileAlertDialog.processing" @select="confirmContextFileDeletion(contextItem)">
+                  <Trash2/>
+                  Move to Trash
+                </ContextMenuItem>
+
+                <!-- Move to Trash -->
+                <ContextMenuItem v-if="!props.isTrash && (contextItem && selectedUids.length)" :disabled="deleteMultipleFilesAlertDialog.processing" @select="showDeleteMultipleFilesAlertDialog()">
+                  <Trash2/>
+                  Move to Trash ({{ selectedUids.length }})
+                </ContextMenuItem>
+
+                <!-- New Folder -->
+                <ContextMenuItem v-if="!props.isTrash && (!contextItem)" @select="newFolderDialog.show()">
+                  <Plus/>
+                  New Folder
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
+          </PageSectionContent>
+        </PageSection>
+      </Page>
+
+      <!-- Space status bar -->
+      <footer class="relative z-10 flex h-topbar-height-xs shrink-0 items-center justify-end gap-4 px-4">
+
+        <!-- Space path -->
+
+        <!-- Space path -->
+        <Breadcrumb>
+          <BreadcrumbList class="text-xs">
+            <template v-for="breadcrumb in props.breadcrumbs.slice(0, -1)" :key="String(breadcrumb.href)">
+
+              <!-- Parent folder -->
+              <BreadcrumbItem>
+                    <BreadcrumbLink as-child><Link :href="breadcrumb.href" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}" view-transition prefetch cache-tags="space">{{ breadcrumb.title }}</Link></BreadcrumbLink>
+              </BreadcrumbItem>
+
+              <!-- Separator -->
+              <BreadcrumbSeparator/>
+            </template>
+
+            <!-- Current folder -->
+            <BreadcrumbItem>
+                <BreadcrumbPage>{{ props.breadcrumbs.at(-1)?.title }}</BreadcrumbPage>
+            </BreadcrumbItem>
+
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <!-- Items -->
+        <Tooltip>
+          <TooltipTrigger as-child>
+
+            <!-- Items -->
+            <Badge role="status" variant="ghost" size="default" class="ml-auto">
+              {{ items.length }} items
+            </Badge>
+          </TooltipTrigger>
+
+            <TooltipContent>Items</TooltipContent>
+        </Tooltip>
+
+        <!-- Item size -->
+        <Tooltip>
+          <TooltipTrigger as-child>
+
+            <!-- Item size -->
+            <Badge as="div" variant="ghost" size="default" class="gap-2">
+              <Maximize2/>
+
+              <!-- Item size slider -->
+              <Slider v-model="viewSize" class="w-24" :min="spaceView === 'grid' ? 8 : 0" :max="spaceView === 'grid' ? 20 : tableSizing.steps.length - 1" :step="1" size="sm"/>
+            </Badge>
+          </TooltipTrigger>
+
+            <TooltipContent>Item size</TooltipContent>
+        </Tooltip>
+
+        <!-- Floating selection toolbar -->
+        <div v-if="selectedUids.length" role="group" class="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg">
+
+          <!-- Selection count -->
+          <span role="status" class="px-2 text-xs font-medium whitespace-nowrap">
+            {{ selectedUids.length }} of {{ items.length }} selected
+            <span class="mx-1">·</span>
+            {{ selectedSizeFormatted }}
+          </span>
+
+          <!-- Deselect All -->
+          <Button type="button" v-if="allSelected" variant="secondary" size="sm" @click="selection?.clear()">
+            <Square/>
+            Deselect All
+          </Button>
+
+          <!-- Select All -->
+          <Button type="button" v-else variant="secondary" size="sm" @click="selection?.selectAll()">
+            <SquareCheck/>
+            Select All
+          </Button>
+
+          <!-- Selected Media Actions -->
+          <ButtonGroup v-if="props.isTrash">
+
+            <!-- Restore selected files -->
+            <Button type="button" variant="secondary" size="sm" :disabled="trashActionProcessing" @click="restoreFilesForm.handleSubmit(selectedUids)">
+              <RotateCcw/>
+              Restore
+            </Button>
+
+            <!-- Permanently delete selected file -->
+            <Button v-if="singleSelectedItem" type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" @click="deleteFileAlertDialog.show({uid: singleSelectedItem.uid, name: singleSelectedItem.name})">
+              <Trash2/>
+              Delete permanently
+            </Button>
+
+            <!-- Permanently delete selected files -->
+            <Button v-else type="button" variant="destructive" size="sm" :disabled="trashActionProcessing" @click="showDeleteMultipleFilesAlertDialog()">
+              <Trash2/>
+              Delete permanently
+            </Button>
+          </ButtonGroup>
+
+          <!-- Move selected files to Trash -->
+          <ButtonGroup v-else-if="!props.isTrash">
+
+            <!-- Move to Trash -->
+            <Button type="button" variant="destructive" size="sm" :disabled="deleteMultipleFilesAlertDialog.processing" @click="showDeleteMultipleFilesAlertDialog()">
+              <Trash2/>
+                <span class="sr-only sm:not-sr-only">Move to Trash</span>
+            </Button>
+          </ButtonGroup>
+
+          <!-- Clear Selection -->
+          <Button type="button" variant="ghost" size="icon-sm" @click="selection?.clear()">
+            <X/>
+          </Button>
+        </div>
+
+      </footer>
+    </div>
+
+    <!-- File details sidebar -->
+
+    <!-- File details sidebar -->
+    <Transition
+      enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
+      enter-from-class="w-0! opacity-0"
+      enter-to-class="w-80 opacity-100"
+      leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
+      leave-from-class="w-80 opacity-100"
+      leave-to-class="w-0! opacity-0">
+      <div v-if="detailsSidebarOpen" id="space-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
+
+        <!-- File details -->
+        <Sidebar side="right" collapsible="none" size="default" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border">
+          <SidebarHeader class="flex-row items-center justify-end px-4">
+
+            <!-- Close details -->
+            <Button type="button" variant="ghost" size="icon-sm" @click="closeDetailsSidebar">
+              <X/>
+            </Button>
+          </SidebarHeader>
+
+          <!-- Selected file information -->
+          <SidebarContent class="gap-4 p-4">
+            <template v-if="selectedFile">
+
+              <!-- Media preview -->
+              <MediaPreview
+                :key="selectedFile.uid"
+                :file="selectedFile"
+                :source="selectedFile.type === 'folder' ? '' : FileController.show(selectedFile.uid).url"
+                :player-id="`sidebar-${selectedFile.uid}`"
+                :interactive="false"
+                :autoplay="false"
+              class="aspect-[2/3] h-auto shrink-0 overflow-hidden rounded-lg"/>
+
+              <!-- File name -->
+              <div class="flex min-w-0 items-center gap-2">
+
+                <!-- Editable file name -->
+                <Editable @update:state="detailsRenameEditing = $event === 'edit'" :key="selectedFile.uid + selectedFile.name" :default-value="detailsRenameName.name" activation-mode="focus" :readonly="props.isTrash" :disabled="detailsRenameFileForm.processing" class="min-w-0 flex-1" @submit="detailsRenameFileForm.handleSubmit">
+                  <EditableArea>
+                    <EditablePreview class="px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent">
+
+                      <!-- File name -->
+                        <TruncateMiddle optimize>{{ selectedFile.name }}</TruncateMiddle>
+                    </EditablePreview>
+                    <EditableInput :maxlength="255 - detailsRenameName.suffix.length" class="bg-none! px-0 text-sm font-semibold focus-visible:ring-0 focus-visible:border-transparent!"/>
+
+                  </EditableArea>
+                </Editable>
+                  <span v-if="detailsRenameEditing && detailsRenameName.suffix" class="shrink-0 text-sm text-foreground-muted">{{ detailsRenameName.suffix }}</span>
+
+              </div>
+
+              <!-- File metadata -->
+              <FileMetadata :metadata="detailsMetadata"/>
+            </template>
+
+            <!-- No file selected -->
+            <Empty v-else class="p-4 md:p-4">
+              <EmptyHeader>
+                <EmptyMedia>
+                  <Files class="size-10"/>
+                </EmptyMedia>
+                  <EmptyTitle>No file selected</EmptyTitle>
+                  <EmptyDescription>Select a file to view its details.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </SidebarContent>
+        </Sidebar>
+      </div>
+    </Transition>
+  </div>
+
+  <!-- Confirm file deletion -->
+  <AlertDialog
+    :open="deleteFileAlertDialog.isOpen"
+    :dismissible="!deleteFileAlertDialog.processing"
+    :processing="deleteFileAlertDialog.processing"
+    @update:open="open => { if (!deleteFileAlertDialog.processing) deleteFileAlertDialog.setOpen(open); }">
+    <AlertDialogContent>
+      <AlertDialogHeader class="min-w-0">
+            <AlertDialogTitle class="flex min-w-0 items-center justify-center"><span class="shrink-0">{{ deleteFileActionLabel }}&nbsp;</span>
+            <FileName optimize class="min-w-0 max-w-56">"{{ deleteFileAlertDialog.name }}"?</FileName>
+        </AlertDialogTitle>
+          <AlertDialogDescription>{{ props.isTrash ? 'This action cannot be undone.' : 'You can restore this item from Trash.' }}</AlertDialogDescription>
+      </AlertDialogHeader>
+
+      <AlertDialogFooter>
+
+        <!-- Move to Trash -->
+        <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
+
+          <!-- Move to Trash -->
+          <Button size="default" type="button" variant="destructive" :loading="deleteFileAlertDialog.processing">
+            {{ deleteFileActionLabel }}
+          </Button>
+        </AlertDialogAction>
+
+        <!-- Cancel -->
+          <AlertDialogCancel type="button" variant="primary" :disabled="deleteFileAlertDialog.processing">
+          Cancel
+        </AlertDialogCancel>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+
+  <!-- Confirm selected file deletion -->
+  <AlertDialog
+    :open="deleteMultipleFilesAlertDialog.isOpen"
+    :dismissible="!deleteMultipleFilesAlertDialog.processing"
+    :processing="deleteMultipleFilesAlertDialog.processing"
+    @update:open="open => { if (!deleteMultipleFilesAlertDialog.processing) deleteMultipleFilesAlertDialog.setOpen(open); }">
+    <AlertDialogContent>
+      <AlertDialogHeader>
+          <AlertDialogTitle>{{ props.isTrash ? 'Permanently delete' : 'Move' }} {{ deleteMultipleCount }} selected {{ deleteMultipleCount === 1 ? 'item' : 'items' }}{{ props.isTrash ? '?' : ' to Trash?' }}</AlertDialogTitle>
+          <AlertDialogDescription>{{ props.isTrash ? 'This action cannot be undone.' : 'You can restore these items from Trash.' }}</AlertDialogDescription>
+      </AlertDialogHeader>
+
+      <AlertDialogFooter>
+
+        <!-- Move to Trash -->
+        <AlertDialogAction as-child variant="destructive" @click.prevent="deleteMultipleFilesAlertDialog.handleSubmit()">
+
+          <!-- Move to Trash -->
+          <Button size="default" type="button" variant="destructive" :loading="deleteMultipleFilesAlertDialog.processing">
+            <Trash2/>
+            {{ deleteFileActionLabel }}
+          </Button>
+        </AlertDialogAction>
+
+        <!-- Cancel -->
+        <AlertDialogCancel type="button" variant="outline" :disabled="deleteMultipleFilesAlertDialog.processing">
+          <X/>
+          Cancel
+        </AlertDialogCancel>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+
+  <!-- Rename -->
+  <Dialog
+    :open="renameDialog.isOpen"
+    :dismissible="!renameDialog.processing"
+    :processing="renameDialog.processing"
+    @update:open="renameDialog.setOpen">
+    <DialogContent @open-auto-focus="focusRenameName">
+      <DialogHeader>
+          <DialogTitle>Rename</DialogTitle>
+      </DialogHeader>
+
+      <div>
+        <form id="rename-file-form" @submit.prevent="renameDialog.handleSubmit()">
+          <FieldGroup>
+
+            <!-- File name -->
+            <Field orientation="vertical" :data-invalid="Boolean(renameDialog.errors.name)">
+                <FieldLabel for="rename-file-name">File name</FieldLabel>
+              <FieldContent>
+
+                <!-- File name -->
+                <InputGroup>
+                  <InputGroupInput id="rename-file-name" type="text" v-model="renameDialog.name" required :maxlength="255 - renameSuffix.length" :disabled="renameDialog.processing" />
+
+                    <InputGroupAddon v-if="renameSuffix" align="inline-end">{{ renameSuffix }}</InputGroupAddon>
+                </InputGroup>
+                <FieldError v-if="renameDialog.errors.name" :errors="[renameDialog.errors.name]"/>
+              </FieldContent>
+            </Field>
+          </FieldGroup>
+        </form>
+      </div>
+
+      <DialogFooter>
+
+        <!-- Cancel -->
+        <DialogClose as-child>
+
+          <!-- Cancel -->
+            <Button type="button" variant="outline" size="default" :disabled="renameDialog.processing">
+            Cancel
+          </Button>
+        </DialogClose>
+
+        <!-- Save -->
+          <Button type="submit" form="rename-file-form" variant="primary" size="default" :loading="renameDialog.processing" :disabled="renameDialog.processing">
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
+  <!-- New Folder -->
+  <Dialog
+    :open="newFolderDialog.isOpen"
+    :dismissible="!newFolderDialog.processing"
+    :processing="newFolderDialog.processing"
+    @update:open="newFolderDialog.setOpen">
+    <DialogContent>
+      <DialogHeader>
+          <DialogTitle>New Folder</DialogTitle>
+      </DialogHeader>
+
+      <div>
+        <form id="new-folder-form" @submit.prevent="newFolderDialog.handleSubmit()">
+          <FieldGroup>
+
+            <!-- Folder Name -->
+            <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
+                <FieldLabel for="folder-name">Folder Name</FieldLabel>
+              <FieldContent>
+
+                <!-- Folder Name -->
+                <Input
+                  id="folder-name"
+                  type="text"
+                  v-model="newFolderDialog.name"
+                  required
+                  maxlength="255"
+                  :disabled="newFolderDialog.processing" />
+                <FieldError v-if="newFolderDialog.errors.name" :errors="[newFolderDialog.errors.name]"/>
+              </FieldContent>
+            </Field>
+          </FieldGroup>
+        </form>
+      </div>
+
+      <DialogFooter>
+
+        <!-- Cancel -->
+        <DialogClose as-child>
+
+          <!-- Cancel -->
+            <Button type="button" variant="outline" size="default" :disabled="newFolderDialog.processing">
+            Cancel
+          </Button>
+        </DialogClose>
+
+        <!-- Save -->
+          <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing">
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
+  <!-- Move to folder -->
+  <Dialog
+    :open="moveDialogOpen"
+    :dismissible="!movingFiles"
+    :processing="movingFiles"
+    @update:open="moveDialogOpen = $event">
+    <DialogContent>
+      <DialogHeader>
+          <DialogTitle>Move to folder</DialogTitle>
+      </DialogHeader>
+
+      <div class="max-h-80 overflow-y-auto">
+
+        <!-- Destination folders -->
+        <Tree :data="moveFolderNodes" :default-expanded-ids="expandedFolderUids" :selected-id="props.currentFolder ?? '/'" @activate="moveItemsToFolder">
+        </Tree>
+      </div>
+    </DialogContent>
+  </Dialog>
+</template>
+
+<style>
+@supports selector(:active-view-transition) {
+  :root:active-view-transition .space-view-content {
+    view-transition-name: space-content;
+  }
+
+  :root:has(.space-view-content)::view-transition-old(root) {
+    display: none;
+  }
+
+  :root:has(.space-view-content)::view-transition-group(root),
+  :root:has(.space-view-content)::view-transition-new(root) {
+    animation: none;
+  }
+
+  ::view-transition-group(space-content) {
+    animation-duration: 200ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.space-view-content)::view-transition-group(*),
+  :root:has(.space-view-content)::view-transition-old(*),
+  :root:has(.space-view-content)::view-transition-new(*) {
+    animation: none;
+  }
+}
+</style>

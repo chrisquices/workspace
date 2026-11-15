@@ -1,0 +1,231 @@
+<script setup lang="ts">
+import { router } from "@inertiajs/vue3";
+import type { QueryParams } from "@/wayfinder";
+import { index as spaceIndex, trash as spaceTrash } from "@/actions/App/Http/Controllers/SpaceController";
+import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
+import { ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
+import { reactive, useTemplateRef } from "vue";
+import { useTimeoutFn } from "@vueuse/core";
+import { Button } from "workspace-packages/ui/button";
+import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "workspace-packages/ui/sidebar";
+import { Tree } from "workspace-packages/ui/tree";
+import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
+import EditSpaceDialog from "@/pages/Space/newpartials/EditSpaceDialog.vue";
+import NewCollectionDialog from "@/pages/Space/newpartials/NewCollectionDialog.vue";
+import RenameCollectionDialog from "@/pages/Space/newpartials/RenameCollectionDialog.vue";
+import DeleteCollectionAlertDialog from "@/pages/Space/newpartials/DeleteCollectionAlertDialog.vue";
+import type { Space, SpaceCollection, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode } from "@/types/space";
+
+const props = defineProps<{
+    space: Space;
+    collections: SpaceCollection[];
+    collection: SpaceCollection | null;
+    folders: SpaceFolder[];
+    selectedFolder: SpaceFolder[];
+}>();
+
+const emit = defineEmits<{"new-folder": [collectionUid: string]}>();
+
+// region --- Edit Space ------------------------------------------------------------------------------------------------
+const editSpaceDialog = useTemplateRef<InstanceType<typeof EditSpaceDialog>>("editSpaceDialog");
+// endregion
+
+// region --- New Collection --------------------------------------------------------------------------------------------
+const newCollectionDialog = useTemplateRef<InstanceType<typeof NewCollectionDialog>>("newCollectionDialog");
+function showNewCollection(): void {
+    newCollectionDialog.value?.show();
+}
+// endregion
+
+// region --- Rename Collection -----------------------------------------------------------------------------------------
+const renameCollectionDialog = useTemplateRef<InstanceType<typeof RenameCollectionDialog>>("renameCollectionDialog");
+// endregion
+
+// region --- Delete Collection -----------------------------------------------------------------------------------------
+const deleteCollectionAlertDialog = useTemplateRef<InstanceType<typeof DeleteCollectionAlertDialog>>("deleteCollectionAlertDialog");
+// endregion
+
+// region --- Move Collection -------------------------------------------------------------------------------------------
+const moveCollection = useInertiaHelperForm({
+    config: {
+        openable: false,
+        minimumLoading: false,
+    },
+    form: {
+        uids: [] as string[],
+
+        handleSubmit(uid: string, direction: "up" | "down"): void {
+            if (this.processing) return;
+
+            const uids = props.collections.map(function (collection) { return collection.uid; });
+            const index = uids.indexOf(uid);
+            const destination = index + (direction === "up" ? -1 : 1);
+            if (index < 0 || destination < 0 || destination >= uids.length) return;
+            uids.splice(index, 1);
+            uids.splice(destination, 0, uid);
+            this.uids = uids;
+            this.submit();
+        },
+
+        submit(): void {
+            this.patch(reorder.url(props.space.uid), {
+                only: ["collections"],
+                invalidateCacheTags: ["space"],
+                preserveState: true,
+                preserveScroll: true,
+                onError: function (errors) {
+                    toastFirstValidationError(errors);
+                },
+            });
+        },
+    },
+});
+// endregion
+
+// region --- Folder Navigation -----------------------------------------------------------------------------------------
+const folderNavigation = reactive({
+    expandedNodeUids: [] as string[],
+    contextItem: null as SpaceFolderMenuItem | null,
+
+    nodes(collectionUid: string): SpaceFolderNode[] {
+        return props.folders.filter(function (folder) { return folder.collectionUid === collectionUid; }).map(function buildNode(folder: SpaceFolder): SpaceFolderNode {
+            return {id: folder.uid, label: folder.name, icon: Folder, children: folder.children.map(buildNode)};
+        });
+    },
+
+    find(uid: string, folders: SpaceFolder[] = props.folders): SpaceFolder | undefined {
+        for (const folder of folders) {
+            if (folder.uid === uid) return folder;
+            const child = folderNavigation.find(uid, folder.children);
+            if (child) return child;
+        }
+    },
+
+    contextmenu(event: MouseEvent): void {
+        const uid = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-tree-id]")?.dataset.treeId : undefined;
+        const folder = uid ? folderNavigation.find(uid) : undefined;
+        if (!folder) {
+            event.stopImmediatePropagation();
+            return;
+        }
+        folderNavigation.contextItem = {uid: folder.uid, name: folder.name, collectionUid: folder.collectionUid, type: "folder"};
+    },
+
+    url(uid: string): string | null {
+        const folder = folderNavigation.find(uid);
+        if (!folder) return null;
+        const query: QueryParams = {collection: folder.collectionUid, folder: uid};
+        if (props.collection?.uid !== folder.collectionUid || props.selectedFolder.at(-1)?.uid === "trash") query.search = null;
+        return spaceIndex.url(props.space.uid, {mergeQuery: query});
+    },
+
+    openCollection(uid: string, dragging: boolean = false): void {
+        if (!props.collections.some(function (collection) { return collection.uid === uid; })) return;
+        router.get(spaceIndex.url(props.space.uid, {query: {collection: uid}}), {}, {
+            preserveState: true,
+            viewTransition: !dragging,
+            onError: function (errors) {
+                toastFirstValidationError(errors);
+            },
+        });
+    },
+
+    open(uid: string | null, dragging: boolean = false): void {
+        if (uid === null) {
+            if (props.collection) folderNavigation.openCollection(props.collection.uid, dragging);
+            return;
+        }
+        const url = uid === "trash" ? spaceTrash.url(props.space.uid) : folderNavigation.url(uid);
+        if (!url) return;
+        router.get(url, {}, {
+            preserveState: true,
+            viewTransition: !dragging,
+            onError: function (errors) {
+                toastFirstValidationError(errors);
+            },
+        });
+    },
+
+    target(target: EventTarget | null): HTMLElement | null {
+        return target instanceof Element ? target.closest<HTMLElement>("[data-slot=grid] [data-space-folder], [data-space-folder-tree] [data-tree-id]") : null;
+    },
+
+    prefetch(event: PointerEvent): void {
+        const folder = folderNavigation.target(event.target);
+        if (!folder || folder === folderNavigation.target(event.relatedTarget)) return;
+        if (event.type === "pointerout") {
+            folderPrefetch.stop();
+            return;
+        }
+        if (event.buttons || event.pointerType === "touch") return;
+        const uid = folder.dataset.treeId ?? (props.selectedFolder.at(-1)?.uid === "trash" ? undefined : folder.dataset.spaceFolder);
+        if (uid) folderPrefetch.start(uid);
+    },
+});
+
+const folderPrefetch = useTimeoutFn(function (uid: string) {
+    const url = folderNavigation.url(uid);
+    if (url) router.prefetch(url, {}, {cacheTags: ["space"]});
+}, 75, {immediate: false});
+// endregion
+
+defineExpose({open: folderNavigation.open, openCollection: folderNavigation.openCollection, prefetch: folderNavigation.prefetch, newCollection: showNewCollection});
+</script>
+
+<template>
+    <Sidebar size="default" class="shrink-0 border-r border-border" collapsible="none">
+        <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
+            <div class="flex min-w-0 items-center gap-2">
+                <LibraryBig class="size-4 shrink-0" />
+                <h1 class="truncate font-semibold tracking-wide" :title="props.space.name">{{ props.space.name }}</h1>
+            </div>
+            <!-- Edit Space -->
+            <Button type="button" variant="ghost" size="icon-sm" title="Edit Space" @click="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
+                <Settings2 /><span class="sr-only">Edit Space</span>
+            </Button>
+        </SidebarHeader>
+
+        <SidebarContent data-space-folder-tree class="gap-3 pt-0">
+            <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
+                <div class="flex items-center gap-1 px-2">
+                    <!-- Open Collection -->
+                    <Button type="button" :variant="props.collection?.uid === collection.uid && !props.selectedFolder.length ? 'secondary' : 'ghost'" size="sm" class="min-w-0 flex-1 justify-start" :data-space-collection="collection.uid" @click="folderNavigation.openCollection(collection.uid)">
+                        <span class="sr-only">Open Collection</span><span class="truncate">{{ collection.name }}</span>
+                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <!-- Collection Actions -->
+                            <Button type="button" variant="ghost" size="icon-sm" title="Collection Actions"><MoreHorizontal /><span class="sr-only">Collection Actions</span></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            <DropdownMenuItem @select="emit('new-folder', collection.uid)"><FolderPlus /><span>New Folder</span></DropdownMenuItem>
+                            <DropdownMenuItem @select="renameCollectionDialog?.show({uid: collection.uid, name: collection.name})"><Pencil /><span>Rename Collection</span></DropdownMenuItem>
+                            <DropdownMenuItem :disabled="index === 0 || moveCollection.processing" @select="moveCollection.handleSubmit(collection.uid, 'up')"><ArrowUp /><span>Move Up</span></DropdownMenuItem>
+                            <DropdownMenuItem :disabled="index === props.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(collection.uid, 'down')"><ArrowDown /><span>Move Down</span></DropdownMenuItem>
+                            <DropdownMenuItem :disabled="!collection.empty" @select="deleteCollectionAlertDialog?.show({uid: collection.uid, name: collection.name})"><Trash2 /><span>Delete Collection</span></DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+                <ContextMenu>
+                    <ContextMenuTrigger as-child>
+                        <Tree v-model:expanded-ids="folderNavigation.expandedNodeUids" :nodes="folderNavigation.nodes(collection.uid)" :selected-node-id="props.selectedFolder.at(-1)?.uid" @activate="folderNavigation.open($event.id)" @contextmenu.capture="folderNavigation.contextmenu($event)" />
+                    </ContextMenuTrigger>
+                    <slot v-if="folderNavigation.contextItem" name="context-menu" :item="folderNavigation.contextItem" />
+                </ContextMenu>
+            </section>
+            <!-- New Collection -->
+            <Button type="button" variant="ghost" size="sm" class="mx-2 justify-start" @click="showNewCollection()"><Plus /><span>New Collection</span></Button>
+        </SidebarContent>
+
+        <SidebarFooter>
+            <!-- Trash -->
+            <Button type="button" :variant="props.selectedFolder.at(-1)?.uid === 'trash' ? 'secondary' : 'ghost'" size="default" class="w-full justify-start" title="Trash" @click="folderNavigation.open('trash')"><Trash2 /><span>Trash</span></Button>
+        </SidebarFooter>
+        <EditSpaceDialog ref="editSpaceDialog" />
+        <NewCollectionDialog ref="newCollectionDialog" :space-uid="props.space.uid" />
+        <RenameCollectionDialog ref="renameCollectionDialog" :space-uid="props.space.uid" />
+        <DeleteCollectionAlertDialog ref="deleteCollectionAlertDialog" :space-uid="props.space.uid" />
+    </Sidebar>
+</template>

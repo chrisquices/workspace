@@ -21,7 +21,8 @@ class File extends Model
 
     protected $casts = [
         'user_id' => 'integer',
-        'library_id' => 'integer',
+        'space_id' => 'integer',
+        'collection_id' => 'integer',
         'parent_id' => 'integer',
         'size' => 'integer',
         'width' => 'integer',
@@ -37,10 +38,16 @@ class File extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** @return BelongsTo<Library, $this> */
-    public function library(): BelongsTo
+    /** @return BelongsTo<Space, $this> */
+    public function space(): BelongsTo
     {
-        return $this->belongsTo(Library::class);
+        return $this->belongsTo(Space::class);
+    }
+
+    /** @return BelongsTo<Collection, $this> */
+    public function collection(): BelongsTo
+    {
+        return $this->belongsTo(Collection::class);
     }
 
     /** @return BelongsTo<File, $this> */

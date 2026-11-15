@@ -8,8 +8,9 @@ export type UploadConfig = {
   maxFiles: number;
 };
 
-export type LibraryUploadTarget = {
+export type SpaceUploadTarget = {
   clientId: string;
-  libraryUid: string;
+  spaceUid: string;
+  collectionUid: string;
   parentUid: string | null;
 };

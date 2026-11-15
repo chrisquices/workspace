@@ -1,11 +1,11 @@
 import {useStorage} from '@vueuse/core';
 
 interface LocalPreferences {
-    'library.view-mode': 'grid' | 'table'
-    'library.grid-size': number[]
-    'library.table-size': number[]
-    'library.details-sidebar-open': boolean
-    'library.expanded-folder-uids': string[]
+    'space.view-mode': 'grid' | 'table'
+    'space.grid-size': number[]
+    'space.table-size': number[]
+    'space.details-sidebar-open': boolean
+    'space.expanded-folder-uids': string[]
 }
 
 interface PreferenceDefinition<T> {
@@ -14,35 +14,35 @@ interface PreferenceDefinition<T> {
 }
 
 const preferences: {[Key in keyof LocalPreferences]: PreferenceDefinition<LocalPreferences[Key]>} = {
-    'library.view-mode': {
+    'space.view-mode': {
         defaultValue: 'grid',
 
         validate(value: unknown): value is 'grid' | 'table' {
             return value === 'grid' || value === 'table';
         },
     },
-    'library.grid-size': {
+    'space.grid-size': {
         defaultValue: [10],
 
         validate(value: unknown): value is number[] {
             return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 8 && value[0] <= 20;
         },
     },
-    'library.table-size': {
+    'space.table-size': {
         defaultValue: [3],
 
         validate(value: unknown): value is number[] {
             return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 0 && value[0] <= 6;
         },
     },
-    'library.details-sidebar-open': {
+    'space.details-sidebar-open': {
         defaultValue: false,
 
         validate(value: unknown): value is boolean {
             return typeof value === 'boolean';
         },
     },
-    'library.expanded-folder-uids': {
+    'space.expanded-folder-uids': {
         defaultValue: [],
 
         validate(value: unknown): value is string[] {

@@ -21,7 +21,8 @@ class StoreFileRequest extends FormRequest
         $parentUid = ['nullable', 'uuid'];
 
         return [
-            'libraryUid' => ['required', 'uuid'],
+            'spaceUid' => ['required', 'uuid'],
+            'collectionUid' => ['required', 'uuid'],
             'name' => $name,
             'parentUid' => $parentUid,
         ];

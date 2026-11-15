@@ -9,7 +9,7 @@ class BackfillFileDimensions extends Command
 {
     protected $signature = 'app:backfill-file-dimensions';
 
-    protected $description = 'Store image dimensions for existing library files';
+    protected $description = 'Store image dimensions for existing space files';
 
     public function __construct(private readonly FileService $fileService)
     {

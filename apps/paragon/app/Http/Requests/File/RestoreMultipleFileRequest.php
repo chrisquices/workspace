@@ -14,6 +14,7 @@ class RestoreMultipleFileRequest extends FormRequest
         $uidRules = ['bail', 'required', 'string', 'uuid', 'distinct'];
 
         return [
+            'destinationFolderUid' => ['nullable', 'uuid'],
             'uids' => $uids,
             'uids.*' => $uidRules,
         ];
