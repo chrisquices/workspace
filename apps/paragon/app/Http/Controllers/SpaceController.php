@@ -56,87 +56,64 @@ class SpaceController extends Controller
 
     public function index(IndexSpaceRequest $request, ?string $uid = null): Response
     {
-        if ($uid === null) {
-            return Inertia::render(component: 'Spaces/Index6');
-        }
-
         $user = $request->user();
-        $prefix = SpaceHelper::getPrefix(uid: $uid);
-        $identifier = substr($uid, 3);
-        $spaceRaw = null;
-        $collectionRaw = null;
-        $folderRaw = null;
 
-        if ($prefix === 'sp') {
-            $spaceRaw = $this->spaceService->getSpace(userId: $user->id, uid: $identifier);
+        $filters = [
+            'search' => $request->validated(key: 'search') ?? '',
+            'sortBy' => $request->validated(key: 'sortBy', default: 'created_at'),
+            'sortDirection' => $request->validated(key: 'sortDirection', default: 'desc'),
+            'types' => $request->validated(key: 'types', default: []),
+        ];
+
+        switch (SpaceHelper::getPrefix(uid: $uid)) {
+            case null:
+                return Inertia::render(component: 'Spaces/Index6');
+
+            case 'sp':
+                $collectionsRaw = null;
+                $collections = null;
+
+                $selectedSpaceRaw = $this->spaceService->getSpace(userId: $user->id, uid: $uid);
+                $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
+                break;
+
+            case 'co':
+                $folderRaw = null;
+                $folder = null;
+
+                $collectionsRaw = $this->collectionService->getCollection(userId: $user->id, uid: $uid);
+                $collections = CollectionResource::collection($this->collectionService->getCollections($user->id, $spaceRaw->id))->resolve();
+
+                $selectedSpaceRaw = $collectionRaw->space;
+                $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
+                break;
+
+            case 'fo':
+                $selectedFolderRaw = $this->fileService->getFolder(userId: $user->id, uid: $uid);
+                $selectedFolder = FileResource::make($selectedSpaceRaw)->resolve();
+
+                $collectionsRaw = $selectedFolder->collection;
+                $collections = CollectionResource::collection($this->collectionService->getCollections($user->id, $spaceRaw->id))->resolve();
+
+                $selectedCollection = $selectedFolder->collection;
+                $selectedCollection = SpaceResource::make($selectedCollection)->resolve();
+
+                $spacesRaw = null;
+                $spaces = SpaceResource::collection($selectedSpaceRaw)->resolve();
+
+                $selectedSpaceRaw = $selectedFolder->collection->space;
+                $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
+                break;
         }
-
-        if ($prefix === 'co') {
-            $collectionRaw = $this->collectionService->getCollection(userId: $user->id, uid: $identifier);
-            $spaceRaw = $collectionRaw->space;
-        }
-
-        if ($prefix === 'fo') {
-            $folderRaw = $this->fileService->getFolder(userId: $user->id, uid: $identifier);
-            $collectionRaw = $folderRaw->collection;
-            $spaceRaw = $collectionRaw->space;
-        }
-
-        abort_if($spaceRaw === null, 404);
-
-        Gate::authorize('view', $spaceRaw);
-        $space = SpaceResource::make($spaceRaw)->resolve();
-        $isTrash = $request->routeIs('spaces.trash');
-
-        $currentFolder = $folderRaw?->uid;
-        $collection = $collectionRaw === null ? null : CollectionResource::make($collectionRaw)->resolve();
-        $collections = CollectionResource::collection($this->collectionService->getCollections($user->id, $spaceRaw->id))->resolve();
-        $search = $request->validated(key: 'search') ?? '';
-        $sortBy = $request->validated(key: 'sortBy', default: 'created_at');
-        $sortDirection = $request->validated(key: 'sortDirection', default: 'desc');
-        $types = $request->validated(key: 'types', default: []);
-
-        $loadSpaceItems = function () use ($user, $spaceRaw, $collectionRaw, $currentFolder, $search, $isTrash, $sortBy, $sortDirection, $types): array {
-            if ($isTrash) {
-                $filesRaw = $this->fileService->getTrash(userId: $user->id, spaceId: $spaceRaw->id, search: $search);
-            } else {
-                $filesRaw = $this->fileService->getFiles(userId: $user->id, spaceId: $spaceRaw->id, collectionId: $collectionRaw?->id, parentUid: $currentFolder, search: $search);
-            }
-
-            return SpaceHelper::filterItems(items: FileResource::collection(resource: $filesRaw)->resolve(), types: $types, sortBy: $sortBy, sortDirection: $sortDirection);
-        };
-
-        $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $spaceRaw->id);
-        $folders = FolderResource::collection(resource: $foldersRaw)->resolve();
-
-        $folderPathRaw = $this->fileService->getFolderPath(userId: $user->id, spaceId: $spaceRaw->id, collectionId: $collectionRaw?->id, uid: $currentFolder);
-        $folderPath = FileResource::collection(resource: $folderPathRaw)->resolve();
-
-        $breadcrumbs = SpaceHelper::generateBreadcrumbs(folderPath: $folderPath, spaceUid: $spaceRaw->uid, spaceName: $spaceRaw->name, collectionUid: $collectionRaw?->uid, collectionName: $collectionRaw?->name, isTrash: $isTrash);
-
-        $items = $request->headers->has(key: Header::INERTIA)
-            ? $loadSpaceItems
-            : Inertia::defer(callback: $loadSpaceItems);
 
         return Inertia::render(component: 'Spaces/Index5', props: [
-            'viewUid' => $uid,
-            'space' => $space,
+            'filters' => $filters,
+            'spaces' => $spaces,
+            'selectedSpace' => $selectedSpace,
             'collections' => $collections,
-            'collection' => $collection,
-            'items' => $items,
-            'search' => $search,
+            'selectedCollection' => $selectedCollection,
             'folders' => $folders,
-            'isTrash' => $isTrash,
-            'selectedFolder' => $isTrash ? [
-                [
-                    'uid' => 'trash',
-                    'name' => 'Trash',
-                    'children' => [],
-                ],
-            ] : $folderPath,
-            'breadcrumbs' => $breadcrumbs,
-            'sortBy' => $sortBy,
-            'sortDirection' => $sortDirection,
+            'selectedFolder' => $selectedFolder,
         ]);
     }
 }

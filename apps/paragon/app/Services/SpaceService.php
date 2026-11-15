@@ -19,7 +19,9 @@ class SpaceService
 
     public function getSpace(int $userId, string $uid): Space
     {
-        return Space::query()->where('user_id', $userId)->where('uid', $uid)->firstOrFail();
+        $uidWithoutPrefix = substr($uid, 3);
+
+        return Space::query()->where('user_id', $userId)->where('uid', $uidWithoutPrefix)->firstOrFail();
     }
 
     /** @param list<string> $allowedExtensions */

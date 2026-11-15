@@ -89,11 +89,13 @@ class FileService
 
     public function getFolder(int $userId, string $uid, ?int $spaceId = null, ?int $collectionId = null): File
     {
+        $uidWithoutPrefix = substr($uid, 3);
+
         $query = File::query()
             ->with(['collection' => fn ($query) => $query->with('space')->withCount(['files' => fn ($files) => $files->withTrashed()])])
             ->where('user_id', $userId)
             ->where('mime_type', 'inode/directory')
-            ->where('uid', $uid)
+            ->where('uid', $uidWithoutPrefix)
             ->whereHas('collection.space', fn ($query) => $query->where('user_id', $userId));
 
         if ($spaceId !== null) {
