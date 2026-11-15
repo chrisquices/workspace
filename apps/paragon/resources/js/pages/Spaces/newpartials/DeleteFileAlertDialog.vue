@@ -32,7 +32,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
             const returnCollection = getFolderPath(props.folders, props.selectedFolder?.uid ?? null).some(function (folder) { return folder.uid === deleteFileAlertDialog.uid; });
             this.delete(FileController.deleteMethod(this.uid).url, {
                 invalidateCacheTags: ["space"],
-                only: returnCollection ? [] : ["items", "folders", "collections", "collection"],
+                only: returnCollection ? [] : ["items", "folders", "collections", "selectedCollection"],
                 headers: returnCollection ? {"X-Space-Return-Collection": "1"} : {},
                 showProgress: false,
                 preserveScroll: true,

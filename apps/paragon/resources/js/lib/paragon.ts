@@ -36,7 +36,7 @@ export function useParagonClipboard() {
 
                 this.post(FileController.copy.url(), {
                     invalidateCacheTags: ["space"],
-                    only: ["items", "folders", "collections", "collection"],
+                    only: ["items", "folders", "collections", "selectedCollection"],
                     preserveScroll: true,
                     preserveState: true,
                     onSuccess: function () {
@@ -73,7 +73,7 @@ export function useParagonClipboard() {
 
                 this.patch(FileController.move.url(), {
                     invalidateCacheTags: ["space"],
-                    only: ["items", "folders", "collections", "collection"],
+                    only: ["items", "folders", "collections", "selectedCollection"],
                     preserveScroll: true,
                     preserveState: true,
                     onSuccess: function () {

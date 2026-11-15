@@ -48,7 +48,7 @@ const restoreFilesDialog = useInertiaHelperForm({
         submit(): void {
             this.patch(FileController.restoreMultiple.url(), {
                 invalidateCacheTags: ["space"],
-                only: ["items", "folders", "collections", "collection"],
+                only: ["items", "folders", "collections", "selectedCollection"],
                 showProgress: false,
                 preserveState: true,
                 preserveScroll: true,

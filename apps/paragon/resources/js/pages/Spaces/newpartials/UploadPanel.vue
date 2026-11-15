@@ -258,7 +258,7 @@ const uploads = reactive({
                 onCancelToken: function (token) {
                     uploads.cancelRefresh = token.cancel;
                 },
-                only: ["items", "folders", "collections", "collection"],
+                only: ["items", "folders", "collections", "selectedCollection"],
                 showProgress: false,
                 onError: function (errors) {
                     toastFirstValidationError(errors);

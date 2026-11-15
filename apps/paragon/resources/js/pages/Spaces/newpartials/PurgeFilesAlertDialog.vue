@@ -24,7 +24,7 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
         submit(): void {
             this.delete(FileController.purgeMultiple().url, {
                 invalidateCacheTags: ["space"],
-                only: ["items", "folders", "collections", "collection"],
+                only: ["items", "folders", "collections", "selectedCollection"],
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,
