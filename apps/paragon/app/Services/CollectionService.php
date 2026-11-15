@@ -22,10 +22,18 @@ class CollectionService
             ->orderBy('position')->orderBy('id')->get();
     }
 
-    public function getCollection(int $userId, int $spaceId, string $uid): Collection
+    public function getCollection(int $userId, string $uid, ?int $spaceId = null): Collection
     {
-        return Collection::query()->with('space')->withCount(['files' => fn ($query) => $query->withTrashed()])->where('space_id', $spaceId)->where('uid', $uid)
-            ->whereHas('space', fn ($query) => $query->where('user_id', $userId))->firstOrFail();
+        $query = Collection::query()->with('space')
+            ->withCount(['files' => fn ($query) => $query->withTrashed()])
+            ->where('uid', $uid)
+            ->whereHas('space', fn ($query) => $query->where('user_id', $userId));
+
+        if ($spaceId !== null) {
+            $query->where('space_id', $spaceId);
+        }
+
+        return $query->firstOrFail();
     }
 
     public function store(int $userId, string $spaceUid, string $name): Collection
@@ -49,7 +57,7 @@ class CollectionService
         DB::transaction(function () use ($userId, $spaceUid, $uid, $name): void {
             User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
             $space = $this->spaceService->getSpace($userId, $spaceUid);
-            $this->getCollection($userId, $space->id, $uid)->update(['name' => $name]);
+            $this->getCollection(userId: $userId, uid: $uid, spaceId: $space->id)->update(['name' => $name]);
         }, attempts: 3);
     }
 
@@ -76,7 +84,7 @@ class CollectionService
         DB::transaction(function () use ($userId, $spaceUid, $uid): void {
             User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
             $space = $this->spaceService->getSpace($userId, $spaceUid);
-            $collection = $this->getCollection($userId, $space->id, $uid);
+            $collection = $this->getCollection(userId: $userId, uid: $uid, spaceId: $space->id);
 
             if ($collection->files()->withTrashed()->exists()) {
                 throw new InvalidArgumentException('Only empty collections can be deleted. Move or permanently delete their contents, including items in Trash, first.');

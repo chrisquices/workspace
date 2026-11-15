@@ -56,35 +56,39 @@ class SpaceController extends Controller
 
     public function index(IndexSpaceRequest $request, ?string $uid = null): Response
     {
-        $prefix = SpaceHelper::getPrefix(uid: $uid);
-
-        if ($prefix === null) return Inertia::render(component: 'Spaces/Index6');
+        if ($uid === null) {
+            return Inertia::render(component: 'Spaces/Index6');
+        }
 
         $user = $request->user();
+        $prefix = SpaceHelper::getPrefix(uid: $uid);
+        $identifier = substr($uid, 3);
+        $spaceRaw = null;
+        $collectionRaw = null;
+        $folderRaw = null;
 
         if ($prefix === 'sp') {
-
+            $spaceRaw = $this->spaceService->getSpace(userId: $user->id, uid: $identifier);
         }
 
         if ($prefix === 'co') {
-
+            $collectionRaw = $this->collectionService->getCollection(userId: $user->id, uid: $identifier);
+            $spaceRaw = $collectionRaw->space;
         }
 
         if ($prefix === 'fo') {
-
+            $folderRaw = $this->fileService->getFolder(userId: $user->id, uid: $identifier);
+            $collectionRaw = $folderRaw->collection;
+            $spaceRaw = $collectionRaw->space;
         }
 
-        if ($uid === null) {
-        }
+        abort_if($spaceRaw === null, 404);
 
-        $view = $this->spaceService->getView(userId: $user->id, uid: $uid);
-        $spaceRaw = $view['space'];
         Gate::authorize('view', $spaceRaw);
         $space = SpaceResource::make($spaceRaw)->resolve();
         $isTrash = $request->routeIs('spaces.trash');
 
-        $currentFolder = $view['folder']?->uid;
-        $collectionRaw = $view['collection'];
+        $currentFolder = $folderRaw?->uid;
         $collection = $collectionRaw === null ? null : CollectionResource::make($collectionRaw)->resolve();
         $collections = CollectionResource::collection($this->collectionService->getCollections($user->id, $spaceRaw->id))->resolve();
         $search = $request->validated(key: 'search') ?? '';

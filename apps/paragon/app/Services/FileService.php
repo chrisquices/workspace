@@ -87,15 +87,24 @@ class FileService
         return $folders->whereNull('parent_id')->values();
     }
 
-    public function getFolder(int $userId, int $spaceId, int $collectionId, string $uid): File
+    public function getFolder(int $userId, string $uid, ?int $spaceId = null, ?int $collectionId = null): File
     {
-        return File::query()
+        $query = File::query()
+            ->with(['collection' => fn ($query) => $query->with('space')->withCount(['files' => fn ($files) => $files->withTrashed()])])
             ->where('user_id', $userId)
-            ->where('space_id', $spaceId)
-            ->where('collection_id', $collectionId)
             ->where('mime_type', 'inode/directory')
             ->where('uid', $uid)
-            ->firstOrFail();
+            ->whereHas('collection.space', fn ($query) => $query->where('user_id', $userId));
+
+        if ($spaceId !== null) {
+            $query->where('space_id', $spaceId);
+        }
+
+        if ($collectionId !== null) {
+            $query->where('collection_id', $collectionId);
+        }
+
+        return $query->firstOrFail();
     }
 
     /** @return Collection<int, File> */
@@ -188,7 +197,7 @@ class FileService
             $this->lockFolderSizes($userId);
             $sourceSpace = $this->spaceService->getSpace($userId, $sourceSpaceUid);
             $destinationSpace = $this->spaceService->getSpace($userId, $destinationSpaceUid);
-            $destinationCollection = $this->collectionService->getCollection($userId, $destinationSpace->id, $destinationCollectionUid);
+            $destinationCollection = $this->collectionService->getCollection(userId: $userId, uid: $destinationCollectionUid, spaceId: $destinationSpace->id);
             $folders = File::query()
                 ->where('user_id', $userId)
                 ->where('mime_type', 'inode/directory')
@@ -291,7 +300,7 @@ class FileService
                 $this->lockFolderSizes($userId);
                 $sourceSpace = $this->spaceService->getSpace($userId, $sourceSpaceUid);
                 $destinationSpace = $this->spaceService->getSpace($userId, $destinationSpaceUid);
-                $destinationCollection = $this->collectionService->getCollection($userId, $destinationSpace->id, $destinationCollectionUid);
+                $destinationCollection = $this->collectionService->getCollection(userId: $userId, uid: $destinationCollectionUid, spaceId: $destinationSpace->id);
                 $folders = File::query()->where('user_id', $userId)->where('mime_type', 'inode/directory')->lockForUpdate()->get()->keyBy('id');
                 $destination = $destinationFolderUid === null ? null : $folders->where('collection_id', $destinationCollection->id)->where('space_id', $destinationSpace->id)->firstWhere('uid', $destinationFolderUid);
                 $sources = File::query()->where('user_id', $userId)->where('space_id', $sourceSpace->id)->whereIn('uid', $uids)->lockForUpdate()->get();
@@ -475,7 +484,7 @@ class FileService
         DB::transaction(function () use ($userId, $spaceUid, $collectionUid, $name, $parentUid, $uid): void {
             $this->lockFolderSizes($userId);
             $space = $this->spaceService->getSpace($userId, $spaceUid);
-            $collection = $this->collectionService->getCollection($userId, $space->id, $collectionUid);
+            $collection = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $space->id);
             $parent = $parentUid === null ? null : File::query()
                 ->where('user_id', $userId)
                 ->where('space_id', $space->id)
@@ -763,7 +772,7 @@ class FileService
     public function uploadFile(?UploadedFile $file, int $userId, string $spaceUid, string $collectionUid, string $clientId, ?string $parentUid = null, array $folderPath = []): File
     {
         $space = $this->spaceService->getSpace($userId, $spaceUid);
-        $collection = $this->collectionService->getCollection($userId, $space->id, $collectionUid);
+        $collection = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $space->id);
         $parentId = null;
 
         if ($parentUid !== null) {
@@ -829,7 +838,7 @@ class FileService
             $storedFile = DB::transaction(function () use ($uid, $userId, $spaceUid, $collectionUid, $clientId, $file, $extension, $path, $mimeType, $size, $parentId, $supportsThumbnail): File {
                 $this->lockFolderSizes($userId);
                 $space = $this->spaceService->getSpace($userId, $spaceUid);
-                $collection = $this->collectionService->getCollection($userId, $space->id, $collectionUid);
+                $collection = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $space->id);
                 $this->spaceService->ensureExtensionAllowed($space->allowed_extensions, $file->getClientOriginalName());
                 if ($parentId !== null) {
                     File::query()
@@ -912,7 +921,7 @@ class FileService
             return DB::transaction(function () use ($userId, $spaceUid, $collectionUid, $parentId, $folderPath): File {
                 $this->lockFolderSizes($userId);
                 $space = $this->spaceService->getSpace($userId, $spaceUid);
-                $collection = $this->collectionService->getCollection($userId, $space->id, $collectionUid);
+                $collection = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $space->id);
                 $parent = $parentId === null ? null : File::query()
                     ->where('user_id', $userId)
                     ->where('space_id', $space->id)
