@@ -2,14 +2,14 @@
 import {Link, usePage} from '@inertiajs/vue3';
 import {useTemplateRef} from 'vue';
 import {Button} from 'workspace-packages/ui/button';
-import NewSpaceDialog from '@/pages/Space/newpartials/NewSpaceDialog.vue';
+import NewSpaceDialog from '@/pages/Spaces/newpartials/NewSpaceDialog.vue';
 import {LayoutDashboard, LibraryBig, Plus} from '@lucide/vue';
 import {Toast} from 'workspace-packages/ui/toast';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
 import {PreviewProvider} from '@/components/Preview';
 import {providePreview} from '@/components/Preview/utils';
 import {index as dashboard} from '@/routes/dashboard';
-import {index as space} from '@/routes/space';
+import {index as space} from '@/routes/spaces';
 import paragonLogo from '@/../img/paragon.png';
 
 // region --- Space Navigation ---------------------------------------------------------------------------------------
@@ -49,7 +49,7 @@ providePreview();
           </SidebarMenuItem>
 
           <SidebarMenuItem v-for="entry in page.props.spaces" :key="entry.uid">
-            <SidebarMenuButton as-child size="icon" :is-active="page.component === 'Space/Index5' && page.props.space?.uid === entry.uid">
+            <SidebarMenuButton as-child size="icon" :is-active="page.component === 'Spaces/Index5' && page.props.space?.uid === entry.uid">
               <Link :href="space(entry.uid)" :title="entry.name" preserve-state view-transition prefetch cache-tags="space">
                 <LibraryBig/>
                 <span class="sr-only">{{ entry.name }}</span>

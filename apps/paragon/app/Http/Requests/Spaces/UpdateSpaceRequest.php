@@ -1,19 +1,19 @@
 <?php
 
-namespace App\Http\Requests\Space;
+namespace App\Http\Requests\Spaces;
 
-use App\Models\Space;
+use App\Services\SpaceService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class StoreSpaceRequest extends FormRequest
+class UpdateSpaceRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(SpaceService $spaceService): bool
     {
         $user = $this->user();
 
-        return $user !== null && $user->can('create', Space::class);
+        return $user !== null && $user->can('update', $spaceService->getSpace($user->id, (string) $this->route('uid')));
     }
 
     /** @return array<string, ValidationRule|array<mixed>|string> */

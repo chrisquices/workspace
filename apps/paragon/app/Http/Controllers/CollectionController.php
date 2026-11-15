@@ -18,7 +18,7 @@ class CollectionController extends Controller
     {
         $collection = $this->collectionService->store($request->user()->id, $spaceUid, $request->validated('name'));
 
-        return to_route('space.index', ['uid' => $spaceUid, 'collection' => $collection->uid]);
+        return to_route('spaces.index', ['uid' => $spaceUid, 'collection' => $collection->uid]);
     }
 
     public function update(UpdateCollectionRequest $request, string $spaceUid, string $uid): RedirectResponse
@@ -47,6 +47,6 @@ class CollectionController extends Controller
             return back()->withErrors(['collection' => $exception->getMessage()]);
         }
 
-        return to_route('space.index', ['uid' => $spaceUid]);
+        return to_route('spaces.index', ['uid' => $spaceUid]);
     }
 }

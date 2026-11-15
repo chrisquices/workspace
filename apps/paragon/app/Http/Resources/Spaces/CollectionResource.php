@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Resources\Space;
+namespace App\Http\Resources\Spaces;
 
 use App\Models\Collection;
 use Illuminate\Http\Request;

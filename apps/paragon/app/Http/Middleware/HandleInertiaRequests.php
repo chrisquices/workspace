@@ -3,8 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Helpers\SpaceHelper;
-use App\Http\Resources\Space\SpaceResource;
-use App\Http\Resources\Space\SupportedFileFormatsResource;
+use App\Http\Resources\Spaces\SpaceResource;
+use App\Http\Resources\Spaces\SupportedFileFormatsResource;
 use App\Http\Resources\Preference\PreferenceResource;
 use App\Http\Resources\User\UserResource;
 use App\Services\SpaceService;

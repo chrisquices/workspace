@@ -11,7 +11,7 @@ import {Tree} from 'workspace-packages/ui/tree';
 import {store} from '@/actions/App/Http/Controllers/FileController';
 import {trash as spaceTrash} from '@/actions/App/Http/Controllers/SpaceController';
 import {useLocalPreference} from '@/lib/local-preferences';
-import SpaceActions from '@/pages/Space/partials/SpaceActions.vue';
+import SpaceActions from '@/pages/Spaces/partials/SpaceActions.vue';
 import type {SpaceFolderNode} from '@/types/space';
 
 // region --- Space Sidebar --------------------------------------------------------------------------------------------------------------

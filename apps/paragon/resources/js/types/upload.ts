@@ -14,3 +14,10 @@ export type SpaceUploadTarget = {
   collectionUid: string;
   parentUid: string | null;
 };
+
+export type SpaceUploadIntake = {
+  spaceUid: string;
+  collectionUid: string;
+  parentUid: string | null;
+  allowedExtensions: string[];
+};

@@ -11,7 +11,7 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import { splitRenameFileName } from "@/lib/file-name";
 import { useLocalPreference } from "@/lib/local-preferences";
-import SelectionPreview from "@/pages/Space/newpartials/SelectionPreview.vue";
+import SelectionPreview from "@/pages/Spaces/newpartials/SelectionPreview.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Space;
+namespace App\Http\Requests\Spaces;
 
 use Illuminate\Foundation\Http\FormRequest;
 

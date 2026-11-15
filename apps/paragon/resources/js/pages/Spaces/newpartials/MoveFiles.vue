@@ -5,7 +5,7 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import SelectionPreview from "@/pages/Space/newpartials/SelectionPreview.vue";
+import SelectionPreview from "@/pages/Spaces/newpartials/SelectionPreview.vue";
 import type { SpaceCollection, SpaceDropTarget, SpaceDragPoint, SpaceFolder, SpaceItem } from "@/types/space";
 
 const props = defineProps<{

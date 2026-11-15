@@ -291,7 +291,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
         // Drag & Drop
         registerEventListener(element, "dragenter", function (event) {
-            if (configValues.disabled) return;
+            if (configValues.disabled || collecting) return;
 
             if (!hasFiles(event.dataTransfer)) return; // leave non-file drags untouched
 
@@ -300,7 +300,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             setDraggingOver(true);
         });
         registerEventListener(element, "dragover", function (event: DragEvent) {
-            if (configValues.disabled) return;
+            if (configValues.disabled || collecting) return;
 
             if (!hasFiles(event.dataTransfer)) return; // leave non-file drags untouched
 
@@ -323,6 +323,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             dragDepth = 0; // a drop fires no dragleave, so reset the counter by hand
             setDraggingOver(false);
             if (destroyed) return; // a highlight subscriber may tear down the engine
+            if (!beginIntake()) return;
 
             const transfer = event.dataTransfer;
 
@@ -330,7 +331,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
                 const folders: FolderCollection = {relativeFilePaths: relativeFilePaths, paths: []};
                 collectDroppedFiles(transfer.items, folders).then(
                     function (files) {
-                        if (!configValues.disabled) {
+                        if (!destroyed && !configValues.disabled) {
                             addFiles(files, folders.paths);
                         }
                     },
@@ -339,9 +340,13 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
                         reportError("collect-failed", error instanceof Error ? error.message : "Unable to collect the dropped files.", {files: []});
                     }
-                );
+                ).finally(finishIntake);
             } else {
-                addFiles(transfer?.files ?? []); // browser without items API: take the flat file list
+                try {
+                    addFiles(transfer?.files ?? []); // browser without items API: take the flat file list
+                } finally {
+                    finishIntake();
+                }
             }
         });
 
@@ -376,13 +381,23 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             openFilePicker();
         });
         registerEventListener(folderPicker, "change", function () {
-            addFiles(folderPicker.files ?? []);
-            folderPicker.value = "";
+            try {
+                if (!configValues.disabled) addFiles(folderPicker.files ?? []);
+            } finally {
+                folderPicker.value = "";
+                finishIntake();
+            }
         });
         registerEventListener(filePicker, "change", function () {
-            addFiles(filePicker.files ?? []);
-            filePicker.value = ""; // reset so the same file can be picked again next time
+            try {
+                if (!configValues.disabled) addFiles(filePicker.files ?? []);
+            } finally {
+                filePicker.value = ""; // reset so the same file can be picked again next time
+                finishIntake();
+            }
         });
+        registerEventListener(folderPicker, "cancel", finishIntake);
+        registerEventListener(filePicker, "cancel", finishIntake);
     }
 
     function registerVideoThumbnailEventListeners(video: HTMLVideoElement, handleMetadata: () => void, handleSeeked: () => void, handleError: () => void): () => void {
@@ -443,7 +458,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         const state = getState();
         const previous = lastState;
 
-        if (previous && state.config === previous.config && state.draggingOver === previous.draggingOver && state.disabled === previous.disabled
+        if (previous && state.config === previous.config && state.draggingOver === previous.draggingOver && state.collecting === previous.collecting && state.disabled === previous.disabled
             && state.count === previous.count && state.totalSize === previous.totalSize
             && state.files.every(function (entry, index) {
                 const other = previous.files[index];
@@ -475,6 +490,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
                 return total + file.size;
             }, 0),
             draggingOver: isDraggingOver,
+            collecting: collecting,
             disabled: configValues.disabled
         };
     }
@@ -812,6 +828,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     // region ----- Input Sources ------------------------------------------------------------------------------------------
     // State
     let isDraggingOver = false; // whether a file drag is currently over the zone (the highlighted state)
+    let collecting = false;
     let dragDepth = 0; // how many nested elements the drag is currently inside. This is the counter that stops the highlight flickering as the cursor crosses child elements
 
     // Create a detached file input that opens the browser's native file-selection dialog.
@@ -826,6 +843,26 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         multiple: true,
         webkitdirectory: true,
     });
+
+    function beginIntake(): boolean {
+        if (destroyed || configValues.disabled || collecting) return false;
+
+        collecting = true;
+        // Publish before opening a picker or walking directories so consumers can capture context.
+        notify();
+        if (destroyed || configValues.disabled) {
+            finishIntake();
+            return false;
+        }
+        return true;
+    }
+
+    function finishIntake(): void {
+        if (!collecting) return;
+
+        collecting = false;
+        notify();
+    }
 
     // State Helpers
     function setDraggingOver(value: boolean) {
@@ -861,13 +898,18 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // Open the native file picker when the dropzone is active.
     function openFilePicker(): void {
-        if (destroyed || configValues.disabled) return; // do nothing after teardown or while acquisition is disabled
+        if (!beginIntake()) return;
 
-        filePicker.click();
+        try {
+            filePicker.click();
+        } catch (error) {
+            finishIntake();
+            reportError('collect-failed', error instanceof Error ? error.message : 'Unable to open the file picker.', {files: []});
+        }
     }
 
     function openFolderPicker(): void {
-        if (destroyed || configValues.disabled) return;
+        if (!beginIntake()) return;
 
         const view = element.ownerDocument.defaultView as (Window & {
             showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle>
@@ -878,7 +920,12 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             return;
         }
 
-        folderPicker.click();
+        try {
+            folderPicker.click();
+        } catch (error) {
+            finishIntake();
+            reportError('collect-failed', error instanceof Error ? error.message : 'Unable to open the folder picker.', {files: []});
+        }
     }
 
     async function openDirectoryPicker(pick: () => Promise<FileSystemDirectoryHandle>): Promise<void> {
@@ -889,7 +936,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             const files: File[] = [];
             const folders: FolderCollection = {relativeFilePaths: relativeFilePaths, paths: []};
             await collectDirectoryHandle(directory, [directory.name], files, folders);
-            if (!configValues.disabled) {
+            if (!destroyed && !configValues.disabled) {
                 addFiles(files, folders.paths);
             }
         } catch (error) {
@@ -898,6 +945,8 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             }
 
             reportError('collect-failed', error instanceof Error ? error.message : 'Unable to read the selected folder.', {files: []});
+        } finally {
+            finishIntake();
         }
     }
 
@@ -1214,6 +1263,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         if (destroyed) return;
 
         destroyed = true; // prevent further work and make future destroy calls harmless
+        collecting = false;
         notifier.destroy();
 
         cleanups.forEach(function (cleanup) {

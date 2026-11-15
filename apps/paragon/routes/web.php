@@ -74,10 +74,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Space routes
     Route::prefix('')->name('')->group(function () {
-        Route::get('spaces/{uid}', [SpaceController::class, 'index'])->whereUuid('uid')->name('space.index');
-        Route::get('spaces/{uid}/trash', [SpaceController::class, 'trash'])->whereUuid('uid')->name('space.trash');
-        Route::post('spaces', [SpaceController::class, 'store'])->name('space.store');
-        Route::patch('spaces/{uid}', [SpaceController::class, 'update'])->whereUuid('uid')->name('space.update');
+        Route::get('spaces/{uid}', [SpaceController::class, 'index'])->whereUuid('uid')->name('spaces.index');
+        Route::get('spaces/{uid}/trash', [SpaceController::class, 'trash'])->whereUuid('uid')->name('spaces.trash');
+        Route::post('spaces', [SpaceController::class, 'store'])->name('spaces.store');
+        Route::patch('spaces/{uid}', [SpaceController::class, 'update'])->whereUuid('uid')->name('spaces.update');
     });
 
     // Collections

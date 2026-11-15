@@ -11,6 +11,8 @@ export interface DropzoneState {
     count: number
     totalSize: number
     draggingOver: boolean
+    /** True from drop/picker intake start through completion, cancellation, or failure. */
+    collecting: boolean
     disabled: boolean
 }
 

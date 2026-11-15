@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\SpaceHelper;
-use App\Http\Requests\Space\IndexSpaceRequest;
-use App\Http\Requests\Space\StoreSpaceRequest;
-use App\Http\Requests\Space\UpdateSpaceRequest;
+use App\Http\Requests\Spaces\IndexSpaceRequest;
+use App\Http\Requests\Spaces\StoreSpaceRequest;
+use App\Http\Requests\Spaces\UpdateSpaceRequest;
 use App\Http\Resources\File\FileResource;
-use App\Http\Resources\Space\CollectionResource;
-use App\Http\Resources\Space\FolderResource;
-use App\Http\Resources\Space\SpaceResource;
+use App\Http\Resources\Spaces\CollectionResource;
+use App\Http\Resources\Spaces\FolderResource;
+use App\Http\Resources\Spaces\SpaceResource;
 use App\Services\CollectionService;
 use App\Services\FileService;
 use App\Services\SpaceService;
@@ -38,7 +38,7 @@ class SpaceController extends Controller
         $data = $request->validated();
         $space = $this->spaceService->store(userId: $request->user()->id, name: $data['name'], allowedExtensions: $data['allowed_extensions']);
 
-        return to_route('space.index', ['uid' => $space->uid]);
+        return to_route('spaces.index', ['uid' => $space->uid]);
     }
 
     public function update(UpdateSpaceRequest $request, string $uid): RedirectResponse
@@ -93,7 +93,7 @@ class SpaceController extends Controller
             ? $loadSpaceItems
             : Inertia::defer(callback: $loadSpaceItems);
 
-        return Inertia::render(component: 'Space/Index5', props: [
+        return Inertia::render(component: 'Spaces/Index5', props: [
             'space' => $space,
             'collections' => $collections,
             'collection' => $collection,

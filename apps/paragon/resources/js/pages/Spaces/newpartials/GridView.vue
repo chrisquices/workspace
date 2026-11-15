@@ -7,7 +7,7 @@ import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import FileName from "@/components/FileName.vue";
-import ItemThumbnail from "@/pages/Space/newpartials/ItemThumbnail.vue";
+import ItemThumbnail from "@/pages/Spaces/newpartials/ItemThumbnail.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{

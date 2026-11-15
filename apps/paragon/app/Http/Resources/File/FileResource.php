@@ -44,7 +44,6 @@ class FileResource extends JsonResource
         $thumbnailUrl = $file->thumbnail_path
             ? route('files.thumbnail', [
                 'uid' => $uid,
-            'collectionUid' => $file->collection->uid,
             ])
             : null;
 
@@ -52,7 +51,6 @@ class FileResource extends JsonResource
         $thumbnailAnimatedUrl = $type === 'video' && $file->thumbnail_animated_path
             ? route('files.thumbnail.animated', [
                 'uid' => $uid,
-            'collectionUid' => $file->collection->uid,
             ])
             : null;
 
