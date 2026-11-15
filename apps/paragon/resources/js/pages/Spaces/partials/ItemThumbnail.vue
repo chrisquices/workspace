@@ -73,12 +73,12 @@ watch(
 </script>
 
 <template>
-    <div class="relative shrink-0 overflow-hidden bg-surface-muted text-foreground-muted" :aria-busy="!thumbnail.settled">
+    <div class="relative shrink-0 overflow-hidden bg-surface-muted solid-surface noise-texture text-foreground-muted" :aria-busy="!thumbnail.settled">
         <DotLoader v-if="!thumbnail.settled" label="Loading thumbnail" />
 
         <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                     @after-enter="thumbnail.finish">
-            <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center bg-surface-muted">
+            <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center bg-surface-muted solid-surface noise-texture">
                 <img
                     v-if="props.item.thumbnailUrl && !thumbnail.failed"
                     :key="props.item.thumbnailUrl"

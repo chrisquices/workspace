@@ -31,10 +31,7 @@ const emit = defineEmits<{
 
 // region --- Breadcrumbs ----------------------------------------------------------------------------------------------
 const breadcrumbs = computed(function (): BreadcrumbItemData[] {
-  const entries: BreadcrumbItemData[] = [{
-    title: props.selectedSpace.name,
-    href: spaceShow.url(`sp-${props.selectedSpace.uid}`),
-  }];
+  const entries: BreadcrumbItemData[] = [];
 
   if (props.isTrash) {
     entries.push({
@@ -78,11 +75,11 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
         <BreadcrumbSeparator/>
       </template>
 
-      <BreadcrumbItem>
+      <BreadcrumbItem v-if="breadcrumbs.length">
         <BreadcrumbPage>{{ breadcrumbs.at(-1)?.title }}</BreadcrumbPage>
       </BreadcrumbItem>
 
-      <BreadcrumbSeparator/>
+      <BreadcrumbSeparator v-if="breadcrumbs.length"/>
 
       <BreadcrumbItem>
         <DropdownMenu>

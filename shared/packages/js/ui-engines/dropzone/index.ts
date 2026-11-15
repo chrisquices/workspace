@@ -1,4 +1,5 @@
 import {createErrorReporter, createNotifier} from 'workspace-packages/ui-engines/shared/core';
+import {isDSStore} from '#ui-engines/shared/files';
 import type {DropzoneReactiveConfig} from 'workspace-packages/ui-engines/dropzone/types';
 import {captureEngineConfig, createEngineConfig} from 'workspace-packages/ui-engines/shared/engine-config';
 import type {ConfigUpdate} from 'workspace-packages/ui-engines/shared/types';
@@ -613,7 +614,8 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         }
 
         const normalizedFiles = files instanceof File ? [files] : files; // wrap a lone File so Array.from doesn't silently drop it
-        const {accepted: accepted, errors: errors} = validateFiles(normalizedFiles ? Array.from(normalizedFiles) : []);
+        const selectedFiles = normalizedFiles ? Array.from(normalizedFiles).filter(function (file) { return !isDSStore(file.name); }) : [];
+        const {accepted: accepted, errors: errors} = validateFiles(selectedFiles);
 
         if (errors.length) {
             for (const error of errors) {
@@ -657,6 +659,8 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         if (!(newFile instanceof File)) {
             throw new TypeError(`createDropzone: replaceFile's replacement must be a File — convert a Blob via new File([blob], name, { type }).`);
         }
+
+        if (isDSStore(newFile.name)) return false;
 
         const index = acceptedFiles.indexOf(oldFile);
         if (index === -1) return false; // not held — nothing to replace
@@ -1338,7 +1342,7 @@ async function collectDirectoryHandle(directory: FileSystemDirectoryHandle, path
 
         if (entry.kind === 'directory') {
             await collectDirectoryHandle(entry, entryPath, files, folders);
-        } else {
+        } else if (!isDSStore(entry.name)) {
             const file = await entry.getFile();
             folders.relativeFilePaths.set(file, entryPath.join('/'));
             files.push(file);
@@ -1385,6 +1389,8 @@ async function collectFilesFromFileSystemEntry(fileSystemEntry: FileSystemEntry,
     const path = [...parentPath, fileSystemEntry.name];
 
     if (fileSystemEntry.isFile) {
+        if (isDSStore(fileSystemEntry.name)) return [];
+
         return new Promise(function (resolve, reject) {
             (fileSystemEntry as FileSystemFileEntry).file(
                 function (file) {

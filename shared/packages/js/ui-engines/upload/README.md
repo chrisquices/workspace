@@ -64,6 +64,8 @@ type UploadEntry =
 | `addEntries(entries)` | One entry/File or a readonly mixed array | Supports explicit destination paths, files, and directories in the same batch. |
 | `await addHandles(handles)` | Native file/directory handle or readonly mixed array | Recursively reads directory contents, preserving every directory, including empty ones. |
 
+Files named `.DS_Store` are silently ignored, including in nested folders; they are neither accepted nor rejected.
+
 Missing parent directories are added automatically. This alone queues five directory operations, with no files required:
 
 ```ts

@@ -2,34 +2,34 @@
     /* Harmonia Noir base */
     --theme-lightness: 10%;
     --theme-opacity: 0.5;
-    --theme-chroma: 0.016;
+    --theme-chroma: 0.014;
     --theme-hue: 255;
 
     color-scheme: dark;
 
     --topbar: var(--surface);
 
-    --background: oklch(18% var(--theme-chroma) var(--theme-hue));
+    --background: oklch(25% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(calc(95% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-muted: oklch(calc(75% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-subtle: oklch(calc(60% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
 
-    --surface: oklch(18% var(--theme-chroma) var(--theme-hue));
-    --surface-muted: oklch(15% var(--theme-chroma) var(--theme-hue));
-    --popover: oklch(12% calc(var(--theme-chroma) * 1) var(--theme-hue));
+    --surface: oklch(17% var(--theme-chroma) var(--theme-hue));
+    --surface-muted: oklch(22% var(--theme-chroma) var(--theme-hue));
+    --popover: oklch(14% calc(var(--theme-chroma) * 1) var(--theme-hue));
     --overlay: oklch(20% var(--theme-chroma) var(--theme-hue) / 60%);
 
-    --bg-ambient-section-center: oklch(clamp(0%, calc(7% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-top-right: oklch(clamp(0%, calc(11% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(7% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(11% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-top-left: oklch(clamp(0%, calc(15% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-center: oklch(clamp(0%, calc(12% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-top-right: oklch(clamp(0%, calc(13% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(12% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(13% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-top-left: oklch(clamp(0%, calc(12% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 
-    --primary: oklch(90% calc(var(--theme-chroma) * 1.5) var(--theme-hue));
+    --primary: oklch(90% calc(var(--theme-chroma) * 1.25) var(--theme-hue));
     --primary-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
-    --secondary: oklch(25% calc(var(--theme-chroma) * 1) var(--theme-hue));
+    --secondary: oklch(22% calc(var(--theme-chroma) * 1.25) var(--theme-hue));
     --secondary-foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
-    --accent: oklch(90% calc(var(--theme-chroma) * 1.5) var(--theme-hue));
+    --accent: oklch(90% calc(var(--theme-chroma) * 1.75) var(--theme-hue));
     --accent-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
 
     --sidebar: var(--surface);
@@ -82,7 +82,7 @@
 
     /* Misc */
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 100%);
-    --input: var(--secondary);
+    --input: oklch(22% var(--theme-chroma) var(--theme-hue));
     --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
     --border: oklch(30% var(--theme-chroma) var(--theme-hue) / 50%);
     --border-faint: oklch(30% var(--theme-chroma) var(--theme-hue) / 50%);

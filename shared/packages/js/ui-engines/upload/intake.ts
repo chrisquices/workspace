@@ -2,6 +2,7 @@
 /// <reference lib="dom.asynciterable" />
 
 import type { UploadEntry, UploadFileConfig, UploadHandle, UploadInput, UploadRejection } from "workspace-packages/ui-engines/upload/types";
+import { isDSStore } from "#ui-engines/shared/files";
 
 export interface UploadCandidate {
     entry: UploadEntry
@@ -52,6 +53,8 @@ export function captureEntries(input: UploadInput | readonly UploadInput[]): Upl
         }
 
         return captureFile(file, path);
+    }).filter(function (candidate) {
+        return candidate.entry.kind !== "file" || (!isDSStore(candidate.entry.file.name) && !isDSStore(candidate.entry.path.split("/").at(-1)!));
     });
 }
 
@@ -184,6 +187,8 @@ export async function collectHandles(input: UploadHandle | readonly UploadHandle
 
                 return;
             }
+
+            if (kind === "file" && isDSStore(name)) return;
 
             if (kind === "file") {
                 const file = await (handle as FileSystemFileHandle).getFile();

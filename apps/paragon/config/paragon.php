@@ -8,6 +8,6 @@ return [
     ],
     'uploads' => [
         'max_size' => 512 * 1024 * 1024,
-        'max_files' => 100,
+        'max_files' => 1000,
     ],
 ];
