@@ -25,6 +25,7 @@ import RenameFileDialog from "@/pages/Spaces/partials/RenameFileDialog.vue";
 import PurgeFileAlertDialog from "@/pages/Spaces/partials/PurgeFileAlertDialog.vue";
 import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog.vue";
 import Toolbar from "@/pages/Spaces/partials/Toolbar.vue";
+import Search from "@/pages/Spaces/partials/Search.vue";
 import BottomBar from "@/pages/Spaces/partials/BottomBar.vue";
 import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
@@ -131,6 +132,7 @@ const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualize
 const spacePage = useTemplateRef<InstanceType<typeof Page>>("spacePage");
 const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
 const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
+const search = useTemplateRef<InstanceType<typeof Search>>("search");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
@@ -162,7 +164,7 @@ const spaceHotkeys = useHotkeys({
     repeat: true,
     preventDefault: false,
     handler: function ({event}) {
-      toolbar.value?.search?.focus(event);
+      search.value?.focus(event);
     },
   }, {
     id: "open-parent-folder",
@@ -320,6 +322,7 @@ watch(function () {
                     @upload-folder="uploadPanel?.pickFolder()"/>
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>
+                <Search ref="search" :url="currentUrl" :search="props.filters.search"/>
 
                 <!-- Sidebar Information Trigger -->
                 <SidebarInformationTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()"/>
@@ -333,8 +336,10 @@ watch(function () {
             <div class="flex w-full">
               <Toolbar
                   ref="toolbar"
+                  v-model:view-mode="preferences.viewMode"
+                  v-model:grid-size="preferences.gridSize"
+                  v-model:table-size="preferences.tableSize"
                   :url="currentUrl"
-                  :search="props.filters.search"
                   class="min-w-0 flex-1"
                   :sort-by="props.filters.sortBy"
                   :sort-direction="props.filters.sortDirection"/>
@@ -343,12 +348,12 @@ watch(function () {
             <PageSectionContent class="space-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}"
                                 :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
                                 :data-space-collection="!props.isTrash && !props.selectedFolder ? props.selectedCollection?.uid : undefined">
-              <LoadingContent label="Searching files" :loading="toolbar?.search?.loading ?? false">
+              <LoadingContent label="Searching files" :loading="search?.loading ?? false">
 
                 <!-- Space empty state -->
                 <template v-if="!items.loadedItems.length">
                   <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @new-collection="folderSidebar?.newCollection()" @open-collection="folderSidebar?.openCollection($event)"/>
-                  <EmptySearch v-else-if="props.filters.search" @clear="toolbar?.search?.submit('')"/>
+                  <EmptySearch v-else-if="props.filters.search" @clear="search?.submit('')"/>
                   <EmptyTrash v-else-if="props.isTrash"/>
                   <EmptyFolder v-else-if="props.selectedFolder" :upload-disabled="!uploadPanel?.canPickFiles" @new-folder="newFolderDialog?.show()" @upload="uploadPanel?.pickFiles()"/>
                   <EmptyCollection v-else :upload-disabled="!uploadPanel?.canPickFolder" @new-folder="newFolderDialog?.show()" @upload-folder="uploadPanel?.pickFolder()"/>
@@ -484,11 +489,7 @@ watch(function () {
               @upload-folder="uploadPanel?.pickFolder()"/>
       </ContextMenu>
 
-      <BottomBar
-          v-model:view-mode="preferences.viewMode"
-          v-model:grid-size="preferences.gridSize"
-          v-model:table-size="preferences.tableSize"
-          :item-count="items.loadedItems.length"/>
+      <BottomBar :item-count="items.loadedItems.length"/>
 
       <TransitionGroup
           tag="div"

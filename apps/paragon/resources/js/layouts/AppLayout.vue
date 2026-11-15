@@ -27,7 +27,7 @@ providePreview();
 </script>
 
 <template>
-  <SidebarProvider class="bg-background solid-surface noise-texture">
+  <SidebarProvider class="h-svh overflow-hidden bg-background solid-surface noise-texture">
     <Toast position="top-center"/>
 
     <PreviewProvider/>
