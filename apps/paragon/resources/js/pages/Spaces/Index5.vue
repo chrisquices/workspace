@@ -44,6 +44,7 @@ import Virtualizer from "@/pages/Spaces/newpartials/Virtualizer.vue";
 import MoveFiles from "@/pages/Spaces/newpartials/MoveFiles.vue";
 
 const props = defineProps<{
+  viewUid: string
   space: Space
   collections: SpaceCollection[]
   collection: SpaceCollection | null
@@ -292,7 +293,7 @@ watch(function () {
                 <div class="flex w-full basis-full flex-wrap items-center gap-2">
                   <Toolbar
                       ref="toolbar"
-                      :space-uid="props.space.uid"
+                      :view-uid="props.viewUid"
                       class="min-w-0 flex-1"
                       :selected-folder="props.selectedFolder"
                       :has-collection="Boolean(props.collection)"
@@ -304,7 +305,7 @@ watch(function () {
                       @new-folder="newFolderDialog?.show()"
                       @upload-files="uploadPanel?.pickFiles()"
                       @upload-folder="uploadPanel?.pickFolder()"/>
-                  <Search ref="search" :space-uid="props.space.uid" :search="props.search" :is-trash="props.isTrash"/>
+                  <Search ref="search" :view-uid="props.viewUid" :search="props.search" :is-trash="props.isTrash"/>
                 </div>
               </PageSectionHeadingActions>
             </PageSectionHeading>

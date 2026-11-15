@@ -33,9 +33,7 @@ class FileController extends Controller
         $this->fileService->store(userId: $user->id, spaceUid: $data['spaceUid'], collectionUid: $data['collectionUid'], name: $data['name'], parentUid: $data['parentUid'] ?? null);
 
         return to_route('spaces.index', [
-            'uid' => $data['spaceUid'],
-            'collection' => $data['collectionUid'],
-            'folder' => $data['parentUid'] ?? null,
+            'uid' => isset($data['parentUid']) ? 'fo-'.$data['parentUid'] : 'co-'.$data['collectionUid'],
         ]);
     }
 
@@ -212,7 +210,7 @@ class FileController extends Controller
             ]);
         }
 
-        return $request->header('X-Space-Return-Collection') === '1' ? to_route('spaces.index', ['uid' => $destination['spaceUid'], 'collection' => $destination['collectionUid']]) : back();
+        return $request->header('X-Space-Return-Collection') === '1' ? to_route('spaces.index', ['uid' => 'co-'.$destination['collectionUid']]) : back();
     }
 
     public function deleteMultiple(DeleteMultipleFileRequest $request): RedirectResponse

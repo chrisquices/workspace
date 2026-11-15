@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Collection as SpaceCollection;
+use App\Models\File;
 use App\Models\Space;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -20,6 +23,45 @@ class SpaceService
     public function getSpace(int $userId, string $uid): Space
     {
         return Space::query()->where('user_id', $userId)->where('uid', $uid)->firstOrFail();
+    }
+
+    /** @return array{space: Space, collection: SpaceCollection|null, folder: File|null} */
+    public function getView(int $userId, string $uid): array
+    {
+        $prefix = substr($uid, 0, 3);
+        $identifier = substr($uid, 3);
+
+        if (! Str::isUuid($identifier)) {
+            throw (new ModelNotFoundException)->setModel(Space::class);
+        }
+
+        if ($prefix === 'sp-') {
+            return ['space' => $this->getSpace($userId, $identifier), 'collection' => null, 'folder' => null];
+        }
+
+        if ($prefix === 'co-') {
+            $collection = SpaceCollection::query()->with('space')
+                ->withCount(['files' => fn ($query) => $query->withTrashed()])
+                ->where('uid', $identifier)
+                ->whereHas('space', fn ($query) => $query->where('user_id', $userId))
+                ->firstOrFail();
+
+            return ['space' => $collection->space, 'collection' => $collection, 'folder' => null];
+        }
+
+        if ($prefix === 'fo-') {
+            $folder = File::query()
+                ->with(['collection' => fn ($query) => $query->with('space')->withCount(['files' => fn ($files) => $files->withTrashed()])])
+                ->where('user_id', $userId)
+                ->where('uid', $identifier)
+                ->where('mime_type', 'inode/directory')
+                ->whereHas('collection.space', fn ($query) => $query->where('user_id', $userId))
+                ->firstOrFail();
+
+            return ['space' => $folder->collection->space, 'collection' => $folder->collection, 'folder' => $folder];
+        }
+
+        throw (new ModelNotFoundException)->setModel(Space::class);
     }
 
     /** @param list<string> $allowedExtensions */

@@ -74,8 +74,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Space routes
     Route::prefix('')->name('')->group(function () {
-        Route::get('spaces/{uid}', [SpaceController::class, 'index'])->whereUuid('uid')->name('spaces.index');
-        Route::get('spaces/{uid}/trash', [SpaceController::class, 'trash'])->whereUuid('uid')->name('spaces.trash');
+        Route::get('spaces/{uid}', [SpaceController::class, 'index'])->where('uid', '(?:sp|co|fo)-[0-9a-fA-F-]{36}')->name('spaces.index');
+        Route::get('spaces/{uid}/trash', [SpaceController::class, 'trash'])->where('uid', 'sp-[0-9a-fA-F-]{36}')->name('spaces.trash');
         Route::post('spaces', [SpaceController::class, 'store'])->name('spaces.store');
         Route::patch('spaces/{uid}', [SpaceController::class, 'update'])->whereUuid('uid')->name('spaces.update');
     });

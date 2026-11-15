@@ -50,7 +50,7 @@ providePreview();
 
           <SidebarMenuItem v-for="entry in page.props.spaces" :key="entry.uid">
             <SidebarMenuButton as-child size="icon" :is-active="page.component === 'Spaces/Index5' && page.props.space?.uid === entry.uid">
-              <Link :href="space(entry.uid)" :title="entry.name" preserve-state view-transition prefetch cache-tags="space">
+              <Link :href="space(`sp-${entry.uid}`)" :title="entry.name" preserve-state view-transition prefetch cache-tags="space">
                 <LibraryBig/>
                 <span class="sr-only">{{ entry.name }}</span>
               </Link>

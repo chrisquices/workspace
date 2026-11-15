@@ -38,7 +38,7 @@ class SpaceController extends Controller
         $data = $request->validated();
         $space = $this->spaceService->store(userId: $request->user()->id, name: $data['name'], allowedExtensions: $data['allowed_extensions']);
 
-        return to_route('spaces.index', ['uid' => $space->uid]);
+        return to_route('spaces.index', ['uid' => 'sp-'.$space->uid]);
     }
 
     public function update(UpdateSpaceRequest $request, string $uid): RedirectResponse
@@ -52,18 +52,13 @@ class SpaceController extends Controller
     private function renderSpace(IndexSpaceRequest $request, string $uid, bool $isTrash): Response
     {
         $user = $request->user();
-        $spaceRaw = $this->spaceService->getSpace(userId: $user->id, uid: $uid);
+        $view = $this->spaceService->getView(userId: $user->id, uid: $uid);
+        $spaceRaw = $view['space'];
         Gate::authorize('view', $spaceRaw);
         $space = SpaceResource::make($spaceRaw)->resolve();
 
-        $currentFolder = $isTrash ? null : $request->validated(key: 'folder');
-        $collectionUid = $isTrash ? null : $request->validated(key: 'collection');
-        $collectionRaw = null;
-        if ($currentFolder !== null) {
-            $collectionRaw = $this->fileService->getFolderCollection($user->id, $spaceRaw->id, $currentFolder, $collectionUid);
-        } elseif ($collectionUid !== null) {
-            $collectionRaw = $this->collectionService->getCollection($user->id, $spaceRaw->id, $collectionUid);
-        }
+        $currentFolder = $view['folder']?->uid;
+        $collectionRaw = $view['collection'];
         $collection = $collectionRaw === null ? null : CollectionResource::make($collectionRaw)->resolve();
         $collections = CollectionResource::collection($this->collectionService->getCollections($user->id, $spaceRaw->id))->resolve();
         $search = $request->validated(key: 'search') ?? '';
@@ -87,13 +82,14 @@ class SpaceController extends Controller
         $folderPathRaw = $this->fileService->getFolderPath(userId: $user->id, spaceId: $spaceRaw->id, collectionId: $collectionRaw?->id, uid: $currentFolder);
         $folderPath = FileResource::collection(resource: $folderPathRaw)->resolve();
 
-        $breadcrumbs = SpaceHelper::generateBreadcrumbs(folderPath: $folderPath, spaceUid: $uid, spaceName: $spaceRaw->name, collectionUid: $collectionRaw?->uid, collectionName: $collectionRaw?->name, isTrash: $isTrash);
+        $breadcrumbs = SpaceHelper::generateBreadcrumbs(folderPath: $folderPath, spaceUid: $spaceRaw->uid, spaceName: $spaceRaw->name, collectionUid: $collectionRaw?->uid, collectionName: $collectionRaw?->name, isTrash: $isTrash);
 
         $items = $request->headers->has(key: Header::INERTIA)
             ? $loadSpaceItems
             : Inertia::defer(callback: $loadSpaceItems);
 
         return Inertia::render(component: 'Spaces/Index5', props: [
+            'viewUid' => $uid,
             'space' => $space,
             'collections' => $collections,
             'collection' => $collection,

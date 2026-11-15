@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { Search, X } from "@lucide/vue";
+import { router, usePage } from "@inertiajs/vue3";
 import { computed, onBeforeUnmount, reactive, useTemplateRef, watch } from "vue";
-import { useTimeoutFn } from "@vueuse/core";
+import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "workspace-packages/ui/input-group";
 import { index as spaceIndex, trash as spaceTrash } from "@/actions/App/Http/Controllers/SpaceController";
 
 const props = defineProps<{
-    spaceUid: string;
+    viewUid: string;
     search: string;
     isTrash: boolean;
 }>();
 
 const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
+const page = usePage();
 
 function focusSearch(event: KeyboardEvent): void {
     if (event.target instanceof Element
@@ -56,7 +58,7 @@ const searchItems = useInertiaHelperForm({
         submit(): void {
             const route = props.isTrash ? spaceTrash : spaceIndex;
 
-            this.get(route.url(props.spaceUid, {
+            this.get(route.url(props.viewUid, {
                 mergeQuery: {
                     search: null,
                 },
@@ -78,6 +80,11 @@ const search = reactive({
     delay: useTimeoutFn(function () {
         search.submit();
     }, 300, {immediate: false}),
+
+    cancel(): void {
+        search.delay.stop();
+        searchItems.cancel();
+    },
 
     submit(query: string = searchItems.searchQuery): void {
         searchItems.searchQuery = query;
@@ -108,20 +115,27 @@ watch(
 );
 
 watch(
+    [
+        function () { return page.url; },
+        function () { return props.search; },
+    ],
     function () {
-        return props.search;
-    },
-    function (query) {
-        if (searchItems.processing || search.delay.isPending) return;
-
-        searchItems.searchQuery = query;
+        searchItems.searchQuery = props.search;
+        search.delay.stop();
     },
 );
 
-onBeforeUnmount(function () {
-    search.delay.stop();
-    searchItems.cancel();
-});
+onBeforeUnmount(router.on("before", function (event) {
+    const visit = event.detail.visit;
+    // Prefetches and background refreshes do not navigate away from the current view.
+    if (visit.prefetch || (visit.async && visit.url.href === new URL(page.url, visit.url).href)) return;
+
+    search.cancel();
+}));
+onBeforeUnmount(router.on("clientVisit", search.cancel));
+useEventListener("popstate", search.cancel);
+useEventListener("pagehide", search.cancel);
+onBeforeUnmount(search.cancel);
 
 defineExpose({
     focus: focusSearch,

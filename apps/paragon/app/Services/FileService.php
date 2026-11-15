@@ -131,16 +131,6 @@ class FileService
         return $path;
     }
 
-    public function getFolderCollection(int $userId, int $spaceId, string $folderUid, ?string $collectionUid = null): \App\Models\Collection
-    {
-        $folder = File::query()->with('collection')->where('user_id', $userId)->where('space_id', $spaceId)
-            ->where('uid', $folderUid)->where('mime_type', 'inode/directory')
-            ->when($collectionUid !== null, fn ($query) => $query->whereHas('collection', fn ($collection) => $collection->where('uid', $collectionUid)))
-            ->firstOrFail();
-
-        return $this->collectionService->getCollection($userId, $spaceId, $folder->collection->uid);
-    }
-
     public function getFile(int $userId, string $uid): File
     {
         return File::query()

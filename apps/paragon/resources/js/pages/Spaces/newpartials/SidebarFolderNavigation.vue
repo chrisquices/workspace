@@ -116,14 +116,14 @@ const folderNavigation = reactive({
     url(uid: string): string | null {
         const folder = folderNavigation.find(uid);
         if (!folder) return null;
-        const query: QueryParams = {collection: folder.collectionUid, folder: uid};
+        const query: QueryParams = {};
         if (props.collection?.uid !== folder.collectionUid || props.selectedFolder.at(-1)?.uid === "trash") query.search = null;
-        return spaceIndex.url(props.space.uid, {mergeQuery: query});
+        return spaceIndex.url(`fo-${uid}`, {mergeQuery: query});
     },
 
     openCollection(uid: string, dragging: boolean = false): void {
         if (!props.collections.some(function (collection) { return collection.uid === uid; })) return;
-        router.get(spaceIndex.url(props.space.uid, {query: {collection: uid}}), {}, {
+        router.get(spaceIndex.url(`co-${uid}`), {}, {
             preserveState: true,
             viewTransition: !dragging,
             onError: function (errors) {
@@ -137,7 +137,7 @@ const folderNavigation = reactive({
             if (props.collection) folderNavigation.openCollection(props.collection.uid, dragging);
             return;
         }
-        const url = uid === "trash" ? spaceTrash.url(props.space.uid) : folderNavigation.url(uid);
+        const url = uid === "trash" ? spaceTrash.url(`sp-${props.space.uid}`) : folderNavigation.url(uid);
         if (!url) return;
         router.get(url, {}, {
             preserveState: true,
