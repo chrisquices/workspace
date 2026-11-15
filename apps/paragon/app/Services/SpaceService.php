@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Helpers\SpaceHelper;
 use App\Models\Collection as SpaceCollection;
 use App\Models\File;
 use App\Models\Space;
@@ -28,18 +29,18 @@ class SpaceService
     /** @return array{space: Space, collection: SpaceCollection|null, folder: File|null} */
     public function getView(int $userId, string $uid): array
     {
-        $prefix = substr($uid, 0, 3);
+        $prefix = SpaceHelper::getPrefix($uid);
         $identifier = substr($uid, 3);
 
         if (! Str::isUuid($identifier)) {
             throw (new ModelNotFoundException)->setModel(Space::class);
         }
 
-        if ($prefix === 'sp-') {
+        if ($prefix === 'sp') {
             return ['space' => $this->getSpace($userId, $identifier), 'collection' => null, 'folder' => null];
         }
 
-        if ($prefix === 'co-') {
+        if ($prefix === 'co') {
             $collection = SpaceCollection::query()->with('space')
                 ->withCount(['files' => fn ($query) => $query->withTrashed()])
                 ->where('uid', $identifier)
@@ -49,7 +50,7 @@ class SpaceService
             return ['space' => $collection->space, 'collection' => $collection, 'folder' => null];
         }
 
-        if ($prefix === 'fo-') {
+        if ($prefix === 'fo') {
             $folder = File::query()
                 ->with(['collection' => fn ($query) => $query->with('space')->withCount(['files' => fn ($files) => $files->withTrashed()])])
                 ->where('user_id', $userId)

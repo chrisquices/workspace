@@ -4,6 +4,15 @@ namespace App\Helpers;
 
 class SpaceHelper
 {
+    public static function getPrefix(?string $uid): ?string
+    {
+        if ($uid === null) {
+            return null;
+        }
+
+        return explode('-', $uid, 2)[0];
+    }
+
     /**
      * @param  array<string, list<string>>  $formats
      * @return list<array{type: string, label: string, formats: list<array{key: string, label: string}>}>

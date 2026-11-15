@@ -23,14 +23,16 @@ use InvalidArgumentException;
 
 class SpaceController extends Controller
 {
-    public function __construct(private readonly FileService $fileService, private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
+    public function __construct(private readonly FileService $fileService, private readonly SpaceService $spaceService, private readonly CollectionService $collectionService)
+    {
+    }
 
     public function store(StoreSpaceRequest $request): RedirectResponse
     {
         $data = $request->validated();
         $space = $this->spaceService->store(userId: $request->user()->id, name: $data['name'], allowedExtensions: $data['allowed_extensions']);
 
-        return to_route('spaces.index', ['uid' => 'sp-'.$space->uid]);
+        return to_route('spaces.index', ['uid' => 'sp-' . $space->uid]);
     }
 
     public function update(UpdateSpaceRequest $request, string $uid): RedirectResponse
@@ -54,11 +56,27 @@ class SpaceController extends Controller
 
     public function index(IndexSpaceRequest $request, ?string $uid = null): Response
     {
-        if ($uid === null) {
-            return Inertia::render(component: 'Spaces/Index6');
-        }
+        $prefix = SpaceHelper::getPrefix(uid: $uid);
+
+        if ($prefix === null) return Inertia::render(component: 'Spaces/Index6');
 
         $user = $request->user();
+
+        if ($prefix === 'sp') {
+
+        }
+
+        if ($prefix === 'co') {
+
+        }
+
+        if ($prefix === 'fo') {
+
+        }
+
+        if ($uid === null) {
+        }
+
         $view = $this->spaceService->getView(userId: $user->id, uid: $uid);
         $spaceRaw = $view['space'];
         Gate::authorize('view', $spaceRaw);
