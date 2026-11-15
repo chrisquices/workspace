@@ -2,7 +2,7 @@
 import {markRaw, onBeforeUnmount, onMounted, reactive, shallowRef} from 'vue';
 import {CloudUpload} from '@lucide/vue';
 import {Field, FieldContent, FieldError} from 'workspace-packages/ui/field';
-import {toast} from 'vue-sonner';
+import {toast} from 'workspace-packages/ui/toast';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import UploadController from '@/actions/App/Http/Controllers/UploadController';
 import {useDropzone} from 'workspace-packages/ui-engines/dropzone/vue';

@@ -2,7 +2,7 @@
 import {Folder, Image, Music, Video} from '@lucide/vue';
 import {useMediaQuery} from '@vueuse/core';
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, shallowRef, watch} from 'vue';
-import {toast} from 'vue-sonner';
+import {toast} from 'workspace-packages/ui/toast';
 import type {SelectionEngine, SelectionRect} from 'workspace-packages/ui-engines/selection';
 import {createVirtualizer} from 'workspace-packages/ui-engines/virtualize';
 import type {VirtualizerEngine, VirtualizerState} from 'workspace-packages/ui-engines/virtualize';

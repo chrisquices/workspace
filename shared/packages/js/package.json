@@ -17,6 +17,11 @@
     "./ui-engines/*/types": "./ui-engines/*/types.ts",
     "./ui-engines/*/vue": "./ui-engines/*/vue.ts",
     "./ui-engines/shared/*": "./ui-engines/shared/*.ts",
+    "./ui-engines/partigen/pixi": "./ui-engines/partigen/pixi.ts",
+    "./ui-engines/partigen/story": "./ui-engines/partigen/story.ts",
     "./ui-engines/selection/page-shortcuts": "./ui-engines/selection/page-shortcuts.ts"
+  },
+  "dependencies": {
+    "pixi.js": "^8.23.0"
   }
 }

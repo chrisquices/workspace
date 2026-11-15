@@ -4,7 +4,7 @@ import {useTemplateRef} from 'vue';
 import {Button} from 'workspace-packages/ui/button';
 import NewLibraryDialog from '@/pages/Library/newpartials/NewLibraryDialog.vue';
 import {LayoutDashboard, LibraryBig, Plus} from '@lucide/vue';
-import {Toaster} from 'vue-sonner';
+import {Toast} from 'workspace-packages/ui/toast';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
 import {PreviewProvider} from '@/components/Preview';
 import {providePreview} from '@/components/Preview/utils';
@@ -25,7 +25,7 @@ providePreview();
 
 <template>
   <SidebarProvider class="bg-transparent solid-surface noise-texture relative h-svh">
-    <Toaster/>
+    <Toast position="top-center"/>
 
     <PreviewProvider/>
     <NewLibraryDialog ref="newLibraryDialog"/>

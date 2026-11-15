@@ -2,7 +2,7 @@ import FileController from "@/actions/App/Http/Controllers/FileController";
 import type { DownloadFormat } from "@/types/library";
 import { computed, onBeforeUnmount, reactive, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
-import { toast } from "vue-sonner";
+import { toast } from "workspace-packages/ui/toast";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 
 const clipboardContents = reactive({

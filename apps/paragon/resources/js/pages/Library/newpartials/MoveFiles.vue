@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from "vue";
-import { toast } from "vue-sonner";
+import { toast } from "workspace-packages/ui/toast";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";

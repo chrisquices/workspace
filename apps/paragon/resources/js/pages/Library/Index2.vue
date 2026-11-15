@@ -2,7 +2,7 @@
 import {router, usePage, usePoll, Link} from '@inertiajs/vue3';
 import {CloudUpload, ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, Grid2X2, House, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, Plus, Files, ChevronDown, Filter, Minus, Image, Music, Video, Download, FolderInput, LibraryBig, Pencil, Scan, Upload} from '@lucide/vue';
 import {computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, markRaw} from 'vue';
-import {toast} from 'vue-sonner';
+import {toast} from 'workspace-packages/ui/toast';
 import {useEventListener, useTimeoutFn, useMediaQuery} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';

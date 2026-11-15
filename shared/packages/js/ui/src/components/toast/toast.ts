@@ -11,8 +11,8 @@ function getEngine(): ToastEngine {
 }
 
 export const toast = {
-    error(message: string) {
-        return getEngine().createToast({title: message, variant: 'error'});
+    error(message: string, options?: {durationMs?: number}) {
+        return getEngine().createToast({title: message, variant: 'error', ...options});
     },
     success(message: string) {
         return getEngine().createToast({title: message, variant: 'success'});

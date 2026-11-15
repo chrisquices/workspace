@@ -4,7 +4,7 @@ import { http, HttpResponseError, objectToFormData } from "@inertiajs/core";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { Check, ChevronDown, CircleAlert, Clock9, CloudUpload, RotateCcw, X } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, toRef, watch } from "vue";
-import { toast } from "vue-sonner";
+import { toast } from "workspace-packages/ui/toast";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import type { DropzoneError, DropzoneState } from "workspace-packages/ui-engines/dropzone";
 import { useUpload } from "workspace-packages/ui-engines/upload/vue";
@@ -45,6 +45,8 @@ const uploads = reactive({
     expanded: true,
     refreshUrl: "",
     cancelRefresh: null as (() => void) | null,
+    validationErrors: [] as DropzoneError[],
+    validationErrorPending: false,
     labels: {
         queued: "Queued",
         uploading: "Uploading",
@@ -85,6 +87,50 @@ const uploads = reactive({
         }
 
         return mediaIcons.file;
+    },
+
+    validationError(error: DropzoneError): void {
+        const labels: Record<string, string> = {
+            "invalid-extension": "Unsupported files",
+            "excluded-extension": "Unsupported files",
+            "empty-file": "Empty files",
+            "file-too-small": "Files too small",
+            "file-too-large": "Files too large",
+            "duplicate": "Duplicate files",
+        };
+
+        if (!(error.id in labels) && !["single-file", "max-files", "max-total-size"].includes(error.id)) {
+            toast.error(error.message);
+            return;
+        }
+
+        uploads.validationErrors.push(error);
+        if (uploads.validationErrorPending) return;
+        uploads.validationErrorPending = true;
+
+        queueMicrotask(function () {
+            const errors = uploads.validationErrors.splice(0);
+            uploads.validationErrorPending = false;
+            const counts = new Map<string, number>();
+            const details: string[] = [];
+
+            for (const failure of errors) {
+                if (failure.id === "max-files") {
+                    details.push(`• File count: ${failure.metadata?.files.length.toLocaleString() ?? 0} (maximum ${uploads.constraints.limits.maxFiles})`);
+                } else if (failure.id in labels) {
+                    const label = labels[failure.id];
+                    counts.set(label, (counts.get(label) ?? 0) + (failure.metadata?.files.length ?? 1));
+                } else {
+                    details.push(`• ${failure.message}`);
+                }
+            }
+
+            for (const [label, count] of counts) {
+                details.push(`• ${label}: ${count.toLocaleString()}`);
+            }
+
+            toast.error(details.join("\n"), {durationMs: 0});
+        });
     },
 
     add(state: DropzoneState): void {
@@ -229,7 +275,7 @@ const dropzone = useDropzone({
         events: {
             onChange: uploads.add,
             onError: function (error: DropzoneError) {
-                toast.error(error.message);
+                uploads.validationError(error);
             },
         },
     }),

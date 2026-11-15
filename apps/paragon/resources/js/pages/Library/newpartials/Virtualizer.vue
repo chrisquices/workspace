@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, toRef } from "vue";
-import { toast } from "vue-sonner";
+import { toast } from "workspace-packages/ui/toast";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import type { VirtualizerConfig } from "workspace-packages/ui-engines/virtualize";
 import type { LibraryItem } from "@/types/library";

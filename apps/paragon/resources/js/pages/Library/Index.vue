@@ -2,7 +2,7 @@
 import {Head, router, usePage, usePoll} from '@inertiajs/vue3';
 import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Folder, Grid2X2, House, Maximize2, List, Info, RotateCcw, Search, Square, SquareCheck, Trash2, X, } from '@lucide/vue';
 import {computed, reactive, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import {toast} from 'vue-sonner';
+import {toast} from 'workspace-packages/ui/toast';
 import {useEventListener, useTimeoutFn} from '@vueuse/core';
 import {toastFirstValidationError, useInertiaHelperForm} from 'workspace-packages/inertia-helper';
 import {createSelection} from 'workspace-packages/ui-engines/selection';

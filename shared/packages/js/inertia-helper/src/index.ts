@@ -1,7 +1,7 @@
 import type {UnwrapNestedRefs} from 'vue';
 import {useForm} from '@inertiajs/vue3';
 import {onUnmounted, ref} from 'vue';
-import {toast} from 'vue-sonner';
+import {toast} from 'workspace-packages/ui/toast';
 import type {InertiaForm} from '@inertiajs/vue3';
 import type {ErrorValue, Method, UseFormSubmitOptions} from '@inertiajs/core';
 

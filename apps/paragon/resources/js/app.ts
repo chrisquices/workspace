@@ -1,5 +1,4 @@
 import { createInertiaApp } from '@inertiajs/vue3';
-import 'vue-sonner/style.css';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
