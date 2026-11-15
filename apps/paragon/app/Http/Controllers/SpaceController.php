@@ -70,39 +70,83 @@ class SpaceController extends Controller
                 return Inertia::render(component: 'Spaces/Index6');
 
             case 'sp':
-                $collectionsRaw = null;
-                $collections = null;
+                $selectedFolderRaw = null;
+                $selectedFolder = null;
+
+                $selectedCollectionRaw = null;
+                $selectedCollection = null;
 
                 $selectedSpaceRaw = $this->spaceService->getSpace(userId: $user->id, uid: $uid);
                 $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
+
+                $spacesRaw = $this->spaceService->getSpaces(userId: $user->id);
+                $spaces = SpaceResource::collection($spacesRaw)->resolve();
+
+                $collectionsRaw = $this->collectionService->getCollections(userId: $user->id, spaceId: $selectedSpaceRaw->id);
+                $collections = CollectionResource::collection($collectionsRaw)->resolve();
+
+                $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
+                $folders = FolderResource::collection($foldersRaw)->resolve();
+
+                $itemsRaw = [];
+                $items = FileResource::collection($itemsRaw)->resolve();
                 break;
 
             case 'co':
-                $folderRaw = null;
-                $folder = null;
+                $selectedFolderRaw = null;
+                $selectedFolder = null;
 
-                $collectionsRaw = $this->collectionService->getCollection(userId: $user->id, uid: $uid);
-                $collections = CollectionResource::collection($this->collectionService->getCollections($user->id, $spaceRaw->id))->resolve();
+                $selectedCollectionRaw = $this->collectionService->getCollection(userId: $user->id, uid: $uid);
+                $selectedCollection = CollectionResource::make($selectedCollectionRaw)->resolve();
 
-                $selectedSpaceRaw = $collectionRaw->space;
+                $selectedSpaceRaw = $selectedCollectionRaw->space;
                 $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
+
+                $spacesRaw = $this->spaceService->getSpaces(userId: $user->id);
+                $spaces = SpaceResource::collection($spacesRaw)->resolve();
+
+                $collectionsRaw = $this->collectionService->getCollections(userId: $user->id, spaceId: $selectedSpaceRaw->id);
+                $collections = CollectionResource::collection($collectionsRaw)->resolve();
+
+                $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
+                $folders = FolderResource::collection($foldersRaw)->resolve();
+
+                $itemsRaw = $this->fileService->getFiles(
+                    userId: $user->id,
+                    spaceId: $selectedSpaceRaw->id,
+                    collectionId: $selectedCollectionRaw->id,
+                    search: $filters['search'],
+                );
+                $items = FileResource::collection($itemsRaw)->resolve();
                 break;
 
             case 'fo':
                 $selectedFolderRaw = $this->fileService->getFolder(userId: $user->id, uid: $uid);
-                $selectedFolder = FileResource::make($selectedSpaceRaw)->resolve();
+                $selectedFolder = FileResource::make($selectedFolderRaw)->resolve();
 
-                $collectionsRaw = $selectedFolder->collection;
-                $collections = CollectionResource::collection($this->collectionService->getCollections($user->id, $spaceRaw->id))->resolve();
+                $selectedCollectionRaw = $selectedFolderRaw->collection;
+                $selectedCollection = CollectionResource::make($selectedCollectionRaw)->resolve();
 
-                $selectedCollection = $selectedFolder->collection;
-                $selectedCollection = SpaceResource::make($selectedCollection)->resolve();
-
-                $spacesRaw = null;
-                $spaces = SpaceResource::collection($selectedSpaceRaw)->resolve();
-
-                $selectedSpaceRaw = $selectedFolder->collection->space;
+                $selectedSpaceRaw = $selectedCollectionRaw->space;
                 $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
+
+                $spacesRaw = $this->spaceService->getSpaces(userId: $user->id);
+                $spaces = SpaceResource::collection($spacesRaw)->resolve();
+
+                $collectionsRaw = $this->collectionService->getCollections(userId: $user->id, spaceId: $selectedSpaceRaw->id);
+                $collections = CollectionResource::collection($collectionsRaw)->resolve();
+
+                $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
+                $folders = FolderResource::collection($foldersRaw)->resolve();
+
+                $itemsRaw = $this->fileService->getFiles(
+                    userId: $user->id,
+                    spaceId: $selectedSpaceRaw->id,
+                    collectionId: $selectedCollectionRaw->id,
+                    parentUid: $selectedFolderRaw->uid,
+                    search: $filters['search'],
+                );
+                $items = FileResource::collection($itemsRaw)->resolve();
                 break;
         }
 
@@ -114,6 +158,7 @@ class SpaceController extends Controller
             'selectedCollection' => $selectedCollection,
             'folders' => $folders,
             'selectedFolder' => $selectedFolder,
+            'items' => $items,
         ]);
     }
 }
