@@ -52,7 +52,7 @@ const props = defineProps<{
   folders: SpaceFolder[]
   selectedFolder: SpaceFolder[]
   breadcrumbs: BreadcrumbItemData[]
-  items?: SpaceItem[]
+  items: SpaceItem[]
   search: string
   sortBy: "name" | "type" | "size" | "created_at"
   sortDirection: "asc" | "desc"
@@ -71,12 +71,8 @@ const preferences = reactive({
 });
 
 const items = reactive({
-  isLoading: computed(function () {
-    return props.items === undefined;
-  }),
-
   loadedItems: computed(function () {
-    return props.items ?? [];
+    return props.items;
   }),
 
   gridElement: useTemplateRef<InstanceType<typeof GridView>>("spaceGrid"),
@@ -168,7 +164,7 @@ const spaceHotkeys = useHotkeys({
       if (item.type === "folder" && props.isTrash) return;
       event.preventDefault();
       if (item.type === "folder") folderSidebar.value?.open(item.uid);
-      else preview.open(() => props.items ?? [], item.uid, focusPreviewedItem);
+      else preview.open(() => props.items, item.uid, focusPreviewedItem);
     },
   }, {
     id: "move-items-to-trash",
@@ -315,7 +311,7 @@ watch(function () {
             <PageSectionContent class="space-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}"
                                 :data-space-folder="props.isTrash ? undefined : props.selectedFolder.at(-1)?.uid"
                                 :data-space-collection="!props.isTrash && !props.selectedFolder.length ? props.selectedCollection?.uid : undefined">
-              <LoadingContent :label="items.isLoading ? 'Loading files' : 'Searching files'" :loading="items.isLoading || (search?.loading ?? false)">
+              <LoadingContent label="Searching files" :loading="search?.loading ?? false">
 
                 <!-- Space empty state -->
                 <template v-if="!items.loadedItems.length">
@@ -347,8 +343,8 @@ watch(function () {
                       :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
                       :animated-loaded-url="thumbnail?.loadedUrl"
                       :state="virtualizer?.state ?? null"
-                      @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid, focusPreviewedItem)"
-                      @preview="preview.open(() => props.items ?? [], $event, focusPreviewedItem)"
+                      @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
+                      @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
                       @toggle="selection?.engine?.toggle($event)"
                       @select-range="selection?.selectRange($event)"
                       @animation-error="thumbnail?.stop()"
@@ -366,7 +362,7 @@ watch(function () {
                           :processing-restore="restoreFiles?.processing ?? false"
                           :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                           :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                          @preview="preview.open(() => props.items ?? [], $event, focusPreviewedItem)"
+                          @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
                           @close-auto-focus.prevent
                           :item="item"
                           :selected-uids="selection?.selected ?? []"
@@ -395,8 +391,8 @@ watch(function () {
                       :focused-uid="detailsSidebar?.uid"
                       :sort-by="props.sortBy"
                       :sort-direction="props.sortDirection"
-                      @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items ?? [], $event.uid, focusPreviewedItem)"
-                      @preview="preview.open(() => props.items ?? [], $event, focusPreviewedItem)"
+                      @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
+                      @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
                       @toggle="selection?.engine?.toggle($event)"
                       @select-range="selection?.selectRange($event)"
                       @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
@@ -411,7 +407,7 @@ watch(function () {
                           :processing-restore="restoreFiles?.processing ?? false"
                           :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                           :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                          @preview="preview.open(() => props.items ?? [], $event, focusPreviewedItem)"
+                          @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
                           @close-auto-focus.prevent
                           :item="item"
                           :selected-uids="selection?.selected ?? []"
