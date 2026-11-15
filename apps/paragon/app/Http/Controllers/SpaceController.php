@@ -57,6 +57,7 @@ class SpaceController extends Controller
     public function index(IndexSpaceRequest $request, ?string $uid = null): Response
     {
         $user = $request->user();
+        $isTrash = $request->routeIs('spaces.trash');
 
         $filters = [
             'search' => $request->validated(key: 'search') ?? '',
@@ -90,6 +91,7 @@ class SpaceController extends Controller
 
                 $itemsRaw = [];
                 $items = FileResource::collection($itemsRaw)->resolve();
+
                 break;
 
             case 'co':
@@ -121,6 +123,7 @@ class SpaceController extends Controller
                     sortDirection: $filters['sortDirection'],
                 );
                 $items = FileResource::collection($itemsRaw)->resolve();
+
                 break;
 
             case 'fo':
@@ -153,10 +156,12 @@ class SpaceController extends Controller
                     sortDirection: $filters['sortDirection'],
                 );
                 $items = FileResource::collection($itemsRaw)->resolve();
+
                 break;
         }
 
         return Inertia::render(component: 'Spaces/Index5', props: [
+            'isTrash' => $isTrash,
             'filters' => $filters,
             'spaces' => $spaces,
             'selectedSpace' => $selectedSpace,
