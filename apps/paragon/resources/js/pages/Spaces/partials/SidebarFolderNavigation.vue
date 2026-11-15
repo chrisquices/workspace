@@ -199,12 +199,16 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
         </SidebarHeader>
 
         <SidebarContent data-space-folder-tree class="gap-3 pt-0">
+          <!-- New Collection -->
+          <Button type="button" variant="ghost" size="sm" class="mx-2 justify-start" @click="showNewCollection()"><Plus /><span>New Collection</span></Button>
+
             <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
                 <div class="flex items-center gap-1 px-2">
                     <!-- Open Collection -->
-                    <Button type="button" :variant="props.collection?.uid === collection.uid && !props.selectedFolder ? 'secondary' : 'ghost'" size="sm" class="min-w-0 flex-1 justify-start" :data-space-collection="collection.uid" @click="folderNavigation.openCollection(collection.uid)">
+                    <Button type="button" :variant="props.collection?.uid === collection.uid && !props.selectedFolder ? 'ghost' : 'ghost'" size="sm" class="min-w-0 flex-1 justify-start" :data-space-collection="collection.uid" @click="folderNavigation.openCollection(collection.uid)">
                         <span class="sr-only">Open Collection</span><span class="truncate">{{ collection.name }}</span>
                     </Button>
+
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <!-- Collection Actions -->
@@ -226,8 +230,7 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
                     <slot v-if="folderNavigation.contextItem" name="context-menu" :item="folderNavigation.contextItem" />
                 </ContextMenu>
             </section>
-            <!-- New Collection -->
-            <Button type="button" variant="ghost" size="sm" class="mx-2 justify-start" @click="showNewCollection()"><Plus /><span>New Collection</span></Button>
+
         </SidebarContent>
 
         <SidebarFooter>

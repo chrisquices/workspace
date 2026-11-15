@@ -23,13 +23,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
             $status = $response->getStatusCode();
 
-            if ($request->is('api/*') || $request->expectsJson() || ($status !== 400 && $status !== 404 && ($status < 500 || $status >= 600))) {
+            if ($request->is('api/*') || $request->expectsJson() || ($status !== 400 && $status !== 404 && $status !== 405 && ($status < 500 || $status >= 600))) {
                 return $response;
             }
 
             $page = match ($status) {
                 400 => 'Errors/BadRequest',
                 404 => 'Errors/NotFound',
+                405 => 'Errors/MethodNotAllowed',
                 default => 'Errors/ServerError',
             };
 
@@ -43,6 +44,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($response->headers->has('Retry-After')) {
                 $errorResponse->headers->set('Retry-After', $response->headers->get('Retry-After'));
+            }
+
+            if ($response->headers->has('Allow')) {
+                $errorResponse->headers->set('Allow', $response->headers->get('Allow'));
             }
 
             return $errorResponse;
