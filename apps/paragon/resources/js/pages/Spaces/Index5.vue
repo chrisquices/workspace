@@ -9,7 +9,6 @@ import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-men
 import {useLocalPreference} from "@/lib/local-preferences";
 import {index as spaceIndex, trash as spaceTrash} from "@/routes/spaces";
 import type {Space, SpaceCollection, SpaceFolder, SpaceItem} from "@/types/space";
-import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import ContextMenuItems from "@/pages/Spaces/newpartials/ContextMenuItems.vue";
 import ContextMenuBackground from "@/pages/Spaces/newpartials/ContextMenuBackground.vue";
@@ -51,7 +50,6 @@ const props = defineProps<{
   selectedCollection: SpaceCollection | null
   folders: SpaceFolder[]
   selectedFolder: SpaceItem | null
-  breadcrumbs: BreadcrumbItemData[]
   items: SpaceItem[]
   filters: {
     search: string
@@ -77,6 +75,14 @@ const currentUrl = computed(function () {
   }
 
   return spaceIndex.url(`sp-${props.selectedSpace.uid}`);
+});
+// endregion
+
+// region --- Page Title -----------------------------------------------------------------------------------------------
+const pageTitle = computed(function () {
+  if (props.isTrash) return "Trash";
+
+  return props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name;
 });
 // endregion
 
@@ -261,7 +267,7 @@ watch(function () {
 </script>
 
 <template>
-  <Head :title="props.isTrash ? `${props.selectedSpace.name} — Trash` : props.selectedSpace.name"/>
+  <Head :title="pageTitle"/>
 
   <Page ref="spacePage" class="[&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-accent [&_[data-drop-active]]:ring-inset" @dragstart.prevent
         @pointerover="folderSidebar?.prefetch($event)" @pointerout="folderSidebar?.prefetch($event)">
@@ -301,7 +307,7 @@ watch(function () {
             <PageSectionHeading>
               <PageSectionHeadingTitle as="div" class="gap-2">
                 <Folder class="size-[1em] shrink-0"/>
-                {{ props.breadcrumbs.at(-1)?.title }}
+                {{ pageTitle }}
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>
 
@@ -460,7 +466,7 @@ watch(function () {
           </PageSection>
         </ContextMenuTrigger>
         <ContextMenuBackground
-              :folder-name="props.breadcrumbs.at(-1)?.title ?? 'Space'"
+              :folder-name="pageTitle"
               :has-collection="Boolean(props.selectedCollection)"
               :upload-folder-disabled="!uploadPanel?.canPickFolder"
               :is-trash="props.isTrash"
@@ -475,7 +481,11 @@ watch(function () {
       </ContextMenu>
 
       <BottomBar
-          :breadcrumbs="props.breadcrumbs"
+          :selected-space="props.selectedSpace"
+          :selected-collection="props.selectedCollection"
+          :selected-folder="props.selectedFolder"
+          :folders="props.folders"
+          :is-trash="props.isTrash"
           v-model:view-mode="preferences.viewMode"
           v-model:grid-size="preferences.gridSize"
           v-model:table-size="preferences.tableSize"
