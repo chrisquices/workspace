@@ -7,7 +7,7 @@ import type {tableSizes} from "workspace-packages/ui/table";
 import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {useLocalPreference} from "@/lib/local-preferences";
-import {index as spaceIndex, trash as spaceTrash} from "@/routes/spaces";
+import {show as spaceShow, trash as spaceTrash} from "@/routes/spaces";
 import type {Space, SpaceCollection, SpaceFolder, SpaceItem} from "@/types/space";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import ContextMenuItems from "@/pages/Spaces/partials/ContextMenuItems.vue";
@@ -67,14 +67,14 @@ const currentUrl = computed(function () {
   }
 
   if (props.selectedFolder) {
-    return spaceIndex.url(`fo-${props.selectedFolder.uid}`);
+    return spaceShow.url(`fo-${props.selectedFolder.uid}`);
   }
 
   if (props.selectedCollection) {
-    return spaceIndex.url(`co-${props.selectedCollection.uid}`);
+    return spaceShow.url(`co-${props.selectedCollection.uid}`);
   }
 
-  return spaceIndex.url(`sp-${props.selectedSpace.uid}`);
+  return spaceShow.url(`sp-${props.selectedSpace.uid}`);
 });
 // endregion
 

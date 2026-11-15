@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {Link} from "@inertiajs/vue3";
 import {computed} from "vue";
-import {index as spaceIndex, trash as spaceTrash} from "@/routes/spaces";
+import {show as spaceShow, trash as spaceTrash} from "@/routes/spaces";
 import {getFolderPath} from "@/lib/paragon";
 import type {Space, SpaceCollection, SpaceFolder, SpaceItem} from "@/types/space";
 import {Grid2X2, List} from "@lucide/vue";
@@ -36,7 +36,7 @@ const emit = defineEmits<{
 const breadcrumbs = computed(function (): BreadcrumbItemData[] {
   const entries: BreadcrumbItemData[] = [{
     title: props.selectedSpace.name,
-    href: spaceIndex.url(`sp-${props.selectedSpace.uid}`),
+    href: spaceShow.url(`sp-${props.selectedSpace.uid}`),
   }];
 
   if (props.isTrash) {
@@ -51,14 +51,14 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
   if (props.selectedCollection) {
     entries.push({
       title: props.selectedCollection.name,
-      href: spaceIndex.url(`co-${props.selectedCollection.uid}`),
+      href: spaceShow.url(`co-${props.selectedCollection.uid}`),
     });
   }
 
   for (const folder of getFolderPath(props.folders, props.selectedFolder?.uid ?? null)) {
     entries.push({
       title: folder.name,
-      href: spaceIndex.url(`fo-${folder.uid}`),
+      href: spaceShow.url(`fo-${folder.uid}`),
     });
   }
 

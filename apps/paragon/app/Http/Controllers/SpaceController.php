@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\SpaceHelper;
 use App\Http\Requests\Spaces\DeleteSpaceRequest;
-use App\Http\Requests\Spaces\IndexSpaceRequest;
+use App\Http\Requests\Spaces\ShowSpaceRequest;
 use App\Http\Requests\Spaces\StoreSpaceRequest;
 use App\Http\Requests\Spaces\UpdateSpaceRequest;
 use App\Http\Resources\File\FileResource;
@@ -32,7 +32,7 @@ class SpaceController extends Controller
         $data = $request->validated();
         $space = $this->spaceService->store(userId: $request->user()->id, name: $data['name'], allowedExtensions: $data['allowed_extensions']);
 
-        return to_route('spaces.index', ['uid' => 'sp-' . $space->uid]);
+        return to_route('spaces.show', ['uid' => 'sp-' . $space->uid]);
     }
 
     public function update(UpdateSpaceRequest $request, string $uid): RedirectResponse
@@ -51,10 +51,16 @@ class SpaceController extends Controller
             return back()->withErrors(['space' => $exception->getMessage()]);
         }
 
-        return to_route('spaces.index');
+        $spaceRaw = $this->spaceService->getSpaces(userId: $request->user()->id)->first();
+
+        if ($spaceRaw === null) {
+            return to_route('dashboard.index');
+        }
+
+        return to_route('spaces.show', ['uid' => 'sp-' . $spaceRaw->uid]);
     }
 
-    public function show(IndexSpaceRequest $request, ?string $uid = null): Response
+    public function show(ShowSpaceRequest $request, string $uid): Response
     {
         $user = $request->user();
         $isTrash = $request->routeIs('spaces.trash');
@@ -67,9 +73,6 @@ class SpaceController extends Controller
         ];
 
         switch (SpaceHelper::getPrefix(uid: $uid)) {
-            case null:
-                return Inertia::render(component: 'Spaces/Index6');
-
             case 'sp':
                 $selectedFolderRaw = null;
                 $selectedFolder = null;
@@ -169,7 +172,7 @@ class SpaceController extends Controller
                 break;
         }
 
-        return Inertia::render(component: 'Spaces/Index', props: [
+        return Inertia::render(component: 'Spaces/Show', props: [
             'isTrash' => $isTrash,
             'filters' => $filters,
             'spaces' => $spaces,

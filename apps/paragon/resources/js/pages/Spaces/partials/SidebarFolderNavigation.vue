@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
-import { index as spaceIndex, trash as spaceTrash } from "@/routes/spaces";
+import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
 import { reactive, useTemplateRef } from "vue";
@@ -119,12 +119,12 @@ const folderNavigation = reactive({
         if (!folder) return null;
         const query: QueryParams = {};
         if (props.collection?.uid !== folder.collectionUid || props.isTrash) query.search = null;
-        return spaceIndex.url(`fo-${uid}`, {mergeQuery: query});
+        return spaceShow.url(`fo-${uid}`, {mergeQuery: query});
     },
 
     openCollection(uid: string, dragging: boolean = false): void {
         if (!props.collections.some(function (collection) { return collection.uid === uid; })) return;
-        router.get(spaceIndex.url(`co-${uid}`), {}, {
+        router.get(spaceShow.url(`co-${uid}`), {}, {
             preserveState: true,
             viewTransition: !dragging,
             onError: function (errors) {

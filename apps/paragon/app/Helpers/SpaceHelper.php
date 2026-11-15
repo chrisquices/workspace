@@ -57,14 +57,14 @@ class SpaceHelper
         $breadcrumbs = [
             [
                 'title' => $spaceName,
-                'href' => route('spaces.index', ['uid' => 'sp-'.$spaceUid]),
+                'href' => route('spaces.show', ['uid' => 'sp-'.$spaceUid]),
             ],
         ];
 
         if ($collectionUid !== null) {
             $breadcrumbs[] = [
                 'title' => $collectionName,
-                'href' => route('spaces.index', ['uid' => 'co-'.$collectionUid]),
+                'href' => route('spaces.show', ['uid' => 'co-'.$collectionUid]),
             ];
         }
 
@@ -78,7 +78,7 @@ class SpaceHelper
         foreach ($folderPath as $folder) {
             $breadcrumbs[] = [
                 'title' => $folder['name'],
-                'href' => route('spaces.index', [
+                'href' => route('spaces.show', [
                     'uid' => 'fo-'.$folder['uid'],
                 ]),
             ];

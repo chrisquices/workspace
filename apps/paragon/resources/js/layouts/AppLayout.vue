@@ -11,7 +11,7 @@ import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, 
 import {PreviewProvider} from '@/components/Preview';
 import {providePreview} from '@/components/Preview/utils';
 import {index as dashboard} from '@/routes/dashboard';
-import {index as space} from '@/routes/spaces';
+import {show as space} from '@/routes/spaces';
 import paragonLogo from '@/../img/paragon.png';
 
 // region --- Space Navigation ---------------------------------------------------------------------------------------

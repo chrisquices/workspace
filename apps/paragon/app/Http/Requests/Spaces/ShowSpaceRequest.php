@@ -5,7 +5,7 @@ namespace App\Http\Requests\Spaces;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
-class IndexSpaceRequest extends FormRequest
+class ShowSpaceRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -23,10 +23,9 @@ class IndexSpaceRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        $uid = ['nullable', 'string', 'regex:/\A(?:sp|co|fo)-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\z/'];
+        $uid = ['required', 'string', 'regex:/\A(?:sp|co|fo)-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\z/'];
 
         if ($this->routeIs('spaces.trash')) {
-            $uid[] = 'required';
             $uid[] = 'starts_with:sp-';
         }
 
