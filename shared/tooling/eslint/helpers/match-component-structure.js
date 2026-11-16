@@ -1,5 +1,6 @@
 import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
 import { matchesVueComponentOrRoot } from '#eslint/helpers/matches-vue-component-or-root.js';
+import { isImportedLucideIcon } from '#eslint/helpers/is-imported-lucide-icon.js';
 
 function meaningfulChildren(node) {
     return node.children.filter((child) => child.type !== 'VComment' && child.type !== 'VHTMLComment'
@@ -129,9 +130,13 @@ function expandGroups(entries, actual, matches) {
 // Match sibling occurrences, not a global map keyed by component name.
 // Matching independently of order allows order errors without false missing errors.
 export function matchComponentStructure(entry, node, parent = null, sourceCode = parent?.sourceCode) {
-    const external = !matchesVueComponentName(node, entry.name);
+    const external = entry.name === 'Icon'
+        ? !sourceCode || !isImportedLucideIcon(node, sourceCode)
+        : !matchesVueComponentName(node, entry.name);
     const declarations = (entry.children ?? []).flatMap((child) => child.group ? child.children : [child]);
-    const matches = (candidate, name) => matchesVueComponentName(candidate, name)
+    const matches = (candidate, name) => name === 'Icon'
+        ? Boolean(sourceCode && candidate.type === 'VElement' && isImportedLucideIcon(candidate, sourceCode))
+        : matchesVueComponentName(candidate, name)
         || (!declarations.some((child) => matchesVueComponentName(candidate, child.name))
             && matchesVueComponentOrRoot(candidate, name, sourceCode));
     const projected = external ? [] : projectChildren(node, entry.children ?? [], matches);

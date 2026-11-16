@@ -37,6 +37,7 @@ const attributeOrder = [
 
     // Navigation and media
     'href',
+    'preserve-state',
     'breadcrumbs',
     'src',
     'source',

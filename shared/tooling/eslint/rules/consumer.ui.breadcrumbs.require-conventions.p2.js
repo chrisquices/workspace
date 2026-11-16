@@ -8,6 +8,7 @@ export const structure = [
         Breadcrumb: {
             flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
+                {Icon: {flags: ['optional']}},
                 {
                     Group: {
                         flags: ['required', 'one-of'],
