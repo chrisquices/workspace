@@ -1,5 +1,5 @@
 // Allow at most one ternary per expression, including sibling ternaries in
-// arithmetic, call arguments, arrays, and objects. Retain the nesting ban.
+// arithmetic, call arguments, and arrays. Retain the nesting ban.
 // Rewriting control flow or naming intermediate values requires manual judgment.
 function expressionRoot(node) {
     let root = node;
@@ -8,7 +8,7 @@ function expressionRoot(node) {
         // Independent function bodies/defaults are separate expression contexts.
         if (['ArrowFunctionExpression', 'FunctionExpression', 'ClassExpression'].includes(parent.type)) break;
         if (!parent.type.endsWith('Expression')
-            && !['TemplateLiteral', 'Property', 'SpreadElement'].includes(parent.type)) break;
+            && !['TemplateLiteral', 'SpreadElement'].includes(parent.type)) break;
         root = parent;
     }
     return root;
