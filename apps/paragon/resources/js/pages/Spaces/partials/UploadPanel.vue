@@ -399,7 +399,7 @@ defineExpose({
 
 <template>
     <Teleport v-if="dropTarget" to="body">
-        <ExtendedUploadErrorsDialog v-model:open="uploads.validationDialogOpen" :errors="uploads.validationDialogErrors" :description="uploads.validationDescription" />
+        <ExtendedUploadErrorsDialog v-model:open="uploads.validationDialogOpen" :description="uploads.validationDescription" :errors="uploads.validationDialogErrors" />
         <div v-if="dropzone.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />
@@ -416,6 +416,7 @@ defineExpose({
                         <!-- Toggle uploads -->
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
                             <Spinner v-if="uploads.isBusy" class="size-4 shrink-0" />
+
                             <X v-else-if="uploads.failedCount" class="size-4 shrink-0 text-destructive" />
                             <span class="sr-only">Toggle uploads</span>
                             <Check v-else class="size-4 shrink-0 text-foreground" />
@@ -458,6 +459,7 @@ defineExpose({
 
                                     <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadEngine.engine.value?.remove(item.id)">
                                         <Spinner v-if="item.status === 'uploading'" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" aria-hidden="true" />
+
                                         <Check v-else-if="item.status === 'succeeded'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
                                         <Clock9 v-else-if="item.status === 'queued' || item.status === 'blocked'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
                                         <CircleAlert v-else-if="item.status === 'failed'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />

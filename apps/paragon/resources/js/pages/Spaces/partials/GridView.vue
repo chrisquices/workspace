@@ -103,8 +103,8 @@ function preserveRangeAnchor(event: PointerEvent): void {
         class="relative flex-1 content-start select-none m-4 transition-all duration-200"
         :style="props.state?.containerStyle"
         tabindex="0"
-        @pointerdown.self="emptyArea.start($event)"
-        @click.self.exact="emptyArea.click($event)">
+        @click.self.exact="emptyArea.click($event)"
+        @pointerdown.self="emptyArea.start($event)">
         <ContextMenu v-for="{item, index, style} in props.state?.items ?? []" :key="item.uid">
             <ContextMenuTrigger as-child @contextmenu.stop>
                 <GridItem
@@ -134,7 +134,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                     @pointerenter="emit('hover', item, $event)"
                     @pointerleave="emit('hover-end')">
                     <GridItemContent>
-                        <ItemThumbnail :item="item" icon-class="size-10" class="size-full" />
+                        <ItemThumbnail class="size-full" icon-class="size-10" :item="item" />
                         <img
                             v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
                             :key="item.thumbnailAnimatedUrl"

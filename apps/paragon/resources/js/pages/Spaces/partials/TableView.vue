@@ -146,7 +146,7 @@ defineExpose({
                         <!-- Name -->
                         <TableCell :size="props.size" class="max-w-80">
                             <div class="flex min-w-0 items-center gap-2">
-                                <ItemThumbnail :item="item" icon-class="size-4" class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]" />
+                                <ItemThumbnail class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]" icon-class="size-4" :item="item" />
                                 <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
                             </div>
                         </TableCell>

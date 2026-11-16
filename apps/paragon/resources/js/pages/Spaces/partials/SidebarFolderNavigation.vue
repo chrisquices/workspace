@@ -230,9 +230,11 @@ const folderPrefetch = useTimeoutFn(
     function (uid: string) {
         const url = folderNavigation.url(uid);
 
-        if (url) router.prefetch(url, {}, {
-            cacheTags: ["space"],
-        });
+        if (url) {
+            router.prefetch(url, {}, {
+                cacheTags: ["space"],
+            });
+        }
     },
     75,
     {
@@ -271,7 +273,7 @@ defineExpose({
             </Tooltip>
         </SidebarHeader>
 
-        <SidebarContent data-space-folder-tree class="gap-3 pt-0">
+        <SidebarContent class="gap-3 pt-0" data-space-folder-tree>
             <UtilityBar>
 
                 <!-- New Collection -->
@@ -380,8 +382,8 @@ defineExpose({
                             v-model:expanded-ids="folderNavigation.expandedNodeUids"
                             :nodes="folderNavigation.nodes(collection.uid)"
                             :selected-node-id="props.selectedFolder?.uid"
-                            @activate="folderNavigation.open($event.id)"
-                            @contextmenu.capture="folderNavigation.contextmenu($event)">
+                            @contextmenu.capture="folderNavigation.contextmenu($event)"
+                            @activate="folderNavigation.open($event.id)">
                         </Tree>
                     </ContextMenuTrigger>
 

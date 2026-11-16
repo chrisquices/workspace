@@ -10,7 +10,7 @@ import FileController from "@/actions/App/Http/Controllers/FileController";
 import type { RestoreFolderOption, SpaceCollection, SpaceFolder } from "@/types/space";
 
 const props = defineProps<{
-    folders: SpaceFolder[],
+    folders: SpaceFolder[]
     collections: SpaceCollection[]
 }>();
 
