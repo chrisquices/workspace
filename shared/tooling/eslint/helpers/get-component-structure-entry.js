@@ -11,5 +11,24 @@ export function getComponentStructureEntry(root, node, sourceCode) {
     const matches = entries.filter((entry) => !entry.special && !entry.group && !entry.forbidden
         && matchesVueComponentName(node, entry.name));
     if (matches.length !== 1) return undefined;
+    if (!matches[0].name.startsWith(root.name)) {
+        const familyEntries = [];
+        const pendingEntries = [...(matches[0].children ?? [])];
+        for (const entry of pendingEntries) {
+            if (!entry.group && !entry.special && entry.name.startsWith(root.name)) familyEntries.push(entry);
+            pendingEntries.push(...(entry.children ?? []));
+        }
+        const pendingNodes = [...node.children];
+        let found = false;
+        for (const child of pendingNodes) {
+            if (child.type !== 'VElement') continue;
+            if (familyEntries.some((entry) => matchesVueComponentName(child, entry.name))) {
+                found = true;
+                break;
+            }
+            pendingNodes.push(...child.children);
+        }
+        if (!found) return undefined;
+    }
     return {...matches[0], comment: undefined, firstInParent: false, blankLine: undefined, blankLineAfter: undefined};
 }
