@@ -3,6 +3,7 @@ import { Copy, Download, RotateCcw, Square, SquareCheck, Trash2, X } from "@luci
 import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { ButtonGroup } from "workspace-packages/ui/button-group";
+import { formatFileSize } from "@/lib/file-size";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -33,18 +34,10 @@ const emit = defineEmits<{
 
 const selectedSize = computed(function (): string {
     const selected = new Set(props.selectedUids);
-    let size = props.items.reduce(function (total, item) {
+    const size = props.items.reduce(function (total, item) {
         return total + (selected.has(item.uid) ? item.size : 0);
     }, 0);
-    const units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
-    let unit = 0;
-
-    while (size >= 1000 && unit < units.length - 1) {
-        size /= 1000;
-        unit++;
-    }
-
-    return `${size.toFixed(1)} ${units[unit]}`;
+    return formatFileSize(size);
 });
 
 // endregion

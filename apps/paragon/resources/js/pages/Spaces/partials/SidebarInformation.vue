@@ -10,6 +10,7 @@ import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/si
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import { splitRenameFileName } from "@/lib/file-name";
+import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import SelectionPreview from "@/pages/Spaces/partials/SelectionPreview.vue";
 import type { SpaceItem } from "@/types/space";
@@ -54,7 +55,7 @@ const detailsSidebar = reactive({
             Items: detailsSidebar.selectedItems.length,
             Files: files.length,
             Folders: detailsSidebar.selectedItems.length - files.length,
-            "File size": `${size.toLocaleString()} B`,
+            "File size": formatFileSize(size),
         };
     }),
 

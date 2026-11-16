@@ -1,0 +1,172 @@
+[
+  {
+    "company": "Creanova",
+    "title": "Full Stack Web Engineer",
+    "url": "#",
+    "dates": "2026 - Present",
+    "bullets": [
+      "Co-built and maintained the media infrastructure for a streaming platform that peaked at 120K+ monthly visitors and currently serves 800+ paid subscribers, owning frontend, automation, and media pipeline systems.",
+      "Developed end-to-end media pipelines handling AI-assisted consolidation of data, filtering, and parsing, plus automated downloading, conversion, encoding, compression, and upload.",
+      "Built sitewide media-playback libraries extending standard HTML5 elements, plus reusable front-end components enabling rapid deployment of new platform instances from a shared codebase.",
+      "Engineered automation for scraping, content ingestion, comment moderation, and cryptocurrency-based payment processing, eliminating manual overhead across daily operations."
+    ],
+    "skills": [
+      {
+        "name": "Laravel",
+        "icon": "./img/skills/laravel.png"
+      },
+      {
+        "name": "Svelte",
+        "icon": "./img/skills/svelte.png"
+      },
+      {
+        "name": "VueJS",
+        "icon": "./img/skills/vuejs.png"
+      },
+      {
+        "name": "TypeScript",
+        "icon": "./img/skills/typescript.png"
+      },
+      {
+        "name": "InertiaJS",
+        "icon": "./img/skills/inertiajs.png"
+      },
+      {
+        "name": "Tailwind CSS",
+        "icon": "./img/skills/tailwindcss.png"
+      }
+    ]
+  },
+  {
+    "company": "MMJA",
+    "title": "Lead Engineer",
+    "url": "https://mymoneyja.com/",
+    "dates": "2023 - 2025",
+    "bullets": [
+      "Led the platform's v2 rewrite, modernizing the codebase and re-architecting core systems for maintainability and scale.",
+      "Updated legacy codebase to current web standards and accessibility guidelines, improving cross-browser compatibility and security.",
+      "Improved backend performance 2-5x by eliminating N+1 queries, adding database indexing, caching redundant query results, and removing redundant data mapping and loops.",
+      "Built user-facing features including real-time market data visualization, advanced charting with technical indicators, stock/index trackers, watchlists, portfolio analytics, and automated alerts."
+    ],
+    "skills": [
+      {
+        "name": "Laravel",
+        "icon": "./img/skills/laravel.png"
+      },
+      {
+        "name": "VueJS",
+        "icon": "./img/skills/vuejs.png"
+      },
+      {
+        "name": "InertiaJS",
+        "icon": "./img/skills/inertiajs.png"
+      },
+      {
+        "name": "Tailwind CSS",
+        "icon": "./img/skills/tailwindcss.png"
+      },
+      {
+        "name": "Realtime Data Vis",
+        "icon": "./img/skills/realtime.png"
+      },
+      {
+        "name": "Fintech",
+        "icon": "./img/skills/fintech.png"
+      }
+    ]
+  },
+  {
+    "company": "OMA",
+    "title": "Full Stack Web Engineer",
+    "url": "https://oma-dev.com.py/",
+    "dates": "2021 - 2023",
+    "bullets": [
+      "Owned end-to-end development across backend, frontend, API, and product design, delivering proprietary systems used by the parent company and its subsidiaries.",
+      "Presented technical progress and workflows to the CEO, and delivered demos and hands-on training to employees using each system, driving adoption across business units.",
+      "Built and maintained software spanning multiple domains: real estate management, CRM, invoicing and payment tracking, and restaurant ordering platforms."
+    ],
+    "skills": [
+      {
+        "name": "Laravel",
+        "icon": "./img/skills/laravel.png"
+      },
+      {
+        "name": "Livewire",
+        "icon": "./img/skills/livewire.png"
+      },
+      {
+        "name": "Alpine",
+        "icon": "./img/skills/alpinejs.png"
+      },
+      {
+        "name": "VueJS",
+        "icon": "./img/skills/vuejs.png"
+      },
+      {
+        "name": "Tailwind CSS",
+        "icon": "./img/skills/tailwindcss.png"
+      },
+      {
+        "name": "B2B",
+        "icon": "./img/skills/b2b.png"
+      }
+    ]
+  },
+  {
+    "company": "Opentech",
+    "title": "Full Stack Web Engineer",
+    "url": "https://www.opentech.com.py/",
+    "dates": "2020 - 2021",
+    "bullets": [
+      "Built and delivered features across client projects including Basa Bank, Sotheby's International Realty, Raices Real Estate, and Bristol.",
+      "Participated in client meetings to gather requirements and clarify technical specifications, keeping deliverables aligned with client expectations.",
+      "Collaborated with the team on feature implementation, code reviews, and resolving technical issues across projects."
+    ],
+    "skills": [
+      {
+        "name": "Laravel",
+        "icon": "./img/skills/laravel.png"
+      },
+      {
+        "name": "OctoberCMS",
+        "icon": "./img/skills/octobercms.png"
+      },
+      {
+        "name": "JQuery",
+        "icon": "./img/skills/jquery.png"
+      },
+      {
+        "name": "VueJS",
+        "icon": "./img/skills/vuejs.png"
+      },
+      {
+        "name": "Bootstrap",
+        "icon": "./img/skills/bootstrap.png"
+      }
+    ]
+  },
+  {
+    "company": "Freelancer Web Developer",
+    "title": "Web Developer",
+    "url": "#",
+    "dates": "2018 - 2020",
+    "bullets": [
+      "Designed and built custom business management systems for local retail and service businesses - inventory, sales/purchase records, invoicing, and customer/CRM databases - end-to-end from requirements to production.",
+      "Built and deployed landing pages and promotional websites, managing domains, hosting, deployment, and ongoing maintenance under recurring monthly retainers."
+    ],
+    "skills": [
+      {
+        "name": "Laravel",
+        "icon": "./img/skills/laravel.png"
+      },
+      {
+        "name": "VueJS",
+        "icon": "./img/skills/vuejs.png"
+      },
+      {
+        "name": "Tailwind CSS",
+        "icon": "./img/skills/tailwindcss.png"
+      }
+    ]
+  }
+]
