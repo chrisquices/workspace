@@ -20,8 +20,7 @@ const attributeOrder = [
     'v-once',
     'v-memo',
     'ref',
-    '#indicator-icon',
-    '#context-menu',
+    null,
     'key',
 
     // Element identity
@@ -273,6 +272,11 @@ const attributeOrder = [
 const ranks = new Map(attributeOrder.map((name, index) => [name, index]));
 
 function attributeRank(attribute, name) {
+    if (attribute.directive && attribute.key.name.name === 'slot'
+        && attribute.key.argument?.type === 'VIdentifier' && !attribute.key.modifiers.length) {
+        return ranks.get(null) * 2;
+    }
+
     const direct = ranks.get(name);
     if (direct !== undefined) return direct * 2;
 

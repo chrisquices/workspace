@@ -1,6 +1,7 @@
 import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
 
 import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
 
 export const structure = [
     {
@@ -95,7 +96,22 @@ export const structure = [
     },
 ];
 
-const uiRuleOrChecks = createComponentRules(structure);
+const uiRuleOrChecks = createComponentRules(structure, {
+    allowAdditionalParent(node) {
+        if (!matchesVueComponentName(node, 'BreadcrumbLink')) return false;
+
+        for (let ancestor = node.parent; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
+            const slot = ancestor.startTag.attributes.find((attribute) => attribute.directive && attribute.key.name.name === 'slot');
+            if (!slot) continue;
+
+            const owner = ancestor.rawName === 'template' ? ancestor.parent : ancestor;
+            return slot.key.argument?.type === 'VIdentifier' && slot.key.argument.name === 'trailing'
+                && matchesVueComponentName(owner, 'BreadcrumbResponsive');
+        }
+
+        return false;
+    },
+});
 
 const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the breadcrumbs UI component structure and usage conventions.', uiRuleOrChecks);
 
