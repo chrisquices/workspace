@@ -4,7 +4,9 @@ import { Button } from "workspace-packages/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { deleteMethod } from "@/actions/App/Http/Controllers/CollectionController";
 
-const props = defineProps<{spaceUid: string}>();
+const props = defineProps<{
+    spaceUid: string
+}>();
 
 // region --- Delete Collection ----------------------------------------------------------------------------------------
 const deleteCollectionAlertDialog = useInertiaHelperForm({
@@ -23,12 +25,17 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            this.delete(deleteMethod.url({spaceUid: props.spaceUid, uid: this.uid}), {
+            this.delete(deleteMethod.url({
+                spaceUid: props.spaceUid,
+                uid: this.uid,
+            }), {
                 invalidateCacheTags: ["space"],
                 preserveState: true,
+
                 onSuccess: function () {
                     deleteCollectionAlertDialog.hide();
                 },
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -36,25 +43,41 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
         },
     },
 });
+
 // endregion
 
-defineExpose({show: deleteCollectionAlertDialog.show});
+defineExpose({
+    show: deleteCollectionAlertDialog.show,
+});
 </script>
 
 <template>
-    <AlertDialog :open="deleteCollectionAlertDialog.isOpen" :dismissible="!deleteCollectionAlertDialog.processing" :processing="deleteCollectionAlertDialog.processing" @update:open="deleteCollectionAlertDialog.setOpen">
+
+    <!-- Only empty collections can be deleted. Items in Trash must also be moved or permanently deleted first. -->
+    <AlertDialog
+        :open="deleteCollectionAlertDialog.isOpen"
+        :dismissible="!deleteCollectionAlertDialog.processing"
+        :processing="deleteCollectionAlertDialog.processing"
+        @update:open="deleteCollectionAlertDialog.setOpen">
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Delete {{ deleteCollectionAlertDialog.name }}?</AlertDialogTitle>
                 <AlertDialogDescription>Only empty collections can be deleted. Items in Trash must also be moved or permanently deleted first.</AlertDialogDescription>
             </AlertDialogHeader>
+
             <AlertDialogFooter>
+
                 <!-- Delete Collection -->
                 <AlertDialogAction as-child @click.prevent="deleteCollectionAlertDialog.handleSubmit()">
-                    <Button type="button" variant="destructive" size="default" :loading="deleteCollectionAlertDialog.processing"><span>Delete Collection</span></Button>
+                    <Button type="button" variant="destructive" size="default" :loading="deleteCollectionAlertDialog.processing">
+                        <span>Delete Collection</span>
+                    </Button>
                 </AlertDialogAction>
+
                 <AlertDialogCancel :disabled="deleteCollectionAlertDialog.processing">Cancel</AlertDialogCancel>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>
 </template>
+
+<style></style>

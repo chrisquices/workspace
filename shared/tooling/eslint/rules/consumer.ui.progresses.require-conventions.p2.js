@@ -4,18 +4,18 @@ import createComponentRules from '#eslint/helpers/create-component-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
-    {FileMetadata: {flags: ['required', 'blank-line-after-if-next-sibling']}},
+    {Progress: {flags: ['required', 'single-liner', 'blank-line-after-if-next-sibling']}},
 ];
 
 const uiRuleOrChecks = createComponentRules(structure);
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the file-metadata-displays UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the Progress UI component structure and usage conventions.', uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the file-metadata-displays UI component structure and usage conventions.',
+        description: 'Follow the Progress UI component structure and usage conventions.',
         includeInReadme: true,
     },
 };

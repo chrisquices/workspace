@@ -40,6 +40,17 @@ function projectChildren(node, entries, matches) {
     function project(child) {
         const direct = [{node: child, sourceNode: child, beforeNode: child, afterNode: child}];
         if (declarations.some((entry) => matches(child, entry.name))) return direct;
+        if (child.type === 'VElement' && child.rawName === 'template'
+            && child.startTag.attributes.some((attribute) => attribute.directive
+                && ['if', 'else-if', 'else', 'for'].includes(attribute.key.name.name))
+            && !child.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'slot')) {
+            const projected = meaningfulChildren(child).flatMap(project);
+            if (!projected.length) return direct;
+            for (const candidate of projected) candidate.sourceNode = child;
+            projected[0].beforeNode = child;
+            projected.at(-1).afterNode = child;
+            return projected;
+        }
         const wrapper = Object.entries(transparentWrappers).find(([name]) => matchesVueComponentName(child, name))?.[1];
         if (!wrapper) return direct;
 

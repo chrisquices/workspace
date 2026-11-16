@@ -226,6 +226,7 @@ const attributeOrder = [
     '@before-enter',
     '@open-auto-focus',
     '@close-auto-focus',
+    '@close-auto-focus.prevent',
     '@focus',
     '@blur',
     '@focusin',
