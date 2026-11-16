@@ -1,0 +1,324 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\File\CopyFileRequest;
+use App\Http\Requests\File\DeleteMultipleFileRequest;
+use App\Http\Requests\File\DownloadFileRequest;
+use App\Http\Requests\File\DownloadMultipleFileRequest;
+use App\Http\Requests\File\MoveFileRequest;
+use App\Http\Requests\File\RestoreMultipleFileRequest;
+use App\Http\Requests\File\RestoreFileRequest;
+use App\Http\Requests\File\StoreFileRequest;
+use App\Http\Requests\File\UpdateFileRequest;
+use App\Services\FileService;
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
+
+class FileController extends Controller
+{
+    public function __construct(private readonly FileService $fileService) {}
+
+    public function store(StoreFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+        $this->fileService->store(userId: $user->id, spaceUid: $data['spaceUid'], collectionUid: $data['collectionUid'], name: $data['name'], parentUid: $data['parentUid'] ?? null);
+
+        return to_route('spaces.show', [
+            'uid' => isset($data['parentUid']) ? 'fo-'.$data['parentUid'] : 'co-'.$data['collectionUid'],
+        ]);
+    }
+
+    public function update(UpdateFileRequest $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+        try {
+            $this->fileService->update(userId: $user->id, uid: $uid, name: $request->validated(key: 'name'));
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: [
+                'name' => $exception->getMessage(),
+            ]);
+        }
+
+        return back();
+    }
+
+    public function move(MoveFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+
+        try {
+            $movedUids = $this->fileService->move(userId: $user->id, sourceSpaceUid: $data['sourceSpaceUid'], destinationSpaceUid: $data['destinationSpaceUid'], destinationCollectionUid: $data['destinationCollectionUid'], uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'uids' => 'The selected files or destination folder are no longer available.',
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: [
+                'destinationFolderUid' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'uids' => 'Unable to move the selected files. Please try again.',
+            ]);
+        }
+
+        return Inertia::flash(key: 'affectedItemUids', value: $movedUids)->back();
+    }
+
+    public function copy(CopyFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+
+        try {
+            $copiedUids = $this->fileService->copy(userId: $user->id, sourceSpaceUid: $data['sourceSpaceUid'], destinationSpaceUid: $data['destinationSpaceUid'], destinationCollectionUid: $data['destinationCollectionUid'], uids: $data['uids'], destinationFolderUid: $data['destinationFolderUid']);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'uids' => 'The selected files or destination folder are no longer available.',
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: [
+                'destinationFolderUid' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'uids' => 'Unable to copy the selected files. Please try again.',
+            ]);
+        }
+
+        return Inertia::flash(key: 'affectedItemUids', value: $copiedUids)->back();
+    }
+
+    public function thumbnail(Request $request, string $uid, bool $animated = false): BinaryFileResponse
+    {
+        $user = $request->user();
+
+        try {
+            $display = $this->fileService->prepareDisplay(userId: $user->id, uid: $uid, thumbnail: true, animated: $animated);
+        } catch (FileNotFoundException) {
+            abort(404);
+        }
+
+        return response()->file(file: $display['path'], headers: [
+            'Content-Type' => $display['mimeType'],
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ])->setPrivate();
+    }
+
+    public function show(Request $request, string $uid): BinaryFileResponse
+    {
+        $user = $request->user();
+
+        try {
+            $display = $this->fileService->prepareDisplay(userId: $user->id, uid: $uid);
+        } catch (FileNotFoundException) {
+            abort(404);
+        }
+
+        return response()->file(file: $display['path'], headers: [
+            'Content-Type' => $display['mimeType'],
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ])->setPrivate()->setContentDisposition(disposition: 'inline', filename: $display['name']);
+    }
+
+    public function download(DownloadFileRequest $request, string $uid): BinaryFileResponse|StreamedResponse
+    {
+        $user = $request->user();
+
+        try {
+            $download = $this->fileService->prepareDownload(userId: $user->id, uid: $uid, format: $request->validated(key: 'format'));
+        } catch (FileNotFoundException|ModelNotFoundException) {
+            abort(404);
+        } catch (InvalidArgumentException $exception) {
+            abort(422, $exception->getMessage());
+        } catch (Throwable $exception) {
+            report($exception);
+
+            abort(422, 'Unable to prepare this image. Try downloading the original.');
+        }
+
+        $headers = [
+            'Content-Type' => $download['mimeType'],
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($download['path'] !== null) {
+            return response()->download(file: $download['path'], name: $download['name'], headers: $headers)->setPrivate();
+        }
+
+        $contents = $download['contents'];
+
+        return response()->streamDownload(callback: function () use ($contents): void {
+            echo $contents;
+        }, name: $download['name'], headers: [
+            ...$headers,
+            'Content-Length' => strlen($contents),
+        ])->setPrivate();
+    }
+
+    public function downloadMultiple(DownloadMultipleFileRequest $request): BinaryFileResponse
+    {
+        $user = $request->user();
+
+        try {
+            $path = $this->fileService->prepareMultipleDownload(userId: $user->id, uids: $request->validated(key: 'uids'));
+        } catch (FileNotFoundException|ModelNotFoundException) {
+            abort(404);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            abort(422, 'Unable to prepare the selected files for download.');
+        }
+
+        return response()->download(file: $path, name: 'files.zip', headers: [
+            'Content-Type' => 'application/zip',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ])->setPrivate()->deleteFileAfterSend(shouldDelete: true);
+    }
+
+    public function delete(Request $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $destination = $this->fileService->deleteFile(userId: $user->id, uid: $uid);
+        } catch (ModelNotFoundException) {
+            abort(404);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'file' => 'Unable to delete the file. Please try again.',
+            ]);
+        }
+
+        return $request->header('X-Space-Return-Collection') === '1' ? to_route('spaces.show', ['uid' => 'co-'.$destination['collectionUid']]) : back();
+    }
+
+    public function deleteMultiple(DeleteMultipleFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->deleteMultiple(userId: $user->id, uids: $request->validated(key: 'uids'));
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'uids' => 'One or more selected files are no longer available.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'uids' => 'Unable to delete all selected files. Please try again.',
+            ]);
+        }
+
+        return back();
+    }
+
+    public function restore(RestoreFileRequest $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->restore(userId: $user->id, uid: $uid, destinationFolderUid: $request->validated('destinationFolderUid'));
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['destinationFolderUid' => $exception->getMessage()]);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'file' => 'This item is no longer in Trash.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'file' => 'Unable to restore this item. Please try again.',
+            ]);
+        }
+
+        return back();
+    }
+
+    public function restoreMultiple(RestoreMultipleFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->restoreMultiple(userId: $user->id, uids: $request->validated(key: 'uids'), destinationFolderUid: $request->validated('destinationFolderUid'));
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['destinationFolderUid' => $exception->getMessage()]);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'uids' => 'One or more selected items are no longer in Trash.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'uids' => 'Unable to restore the selected items. Please try again.',
+            ]);
+        }
+
+        return back();
+    }
+
+    public function purge(Request $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->purge(userId: $user->id, uid: $uid);
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'file' => 'This item is no longer in Trash.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'file' => 'Unable to permanently delete this item. Please try again.',
+            ]);
+        }
+
+        return back();
+    }
+
+    public function purgeMultiple(DeleteMultipleFileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->purgeMultiple(userId: $user->id, uids: $request->validated(key: 'uids'));
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'uids' => 'One or more selected items are no longer in Trash.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'uids' => 'Unable to permanently delete all selected items. Please try again.',
+            ]);
+        }
+
+        return back();
+    }
+}

@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Preference;
+
+class PreferenceService
+{
+    public function getPreferences(int $userId): ?Preference
+    {
+        return Preference::query()
+            ->where('user_id', $userId)
+            ->first();
+    }
+
+    /** @param array<string, mixed> $data */
+    public function update(int $userId, array $data): void
+    {
+        Preference::query()
+            ->updateOrCreate([
+                'user_id' => $userId,
+            ], $data);
+    }
+}

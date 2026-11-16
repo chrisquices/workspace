@@ -1,0 +1,410 @@
+<script setup lang="ts">
+import {Head, usePage} from "@inertiajs/vue3";
+import {useEventListener, useTimeoutFn} from "@vueuse/core";
+import {computed, reactive, toRef, useTemplateRef, watch} from "vue";
+import type {tableSizes} from "workspace-packages/ui/table";
+import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
+import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
+import {useLocalPreference} from "@/lib/local-preferences";
+import {show as spaceShow, trash as spaceTrash} from "@/routes/spaces";
+import type {Space, SpaceCollection, SpaceFolder, SpaceItem} from "@/types/space";
+import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
+import ContextMenuItems from "@/pages/Spaces/partials/ContextMenuItems.vue";
+import SidebarInformation from "@/pages/Spaces/partials/SidebarInformation.vue";
+import DeleteFileAlertDialog from "@/pages/Spaces/partials/DeleteFileAlertDialog.vue";
+import DeleteFilesAlertDialog from "@/pages/Spaces/partials/DeleteFilesAlertDialog.vue";
+import {downloadFile, downloadFiles, getFolderPath, useEsbelleClipboard} from "@/lib/esbelle";
+import {usePreview} from "@/components/Preview";
+import PromptSidebar from "@/pages/Spaces/partials/PromptSidebar.vue";
+import Toolbar from "@/pages/Spaces/partials/Toolbar.vue";
+import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
+import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
+import Thumbnail from "@/pages/Spaces/partials/Thumbnail.vue";
+import LoadingContent from "@/pages/Spaces/partials/LoadingContent.vue";
+import GridView from "@/pages/Spaces/partials/GridView.vue";
+import Selection from "@/pages/Spaces/partials/Selection.vue";
+import MoveFiles from "@/pages/Spaces/partials/MoveFiles.vue";
+
+const props = defineProps<{
+  spaces: Space[]
+  selectedSpace: Space
+  collections: SpaceCollection[]
+  selectedCollection: SpaceCollection | null
+  folders: SpaceFolder[]
+  selectedFolder: SpaceItem | null
+  items: SpaceItem[]
+  filters: {
+    search: string
+    sortBy: "name" | "type" | "size" | "created_at"
+    sortDirection: "asc" | "desc"
+    types: string[]
+  }
+  isTrash: boolean
+}>();
+
+// region --- Current URL ----------------------------------------------------------------------------------------------
+const currentUrl = computed(function () {
+  if (props.isTrash) {
+    return spaceTrash.url(`sp-${props.selectedSpace.uid}`);
+  }
+
+  if (props.selectedFolder) {
+    return spaceShow.url(`fo-${props.selectedFolder.uid}`);
+  }
+
+  if (props.selectedCollection) {
+    return spaceShow.url(`co-${props.selectedCollection.uid}`);
+  }
+
+  return spaceShow.url(`sp-${props.selectedSpace.uid}`);
+});
+// endregion
+
+// region --- Page Title -----------------------------------------------------------------------------------------------
+const pageTitle = computed(function () {
+  if (props.isTrash) return "Trash";
+
+  return props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name;
+});
+// endregion
+
+const preferences = reactive({
+  viewMode: useLocalPreference("space.view-mode"),
+  gridSize: useLocalPreference("space.grid-size"),
+  tableSize: useLocalPreference("space.table-size"),
+
+  tableControlSize: computed(function (): keyof typeof tableSizes {
+    const sizes = ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const;
+
+    return sizes[preferences.tableSize[0]] ?? "default";
+  }),
+});
+
+const items = reactive({
+  loadedItems: computed(function () {
+    return props.items;
+  }),
+
+  gridElement: useTemplateRef<InstanceType<typeof GridView>>("spaceGrid"),
+});
+
+// region --- Recent Items ---------------------------------------------------------------------------------------------
+const recentItems = reactive({
+  uids: new Set<string>(),
+  timeout: useTimeoutFn(function (): void {
+    recentItems.uids.clear();
+  }, 2000, {immediate: false}),
+});
+
+watch(toRef(usePage(), "flash"), function (flash, previous) {
+  const uids = flash.affectedItemUids;
+  if (!uids?.length || uids === previous?.affectedItemUids) return;
+
+  recentItems.uids = new Set(uids);
+  recentItems.timeout.start();
+}, {immediate: true, flush: "sync"});
+watch(function () { return props.selectedSpace.uid; }, function () {
+  recentItems.uids.clear();
+  recentItems.timeout.stop();
+});
+// endregion
+
+const spacePage = useTemplateRef<InstanceType<typeof Page>>("spacePage");
+const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
+const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
+const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
+const folderSidebar = useTemplateRef<InstanceType<typeof PromptSidebar>>("folderSidebar");
+// region --- Preview --------------------------------------------------------------------------------------------------
+const preview = usePreview();
+
+watch(function () { return props.selectedSpace.uid; }, function () {
+  preview.close();
+});
+// endregion
+const detailsSidebar = useTemplateRef<InstanceType<typeof SidebarInformation>>("detailsSidebar");
+const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof DeleteFileAlertDialog>>("deleteFileAlertDialog");
+const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAlertDialog>>("deleteFilesAlertDialog");
+
+const spaceHotkeys = useHotkeys({
+  config: function () {
+    return {input: {target: spacePage.value?.$el?.ownerDocument ?? null}};
+  },
+  bindings: [{
+    id: "open-parent-folder",
+    keys: ["meta+arrowup", "ctrl+arrowup", "ctrl+meta+arrowup"],
+    allowInControls: true,
+    preventDefault: false,
+    handler: function ({event}) {
+      if (!spaceShortcutAllowed(event) || props.isTrash || !props.selectedFolder) return;
+      event.preventDefault();
+      folderSidebar.value?.open(getFolderPath(props.folders, props.selectedFolder.uid).at(-2)?.uid ?? null);
+    },
+  }, {
+    id: "open-focused-item",
+    keys: ["meta+arrowdown", "ctrl+arrowdown", "ctrl+meta+arrowdown"],
+    allowInControls: true,
+    preventDefault: false,
+    handler: function ({event}) {
+      if (!spaceShortcutAllowed(event)) return;
+      const item = items.loadedItems.find(function (candidate) { return candidate.uid === detailsSidebar.value?.uid; });
+      if (!item) {
+        const first = items.loadedItems[0];
+        if (first && focusPreviewedItem(first.uid)) event.preventDefault();
+        return;
+      }
+      if (item.type === "folder" && props.isTrash) return;
+      event.preventDefault();
+      if (item.type === "folder") folderSidebar.value?.open(item.uid);
+      else preview.open(() => props.items, item.uid, focusPreviewedItem);
+    },
+  }, {
+    id: "move-items-to-trash",
+    keys: ["meta+backspace", "meta+delete"],
+    allowInControls: true,
+    preventDefault: false,
+    handler: function ({event}) {
+      if (!spaceShortcutAllowed(event) || props.isTrash) return;
+      const selected = selection.value?.selected ?? [];
+      const uid = selected[0] ?? detailsSidebar.value?.uid;
+      if (!uid) return;
+      const item = items.loadedItems.find(function (candidate) { return candidate.uid === uid; });
+      if (!item) return;
+      event.preventDefault();
+      if (selected.length > 1) deleteFilesAlertDialog.value?.show({uids: [...selected]});
+      else deleteFileAlertDialog.value?.show({uid: item.uid, name: item.name});
+    },
+  }],
+});
+
+// region --- Clipboard ------------------------------------------------------------------------------------------------
+const clipboard = useEsbelleClipboard();
+
+useEventListener(function () {
+  return spacePage.value?.$el?.ownerDocument as Document | undefined;
+}, "keydown", function (event: KeyboardEvent) {
+  if (event.defaultPrevented || event.repeat || event.shiftKey || !spaceShortcutAllowed(event, true) || props.isTrash || !props.selectedCollection) return;
+  const mac = spaceHotkeys.state.value?.platform === "mac";
+  if (mac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return;
+
+  if (event.code === "KeyC" && !event.altKey) {
+    if (spacePage.value?.$el?.ownerDocument.getSelection()?.toString()) return;
+    let uids = selection.value?.selected ?? [];
+    if (!uids.length && detailsSidebar.value?.uid) uids = [detailsSidebar.value.uid];
+    if (!uids.length || clipboard.processing) return;
+    event.preventDefault();
+    clipboard.copy(uids);
+  } else if (event.code === "KeyV" && clipboard.count) {
+    event.preventDefault();
+    clipboard.paste(props.selectedFolder?.uid ?? null, event.altKey);
+  }
+});
+// endregion
+
+function spaceShortcutAllowed(event: KeyboardEvent, allowControls: boolean = false): boolean {
+  const root = spacePage.value?.$el as HTMLElement | undefined;
+  const target = event.target;
+  if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) return false;
+  if (preview.isOpen || root.ownerDocument.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')) return false;
+  if (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"], [contenteditable]:not([contenteditable="false"])')) return false;
+  const control = target.closest('button, a[href], [role="checkbox"], [role="slider"], [role="menuitem"]');
+  return allowControls || !control;
+}
+
+function focusPreviewedItem(uid: string): boolean {
+  if (!selection.value?.focusItem(uid)) return false;
+  detailsSidebar.value?.focus(uid);
+  return true;
+}
+
+function clearFocusedItem(): void {
+  selection.value?.engine?.clear();
+  selection.value?.engine?.setFocused(null);
+  detailsSidebar.value?.focus(null);
+}
+
+watch(function () {
+  return [preview.isOpen, preview.currentUid] as const;
+}, function ([isOpen, uid]) {
+  if (isOpen && uid && preview.onCloseFocus === focusPreviewedItem) detailsSidebar.value?.focus(uid);
+});
+</script>
+
+<template>
+  <Head :title="pageTitle"/>
+
+  <Page ref="spacePage" class="[&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-accent [&_[data-drop-active]]:ring-inset" @dragstart.prevent
+        @pointerover="folderSidebar?.prefetch($event)" @pointerout="folderSidebar?.prefetch($event)">
+
+    <!-- Folder Navigation -->
+    <PageAside>
+      <PromptSidebar>
+      </PromptSidebar>
+    </PageAside>
+
+    <!-- Main -->
+    <PageMain :key="props.selectedSpace.uid">
+
+      <!-- Space -->
+      <ContextMenu>
+        <ContextMenuTrigger as-child>
+          <PageSection>
+
+            <!-- Toolbar -->
+            <div class="flex w-full">
+              <Toolbar
+                  ref="toolbar"
+                  v-model:view-mode="preferences.viewMode"
+                  v-model:grid-size="preferences.gridSize"
+                  v-model:table-size="preferences.tableSize"
+                  :url="currentUrl"
+                  :item-count="items.loadedItems.length"
+                  class="min-w-0 flex-1"
+                  :sort-by="props.filters.sortBy"
+                  :sort-direction="props.filters.sortDirection"/>
+            </div>
+
+            <PageSectionContent class="space-view-content"
+                                :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
+                                :data-space-collection="!props.isTrash && !props.selectedFolder ? props.selectedCollection?.uid : undefined">
+              <LoadingContent label="Searching files" :loading="false">
+
+                <!-- Space empty state -->
+                <template v-if="!items.loadedItems.length">
+                  <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @new-collection="folderSidebar?.newCollection()" @open-collection="folderSidebar?.openCollection($event)"/>
+                </template>
+
+                <!-- Space view transition -->
+                <Transition
+                    mode="out-in"
+                    enter-active-class="transition-opacity duration-50 ease-out motion-reduce:transition-none"
+                    enter-from-class="opacity-0"
+                    enter-to-class="opacity-100"
+                    leave-active-class="pointer-events-none transition-opacity duration-100 ease-in motion-reduce:transition-none"
+                    leave-from-class="opacity-100"
+                    leave-to-class="opacity-0">
+
+                  <!-- Space files -->
+                  <GridView
+                      v-if="items.loadedItems.length && preferences.viewMode === 'grid'"
+                      ref="spaceGrid"
+                      key="grid"
+                      :item-size="preferences.gridSize[0]"
+                      :recently-copied-or-moved-item-uids="recentItems.uids"
+                      :focused-uid="detailsSidebar?.uid"
+                      :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
+                      :animated-loaded-url="thumbnail?.loadedUrl"
+                      :state="null"
+                      @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
+                      @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                      @toggle="selection?.engine?.toggle($event)"
+                      @select-range="selection?.selectRange($event)"
+                      @animation-error="thumbnail?.stop()"
+                      @animation-load="thumbnail?.loaded($event)"
+                      @focus="detailsSidebar?.focus($event)"
+                      @clear-focus="clearFocusedItem()"
+                      @hover="thumbnail?.play"
+                      @hover-end="thumbnail?.stop()"
+                      :selected-uids="selection?.selected ?? []">
+                    <template #context-menu="{ item }">
+                      <ContextMenuItems
+                          :processing-rename="false"
+                          :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
+                          :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
+                          :processing-restore="false"
+                          :processing-purge-file="false"
+                          :processing-purge-files="false"
+                          @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                          @close-auto-focus.prevent
+                          :item="item"
+                          :selected-uids="selection?.selected ?? []"
+                          :is-trash="props.isTrash"
+                          :clipboard-processing="clipboard.processing"
+                          @copy="clipboard.copy($event)"
+                          @download="downloadFile($event.uid, $event.format)"
+                          @download-zip="downloadFiles($event)"
+                          @delete-file="deleteFileAlertDialog?.show($event)"
+                          @delete-files="deleteFilesAlertDialog?.show($event)"/>
+                    </template>
+                  </GridView>
+                </Transition>
+
+                <Selection
+                    ref="selection"
+                    :element="preferences.viewMode === 'grid' ? items.gridElement?.$el ?? null : null"
+                    :view-mode="preferences.viewMode"
+                    :columns="1"
+                    :items="items.loadedItems"
+                    :virtualizer="null"/>
+              </LoadingContent>
+            </PageSectionContent>
+          </PageSection>
+        </ContextMenuTrigger>
+      </ContextMenu>
+
+      <TransitionGroup
+          tag="div"
+          name="floating-bars"
+          class="pointer-events-none absolute bottom-topbar-height-xs inset-x-2 z-20 mb-2 flex flex-col items-center gap-2">
+        <FloatingActionBar
+            v-if="selection?.selected.length"
+            key="selection"
+            class="pointer-events-auto"
+            :clipboard-processing="clipboard.processing"
+            @copy="clipboard.copy(selection?.selected ?? [])"
+            :item-count="items.loadedItems.length"
+            :selected-count="selection?.selected.length ?? 0"
+            :items="items.loadedItems"
+            :selected-uids="selection?.selected ?? []"
+            :processing="{
+                      restore: false,
+                      purge: false,
+                      delete: deleteFilesAlertDialog?.processing ?? false,
+                  }"
+            @select-all="selection?.engine?.selectAll()"
+            @clear="selection?.engine?.clear()"
+            @download="downloadFiles(selection?.selected ?? [])"
+            :is-trash="props.isTrash"
+            @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"/>
+      </TransitionGroup>
+    </PageMain>
+
+    <!-- File Information -->
+    <PageAside>
+      <SidebarInformation :key="props.selectedSpace.uid" ref="detailsSidebar" :items="props.items" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash"/>
+    </PageAside>
+
+    <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :space-uid="props.selectedSpace.uid" :collection="props.selectedCollection" :collections="props.collections" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
+               :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" @open-folder="folderSidebar?.open($event, true)" @open-collection="folderSidebar?.openCollection($event, true)" />
+
+    <DeleteFileAlertDialog :key="`DeleteFileAlertDialog-${props.selectedSpace.uid}`" ref="deleteFileAlertDialog" :folders="props.folders" :selected-folder="props.selectedFolder"/>
+    <DeleteFilesAlertDialog :key="`DeleteFilesAlertDialog-${props.selectedSpace.uid}`" ref="deleteFilesAlertDialog"/>
+    <Thumbnail :key="`Thumbnail-${props.selectedSpace.uid}`" ref="thumbnail" :items="props.items"/>
+  </Page>
+</template>
+
+<style scoped>
+.floating-bars-move,
+.floating-bars-enter-active,
+.floating-bars-leave-active {
+  transition: transform 200ms ease, opacity 200ms ease;
+}
+
+.floating-bars-enter-from,
+.floating-bars-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.floating-bars-leave-active {
+  position: absolute;
+  bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-bars-move,
+  .floating-bars-enter-active,
+  .floating-bars-leave-active {
+    transition: none;
+  }
+}
+</style>

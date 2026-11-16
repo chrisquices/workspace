@@ -1,0 +1,168 @@
+import FileController from "@/actions/App/Http/Controllers/FileController";
+import type { DownloadFormat, SpaceFolder } from "@/types/space";
+import { computed, onBeforeUnmount, reactive, watch } from "vue";
+import { usePage } from "@inertiajs/vue3";
+import { toast } from "workspace-packages/ui/toast";
+import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
+
+const clipboardContents = reactive({
+    userId: null as number | null,
+    uids: [] as string[],
+    spaceUid: null as string | null,
+});
+
+export function useEsbelleClipboard() {
+    const page = usePage();
+    const newFiles = useInertiaHelperForm({
+        config: {
+            openable: false,
+            minimumLoading: false,
+        },
+        form: {
+            uids: [] as string[],
+            sourceSpaceUid: "",
+            destinationSpaceUid: "",
+            destinationCollectionUid: "",
+            destinationFolderUid: null as string | null,
+
+            handleSubmit(): void {
+                if (this.processing) return;
+
+                this.submit();
+            },
+
+            submit(): void {
+                const count = this.uids.length;
+
+                this.post(FileController.copy.url(), {
+                    invalidateCacheTags: ["space"],
+                    only: ["items", "folders", "collections", "selectedCollection"],
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: function () {
+                        clipboardContents.uids = [];
+                        toast.success(`Copied ${count} ${count === 1 ? "item" : "items"} successfully`);
+                    },
+                    onError: function (errors) {
+                        toastFirstValidationError(errors);
+                    },
+                });
+            },
+        },
+    });
+    const moveFiles = useInertiaHelperForm({
+        config: {
+            openable: false,
+            minimumLoading: false,
+        },
+        form: {
+            uids: [] as string[],
+            sourceSpaceUid: "",
+            destinationSpaceUid: "",
+            destinationCollectionUid: "",
+            destinationFolderUid: null as string | null,
+
+            handleSubmit(): void {
+                if (this.processing) return;
+
+                this.submit();
+            },
+
+            submit(): void {
+                const count = this.uids.length;
+
+                this.patch(FileController.move.url(), {
+                    invalidateCacheTags: ["space"],
+                    only: ["items", "folders", "collections", "selectedCollection"],
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: function () {
+                        clipboardContents.uids = [];
+                        toast.success(`Moved ${count} ${count === 1 ? "item" : "items"} successfully`);
+                    },
+                    onError: function (errors) {
+                        toastFirstValidationError(errors);
+                    },
+                });
+            },
+        },
+    });
+
+    watch(function () {
+        return page.props.auth.user?.id ?? null;
+    }, function (userId) {
+        if (clipboardContents.userId === userId) return;
+        newFiles.cancel();
+        moveFiles.cancel();
+        clipboardContents.uids = [];
+        clipboardContents.userId = userId;
+        clipboardContents.spaceUid = null;
+    }, {immediate: true, flush: "sync"});
+
+    onBeforeUnmount(function () {
+        newFiles.cancel();
+        moveFiles.cancel();
+    });
+
+    return reactive({
+        count: computed(function () { return clipboardContents.uids.length; }),
+        processing: computed(function () { return newFiles.processing || moveFiles.processing; }),
+
+        copy(uids: string[]): void {
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !page.props.space || !uids.length) return;
+            clipboardContents.uids = Array.from(new Set(uids));
+            clipboardContents.spaceUid = page.props.space.uid;
+        },
+
+        clear(): void {
+            if (newFiles.processing || moveFiles.processing) return;
+            clipboardContents.uids = [];
+        },
+
+        paste(destinationFolderUid: string | null, move: boolean = false): void {
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.spaceUid || !page.props.space || !page.props.collection || page.props.isTrash) return;
+            if (destinationFolderUid !== null && clipboardContents.uids.includes(destinationFolderUid)) {
+                toast.error("Choose a destination outside the copied folders.");
+                return;
+            }
+            const form = move ? moveFiles : newFiles;
+            form.uids = clipboardContents.uids.slice();
+            form.sourceSpaceUid = clipboardContents.spaceUid;
+            form.destinationSpaceUid = page.props.space.uid;
+            form.destinationCollectionUid = page.props.collection.uid;
+            form.destinationFolderUid = destinationFolderUid;
+            form.handleSubmit();
+        },
+    });
+}
+
+export function getFolderPath(folders: SpaceFolder[], uid: string | null): SpaceFolder[] {
+    if (uid === null) return [];
+
+    for (const folder of folders) {
+        if (folder.uid === uid) return [folder];
+
+        const path = getFolderPath(folder.children, uid);
+        if (path.length) return [folder, ...path];
+    }
+
+    return [];
+}
+
+export function downloadFile(uid: string, format: DownloadFormat): void {
+    window.location.assign(FileController.download.url(uid, {
+        query: {
+            format: format,
+        },
+    }));
+}
+
+export function downloadFiles(uids: string[]): void {
+    if (!uids.length) return;
+
+    window.location.assign(FileController.downloadMultiple.url({
+        query: {
+            uids: uids,
+        },
+    }));
+}
