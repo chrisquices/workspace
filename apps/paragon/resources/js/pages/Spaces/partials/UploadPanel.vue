@@ -21,14 +21,12 @@ import { mediaIcons } from "@/lib/media";
 import ExtendedUploadErrorsDialog from "@/pages/Spaces/partials/ExtendedUploadErrorsDialog.vue";
 import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
 import type { SpaceUploadIntake, SpaceUploadTarget, UploadValidationResponse } from "@/types/upload";
-
 const props = defineProps<{
     space: Space
     collection: SpaceCollection | null
     selectedFolder: SpaceItem | null
     disabled: boolean
 }>();
-
 const page = usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space }>();
 const dropTarget = shallowRef<HTMLElement | null>(null);
 const destinationUid = computed(function () {
@@ -50,7 +48,6 @@ const uploads = reactive({
     validationDialogOpen: false,
     validationDialogErrors: [] as string[],
     validationDescription: "Files were not uploaded because of the following errors.",
-
     labels: {
         queued: "Queued",
         uploading: "Uploading",
@@ -59,85 +56,64 @@ const uploads = reactive({
         cancelled: "Cancelled",
         blocked: "Waiting for folder retry",
     },
-
     canAdd: computed(function (): boolean {
         return !uploads.collecting && !props.disabled && props.collection !== null && (!uploadEngine.state.value?.items.length || (uploads.parentUid === destinationUid.value && uploads.spaceUid === props.space.uid && uploads.collectionUid === props.collection.uid));
     }),
-
     isBusy: computed(function (): boolean {
         return Boolean(uploads.collecting || uploadEngine.state.value?.activeCount || uploadEngine.state.value?.items.some(function (item) {
             return item.status === "queued" || item.status === "uploading";
         }));
     }),
-
     failedCount: computed(function (): number {
         return uploadEngine.state.value?.items.filter(function (item) { return item.status === "failed"; }).length ?? 0;
     }),
-
     summary: computed(function (): string {
         if (uploads.isBusy) {
             return uploadEngine.state.value?.progress.remainingFormatted ?? "Processing";
         }
-
         if (uploads.failedCount) {
             return `${uploads.failedCount} Failed Upload${uploads.failedCount === 1 ? "" : "s"}`;
         }
-
         return "Upload Complete";
     }),
-
     icon(entry: UploadEntry) {
         if (entry.kind === "directory") {
             return mediaIcons.folder;
         }
-
         const name = entry.file.name.toLowerCase();
         const extension = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
-
         for (const type of ["image", "audio", "video"] as const) {
             if (page.props.config.supportedFileFormats[type]?.includes(extension)) {
                 return mediaIcons[type];
             }
         }
-
         return mediaIcons.file;
     },
-
     validationError(error: DropzoneError): void {
         uploads.validationErrors.push(error);
-
         if (uploads.validationErrorPending) return;
-
         uploads.validationErrorPending = true;
-
         queueMicrotask(function () {
             const errors = uploads.validationErrors.splice(0);
-
             uploads.validationErrorPending = false;
             const details = errors.map(function (failure) {
                 if (["single-file", "max-files", "max-total-size"].includes(failure.id) || !failure.metadata?.files.length) {
                     return failure.message;
                 }
-
                 const names = failure.metadata.files.map(function (file) {
                     const path = dropzone.engine.value?.getFolderPath(file) ?? [];
-
                     return [...path, file.name].join("/");
                 });
-
                 return `${names.join(", ")}: ${failure.message}`;
             });
-
             if (details.length > 5) {
                 uploads.validationDialogErrors = details;
                 uploads.validationDialogOpen = true;
                 return;
             }
-
             toast.error([uploads.validationDescription, ...details.map(function (detail) { return `• ${detail}`; })].join("\n"));
         });
     },
-
     add(state: DropzoneState): void {
         if (state.collecting && !uploads.collecting && uploads.canAdd && props.collection) {
             uploads.intake = {
@@ -147,73 +123,55 @@ const uploads = reactive({
                 allowedExtensions: props.space.allowedExtensions.slice(),
             };
         }
-
         uploads.collecting = state.collecting;
         if (!state.collecting) uploads.intake = null;
-
         if (!state.files.length && !state.folderPaths?.length) {
             return;
         }
-
         const target = uploads.intake;
         const engine = uploadEngine.engine.value;
         const intake = dropzone.engine.value;
-
         if (!target) {
             intake?.clearFiles();
-
             return;
         }
-
         if (!engine || !intake) return;
-
         const entries: UploadEntry[] = [];
-
         for (const path of state.folderPaths ?? []) {
             entries.push({
                 kind: "directory",
                 path: path.join("/"),
             });
         }
-
         let skippedLooseFiles = false;
-
         for (const entry of state.files) {
             if (target.parentUid === null && !intake.getFolderPath(entry.file).length) {
                 skippedLooseFiles = true;
                 continue;
             }
-
             entries.push({
                 kind: "file",
                 path: [...intake.getFolderPath(entry.file), entry.file.name].join("/"),
                 file: entry.file,
             });
         }
-
         if (skippedLooseFiles) {
             toast.error("Files belong inside folders. Open a folder, or upload a folder into this collection.");
         }
-
         if (!entries.length) {
             intake.clearFiles();
-
             return;
         }
-
         if (!engine.getState().items.length) {
             uploads.parentUid = target.parentUid;
             uploads.spaceUid = target.spaceUid;
             uploads.collectionUid = target.collectionUid;
         }
-
         engine.config.queue.enabled = false;
         try {
             engine.addEntries(entries);
-
             for (const item of engine.getState().items) {
                 if (uploads.targets.has(item.id)) continue;
-
                 uploads.targets.set(item.id, {
                     clientId: crypto
                         .randomUUID()
@@ -223,34 +181,26 @@ const uploads = reactive({
                     parentUid: target.parentUid,
                 });
             }
-
             uploads.expanded = true;
         } finally {
             intake.clearFiles();
             engine.start();
         }
     },
-
     clear(): void {
         if (uploads.isBusy) return;
-
         uploadEngine.engine.value?.clear();
         uploads.targets.clear();
     },
-
     async transport(entry: UploadEntry, context: UploadContext<void>): Promise<void> {
         const target = uploads.targets.get(context.id);
-
         if (!target) {
             throw new Error("The upload destination is missing.");
         }
-
         context.signal.throwIfAborted();
-
         const path = entry.path.split("/");
         const file = entry.kind === "file" ? entry.file : null;
         const folderPath = entry.kind === "directory" ? path : path.slice(0, -1);
-
         try {
             const response = await http
                 .getClient()
@@ -269,7 +219,6 @@ const uploads = reactive({
                         Accept: "application/json",
                     },
                     signal: context.signal,
-
                     onUploadProgress: function (progress) {
                         context.reportProgress({
                             loaded: progress.loaded,
@@ -277,7 +226,6 @@ const uploads = reactive({
                         });
                     },
                 });
-
             if (!response.headers["content-type"]?.includes("application/json")) {
                 throw new Error("The upload could not finish. Please sign in and try again.");
             }
@@ -285,31 +233,22 @@ const uploads = reactive({
             if (context.signal.aborted) {
                 throw new DOMException("Upload cancelled.", "AbortError");
             }
-
             if (error instanceof HttpResponseError && error.response.headers["content-type"]?.includes("application/json")) {
                 const response = JSON.parse(error.response.data) as UploadValidationResponse;
-
                 throw new Error(response.message ?? "The upload failed.");
             }
-
             throw error;
         }
-
         router.flushByCacheTags(["space"]);
-
         if (page.props.selectedSpace?.uid === target.spaceUid) {
             uploads.cancelRefresh?.();
-
             uploads.refreshUrl = page.url;
-
             router.reload({
                 onCancelToken: function (token) {
                     uploads.cancelRefresh = token.cancel;
                 },
-
                 only: ["items", "folders", "collections", "selectedCollection"],
                 showProgress: false,
-
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -317,21 +256,18 @@ const uploads = reactive({
         }
     },
 });
-
 const uploadEngine = useUpload<void>({
     transport: uploads.transport,
     config: reactive({
         queue: {
             concurrency: 1,
         },
-
         files: computed(function () {
             return {
                 accept: uploads.constraints.accept,
                 maxSize: uploads.constraints.limits.maxSize,
             };
         }),
-
         events: {
             onError: function (error: UploadError) {
                 toast.error(error.message);
@@ -344,27 +280,22 @@ const dropzone = useDropzone({
     config: reactive({
         enabled: computed(function () { return uploads.intake !== null || uploads.canAdd; }),
         files: computed(function () { return uploads.constraints; }),
-
         picker: {
             openOnClick: {
                 enabled: false,
             },
         },
-
         events: {
             onChange: uploads.add,
-
             onError: function (error: DropzoneError) {
                 uploads.validationError(error);
             },
         },
     }),
 });
-
 onMounted(function () {
     dropTarget.value = document.body;
 });
-
 watch(
     function () { return page.url; },
     function (url) {
@@ -376,18 +307,15 @@ watch(
         flush: "sync",
     },
 );
-
 onBeforeUnmount(function () {
     uploads.cancelRefresh?.();
 });
-
 defineExpose({
     pickFiles: function (): void {
         if (uploads.canAdd && destinationUid.value !== null) {
             dropzone.openFilePicker();
         }
     },
-
     pickFolder: dropzone.openFolderPicker,
     canAdd: toRef(uploads, "canAdd"),
     canPickFolder: computed(function () { return uploads.canAdd && Boolean(dropzone.engine.value); }),
@@ -396,7 +324,6 @@ defineExpose({
     }),
 });
 </script>
-
 <template>
     <Teleport v-if="dropTarget" to="body">
         <ExtendedUploadErrorsDialog v-model:open="uploads.validationDialogOpen" :description="uploads.validationDescription" :errors="uploads.validationDialogErrors" />
@@ -406,17 +333,14 @@ defineExpose({
                 <p>{{ destinationUid === null ? "Drop folders to upload" : "Drop files or folders to upload" }}</p>
             </div>
         </div>
-
         <Card v-if="uploadEngine.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
             <Collapsible v-model:open="uploads.expanded">
                 <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">
                     <CardTitle class="sr-only">Uploads</CardTitle>
                     <CollapsibleTrigger as-child>
-
                         <!-- Toggle uploads -->
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
                             <Spinner v-if="uploads.isBusy" class="size-4 shrink-0" />
-
                             <X v-else-if="uploads.failedCount" class="size-4 shrink-0 text-destructive" />
                             <span class="sr-only">Toggle uploads</span>
                             <Check v-else class="size-4 shrink-0 text-foreground" />
@@ -428,14 +352,12 @@ defineExpose({
                             </span>
                         </Button>
                     </CollapsibleTrigger>
-
                     <!-- Clear uploads -->
                     <Button type="button" variant="ghost" size="icon-sm" :disabled="uploads.isBusy" @click.exact="uploads.clear()">
                         <X />
                         <span class="sr-only">Clear uploads</span>
                     </Button>
                 </CardHeader>
-
                 <CollapsibleContent>
                     <CardContent class="min-w-0 p-0">
                         <ScrollArea class="h-[min(18rem,50dvh)] min-w-0 w-full [&_[data-slot=scroll-area-viewport]>div]:w-full [&_[data-slot=scroll-area-viewport]>div]:min-w-0!">
@@ -446,20 +368,16 @@ defineExpose({
                                     <component :is="uploads.icon(item.entry)" class="size-4 shrink-0" />
                                     <div class="min-w-0 flex-1 space-y-1">
                                         <TruncateMiddle as="p" class="w-full text-sm" :title="item.entry.path">{{ item.entry.path }}</TruncateMiddle>
-
                                         <span v-if="item.status === 'uploading'" class="sr-only" role="progressbar" :aria-label="item.entry.path" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="item.progress.ratio === null ? undefined : Math.round(item.progress.ratio * 100)" />
                                         <p v-if="item.status === 'failed'" class="break-words text-xs text-destructive">{{ item.error.message }}</p>
                                     </div>
-
                                     <!-- Retry upload -->
                                     <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click.exact="uploadEngine.engine.value?.retry(item.id)">
                                         <RotateCcw class="text-foreground-muted" />
                                         <span class="sr-only">Retry upload</span>
                                     </Button>
-
                                     <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadEngine.engine.value?.remove(item.id)">
                                         <Spinner v-if="item.status === 'uploading'" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" aria-hidden="true" />
-
                                         <Check v-else-if="item.status === 'succeeded'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
                                         <Clock9 v-else-if="item.status === 'queued' || item.status === 'blocked'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
                                         <CircleAlert v-else-if="item.status === 'failed'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
@@ -475,5 +393,4 @@ defineExpose({
         </Card>
     </Teleport>
 </template>
-
 <style></style>

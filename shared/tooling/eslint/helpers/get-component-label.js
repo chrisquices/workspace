@@ -2,6 +2,7 @@ import { matchComponentStructure } from '#eslint/helpers/match-component-structu
 import { getComponentStructureEntry } from '#eslint/helpers/get-component-structure-entry.js';
 import { walkComponentStructure } from '#eslint/helpers/walk-component-structure.js';
 import { getVueAttributeBindings } from '#eslint/helpers/get-vue-attribute-bindings.js';
+import { getComponentLabelContent } from '#eslint/helpers/get-component-label-content.js';
 
 const definitions = new Set();
 const labelsBySource = new WeakMap();
@@ -34,7 +35,7 @@ export function getComponentLabel(sourceCode, node) {
 }
 
 function readLabel(sourceCode, node) {
-    const span = node.children.find((child) => child.type === 'VElement' && child.rawName === 'span');
+    const span = getComponentLabelContent(node).children.find((child) => child.type === 'VElement' && child.rawName === 'span');
     const bindings = span && getVueAttributeBindings(sourceCode, span);
     const staticText = bindings && !bindings.uncertain
         && !span.startTag.attributes.some((attribute) => attribute.directive

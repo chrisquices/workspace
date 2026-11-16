@@ -5,7 +5,6 @@ import { Button } from "workspace-packages/ui/button";
 import { ButtonGroup } from "workspace-packages/ui/button-group";
 import { formatFileSize } from "@/lib/file-size";
 import type { SpaceItem } from "@/types/space";
-
 const props = defineProps<{
     selectedCount: number
     clipboardProcessing: boolean
@@ -19,7 +18,6 @@ const props = defineProps<{
         delete: boolean
     }
 }>();
-
 const emit = defineEmits<{
     "select-all": []
     "clear": []
@@ -29,7 +27,6 @@ const emit = defineEmits<{
     "download": []
     "copy": []
 }>();
-
 const selectedSize = computed(function (): string {
     const selected = new Set(props.selectedUids);
     const size = props.items.reduce(
@@ -38,11 +35,9 @@ const selectedSize = computed(function (): string {
         },
         0,
     );
-
     return formatFileSize(size);
 });
 </script>
-
 <template>
     <div class="flex max-w-full flex-wrap justify-center items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
         <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
@@ -50,55 +45,45 @@ const selectedSize = computed(function (): string {
             <span class="mx-1">·</span>
             {{ selectedSize }}
         </span>
-
         <!-- Deselect All -->
         <Button v-if="props.selectedCount === props.itemCount" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="emit('clear')">
             <Square />
             <span>Deselect All</span>
         </Button>
-
         <!-- Select All -->
         <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="emit('select-all')">
             <SquareCheck />
             <span>Select All</span>
         </Button>
-
         <!-- Copy -->
         <Button v-if="!props.isTrash" type="button" variant="secondary" size="sm" :disabled="props.clipboardProcessing" @click.exact="emit('copy')">
             <Copy />
             <span>Copy</span>
         </Button>
-
         <!-- Download ZIP -->
         <Button v-if="!props.isTrash" type="button" variant="secondary" size="sm" title="Download ZIP" aria-label="Download ZIP" @click.exact="emit('download')">
             <Download />
             <span>Download ZIP</span>
         </Button>
-
         <ButtonGroup v-if="props.isTrash">
-
             <!-- Restore -->
             <Button type="button" variant="secondary" size="sm" :disabled="props.processing.restore || props.processing.purge" title="Restore" aria-label="Restore" @click.exact="emit('restore')">
                 <RotateCcw />
                 <span>Restore</span>
             </Button>
-
             <!-- Delete permanently -->
             <Button type="button" variant="destructive" size="sm" :disabled="props.processing.restore || props.processing.purge" title="Delete permanently" aria-label="Delete permanently" @click.exact="emit('purge')">
                 <Trash2 />
                 <span>Delete permanently</span>
             </Button>
         </ButtonGroup>
-
         <ButtonGroup v-else>
-
             <!-- Move to Trash -->
             <Button type="button" variant="destructive" size="sm" :disabled="props.processing.delete" title="Move to Trash" aria-label="Move to Trash" @click.exact="emit('delete')">
                 <Trash2 />
                 <span class="sm:not-sr-only">Move to Trash</span>
             </Button>
         </ButtonGroup>
-
         <!-- Clear Selection -->
         <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="emit('clear')">
             <X />
@@ -106,5 +91,4 @@ const selectedSize = computed(function (): string {
         </Button>
     </div>
 </template>
-
 <style></style>

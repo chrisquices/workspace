@@ -20,6 +20,7 @@ import {normalizeClass} from '@vue/shared';
 import { getVueAttributeBindings } from '#eslint/helpers/get-vue-attribute-bindings.js';
 import { isImportedLucideIcon } from '#eslint/helpers/is-imported-lucide-icon.js';
 import { getComponentLabel } from '#eslint/helpers/get-component-label.js';
+import { getComponentLabelContent } from '#eslint/helpers/get-component-label-content.js';
 
 function isNamedSlot(node) {
     if (node.type !== 'VElement' || node.rawName !== 'template') return false;
@@ -59,6 +60,7 @@ function hasUnknownClass(value) {
 
 export const labelMessages = {
     labelRequired: 'Add a direct-child <span> containing a nonempty static label to <{{element}}>. Its first direct-child span supplies the stable label and comment text. A single plain-text label can be wrapped automatically. Resolve mixed or dynamic content manually and keep dynamic display content in a separate span.',
+    labelRequiredAsChild: 'Add a direct-child <span> containing a nonempty static label inside the as-child element of <{{element}}>. Keep dynamic display content in a separate span.',
     labelPosition: 'Place the static label span {{placement}} inside <{{element}}>. Preserve its text, bindings, and surrounding comments.',
     labelDynamicSpan: 'Wrap this dynamic display content in a separate direct-child <span> inside <{{element}}>. Keep the first span static so comment inference has a stable label.',
     labelTextSpan: 'Wrap this plain text in a direct-child <span> inside <{{element}}>. Preserve its text and surrounding whitespace; keep named slot templates separate.',
@@ -112,7 +114,8 @@ export function checkComponentLabel(context, instance) {
     if (!entry.labelRequired) return;
     const sourceCode = context.sourceCode;
     const label = getComponentLabel(sourceCode, node);
-    const children = node.children.filter((child) => !isNamedSlot(child) && (child.type !== 'VText' || child.value.trim()));
+    const content = getComponentLabelContent(node);
+    const children = content.children.filter((child) => !isNamedSlot(child) && (child.type !== 'VText' || child.value.trim()));
     const dynamic = children.filter((child) => hasDynamicContent(sourceCode, child));
     if (entry.labelSrOnlyWhenDynamic) {
         for (const child of dynamic) {
@@ -122,7 +125,7 @@ export function checkComponentLabel(context, instance) {
     if (!label?.text) {
         context.report({
             loc: label?.node?.startTag.loc ?? node.startTag.loc,
-            messageId: 'labelRequired',
+            messageId: content === node ? 'labelRequired' : 'labelRequiredAsChild',
             data: {element: node.rawName},
             fix(fixer) {
                 if (label?.node) return null;
@@ -131,7 +134,7 @@ export function checkComponentLabel(context, instance) {
                     && ['text', 'html', 'slot'].includes(attribute.key.name.name))
                     || [...bindings.attributes.keys()].some((name) => ['innerhtml', 'textcontent'].includes(name.toLowerCase()))) return null;
 
-                const text = node.children.filter((child) => child.type === 'VText' && child.value.trim());
+                const text = content.children.filter((child) => child.type === 'VText' && child.value.trim());
                 if (text.length !== 1) return null;
                 for (let ancestor = node; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
                     if (['pre', 'textarea', 'script', 'style'].includes(ancestor.rawName)
@@ -188,9 +191,9 @@ export function checkComponentLabel(context, instance) {
 
     if (entry.labelAfterFirstIcon) {
         const icon = children.find((child) => child.type === 'VElement' && isImportedLucideIcon(child, sourceCode));
-        const leadingSlot = node.children.filter((child) => isNamedSlot(child)
+        const leadingSlot = content.children.filter((child) => isNamedSlot(child)
             && child.range[1] <= children[0]?.range[0]).at(-1);
-        let anchor = icon ?? leadingSlot ?? node.startTag;
+        let anchor = icon ?? leadingSlot ?? content.startTag;
         if (icon?.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'if')) {
             // Ignore the label itself so an already-split chain can be repaired.
             // Other meaningful content still terminates the adjacent icon chain.

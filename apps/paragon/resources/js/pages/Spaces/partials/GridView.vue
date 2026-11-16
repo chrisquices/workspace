@@ -9,7 +9,6 @@ import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from 
 import FileName from "@/components/FileName.vue";
 import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import type { SpaceItem } from "@/types/space";
-
 const props = defineProps<{
     state: VirtualizerState<SpaceItem> | null
     itemSize: number
@@ -19,7 +18,6 @@ const props = defineProps<{
     animatedUid?: string | null
     animatedLoadedUrl?: string | null
 }>();
-
 const emit = defineEmits<{
     "focus": [uid: string]
     "clear-focus": []
@@ -32,70 +30,54 @@ const emit = defineEmits<{
     "open": [item: SpaceItem]
     "preview": [uid: string]
 }>();
-
 const emptyArea = reactive({
     startX: 0,
     startY: 0,
-
     start(event: PointerEvent): void {
         this.startX = event.clientX;
         this.startY = event.clientY;
     },
-
     click(event: MouseEvent): void {
         if (event.detail === 0 || Math.abs(event.clientX - this.startX) >= 4 || Math.abs(event.clientY - this.startY) >= 4) {
             return;
         }
-
         emit("clear-focus");
-
         if (event.currentTarget instanceof HTMLElement) {
             event.currentTarget.focus();
         }
     },
 });
-
 function focusItem(event: MouseEvent, uid: string): void {
     emit("focus", uid);
-
     if (event.currentTarget instanceof HTMLElement) {
         event.currentTarget.focus();
     }
 }
-
 function focusItemFromCheckbox(event: MouseEvent): void {
     if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
         return;
     }
-
     event.currentTarget
         .closest<HTMLElement>("[data-space-item]")
         ?.focus({
             preventScroll: true,
         });
 }
-
 function toggleWithMeta(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
-
     emit("toggle", index);
 }
-
 function selectWithShift(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
-
     emit("select-range", index);
 }
-
 function preserveRangeAnchor(event: PointerEvent): void {
     if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
         return;
     }
-
     event.preventDefault();
 }
 </script>
-
 <template>
     <Grid
         as="ul"
@@ -147,12 +129,10 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             @load="emit('animation-load', item)"
                             @error="emit('animation-error')">
                     </GridItemContent>
-
                     <GridItemOverlay class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
                         <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
                             {{ item.durationFormatted }}
                         </Badge>
-
                         <Checkbox :class="[
                             'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
                             'data-[state=checked]:bg-accent data-[state=checked]:border-accent data-[state=checked]:text-accent-foreground',
@@ -160,7 +140,6 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !props.selectedUids.length},
                         ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
                     </GridItemOverlay>
-
                     <GridItemLabel class="flex items-center gap-2 w-full" truncate>
                         <Folder v-if="item.type === 'folder'" class="size-3 shrink-0" />
                         <Image v-if="item.type === 'image'" class="size-3 shrink-0" />
@@ -170,10 +149,8 @@ function preserveRangeAnchor(event: PointerEvent): void {
                     </GridItemLabel>
                 </GridItem>
             </ContextMenuTrigger>
-
             <slot name="context-menu" :item="item" />
         </ContextMenu>
     </Grid>
 </template>
-
 <style></style>

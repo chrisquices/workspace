@@ -4,7 +4,7 @@ import createComponentRules from '#eslint/helpers/create-component-rules.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
-    {Caption: {flags: ['required', 'comment-source', 'single-liner', 'non-empty', 'blank-line-after-if-next-sibling']}},
+    {Caption: {flags: ['required', 'comment-source', 'single-liner', 'non-empty', 'blank-line-after-if-next-sibling', 'label-required', 'label-sr-only-when-dynamic']}},
 ];
 
 const uiRuleOrChecks = createComponentRules(structure);

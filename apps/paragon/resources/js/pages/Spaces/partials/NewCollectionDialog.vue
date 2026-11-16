@@ -6,11 +6,9 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/CollectionController";
-
 const props = defineProps<{
     spaceUid: string
 }>();
-
 const newCollectionDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -18,24 +16,18 @@ const newCollectionDialog = useInertiaHelperForm({
     },
     form: {
         name: "",
-
         handleSubmit(): void {
             if (this.processing) return;
-
             this.name = this.name.trim();
-
             this.submit();
         },
-
         submit(): void {
             this.post(store.url(props.spaceUid), {
                 invalidateCacheTags: ["space"],
                 preserveState: true,
-
                 onSuccess: function () {
                     newCollectionDialog.hide();
                 },
-
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -43,14 +35,11 @@ const newCollectionDialog = useInertiaHelperForm({
         },
     },
 });
-
 defineExpose({
     show: newCollectionDialog.show,
 });
 </script>
-
 <template>
-
     <!-- New Collection Dialog -->
     <Dialog
         :open="newCollectionDialog.isOpen"
@@ -61,10 +50,8 @@ defineExpose({
             <DialogHeader>
                 <DialogTitle>New Collection</DialogTitle>
             </DialogHeader>
-
             <Form id="new-collection-dialog-form" @submit.prevent="newCollectionDialog.handleSubmit()">
                 <FieldGroup>
-
                     <!-- Collection name -->
                     <Field orientation="vertical" :data-invalid="Boolean(newCollectionDialog.errors.name)">
                         <FieldLabel for="new-collection-dialog-form-name">Collection name</FieldLabel>
@@ -76,22 +63,18 @@ defineExpose({
                                 required
                                 maxlength="255"
                                 :disabled="newCollectionDialog.processing" />
-
                             <FieldError v-if="newCollectionDialog.errors.name" :errors="[newCollectionDialog.errors.name]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>
             </Form>
-
             <DialogFooter>
-
                 <!-- Cancel -->
                 <DialogClose as-child>
                     <Button type="button" variant="outline" size="default" :disabled="newCollectionDialog.processing">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
-
                 <!-- Save -->
                 <Button type="submit" form="new-collection-dialog-form" variant="primary" size="default" :loading="newCollectionDialog.processing" :disabled="newCollectionDialog.processing">
                     <span>Save</span>
@@ -100,5 +83,4 @@ defineExpose({
         </DialogContent>
     </Dialog>
 </template>
-
 <style></style>

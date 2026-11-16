@@ -5,7 +5,6 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-
 const purgeFilesAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -13,14 +12,11 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
     },
     form: {
         uids: [] as string[],
-
         handleSubmit(): void {
             if (this.processing) return;
             if (!this.uids.length) return;
-
             this.submit();
         },
-
         submit(): void {
             this.delete(FileController.purgeMultiple().url, {
                 invalidateCacheTags: ["space"],
@@ -28,11 +24,9 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,
-
                 onSuccess: function () {
                     purgeFilesAlertDialog.hide();
                 },
-
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -40,16 +34,13 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
         },
     },
 });
-
 defineExpose({
     show: purgeFilesAlertDialog.show,
     isOpen: toRef(purgeFilesAlertDialog, "isOpen"),
     processing: toRef(purgeFilesAlertDialog, "processing"),
 });
 </script>
-
 <template>
-
     <!-- This action cannot be undone. -->
     <AlertDialog
         :open="purgeFilesAlertDialog.isOpen"
@@ -63,9 +54,7 @@ defineExpose({
                 <AlertDialogTitle>Permanently delete {{ purgeFilesAlertDialog.uids.length }} selected {{ purgeFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</AlertDialogTitle>
                 <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
             </AlertDialogHeader>
-
             <AlertDialogFooter>
-
                 <!-- Delete permanently -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="purgeFilesAlertDialog.handleSubmit()">
                     <Button type="button" variant="destructive" size="default" :loading="purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently">
@@ -73,7 +62,6 @@ defineExpose({
                         <span>Delete permanently</span>
                     </Button>
                 </AlertDialogAction>
-
                 <AlertDialogCancel type="button" variant="outline" :disabled="purgeFilesAlertDialog.processing">
                     <X />
                     Cancel
@@ -82,5 +70,4 @@ defineExpose({
         </AlertDialogContent>
     </AlertDialog>
 </template>
-
 <style></style>
