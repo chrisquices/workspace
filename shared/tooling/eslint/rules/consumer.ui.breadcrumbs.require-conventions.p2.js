@@ -8,38 +8,12 @@ export const structure = [
             flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {
-                    BreadcrumbList: {
-                        flags: ['required'],
+                    Group: {
+                        flags: ['required', 'one-of'],
                         children: [
                             {
-                                Group: {
-                                    flags: ['optional', 'repeatable'],
-                                    children: [
-                                        {Comment: {flags: ['required']}},
-                                        {
-                                            BreadcrumbItem: {
-                                                flags: ['required', 'multi-liner'],
-                                                children: [
-                                                    {
-                                                        Group: {
-                                                            flags: ['required', 'one-of'],
-                                                            children: [
-                                                                {BreadcrumbLink: {flags: ['required', 'comment-source', 'single-liner']}},
-                                                                {BreadcrumbEllipsis: {flags: ['required', 'single-liner']}},
-                                                            ],
-                                                        },
-                                                    },
-                                                ],
-                                            },
-                                        },
-                                        {Comment: {flags: ['required', 'text:Separator']}},
-                                        {BreadcrumbSeparator: {flags: ['required', 'single-liner']}},
-                                    ],
-                                },
-                            },
-                            {
-                                template: {
-                                    flags: ['optional', 'repeatable'],
+                                BreadcrumbList: {
+                                    flags: ['required'],
                                     children: [
                                         {
                                             Group: {
@@ -67,18 +41,52 @@ export const structure = [
                                                 ],
                                             },
                                         },
+                                        {
+                                            template: {
+                                                flags: ['optional', 'repeatable'],
+                                                children: [
+                                                    {
+                                                        Group: {
+                                                            flags: ['optional', 'repeatable'],
+                                                            children: [
+                                                                {Comment: {flags: ['required']}},
+                                                                {
+                                                                    BreadcrumbItem: {
+                                                                        flags: ['required', 'multi-liner'],
+                                                                        children: [
+                                                                            {
+                                                                                Group: {
+                                                                                    flags: ['required', 'one-of'],
+                                                                                    children: [
+                                                                                        {BreadcrumbLink: {flags: ['required', 'comment-source', 'single-liner']}},
+                                                                                        {BreadcrumbEllipsis: {flags: ['required', 'single-liner']}},
+                                                                                    ],
+                                                                                },
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                },
+                                                                {Comment: {flags: ['required', 'text:Separator']}},
+                                                                {BreadcrumbSeparator: {flags: ['required', 'single-liner']}},
+                                                            ],
+                                                        },
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                        {Comment: {flags: ['required']}},
+                                        {
+                                            BreadcrumbItem: {
+                                                flags: ['required'],
+                                                children: [
+                                                    {BreadcrumbPage: {flags: ['required', 'comment-source', 'single-liner']}},
+                                                ],
+                                            },
+                                        },
                                     ],
                                 },
                             },
-                            {Comment: {flags: ['required']}},
-                            {
-                                BreadcrumbItem: {
-                                    flags: ['required'],
-                                    children: [
-                                        {BreadcrumbPage: {flags: ['required', 'comment-source', 'single-liner']}},
-                                    ],
-                                },
-                            },
+                            {BreadcrumbResponsive: {flags: ['required']}},
                         ],
                     },
                 },
