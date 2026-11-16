@@ -26,7 +26,6 @@ import PurgeFileAlertDialog from "@/pages/Spaces/partials/PurgeFileAlertDialog.v
 import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog.vue";
 import Toolbar from "@/pages/Spaces/partials/Toolbar.vue";
 import Search from "@/pages/Spaces/partials/Search.vue";
-import BottomBar from "@/pages/Spaces/partials/BottomBar.vue";
 import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
 import FloatingClipboardBar from "@/pages/Spaces/partials/FloatingClipboardBar.vue";
@@ -340,6 +339,7 @@ watch(function () {
                   v-model:grid-size="preferences.gridSize"
                   v-model:table-size="preferences.tableSize"
                   :url="currentUrl"
+                  :item-count="items.loadedItems.length"
                   class="min-w-0 flex-1"
                   :sort-by="props.filters.sortBy"
                   :sort-direction="props.filters.sortDirection"/>
@@ -488,8 +488,6 @@ watch(function () {
               @upload-files="uploadPanel?.pickFiles()"
               @upload-folder="uploadPanel?.pickFolder()"/>
       </ContextMenu>
-
-      <BottomBar :item-count="items.loadedItems.length"/>
 
       <TransitionGroup
           tag="div"

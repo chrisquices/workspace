@@ -130,9 +130,9 @@ const renameFileInline = useInertiaHelperForm({
 
             <Sidebar size="default" side="right" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border" collapsible="none">
                 <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
-                    <div v-if="detailsSidebar.selectedItems.length > 1" class="flex min-w-0 flex-1 items-center gap-2">
+                    <div v-if="detailsSidebar.selectedItems.length > 1" class="flex min-w-0 flex-1 items-center gap-2 w-full whitespace-nowrap">
                         <Info class="size-4 shrink-0" />
-                        <h1 class="font-semibold tracking-wide">{{ detailsSidebar.selectedItems.length }} items selected</h1>
+                        <h1 class="font-semibold tracking-wide ">{{ detailsSidebar.selectedItems.length }} items selected</h1>
                     </div>
                     <Editable v-else-if="detailsSidebar.file" :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileInline.processing"
                               :readonly="props.isTrash" @submit="renameFileInline.handleSubmit(detailsSidebar.file, $event ?? '')">

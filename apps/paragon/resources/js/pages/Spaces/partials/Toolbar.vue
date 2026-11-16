@@ -6,6 +6,7 @@ import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Grid2X2, List} from "@lucide/vue";
 import {reactive} from "vue";
 import {Badge} from "workspace-packages/ui/badge";
 import {Button} from "workspace-packages/ui/button";
+import {Caption} from "workspace-packages/ui/caption";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem} from "workspace-packages/ui/dropdown-menu";
 import {Slider} from "workspace-packages/ui/slider";
 import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
@@ -13,6 +14,7 @@ import UtilityBar from "@/components/UtilityBar.vue";
 
 const props = defineProps<{
   url: string;
+  itemCount: number;
   viewMode: "grid" | "table";
   gridSize: number[];
   tableSize: number[];
@@ -65,7 +67,7 @@ defineExpose({
 </script>
 
 <template>
-  <UtilityBar>
+  <UtilityBar class="pr-6">
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
         <Badge as-child variant="ghost" size="default">
@@ -104,9 +106,11 @@ defineExpose({
       </Button>
     </Badge>
 
+    <Caption class="ml-auto whitespace-nowrap">{{ props.itemCount }} items</Caption>
+
     <Tooltip>
       <TooltipTrigger as-child>
-        <Button type="button" variant="ghost" size="xs" class="ml-auto rounded-full" title="Toggle view mode" aria-label="Toggle view mode" @click.exact="emit('update:viewMode', props.viewMode === 'grid' ? 'table' : 'grid')">
+        <Button type="button" variant="ghost" size="xs" class="rounded-full" title="Toggle view mode" aria-label="Toggle view mode" @click.exact="emit('update:viewMode', props.viewMode === 'grid' ? 'table' : 'grid')">
           <Grid2X2 v-if="props.viewMode === 'grid'"/>
           <List v-else/>
           <span class="sr-only">Toggle view mode</span>

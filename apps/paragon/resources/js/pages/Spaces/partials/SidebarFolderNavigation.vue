@@ -10,7 +10,7 @@ import {Button} from "workspace-packages/ui/button";
 import {Caption} from "workspace-packages/ui/caption";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "workspace-packages/ui/dropdown-menu";
-import {Sidebar, SidebarContent, SidebarHeader, SidebarFooter} from "workspace-packages/ui/sidebar";
+import {Sidebar, SidebarContent, SidebarHeader} from "workspace-packages/ui/sidebar";
 import {Spacer} from "workspace-packages/ui/spacer";
 import {Tree} from "workspace-packages/ui/tree";
 import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
@@ -240,6 +240,19 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
           </TooltipTrigger>
           <TooltipContent>Search in Space</TooltipContent>
         </Tooltip>
+
+        <Spacer side="left"/>
+
+        <!-- Trash -->
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="icon-sm" @click="folderNavigation.openTrash()" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground">
+              <Trash2/>
+              <span class="sr-only">Trash</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Trash</TooltipContent>
+        </Tooltip>
       </UtilityBar>
 
       <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
@@ -287,22 +300,6 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
       </section>
 
     </SidebarContent>
-
-    <SidebarFooter class="p-0!">
-      <UtilityBar class="w-full">
-
-        <!-- Trash -->
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <Button type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="icon-sm" @click="folderNavigation.openTrash()" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground">
-              <Trash2/>
-              <span class="sr-only">Trash</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Trash</TooltipContent>
-        </Tooltip>
-      </UtilityBar>
-    </SidebarFooter>
 
     <EditSpaceDialog ref="editSpaceDialog"/>
     <NewCollectionDialog ref="newCollectionDialog" :space-uid="props.space.uid"/>
