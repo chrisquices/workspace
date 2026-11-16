@@ -6,6 +6,8 @@ import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-ru
 
 import createComponentRules from '#eslint/helpers/create-component-rules.js';
 import { combineUiRules } from '#eslint/helpers/combine-ui-rules.js';
+import { hasAsChild } from '#eslint/helpers/match-component-structure.js';
+import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
 
 const dropdownMenuItemFlags = [
     'optional',
@@ -41,6 +43,14 @@ export const structure = [
                         flags: ['required', 'one-of'],
                         children: [
                             {DropdownMenuTrigger: {flags: ['required', 'comment-source', 'non-empty', 'single-liner']}},
+                            {
+                                BreadcrumbLink: {
+                                    flags: ['required'],
+                                    children: [
+                                        {DropdownMenuTrigger: {flags: ['required', 'comment-source', 'non-empty', 'single-liner']}},
+                                    ],
+                                },
+                            },
                             {
                                 Tooltip: {
                                     flags: ['required'],
@@ -193,6 +203,27 @@ export const shortcutStructure = [
 const uiRuleOrChecks = combineUiRules('Require DropdownMenu structure, props, attributes, comments, spacing, and layout conventions.', {
     ...createComponentRules(structure),
     ...createComponentRules(shortcutStructure),
+    breadcrumbTrigger: {
+        meta: {
+            messages: {
+                breadcrumbAsChild: 'Enable as-child on <BreadcrumbLink> wrapping <DropdownMenuTrigger> so the trigger receives its behavior.',
+            },
+        },
+        create(context) {
+            const services = context.sourceCode.parserServices;
+            if (!services.defineTemplateBodyVisitor) return {};
+
+            return services.defineTemplateBodyVisitor({
+                VElement(node) {
+                    if (!matchesVueComponentName(node, 'BreadcrumbLink')
+                        || !matchesVueComponentName(node.parent, 'DropdownMenu')
+                        || hasAsChild(node)) return;
+
+                    context.report({ node: node.startTag, messageId: 'breadcrumbAsChild' });
+                },
+            });
+        },
+    },
 });
 
 const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the dropdown-menus UI component structure and usage conventions.', uiRuleOrChecks);

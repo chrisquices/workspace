@@ -13,7 +13,7 @@ const transparentWrappers = {
     Tooltip: {children: 'TooltipTrigger', requireAsChild: true},
 };
 
-function hasAsChild(node) {
+export function hasAsChild(node) {
     let enabled = false;
     for (const attribute of node.startTag.attributes) {
         if (!attribute.directive) {
