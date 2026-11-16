@@ -304,7 +304,7 @@ watch(function () {
           <PageSection>
             <!-- Space Header -->
             <PageSectionHeading>
-              <PageSectionHeadingTitle as="div" class="gap-2">
+              <PageSectionHeadingTitle as="div" class="flex-1 gap-2">
                 <Breadcrumbs
                     :selected-space="props.selectedSpace"
                     :selected-collection="props.selectedCollection"

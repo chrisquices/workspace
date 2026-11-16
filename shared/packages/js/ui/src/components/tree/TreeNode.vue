@@ -2,7 +2,7 @@
 import {computed} from 'vue';
 import {ChevronRight} from '@lucide/vue';
 import {TreeItem} from 'reka-ui';
-import type {FlattenedItem} from 'reka-ui';
+import type {FlattenedItem, TreeItemSelectEvent} from 'reka-ui';
 import {sidebarMenuButtonVariants} from '#ui/components/sidebar/index';
 import {cn} from 'workspace-packages/ui/utils';
 import {Button} from 'workspace-packages/ui/button';
@@ -31,8 +31,14 @@ const paddingLeft = computed(function () {
   return `calc(var(--spacing) * 3 + ${(props.item.level - 1) * 1.25}rem)`;
 });
 
-function activateNode(event: Event): void {
+function activateNode(event: TreeItemSelectEvent<TreeItemData>): void {
   if (node.value.selectionDisabled) {
+    event.preventDefault();
+
+    return;
+  }
+
+  if (event.detail.originalEvent.type === 'click' && event.detail.originalEvent.detail > 1) {
     event.preventDefault();
 
     return;
@@ -61,6 +67,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
         :aria-disabled="node.selectionDisabled || undefined"
         :style="{ paddingLeft }"
         :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2 border-0 pr-1!', node.selectionDisabled && 'cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto')"
+        @dblclick.stop="item.hasChildren && !isDisabled && handleToggle()"
     >
       <span
           v-for="depthLineIndex in item.level - 1"
@@ -85,6 +92,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
           :aria-expanded="isExpanded"
           @pointerdown.stop.prevent
           @click.stop="handleToggle"
+          @dblclick.stop
       >
         <ChevronRight
             aria-hidden="true"

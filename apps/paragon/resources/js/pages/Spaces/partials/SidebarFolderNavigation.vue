@@ -154,7 +154,7 @@ const folderNavigation = reactive({
     if (!url) return;
     router.get(url, {}, {
       preserveState: true,
-      viewTransition: !dragging,
+      viewTransition: false,
       onError: function (errors) {
         toastFirstValidationError(errors);
       },

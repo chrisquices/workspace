@@ -6,7 +6,7 @@ import {show as spaceShow, trash as spaceTrash} from "@/routes/spaces";
 import {getFolderPath} from "@/lib/paragon";
 import type {Space, SpaceCollection, SpaceFolder, SpaceItem} from "@/types/space";
 import type {BreadcrumbItem as BreadcrumbItemData} from "@/types/navigation";
-import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from "workspace-packages/ui/breadcrumb";
+import {Breadcrumb, BreadcrumbLink, BreadcrumbResponsive} from "workspace-packages/ui/breadcrumb";
 
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem} from "workspace-packages/ui/dropdown-menu";
 
@@ -62,26 +62,13 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
 </script>
 
 <template>
-  <Breadcrumb class="flex items-center gap-2 text-foreground-muted">
+  <Breadcrumb class="flex min-w-0 flex-1 items-center gap-2 text-foreground-muted">
     <Folder />
-    <BreadcrumbList class="text-base">
-      <template v-for="breadcrumb in breadcrumbs.slice(0, -1)" :key="String(breadcrumb.href)">
-        <BreadcrumbItem>
-          <BreadcrumbLink as-child class="font-normal text-foreground-muted">
-            <Link :href="breadcrumb.href" preserve-state view-transition prefetch cache-tags="space" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ breadcrumb.title }}</Link>
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-
-        <BreadcrumbSeparator/>
+    <BreadcrumbResponsive :items="breadcrumbs" class="text-base">
+      <template #link="{ item }">
+        <Link :href="item.href" preserve-state view-transition prefetch cache-tags="space" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ item.title }}</Link>
       </template>
-
-      <BreadcrumbItem v-if="breadcrumbs.length">
-        <BreadcrumbPage>{{ breadcrumbs.at(-1)?.title }}</BreadcrumbPage>
-      </BreadcrumbItem>
-
-      <BreadcrumbSeparator v-if="breadcrumbs.length"/>
-
-      <BreadcrumbItem>
+      <template #trailing>
         <DropdownMenu>
           <BreadcrumbLink as-child class="font-normal cursor-pointer">
             <DropdownMenuTrigger :disabled="props.isTrash || !props.selectedCollection">New</DropdownMenuTrigger>
@@ -107,7 +94,7 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
             <p v-if="props.uploadBlocked" class="px-2 py-1 text-xs text-foreground-muted">Clear the upload list before uploading to another folder.</p>
           </DropdownMenuContent>
         </DropdownMenu>
-      </BreadcrumbItem>
-    </BreadcrumbList>
+      </template>
+    </BreadcrumbResponsive>
   </Breadcrumb>
 </template>
