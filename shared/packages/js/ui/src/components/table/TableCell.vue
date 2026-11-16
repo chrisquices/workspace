@@ -24,7 +24,7 @@ const avatarSize = computed(function () {
     :style="{'--table-cell-avatar-size': avatarSize}"
     :class="
       cn(
-        'px-6 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5',
+        'px-4 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5',
         tableSizes[props.size],
         '[&_[data-slot=avatar]]:max-h-(--table-cell-avatar-size) [&_[data-slot=avatar]]:max-w-(--table-cell-avatar-size)', 
         props.class,

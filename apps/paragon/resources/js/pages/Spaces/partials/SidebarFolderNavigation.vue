@@ -254,7 +254,7 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <!-- Collection Actions -->
-              <Button type="button" variant="ghost" size="icon-sm" title="Collection Actions">
+              <Button type="button" variant="ghost" size="icon-sm" title="Collection Actions" class="text-foreground-subtle">
                 <MoreHorizontal/>
                 <span class="sr-only">Collection Actions</span></Button>
             </DropdownMenuTrigger>

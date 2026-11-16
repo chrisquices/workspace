@@ -12,7 +12,7 @@ const props = defineProps<{
   <div data-slot="page-section-content" class="grid min-h-0 flex-1 gap-0 overflow-hidden">
     <!-- Scrollable content -->
     <ScrollArea class="h-full min-h-0 min-w-0 [&_[data-slot=scroll-area-viewport]>div]:flex [&_[data-slot=scroll-area-viewport]>div]:min-h-full [&_[data-slot=scroll-area-viewport]>div]:flex-col">
-      <div :class="cn('flex min-w-0 flex-1 flex-col py-4', props.contentClass)">
+      <div :class="cn('flex min-w-0 flex-1 flex-col', props.contentClass)">
         <slot />
       </div>
     </ScrollArea>

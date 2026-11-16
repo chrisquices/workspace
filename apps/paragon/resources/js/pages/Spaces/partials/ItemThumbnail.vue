@@ -41,7 +41,7 @@ watch(
             cancelled = true;
         });
 
-        // Render the loader and current image before decoding or revealing either result.
+        // Render the current image before decoding or revealing it.
         await nextTick();
 
         if (cancelled) return;
@@ -74,7 +74,7 @@ watch(
 
 <template>
     <div class="relative shrink-0 overflow-hidden bg-surface-muted solid-surface noise-texture text-foreground-muted" :aria-busy="!thumbnail.settled">
-        <DotLoader v-if="!thumbnail.settled" label="Loading thumbnail" />
+        <DotLoader v-if="props.item.thumbnailPending" label="Generating thumbnail" />
 
         <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                     @after-enter="thumbnail.finish">

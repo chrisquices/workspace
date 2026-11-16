@@ -28,7 +28,7 @@ const sortIcon = computed(function () {
     data-slot="table-head"
     :aria-sort="sortable ? (sorted && sortDirection ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none') : undefined"
     :class="cn(
-    'text-foreground-subtle uppercase text-2xs font-bold px-6 text-left align-middle tracking-widest whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5',
+    'text-foreground-subtle uppercase text-2xs font-bold px-4 text-left align-middle tracking-widest whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5',
     props.sortable && 'cursor-pointer select-none transition-colors hover:text-accent/80',
     props.sorted && 'text-accent',
     tableSizes[props.size],

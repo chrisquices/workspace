@@ -15,6 +15,8 @@ interface UploadCollection {
     rejected: UploadRejection[]
 }
 
+const backslashMessage = "File or folder names can't contain a backslash (\\).";
+
 /** Capture all caller-owned values before mutating the queue. */
 export function captureEntries(input: UploadInput | readonly UploadInput[]): UploadCandidate[] {
     const values = Array.isArray(input) ? Array.from(input) : [input];
@@ -116,7 +118,10 @@ export function validateCandidate(candidate: UploadCandidate, config: UploadFile
     const entry = candidate.entry;
 
     if (!isRelativePath(entry.path)) {
-        return rejectEntry(entry.path, entry, "invalid-path", "Upload paths must be relative and cannot contain empty, dot, or parent segments, backslashes, or control characters.");
+        const message = entry.path.includes("\\")
+            ? backslashMessage
+            : "Upload paths must be relative and cannot contain empty, dot, or parent segments, backslashes, or control characters.";
+        return rejectEntry(entry.path, entry, "invalid-path", message);
     }
 
     if (entry.kind === "directory") return;
@@ -183,7 +188,8 @@ export async function collectHandles(input: UploadHandle | readonly UploadHandle
             path = parent ? `${parent}/${name}` : name;
 
             if (typeof name !== "string" || name.includes("/") || !isRelativePath(path)) {
-                collection.rejected.push(rejectEntry(path, null, "invalid-path", "A selected entry has an invalid name or path."));
+                const message = typeof name === "string" && name.includes("\\") ? backslashMessage : "A selected entry has an invalid name or path.";
+                collection.rejected.push(rejectEntry(path, null, "invalid-path", message));
 
                 return;
             }

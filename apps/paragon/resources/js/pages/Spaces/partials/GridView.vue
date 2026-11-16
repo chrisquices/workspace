@@ -80,7 +80,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
     <Grid
         as="ul"
         :item-size="`${props.itemSize}rem`"
-        class="relative flex-1 content-start select-none"
+        class="relative flex-1 content-start select-none m-4 transition-all duration-200"
         :style="props.state?.containerStyle"
         tabindex="0"
         @pointerdown.self="emptyArea.start($event)"

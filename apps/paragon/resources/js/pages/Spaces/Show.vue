@@ -345,7 +345,7 @@ watch(function () {
                   :sort-direction="props.filters.sortDirection"/>
             </div>
 
-            <PageSectionContent class="space-view-content" :content-class="{'px-4': preferences.viewMode === 'grid'}"
+            <PageSectionContent class="space-view-content"
                                 :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
                                 :data-space-collection="!props.isTrash && !props.selectedFolder ? props.selectedCollection?.uid : undefined">
               <LoadingContent label="Searching files" :loading="search?.loading ?? false">
@@ -362,10 +362,10 @@ watch(function () {
                 <!-- Space view transition -->
                 <Transition
                     mode="out-in"
-                    enter-active-class="transition-opacity duration-160 ease-out motion-reduce:transition-none"
+                    enter-active-class="transition-opacity duration-50 ease-out motion-reduce:transition-none"
                     enter-from-class="opacity-0"
                     enter-to-class="opacity-100"
-                    leave-active-class="pointer-events-none transition-opacity duration-120 ease-in motion-reduce:transition-none"
+                    leave-active-class="pointer-events-none transition-opacity duration-100 ease-in motion-reduce:transition-none"
                     leave-from-class="opacity-100"
                     leave-to-class="opacity-0">
 

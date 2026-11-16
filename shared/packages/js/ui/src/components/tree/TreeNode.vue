@@ -60,7 +60,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
         :data-tree-id="node.id"
         :aria-disabled="node.selectionDisabled || undefined"
         :style="{ paddingLeft }"
-        :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2 border-0', node.selectionDisabled && 'cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto')"
+        :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2 border-0 pr-1!', node.selectionDisabled && 'cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto')"
     >
       <span
           v-for="depthLineIndex in item.level - 1"
@@ -88,7 +88,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
       >
         <ChevronRight
             aria-hidden="true"
-            class="size-3 shrink-0 transition-transform duration-100 group-data-[expanded]:rotate-90 text-foreground-subtle stroke-3"
+            class="size-3 shrink-0 transition-transform duration-100 group-data-[expanded]:rotate-90 text-foreground-subtle stroke-2"
         />
       </Button>
     </li>
