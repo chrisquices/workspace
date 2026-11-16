@@ -1,7 +1,7 @@
 import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
 
 import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
-import {unwrapScriptExpression} from '#eslint/helpers/script-props.js';
+import {unwrapExpression as unwrapScriptExpression} from '#eslint/helpers/unwrap-expression.js';
 
 const controls = ['Input', 'InputGroupInput', 'InputGroupTextarea', 'Textarea', 'Checkbox', 'Switch', 'Select', 'Combobox', 'DatePicker', 'NumberField', 'Slider', 'InputOTP', 'TagsInput'];
 

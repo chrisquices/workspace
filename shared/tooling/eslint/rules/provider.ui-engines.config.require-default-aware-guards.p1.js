@@ -1,5 +1,4 @@
-import {createRequire} from 'node:module';
-import {resolve} from 'node:path';
+import ts from 'typescript';
 import {isEngineFactory} from '#eslint/helpers/is-engine-factory.js';
 import {getDestructuredFields} from '#eslint/helpers/get-destructured-fields.js';
 
@@ -30,7 +29,6 @@ export default {
         if (!services.program || !services.esTreeNodeToTSNodeMap) {
             throw new Error('require-config-default-aware-guards requires TypeScript parserOptions.project.');
         }
-        const ts = createRequire(resolve(context.cwd, 'package.json'))('typescript');
         const checker = services.program.getTypeChecker();
 
         function isUndefined(node) {

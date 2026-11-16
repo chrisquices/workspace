@@ -1,6 +1,6 @@
 import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
 
-import { unwrapScriptExpression } from '#eslint/helpers/script-props.js';
+import { unwrapExpression as unwrapScriptExpression } from '#eslint/helpers/unwrap-expression.js';
 
 const isElement = (function (node, names) { return (node?.type === 'VElement' && names.includes(node.rawName)); });
 
