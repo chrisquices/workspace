@@ -3,7 +3,7 @@ const { K: isSingleLine, g: import_ast_utils } = await import(new URL("./utils.j
 export default {
     meta: {
         type: "layout",
-        description: "Require consistent ternary line breaks.",
+        description: "Keep ternaries on one line when safe and within 100 characters; otherwise use consistent line breaks.",
         includeInReadme: false,
         schema: [],
         fixable: "whitespace",
@@ -11,7 +11,8 @@ export default {
             "expectedTestCons": "Expected newline between test and consequent of ternary expression." + " Correct this violation while preserving comments, binding scope, and behavior.",
             "expectedConsAlt": "Expected newline between consequent and alternate of ternary expression." + " Correct this violation while preserving comments, binding scope, and behavior.",
             "unexpectedTestCons": "Unexpected newline between test and consequent of ternary expression." + " Correct this violation while preserving comments, binding scope, and behavior.",
-            "unexpectedConsAlt": "Unexpected newline between consequent and alternate of ternary expression." + " Correct this violation while preserving comments, binding scope, and behavior."
+            "unexpectedConsAlt": "Unexpected newline between consequent and alternate of ternary expression." + " Correct this violation while preserving comments, binding scope, and behavior.",
+            "preferSingleLine": "Keep this ternary on one line when the complete line is at most 100 characters. Preserve comments and behavior."
         },
     },
     create(context) {
@@ -52,6 +53,15 @@ export default {
         const { ignoreJSX } = options;
         const sourceCode = context.sourceCode;
         return { ConditionalExpression(node) {
+            const inline = !isSingleLine(node) && getSingleLineTernary(node, sourceCode);
+            if (inline) {
+                context.report({
+                    node,
+                    messageId: "preferSingleLine",
+                    fix: safeFix(node, (fixer) => fixer.replaceTextRange(node.range, inline)),
+                });
+                return;
+            }
             const questionToken = sourceCode.getTokenAfter(node.test, import_ast_utils.isNotClosingParenToken);
             const colonToken = sourceCode.getTokenAfter(node.consequent, import_ast_utils.isNotClosingParenToken);
             const firstTokenOfTest = sourceCode.getFirstToken(node);
@@ -124,3 +134,5 @@ export default {
         } };
     },
 };
+import { getSingleLineTernary } from '#eslint/helpers/get-single-line-ternary.js';
+

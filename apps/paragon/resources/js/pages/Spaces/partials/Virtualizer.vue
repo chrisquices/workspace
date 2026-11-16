@@ -6,13 +6,12 @@ import type { VirtualizerConfig } from "workspace-packages/ui-engines/virtualize
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    element: HTMLElement | null;
-    items: SpaceItem[];
+    element: HTMLElement | null
+    items: SpaceItem[]
 }>();
 
 const virtualizerEngine = useVirtualizer<SpaceItem>({
     element: toRef(props, "element"),
-
     config: reactive({
         items: {
             data: computed(function () {
@@ -49,3 +48,5 @@ defineExpose({
 </script>
 
 <template></template>
+
+<style></style>

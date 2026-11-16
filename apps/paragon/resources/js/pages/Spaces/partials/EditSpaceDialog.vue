@@ -6,6 +6,7 @@ import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLab
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { update } from "@/actions/App/Http/Controllers/SpaceController";
+
 const editSpaceDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -20,12 +21,17 @@ const editSpaceDialog = useInertiaHelperForm({
             if (this.processing) return;
 
             this.name = this.name.trim();
+
             this.transform(function (data) {
                 return {
                     name: data.name,
-                    allowed_extensions: Array.from(new Set(data.allowed_extensions.toLowerCase().split(/[,\s]+/).map(function (extension) {
-                        return extension.replace(/^\./, "");
-                    }).filter(Boolean))),
+                    allowed_extensions: Array.from(new Set(data.allowed_extensions
+                        .toLowerCase()
+                        .split(/[,\s]+/)
+                        .map(function (extension) {
+                            return extension.replace(/^\./, "");
+                        })
+                        .filter(Boolean))),
                 };
             });
             this.submit();
@@ -35,9 +41,11 @@ const editSpaceDialog = useInertiaHelperForm({
             this.patch(update.url(this.uid), {
                 invalidateCacheTags: ["space"],
                 preserveState: true,
+
                 onSuccess: function () {
                     editSpaceDialog.hide();
                 },
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -46,42 +54,77 @@ const editSpaceDialog = useInertiaHelperForm({
     },
 });
 
-defineExpose({show: editSpaceDialog.show});
+defineExpose({
+    show: editSpaceDialog.show,
+});
 </script>
 
 <template>
-    <Dialog :open="editSpaceDialog.isOpen" :dismissible="!editSpaceDialog.processing" :processing="editSpaceDialog.processing" @update:open="editSpaceDialog.setOpen">
+
+    <!-- Edit Space Dialog -->
+    <Dialog
+        :open="editSpaceDialog.isOpen"
+        :dismissible="!editSpaceDialog.processing"
+        :processing="editSpaceDialog.processing"
+        @update:open="editSpaceDialog.setOpen">
         <DialogContent>
             <DialogHeader>
                 <DialogTitle>Edit Space</DialogTitle>
             </DialogHeader>
-            <Form id="edit-space-form" @submit.prevent="editSpaceDialog.handleSubmit()">
+
+            <Form id="edit-space-dialog-form" @submit.prevent="editSpaceDialog.handleSubmit()">
                 <FieldGroup>
+
+                    <!-- Space name -->
                     <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.name)">
-                        <FieldLabel for="edit-space-name">Space name</FieldLabel>
+                        <FieldLabel for="edit-space-dialog-form-name">Space name</FieldLabel>
                         <FieldContent>
-                            <Input id="edit-space-name" v-model="editSpaceDialog.name" type="text" required maxlength="255" :disabled="editSpaceDialog.processing" />
+                            <Input
+                                id="edit-space-dialog-form-name"
+                                type="text"
+                                v-model="editSpaceDialog.name"
+                                required
+                                maxlength="255"
+                                :disabled="editSpaceDialog.processing" />
+
                             <FieldError v-if="editSpaceDialog.errors.name" :errors="[editSpaceDialog.errors.name]" />
                         </FieldContent>
                     </Field>
+
+                    <!-- Allowed extensions -->
                     <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.allowed_extensions)">
-                        <FieldLabel for="edit-space-extensions">Allowed extensions</FieldLabel>
+                        <FieldLabel for="edit-space-dialog-form-allowed-extensions">Allowed extensions</FieldLabel>
                         <FieldContent>
-                            <Input id="edit-space-extensions" v-model="editSpaceDialog.allowed_extensions" type="text" placeholder="jpg, png, pdf" :disabled="editSpaceDialog.processing" />
+                            <Input
+                                id="edit-space-dialog-form-allowed-extensions"
+                                type="text"
+                                v-model="editSpaceDialog.allowed_extensions"
+                                placeholder="jpg, png, pdf"
+                                :disabled="editSpaceDialog.processing" />
+
                             <FieldDescription>Separate extensions with commas. Leave empty to allow all supported extensions.</FieldDescription>
                             <FieldError v-if="editSpaceDialog.errors.allowed_extensions" :errors="[editSpaceDialog.errors.allowed_extensions]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>
             </Form>
+
             <DialogFooter>
+
                 <!-- Cancel -->
                 <DialogClose as-child>
-                    <Button type="button" variant="outline" size="default" :disabled="editSpaceDialog.processing"><span>Cancel</span></Button>
+                    <Button type="button" variant="outline" size="default" :disabled="editSpaceDialog.processing">
+                        <span>Cancel</span>
+                    </Button>
                 </DialogClose>
+
                 <!-- Save -->
-                <Button type="submit" form="edit-space-form" variant="primary" size="default" :loading="editSpaceDialog.processing" :disabled="editSpaceDialog.processing"><span>Save</span></Button>
+                <Button type="submit" form="edit-space-dialog-form" variant="primary" size="default" :loading="editSpaceDialog.processing" :disabled="editSpaceDialog.processing">
+                    <span>Save</span>
+                </Button>
             </DialogFooter>
         </DialogContent>
     </Dialog>
 </template>
+
+<style></style>

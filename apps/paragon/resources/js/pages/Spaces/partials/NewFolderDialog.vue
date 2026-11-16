@@ -9,10 +9,10 @@ import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    spaceUid: string;
-    collectionUid: string | null;
+    spaceUid: string
+    collectionUid: string | null
     selectedFolder: SpaceItem | null
-    isTrash: boolean;
+    isTrash: boolean
 }>();
 
 const newFolderDialog = useInertiaHelperForm({
@@ -33,8 +33,14 @@ const newFolderDialog = useInertiaHelperForm({
             this.spaceUid = props.spaceUid;
             this.collectionUid = this.collectionUid || props.collectionUid || "";
             if (!this.collectionUid) return;
-            if (props.isTrash && this.parentUid === undefined) return;
-            if (this.parentUid === undefined) this.parentUid = props.selectedFolder?.uid ?? null;
+
+            if (props.isTrash && this.parentUid === undefined) {
+                return;
+            }
+
+            if (this.parentUid === undefined) {
+                this.parentUid = props.selectedFolder?.uid ?? null;
+            }
 
             this.submit();
         },
@@ -46,6 +52,7 @@ const newFolderDialog = useInertiaHelperForm({
                 onSuccess: function () {
                     newFolderDialog.hide();
                 },
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -61,6 +68,7 @@ defineExpose({
 
 <template>
 
+    <!-- New Folder Dialog -->
     <Dialog
         :open="newFolderDialog.isOpen"
         :dismissible="!newFolderDialog.processing"
@@ -71,15 +79,15 @@ defineExpose({
                 <DialogTitle>New Folder</DialogTitle>
             </DialogHeader>
 
-            <Form id="new-folder-form" @submit.prevent="newFolderDialog.handleSubmit()">
+            <Form id="new-folder-dialog-form" @submit.prevent="newFolderDialog.handleSubmit()">
                 <FieldGroup>
 
+                    <!-- Folder Name -->
                     <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
-                        <FieldLabel for="folder-name">Folder Name</FieldLabel>
+                        <FieldLabel for="new-folder-dialog-form-name">Folder Name</FieldLabel>
                         <FieldContent>
-
                             <Input
-                                id="folder-name"
+                                id="new-folder-dialog-form-name"
                                 type="text"
                                 v-model="newFolderDialog.name"
                                 required
@@ -94,14 +102,15 @@ defineExpose({
 
             <DialogFooter>
 
+                <!-- Cancel -->
                 <DialogClose as-child>
-
                     <Button type="button" variant="outline" size="default" :disabled="newFolderDialog.processing" title="Cancel" aria-label="Cancel">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
 
-                <Button type="submit" form="new-folder-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing" title="Save" aria-label="Save">
+                <!-- Save -->
+                <Button type="submit" form="new-folder-dialog-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing" title="Save" aria-label="Save">
                     <span>Save</span>
                 </Button>
             </DialogFooter>

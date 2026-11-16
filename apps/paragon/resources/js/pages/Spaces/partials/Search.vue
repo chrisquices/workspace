@@ -9,8 +9,8 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { queryParams } from "@/wayfinder";
 
 const props = defineProps<{
-    url: string;
-    search: string;
+    url: string
+    search: string
 }>();
 
 const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
@@ -18,7 +18,9 @@ const page = usePage();
 
 function focusSearch(event: KeyboardEvent): void {
     if (event.target instanceof Element
-        && event.target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+        && event.target.closest("[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"]")) {
+        return;
+    }
 
     const input = searchInput.value?.$el;
 
@@ -42,6 +44,7 @@ const searchItems = useInertiaHelperForm({
             if (this.processing) return;
 
             this.searchQuery = searchQuery.trim();
+
             search.delay.stop();
 
             if (this.searchQuery === props.search) return;
@@ -72,11 +75,16 @@ const searchItems = useInertiaHelperForm({
         },
     },
 });
-
 const search = reactive({
-    delay: useTimeoutFn(function () {
-        search.submit();
-    }, 300, {immediate: false}),
+    delay: useTimeoutFn(
+        function () {
+            search.submit();
+        },
+        300,
+        {
+            immediate: false,
+        },
+    ),
 
     cancel(): void {
         search.delay.stop();
@@ -85,6 +93,7 @@ const search = reactive({
 
     submit(query: string = searchItems.searchQuery): void {
         searchItems.searchQuery = query;
+
         search.delay.stop();
 
         if (searchItems.processing) {
@@ -104,11 +113,15 @@ watch(
     function (query) {
         search.delay.stop();
 
-        if (query.trim() !== props.search || searchItems.processing) search.delay.start();
+        if (query.trim() !== props.search || searchItems.processing) {
+            search.delay.start();
+        }
 
         searchItems.cancel();
     },
-    {flush: "sync"},
+    {
+        flush: "sync",
+    },
 );
 
 watch(
@@ -118,17 +131,24 @@ watch(
     ],
     function () {
         searchItems.searchQuery = props.search;
+
         search.delay.stop();
     },
 );
 
-onBeforeUnmount(router.on("before", function (event) {
-    const visit = event.detail.visit;
-    // Prefetches and background refreshes do not navigate away from the current view.
-    if (visit.prefetch || (visit.async && visit.url.href === new URL(page.url, visit.url).href)) return;
+onBeforeUnmount(router.on(
+    "before",
+    function (event) {
+        const visit = event.detail.visit;
 
-    search.cancel();
-}));
+        // Prefetches and background refreshes do not navigate away from the current view.
+        if (visit.prefetch || (visit.async && visit.url.href === new URL(page.url, visit.url).href)) {
+            return;
+        }
+
+        search.cancel();
+    },
+));
 onBeforeUnmount(router.on("clientVisit", search.cancel));
 useEventListener("popstate", search.cancel);
 useEventListener("pagehide", search.cancel);
@@ -145,18 +165,24 @@ defineExpose({
 
 <template>
     <Form class="ml-auto w-64" @submit.prevent="search.submit()">
-        <InputGroup class="rounded-full border-none" size="sm">
-            <InputGroupAddon><Search /></InputGroupAddon>
+        <InputGroup size="sm" class="rounded-full border-none">
+            <InputGroupAddon>
+                <Search />
+            </InputGroupAddon>
+
             <InputGroupInput
-                id="space-search"
                 ref="searchInput"
+                id="space-search"
                 type="search"
                 class="[&::-webkit-search-cancel-button]:hidden"
                 v-model="searchItems.searchQuery"
                 placeholder="Search items..."
                 aria-label="Search items"
                 @keydown.esc.prevent="search.submit('')" />
+
             <InputGroupAddon v-if="searchItems.searchQuery || props.search" align="inline-end">
+
+                <!-- Clear search -->
                 <InputGroupButton type="button" size="icon-xs" title="Clear search" aria-label="Clear search" @click.exact="search.submit('')">
                     <X />
                     <span class="sr-only">Clear search</span>
@@ -165,3 +191,5 @@ defineExpose({
         </InputGroup>
     </Form>
 </template>
+
+<style></style>

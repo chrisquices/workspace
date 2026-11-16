@@ -4,16 +4,16 @@ import { Button } from "workspace-packages/ui/button";
 import { Kbd } from "workspace-packages/ui/kbd";
 
 const props = defineProps<{
-    count: number;
-    processing: boolean;
-    disabled: boolean;
-    mac: boolean;
+    count: number
+    processing: boolean
+    disabled: boolean
+    mac: boolean
 }>();
 
 const emit = defineEmits<{
-    paste: [];
-    move: [];
-    clear: [];
+    paste: []
+    move: []
+    clear: []
 }>();
 </script>
 
@@ -24,13 +24,19 @@ const emit = defineEmits<{
         <!-- Paste here -->
         <Button type="button" variant="secondary" size="sm" :disabled="props.disabled || props.processing" @click="emit('paste')">
             <span class="sr-only">Paste here</span>
-            <span class="inline-flex items-center gap-2">Paste {{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} here <Kbd>{{ props.mac ? '⌘V' : 'Ctrl+V' }}</Kbd></span>
+            <span class="inline-flex items-center gap-2">
+                Paste {{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} here
+                <Kbd>{{ props.mac ? '⌘V' : 'Ctrl+V' }}</Kbd>
+            </span>
         </Button>
 
         <!-- Move here -->
         <Button type="button" variant="secondary" size="sm" :disabled="props.disabled || props.processing" @click="emit('move')">
             <span class="sr-only">Move here</span>
-            <span class="inline-flex items-center gap-2">Move {{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} here <Kbd>{{ props.mac ? '⌥⌘V' : 'Ctrl+Alt+V' }}</Kbd></span>
+            <span class="inline-flex items-center gap-2">
+                Move {{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} here
+                <Kbd>{{ props.mac ? '⌥⌘V' : 'Ctrl+Alt+V' }}</Kbd>
+            </span>
         </Button>
 
         <!-- Clear clipboard -->
@@ -40,3 +46,5 @@ const emit = defineEmits<{
         </Button>
     </div>
 </template>
+
+<style></style>

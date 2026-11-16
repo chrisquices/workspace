@@ -4,11 +4,13 @@ import { Button } from "workspace-packages/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 
 const emit = defineEmits<{
-    toggle: [];
+    toggle: []
 }>();
 </script>
 
 <template>
+
+    <!-- Details -->
     <Tooltip>
         <TooltipTrigger as-child>
             <Button type="button" variant="ghost" size="icon-xs" title="Details" aria-label="Details" @click.exact="emit('toggle')">
@@ -20,3 +22,5 @@ const emit = defineEmits<{
         <TooltipContent>Details</TooltipContent>
     </Tooltip>
 </template>
+
+<style></style>

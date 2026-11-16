@@ -5,9 +5,10 @@ import { mediaIcons } from "@/lib/media";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    item: SpaceItem;
-    iconClass: string;
+    item: SpaceItem
+    iconClass: string
 }>();
+
 const thumbnail = reactive({
     image: useTemplateRef<HTMLImageElement>("image"),
     ready: false,
@@ -32,7 +33,6 @@ watch(
         thumbnail.ready = false;
         thumbnail.settled = false;
         thumbnail.failed = false;
-
         let cancelled = false;
 
         onCleanup(function () {
@@ -60,12 +60,13 @@ watch(
 
             thumbnail.failed = true;
         }
-
         if (cancelled) return;
 
         thumbnail.ready = true;
     },
-    {immediate: true},
+    {
+        immediate: true,
+    },
 );
 </script>
 
@@ -78,8 +79,8 @@ watch(
             <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center bg-surface-muted solid-surface noise-texture">
                 <img
                     v-if="props.item.thumbnailUrl && !thumbnail.failed"
-                    :key="props.item.thumbnailUrl"
                     ref="image"
+                    :key="props.item.thumbnailUrl"
                     :src="props.item.thumbnailUrl"
                     alt=""
                     decoding="async"
@@ -92,3 +93,5 @@ watch(
         </Transition>
     </div>
 </template>
+
+<style></style>

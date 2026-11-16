@@ -32,9 +32,13 @@ const emit = defineEmits<{
 
 const selectedSize = computed(function (): string {
     const selected = new Set(props.selectedUids);
-    const size = props.items.reduce(function (total, item) {
-        return total + (selected.has(item.uid) ? item.size : 0);
-    }, 0);
+    const size = props.items.reduce(
+        function (total, item) {
+            return total + (selected.has(item.uid) ? item.size : 0);
+        },
+        0,
+    );
+
     return formatFileSize(size);
 });
 </script>
@@ -47,11 +51,13 @@ const selectedSize = computed(function (): string {
             {{ selectedSize }}
         </span>
 
+        <!-- Deselect All -->
         <Button v-if="props.selectedCount === props.itemCount" type="button" variant="secondary" size="sm" title="Deselect All" aria-label="Deselect All" @click.exact="emit('clear')">
             <Square />
             <span>Deselect All</span>
         </Button>
 
+        <!-- Select All -->
         <Button v-else type="button" variant="secondary" size="sm" title="Select All" aria-label="Select All" @click.exact="emit('select-all')">
             <SquareCheck />
             <span>Select All</span>
@@ -63,6 +69,7 @@ const selectedSize = computed(function (): string {
             <span>Copy</span>
         </Button>
 
+        <!-- Download ZIP -->
         <Button v-if="!props.isTrash" type="button" variant="secondary" size="sm" title="Download ZIP" aria-label="Download ZIP" @click.exact="emit('download')">
             <Download />
             <span>Download ZIP</span>
@@ -70,11 +77,13 @@ const selectedSize = computed(function (): string {
 
         <ButtonGroup v-if="props.isTrash">
 
+            <!-- Restore -->
             <Button type="button" variant="secondary" size="sm" :disabled="props.processing.restore || props.processing.purge" title="Restore" aria-label="Restore" @click.exact="emit('restore')">
                 <RotateCcw />
                 <span>Restore</span>
             </Button>
 
+            <!-- Delete permanently -->
             <Button type="button" variant="destructive" size="sm" :disabled="props.processing.restore || props.processing.purge" title="Delete permanently" aria-label="Delete permanently" @click.exact="emit('purge')">
                 <Trash2 />
                 <span>Delete permanently</span>
@@ -83,12 +92,14 @@ const selectedSize = computed(function (): string {
 
         <ButtonGroup v-else>
 
+            <!-- Move to Trash -->
             <Button type="button" variant="destructive" size="sm" :disabled="props.processing.delete" title="Move to Trash" aria-label="Move to Trash" @click.exact="emit('delete')">
                 <Trash2 />
                 <span class="sm:not-sr-only">Move to Trash</span>
             </Button>
         </ButtonGroup>
 
+        <!-- Clear Selection -->
         <Button type="button" variant="ghost" size="icon-sm" title="Clear Selection" aria-label="Clear Selection" @click.exact="emit('clear')">
             <X />
             <span class="sr-only">Clear Selection</span>

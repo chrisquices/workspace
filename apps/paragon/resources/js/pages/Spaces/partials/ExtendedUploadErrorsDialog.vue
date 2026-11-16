@@ -2,15 +2,20 @@
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 
 const props = defineProps<{
-    errors: string[];
-    description: string;
+    errors: string[]
+    description: string
 }>();
 
-const open = defineModel<boolean>("open", {required: true});
+const open = defineModel<boolean>("open", {
+    required: true,
+});
 </script>
 
 <template>
-    <AlertDialog v-model:open="open">
+
+    <!-- Errors -->
+    <AlertDialog
+        v-model:open="open">
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Errors</AlertDialogTitle>
@@ -27,3 +32,5 @@ const open = defineModel<boolean>("open", {required: true});
         </AlertDialogContent>
     </AlertDialog>
 </template>
+
+<style></style>

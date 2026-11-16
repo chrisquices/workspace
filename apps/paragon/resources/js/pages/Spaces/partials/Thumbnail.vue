@@ -5,7 +5,7 @@ import { useMediaQuery } from "@vueuse/core";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    items?: SpaceItem[];
+    items?: SpaceItem[]
 }>();
 
 const animatedThumbnail = reactive({
@@ -23,7 +23,9 @@ const animatedThumbnail = reactive({
     },
 
     loaded(item: SpaceItem): void {
-        if (animatedThumbnail.uid === item.uid) animatedThumbnail.loadedUrl = item.thumbnailAnimatedUrl;
+        if (animatedThumbnail.uid === item.uid) {
+            animatedThumbnail.loadedUrl = item.thumbnailAnimatedUrl;
+        }
     },
 
     stop(): void {
@@ -59,7 +61,8 @@ usePoll(2000, {
         }) ?? false;
     },
 });
-
 </script>
 
 <template></template>
+
+<style></style>

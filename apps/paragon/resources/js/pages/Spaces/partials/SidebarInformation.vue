@@ -16,9 +16,9 @@ import SelectionPreview from "@/pages/Spaces/partials/SelectionPreview.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    items?: SpaceItem[];
-    isTrash: boolean;
-    selectedUids: string[];
+    items?: SpaceItem[]
+    isTrash: boolean
+    selectedUids: string[]
 }>();
 
 const detailsSidebar = reactive({
@@ -39,7 +39,10 @@ const detailsSidebar = reactive({
     }),
 
     previewItems: computed(function (): SpaceItem[] {
-        if (detailsSidebar.selectedItems.length > 1) return detailsSidebar.selectedItems;
+        if (detailsSidebar.selectedItems.length > 1) {
+            return detailsSidebar.selectedItems;
+        }
+
         return detailsSidebar.file ? [detailsSidebar.file] : [];
     }),
 
@@ -47,14 +50,17 @@ const detailsSidebar = reactive({
         const files = detailsSidebar.selectedItems.filter(function (item) {
             return item.type !== "folder";
         });
-        const size = files.reduce(function (total, item) {
-            return total + item.size;
-        }, 0);
+        const size = files.reduce(
+            function (total, item) {
+                return total + item.size;
+            },
+            0,
+        );
 
         return {
-            Items: detailsSidebar.selectedItems.length,
-            Files: files.length,
-            Folders: detailsSidebar.selectedItems.length - files.length,
+            "Items": detailsSidebar.selectedItems.length,
+            "Files": files.length,
+            "Folders": detailsSidebar.selectedItems.length - files.length,
             "File size": formatFileSize(size),
         };
     }),
@@ -128,28 +134,32 @@ const renameFileInline = useInertiaHelperForm({
         leave-to-class="w-0! opacity-0"
         @after-leave="detailsSidebar.finishClosing()">
         <div v-if="detailsSidebar.isOpen" id="space-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
-
             <Sidebar size="default" side="right" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border" collapsible="none">
                 <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
                     <div v-if="detailsSidebar.selectedItems.length > 1" class="flex min-w-0 flex-1 items-center gap-2 w-full whitespace-nowrap">
                         <Info class="size-4 shrink-0" />
                         <h1 class="font-semibold tracking-wide ">{{ detailsSidebar.selectedItems.length }} items selected</h1>
                     </div>
+
                     <Editable v-else-if="detailsSidebar.file" :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileInline.processing"
                               :readonly="props.isTrash" @submit="renameFileInline.handleSubmit(detailsSidebar.file, $event ?? '')">
                         <Info class="size-4 shrink-0" />
+
                         <EditableArea>
                             <EditablePreview as="h1" class="px-0 text-base font-semibold tracking-wide hover:bg-transparent focus-visible:ring-0 focus-visible:border-transparent">
                                 <TruncateMiddle optimize>{{ splitRenameFileName(detailsSidebar.file).name }}</TruncateMiddle>
                             </EditablePreview>
+
                             <EditableInput class="border-transparent bg-transparent bg-none! noise-texture-none solid-surface-none px-0 text-base font-semibold tracking-wide shadow-none focus-visible:ring-0 focus-visible:border-transparent!" :maxlength="255 - splitRenameFileName(detailsSidebar.file).suffix.length" />
                         </EditableArea>
                     </Editable>
+
                     <div v-else class="flex min-w-0 items-center gap-2">
                         <Info class="size-4 shrink-0" />
                         <h1 class="font-semibold tracking-wide">File Information</h1>
                     </div>
 
+                    <!-- Close details -->
                     <Button type="button" variant="ghost" size="icon-sm" title="Close details" aria-label="Close details" @click.exact="detailsSidebar.toggle()">
                         <X />
                         <span class="sr-only">Close details</span>
@@ -158,13 +168,16 @@ const renameFileInline = useInertiaHelperForm({
 
                 <SidebarContent class="gap-4 p-4 pt-0">
                     <SelectionPreview v-if="detailsSidebar.previewItems.length" :items="detailsSidebar.previewItems" :show-item-count="false" />
+
                     <template v-if="detailsSidebar.selectedItems.length > 1">
                         <FileMetadata :metadata="detailsSidebar.selectedMetadata" />
                     </template>
+
                     <template v-else-if="detailsSidebar.file">
                         <FileMetadata :metadata="detailsSidebar.file.metadata" />
                     </template>
 
+                    <!-- No file selected -->
                     <Empty v-else class="p-4 md:p-4">
                         <EmptyHeader>
                             <EmptyMedia>
@@ -180,3 +193,5 @@ const renameFileInline = useInertiaHelperForm({
         </div>
     </Transition>
 </template>
+
+<style></style>

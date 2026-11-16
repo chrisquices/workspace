@@ -34,6 +34,10 @@ export default {
         return {
             ObjectExpression(node) {
                 if (!node.properties.length) return;
+                for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
+                    if (ancestor.type === 'ConditionalExpression' && getSingleLineTernary(ancestor, sourceCode)) return;
+                    if (!ancestor.type.endsWith('Expression') && ancestor.type !== 'Property' && ancestor.type !== 'SpreadElement') break;
+                }
                 const open = sourceCode.getFirstToken(node);
                 const close = sourceCode.getLastToken(node);
                 const indent = sourceCode.lines[node.loc.start.line - 1].match(/^[\t ]*/u)[0];
@@ -49,3 +53,5 @@ export default {
         };
     },
 };
+import { getSingleLineTernary } from '#eslint/helpers/get-single-line-ternary.js';
+

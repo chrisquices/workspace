@@ -7,6 +7,7 @@ import { deleteMethod } from "@/actions/App/Http/Controllers/CollectionControlle
 const props = defineProps<{
     spaceUid: string
 }>();
+
 const deleteCollectionAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,

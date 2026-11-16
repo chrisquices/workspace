@@ -2,8 +2,8 @@
 import { DotLoader } from "workspace-packages/ui/dot-loader";
 
 const props = defineProps<{
-    loading: boolean;
-    label: string;
+    loading: boolean
+    label: string
 }>();
 </script>
 
@@ -24,3 +24,5 @@ const props = defineProps<{
         </Transition>
     </div>
 </template>
+
+<style></style>

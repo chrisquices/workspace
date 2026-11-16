@@ -4,12 +4,17 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/u
 </script>
 
 <template>
+
+    <!-- Trash is empty -->
     <Empty>
         <EmptyHeader>
             <EmptyMedia>
                 <Trash2 class="size-10" />
             </EmptyMedia>
+
             <EmptyTitle>Trash is empty</EmptyTitle>
         </EmptyHeader>
     </Empty>
 </template>
+
+<style></style>

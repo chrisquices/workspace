@@ -34,7 +34,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
             this.delete(FileController.deleteMethod(this.uid).url, {
                 invalidateCacheTags: ["space"],
                 only: returnCollection ? [] : ["items", "folders", "collections", "selectedCollection"],
-                headers: returnCollection ? {"X-Space-Return-Collection": "1" } : {},
+                headers: returnCollection ? { "X-Space-Return-Collection": "1" } : {},
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,

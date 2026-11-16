@@ -40,6 +40,7 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
         },
     },
 });
+
 defineExpose({
     show: purgeFilesAlertDialog.show,
     isOpen: toRef(purgeFilesAlertDialog, "isOpen"),
@@ -48,6 +49,8 @@ defineExpose({
 </script>
 
 <template>
+
+    <!-- This action cannot be undone. -->
     <AlertDialog
         :open="purgeFilesAlertDialog.isOpen"
         :dismissible="!purgeFilesAlertDialog.processing"
@@ -63,8 +66,8 @@ defineExpose({
 
             <AlertDialogFooter>
 
+                <!-- Delete permanently -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="purgeFilesAlertDialog.handleSubmit()">
-
                     <Button type="button" variant="destructive" size="default" :loading="purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently">
                         <Trash2 />
                         <span>Delete permanently</span>
@@ -79,3 +82,5 @@ defineExpose({
         </AlertDialogContent>
     </AlertDialog>
 </template>
+
+<style></style>

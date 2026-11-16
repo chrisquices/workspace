@@ -43,35 +43,55 @@ const emptyArea = reactive({
     },
 
     click(event: MouseEvent): void {
-        if (event.detail === 0 || Math.abs(event.clientX - this.startX) >= 4 || Math.abs(event.clientY - this.startY) >= 4) return;
+        if (event.detail === 0 || Math.abs(event.clientX - this.startX) >= 4 || Math.abs(event.clientY - this.startY) >= 4) {
+            return;
+        }
+
         emit("clear-focus");
-        if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+
+        if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus();
+        }
     },
 });
 
 function focusItem(event: MouseEvent, uid: string): void {
     emit("focus", uid);
-    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+
+    if (event.currentTarget instanceof HTMLElement) {
+        event.currentTarget.focus();
+    }
 }
 
 function focusItemFromCheckbox(event: MouseEvent): void {
-    if (!event.detail || !(event.currentTarget instanceof HTMLElement)) return;
+    if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
+        return;
+    }
 
-    event.currentTarget.closest<HTMLElement>("[data-space-item]")?.focus({preventScroll: true});
+    event.currentTarget
+        .closest<HTMLElement>("[data-space-item]")
+        ?.focus({
+            preventScroll: true,
+        });
 }
 
 function toggleWithMeta(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
+
     emit("toggle", index);
 }
 
 function selectWithShift(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
+
     emit("select-range", index);
 }
 
 function preserveRangeAnchor(event: PointerEvent): void {
-    if (event.target instanceof Element && event.target.closest('button, input, [role="checkbox"]')) return;
+    if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
+        return;
+    }
+
     event.preventDefault();
 }
 </script>
@@ -85,7 +105,6 @@ function preserveRangeAnchor(event: PointerEvent): void {
         tabindex="0"
         @pointerdown.self="emptyArea.start($event)"
         @click.self.exact="emptyArea.click($event)">
-
         <ContextMenu v-for="{item, index, style} in props.state?.items ?? []" :key="item.uid">
             <ContextMenuTrigger as-child @contextmenu.stop>
                 <GridItem
@@ -114,11 +133,8 @@ function preserveRangeAnchor(event: PointerEvent): void {
                     @keydown.space.self.prevent.stop="emit('preview', item.uid)"
                     @pointerenter="emit('hover', item, $event)"
                     @pointerleave="emit('hover-end')">
-
                     <GridItemContent>
-
                         <ItemThumbnail :item="item" icon-class="size-10" class="size-full" />
-
                         <img
                             v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
                             :key="item.thumbnailAnimatedUrl"
@@ -130,11 +146,9 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             draggable="false"
                             @load="emit('animation-load', item)"
                             @error="emit('animation-error')">
-
                     </GridItemContent>
 
                     <GridItemOverlay class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
-
                         <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
                             {{ item.durationFormatted }}
                         </Badge>
