@@ -61,6 +61,8 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
             </template>
 
             <template #trailing>
+
+                <!-- New -->
                 <DropdownMenu>
                     <BreadcrumbLink as-child class="font-normal cursor-pointer">
                         <DropdownMenuTrigger :disabled="props.isTrash || !props.selectedCollection">New</DropdownMenuTrigger>
@@ -91,8 +93,6 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
                                 Upload folder
                             </span>
                         </DropdownMenuItem>
-
-                        <p v-if="props.uploadBlocked" class="px-2 py-1 text-xs text-foreground-muted">Clear the upload list before uploading to another folder.</p>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </template>
