@@ -202,7 +202,9 @@ defineExpose({open: folderNavigation.open, openCollection: folderNavigation.open
     <SidebarHeader class="pr-2">
       <div class="flex items-center gap-2">
         <LibraryBig/>
-        <h1 :title="props.space.name">{{ props.space.name }}</h1>
+        <h1 :title="props.space.name">
+          <Link :href="spaceShow.url(`sp-${props.space.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.space.name }}</Link>
+        </h1>
       </div>
 
       <!-- Edit Space -->
