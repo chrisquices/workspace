@@ -30,7 +30,7 @@ const props = defineProps<{
 }>();
 
 // region --- Uploads --------------------------------------------------------------------------------------------------
-const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}}>();
+const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}; selectedSpace?: Space}>();
 
 const dropTarget = shallowRef<HTMLElement | null>(null);
 const destinationUid = computed(function () {
@@ -251,7 +251,7 @@ const uploads = reactive({
         }
 
         router.flushByCacheTags(["space"]);
-        if (page.props.space?.uid === target.spaceUid) {
+        if (page.props.selectedSpace?.uid === target.spaceUid) {
             uploads.cancelRefresh?.();
             uploads.refreshUrl = page.url;
             router.reload({

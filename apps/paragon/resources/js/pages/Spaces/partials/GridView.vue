@@ -14,7 +14,7 @@ const props = defineProps<{
     state: VirtualizerState<SpaceItem> | null
     itemSize: number
     selectedUids: string[]
-    recentUids: ReadonlySet<string>
+    recentlyCopiedOrMovedItemUids: ReadonlySet<string>
     focusedUid?: string | null
     animatedUid?: string | null
     animatedLoadedUrl?: string | null
@@ -92,7 +92,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                     as="li"
                     :class="{
                         'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid) && item.type !== 'folder',
-                        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.recentUids.has(item.uid),
+                        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.recentlyCopiedOrMovedItemUids.has(item.uid),
                     }"
                     :style="style"
                     interactive
