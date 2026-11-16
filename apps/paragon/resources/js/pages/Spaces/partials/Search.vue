@@ -7,23 +7,30 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "workspace-packages/ui/input-group";
 import { queryParams } from "@/wayfinder";
+
 const props = defineProps<{
     url: string
     search: string
 }>();
+
 const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
 const page = usePage();
+
 function focusSearch(event: KeyboardEvent): void {
     if (event.target instanceof Element
         && event.target.closest("[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"]")) {
         return;
     }
+
     const input = searchInput.value?.$el;
+
     if (!(input instanceof HTMLInputElement)) return;
+
     event.preventDefault();
     input.focus();
     input.select();
 }
+
 const searchItems = useInertiaHelperForm({
     config: {
         openable: false,
@@ -32,11 +39,16 @@ const searchItems = useInertiaHelperForm({
     },
     form: {
         searchQuery: props.search,
+
         handleSubmit(searchQuery: string = this.searchQuery): void {
             if (this.processing) return;
+
             this.searchQuery = searchQuery.trim();
+
             search.delay.stop();
+
             if (this.searchQuery === props.search) return;
+
             this.transform(function (data) {
                 return {
                     search: data.searchQuery,
@@ -44,6 +56,7 @@ const searchItems = useInertiaHelperForm({
             });
             this.submit();
         },
+
         submit(): void {
             this.get(props.url + queryParams({
                 mergeQuery: {
@@ -54,6 +67,7 @@ const searchItems = useInertiaHelperForm({
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -71,35 +85,45 @@ const search = reactive({
             immediate: false,
         },
     ),
+
     cancel(): void {
         search.delay.stop();
         searchItems.cancel();
     },
+
     submit(query: string = searchItems.searchQuery): void {
         searchItems.searchQuery = query;
+
         search.delay.stop();
+
         if (searchItems.processing) {
             search.delay.start();
+
             return;
         }
+
         searchItems.handleSubmit();
     },
 });
+
 watch(
     function () {
         return searchItems.searchQuery;
     },
     function (query) {
         search.delay.stop();
+
         if (query.trim() !== props.search || searchItems.processing) {
             search.delay.start();
         }
+
         searchItems.cancel();
     },
     {
         flush: "sync",
     },
 );
+
 watch(
     [
         function () { return page.url; },
@@ -107,17 +131,21 @@ watch(
     ],
     function () {
         searchItems.searchQuery = props.search;
+
         search.delay.stop();
     },
 );
+
 onBeforeUnmount(router.on(
     "before",
     function (event) {
         const visit = event.detail.visit;
+
         // Prefetches and background refreshes do not navigate away from the current view.
         if (visit.prefetch || (visit.async && visit.url.href === new URL(page.url, visit.url).href)) {
             return;
         }
+
         search.cancel();
     },
 ));
@@ -125,6 +153,7 @@ onBeforeUnmount(router.on("clientVisit", search.cancel));
 useEventListener("popstate", search.cancel);
 useEventListener("pagehide", search.cancel);
 onBeforeUnmount(search.cancel);
+
 defineExpose({
     focus: focusSearch,
     loading: computed(function () {
@@ -133,12 +162,14 @@ defineExpose({
     submit: search.submit,
 });
 </script>
+
 <template>
     <Form class="ml-auto w-64" @submit.prevent="search.submit()">
         <InputGroup size="sm" class="rounded-full border-none">
             <InputGroupAddon>
                 <Search />
             </InputGroupAddon>
+
             <InputGroupInput
                 ref="searchInput"
                 id="space-search"
@@ -148,7 +179,9 @@ defineExpose({
                 placeholder="Search items..."
                 aria-label="Search items"
                 @keydown.esc.prevent="search.submit('')" />
+
             <InputGroupAddon v-if="searchItems.searchQuery || props.search" align="inline-end">
+
                 <!-- Clear search -->
                 <InputGroupButton type="button" size="icon-xs" title="Clear search" aria-label="Clear search" @click.exact="search.submit('')">
                     <X />
@@ -158,4 +191,5 @@ defineExpose({
         </InputGroup>
     </Form>
 </template>
+
 <style></style>

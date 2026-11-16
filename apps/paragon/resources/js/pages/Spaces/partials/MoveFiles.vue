@@ -7,6 +7,7 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import SelectionPreview from "@/pages/Spaces/partials/SelectionPreview.vue";
 import type { SpaceCollection, SpaceDropTarget, SpaceDragPoint, SpaceFolder, SpaceItem } from "@/types/space";
+
 const props = defineProps<{
     spaceUid: string
     collection: SpaceCollection | null
@@ -18,10 +19,12 @@ const props = defineProps<{
     selectedUids: string[]
     isTrash: boolean
 }>();
+
 const emit = defineEmits<{
     "open-folder": [uid: string]
     "open-collection": [uid: string]
 }>();
+
 const moveFilesForm = useInertiaHelperForm({
     config: {
         openable: false,
@@ -33,18 +36,24 @@ const moveFilesForm = useInertiaHelperForm({
         destinationSpaceUid: props.spaceUid,
         destinationCollectionUid: "",
         destinationFolderUid: null as string | null,
+
         handleSubmit(uids: string[], targetUid: string): void {
             if (this.processing) return;
             if (!moveFiles.canDrop(uids, targetUid)) return;
+
             const destination = moveFiles.target(targetUid);
+
             if (!destination) return;
+
             this.uids = uids.slice();
             this.sourceSpaceUid = props.spaceUid;
             this.destinationSpaceUid = props.spaceUid;
             this.destinationCollectionUid = destination.collectionUid;
             this.destinationFolderUid = destination.folderUid;
+
             this.submit();
         },
+
         submit(): void {
             this.patch(FileController.move().url, {
                 invalidateCacheTags: ["space"],
@@ -52,6 +61,7 @@ const moveFilesForm = useInertiaHelperForm({
                 showProgress: false,
                 preserveState: true,
                 preserveScroll: true,
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -62,9 +72,11 @@ const moveFilesForm = useInertiaHelperForm({
 const moveFiles = reactive({
     sourceTarget: "",
     containsFiles: false,
+
     target(uid: string): SpaceDropTarget | null {
         if (uid.startsWith("collection:")) {
             const collectionUid = uid.slice("collection:".length);
+
             return props.collections.some(function (collection) { return collection.uid === collectionUid; })
                 ? {
                         collectionUid: collectionUid,
@@ -72,25 +84,35 @@ const moveFiles = reactive({
                     }
                 : null;
         }
+
         function find(folders: SpaceFolder[]): SpaceFolder | undefined {
             for (const folder of folders) {
                 if (folder.uid === uid) return folder;
+
                 const child = find(folder.children);
+
                 if (child) return child;
             }
         }
+
         const folder = find(props.folders);
+
         return folder ? { collectionUid: folder.collectionUid, folderUid: folder.uid } : null;
     },
+
     getPayload(event: PointerEvent): string[] | null {
         if (props.isTrash || !props.collection || moveFilesForm.processing || event.button !== 0 || !event.isPrimary) {
             return null;
         }
+
         if (!(event.target instanceof Element) || event.target.closest("input, button, a, [role=\"checkbox\"], [role=\"slider\"]")) {
             return null;
         }
+
         const uid = event.target.closest<HTMLElement>("[data-space-file]")?.dataset.spaceFile;
+
         if (!uid) return null;
+
         moveFiles.sourceTarget = props.selectedFolder?.uid ?? `collection:${props.collection.uid}`;
         const uids = props.selectedUids.includes(uid)
             ? [
@@ -100,29 +122,38 @@ const moveFiles = reactive({
                     }),
                 ]
             : [uid];
+
         moveFiles.containsFiles = props.items.some(function (item) { return uids.includes(item.uid) && item.type !== "folder"; });
         return uids;
     },
+
     canDrop(uids: string[], targetUid: string): boolean {
         if (props.isTrash || moveFilesForm.processing || targetUid === moveFiles.sourceTarget || uids.includes(targetUid)) {
             return false;
         }
+
         const destination = moveFiles.target(targetUid);
+
         if (!destination || (destination.folderUid === null && moveFiles.containsFiles)) {
             return false;
         }
+
         function containsTarget(folder: SpaceFolder): boolean {
             if (uids.includes(folder.uid) && folder.children.some(containsDestination)) {
                 return true;
             }
+
             return folder.children.some(containsTarget);
         }
+
         function containsDestination(folder: SpaceFolder): boolean {
             return folder.uid === targetUid || folder.children.some(containsDestination);
         }
+
         return !props.folders.some(containsTarget);
     },
 });
+
 const droppable = useDroppable<string[], string>({
     element: computed(function () { return props.element; }),
     config: {
@@ -136,49 +167,62 @@ const droppable = useDroppable<string[], string>({
             onDrop: function (uids, targetUid) {
                 moveFilesForm.handleSubmit(uids, targetUid);
             },
+
             onError: function (error) {
                 toast.error(error.message);
             },
         },
     },
 });
+
 watch(
     droppable.engine,
     function (engine, _previous, onCleanup) {
         if (!engine) return;
+
         const unbind = engine.bindTargets({
             selector: "[data-space-folder], [data-space-collection], [data-space-folder-tree] [data-tree-id]",
             attributes: ["data-space-folder", "data-space-collection", "data-tree-id"],
             activeAttribute: "data-drop-active",
+
             getData: function (element) {
                 return element.dataset.spaceCollection ? `collection:${element.dataset.spaceCollection}` : element.dataset.spaceFolder ?? element.dataset.treeId;
             },
         });
+
         onCleanup(unbind);
     },
     {
         immediate: true,
     },
 );
+
 watch(
     function () {
         const state = droppable.state.value;
+
         if (!state?.dragging || props.isTrash || state.activeTarget === (props.selectedFolder?.uid ?? `collection:${props.collection?.uid}`)) {
             return null;
         }
+
         // Collections can be browsed during a file drag even though files need a folder to be dropped.
         const target = state.activeTarget ? moveFiles.target(state.activeTarget) : null;
+
         if (!state.canDropHere && state.activeTarget !== moveFiles.sourceTarget && target?.folderUid !== null) {
             return null;
         }
+
         return state.activeTarget;
     },
     function (uid, _previous, onCleanup) {
         if (!uid) return;
+
         const timer = setTimeout(
             function () {
                 const target = moveFiles.target(uid);
+
                 if (!target) return;
+
                 if (target.folderUid === null) {
                     emit("open-collection", target.collectionUid);
                 } else {
@@ -187,6 +231,7 @@ watch(
             },
             1000,
         );
+
         onCleanup(function () {
             clearTimeout(timer);
         });
@@ -195,10 +240,12 @@ watch(
         flush: "sync",
     },
 );
+
 const dragPreview = reactive({
     point: null as SpaceDragPoint | null,
     items: [] as SpaceItem[],
 });
+
 watch(
     function () { return droppable.state.value?.point; },
     function (point) {
@@ -208,12 +255,15 @@ watch(
         flush: "sync",
     },
 );
+
 watch(
     function () { return droppable.state.value?.payload; },
     function (payload) {
         if (!payload) return;
+
         dragPreview.items = payload.flatMap(function (uid) {
             const item = props.items.find(function (candidate) { return candidate.uid === uid; });
+
             return item ? [item] : [];
         });
     },
@@ -222,6 +272,7 @@ watch(
     },
 );
 </script>
+
 <template>
     <Teleport to="body">
         <Transition enter-active-class="transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0 scale-95"
@@ -235,4 +286,5 @@ watch(
         </Transition>
     </Teleport>
 </template>
+
 <style></style>

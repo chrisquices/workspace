@@ -5,6 +5,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import FileName from "@/components/FileName.vue";
+
 const purgeFileAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -13,10 +14,13 @@ const purgeFileAlertDialog = useInertiaHelperForm({
     form: {
         uid: "",
         name: "",
+
         handleSubmit(): void {
             if (this.processing) return;
+
             this.submit();
         },
+
         submit(): void {
             this.delete(FileController.purge(this.uid).url, {
                 invalidateCacheTags: ["space"],
@@ -24,9 +28,11 @@ const purgeFileAlertDialog = useInertiaHelperForm({
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,
+
                 onSuccess: function () {
                     purgeFileAlertDialog.hide();
                 },
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -34,13 +40,16 @@ const purgeFileAlertDialog = useInertiaHelperForm({
         },
     },
 });
+
 defineExpose({
     show: purgeFileAlertDialog.show,
     isOpen: toRef(purgeFileAlertDialog, "isOpen"),
     processing: toRef(purgeFileAlertDialog, "processing"),
 });
 </script>
+
 <template>
+
     <!-- This action cannot be undone. -->
     <AlertDialog
         :open="purgeFileAlertDialog.isOpen"
@@ -55,15 +64,19 @@ defineExpose({
                     <span class="shrink-0">Delete permanently&nbsp;</span>
                     <FileName class="min-w-0 max-w-56" optimize>"{{ purgeFileAlertDialog.name }}"?</FileName>
                 </AlertDialogTitle>
+
                 <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
             </AlertDialogHeader>
+
             <AlertDialogFooter>
+
                 <!-- Delete permanently -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="purgeFileAlertDialog.handleSubmit()">
                     <Button type="button" variant="destructive" size="default" :loading="purgeFileAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently">
                         <span>Delete permanently</span>
                     </Button>
                 </AlertDialogAction>
+
                 <AlertDialogCancel type="button" variant="primary" :disabled="purgeFileAlertDialog.processing">
                     Cancel
                 </AlertDialogCancel>
@@ -71,4 +84,5 @@ defineExpose({
         </AlertDialogContent>
     </AlertDialog>
 </template>
+
 <style></style>

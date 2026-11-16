@@ -8,6 +8,7 @@ import type { tableSizes } from "workspace-packages/ui/table";
 import FileName from "@/components/FileName.vue";
 import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import type { SpaceItem } from "@/types/space";
+
 const props = defineProps<{
     items: SpaceItem[]
     size: keyof typeof tableSizes
@@ -17,6 +18,7 @@ const props = defineProps<{
     sortBy: "name" | "type" | "size" | "created_at"
     sortDirection: "asc" | "desc"
 }>();
+
 const emit = defineEmits<{
     "sort": [field: typeof props.sortBy]
     "focus": [uid: string]
@@ -26,44 +28,57 @@ const emit = defineEmits<{
     "open": [item: SpaceItem]
     "preview": [uid: string]
 }>();
+
 function focusItem(event: MouseEvent, uid: string): void {
     emit("focus", uid);
+
     if (event.currentTarget instanceof HTMLElement) {
         event.currentTarget.focus();
     }
 }
+
 function focusItemFromCheckbox(event: MouseEvent): void {
     if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
         return;
     }
+
     event.currentTarget
         .closest<HTMLElement>("[data-space-item]")
         ?.focus({
             preventScroll: true,
         });
 }
+
 function toggleWithMeta(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
+
     emit("toggle", index);
 }
+
 function selectWithShift(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
+
     emit("select-range", index);
 }
+
 function preserveRangeAnchor(event: PointerEvent): void {
     if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
         return;
     }
+
     event.preventDefault();
 }
+
 const tableBody = useTemplateRef<InstanceType<typeof TableBody>>("tableBody");
 const bodyElement = computed(function (): HTMLElement | null {
     return tableBody.value?.$el ?? null;
 });
+
 defineExpose({
     bodyElement: bodyElement,
 });
 </script>
+
 <template>
     <Table>
         <TableHeader>
@@ -72,29 +87,37 @@ defineExpose({
                     <Checkbox :model-value="props.selectedUids.length === props.items.length"
                               @update:model-value="emit('toggle-all')" />
                 </TableHead>
+
                 <!-- Name -->
                 <TableHead :size="props.size" sortable :sorted="props.sortBy === 'name'" :sort-direction="props.sortDirection" @click.exact="emit('sort', 'name')">
+
                     <!-- Name -->
                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                         <span>Name</span>
                     </Button>
                 </TableHead>
+
                 <!-- Type -->
                 <TableHead :size="props.size" sortable :sorted="props.sortBy === 'type'" :sort-direction="props.sortDirection" @click.exact="emit('sort', 'type')">
+
                     <!-- Type -->
                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                         <span>Type</span>
                     </Button>
                 </TableHead>
+
                 <!-- Size -->
                 <TableHead :size="props.size" sortable :sorted="props.sortBy === 'size'" :sort-direction="props.sortDirection" @click.exact="emit('sort', 'size')">
+
                     <!-- Size -->
                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                         <span>Size</span>
                     </Button>
                 </TableHead>
+
                 <!-- Created -->
                 <TableHead :size="props.size" sortable :sorted="props.sortBy === 'created_at'" :sort-direction="props.sortDirection" @click.exact="emit('sort', 'created_at')">
+
                     <!-- Created -->
                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                         <span>Created</span>
@@ -102,6 +125,7 @@ defineExpose({
                 </TableHead>
             </TableRow>
         </TableHeader>
+
         <TableBody ref="tableBody" tabindex="0">
             <ContextMenu v-for="(item, index) in props.items" :key="item.uid">
                 <ContextMenuTrigger as-child @contextmenu.stop>
@@ -118,6 +142,7 @@ defineExpose({
                         <TableCell :size="props.size">
                             <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
                         </TableCell>
+
                         <!-- Name -->
                         <TableCell :size="props.size" class="max-w-80">
                             <div class="flex min-w-0 items-center gap-2">
@@ -125,23 +150,28 @@ defineExpose({
                                 <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
                             </div>
                         </TableCell>
+
                         <!-- Type -->
                         <TableCell :size="props.size" class="capitalize">
                             {{ item.type }}
                         </TableCell>
+
                         <!-- Size -->
                         <TableCell :size="props.size" class="whitespace-nowrap">
                             {{ item.type === 'folder' ? '—' : item.sizeFormatted }}
                         </TableCell>
+
                         <!-- Created -->
                         <TableCell :size="props.size" class="whitespace-nowrap">
                             {{ item.createdAtFormatted }}
                         </TableCell>
                     </TableRow>
                 </ContextMenuTrigger>
+
                 <slot name="context-menu" :item="item" />
             </ContextMenu>
         </TableBody>
     </Table>
 </template>
+
 <style></style>

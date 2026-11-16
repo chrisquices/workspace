@@ -7,6 +7,7 @@ import type { Space, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/spa
 import type { BreadcrumbItem as BreadcrumbItemData } from "@/types/navigation";
 import { Breadcrumb, BreadcrumbLink, BreadcrumbResponsive } from "workspace-packages/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from "workspace-packages/ui/dropdown-menu";
+
 const props = defineProps<{
     selectedSpace: Space
     selectedCollection: SpaceCollection | null
@@ -19,30 +20,38 @@ const props = defineProps<{
     sortBy: "name" | "type" | "size" | "created_at"
     sortDirection: "asc" | "desc"
 }>();
+
 const emit = defineEmits<{ "new-folder": [ ], "upload-files": [ ], "upload-folder": [ ] }>();
+
 const breadcrumbs = computed(function (): BreadcrumbItemData[] {
     const entries: BreadcrumbItemData[] = [];
+
     if (props.isTrash) {
         entries.push({
             title: "Trash",
             href: spaceTrash.url(`sp-${props.selectedSpace.uid}`),
         });
+
         return entries;
     }
+
     if (props.selectedCollection) {
         entries.push({
             title: props.selectedCollection.name,
             href: spaceShow.url(`co-${props.selectedCollection.uid}`),
         });
     }
+
     for (const folder of getFolderPath(props.folders, props.selectedFolder?.uid ?? null)) {
         entries.push({
             title: folder.name,
             href: spaceShow.url(`fo-${folder.uid}`),
         });
     }
+
     return entries;
 }); </script>
+
 <template>
     <Breadcrumb class="flex min-w-0 flex-1 items-center gap-2 text-foreground-muted">
         <Folder />
@@ -50,13 +59,17 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
             <template #link="{ item }">
                 <Link :href="item.href" preserve-state view-transition prefetch cache-tags="space" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ item.title }}</Link>
             </template>
+
             <template #trailing>
+
                 <!-- New -->
                 <DropdownMenu>
                     <BreadcrumbLink as-child class="font-normal cursor-pointer">
                         <DropdownMenuTrigger :disabled="props.isTrash || !props.selectedCollection">New</DropdownMenuTrigger>
                     </BreadcrumbLink>
+
                     <DropdownMenuContent side="bottom" align="start">
+
                         <!-- New Folder -->
                         <DropdownMenuItem @select="emit('new-folder')">
                             <FolderPlus />
@@ -64,6 +77,7 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
                                 New Folder
                             </span>
                         </DropdownMenuItem>
+
                         <!-- Upload files -->
                         <DropdownMenuItem :disabled="props.uploadDisabled" @select="emit('upload-files')">
                             <Upload />
@@ -71,6 +85,7 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
                                 Upload files
                             </span>
                         </DropdownMenuItem>
+
                         <!-- Upload folder -->
                         <DropdownMenuItem :disabled="props.uploadFolderDisabled" @select="emit('upload-folder')">
                             <FolderUp />
@@ -84,4 +99,5 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
         </BreadcrumbResponsive>
     </Breadcrumb>
 </template>
+
 <style></style>

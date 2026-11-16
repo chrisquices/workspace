@@ -6,9 +6,11 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { update } from "@/actions/App/Http/Controllers/CollectionController";
+
 const props = defineProps<{
     spaceUid: string
 }>();
+
 const renameCollectionDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -17,11 +19,15 @@ const renameCollectionDialog = useInertiaHelperForm({
     form: {
         uid: "",
         name: "",
+
         handleSubmit(): void {
             if (this.processing) return;
+
             this.name = this.name.trim();
+
             this.submit();
         },
+
         submit(): void {
             this.patch(update.url({
                 spaceUid: props.spaceUid,
@@ -29,9 +35,11 @@ const renameCollectionDialog = useInertiaHelperForm({
             }), {
                 invalidateCacheTags: ["space"],
                 preserveState: true,
+
                 onSuccess: function () {
                     renameCollectionDialog.hide();
                 },
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -39,11 +47,14 @@ const renameCollectionDialog = useInertiaHelperForm({
         },
     },
 });
+
 defineExpose({
     show: renameCollectionDialog.show,
 });
 </script>
+
 <template>
+
     <!-- Rename Collection Dialog -->
     <Dialog
         :open="renameCollectionDialog.isOpen"
@@ -54,8 +65,10 @@ defineExpose({
             <DialogHeader>
                 <DialogTitle>Rename Collection</DialogTitle>
             </DialogHeader>
+
             <Form id="rename-collection-dialog-form" @submit.prevent="renameCollectionDialog.handleSubmit()">
                 <FieldGroup>
+
                     <!-- Collection name -->
                     <Field orientation="vertical" :data-invalid="Boolean(renameCollectionDialog.errors.name)">
                         <FieldLabel for="rename-collection-dialog-form-name">Collection name</FieldLabel>
@@ -67,18 +80,22 @@ defineExpose({
                                 required
                                 maxlength="255"
                                 :disabled="renameCollectionDialog.processing" />
+
                             <FieldError v-if="renameCollectionDialog.errors.name" :errors="[renameCollectionDialog.errors.name]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>
             </Form>
+
             <DialogFooter>
+
                 <!-- Cancel -->
                 <DialogClose as-child>
                     <Button type="button" variant="outline" size="default" :disabled="renameCollectionDialog.processing">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
+
                 <!-- Save -->
                 <Button type="submit" form="rename-collection-dialog-form" variant="primary" size="default" :loading="renameCollectionDialog.processing" :disabled="renameCollectionDialog.processing">
                     <span>Save</span>
@@ -87,4 +104,5 @@ defineExpose({
         </DialogContent>
     </Dialog>
 </template>
+
 <style></style>
