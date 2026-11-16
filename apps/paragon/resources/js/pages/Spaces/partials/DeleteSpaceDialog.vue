@@ -3,8 +3,6 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { deleteMethod } from "@/actions/App/Http/Controllers/SpaceController";
-
-// region --- Delete Space ---------------------------------------------------------------------------------------------
 const deleteSpaceDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -34,7 +32,6 @@ const deleteSpaceDialog = useInertiaHelperForm({
         },
     },
 });
-// endregion
 
 defineExpose({show: deleteSpaceDialog.show});
 </script>

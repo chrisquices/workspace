@@ -8,8 +8,6 @@ import { Input } from "workspace-packages/ui/input";
 import { update } from "@/actions/App/Http/Controllers/CollectionController";
 
 const props = defineProps<{spaceUid: string}>();
-
-// region --- Rename Collection ----------------------------------------------------------------------------------------
 const renameCollectionDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -40,7 +38,6 @@ const renameCollectionDialog = useInertiaHelperForm({
         },
     },
 });
-// endregion
 
 defineExpose({show: renameCollectionDialog.show});
 </script>

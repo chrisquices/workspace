@@ -8,8 +8,6 @@ import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/CollectionController";
 
 const props = defineProps<{spaceUid: string}>();
-
-// region --- New Collection ----------------------------------------------------------------------------------------
 const newCollectionDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -39,7 +37,6 @@ const newCollectionDialog = useInertiaHelperForm({
         },
     },
 });
-// endregion
 
 defineExpose({show: newCollectionDialog.show});
 </script>

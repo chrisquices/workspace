@@ -6,8 +6,6 @@ import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLab
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/SpaceController";
-
-// region --- New Space ------------------------------------------------------------------------------------------
 const newSpaceDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -46,7 +44,6 @@ const newSpaceDialog = useInertiaHelperForm({
         },
     },
 });
-// endregion
 
 defineExpose({show: newSpaceDialog.show});
 </script>

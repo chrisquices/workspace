@@ -28,8 +28,6 @@ const props = defineProps<{
     selectedFolder: SpaceItem | null;
     disabled: boolean;
 }>();
-
-// region --- Uploads --------------------------------------------------------------------------------------------------
 const page = usePage<{config: {supportedFileFormats: Record<string, string[]>}; selectedSpace?: Space}>();
 
 const dropTarget = shallowRef<HTMLElement | null>(null);
@@ -312,7 +310,6 @@ watch(function () { return page.url; }, function (url) {
 onBeforeUnmount(function () {
     uploads.cancelRefresh?.();
 });
-// endregion
 
 defineExpose({
     pickFiles: function (): void {

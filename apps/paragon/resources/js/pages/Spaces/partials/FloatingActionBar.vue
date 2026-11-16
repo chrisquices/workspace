@@ -30,8 +30,6 @@ const emit = defineEmits<{
     "copy": []
 }>();
 
-// region --- Selected Size --------------------------------------------------------------------------------------------
-
 const selectedSize = computed(function (): string {
     const selected = new Set(props.selectedUids);
     const size = props.items.reduce(function (total, item) {
@@ -39,8 +37,6 @@ const selectedSize = computed(function (): string {
     }, 0);
     return formatFileSize(size);
 });
-
-// endregion
 </script>
 
 <template>

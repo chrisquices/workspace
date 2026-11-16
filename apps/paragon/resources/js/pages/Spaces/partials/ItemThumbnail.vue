@@ -8,8 +8,6 @@ const props = defineProps<{
     item: SpaceItem;
     iconClass: string;
 }>();
-
-// region --- Thumbnail ------------------------------------------------------------------------------------------------
 const thumbnail = reactive({
     image: useTemplateRef<HTMLImageElement>("image"),
     ready: false,
@@ -69,7 +67,6 @@ watch(
     },
     {immediate: true},
 );
-// endregion
 </script>
 
 <template>

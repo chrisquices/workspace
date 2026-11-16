@@ -7,8 +7,6 @@ import { deleteMethod } from "@/actions/App/Http/Controllers/CollectionControlle
 const props = defineProps<{
     spaceUid: string
 }>();
-
-// region --- Delete Collection ----------------------------------------------------------------------------------------
 const deleteCollectionAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -43,8 +41,6 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
         },
     },
 });
-
-// endregion
 
 defineExpose({
     show: deleteCollectionAlertDialog.show,

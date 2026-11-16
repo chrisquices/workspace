@@ -10,8 +10,6 @@ import FileController from "@/actions/App/Http/Controllers/FileController";
 import type { RestoreFolderOption, SpaceCollection, SpaceFolder } from "@/types/space";
 
 const props = defineProps<{folders: SpaceFolder[]; collections: SpaceCollection[]}>();
-
-// region --- Restore Files ---------------------------------------------------------------------------------------------
 const restoreFolders = computed(function (): RestoreFolderOption[] {
     const options: RestoreFolderOption[] = [];
     function append(folders: SpaceFolder[], prefix: string): void {
@@ -66,7 +64,6 @@ const restoreFilesDialog = useInertiaHelperForm({
         },
     },
 });
-// endregion
 
 defineExpose({handleSubmit: restoreFilesDialog.handleSubmit, processing: toRef(restoreFilesDialog, "processing")});
 </script>

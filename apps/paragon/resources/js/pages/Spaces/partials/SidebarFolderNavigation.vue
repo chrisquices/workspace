@@ -32,29 +32,14 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ "new-folder": [collectionUid: string] }>();
-
-// region --- Edit Space ------------------------------------------------------------------------------------------------
 const editSpaceDialog = useTemplateRef<InstanceType<typeof EditSpaceDialog>>("editSpaceDialog");
-// endregion
-
-// region --- New Collection --------------------------------------------------------------------------------------------
 const newCollectionDialog = useTemplateRef<InstanceType<typeof NewCollectionDialog>>("newCollectionDialog");
 
 function showNewCollection(): void {
   newCollectionDialog.value?.show();
 }
-
-// endregion
-
-// region --- Rename Collection -----------------------------------------------------------------------------------------
 const renameCollectionDialog = useTemplateRef<InstanceType<typeof RenameCollectionDialog>>("renameCollectionDialog");
-// endregion
-
-// region --- Delete Collection -----------------------------------------------------------------------------------------
 const deleteCollectionAlertDialog = useTemplateRef<InstanceType<typeof DeleteCollectionAlertDialog>>("deleteCollectionAlertDialog");
-// endregion
-
-// region --- Move Collection -------------------------------------------------------------------------------------------
 const moveCollection = useInertiaHelperForm({
   config: {
     openable: false,
@@ -91,9 +76,6 @@ const moveCollection = useInertiaHelperForm({
     },
   },
 });
-// endregion
-
-// region --- Folder Navigation -----------------------------------------------------------------------------------------
 const folderNavigation = reactive({
   expandedNodeUids: [] as string[],
   contextItem: null as SpaceFolderMenuItem | null,
@@ -192,7 +174,6 @@ const folderPrefetch = useTimeoutFn(function (uid: string) {
   const url = folderNavigation.url(uid);
   if (url) router.prefetch(url, {}, {cacheTags: ["space"]});
 }, 75, {immediate: false});
-// endregion
 
 defineExpose({open: folderNavigation.open, openCollection: folderNavigation.openCollection, prefetch: folderNavigation.prefetch, newCollection: showNewCollection});
 </script>
