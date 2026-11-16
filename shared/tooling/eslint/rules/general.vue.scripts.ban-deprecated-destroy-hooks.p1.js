@@ -1,4 +1,6 @@
-import { propertyName, templateVariable, findVariable, unwrapExpression, resolveImport } from "#eslint/helpers/import-bindings.js";
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 import require_index from "eslint-plugin-vue/dist/utils/index.js";
 const utils = require_index.default;
 function fix(fixer, property, newName) {
@@ -25,9 +27,9 @@ export default {
             if (typeof change !== "function") return null;
             return function (fixer) {
                 const property = target?.parent;
-                const nextName = propertyName(property) === "destroyed" ? "unmounted" : "beforeUnmount";
+                const nextName = getStaticPropertyName(property) === "destroyed" ? "unmounted" : "beforeUnmount";
                 if (property?.parent?.type !== "ObjectExpression" || property.parent.properties.some(function (other) {
-                    return other !== property && (other.type === "SpreadElement" || propertyName(other) === nextName);
+                    return other !== property && (other.type === "SpreadElement" || getStaticPropertyName(other) === nextName);
                 })) return null;
                 const result = change(fixer);
                 if (!result) return null;

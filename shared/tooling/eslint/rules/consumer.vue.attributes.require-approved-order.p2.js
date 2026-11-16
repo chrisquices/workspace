@@ -8,7 +8,7 @@
 // Missing attributes are skipped, never inserted. Unknown keys prevent reordering.
 // Runtime keys/spread contents are not inferred from an approved directive key.
 
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 const attributeOrder = [
     // Vue structure

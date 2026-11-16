@@ -3,8 +3,8 @@
 // closing brace on a separate line. Preserve payloads, property contents, comments,
 // and existing line endings. Leave empty objects and referenced options unchanged.
 
-import { createInertiaBindings } from '#eslint/helpers/inertia-bindings.js';
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { createInertiaCallAnalyzer } from '#eslint/helpers/create-inertia-call-analyzer.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 const lineBreak = /[\r\n\u2028\u2029]/u;
 
@@ -23,7 +23,7 @@ export default {
 
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
         const calls = [];
         const defaultNewline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
 

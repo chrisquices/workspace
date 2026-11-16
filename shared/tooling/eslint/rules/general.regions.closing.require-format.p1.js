@@ -1,7 +1,7 @@
 // Normalize complete standalone closing comments. Preserve the comment syntax
 // and indentation. Inline or multiline markers require a manual layout change.
 
-import { codeRegionMessages, createCodeRegionVisitor } from '#eslint/helpers/code-regions.js';
+import { codeRegionMessages, createCodeRegionVisitor } from '#eslint/helpers/create-code-region-visitor.js';
 
 export default {
     meta: {

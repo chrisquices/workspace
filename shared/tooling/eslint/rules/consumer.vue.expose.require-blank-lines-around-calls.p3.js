@@ -2,8 +2,9 @@
 // Only compare statements in the same script setup block: never pad script
 // boundaries or match local functions/methods named defineExpose.
 // Preserve comment ownership and leave line-sensitive moves for manual repair.
-import {findVariable, unwrapExpression} from '#eslint/helpers/import-bindings.js';
-import {createVueScriptSpacingVisitor} from '#eslint/helpers/vue-script-spacing.js';
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import {createVueScriptSpacingVisitor} from '#eslint/helpers/create-vue-script-spacing-visitor.js';
 
 export default {
     meta: {
@@ -27,7 +28,7 @@ export default {
             if (expression?.type !== 'CallExpression' || expression.optional) return false;
             const callee = expression.callee;
             if (callee.type !== 'Identifier' || callee.name !== 'defineExpose') return false;
-            return !findVariable(callee, sourceCode)?.defs.length;
+            return !resolveVariableBinding(callee, sourceCode)?.defs.length;
         });
     },
 };

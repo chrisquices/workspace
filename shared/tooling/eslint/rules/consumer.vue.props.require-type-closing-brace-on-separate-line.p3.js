@@ -1,7 +1,10 @@
 // Put the inline type's closing brace below its members, including empty types.
 // Change only boundary whitespace and preserve comments and line directives.
 
-import { createVuePropsVisitor, propsDeclaration, propsType, propsWhitespaceEdits } from '#eslint/rules/consumer/shared/vue-props.js';
+import { getLineBreakEdits } from '#eslint/helpers/get-line-break-edits.js';
+import { getInlinePropsType } from '#eslint/helpers/get-inline-props-type.js';
+import { getVariableDeclarator } from '#eslint/helpers/get-variable-declarator.js';
+import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
 
 export default {
     meta: {
@@ -22,13 +25,13 @@ export default {
 
         return createVuePropsVisitor(context, {
             defineProps(node) {
-                const type = propsType(node);
+                const type = getInlinePropsType(node);
 
                 if (type && type.loc.end.line <= (type.members.at(-1)?.loc.end.line ?? type.loc.start.line)) {
-                    const declaration = propsDeclaration(node)?.parent ?? node;
+                    const declaration = getVariableDeclarator(node)?.parent ?? node;
                     const indent = sourceCode.lines[declaration.loc.start.line - 1].match(/^[\t ]*/u)[0];
                     const close = sourceCode.getLastToken(type);
-                    const edits = propsWhitespaceEdits(sourceCode, sourceCode.getTokenBefore(close, { includeComments: true }), close, newline + indent);
+                    const edits = getLineBreakEdits(sourceCode, sourceCode.getTokenBefore(close, { includeComments: true }), close, newline + indent);
 
                     context.report({
                         node: type,

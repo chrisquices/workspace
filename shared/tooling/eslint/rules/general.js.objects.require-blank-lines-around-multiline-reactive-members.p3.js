@@ -5,8 +5,9 @@
 // Follow existing function/variable spacing conventions for attached comments
 // and line directives. Never add padding against the object's enclosing braces.
 
-import { resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 export default {
     meta: {
@@ -31,7 +32,7 @@ export default {
                 const object = unwrapExpression(node.arguments[0]);
                 if (object?.type !== 'ObjectExpression') return;
 
-                const binding = resolveImport(node.callee, sourceCode);
+                const binding = resolveImportOrigin(node.callee, sourceCode);
                 if (binding?.source !== 'vue' || binding.name !== 'reactive') return;
 
                 for (let index = 1; index < object.properties.length; index++) {

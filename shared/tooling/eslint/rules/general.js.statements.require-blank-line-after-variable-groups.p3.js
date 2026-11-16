@@ -3,8 +3,9 @@
 // before another const/let. Resolve imports rather than guessing from names.
 // Work on statement lists, never loop headers or file/block edges. Follow the
 // existing interface-spacing rule's handling of comments and Vue script blocks.
-import {isLineDirective} from '#eslint/helpers/comments.js';
-import {resolveImport, unwrapExpression} from '#eslint/helpers/import-bindings.js';
+import {isLineDirective} from '#eslint/helpers/is-line-directive.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 function isVariableDeclaration(statement) {
     const declaration = statement.declaration ?? statement;
@@ -17,7 +18,7 @@ function hasReactiveInitializer(statement, sourceCode) {
         const init = unwrapExpression(entry.init);
         if (init?.type !== 'CallExpression') return false;
 
-        const binding = resolveImport(init.callee, sourceCode);
+        const binding = resolveImportOrigin(init.callee, sourceCode);
         return binding?.source === 'vue' && binding.name === 'reactive';
     });
 }

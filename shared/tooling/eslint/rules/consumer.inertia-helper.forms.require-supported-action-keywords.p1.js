@@ -3,7 +3,8 @@
 // keywords. Use the approved semantic mappings when correcting a name; never
 // disguise an unsupported operation with a supported word to evade a report.
 
-import { resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 const supportedActions = ['new', 'edit', 'delete', 'rename', 'move', 'upload', 'search', 'restore', 'purge'];
 
@@ -27,7 +28,7 @@ export default {
                 const call = unwrapExpression(node.init);
                 if (node.id.type !== 'Identifier' || call?.type !== 'CallExpression') return;
 
-                const factory = resolveImport(call.callee, sourceCode);
+                const factory = resolveImportOrigin(call.callee, sourceCode);
                 if (factory?.source !== 'workspace-packages/inertia-helper' || factory.name !== 'useInertiaHelperForm') return;
 
                 const name = node.id.name;

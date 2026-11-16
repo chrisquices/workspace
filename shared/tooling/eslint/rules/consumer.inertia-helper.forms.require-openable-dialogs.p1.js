@@ -1,7 +1,8 @@
 // Dialog and AlertDialog helper bindings must explicitly enable openable.
 // Sheet and Drawer are not part of the approved helper naming convention.
-import { createInertiaBindings } from '#eslint/helpers/inertia-bindings.js';
-import { resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { createInertiaCallAnalyzer } from '#eslint/helpers/create-inertia-call-analyzer.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 export default {
     meta: {
@@ -15,13 +16,13 @@ export default {
     },
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
 
         return {
             VariableDeclarator(node) {
                 const call = unwrapExpression(node.init);
                 if (node.id.type !== 'Identifier' || !node.id.name.endsWith('Dialog') || call?.type !== 'CallExpression') return;
-                const factory = resolveImport(call.callee, sourceCode);
+                const factory = resolveImportOrigin(call.callee, sourceCode);
                 if (factory?.source !== 'workspace-packages/inertia-helper' || factory.name !== 'useInertiaHelperForm') return;
 
                 const configs = call.arguments.length === 1 && call.arguments[0].type !== 'SpreadElement'

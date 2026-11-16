@@ -1,5 +1,6 @@
-import { resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 export default {
     meta: {
@@ -28,7 +29,7 @@ export default {
             const expression = unwrapExpression(statement.expression);
             if (expression?.type !== 'CallExpression') return false;
 
-            const binding = resolveImport(expression.callee, sourceCode);
+            const binding = resolveImportOrigin(expression.callee, sourceCode);
             return binding?.source === 'vue' && binding.name === 'watch';
         }
 

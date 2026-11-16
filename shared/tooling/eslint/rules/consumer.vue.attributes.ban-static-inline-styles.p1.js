@@ -2,7 +2,8 @@
 // Runtime-dependent or unresolved style expressions remain allowed as a whole;
 // do not split static fields out of a mixed dynamic style. Class selection and
 // CSS placement are manual. Unknown keys/spreads are not assumed to contain style.
-import {propertyName, unwrapExpression} from '#eslint/helpers/import-bindings.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 function isStaticStyle(expression) {
     expression = unwrapExpression(expression);
@@ -62,7 +63,7 @@ export default {
             } else if (expression.type === 'ObjectExpression') {
                 for (const property of expression.properties) {
                     if (property.type === 'SpreadElement') checkObject(property.argument);
-                    else if (isStyle(propertyName(property)) && property.kind === 'init'
+                    else if (isStyle(getStaticPropertyName(property)) && property.kind === 'init'
                         && !property.method && isStaticStyle(property.value)) {
                         context.report({node: property, messageId: 'staticStyle'});
                     }
@@ -93,7 +94,7 @@ export default {
                     return;
                 }
                 const name = argument.type === 'VIdentifier' ? argument.name
-                    : propertyName({computed: true, key: unwrapExpression(argument.expression)});
+                    : getStaticPropertyName({computed: true, key: unwrapExpression(argument.expression)});
                 if (isStyle(name) && isStaticStyle(node.value?.expression)) {
                     context.report({node, messageId: 'staticStyle'});
                 }

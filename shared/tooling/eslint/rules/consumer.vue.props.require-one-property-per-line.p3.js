@@ -1,7 +1,10 @@
 // Separate top-level props type members without rewriting nested types. Keep
 // leading documentation with its member and preserve physical-line directives.
 
-import { createVuePropsVisitor, propsDeclaration, propsType, propsWhitespaceEdits } from '#eslint/rules/consumer/shared/vue-props.js';
+import { getLineBreakEdits } from '#eslint/helpers/get-line-break-edits.js';
+import { getInlinePropsType } from '#eslint/helpers/get-inline-props-type.js';
+import { getVariableDeclarator } from '#eslint/helpers/get-variable-declarator.js';
+import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
 
 export default {
     meta: {
@@ -22,13 +25,13 @@ export default {
 
         return createVuePropsVisitor(context, {
             defineProps(node) {
-                const type = propsType(node);
+                const type = getInlinePropsType(node);
 
                 if (!type) {
                     return;
                 }
 
-                const declaration = propsDeclaration(node)?.parent ?? node;
+                const declaration = getVariableDeclarator(node)?.parent ?? node;
                 const indent = sourceCode.lines[declaration.loc.start.line - 1].match(/^[\t ]*/u)[0];
                 let memberIndent = indent + (indent.includes('\t') ? '\t' : '    ');
 
@@ -50,7 +53,7 @@ export default {
                                 && (previous.value === '{' || sourceCode.getText(comment).startsWith('/**'));
                         }) ?? member;
                         const first = sourceCode.getFirstToken(anchor) ?? anchor;
-                        const edits = propsWhitespaceEdits(sourceCode, sourceCode.getTokenBefore(anchor, { includeComments: true }), first, newline + memberIndent);
+                        const edits = getLineBreakEdits(sourceCode, sourceCode.getTokenBefore(anchor, { includeComments: true }), first, newline + memberIndent);
 
                         context.report({
                             node: member,

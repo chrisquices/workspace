@@ -5,8 +5,8 @@
 // Edit only whitespace at argument boundaries, retaining parentheses, comments,
 // and values. Line-sensitive directive boundaries require manual correction.
 
-import { unwrapExpression } from '#eslint/helpers/import-bindings.js';
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 export default {
     meta: {

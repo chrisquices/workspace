@@ -1,7 +1,9 @@
 // Separate the defineEmits declaration even when neighboring statements
 // are also const declarations. Unrelated local functions are not Vue macros.
-import {findVariable, resolveImport, unwrapExpression} from '#eslint/helpers/import-bindings.js';
-import {createVueScriptSpacingVisitor} from '#eslint/helpers/vue-script-spacing.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import {createVueScriptSpacingVisitor} from '#eslint/helpers/create-vue-script-spacing-visitor.js';
 
 export default {
     meta: {
@@ -25,8 +27,8 @@ export default {
                 const call = unwrapExpression(declaration.init);
                 if (call?.type !== 'CallExpression' || call.optional) return false;
                 const callee = unwrapExpression(call.callee);
-                if (callee?.type === 'Identifier' && callee.name === 'defineEmits' && !findVariable(callee, sourceCode)?.defs.length) return true;
-                const binding = resolveImport(callee, sourceCode);
+                if (callee?.type === 'Identifier' && callee.name === 'defineEmits' && !resolveVariableBinding(callee, sourceCode)?.defs.length) return true;
+                const binding = resolveImportOrigin(callee, sourceCode);
                 return binding?.source === 'vue' && binding.name === 'defineEmits';
             });
         });

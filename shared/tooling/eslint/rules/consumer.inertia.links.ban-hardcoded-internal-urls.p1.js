@@ -1,5 +1,7 @@
-import { moduleScope, resolveImport, templateVariable } from '#eslint/helpers/import-bindings.js';
-import { createInertiaBindings, inertiaPackages } from '#eslint/helpers/inertia-bindings.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { resolveVueTemplateBinding } from '#eslint/helpers/resolve-vue-template-binding.js';
+import { getModuleScope } from '#eslint/helpers/get-module-scope.js';
+import { createInertiaCallAnalyzer, inertiaPackages } from '#eslint/helpers/create-inertia-call-analyzer.js';
 
 const unknownString = { prefix: '', complete: false };
 
@@ -26,7 +28,7 @@ export default {
 
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
 
         function joinStrings(left, right) {
             return left.flatMap(function (start) {
@@ -109,14 +111,14 @@ export default {
                 return false;
             }
 
-            for (const name of moduleScope(sourceCode).set.keys()) {
+            for (const name of getModuleScope(sourceCode).set.keys()) {
                 if (name !== tag && !(tag.includes('-') && normalizeTag(name) === normalizeTag(tag))) {
                     continue;
                 }
 
-                const variable = templateVariable(name, element, sourceCode);
+                const variable = resolveVueTemplateBinding(name, element, sourceCode);
                 const identifier = variable?.defs?.[0]?.name;
-                const binding = identifier && resolveImport(identifier, sourceCode);
+                const binding = identifier && resolveImportOrigin(identifier, sourceCode);
 
                 if (inertiaPackages.has(binding?.source) && binding.name === (member ? '*' : 'Link')) {
                     return true;

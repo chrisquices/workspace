@@ -1,7 +1,7 @@
 // PostCSS raws locate real block braces, including nested rules and at-rules.
 // Never scan selector strings or custom-property values for brace characters.
-import { cssStyleMessages, forEachVueStyle } from "#eslint/rules/consumer/shared/vue-styles.js";
-import { isLineDirective } from "#eslint/helpers/comments.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/helpers/for-each-vue-style-block.js";
+import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 
 export default {
     meta: {
@@ -21,7 +21,7 @@ export default {
         const source = context.sourceCode;
         return {
             Program() {
-                forEachVueStyle(context, function ({ root, offset }) {
+                forEachVueStyleBlock(context, function ({ root, offset }) {
                     const newline = root.source.input.css.match(/\r\n|\n|\r/u)?.[0] ?? "\n";
                     const directives = [];
                     root.walkComments(function (comment) {

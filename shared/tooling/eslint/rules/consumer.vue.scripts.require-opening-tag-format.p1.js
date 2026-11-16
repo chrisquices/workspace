@@ -2,7 +2,7 @@
 // converting their values. Presence and language requirements have their own
 // rules. Preserve raw entities when changing quotes; multiline values stay manual.
 
-import { createVueBlocks } from '#eslint/rules/consumer/shared/vue-blocks.js';
+import { getVueBlocks } from '#eslint/helpers/get-vue-blocks.js';
 
 const lineBreak = /[\r\n\u2028\u2029]/u;
 
@@ -20,7 +20,7 @@ export default {
     },
 
     create(context) {
-        const vue = createVueBlocks(context);
+        const vue = getVueBlocks(context);
 
         if (!vue) return {};
 

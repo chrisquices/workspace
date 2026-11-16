@@ -1,4 +1,4 @@
-import { cssStyleMessages, forEachVueStyle } from '#eslint/rules/consumer/shared/vue-styles.js';
+import { cssStyleMessages, forEachVueStyleBlock } from '#eslint/helpers/for-each-vue-style-block.js';
 
 export default {
     meta: {
@@ -19,7 +19,7 @@ export default {
             Program() {
                 const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
 
-                forEachVueStyle(context, function ({ root, offset }) {
+                forEachVueStyleBlock(context, function ({ root, offset }) {
                     root.walk((function (node) {
                         if (node.type !== 'rule' && node.type !== 'atrule') {
                             return;

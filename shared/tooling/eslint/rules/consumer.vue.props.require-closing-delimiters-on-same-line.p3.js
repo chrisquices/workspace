@@ -1,7 +1,9 @@
 // Join only the closing delimiters of a typed defineProps call without runtime
 // arguments. Preserve comments and leave line-sensitive layouts for manual fixes.
 
-import { createVuePropsVisitor, propsType, propsWhitespaceEdits } from '#eslint/rules/consumer/shared/vue-props.js';
+import { getLineBreakEdits } from '#eslint/helpers/get-line-break-edits.js';
+import { getInlinePropsType } from '#eslint/helpers/get-inline-props-type.js';
+import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
 
 export default {
     meta: {
@@ -21,11 +23,11 @@ export default {
 
         return createVuePropsVisitor(context, {
             defineProps(node) {
-                const type = propsType(node);
+                const type = getInlinePropsType(node);
 
                 if (type && type.loc.end.line !== node.loc.end.line) {
                     const edits = node.arguments.length === 0
-                        ? propsWhitespaceEdits(sourceCode, sourceCode.getLastToken(type), sourceCode.getLastToken(node), '') : null;
+                        ? getLineBreakEdits(sourceCode, sourceCode.getLastToken(type), sourceCode.getLastToken(node), '') : null;
 
                     context.report({
                         node: node,

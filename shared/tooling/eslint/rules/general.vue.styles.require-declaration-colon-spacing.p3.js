@@ -1,7 +1,7 @@
 // Edit only PostCSS's property/value boundary. Never reconstruct values or
 // normalize their internal whitespace, strings, functions, or custom tokens.
-import { cssStyleMessages, forEachVueStyle } from "#eslint/rules/consumer/shared/vue-styles.js";
-import { isLineDirective } from "#eslint/helpers/comments.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/helpers/for-each-vue-style-block.js";
+import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 
 export default {
     meta: {
@@ -20,7 +20,7 @@ export default {
         const source = context.sourceCode;
         return {
             Program() {
-                forEachVueStyle(context, function ({ root, offset }) {
+                forEachVueStyleBlock(context, function ({ root, offset }) {
                     const directives = [];
                     root.walkComments(function (comment) {
                         if (isLineDirective({ value: comment.text }) || /stylelint-(?:disable|enable)-(?:next-line|line)\b/u.test(comment.text)) directives.push(comment);

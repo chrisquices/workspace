@@ -1,6 +1,6 @@
-import createEngineStructureRule from '#eslint/helpers/create-engine-structure-rule.js';
+import createUiEngineOptionsRule from '#eslint/helpers/create-ui-engine-options-rule.js';
 
-const rule = createEngineStructureRule({
+const rule = createUiEngineOptionsRule({
     moduleName: 'workspace-packages/ui-engines/image',
     factoryName: 'createImage',
     configOrder: [

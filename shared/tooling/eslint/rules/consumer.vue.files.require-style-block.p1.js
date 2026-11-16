@@ -1,4 +1,4 @@
-import { createRequiredVueBlockRule } from '#eslint/rules/consumer/shared/vue-blocks.js';
+import { createRequiredVueBlockRule } from '#eslint/helpers/create-required-vue-block-rule.js';
 
 const rule = createRequiredVueBlockRule('style');
 

@@ -3,8 +3,10 @@
 // layout, and the indentation rule owns indentation. This rule keeps the call
 // opening on the declaration line and its closing }); together. Shape changes
 // remain manual so property evaluation order and unknown spreads are preserved.
-import { isLineDirective } from '#eslint/helpers/comments.js';
-import { propertyName, resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 export default {
     meta: {
@@ -25,7 +27,7 @@ export default {
 
         return {
             CallExpression(node) {
-                const factory = resolveImport(node.callee, sourceCode);
+                const factory = resolveImportOrigin(node.callee, sourceCode);
                 if (factory?.source !== 'workspace-packages/inertia-helper' || factory.name !== 'useInertiaHelperForm') return;
 
                 const argument = unwrapExpression(node.arguments[0]);
@@ -33,7 +35,7 @@ export default {
                 if (node.arguments.length !== 1 || properties.length !== 2
                     || !properties.every((property, index) => property.type === 'Property'
                         && property.kind === 'init' && !property.method && !property.computed && !property.shorthand
-                        && propertyName(property) === ['config', 'form'][index]
+                        && getStaticPropertyName(property) === ['config', 'form'][index]
                         && unwrapExpression(property.value)?.type === 'ObjectExpression')) {
                     context.report({ node: node, messageId: 'shape' });
                     return;

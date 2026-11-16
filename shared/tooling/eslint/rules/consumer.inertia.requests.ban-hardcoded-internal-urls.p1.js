@@ -1,5 +1,6 @@
-import { propertyName, unwrapExpression } from '#eslint/helpers/import-bindings.js';
-import { createInertiaBindings } from '#eslint/helpers/inertia-bindings.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import { createInertiaCallAnalyzer } from '#eslint/helpers/create-inertia-call-analyzer.js';
 
 const routerMethods = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'visit', 'prefetch', 'push', 'replace']);
 const formMethods = new Set(['get', 'post', 'put', 'patch', 'delete', 'submit']);
@@ -24,7 +25,7 @@ export default {
 
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
         const calls = [];
 
         function joinStrings(left, right) {
@@ -108,7 +109,7 @@ export default {
                 return;
             }
 
-            const method = propertyName(callee);
+            const method = getStaticPropertyName(callee);
 
             if (!routerMethods.has(method) && !formMethods.has(method)) {
                 return;

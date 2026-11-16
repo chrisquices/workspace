@@ -1,10 +1,11 @@
 // Consecutive single-line if statements form one group. Separate its end from
 // the next statement, without padding file/block edges or splitting if/else.
-import {createIfFormatting, isMultilineIf} from '#eslint/helpers/if-formatting.js';
-import {isLineDirective} from '#eslint/helpers/comments.js';
+import { createIfStatementFormatter } from '#eslint/helpers/create-if-statement-formatter.js';
+import { isMultilineIfStatement } from '#eslint/helpers/is-multi-line-if-statement.js';
+import {isLineDirective} from '#eslint/helpers/is-line-directive.js';
 
 function isSingleLineIf(node) {
-    return node.type === 'IfStatement' && !isMultilineIf(node);
+    return node.type === 'IfStatement' && !isMultilineIfStatement(node);
 }
 
 export default {
@@ -21,7 +22,7 @@ export default {
     },
     create(context) {
         const sourceCode = context.sourceCode;
-        const layout = createIfFormatting(context);
+        const layout = createIfStatementFormatter(context);
         const document = sourceCode.parserServices.getDocumentFragment?.();
         const scripts = document?.children.filter((node) => node.type === 'VElement' && node.rawName === 'script');
 

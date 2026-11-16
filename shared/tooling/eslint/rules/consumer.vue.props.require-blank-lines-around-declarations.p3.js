@@ -1,8 +1,8 @@
 // Separate defineProps declarations from every neighboring statement,
 // including other const declarations. Keep withDefaults part of the same declaration.
-import {propsMacroName} from '#eslint/rules/consumer/shared/vue-props.js';
-import {unwrapExpression} from '#eslint/helpers/import-bindings.js';
-import {createVueScriptSpacingVisitor} from '#eslint/helpers/vue-script-spacing.js';
+import { getVuePropsMacroName } from '#eslint/helpers/get-vue-props-macro-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import {createVueScriptSpacingVisitor} from '#eslint/helpers/create-vue-script-spacing-visitor.js';
 
 export default {
     meta: {
@@ -25,8 +25,8 @@ export default {
             return statement.declarations.some((declaration) => {
                 let call = unwrapExpression(declaration.init);
                 if (call?.type !== 'CallExpression' || call.optional) return false;
-                if (propsMacroName(call.callee, sourceCode) === 'withDefaults') call = unwrapExpression(call.arguments[0]);
-                return call?.type === 'CallExpression' && !call.optional && propsMacroName(call.callee, sourceCode) === 'defineProps';
+                if (getVuePropsMacroName(call.callee, sourceCode) === 'withDefaults') call = unwrapExpression(call.arguments[0]);
+                return call?.type === 'CallExpression' && !call.optional && getVuePropsMacroName(call.callee, sourceCode) === 'defineProps';
             });
         });
     },

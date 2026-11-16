@@ -1,4 +1,4 @@
-import { createVueBlocks } from '#eslint/rules/consumer/shared/vue-blocks.js';
+import { getVueBlocks } from '#eslint/helpers/get-vue-blocks.js';
 
 export default {
     meta: {
@@ -13,7 +13,7 @@ export default {
     },
 
     create(context) {
-        const vue = createVueBlocks(context);
+        const vue = getVueBlocks(context);
 
         if (!vue) {
             return {};

@@ -1,5 +1,5 @@
-import { createInertiaBindings } from '#eslint/helpers/inertia-bindings.js';
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { createInertiaCallAnalyzer } from '#eslint/helpers/create-inertia-call-analyzer.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 const statementLists = new Set(['Program', 'BlockStatement', 'SwitchCase', 'StaticBlock', 'TSModuleBlock']);
 const functionBoundaries = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration', 'PropertyDefinition', 'AccessorProperty']);
@@ -19,7 +19,7 @@ export default {
 
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
         const calls = [];
         const reported = new Set();
         const document = sourceCode.parserServices.getDocumentFragment?.();

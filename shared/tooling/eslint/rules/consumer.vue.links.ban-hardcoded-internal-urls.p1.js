@@ -1,4 +1,4 @@
-import { createInertiaBindings } from '#eslint/helpers/inertia-bindings.js';
+import { createInertiaCallAnalyzer } from '#eslint/helpers/create-inertia-call-analyzer.js';
 
 const unknownString = { prefix: '', complete: false };
 
@@ -21,7 +21,7 @@ export default {
 
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
 
         function joinStrings(left, right) {
             return left.flatMap(function (start) {

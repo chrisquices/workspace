@@ -1,5 +1,6 @@
-import { createVuePropsVisitor, propsDeclaration } from '#eslint/rules/consumer/shared/vue-props.js';
-import { unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { getVariableDeclarator } from '#eslint/helpers/get-variable-declarator.js';
+import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 export default {
     meta: {
@@ -16,7 +17,7 @@ export default {
     create(context) {
         return createVuePropsVisitor(context, {
             defineProps(node) {
-                const statement = propsDeclaration(node)?.parent;
+                const statement = getVariableDeclarator(node)?.parent;
 
                 if (statement && (statement.type !== 'VariableDeclaration' || statement.kind !== 'const')) {
                     context.report({

@@ -1,4 +1,7 @@
-import { propertyName, templateVariable, findVariable, unwrapExpression, resolveImport } from "#eslint/helpers/import-bindings.js";
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 import require_index from "eslint-plugin-vue/dist/utils/ts-utils/index.js";
 import vueUtilities from "eslint-plugin-vue/dist/utils/index.js";
 import require_ref_object_references from "eslint-plugin-vue/dist/utils/ref-object-references.js";
@@ -54,9 +57,9 @@ export default {
                 if (parent?.type === "CallExpression") return null;
                 const writes = parent?.type === "UpdateExpression" || (parent?.type === "AssignmentExpression" && parent.left === target);
                 if (writes) {
-                    const definition = findVariable(target, sourceForFixes)?.defs?.find(function (item) { return item.type === "Variable"; });
+                    const definition = resolveVariableBinding(target, sourceForFixes)?.defs?.find(function (item) { return item.type === "Variable"; });
                     const init = unwrapExpression(definition?.node.init);
-                    const binding = init?.type === "CallExpression" ? resolveImport(init.callee, sourceForFixes) : null;
+                    const binding = init?.type === "CallExpression" ? resolveImportOrigin(init.callee, sourceForFixes) : null;
                     if (binding?.source !== "vue" || !["ref", "shallowRef"].includes(binding.name)) return null;
                 }
                 const result = change(fixer);

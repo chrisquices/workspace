@@ -4,7 +4,8 @@
 // remain untouched. Unknown arguments and spreads are not assumed to be empty.
 // Initialization and removal require domain knowledge, so this is report-only.
 
-import { resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 export default {
     meta: {
@@ -29,7 +30,7 @@ export default {
                 const argument = unwrapExpression(node.arguments[0]);
                 if (argument?.type !== 'ObjectExpression' || argument.properties.length !== 0) return;
 
-                const binding = resolveImport(node.callee, sourceCode);
+                const binding = resolveImportOrigin(node.callee, sourceCode);
                 if (binding?.source !== 'vue' || binding.name !== 'reactive') return;
                 if (!scripts.some((script) => script.startTag.range[1] <= node.range[0]
                     && node.range[1] <= (script.endTag?.range[0] ?? script.range[1]))) return;

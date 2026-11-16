@@ -4,8 +4,8 @@
 // relative order of imports and executable statements. Executable props moves,
 // comment ownership, and ambiguous automatic-semicolon boundaries stay manual.
 
-import { propsMacroName } from '#eslint/rules/consumer/shared/vue-props.js';
-import { unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { getVuePropsMacroName } from '#eslint/helpers/get-vue-props-macro-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 const sections = ['imports', 'types/interfaces', 'defineProps', 'other statements'];
 
@@ -40,7 +40,7 @@ export default {
                 return false;
             }
 
-            const name = propsMacroName(node.callee, sourceCode);
+            const name = getVuePropsMacroName(node.callee, sourceCode);
 
             return name === 'defineProps' || (name === 'withDefaults' && isPropsExpression(node.arguments[0]));
         }

@@ -5,8 +5,9 @@
 // Arrow conversion belongs to js-functions-ban-arrow-syntax; references need
 // manual wrappers preserving arguments, return values, and receiver behavior.
 
-import { createInertiaBindings } from '#eslint/helpers/inertia-bindings.js';
-import { resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { createInertiaCallAnalyzer } from '#eslint/helpers/create-inertia-call-analyzer.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 const lifecycleCallbacks = ['onSuccess', 'onFinish', 'onError'];
 
@@ -24,7 +25,7 @@ export default {
 
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
         const calls = [];
         const reported = new WeakSet();
 
@@ -39,7 +40,7 @@ export default {
                 }
                 if (node?.type !== 'CallExpression') return false;
 
-                const factory = resolveImport(node.callee, sourceCode);
+                const factory = resolveImportOrigin(node.callee, sourceCode);
                 return factory?.source === 'workspace-packages/inertia-helper' && factory.name === 'useInertiaHelperForm';
             });
         }

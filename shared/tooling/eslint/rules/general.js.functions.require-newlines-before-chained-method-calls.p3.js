@@ -1,6 +1,6 @@
 // Include the first method in chains of two or more.
-import {unwrapExpression} from '#eslint/helpers/import-bindings.js';
-import {isLineDirective} from '#eslint/helpers/comments.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import {isLineDirective} from '#eslint/helpers/is-line-directive.js';
 
 export default {
     meta: {

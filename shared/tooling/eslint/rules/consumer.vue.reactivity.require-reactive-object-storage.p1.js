@@ -14,8 +14,11 @@
 
 import htmlElements from 'eslint-plugin-vue/dist/utils/html-elements.js';
 import vueUtils from 'eslint-plugin-vue/dist/utils/index.js';
-import { findVariable, propertyName, resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
-import { propsMacroName } from '#eslint/rules/consumer/shared/vue-props.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import { getVuePropsMacroName } from '#eslint/helpers/get-vue-props-macro-name.js';
 
 const htmlTags = new Set(htmlElements.default);
 const utils = vueUtils.default;
@@ -29,7 +32,7 @@ function htmlType(type, sourceCode) {
 
     return type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier'
         && /^HTML(?:[A-Z][A-Za-z]*)?Element$/u.test(type.typeName.name)
-        && !findVariable(type.typeName, sourceCode)?.defs.length;
+        && !resolveVariableBinding(type.typeName, sourceCode)?.defs.length;
 }
 
 function htmlQuery(node, sourceCode) {
@@ -39,9 +42,9 @@ function htmlQuery(node, sourceCode) {
     if (call?.type !== 'CallExpression' || callee?.type !== 'MemberExpression') return false;
 
     const owner = unwrapExpression(callee.object);
-    if (owner?.type !== 'Identifier' || owner.name !== 'document' || findVariable(owner, sourceCode)?.defs.length) return false;
+    if (owner?.type !== 'Identifier' || owner.name !== 'document' || resolveVariableBinding(owner, sourceCode)?.defs.length) return false;
 
-    const method = propertyName(callee);
+    const method = getStaticPropertyName(callee);
     if (method === 'getElementById') return true;
     if (!['createElement', 'querySelector'].includes(method)) return false;
 
@@ -100,7 +103,7 @@ export default {
             if (htmlQuery(init, sourceCode)) return true;
             if (init?.type !== 'CallExpression') return false;
 
-            const binding = resolveImport(init.callee, sourceCode);
+            const binding = resolveImportOrigin(init.callee, sourceCode);
             if (binding?.source === 'workspace-packages/inertia-helper' && binding.name === 'useInertiaHelperForm') return true;
 
             if (binding?.source === 'vue') {
@@ -120,14 +123,14 @@ export default {
 
             const callee = unwrapExpression(init.callee);
             if (!init.optional && ((callee?.type === 'Identifier' && callee.name === 'defineEmits'
-                && !findVariable(callee, sourceCode)?.defs.length)
+                && !resolveVariableBinding(callee, sourceCode)?.defs.length)
                 || (binding?.source === 'vue' && binding.name === 'defineEmits'))) return true;
 
-            const macro = propsMacroName(init.callee, sourceCode);
+            const macro = getVuePropsMacroName(init.callee, sourceCode);
             if (macro === 'defineProps') return true;
             const argument = unwrapExpression(init.arguments[0]);
             return macro === 'withDefaults' && argument?.type === 'CallExpression'
-                && propsMacroName(argument.callee, sourceCode) === 'defineProps';
+                && getVuePropsMacroName(argument.callee, sourceCode) === 'defineProps';
         }
 
         return {

@@ -1,7 +1,10 @@
 // Join a single identifier declaration through its inline props type opening.
 // Keep destructuring, other declarators, and line-sensitive comments manual.
 
-import { createVuePropsVisitor, propsDeclaration, propsType, propsWhitespaceEdits } from '#eslint/rules/consumer/shared/vue-props.js';
+import { getLineBreakEdits } from '#eslint/helpers/get-line-break-edits.js';
+import { getInlinePropsType } from '#eslint/helpers/get-inline-props-type.js';
+import { getVariableDeclarator } from '#eslint/helpers/get-variable-declarator.js';
+import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
 
 export default {
     meta: {
@@ -21,14 +24,14 @@ export default {
 
         return createVuePropsVisitor(context, {
             defineProps(node) {
-                const statement = propsDeclaration(node)?.parent;
-                const type = propsType(node);
+                const statement = getVariableDeclarator(node)?.parent;
+                const type = getInlinePropsType(node);
 
                 if (statement && type && statement.loc.start.line !== type.loc.start.line) {
                     const simple = statement.type === 'VariableDeclaration' && statement.declarations.length === 1
                         && statement.declarations[0].id.type === 'Identifier';
                     const edits = simple
-                        ? propsWhitespaceEdits(sourceCode, sourceCode.getFirstToken(statement), sourceCode.getFirstToken(type), ' ') : null;
+                        ? getLineBreakEdits(sourceCode, sourceCode.getFirstToken(statement), sourceCode.getFirstToken(type), ' ') : null;
 
                     context.report({
                         node: node,

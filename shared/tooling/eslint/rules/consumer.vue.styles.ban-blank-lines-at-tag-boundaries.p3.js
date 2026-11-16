@@ -1,8 +1,8 @@
 // Trim only stylesheet boundary padding. PostCSS root.raws.after excludes
 // whitespace owned by a trailing literal, comment, or custom-property value.
 // Keep inline blocks and existing single line breaks unchanged.
-import { cssStyleMessages, forEachVueStyle } from "#eslint/rules/consumer/shared/vue-styles.js";
-import { isLineDirective } from "#eslint/helpers/comments.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/helpers/for-each-vue-style-block.js";
+import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 
 export default {
     meta: {
@@ -45,7 +45,7 @@ export default {
 
         return {
             Program() {
-                forEachVueStyle(context, function ({ root, offset }) {
+                forEachVueStyleBlock(context, function ({ root, offset }) {
                     const css = root.source.input.css;
                     if (root.nodes.length === 0) {
                         reportPadding(css, offset, "empty");

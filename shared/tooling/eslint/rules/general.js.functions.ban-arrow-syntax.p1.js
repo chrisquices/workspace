@@ -1,4 +1,6 @@
-import { propertyName, resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 export default {
     meta: {
@@ -48,7 +50,7 @@ export default {
                     markLexicalBinding(node, 'direct eval scope');
                 }
 
-                const binding = resolveImport(callee, sourceCode);
+                const binding = resolveImportOrigin(callee, sourceCode);
 
                 if (binding?.source !== 'vue' || binding.name !== 'computed') {
                     return;
@@ -60,7 +62,7 @@ export default {
                     computedCallbacks.add(argument);
                 } else if (argument?.type === 'ObjectExpression') {
                     for (const property of argument.properties) {
-                        if (property.type !== 'Property' || property.kind !== 'init' || !['get', 'set'].includes(propertyName(property))) {
+                        if (property.type !== 'Property' || property.kind !== 'init' || !['get', 'set'].includes(getStaticPropertyName(property))) {
                             continue;
                         }
 

@@ -1,5 +1,6 @@
-import { createVuePropsVisitor } from '#eslint/rules/consumer/shared/vue-props.js';
-import { findVariable, propertyName } from '#eslint/helpers/import-bindings.js';
+import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
 
 const primitiveTypes = new Map([['String', 'string'], ['Number', 'number'], ['Boolean', 'boolean']]);
 
@@ -38,7 +39,7 @@ export default {
                             const names = new Set();
                             for (const property of options.properties) {
                                 if (property.type !== 'Property' || property.kind !== 'init' || property.method || property.computed) return null;
-                                const name = propertyName(property);
+                                const name = getStaticPropertyName(property);
                                 if (name === null || name === '__proto__' || names.has(name)) return null;
                                 names.add(name);
 
@@ -47,16 +48,16 @@ export default {
                                 if (constructor.type === 'ObjectExpression') {
                                     const fields = constructor.properties;
                                     if (fields.some((field) => field.type !== 'Property' || field.kind !== 'init' || field.method || field.computed
-                                        || !['type', 'required'].includes(propertyName(field)))
+                                        || !['type', 'required'].includes(getStaticPropertyName(field)))
                                         || new Set(fields.map(propertyName)).size !== fields.length) return null;
-                                    const requiredField = fields.find((field) => propertyName(field) === 'required');
+                                    const requiredField = fields.find((field) => getStaticPropertyName(field) === 'required');
                                     if (requiredField && (requiredField.value.type !== 'Literal' || typeof requiredField.value.value !== 'boolean')) return null;
                                     required = requiredField?.value.value ?? false;
-                                    constructor = fields.find((field) => propertyName(field) === 'type')?.value;
+                                    constructor = fields.find((field) => getStaticPropertyName(field) === 'type')?.value;
                                 }
 
                                 if (constructor?.type !== 'Identifier' || !primitiveTypes.has(constructor.name)
-                                    || findVariable(constructor, sourceCode)?.defs.length) return null;
+                                    || resolveVariableBinding(constructor, sourceCode)?.defs.length) return null;
                                 if (sourceCode.scopeManager.scopes.some((scope) => scope.references.some((reference) =>
                                     reference.identifier.name === constructor.name && reference.isWrite()))) return null;
 

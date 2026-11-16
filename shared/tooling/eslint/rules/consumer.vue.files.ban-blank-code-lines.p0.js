@@ -1,4 +1,4 @@
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 export default {
     meta: {

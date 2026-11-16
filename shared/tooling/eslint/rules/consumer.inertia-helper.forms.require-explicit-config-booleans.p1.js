@@ -1,6 +1,8 @@
 // Require explicit booleans without choosing defaults or guessing spread values.
-import { createInertiaBindings } from '#eslint/helpers/inertia-bindings.js';
-import { propertyName, resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { createInertiaCallAnalyzer } from '#eslint/helpers/create-inertia-call-analyzer.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 export default {
     meta: {
@@ -16,12 +18,12 @@ export default {
     },
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
         const reported = new WeakSet();
 
         return {
             CallExpression(node) {
-                const factory = resolveImport(node.callee, sourceCode);
+                const factory = resolveImportOrigin(node.callee, sourceCode);
                 if (factory?.source !== 'workspace-packages/inertia-helper' || factory.name !== 'useInertiaHelperForm') return;
 
                 const argument = unwrapExpression(node.arguments[0]);
@@ -40,11 +42,11 @@ export default {
                     let property;
                     let overridden = false;
                     for (const entry of config.properties.toReversed()) {
-                        if (entry.type === 'SpreadElement' || propertyName(entry) === null) {
+                        if (entry.type === 'SpreadElement' || getStaticPropertyName(entry) === null) {
                             overridden = true;
                             continue;
                         }
-                        if (propertyName(entry) === option) {
+                        if (getStaticPropertyName(entry) === option) {
                             property = entry;
                             break;
                         }

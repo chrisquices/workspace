@@ -2,7 +2,7 @@
 // declarations. Preserve attached documentation and physical-line directives.
 // Do not add padding at file/block edges or between separate Vue script blocks.
 
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 function isInterface(node) {
     return (node.declaration ?? node).type === 'TSInterfaceDeclaration';

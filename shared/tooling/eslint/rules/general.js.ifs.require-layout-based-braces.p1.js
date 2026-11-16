@@ -1,8 +1,9 @@
 // Multiline if chains use braced branches. Short single-line chains omit braces
 // only for one simple statement; otherwise expand without changing block scope.
 // Long single-line chains remain owned by the existing 60-character rule.
-import {createIfFormatting, isMultilineIf} from '#eslint/helpers/if-formatting.js';
-import {isLineDirective} from '#eslint/helpers/comments.js';
+import { createIfStatementFormatter } from '#eslint/helpers/create-if-statement-formatter.js';
+import { isMultilineIfStatement } from '#eslint/helpers/is-multi-line-if-statement.js';
+import {isLineDirective} from '#eslint/helpers/is-line-directive.js';
 
 const removableStatements = new Set([
     'ExpressionStatement', 'ReturnStatement', 'ThrowStatement',
@@ -25,12 +26,12 @@ export default {
     },
     create(context) {
         const sourceCode = context.sourceCode;
-        const layout = createIfFormatting(context);
+        const layout = createIfStatementFormatter(context);
 
         return layout.visitor({
             IfStatement(node) {
                 if (layout.chainRoot(node) !== node) return;
-                const multiline = isMultilineIf(node);
+                const multiline = isMultilineIfStatement(node);
                 if (!multiline && layout.singleLineLength(node) > 60) return;
                 const branches = [];
                 for (let current = node; current?.type === 'IfStatement'; current = current.alternate) {

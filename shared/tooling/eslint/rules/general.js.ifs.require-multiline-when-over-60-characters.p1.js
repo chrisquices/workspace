@@ -1,4 +1,5 @@
-import { createIfFormatting, isMultilineIf } from '#eslint/helpers/if-formatting.js';
+import { createIfStatementFormatter } from '#eslint/helpers/create-if-statement-formatter.js';
+import { isMultilineIfStatement } from '#eslint/helpers/is-multi-line-if-statement.js';
 
 export default {
     meta: {
@@ -14,11 +15,11 @@ export default {
     },
 
     create(context) {
-        const layout = createIfFormatting(context);
+        const layout = createIfStatementFormatter(context);
 
         return layout.visitor({
             IfStatement(node) {
-                if (layout.chainRoot(node) !== node || isMultilineIf(node)) {
+                if (layout.chainRoot(node) !== node || isMultilineIfStatement(node)) {
                     return;
                 }
 

@@ -1,4 +1,5 @@
-import { createVuePropsVisitor, propsDeclaration } from '#eslint/rules/consumer/shared/vue-props.js';
+import { getVariableDeclarator } from '#eslint/helpers/get-variable-declarator.js';
+import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
 
 export default {
     meta: {
@@ -14,7 +15,7 @@ export default {
     create(context) {
         return createVuePropsVisitor(context, {
             defineProps(node) {
-                const statement = propsDeclaration(node)?.parent;
+                const statement = getVariableDeclarator(node)?.parent;
 
                 if (statement && statement.parent.type !== 'Program') {
                     context.report({ node: node, messageId: 'placement' });

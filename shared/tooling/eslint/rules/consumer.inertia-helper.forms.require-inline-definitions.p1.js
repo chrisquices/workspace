@@ -1,6 +1,8 @@
 // Keep form fields and methods explicitly visible; unknown members are manual.
-import { createInertiaBindings } from '#eslint/helpers/inertia-bindings.js';
-import { propertyName, resolveImport, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { createInertiaCallAnalyzer } from '#eslint/helpers/create-inertia-call-analyzer.js';
+import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 export default {
     meta: {
@@ -15,12 +17,12 @@ export default {
     },
     create(context) {
         const sourceCode = context.sourceCode;
-        const bindings = createInertiaBindings(sourceCode);
+        const bindings = createInertiaCallAnalyzer(sourceCode);
         const reported = new WeakSet();
 
         return {
             CallExpression(node) {
-                const factory = resolveImport(node.callee, sourceCode);
+                const factory = resolveImportOrigin(node.callee, sourceCode);
                 if (factory?.source !== 'workspace-packages/inertia-helper' || factory.name !== 'useInertiaHelperForm') return;
 
                 const argument = unwrapExpression(node.arguments[0]);
@@ -36,7 +38,7 @@ export default {
                 reported.add(definition);
 
                 for (const property of definition.properties) {
-                    if (property.type === 'SpreadElement' || propertyName(property) === null) {
+                    if (property.type === 'SpreadElement' || getStaticPropertyName(property) === null) {
                         context.report({ node: property, messageId: 'unknown' });
                     }
                 }

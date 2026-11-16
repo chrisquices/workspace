@@ -4,7 +4,7 @@
 // add further separation. Preserve comments and line-sensitive directives by
 // reporting ambiguous boundaries for manual correction.
 
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 export default {
     meta: {

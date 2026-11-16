@@ -4,7 +4,7 @@
 // whitespace at AST node boundaries, preserving values, strings, multiline
 // continuations, comment contents, line endings, and declaration placement.
 
-import { cssStyleMessages, forEachVueStyle } from '#eslint/rules/consumer/shared/vue-styles.js';
+import { cssStyleMessages, forEachVueStyleBlock } from '#eslint/helpers/for-each-vue-style-block.js';
 
 export default {
     meta: {
@@ -44,7 +44,7 @@ export default {
 
         return {
             Program() {
-                forEachVueStyle(context, function ({ root, offset }) {
+                forEachVueStyleBlock(context, function ({ root, offset }) {
                     root.walk(function (node) {
                         let depth = 0;
 

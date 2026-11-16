@@ -1,5 +1,6 @@
-import { createIfFormatting, isMultilineIf } from '#eslint/helpers/if-formatting.js';
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { createIfStatementFormatter } from '#eslint/helpers/create-if-statement-formatter.js';
+import { isMultilineIfStatement } from '#eslint/helpers/is-multi-line-if-statement.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 export default {
     meta: {
@@ -15,7 +16,7 @@ export default {
     },
 
     create(context) {
-        const layout = createIfFormatting(context);
+        const layout = createIfStatementFormatter(context);
         const sourceCode = context.sourceCode;
 
         function checkStatements(node) {
@@ -25,7 +26,7 @@ export default {
                 const previous = statements[index - 1];
                 const current = statements[index];
 
-                if (!isMultilineIf(previous) && !isMultilineIf(current)) {
+                if (!isMultilineIfStatement(previous) && !isMultilineIfStatement(current)) {
                     continue;
                 }
 
@@ -49,9 +50,9 @@ export default {
                 });
 
                 context.report({
-                    node: isMultilineIf(current) ? current : previous,
+                    node: isMultilineIfStatement(current) ? current : previous,
                     messageId: safe ? 'spacing' : 'manual',
-                    data: { position: isMultilineIf(current) ? 'before' : 'after' },
+                    data: { position: isMultilineIfStatement(current) ? 'before' : 'after' },
                     fix(fixer) {
                         if (!safe) {
                             return null;

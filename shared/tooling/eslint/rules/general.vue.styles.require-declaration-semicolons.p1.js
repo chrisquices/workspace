@@ -1,6 +1,6 @@
 // PostCSS end offsets are exclusive and include an existing semicolon.
 // Add punctuation at that parsed boundary, never inside a value or comment.
-import { cssStyleMessages, forEachVueStyle } from "#eslint/rules/consumer/shared/vue-styles.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/helpers/for-each-vue-style-block.js";
 
 export default {
     meta: {
@@ -19,7 +19,7 @@ export default {
         const source = context.sourceCode;
         return {
             Program() {
-                forEachVueStyle(context, function ({ root, offset }) {
+                forEachVueStyleBlock(context, function ({ root, offset }) {
                     root.walkDecls(function (node) {
                         const end = offset + node.source.end.offset;
                         if (source.text[end - 1] === ";") return;

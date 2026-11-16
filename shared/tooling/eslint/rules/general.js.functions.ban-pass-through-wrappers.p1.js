@@ -5,7 +5,8 @@
 // Review public API boundaries and callback contracts before removing a match.
 // Reports guide manual changes because a useful name or API boundary needs judgment.
 
-import { findVariable, unwrapExpression } from '#eslint/helpers/import-bindings.js';
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 export default {
     meta: {
@@ -64,7 +65,7 @@ export default {
                 return;
             }
 
-            const callee = findVariable(expression.callee, context.sourceCode);
+            const callee = resolveVariableBinding(expression.callee, context.sourceCode);
 
             if (callee?.scope.block === node || callee?.defs.some(function (definition) {
                 return definition.node === node || definition.node === declaration.parent;

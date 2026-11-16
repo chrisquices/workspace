@@ -5,9 +5,9 @@
 // markup gaps; text, interpolation, and inline adjacency require manual handling.
 // Preformatted content, v-pre, and SVG text contexts are excluded entirely.
 
-import { uiOwnsChildSpacing } from '#eslint/helpers/ui-blank-lines.js';
-import { meaningfulToken } from '#eslint/helpers/ui-comments.js';
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { hasComponentSpacingPolicy } from '#eslint/helpers/has-component-spacing-policy.js';
+import { getPreviousNonWhitespaceToken } from '#eslint/helpers/get-previous-non-whitespace-token.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 export default {
     meta: {
@@ -34,7 +34,7 @@ export default {
 
         return services.defineTemplateBodyVisitor({
             VElement(parent) {
-                if (uiOwnsChildSpacing(sourceCode, parent)) return;
+                if (hasComponentSpacingPolicy(sourceCode, parent)) return;
                 for (let current = parent; current?.type === 'VElement'; current = current.parent) {
                     if (['pre', 'textarea', 'script', 'style'].includes(current.rawName)
                         || (current.namespace === 'http://www.w3.org/2000/svg' && ['text', 'tspan', 'textPath'].includes(current.rawName))
@@ -55,7 +55,7 @@ export default {
                         anchor = { range: [start, right.range[1]], loc: { start: sourceCode.getLocFromIndex(start), end: right.loc.end } };
                     }
                     while (true) {
-                        const comment = tokens.getTokenBefore(anchor, meaningfulToken);
+                        const comment = getPreviousNonWhitespaceToken(tokens, anchor);
                         if (comment?.type !== 'HTMLComment' || comment.range[0] < left.range[1]
                             || comment.loc.end.line >= anchor.loc.start.line
                             || sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim()

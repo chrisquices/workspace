@@ -6,9 +6,9 @@
 // Domain membership and names require judgment, so no regions are invented or
 // code moved automatically. A region can own several related reactive objects.
 
-import { codeRegionMessages, createCodeRegionVisitor } from '#eslint/helpers/code-regions.js';
-import { unwrapExpression } from '#eslint/helpers/import-bindings.js';
-import { propsMacroName } from '#eslint/rules/consumer/shared/vue-props.js';
+import { codeRegionMessages, createCodeRegionVisitor } from '#eslint/helpers/create-code-region-visitor.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import { getVuePropsMacroName } from '#eslint/helpers/get-vue-props-macro-name.js';
 
 function isExempt(statement, script, sourceCode) {
     const node = ['ExportNamedDeclaration', 'ExportDefaultDeclaration'].includes(statement.type)
@@ -23,11 +23,11 @@ function isExempt(statement, script, sourceCode) {
 
     const init = unwrapExpression(declaration.init);
     if (init?.type !== 'CallExpression') return false;
-    const macro = propsMacroName(init.callee, sourceCode);
+    const macro = getVuePropsMacroName(init.callee, sourceCode);
     if (macro === 'defineProps') return true;
     const argument = unwrapExpression(init.arguments[0]);
     return macro === 'withDefaults' && argument?.type === 'CallExpression'
-        && propsMacroName(argument.callee, sourceCode) === 'defineProps';
+        && getVuePropsMacroName(argument.callee, sourceCode) === 'defineProps';
 }
 
 export default {

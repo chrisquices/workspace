@@ -1,5 +1,6 @@
-import { createVuePropsVisitor, propsDeclaration } from '#eslint/rules/consumer/shared/vue-props.js';
-import { findVariable } from '#eslint/helpers/import-bindings.js';
+import { getVariableDeclarator } from '#eslint/helpers/get-variable-declarator.js';
+import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
 
 export default {
     meta: {
@@ -16,7 +17,7 @@ export default {
     create(context) {
         return createVuePropsVisitor(context, {
             defineProps(node) {
-                const declaration = propsDeclaration(node);
+                const declaration = getVariableDeclarator(node);
 
                 if (declaration && (declaration.id.type !== 'Identifier' || declaration.id.name !== 'props')) {
                     context.report({
@@ -26,7 +27,7 @@ export default {
                             const sourceCode = context.sourceCode;
                             if (declaration.id.type !== 'Identifier' || declaration.parent.parent.type !== 'Program') return null;
 
-                            const variable = findVariable(declaration.id, sourceCode);
+                            const variable = resolveVariableBinding(declaration.id, sourceCode);
                             if (!variable || variable.defs.length !== 1) return null;
 
                             const template = sourceCode.ast.templateBody;
@@ -48,7 +49,7 @@ export default {
 
                                 if (current.type === 'VExpressionContainer') {
                                     for (const reference of current.references) {
-                                        if (reference.id.name === declaration.id.name && findVariable(reference.id, sourceCode) === variable) {
+                                        if (reference.id.name === declaration.id.name && resolveVariableBinding(reference.id, sourceCode) === variable) {
                                             identifiers.push(reference.id);
                                         }
                                     }

@@ -1,5 +1,6 @@
-import { propertyName, unwrapExpression } from '#eslint/helpers/import-bindings.js';
-import { isLineDirective } from '#eslint/helpers/comments.js';
+import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
+import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
+import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
 
 const functionTypes = new Set([
     'FunctionDeclaration',
@@ -67,8 +68,8 @@ export default {
 
             const before = previous.declaration ?? previous;
             const after = current.declaration ?? current;
-            const previousName = before.id?.name ?? propertyName(before) ?? (before.key && sourceCode.getText(before.key));
-            const currentName = after.id?.name ?? propertyName(after) ?? (after.key && sourceCode.getText(after.key));
+            const previousName = before.id?.name ?? getStaticPropertyName(before) ?? (before.key && sourceCode.getText(before.key));
+            const currentName = after.id?.name ?? getStaticPropertyName(after) ?? (after.key && sourceCode.getText(after.key));
 
             return previousName !== null && previousName !== undefined && previousName === currentName
                 && before.static === after.static && before.kind === after.kind;

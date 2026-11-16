@@ -1,7 +1,7 @@
 // Reuse import-aware icon detection, including aliases and namespace imports.
 // Only unwrap plain spans or simple v-if/v-else wrappers. Other wrapper behavior,
 // structural directives on the icon, comments, and sensitive content stay manual.
-import {isImportedIcon} from '#eslint/rules/consumer/shared/icons.js';
+import { isImportedLucideIcon } from '#eslint/helpers/is-imported-lucide-icon.js';
 
 export default {
     meta: {
@@ -33,7 +33,7 @@ export default {
                 const children = node.children.filter((child) => child.type !== 'VText' || child.value.trim());
                 if (children.length !== 1 || children[0].type !== 'VElement') return;
                 const icon = children[0];
-                if (!isImportedIcon(icon, sourceCode)) return;
+                if (!isImportedLucideIcon(icon, sourceCode)) return;
 
                 const attributes = node.startTag.attributes;
                 const condition = attributes.length === 1 ? attributes[0] : undefined;

@@ -1,4 +1,4 @@
-import { codeRegionMessages, createCodeRegionVisitor } from '#eslint/helpers/code-regions.js';
+import { codeRegionMessages, createCodeRegionVisitor } from '#eslint/helpers/create-code-region-visitor.js';
 
 export default {
     meta: {
