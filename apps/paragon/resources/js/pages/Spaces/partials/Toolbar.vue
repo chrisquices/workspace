@@ -109,7 +109,7 @@ defineExpose({
         <Badge as-child variant="ghost" size="default">
 
             <!-- Sort direction -->
-            <Button type="button" variant="ghost" size="sm" class="rounded-full" @click="sorting.apply(props.sortBy)">
+            <Button type="button" variant="ghost" size="sm" class="rounded-full" @click.exact="sorting.apply(props.sortBy)">
                 <ArrowDownAZ v-if="props.sortDirection === 'asc'" />
                 <ArrowUpAZ v-else />
                 <span class="sr-only">Sort direction</span>

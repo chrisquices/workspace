@@ -22,7 +22,7 @@ const emit = defineEmits<{
         <span class="px-2 text-xs font-medium" role="status">{{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} in clipboard</span>
 
         <!-- Paste here -->
-        <Button type="button" variant="secondary" size="sm" :disabled="props.disabled || props.processing" @click="emit('paste')">
+        <Button type="button" variant="secondary" size="sm" :disabled="props.disabled || props.processing" @click.exact="emit('paste')">
             <span class="sr-only">Paste here</span>
             <span class="inline-flex items-center gap-2">
                 Paste {{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} here
@@ -31,7 +31,7 @@ const emit = defineEmits<{
         </Button>
 
         <!-- Move here -->
-        <Button type="button" variant="secondary" size="sm" :disabled="props.disabled || props.processing" @click="emit('move')">
+        <Button type="button" variant="secondary" size="sm" :disabled="props.disabled || props.processing" @click.exact="emit('move')">
             <span class="sr-only">Move here</span>
             <span class="inline-flex items-center gap-2">
                 Move {{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} here
@@ -40,7 +40,7 @@ const emit = defineEmits<{
         </Button>
 
         <!-- Clear clipboard -->
-        <Button type="button" variant="ghost" size="icon-sm" :disabled="props.processing" title="Clear clipboard" aria-label="Clear clipboard" @click="emit('clear')">
+        <Button type="button" variant="ghost" size="icon-sm" :disabled="props.processing" title="Clear clipboard" aria-label="Clear clipboard" @click.exact="emit('clear')">
             <X />
             <span class="sr-only">Clear clipboard</span>
         </Button>

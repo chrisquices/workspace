@@ -64,7 +64,7 @@ const selectedSize = computed(function (): string {
         </Button>
 
         <!-- Copy -->
-        <Button v-if="!props.isTrash" type="button" variant="secondary" size="sm" :disabled="props.clipboardProcessing" @click="emit('copy')">
+        <Button v-if="!props.isTrash" type="button" variant="secondary" size="sm" :disabled="props.clipboardProcessing" @click.exact="emit('copy')">
             <Copy />
             <span>Copy</span>
         </Button>

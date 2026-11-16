@@ -89,7 +89,7 @@ defineExpose({
                 </TableHead>
 
                 <!-- Name -->
-                <TableHead :size="props.size" sortable :sorted="props.sortBy === 'name'" :sort-direction="props.sortDirection" @click="emit('sort', 'name')">
+                <TableHead :size="props.size" sortable :sorted="props.sortBy === 'name'" :sort-direction="props.sortDirection" @click.exact="emit('sort', 'name')">
 
                     <!-- Name -->
                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
@@ -98,7 +98,7 @@ defineExpose({
                 </TableHead>
 
                 <!-- Type -->
-                <TableHead :size="props.size" sortable :sorted="props.sortBy === 'type'" :sort-direction="props.sortDirection" @click="emit('sort', 'type')">
+                <TableHead :size="props.size" sortable :sorted="props.sortBy === 'type'" :sort-direction="props.sortDirection" @click.exact="emit('sort', 'type')">
 
                     <!-- Type -->
                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
@@ -107,7 +107,7 @@ defineExpose({
                 </TableHead>
 
                 <!-- Size -->
-                <TableHead :size="props.size" sortable :sorted="props.sortBy === 'size'" :sort-direction="props.sortDirection" @click="emit('sort', 'size')">
+                <TableHead :size="props.size" sortable :sorted="props.sortBy === 'size'" :sort-direction="props.sortDirection" @click.exact="emit('sort', 'size')">
 
                     <!-- Size -->
                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
@@ -116,7 +116,7 @@ defineExpose({
                 </TableHead>
 
                 <!-- Created -->
-                <TableHead :size="props.size" sortable :sorted="props.sortBy === 'created_at'" :sort-direction="props.sortDirection" @click="emit('sort', 'created_at')">
+                <TableHead :size="props.size" sortable :sorted="props.sortBy === 'created_at'" :sort-direction="props.sortDirection" @click.exact="emit('sort', 'created_at')">
 
                     <!-- Created -->
                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">

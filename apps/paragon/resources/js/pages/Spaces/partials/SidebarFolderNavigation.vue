@@ -261,7 +261,7 @@ defineExpose({
             <!-- Edit Space -->
             <Tooltip>
                 <TooltipTrigger as-child>
-                    <Button type="button" variant="ghost" size="icon-sm" @click="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
+                    <Button type="button" variant="ghost" size="icon-sm" @click.exact="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
                         <Settings />
                         <span class="sr-only">Edit Space</span>
                     </Button>
@@ -279,7 +279,7 @@ defineExpose({
                     <TooltipTrigger as-child>
 
                         <!-- New Collection -->
-                        <Button type="button" variant="ghost" size="icon-sm" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground" @click="showNewCollection()">
+                        <Button type="button" variant="ghost" size="icon-sm" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground" @click.exact="showNewCollection()">
                             <Plus />
                             <span class="sr-only">New Collection</span>
                         </Button>
@@ -308,7 +308,7 @@ defineExpose({
                 <!-- Trash -->
                 <Tooltip>
                     <TooltipTrigger as-child>
-                        <Button type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="icon-sm" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground" @click="folderNavigation.openTrash()">
+                        <Button type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="icon-sm" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground" @click.exact="folderNavigation.openTrash()">
                             <Trash2 />
                             <span class="sr-only">Trash</span>
                         </Button>

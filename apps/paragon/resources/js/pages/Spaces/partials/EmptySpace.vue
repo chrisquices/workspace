@@ -23,14 +23,14 @@ const emit = defineEmits<{ "new-collection": [], "open-collection": [uid: string
         <EmptyContent>
 
             <!-- Open Collection -->
-            <Button v-for="collection in props.collections" :key="collection.uid" type="button" variant="secondary" size="default" class="w-full justify-start" @click="emit('open-collection', collection.uid)">
+            <Button v-for="collection in props.collections" :key="collection.uid" type="button" variant="secondary" size="default" class="w-full justify-start" @click.exact="emit('open-collection', collection.uid)">
                 <Folder />
                 <span class="sr-only">Open Collection</span>
                 <span class="truncate">{{ collection.name }}</span>
             </Button>
 
             <!-- New Collection -->
-            <Button type="button" variant="primary" size="default" @click="emit('new-collection')">
+            <Button type="button" variant="primary" size="default" @click.exact="emit('new-collection')">
                 <Plus />
                 <span>New Collection</span>
             </Button>

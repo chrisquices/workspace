@@ -24,7 +24,7 @@ const emit = defineEmits<{
         <EmptyContent>
 
             <!-- Clear Search -->
-            <Button type="button" variant="secondary" size="default" @click="emit('clear')">
+            <Button type="button" variant="secondary" size="default" @click.exact="emit('clear')">
                 <span>Clear Search</span>
             </Button>
         </EmptyContent>
