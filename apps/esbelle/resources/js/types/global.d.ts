@@ -19,6 +19,18 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            config: {
+                upload: {
+                    extensions: string[];
+                    maxSize: number;
+                    maxFiles: number;
+                };
+                supportedFileFormats: {
+                    image: string[];
+                    video: string[];
+                    audio: string[];
+                };
+            };
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

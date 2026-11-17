@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Resources\Config\ConfigResource;
 use App\Http\Resources\User\UserResource;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -22,8 +23,12 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        $configRaw = config('esbelle');
+        $config = ConfigResource::make(resource: $configRaw)->resolve(request: $request);
+
         return [
             ...parent::share($request),
+            'config' => $config,
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user === null ? null : UserResource::make($user)->resolve($request),
