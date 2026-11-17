@@ -7,6 +7,7 @@ import type { Generation } from "@/types/generation";
 
 const props = defineProps<{
     generations: Generation[]
+    itemSize: number
     selectedUuid: string | null
     processingDelete: boolean
     processingRetry: boolean
@@ -22,7 +23,7 @@ const emit = defineEmits<{
 <template>
     <Grid
         as="ul"
-        item-size="16rem"
+        :item-size="`${props.itemSize}rem`"
         class="m-4 content-start">
         <li v-for="generation in props.generations" :key="generation.uuid" class="min-w-0">
             <ContextMenu>
@@ -40,7 +41,7 @@ const emit = defineEmits<{
 
                 <ContextMenuContent>
                     <ContextMenuLabelContainer>
-                        <ContextMenuLabel>Generation</ContextMenuLabel>
+                        <ContextMenuLabel>{{ generation.providerGenerationId ?? 'Failed generation' }}</ContextMenuLabel>
                     </ContextMenuLabelContainer>
 
                     <ContextMenuItem :disabled="props.processingRetry" @select="emit('retry', generation)">
@@ -48,10 +49,10 @@ const emit = defineEmits<{
                         <span>Retry</span>
                     </ContextMenuItem>
 
-                    <!-- Delete generation -->
-                    <ContextMenuItem variant="destructive" :disabled="props.processingDelete" @select="emit('delete', { uuid: generation.uuid, prompt: generation.prompt, status: generation.status })">
+                    <!-- Delete -->
+                    <ContextMenuItem v-if="generation.status === 'failed'" variant="destructive" :disabled="props.processingDelete" @select="emit('delete', { uuid: generation.uuid, prompt: generation.prompt, status: generation.status })">
                         <Trash2 aria-hidden="true" />
-                        <span>Delete generation</span>
+                        <span>Delete</span>
                     </ContextMenuItem>
                 </ContextMenuContent>
             </ContextMenu>

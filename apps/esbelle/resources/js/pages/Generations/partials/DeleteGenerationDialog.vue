@@ -47,7 +47,7 @@ defineExpose({
 </script>
 
 <template>
-    <!-- Delete generation? -->
+    <!-- Delete Generation? -->
     <AlertDialog
         :open="deleteGenerationAlertDialog.isOpen"
         :dismissible="!deleteGenerationAlertDialog.processing"
@@ -55,20 +55,19 @@ defineExpose({
         @update:open="open => { if (!deleteGenerationAlertDialog.processing) deleteGenerationAlertDialog.setOpen(open); }">
         <AlertDialogContent>
             <AlertDialogHeader>
-                <AlertDialogTitle>Delete generation?</AlertDialogTitle>
+                <AlertDialogTitle>Delete Generation?</AlertDialogTitle>
                 <AlertDialogDescription>
                     This permanently removes the generation from your library. This cannot be undone.
                     <span v-if="deleteGenerationAlertDialog.status !== 'succeeded' && deleteGenerationAlertDialog.status !== 'failed'">Deleting it won’t cancel a generation already running.</span>
-                    <span class="mt-2 line-clamp-3 break-words">{{ deleteGenerationAlertDialog.prompt }}</span>
                 </AlertDialogDescription>
             </AlertDialogHeader>
 
             <AlertDialogFooter>
 
-                <!-- Delete generation -->
+                <!-- Delete Generation -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteGenerationAlertDialog.handleSubmit()">
                     <Button type="button" variant="destructive" size="default" :loading="deleteGenerationAlertDialog.processing">
-                        <span>Delete generation</span>
+                        <span>Delete Generation</span>
                     </Button>
                 </AlertDialogAction>
 

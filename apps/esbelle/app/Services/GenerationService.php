@@ -166,6 +166,12 @@ class GenerationService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($generation->status !== 'failed') {
+                throw ValidationException::withMessages([
+                    'generation' => 'Only failed generations can be deleted.',
+                ]);
+            }
+
             WebhookEvent::query()
                 ->where('generation_id', $generation->id)
                 ->delete();

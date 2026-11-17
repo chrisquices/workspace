@@ -34,8 +34,8 @@ function handleImageError(): void {
                 :src="props.generation.imageUrl"
                 :alt="props.generation.prompt"
                 decoding="async"
-                class="relative size-full"
-                :class="props.fit === 'contain' ? 'object-contain' : 'object-cover'"
+                class="relative"
+                :class="props.fit === 'contain' ? 'max-h-full max-w-full rounded-lg object-contain' : 'size-full object-cover'"
                 loading="lazy"
                 @error="handleImageError">
         </template>
@@ -49,7 +49,7 @@ function handleImageError(): void {
             <ImageOff class="size-8" aria-hidden="true" />
             <span class="line-clamp-3 max-w-full break-words text-sm">{{ props.generation.status === 'failed' ? (props.generation.errorMessage || 'Generation failed') : 'Image unavailable' }}</span>
         </div>
-        <Badge :variant="statusVariants[props.generation.status]" class="absolute top-4 left-4 z-10 capitalize" role="status">
+        <Badge :variant="statusVariants[props.generation.status]" class="absolute top-4 right-4 z-10 capitalize" role="status">
             {{ props.generation.status }}
         </Badge>
     </div>

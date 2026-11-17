@@ -7,6 +7,8 @@ import { FileMetadata } from "workspace-packages/ui/file-metadata";
 import { Grid, GridItem, GridItemContent } from "workspace-packages/ui/grid";
 import { Sidebar, SidebarContent } from "workspace-packages/ui/sidebar";
 import { Textarea } from "workspace-packages/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import ItemThumbnail from "@/pages/Generations/partials/ItemThumbnail.vue";
 import type { Generation } from "@/types/generation";
 
@@ -50,11 +52,13 @@ function handleOpenChange(open: boolean): void {
                         <ItemThumbnail :generation="props.generation" fit="contain" />
                     </div>
 
-                    <Sidebar side="right" collapsible="none" class="h-auto w-full min-w-0 rounded-xl border border-border shadow-xl md:h-full md:w-96">
-                        <div class="flex shrink-0 items-start gap-4 p-6 pb-0">
-                            <DialogTitle class="min-w-0 flex-1 break-all text-left">{{ props.generation.providerGenerationId ?? 'Awaiting provider ID' }}</DialogTitle>
+                    <Sidebar side="right" collapsible="none" class="relative h-auto w-full min-w-0 rounded-xl border border-border shadow-xl md:h-full md:w-96">
+                        <div class="flex shrink-0 items-start gap-4 p-6 pr-14 pb-0">
+                            <DialogTitle class="min-w-0 flex-1 text-left">
+                                <TruncateMiddle>{{ props.generation.providerGenerationId ?? 'Failed generation' }}</TruncateMiddle>
+                            </DialogTitle>
                             <DialogClose as-child>
-                                <Button type="button" variant="ghost" size="icon" class="shrink-0" aria-label="Close">
+                                <Button type="button" variant="ghost" size="icon" class="absolute top-3.5 right-3.5" aria-label="Close">
                                     <X aria-hidden="true" />
                                 </Button>
                             </DialogClose>
@@ -89,10 +93,17 @@ function handleOpenChange(open: boolean): void {
                                 <RotateCcw aria-hidden="true" />
                                 <span>Retry</span>
                             </Button>
-                            <Button type="button" variant="destructive" :disabled="props.processingDelete" @click.exact="emit('delete', props.generation)">
-                                <Trash2 aria-hidden="true" />
-                                <span>Delete</span>
-                            </Button>
+                            <Tooltip>
+                                <TooltipTrigger as-child>
+                                    <span class="flex min-w-0" :tabindex="props.generation.status !== 'failed' ? 0 : undefined">
+                                        <Button type="button" variant="destructive" class="w-full" :disabled="props.processingDelete || props.generation.status !== 'failed'" @click.exact="emit('delete', props.generation)">
+                                            <Trash2 aria-hidden="true" />
+                                            <span>Delete</span>
+                                        </Button>
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent v-if="props.generation.status !== 'failed'" side="top">Only failed generations can be deleted.</TooltipContent>
+                            </Tooltip>
                         </div>
                     </Sidebar>
                 </div>

@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import {Head, usePoll} from "@inertiajs/vue3";
 import {LibraryBig} from "@lucide/vue";
+import {useMounted, useStorage} from "@vueuse/core";
 import {computed, ref, useTemplateRef} from "vue";
+import {Slider} from "workspace-packages/ui/slider";
+import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import EmptyLibrary from "@/pages/Generations/partials/EmptyLibrary.vue";
 import DeleteGenerationDialog from "@/pages/Generations/partials/DeleteGenerationDialog.vue";
@@ -15,6 +18,8 @@ const props = defineProps<{
   filters: GenerationFilters
 }>();
 
+const gridSize = useStorage<number[]>("esbelle.library.grid-size", [16], undefined, {initOnMounted: true});
+const gridSizeReady = useMounted();
 const selectedUuid = ref<string | null>(null);
 const selectedGeneration = computed(function () {
   return props.generations.find(function (generation) { return generation.uuid === selectedUuid.value; }) ?? null;
@@ -62,13 +67,19 @@ usePoll(5000, {
             <LibraryBig class="size-4 shrink-0" aria-hidden="true"/>
             <span>Library</span>
           </PageSectionHeadingTitle>
-          <PageSectionHeadingActions>
+          <PageSectionHeadingActions class="flex gap-4">
             <span class="text-sm text-foreground-muted">{{ props.generations.length }} images</span>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <Slider v-model="gridSize" size="sm" class="w-20" :class="{ invisible: !gridSizeReady }" :min="8" :max="20" :step="1" :thumb-attrs="{ 'aria-label': 'Grid item size' }"/>
+              </TooltipTrigger>
+              <TooltipContent>Item size</TooltipContent>
+            </Tooltip>
           </PageSectionHeadingActions>
         </PageSectionHeading>
 
         <PageSectionContent>
-          <LibraryItems v-if="props.generations.length" :generations="props.generations" :selected-uuid="selectedUuid" :processing-delete="deleteGenerationDialog?.processing ?? false" :processing-retry="promptSidebar?.busy ?? true" @select="selectGeneration" @retry="promptSidebar?.retryGeneration($event)" @delete="deleteGenerationDialog?.show($event)"/>
+          <LibraryItems v-if="props.generations.length" v-show="gridSizeReady" :generations="props.generations" :item-size="gridSize[0] ?? 16" :selected-uuid="selectedUuid" :processing-delete="deleteGenerationDialog?.processing ?? false" :processing-retry="promptSidebar?.busy ?? true" @select="selectGeneration" @retry="promptSidebar?.retryGeneration($event)" @delete="deleteGenerationDialog?.show($event)"/>
           <EmptyLibrary v-else/>
         </PageSectionContent>
       </PageSection>

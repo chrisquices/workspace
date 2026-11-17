@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHttp, usePage } from "@inertiajs/vue3";
-import { Image, Info, Plus, Sparkles } from "@lucide/vue";
+import { Image, Plus, Sparkles } from "@lucide/vue";
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
@@ -12,7 +12,6 @@ import { Slider } from "workspace-packages/ui/slider";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { Spinner } from "workspace-packages/ui/spinner";
 import { Textarea } from "workspace-packages/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { estimate, store } from "@/actions/App/Http/Controllers/GenerationController";
 import type { Generation, GenerationEstimate, GenerationEstimateInput } from "@/types/generation";
 
@@ -62,7 +61,7 @@ const newGenerationForm = useInertiaHelperForm({
 
         handleSubmit(): void {
             if (this.processing) return;
-            if (restoringGeneration.value) return;
+            if (restoringGeneration.value || priceEstimate.status === "loading") return;
 
             this.clearErrors();
 
@@ -215,6 +214,9 @@ const priceEstimate = reactive({
         }
     },
 });
+const buttonLoading = computed(function () {
+    return busy.value || priceEstimate.status === "loading";
+});
 const estimateInput = computed<GenerationEstimateInput>(function () {
     return {
         prompt: prompt.value,
@@ -365,7 +367,7 @@ watch(
                         <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :title="option.value" :disabled="busy" :aria-pressed="size === option.value" @click.stop="size = option.value">
                             <div class="flex h-8 shrink-0 items-center justify-center" aria-hidden="true">
                                 <div :class="option.previewClass">
-                                    <AspectRatio :ratio="option.ratio" class="rounded-[4px] border border-border bg-foreground" />
+                                    <AspectRatio :ratio="option.ratio" class="rounded-[4px] border border-border bg-accent/30" />
                                 </div>
                             </div>
                             <span class="text-xs tabular-nums">{{ option.label }}</span>
@@ -393,33 +395,18 @@ watch(
         </SidebarContent>
 
         <SidebarFooter class="mt-auto w-full shrink-0 flex-col items-stretch gap-3 border-t border-border">
-            <div class="flex w-full items-center justify-between gap-3">
-                <div class="flex items-center gap-1.5">
-                    <Tooltip>
-                        <TooltipTrigger as-child>
-                            <span tabindex="0" class="inline-flex shrink-0">
-                                <Info class="size-2 text-foreground-muted" aria-hidden="true" />
-                                <span class="sr-only">About the estimated price</span>
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" class="max-w-64">
-                            An estimate for your image. You’ll only be charged for what’s used.
-                        </TooltipContent>
-                    </Tooltip>
-                    <span id="generation-price-label" class="text-2xs uppercase text-foreground-muted">Estimated price</span>
-                </div>
-                <!-- Estimating price -->
-                <Spinner v-if="priceEstimate.status === 'loading'" class="size-3.5 text-foreground-muted" aria-label="Estimating price" />
-                <p v-else role="status" aria-labelledby="generation-price-label" class="text-right text-xs tabular-nums">{{ estimateValue }}</p>
-            </div>
-
             <FieldError v-if="newGenerationForm.hasErrors" id="generation-submit-errors" :errors="submissionErrors" />
 
             <!-- Generate -->
-            <Button type="button" variant="primary" size="lg" class="w-full" :disabled="busy || !prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-busy="busy" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" @click="newGenerationForm.handleSubmit">
-                <Spinner v-if="busy" :aria-label="restoringGeneration ? 'Loading generation inputs' : 'Submitting your image'" />
-                <Sparkles v-else aria-hidden="true" />
-                <span>Generate</span>
+            <Button type="button" variant="primary" size="lg" class="w-full" :disabled="!prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-disabled="buttonLoading" :aria-busy="buttonLoading" :aria-label="buttonLoading ? 'Loading generation' : undefined" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" @click="newGenerationForm.handleSubmit">
+                <Spinner v-if="buttonLoading" aria-hidden="true" />
+                <template v-else>
+                    <Sparkles aria-hidden="true" />
+                    <span>Generate</span>
+                    <span role="status" class="tabular-nums">
+                        <span class="sr-only">Estimated price: </span>{{ estimateValue }}
+                    </span>
+                </template>
             </Button>
         </SidebarFooter>
     </Sidebar>
