@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\PixelforgeApiException;
-use App\Helpers\PixelforgeApiHelper;
+use App\Helpers\GenerationHelper;
 use App\Jobs\SubmitGenerationJob;
 use App\Models\Generation;
 use Brick\Math\BigDecimal;
@@ -58,7 +58,8 @@ class GenerationService
             return $pricingRaw;
         });
 
-        $estimate = PixelforgeApiHelper::estimate($pricingRaw, $prompt, $size, $quality, $referenceImageCount);
+        dd($pricingRaw);
+        $estimate = GenerationHelper::estimate($pricingRaw, $prompt, $size, $quality, $referenceImageCount);
 
         $currency = $estimate['currency'];
         $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
@@ -97,7 +98,7 @@ class GenerationService
         }
 
         $pricingRaw = $this->pixelforge->getPricing();
-        $estimate = PixelforgeApiHelper::estimate($pricingRaw, $prompt, $size, $quality, count($referenceImages));
+        $estimate = GenerationHelper::estimate($pricingRaw, $prompt, $size, $quality, count($referenceImages));
         $amount = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
         $paths = [];
         $urls = [];

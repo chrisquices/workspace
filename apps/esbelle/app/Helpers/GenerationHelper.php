@@ -6,7 +6,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use InvalidArgumentException;
 
-class PixelforgeApiHelper
+class GenerationHelper
 {
     public static function estimate(array $pricing, string $prompt, string $size = '1024x1024', string $quality = 'medium', int $referenceImageCount = 0): array
     {
@@ -18,12 +18,9 @@ class PixelforgeApiHelper
         $maxReasoning = $tokens['reasoning'][$quality]['max'];
         $variance = $tokens['text_token_variance'];
 
-        $baseTextTokens = BigDecimal::of(mb_strlen($prompt, 'UTF-8'))
-            ->dividedBy($charactersPerToken, 0, RoundingMode::Ceiling);
-        $minTextTokens = $baseTextTokens->multipliedBy(BigDecimal::of(1)->minus((string) $variance))
-            ->toScale(0, RoundingMode::Floor)->toInt();
-        $maxTextTokens = $baseTextTokens->multipliedBy(BigDecimal::of(1)->plus((string) $variance))
-            ->toScale(0, RoundingMode::Ceiling)->toInt();
+        $baseTextTokens = BigDecimal::of(mb_strlen($prompt, 'UTF-8'))->dividedBy($charactersPerToken, 0, RoundingMode::Ceiling);
+        $minTextTokens = $baseTextTokens->multipliedBy(BigDecimal::of(1)->minus((string) $variance))->toScale(0, RoundingMode::Floor)->toInt();
+        $maxTextTokens = $baseTextTokens->multipliedBy(BigDecimal::of(1)->plus((string) $variance))->toScale(0, RoundingMode::Ceiling)->toInt();
         $usage = [
             'input_image_tokens' => BigDecimal::of($referenceTokens)->multipliedBy($referenceImageCount)->toInt(),
             'output_tokens' => $outputTokens,
@@ -42,33 +39,6 @@ class PixelforgeApiHelper
         ];
     }
 
-    /**
-     * Uses the generation's locked-in rates, never today's pricing.
-     * Pending costs are unknown; failed generations cost zero.
-     *
-     * @param  array<string, mixed>  $generation
-     */
-    public static function actualCost(array $generation): ?string
-    {
-        if (($generation['status'] ?? null) === 'succeeded'
-            && (! is_array($generation['usage'] ?? null) || ! is_array($generation['rates'] ?? null))) {
-            throw new InvalidArgumentException('Completed Pixelforge generations require usage and rates.');
-        }
-
-        return match ($generation['status'] ?? null) {
-            'queued', 'processing' => null,
-            'failed' => '0.000000000',
-            'succeeded' => self::calculateCost($generation['usage'] ?? [], $generation['rates'] ?? []),
-            default => throw new InvalidArgumentException('Invalid Pixelforge generation status.'),
-        };
-    }
-
-    /**
-     * Rates are USD per million tokens. Nine decimal places match provider usage.
-     *
-     * @param  array<string, mixed>  $usage
-     * @param  array<string, mixed>  $rates
-     */
     public static function calculateCost(array $usage, array $rates): string
     {
         $cost = BigDecimal::of(0);
