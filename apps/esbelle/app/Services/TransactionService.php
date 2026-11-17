@@ -7,12 +7,14 @@ use App\Models\Transaction;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
 class TransactionService
 {
 
+    public function getTotalBalance(int $userId): string
     {
         $balance = Transaction::query()
             ->where('user_id', $userId)
@@ -50,6 +52,51 @@ class TransactionService
                 'submissionKey' => 'Insufficient credits.',
             ]);
         }
+    }
+
+    public function settleGeneration(int $generationId): void
+    {
+        DB::transaction(function () use ($generationId): void {
+            $generation = Generation::query()
+                ->whereKey($generationId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($generation->status !== 'succeeded' || $generation->actual_cost === null) {
+                throw new LogicException('Only successful generations with a final cost can be settled.');
+            }
+
+            if (BigDecimal::of($generation->reserved_amount)->isZero()) {
+                return;
+            }
+
+            User::query()
+                ->whereKey($generation->user_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $actualCost = BigDecimal::of($generation->actual_cost);
+
+            if ($actualCost->isGreaterThan('0')) {
+                $amount = (string) $actualCost->negated();
+                $transaction = Transaction::query()
+                    ->firstOrCreate([
+                        'generation_id' => $generation->id,
+                    ], [
+                        'uuid' => (string) Str::uuid(),
+                        'user_id' => $generation->user_id,
+                        'amount' => $amount,
+                    ]);
+
+                if ($transaction->user_id !== $generation->user_id || ! BigDecimal::of($transaction->amount)->isEqualTo($amount)) {
+                    throw new LogicException('This generation already has a different ledger charge.');
+                }
+            }
+
+            $generation->update([
+                'reserved_amount' => '0',
+            ]);
+        });
     }
 
     public function store(int $userId, string $transactionKey): void
