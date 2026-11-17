@@ -19,6 +19,7 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->boolean('is_superadmin')->default(false);
+            $table->decimal('credit_balance', 20, 12)->default(0)->comment('Credit balance in USD, including funds reserved for active generations.');
             $table->rememberToken();
             $table->timestamps();
         });
