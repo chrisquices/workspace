@@ -45,7 +45,7 @@ class GenerationController extends Controller
         ]);
     }
 
-    public function store(StoreGenerationRequest $request): RedirectResponse
+    public function store(StoreGenerationRequest $request): JsonResponse|RedirectResponse
     {
         $data = $request->validated();
         $user = $request->user();
@@ -55,9 +55,23 @@ class GenerationController extends Controller
         } catch (PixelforgeApiException $exception) {
             report($exception);
 
-            return back()->withErrors(provider: [
+            $errors = [
                 'submissionKey' => 'We couldn’t check the price of your image. Please try again.',
-            ]);
+            ];
+
+            if ($request->expectsJson()) {
+                return response()->json(data: [
+                    'errors' => $errors,
+                ], status: 422);
+            }
+
+            return back()->withErrors(provider: $errors);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(data: [
+                'accepted' => true,
+            ], status: 202);
         }
 
         return to_route('generations.index');

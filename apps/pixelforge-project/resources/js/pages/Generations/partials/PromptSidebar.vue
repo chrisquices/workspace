@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { useHttp, usePage } from "@inertiajs/vue3";
+import { router, useHttp, usePage } from "@inertiajs/vue3";
 import { Image, Plus, Sparkles } from "@lucide/vue";
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
-import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import { AspectRatio } from "workspace-packages/ui/aspect-ratio";
 import { Button } from "workspace-packages/ui/button";
@@ -54,84 +53,83 @@ const promptLength = computed(function () {
 });
 const restoringGeneration = ref(false);
 const insufficientCreditsAlertDialog = useTemplateRef<InstanceType<typeof InsufficientCreditsAlertDialog>>("insufficientCreditsAlertDialog");
-const newGenerationForm = useInertiaHelperForm({
-    config: {
-        openable: false,
-        minimumLoading: false,
-    },
-    form: {
+const newGeneration = reactive({
+    request: useHttp({
         submissionKey: "",
         prompt: "",
         size: "1024x1024",
         quality: "medium",
         referenceImages: [] as File[],
+    }),
 
-        handleSubmit(): void {
-            if (this.processing) return;
+    async handleSubmit(): Promise<void> {
+        if (this.request.processing) return;
 
-            if (restoringGeneration.value || priceEstimate.status === "loading") {
-                return;
-            }
+        if (restoringGeneration.value || priceEstimate.status === "loading") {
+            return;
+        }
 
-            this.clearErrors();
+        this.request.clearErrors();
 
-            if (!prompt.value.trim() || promptLength.value > 4000) {
-                this.setError("prompt", "Enter a prompt of up to 4,000 characters.");
+        if (!prompt.value.trim() || promptLength.value > 4000) {
+            this.request.setError("prompt", "Enter a prompt of up to 4,000 characters.");
 
-                return;
-            }
+            return;
+        }
 
-            if (referenceState.value?.collecting) {
-                this.setError("referenceImages", "Please wait for your reference images to finish loading.");
+        if (referenceState.value?.collecting) {
+            this.request.setError("referenceImages", "Please wait for your reference images to finish loading.");
 
-                return;
-            }
+            return;
+        }
 
-            const files = (referenceState.value?.files ?? []).map(function (reference) {
-                return reference.file;
-            });
-            const quality = qualityLabel.value?.toLowerCase() ?? "medium";
-            const changed = this.prompt !== prompt.value.trim() || this.size !== size.value || this.quality !== quality
-                || this.referenceImages.length !== files.length || files.some((file, index) => file !== this.referenceImages[index]);
+        const files = (referenceState.value?.files ?? []).map(function (reference) {
+            return reference.file;
+        });
+        const quality = qualityLabel.value?.toLowerCase() ?? "medium";
+        const changed = this.request.prompt !== prompt.value.trim() || this.request.size !== size.value || this.request.quality !== quality
+            || this.request.referenceImages.length !== files.length || files.some((file, index) => file !== this.request.referenceImages[index]);
 
-            if (!this.submissionKey || changed) {
-                this.submissionKey = crypto.randomUUID();
-            }
+        if (!this.request.submissionKey || changed) {
+            this.request.submissionKey = crypto.randomUUID();
+        }
 
-            this.prompt = prompt.value.trim();
-            this.size = size.value;
-            this.quality = quality;
-            this.referenceImages = files;
+        this.request.prompt = prompt.value.trim();
+        this.request.size = size.value;
+        this.request.quality = quality;
+        this.request.referenceImages = files;
 
-            this.submit();
-        },
+        await this.submit();
+    },
 
-        submit(): void {
-            const currentForm = this;
-
-            this.post(store.url(), {
-                preserveScroll: true,
-
+    async submit(): Promise<void> {
+        try {
+            await this.request.post(store.url(), {
                 onSuccess: function () {
-                    currentForm.submissionKey = "";
+                    newGeneration.request.submissionKey = "";
+                    router.reload({
+                        only: ["generations", "balance"],
+                    });
                 },
 
                 onError: function (errors) {
-                    if (!errors.credits) return;
+                    if (!("credits" in errors) || !insufficientCreditsAlertDialog.value) return;
 
-                    currentForm.clearErrors();
-                    insufficientCreditsAlertDialog.value?.show();
+                    newGeneration.request.clearErrors();
+                    insufficientCreditsAlertDialog.value.show();
                 },
             });
-        },
+        } catch {
+            this.request.setError("submissionKey", "We couldn’t submit your request. Please try again.");
+        }
     },
 });
 const busy = computed(function () {
-    return newGenerationForm.processing || restoringGeneration.value;
+    return newGeneration.request.processing || restoringGeneration.value;
 });
 const submissionErrors = computed(function () {
     return Object
-        .values(newGenerationForm.errors)
+        .values(newGeneration.request.errors)
         .flat();
 });
 const referenceDropzone = useTemplateRef<HTMLElement>("referenceDropzone");
@@ -180,7 +178,7 @@ async function retryGeneration(generation: Generation): Promise<void> {
 
     restoringGeneration.value = true;
 
-    newGenerationForm.clearErrors();
+    newGeneration.request.clearErrors();
 
     try {
         const files = await Promise.all(generation.referenceImages.map(async function (url) {
@@ -222,9 +220,9 @@ async function retryGeneration(generation: Generation): Promise<void> {
         prompt.value = generation.prompt;
         size.value = generation.size;
         qualityStep.value = [qualityLevels.findIndex(function (quality) { return quality.toLowerCase() === generation.quality; })];
-        newGenerationForm.submissionKey = "";
+        newGeneration.request.submissionKey = "";
     } catch {
-        newGenerationForm.setError("referenceImages", "Couldn’t restore this generation’s reference images. Your current inputs have been kept.");
+        newGeneration.request.setError("referenceImages", "Couldn’t restore this generation’s reference images. Your current inputs have been kept.");
     } finally {
         restoringGeneration.value = false;
     }
@@ -457,14 +455,14 @@ watch(
         <SidebarFooter class="mt-auto w-full shrink-0 flex-col items-stretch gap-3 border-t border-border">
 
             <!-- Submission errors -->
-            <Field v-if="newGenerationForm.hasErrors" orientation="vertical" :data-invalid="true">
+            <Field v-if="newGeneration.request.hasErrors" orientation="vertical" :data-invalid="true">
                 <FieldContent>
                     <FieldError id="generation-submit-errors" :errors="submissionErrors" />
                 </FieldContent>
             </Field>
 
             <!-- Generate -->
-            <Button type="button" variant="primary" size="lg" class="w-full" :disabled="!prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-label="buttonLoading ? 'Loading generation' : undefined" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" :aria-disabled="buttonLoading" :aria-busy="buttonLoading" @click="newGenerationForm.handleSubmit">
+            <Button type="button" variant="primary" size="lg" class="w-full" :disabled="buttonLoading || !prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-label="buttonLoading ? 'Loading generation' : undefined" :aria-describedby="newGeneration.request.hasErrors ? 'generation-submit-errors' : undefined" :aria-disabled="buttonLoading" :aria-busy="buttonLoading" @click="newGeneration.handleSubmit()">
                 <Spinner v-if="buttonLoading" aria-hidden="true" />
                 <Sparkles v-else aria-hidden="true" />
                 <span class="sr-only" aria-hidden="true">Generate</span>
