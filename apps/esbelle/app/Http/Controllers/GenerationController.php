@@ -18,6 +18,11 @@ class GenerationController extends Controller
 {
     public function __construct(private readonly GenerationService $generationService) {}
 
+    public function redirectToIndex(): RedirectResponse
+    {
+        return to_route('generations.index');
+    }
+
     public function index(IndexGenerationRequest $request): Response
     {
         $user = $request->user();
