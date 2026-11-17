@@ -22,7 +22,7 @@ abstract class TestCase extends BaseTestCase
 
         config([
             'app.key' => 'base64:'.base64_encode(str_repeat('t', 32)),
-            'app.url' => 'https://paragon.test',
+            'app.url' => 'https://pixel.test',
             'logging.default' => 'null',
             'inertia.ssr.enabled' => false,
             'pixelforge.api.base_url' => 'https://provider.test',

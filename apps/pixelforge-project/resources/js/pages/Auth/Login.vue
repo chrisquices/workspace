@@ -10,7 +10,7 @@ import { Input } from "workspace-packages/ui/input";
 import { index as home } from "@/routes/home";
 import { submit as submitLogin } from "@/actions/App/Http/Controllers/Auth/LoginController";
 import { index as register } from "@/actions/App/Http/Controllers/Auth/RegisterController";
-import paragonLogo from "@/../img/paragon.png";
+import pixelLogo from "@/../img/pixel.png";
 
 const props = defineProps<{
     status?: string
@@ -60,7 +60,7 @@ function togglePasswordVisibility(): void {
                 <header class="mb-12 flex justify-center">
                     <Link :href="home()" class="group flex w-fit items-center gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                         <span class="grid size-8 place-items-center">
-                            <img :src="paragonLogo" alt="" class="size-8 object-contain">
+                            <img :src="pixelLogo" alt="" class="size-8 object-contain">
                         </span>
 
                         <span class="text-2xl font-bold tracking-[0.2em] text-foreground pt-3">ARAGON</span>

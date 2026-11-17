@@ -1,9 +1,9 @@
 <br />
 <div align="center">
-    <img src="./resources/img/paragon.png" alt="Paragon logo" height="100">
+    <img src="./resources/img/pixel.png" alt="Pixel logo" height="100">
 </div>
 
-<h1 align="center">Paragon — Pixelforge Assessment</h1>
+<h1 align="center">Pixel — Pixelforge Assessment</h1>
 
 <p align="center">
     Image generation with credit balances, usage reports, and reliable webhook processing.<br />

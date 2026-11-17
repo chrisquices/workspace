@@ -3,7 +3,7 @@ import AppLayout from "@/layouts/AppLayout.vue";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import GuestLayout from "@/layouts/GuestLayout.vue";
 
-const appName = import.meta.env.VITE_APP_NAME || "Paragon";
+const appName = import.meta.env.VITE_APP_NAME || "Pixel";
 
 void createInertiaApp({
     title: function (title) {

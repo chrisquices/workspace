@@ -64,8 +64,8 @@ class GenerationService
         $estimate = GenerationHelper::estimate($pricingRaw, $prompt, $size, $quality, $referenceImageCount);
 
         $currency = $estimate['currency'];
-        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(config('paragon.pricing.price_multiplier'));
-        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(config('paragon.pricing.price_multiplier'));
+        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(config('pixel.pricing.price_multiplier'));
+        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(config('pixel.pricing.price_multiplier'));
 
         return [
             'currency' => $currency,
@@ -102,7 +102,7 @@ class GenerationService
 
         $pricingRaw = $this->pixelforge->getPricing();
         $estimate = GenerationHelper::estimate($pricingRaw, $prompt, $size, $quality, count($referenceImages));
-        $amount = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(config('paragon.pricing.price_multiplier'));
+        $amount = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(config('pixel.pricing.price_multiplier'));
         $paths = [];
         $urls = [];
         $directory = 'generation-references/'.$userId.'/'.Str::uuid();
@@ -158,7 +158,7 @@ class GenerationService
                         'reference_images' => $urls,
                         'pricing_snapshot' => [
                             'pricing' => $pricingRaw,
-                            'price_multiplier' => config('paragon.pricing.price_multiplier'),
+                            'price_multiplier' => config('pixel.pricing.price_multiplier'),
                         ],
                         'estimated_cost' => $amount,
                         'reserved_amount' => $amount,

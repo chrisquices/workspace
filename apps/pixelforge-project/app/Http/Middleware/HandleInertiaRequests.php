@@ -27,7 +27,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
-        $configRaw = config('paragon');
+        $configRaw = config('pixel');
         $config = ConfigResource::make(resource: $configRaw)->resolve(request: $request);
 
         $name = config('app.name');

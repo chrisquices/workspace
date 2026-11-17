@@ -9,7 +9,7 @@ import { index as generations } from "@/actions/App/Http/Controllers/GenerationC
 import { index as usage } from "@/actions/App/Http/Controllers/UsageController";
 import { destroy as logout } from "@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController";
 import PurchaseCreditsAlertDialog from "@/pages/Generations/partials/PurchaseCreditsAlertDialog.vue";
-import paragonLogo from "@/../img/paragon.png";
+import pixelLogo from "@/../img/pixel.png";
 
 const toastMounted = ref(false);
 const purchaseCreditsDialog = useTemplateRef<InstanceType<typeof PurchaseCreditsAlertDialog>>("purchaseCreditsDialog");
@@ -25,7 +25,7 @@ onMounted(function () {
 
         <!-- Top navigation -->
         <header class="flex h-topbar-height shrink-0 items-center gap-2 px-4 sm:gap-4">
-            <img :src="paragonLogo" alt="Paragon" class="size-8 shrink-0 object-contain">
+            <img :src="pixelLogo" alt="Pixel" class="size-8 shrink-0 object-contain">
             <nav class="flex items-center gap-1" aria-label="Main navigation">
                 <Button as-child variant="ghost" size="sm" :class="{ 'bg-surface-muted': $page.component === 'Generations/Index' }">
                     <Link :href="generations()" :aria-current="$page.component === 'Generations/Index' ? 'page' : undefined" title="Generations">

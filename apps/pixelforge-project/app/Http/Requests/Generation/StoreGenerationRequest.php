@@ -21,8 +21,8 @@ class StoreGenerationRequest extends FormRequest
         $prompt = ['required', 'string', 'max:4000'];
         $size = ['required', Rule::in(config('pixelforge.sizes'))];
         $quality = ['required', Rule::in(config('pixelforge.qualities'))];
-        $referenceImages = ['sometimes', 'array', 'list', 'max:'.min(4, (int) config('paragon.uploads.max_files'))];
-        $referenceImage = ['required', 'file', 'image', 'mimes:'.implode(',', config('paragon.supported_file_formats.image')), 'max:'.((int) config('paragon.uploads.max_size') / 1024)];
+        $referenceImages = ['sometimes', 'array', 'list', 'max:'.min(4, (int) config('pixel.uploads.max_files'))];
+        $referenceImage = ['required', 'file', 'image', 'mimes:'.implode(',', config('pixel.supported_file_formats.image')), 'max:'.((int) config('pixel.uploads.max_size') / 1024)];
 
         return [
             'submissionKey' => $submissionKey,
