@@ -47,7 +47,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Settings routes
     Route::prefix('settings')->name('settings.')->group(function () {
-        Route::get('/usage', [UsageController::class, 'index'])->name('usage.index');
+        Route::get('/usage-user', [UsageController::class, 'index'])->name('usage-user.index');
+        Route::get('/usage-operator', [UsageController::class, 'indexOperator'])->name('usage-operator.index');
     });
 
     // Transaction routes
