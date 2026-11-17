@@ -6,6 +6,7 @@ use App\Exceptions\PixelforgeApiException;
 use App\Helpers\GenerationHelper;
 use App\Jobs\SubmitGenerationJob;
 use App\Models\Generation;
+use App\Models\WebhookEvent;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -271,7 +272,7 @@ class GenerationService
     public function handleGenerationWebhook(array $event): void
     {
         DB::transaction(function () use ($event): void {
-            $inserted = DB::table('webhook_events')->insertOrIgnore([
+            $inserted = WebhookEvent::query()->insertOrIgnore([
                 'provider_event_id' => $event['id'],
                 'type' => $event['type'],
                 'payload' => json_encode($event, JSON_THROW_ON_ERROR),
@@ -343,7 +344,7 @@ class GenerationService
                 }
             }
 
-            DB::table('webhook_events')
+            WebhookEvent::query()
                 ->where('provider_event_id', $event['id'])
                 ->update([
                     'generation_id' => $generation?->id,
