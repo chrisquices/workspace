@@ -73,6 +73,7 @@ function handleOpenChange(open: boolean): void {
                             <Field orientation="vertical" :data-invalid="false" aria-labelledby="generation-details-references-label">
                                 <FieldLabel id="generation-details-references-label" for="generation-details-references">Reference Images</FieldLabel>
                                 <FieldContent>
+                                    <div>
                                     <Grid
                                         id="generation-details-references"
                                         gap="sm"
@@ -86,6 +87,7 @@ function handleOpenChange(open: boolean): void {
                                             </GridItemContent>
                                         </GridItem>
                                     </Grid>
+                                    </div>
                                 </FieldContent>
                             </Field>
 

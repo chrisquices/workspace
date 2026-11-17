@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { CalendarDays, Check, ChevronDown, Users } from "@lucide/vue";
-import { useDateFormatter } from "reka-ui";
+import { ComboboxTrigger, useDateFormatter } from "reka-ui";
 import type { AcceptableValue, DateRange } from "reka-ui";
 import { computed } from "vue";
-import { Button, buttonVariants } from "workspace-packages/ui/button";
-import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxList, ComboboxTrigger, ComboboxViewport } from "workspace-packages/ui/combobox";
+import { Button } from "workspace-packages/ui/button";
+import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxList, ComboboxViewport } from "workspace-packages/ui/combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "workspace-packages/ui/popover";
 import { RangeCalendar } from "workspace-packages/ui/range-calendar";
 import type { UsageUserOption } from "@/types/usage";
@@ -60,10 +60,12 @@ function selectUser(value: AcceptableValue): void {
         <!-- User -->
         <Combobox :model-value="props.userId" @update:model-value="selectUser">
             <ComboboxAnchor class="w-auto">
-                <ComboboxTrigger :class="[buttonVariants({ variant: 'ghost', size: 'sm' }), 'rounded-full border-transparent bg-transparent shadow-none']" :aria-label="`Filter by user: ${userLabel}`">
-                    <Users aria-hidden="true" />
-                    <span>{{ userLabel }}</span>
-                    <ChevronDown aria-hidden="true" />
+                <ComboboxTrigger as-child tabindex="0" :aria-label="`Filter by user: ${userLabel}`">
+                    <Button type="button" variant="ghost" size="sm" class="rounded-full">
+                        <Users aria-hidden="true" />
+                        <span>{{ userLabel }}</span>
+                        <ChevronDown aria-hidden="true" />
+                    </Button>
                 </ComboboxTrigger>
             </ComboboxAnchor>
             <ComboboxList class="min-w-64">

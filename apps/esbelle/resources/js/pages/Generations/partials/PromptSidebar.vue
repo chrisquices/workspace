@@ -330,9 +330,7 @@ watch(
             </h2>
         </SidebarHeader>
 
-        <SidebarContent class="p-4">
-            <FieldGroup>
-
+        <SidebarContent class="gap-6 p-4">
                 <!-- Pixelforge -->
                 <Button type="button" variant="outline" size="lg" class="grid! h-auto! w-full grid-cols-[auto_1fr] gap-x-3 gap-y-0 p-4! border border-border bg-input text-left">
                     <span class="col-start-2 row-start-1 text-sm">Pixelforge</span>
@@ -345,6 +343,8 @@ watch(
                     <span class="col-start-2 row-start-2 whitespace-normal text-2xs font-normal text-foreground-muted">Image Generation Simulator</span>
                 </Button>
 
+            <FieldGroup>
+                <!-- Reference Images -->
                 <Field orientation="vertical" :data-invalid="Boolean(referenceError)" aria-labelledby="generation-reference-label" :aria-describedby="referenceError ? 'generation-reference-error' : undefined">
                     <FieldLabel id="generation-reference-label" for="generation-reference-add" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Reference Images</span>
@@ -386,10 +386,11 @@ watch(
                             </Grid>
                         </div>
 
-                        <FieldError v-if="referenceError" id="generation-reference-error">{{ referenceError.message }}</FieldError>
+                        <FieldError v-if="referenceError" id="generation-reference-error" :errors="[referenceError.message]" />
                     </FieldContent>
                 </Field>
 
+                <!-- Prompt -->
                 <Field orientation="vertical" :data-invalid="promptLength > 4000">
                     <FieldLabel for="generation-prompt" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Prompt</span>
@@ -400,7 +401,7 @@ watch(
                         <Textarea id="generation-prompt" v-model="prompt" :disabled="busy" name="prompt" placeholder="Describe the image you want to create…" required :aria-invalid="promptLength > 4000" :aria-describedby="promptLength > 4000 ? 'generation-prompt-count generation-prompt-error' : 'generation-prompt-count'"
                                   class="min-h-36 max-h-72 resize-y" />
 
-                        <FieldError v-if="promptLength > 4000" id="generation-prompt-error">Use no more than 4,000 characters.</FieldError>
+                        <FieldError v-if="promptLength > 4000" id="generation-prompt-error" :errors="['Use no more than 4,000 characters.']" />
                     </FieldContent>
                 </Field>
 
@@ -410,7 +411,8 @@ watch(
                         <span>Size / Aspect Ratio</span>
                     </FieldLabel>
 
-                    <FieldContent class="grid w-full grid-cols-3 gap-2">
+                    <FieldContent>
+                        <div class="grid w-full grid-cols-3 gap-2">
 
                         <!-- Image size -->
                         <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :disabled="busy" :title="option.value" :aria-pressed="size === option.value" @click.stop="size = option.value">
@@ -422,6 +424,7 @@ watch(
                             </div>
                             <span class="text-xs tabular-nums">{{ option.label }}</span>
                         </Button>
+                        </div>
                     </FieldContent>
                 </Field>
 
@@ -438,14 +441,19 @@ watch(
                             <span v-for="(label, index) in qualityLevels" :key="label" :class="{ 'font-medium text-foreground': qualityStep[0] === index }">{{ label }}</span>
                         </div>
 
-                        <p id="generation-quality-help" class="sr-only">Choose Low, Medium, or High. Use arrow keys to adjust.</p>
+                        <div id="generation-quality-help" class="sr-only">Choose Low, Medium, or High. Use arrow keys to adjust.</div>
                     </FieldContent>
                 </Field>
             </FieldGroup>
         </SidebarContent>
 
         <SidebarFooter class="mt-auto w-full shrink-0 flex-col items-stretch gap-3 border-t border-border">
-            <FieldError v-if="newGenerationForm.hasErrors" id="generation-submit-errors" :errors="submissionErrors" />
+            <!-- Submission errors -->
+            <Field v-if="newGenerationForm.hasErrors" orientation="vertical" :data-invalid="true">
+                <FieldContent>
+                    <FieldError id="generation-submit-errors" :errors="submissionErrors" />
+                </FieldContent>
+            </Field>
 
             <!-- Generate -->
             <Button type="button" variant="primary" size="lg" class="w-full" :disabled="!prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-label="buttonLoading ? 'Loading generation' : undefined" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" :aria-disabled="buttonLoading" :aria-busy="buttonLoading" @click="newGenerationForm.handleSubmit">
