@@ -4,10 +4,16 @@ namespace App\Helpers;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 class GenerationHelper
 {
+
+    public static function utcTimestamp(?string $value): ?CarbonImmutable
+    {
+        return $value === null ? null : CarbonImmutable::parse($value)->utc();
+    }
 
     /**
      * @param  array<string, mixed>  $pricing

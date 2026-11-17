@@ -297,8 +297,8 @@ class GenerationService
             $changes = [
                 'provider_generation_id' => $generationRaw['id'],
                 'provider_rates' => $generationRaw['rates'],
-                'provider_created_at' => $generationRaw['created_at'],
-                'started_at' => $generationRaw['started_at'] ?? null,
+                'provider_created_at' => GenerationHelper::utcTimestamp($generationRaw['created_at']),
+                'started_at' => GenerationHelper::utcTimestamp($generationRaw['started_at'] ?? null),
                 'error_code' => null,
                 'error_message' => null,
             ];
@@ -308,7 +308,7 @@ class GenerationService
                     'status' => 'failed',
                     'provider_cost' => '0',
                     'actual_cost' => '0',
-                    'completed_at' => $generationRaw['completed_at'] ?? now(),
+                    'completed_at' => GenerationHelper::utcTimestamp($generationRaw['completed_at'] ?? null) ?? now(),
                     'error_code' => 'generation_failed',
                     'error_message' => 'We couldn’t generate this image. You weren’t charged.',
                 ]));
@@ -376,7 +376,6 @@ class GenerationService
 
     public function syncGenerations(): void
     {
-        $pricingRaw = $this->pixelforge->getPricing();
         $cursor = null;
         $seenCursors = [];
 
@@ -384,7 +383,7 @@ class GenerationService
             $generationsRaw = $this->pixelforge->getGenerations($cursor);
 
             foreach ($generationsRaw['data'] as $providerGeneration) {
-                $this->syncGeneration($providerGeneration, $pricingRaw);
+                $this->syncGeneration($providerGeneration);
             }
 
             $cursor = $generationsRaw['has_more'] ? $generationsRaw['next_cursor'] : null;
@@ -397,13 +396,10 @@ class GenerationService
         } while ($cursor !== null);
     }
 
-    /**
-     * @param  array<string, mixed>  $providerGeneration
-     * @param  array<string, mixed>  $pricing
-     */
-    private function syncGeneration(array $providerGeneration, array $pricing): void
+    /** @param array<string, mixed> $providerGeneration */
+    private function syncGeneration(array $providerGeneration): void
     {
-        DB::transaction(function () use ($providerGeneration, $pricing): void {
+        DB::transaction(function () use ($providerGeneration): void {
             $generation = Generation::query()
                 ->where('provider_generation_id', $providerGeneration['id'])
                 ->lockForUpdate()
@@ -417,39 +413,13 @@ class GenerationService
             if ($generation === null && $submissionKey !== null) {
                 $generation = Generation::query()
                     ->where('uuid', $submissionKey)
+                    ->whereNull('provider_generation_id')
                     ->lockForUpdate()
                     ->first();
             }
 
             if ($generation === null) {
-                $userId = User::query()
-                    ->sole()->id;
-                $pricing['rates'] = $providerGeneration['rates'];
-                $estimate = GenerationHelper::estimate($pricing, $providerGeneration['prompt'], $providerGeneration['size'], $providerGeneration['quality'], count($providerGeneration['reference_images']));
-                $multiplier = config('paragon.pricing.price_multiplier');
-                $identity = $submissionKey !== null ? [
-                    'uuid' => $submissionKey,
-                ] : [
-                    'provider_generation_id' => $providerGeneration['id'],
-                ];
-
-                $generation = Generation::query()
-                    ->firstOrCreate($identity, [
-                        'uuid' => $submissionKey ?? (string) Str::uuid(),
-                        'user_id' => $userId,
-                        'provider_generation_id' => $providerGeneration['id'],
-                        'status' => 'pending',
-                        'prompt' => $providerGeneration['prompt'],
-                        'size' => $providerGeneration['size'],
-                        'quality' => $providerGeneration['quality'],
-                        'reference_images' => $providerGeneration['reference_images'],
-                        'pricing_snapshot' => [
-                            'pricing' => $pricing,
-                            'price_multiplier' => $multiplier,
-                        ],
-                        'estimated_cost' => (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy($multiplier),
-                        'created_at' => $providerGeneration['created_at'],
-                    ]);
+                return;
             }
 
             $this->updateGenerationFromProvider($generation->id, $providerGeneration);
@@ -471,9 +441,9 @@ class GenerationService
             if (in_array($generation->status, ['succeeded', 'failed'], true)) {
                 if ($generation->provider_generation_id === $providerGeneration['id'] && $generation->status === $providerGeneration['status']) {
                     $generation->fill([
-                        'provider_created_at' => $providerGeneration['created_at'],
-                        'started_at' => $providerGeneration['started_at'] ?? null,
-                        'completed_at' => $providerGeneration['completed_at'],
+                        'provider_created_at' => GenerationHelper::utcTimestamp($providerGeneration['created_at']),
+                        'started_at' => GenerationHelper::utcTimestamp($providerGeneration['started_at'] ?? null),
+                        'completed_at' => GenerationHelper::utcTimestamp($providerGeneration['completed_at']),
                     ]);
 
                     if ($generation->isDirty()) {
@@ -491,8 +461,8 @@ class GenerationService
             $changes = [
                 'provider_generation_id' => $providerGeneration['id'],
                 'provider_rates' => $providerGeneration['rates'],
-                'provider_created_at' => $providerGeneration['created_at'],
-                'started_at' => $providerGeneration['started_at'] ?? null,
+                'provider_created_at' => GenerationHelper::utcTimestamp($providerGeneration['created_at']),
+                'started_at' => GenerationHelper::utcTimestamp($providerGeneration['started_at'] ?? null),
                 'status' => $providerGeneration['status'],
                 'error_code' => null,
                 'error_message' => null,
@@ -511,8 +481,8 @@ class GenerationService
                     'provider_cost' => $providerCost,
                     'actual_cost' => $actualCost,
                     'image_url' => $providerGeneration['image_url'],
-                    'image_url_expires_at' => $providerGeneration['image_url_expires_at'],
-                    'completed_at' => $providerGeneration['completed_at'],
+                    'image_url_expires_at' => GenerationHelper::utcTimestamp($providerGeneration['image_url_expires_at']),
+                    'completed_at' => GenerationHelper::utcTimestamp($providerGeneration['completed_at']),
                 ];
             }
 
@@ -520,7 +490,7 @@ class GenerationService
                 $changes = array_replace($changes, [
                     'provider_cost' => '0',
                     'actual_cost' => '0',
-                    'completed_at' => $providerGeneration['completed_at'],
+                    'completed_at' => GenerationHelper::utcTimestamp($providerGeneration['completed_at']),
                     'error_code' => $providerGeneration['error']['code'],
                     'error_message' => 'We couldn’t generate this image. You weren’t charged.',
                 ]);

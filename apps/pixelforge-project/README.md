@@ -71,9 +71,13 @@ The `/usage` report shows daily credit spend, provider costs, and profit per use
 
 Configure Pixelforge to send webhooks to `POST /webhooks/pixelforge` on a publicly reachable app URL. The dev command starts the queue worker and scheduler; deployment needs both running separately. Build assets with `npm run build`.
 
-The scheduler runs `generations:sync` every minute. Importing unmatched provider generations currently requires exactly one local user.
+The scheduler runs `generations:sync` every minute to recover existing generations. Unknown provider records are skipped when no local generation matches their provider ID or submission UUID.
 
 ---
+
+## Tests
+
+Create a dedicated PostgreSQL database named `pixelforge_testing`, using the connection credentials in `.env`, then run `composer test`. The suite rebuilds that test database, refuses other database names, and fakes Pixelforge requests. The concurrency case runs two separate PHP processes.
 
 ## Screenshots
 
