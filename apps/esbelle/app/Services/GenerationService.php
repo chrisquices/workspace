@@ -14,6 +14,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -499,8 +500,9 @@ class GenerationService
                 return;
             }
 
+            Log::error($generation);
             $message = match ($generation->error_code) {
-                'content_policy_violation' => 'This prompt could not be accepted. Please try a different description.',
+                'content_policy_violation' => 'Your prompt violates the content policy. Please revise it.',
                 'daily_limit_exceeded' => 'Image generation has reached its daily limit. Please try again tomorrow.',
                 default => 'Your image request could not be submitted. Please try again.',
             };
