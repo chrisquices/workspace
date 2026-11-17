@@ -13,8 +13,6 @@ import { submit as submitLogin } from '@/actions/App/Http/Controllers/Auth/Login
 const props = defineProps<{
     status?: string;
 }>();
-
-// region --- Login State ------------------------------------------------------------------------------------------------------------------
 const passwordIsVisible = ref(false);
 const loginForm = useInertiaHelperForm({
     config: { openable: false, minimumLoading: false },
@@ -42,8 +40,6 @@ const loginForm = useInertiaHelperForm({
 function togglePasswordVisibility(): void {
     passwordIsVisible.value = !passwordIsVisible.value;
 }
-
-// endregion
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Trash2 } from "@lucide/vue";
+import { RotateCcw, Trash2 } from "@lucide/vue";
 import { Badge } from "workspace-packages/ui/badge";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
@@ -11,10 +11,12 @@ const props = defineProps<{
     generations: Generation[]
     selectedUuid: string | null
     processingDelete: boolean
+    processingRetry: boolean
 }>();
 
 const emit = defineEmits<{
     select: [uuid: string]
+    retry: [generation: Generation]
     delete: [generation: Pick<Generation, "uuid" | "prompt" | "status">]
 }>();
 </script>
@@ -48,6 +50,11 @@ const emit = defineEmits<{
                     <ContextMenuLabelContainer>
                         <ContextMenuLabel>Generation</ContextMenuLabel>
                     </ContextMenuLabelContainer>
+
+                    <ContextMenuItem :disabled="props.processingRetry" @select="emit('retry', generation)">
+                        <RotateCcw aria-hidden="true" />
+                        <span>Retry</span>
+                    </ContextMenuItem>
 
                     <!-- Delete generation -->
                     <ContextMenuItem variant="destructive" :disabled="props.processingDelete" @select="emit('delete', { uuid: generation.uuid, prompt: generation.prompt, status: generation.status })">

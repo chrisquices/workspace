@@ -4,8 +4,6 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import { deleteMethod } from "@/actions/App/Http/Controllers/GenerationController";
-
-// region --- Delete Generation ----------------------------------------------------------------------------------------
 const deleteGenerationAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -45,7 +43,6 @@ defineExpose({
     show: deleteGenerationAlertDialog.show,
     processing: toRef(deleteGenerationAlertDialog, "processing"),
 });
-// endregion
 
 </script>
 

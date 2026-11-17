@@ -7,14 +7,11 @@ import type { Generation } from "@/types/generation";
 const props = defineProps<{
     generation: Generation
 }>();
-
-// region --- Image Loading --------------------------------------------------------------------------------------------
 const failedUrl = ref<string | null>(null);
 
 function handleImageError(): void {
     failedUrl.value = props.generation.imageUrl;
 }
-// endregion
 
 </script>
 

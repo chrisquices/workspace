@@ -14,11 +14,9 @@ import { Spinner } from "workspace-packages/ui/spinner";
 import { Textarea } from "workspace-packages/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { estimate, store } from "@/actions/App/Http/Controllers/GenerationController";
-import type { GenerationEstimate, GenerationEstimateInput } from "@/types/generation";
+import type { Generation, GenerationEstimate, GenerationEstimateInput } from "@/types/generation";
 
 const page = usePage();
-
-// region --- Generation inputs ---
 const prompt = ref("");
 const size = ref("1024x1024");
 const sizes = [
@@ -49,9 +47,7 @@ const qualityLabel = computed(function () {
 const promptLength = computed(function () {
     return Array.from(prompt.value).length;
 });
-// endregion
-
-// region --- Generation submission ---
+const restoringGeneration = ref(false);
 const newGenerationForm = useInertiaHelperForm({
     config: {
         openable: false,
@@ -66,6 +62,7 @@ const newGenerationForm = useInertiaHelperForm({
 
         handleSubmit(): void {
             if (this.processing) return;
+            if (restoringGeneration.value) return;
 
             this.clearErrors();
 
@@ -102,20 +99,18 @@ const newGenerationForm = useInertiaHelperForm({
             this.post(store.url(), {
                 preserveScroll: true,
                 onSuccess: function () {
-                    currentForm.resetAndClearErrors();
-                    prompt.value = "";
-                    referenceEngine.value?.clearFiles();
+                    currentForm.submissionKey = "";
                 },
             });
         },
     },
 });
+const busy = computed(function () {
+    return newGenerationForm.processing || restoringGeneration.value;
+});
 const submissionErrors = computed(function () {
     return Object.values(newGenerationForm.errors).flat();
 });
-// endregion
-
-// region --- Reference images ---
 const referenceDropzone = useTemplateRef<HTMLElement>("referenceDropzone");
 const {
     engine: referenceEngine,
@@ -125,7 +120,7 @@ const {
 } = useDropzone({
     element: referenceDropzone,
     config: computed(function () { return {
-        enabled: !newGenerationForm.processing,
+        enabled: !busy.value,
         files: {
             accept: page.props.config.supportedFileFormats.image.map(function (extension) { return `.${extension}`; }),
             limits: {
@@ -152,9 +147,44 @@ const {
 function removeReferenceImage(file: File): void {
     referenceEngine.value?.removeFile(file);
 }
-// endregion
+async function retryGeneration(generation: Generation): Promise<void> {
+    if (busy.value || referenceState.value?.collecting || !referenceEngine.value) return;
 
-// region --- Price estimate ---
+    restoringGeneration.value = true;
+    newGenerationForm.clearErrors();
+
+    try {
+        const files = await Promise.all(generation.referenceImages.map(async function (url) {
+            const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+            if (!response.ok) throw new Error("Reference image unavailable.");
+
+            const blob = await response.blob();
+            const name = new URL(url, window.location.href).pathname.split("/").pop() || "reference";
+            return new File([blob], name, { type: blob.type });
+        }));
+        const engine = referenceEngine.value;
+        if (!engine) return;
+
+        const previousFiles = engine.getState().files.map(function (reference) { return reference.file; });
+        engine.clearFiles();
+        const result = engine.addFiles(files);
+        if (result.errors.length) {
+            engine.addFiles(previousFiles);
+            throw new Error("Reference images could not be restored.");
+        }
+
+        prompt.value = generation.prompt;
+        size.value = generation.size;
+        qualityStep.value = [qualityLevels.findIndex(function (quality) { return quality.toLowerCase() === generation.quality; })];
+        newGenerationForm.submissionKey = "";
+    } catch {
+        newGenerationForm.setError("referenceImages", "Couldn’t restore this generation’s reference images. Your current inputs have been kept.");
+    } finally {
+        restoringGeneration.value = false;
+    }
+}
+
+defineExpose({ retryGeneration, busy });
 const priceEstimate = reactive({
     request: useHttp<GenerationEstimateInput, { estimate: GenerationEstimate }>({
         prompt: "",
@@ -233,7 +263,6 @@ watch(
         });
     },
 );
-// endregion
 
 </script>
 
@@ -281,7 +310,7 @@ watch(
                                     id="generation-reference-add"
                                     class="flex aspect-square items-center justify-center bg-input border border-border"
                                     interactive
-                                    :disabled="newGenerationForm.processing || !referenceEngine || (referenceState?.count ?? 0) >= 4 || referenceState?.collecting"
+                                    :disabled="busy || !referenceEngine || (referenceState?.count ?? 0) >= 4 || referenceState?.collecting"
                                     title="Add reference images"
                                     aria-label="Add reference images"
                                     @click.stop="openFilePicker">
@@ -300,7 +329,7 @@ watch(
                                     </GridItemContent>
 
                                     <GridItemAction class="top-0.5 right-0.5">
-                                        <GridItemActionRemove :disabled="newGenerationForm.processing" :aria-label="`Remove ${reference.file.name}`" @click.stop="removeReferenceImage(reference.file)" />
+                                        <GridItemActionRemove :disabled="busy" :aria-label="`Remove ${reference.file.name}`" @click.stop="removeReferenceImage(reference.file)" />
                                     </GridItemAction>
                                 </GridItem>
                             </Grid>
@@ -317,7 +346,7 @@ watch(
                     </FieldLabel>
 
                     <FieldContent>
-                        <Textarea id="generation-prompt" v-model="prompt" :disabled="newGenerationForm.processing" name="prompt" placeholder="Describe the image you want to create…" required :aria-invalid="promptLength > 4000" :aria-describedby="promptLength > 4000 ? 'generation-prompt-count generation-prompt-error' : 'generation-prompt-count'"
+                        <Textarea id="generation-prompt" v-model="prompt" :disabled="busy" name="prompt" placeholder="Describe the image you want to create…" required :aria-invalid="promptLength > 4000" :aria-describedby="promptLength > 4000 ? 'generation-prompt-count generation-prompt-error' : 'generation-prompt-count'"
                                   class="min-h-36 max-h-72 resize-y" />
 
                         <FieldError v-if="promptLength > 4000" id="generation-prompt-error">Use no more than 4,000 characters.</FieldError>
@@ -333,7 +362,7 @@ watch(
                     <FieldContent class="grid w-full grid-cols-3 gap-2">
 
                         <!-- Image size -->
-                        <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :title="option.value" :disabled="newGenerationForm.processing" :aria-pressed="size === option.value" @click.stop="size = option.value">
+                        <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :title="option.value" :disabled="busy" :aria-pressed="size === option.value" @click.stop="size = option.value">
                             <div class="flex h-8 shrink-0 items-center justify-center" aria-hidden="true">
                                 <div :class="option.previewClass">
                                     <AspectRatio :ratio="option.ratio" class="rounded-[4px] border border-border bg-foreground" />
@@ -351,7 +380,7 @@ watch(
                     </FieldLabel>
 
                     <FieldContent>
-                        <Slider v-model="qualityStep" :disabled="newGenerationForm.processing" :min="0" :max="2" :step="1" :thumb-attrs="{ id: 'generation-quality', 'aria-labelledby': 'generation-quality-label', 'aria-describedby': 'generation-quality-help', 'aria-valuetext': qualityLabel }" class="h-6" />
+                        <Slider v-model="qualityStep" :disabled="busy" :min="0" :max="2" :step="1" :thumb-attrs="{ id: 'generation-quality', 'aria-labelledby': 'generation-quality-label', 'aria-describedby': 'generation-quality-help', 'aria-valuetext': qualityLabel }" class="h-6" />
 
                         <div class="flex justify-between text-xs text-foreground-muted" aria-hidden="true">
                             <span v-for="(label, index) in qualityLevels" :key="label" :class="{ 'font-medium text-foreground': qualityStep[0] === index }">{{ label }}</span>
@@ -387,8 +416,8 @@ watch(
             <FieldError v-if="newGenerationForm.hasErrors" id="generation-submit-errors" :errors="submissionErrors" />
 
             <!-- Generate -->
-            <Button type="button" variant="primary" size="lg" class="w-full" :disabled="newGenerationForm.processing || !prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-busy="newGenerationForm.processing" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" @click="newGenerationForm.handleSubmit">
-                <Spinner v-if="newGenerationForm.processing" aria-label="Submitting your image" />
+            <Button type="button" variant="primary" size="lg" class="w-full" :disabled="busy || !prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-busy="busy" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" @click="newGenerationForm.handleSubmit">
+                <Spinner v-if="busy" :aria-label="restoringGeneration ? 'Loading generation inputs' : 'Submitting your image'" />
                 <Sparkles v-else aria-hidden="true" />
                 <span>Generate</span>
             </Button>

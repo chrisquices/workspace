@@ -14,23 +14,18 @@ const props = defineProps<{
   filters: GenerationFilters
 }>();
 
-// region --- Library Selection ------------------------------------------------------------------------------------------------------------------
 const selectedUuid = ref<string | null>(null);
 
 function selectGeneration(uuid: string): void {
   selectedUuid.value = uuid;
 }
-// endregion
 
-// region --- Delete Generation ------------------------------------------------------------------------------------------------------------------
 const deleteGenerationDialog = useTemplateRef<InstanceType<typeof DeleteGenerationDialog>>("deleteGenerationDialog");
-// endregion
+const promptSidebar = useTemplateRef<InstanceType<typeof PromptSidebar>>("promptSidebar");
 
-// region --- Library Refresh ------------------------------------------------------------------------------------------------------------------
 usePoll(5000, {
   only: ["generations"],
 });
-// endregion
 
 </script>
 
@@ -39,7 +34,7 @@ usePoll(5000, {
 
   <Page class="flex-col lg:flex-row">
     <PageAside class="border-b border-border lg:border-r lg:border-b-0">
-      <PromptSidebar/>
+      <PromptSidebar ref="promptSidebar"/>
     </PageAside>
 
     <PageMain>
@@ -55,7 +50,7 @@ usePoll(5000, {
         </PageSectionHeading>
 
         <PageSectionContent>
-          <LibraryItems v-if="props.generations.length" :generations="props.generations" :selected-uuid="selectedUuid" :processing-delete="deleteGenerationDialog?.processing ?? false" @select="selectGeneration" @delete="deleteGenerationDialog?.show($event)"/>
+          <LibraryItems v-if="props.generations.length" :generations="props.generations" :selected-uuid="selectedUuid" :processing-delete="deleteGenerationDialog?.processing ?? false" :processing-retry="promptSidebar?.busy ?? true" @select="selectGeneration" @retry="promptSidebar?.retryGeneration($event)" @delete="deleteGenerationDialog?.show($event)"/>
           <EmptyLibrary v-else/>
         </PageSectionContent>
       </PageSection>
