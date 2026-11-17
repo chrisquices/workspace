@@ -17,9 +17,9 @@ class UserService
             ->get();
     }
 
-    public function createUser(string $name, string $email, string $password): void
+    public function createUser(string $name, string $email, string $password): User
     {
-        User::query()
+        return User::query()
             ->create([
                 'name' => $name,
                 'email' => $email,

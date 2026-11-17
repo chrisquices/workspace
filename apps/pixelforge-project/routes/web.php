@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\PixelforgeWebhookController;
 use App\Http\Controllers\TransactionController;
@@ -24,6 +25,12 @@ Route::middleware([])->group(function () {
 
 // Guest routes
 Route::middleware('guest')->group(function () {
+
+    // Registration routes
+    Route::prefix('register')->name('register.')->group(function () {
+        Route::get('/', [RegisterController::class, 'index'])->name('index');
+        Route::post('/', [RegisterController::class, 'submit'])->middleware('throttle:5,1')->name('submit');
+    });
 
     // Login routes
     Route::prefix('login')->name('login.')->group(function () {

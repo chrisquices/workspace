@@ -9,6 +9,7 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Input } from "workspace-packages/ui/input";
 import { index as home } from "@/routes/home";
 import { submit as submitLogin } from "@/actions/App/Http/Controllers/Auth/LoginController";
+import { index as register } from "@/actions/App/Http/Controllers/Auth/RegisterController";
 import paragonLogo from "@/../img/paragon.png";
 
 const props = defineProps<{
@@ -148,6 +149,10 @@ function togglePasswordVisibility(): void {
                         </span>
                     </Button>
                 </form>
+
+                <p class="mt-6 text-center text-sm text-foreground-muted">
+                    Don't have an account? <Link :href="register()" class="text-primary hover:underline">Register</Link>
+                </p>
             </div>
 
             <!-- Jokes -->
