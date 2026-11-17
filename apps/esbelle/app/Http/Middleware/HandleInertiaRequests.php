@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Http\Resources\Config\ConfigResource;
+use App\Http\Resources\Transaction\BalanceResource;
 use App\Http\Resources\User\UserResource;
+use App\Services\TransactionService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -12,6 +14,8 @@ class HandleInertiaRequests extends Middleware
 
     /** @var string */
     protected $rootView = 'app';
+
+    public function __construct(private readonly TransactionService $transactionService) {}
 
     public function version(Request $request): ?string
     {
@@ -36,6 +40,21 @@ class HandleInertiaRequests extends Middleware
             'config' => $config,
             'name' => $name,
             'auth' => $auth,
+            'balance' => function () use ($request, $user): ?array {
+                if ($user === null) {
+                    return null;
+                }
+
+                $totalBalanceRaw = $this->transactionService->getTotalBalance(userId: $user->id);
+                $spendableBalanceRaw = $this->transactionService->getSpendableBalance(userId: $user->id);
+
+                $balanceRaw = [
+                    'totalBalance' => $totalBalanceRaw,
+                    'spendableBalance' => $spendableBalanceRaw,
+                ];
+
+                return BalanceResource::make(resource: $balanceRaw)->resolve(request: $request);
+            },
         ];
     }
 }

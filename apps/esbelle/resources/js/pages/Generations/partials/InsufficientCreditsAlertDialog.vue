@@ -77,7 +77,7 @@ defineExpose({
                 </AlertDialogAction>
 
                 <!-- Close -->
-                <AlertDialogCancel type="button" variant="ghost":disabled="newCreditsAlertDialog.processing">
+                <AlertDialogCancel type="button" variant="ghost" :disabled="newCreditsAlertDialog.processing">
                     Close
                 </AlertDialogCancel>
             </AlertDialogFooter>

@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
 import { LogOut, Settings, Sparkles } from "@lucide/vue";
-import { onMounted, ref } from "vue";
+import { onMounted, ref, useTemplateRef } from "vue";
 import { Toast } from "workspace-packages/ui/toast";
-import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
+import { Button } from "workspace-packages/ui/button";
+import { SidebarProvider } from "workspace-packages/ui/sidebar";
 import { index as generations } from "@/actions/App/Http/Controllers/GenerationController";
 import { index as usage } from "@/actions/App/Http/Controllers/Settings/UsageController";
 import { destroy as logout } from "@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController";
+import PurchaseCreditsAlertDialog from "@/pages/Generations/partials/PurchaseCreditsAlertDialog.vue";
 import esbelleLogo from "@/../img/esbelle.png";
 
 const toastMounted = ref(false);
+const purchaseCreditsDialog = useTemplateRef<InstanceType<typeof PurchaseCreditsAlertDialog>>("purchaseCreditsDialog");
 
 onMounted(function () {
     toastMounted.value = true;
@@ -18,54 +21,47 @@ onMounted(function () {
 </script>
 
 <template>
-    <SidebarProvider class="h-svh overflow-hidden ambient-background">
+    <SidebarProvider class="h-svh flex-col overflow-hidden ambient-background">
         <Toast v-if="toastMounted" position="top-center" />
 
-        <!-- Navigation -->
-        <Sidebar collapsible="none" size="icon" class="bg-transparent solid-surface-none noise-texture-none py-2.5">
-            <SidebarHeader>
-                <img :src="esbelleLogo" alt="Esbelle" class="h-topbar-height-xs w-full object-contain py-1.25" />
-            </SidebarHeader>
+        <!-- Top navigation -->
+        <header class="flex h-topbar-height shrink-0 items-center gap-2 px-4 sm:gap-4">
+            <img :src="esbelleLogo" alt="Esbelle" class="size-8 shrink-0 object-contain" />
 
-            <!-- Main navigation -->
-            <SidebarContent>
-                <SidebarMenu class="gap-4">
-                    <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Generations/Index'">
-                            <Link :href="generations()" title="Generations">
-                                <Sparkles />
-                                <span class="sr-only">Generations</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
+            <nav class="flex items-center gap-1" aria-label="Main navigation">
+                <Button as-child variant="ghost" size="sm" :class="{ 'bg-surface-muted': $page.component === 'Generations/Index' }">
+                    <Link :href="generations()" :aria-current="$page.component === 'Generations/Index' ? 'page' : undefined" title="Generations">
+                        <Sparkles aria-hidden="true" />
+                        <span class="sr-only sm:not-sr-only">Image Generation</span>
+                    </Link>
+                </Button>
+                <Button as-child variant="ghost" size="sm" :class="{ 'bg-surface-muted': $page.component.startsWith('Settings/') }">
+                    <Link :href="usage()" :aria-current="$page.component.startsWith('Settings/') ? 'page' : undefined" title="Settings">
+                        <Settings aria-hidden="true" />
+                        <span class="sr-only sm:not-sr-only">Settings</span>
+                    </Link>
+                </Button>
+            </nav>
 
-                    <!-- Settings -->
-                    <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="icon" :is-active="$page.component.startsWith('Settings/')">
-                            <Link :href="usage()" title="Settings">
-                                <Settings />
-                                <span class="sr-only">Settings</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
+            <!-- Account actions -->
+            <div class="ml-auto flex shrink-0 items-center gap-2">
+                <Button type="button" variant="outline" size="sm" class="rounded-full tabular-nums" aria-label="Credit balance: $5.00. Purchase credits" @click="purchaseCreditsDialog?.show()">
+                    $5.00
+                </Button>
+                <Button as-child variant="ghost" size="sm">
+                    <Link :href="logout()" as="button" title="Sign out">
+                        <LogOut aria-hidden="true" />
+                        <span class="sr-only sm:not-sr-only">Sign out</span>
+                    </Link>
+                </Button>
+            </div>
+        </header>
 
-                    <!-- Sign out -->
-                    <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="icon">
-                            <Link :href="logout()" as="button" title="Sign out">
-                                <LogOut />
-                                <span class="sr-only">Sign out</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarContent>
-        </Sidebar>
-
-        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col py-4 pr-4">
+        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col px-4 pb-4">
             <main class="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl bg-surface shadow-surface solid-surface noise-texture">
                 <slot />
             </main>
         </div>
+        <PurchaseCreditsAlertDialog ref="purchaseCreditsDialog" />
     </SidebarProvider>
 </template>

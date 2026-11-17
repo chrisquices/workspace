@@ -19,6 +19,10 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            balance: {
+                totalBalance: string;
+                spendableBalance: string;
+            } | null;
             config: {
                 upload: {
                     extensions: string[];

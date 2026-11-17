@@ -8,9 +8,7 @@ use App\Http\Requests\Generation\IndexGenerationRequest;
 use App\Http\Requests\Generation\StoreGenerationRequest;
 use App\Http\Resources\Generation\GenerationEstimateResource;
 use App\Http\Resources\Generation\GenerationResource;
-use App\Http\Resources\Transaction\BalanceResource;
 use App\Services\GenerationService;
-use App\Services\TransactionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +19,7 @@ use Throwable;
 
 class GenerationController extends Controller
 {
-    public function __construct(private readonly GenerationService $generationService, private readonly TransactionService $transactionService) {}
+    public function __construct(private readonly GenerationService $generationService) {}
 
     public function redirectToIndex(): RedirectResponse
     {
@@ -41,19 +39,9 @@ class GenerationController extends Controller
         $generationsRaw = $this->generationService->getGenerations(userId: $user->id, search: $filters['search'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
         $generations = GenerationResource::collection(resource: $generationsRaw)->resolve(request: $request);
 
-        $totalBalanceRaw = $this->transactionService->getTotalBalance(userId: $user->id);
-        $spendableBalanceRaw = $this->transactionService->getSpendableBalance(userId: $user->id);
-
-        $balanceRaw = [
-            'totalBalance' => $totalBalanceRaw,
-            'spendableBalance' => $spendableBalanceRaw,
-        ];
-        $balance = BalanceResource::make(resource: $balanceRaw)->resolve(request: $request);
-
         return Inertia::render(component: 'Generations/Index', props: [
             'filters' => $filters,
             'generations' => $generations,
-            'balance' => $balance,
         ]);
     }
 
