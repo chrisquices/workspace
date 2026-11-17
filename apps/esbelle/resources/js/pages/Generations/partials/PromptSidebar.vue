@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useHttp } from "@inertiajs/vue3";
 import { Image, Plus, Sparkles } from "@lucide/vue";
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import { AspectRatio } from "workspace-packages/ui/aspect-ratio";
 import { Button } from "workspace-packages/ui/button";
@@ -9,7 +10,10 @@ import { Grid, GridItem, GridItemAction, GridItemActionRemove, GridItemContent }
 import { Slider } from "workspace-packages/ui/slider";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { Textarea } from "workspace-packages/ui/textarea";
+import { estimate } from "@/actions/App/Http/Controllers/GenerationController";
+import type { GenerationEstimate, GenerationEstimateInput } from "@/types/generation";
 
+// region --- Generation inputs ---
 const prompt = ref("");
 const size = ref("1024x1024");
 const sizes = [
@@ -40,7 +44,9 @@ const qualityLabel = computed(function () {
 const promptLength = computed(function () {
     return Array.from(prompt.value).length;
 });
+// endregion
 
+// region --- Reference images ---
 const referenceDropzone = useTemplateRef<HTMLElement>("referenceDropzone");
 const {
     engine: referenceEngine,
@@ -75,6 +81,89 @@ const {
 function removeReferenceImage(file: File): void {
     referenceEngine.value?.removeFile(file);
 }
+// endregion
+
+// region --- Price estimate ---
+const priceEstimate = reactive({
+    request: useHttp<GenerationEstimateInput, { estimate: GenerationEstimate }>({
+        prompt: "",
+        size: "1024x1024",
+        quality: "medium",
+        reference_image_count: 0,
+    }),
+    result: null as GenerationEstimate | null,
+    status: "idle" as "idle" | "loading" | "ready" | "error",
+
+    async update(input: GenerationEstimateInput, isCurrent: () => boolean): Promise<void> {
+        Object.assign(this.request, input);
+
+        try {
+            const response = await this.request.post(estimate.url());
+
+            if (!isCurrent()) return;
+
+            if (!response?.estimate) {
+                this.status = "error";
+                return;
+            }
+
+            this.result = response.estimate;
+            this.status = "ready";
+        } catch {
+            if (isCurrent()) this.status = "error";
+        }
+    },
+});
+const estimateInput = computed<GenerationEstimateInput>(function () {
+    return {
+        prompt: prompt.value,
+        size: size.value,
+        quality: qualityLabel.value?.toLowerCase() ?? "medium",
+        reference_image_count: referenceState.value?.count ?? 0,
+    };
+});
+const estimateLabel = computed(function () {
+    if (priceEstimate.status === "loading") return "Estimating price…";
+    if (priceEstimate.status === "error") return "Estimated price unavailable. Try again shortly.";
+    if (priceEstimate.result) return `Estimated price: ${priceEstimate.result.formattedPrice}`;
+
+    return "Estimated price: —";
+});
+
+watch(
+    estimateInput,
+    function (input, _previousInput, onCleanup) {
+        priceEstimate.result = null;
+        priceEstimate.status = "idle";
+
+        if (!input.prompt.trim() || Array.from(input.prompt).length > 4000) {
+            return;
+        }
+
+        priceEstimate.status = "loading";
+
+        let current = true;
+        const timer = setTimeout(
+            function () {
+                void priceEstimate.update(
+                    input,
+                    function () {
+                        return current;
+                    },
+                );
+            },
+            400,
+        );
+
+        onCleanup(function () {
+            current = false;
+
+            clearTimeout(timer);
+            priceEstimate.request.cancel();
+        });
+    },
+);
+// endregion
 
 </script>
 
@@ -205,7 +294,7 @@ function removeReferenceImage(file: File): void {
         </SidebarContent>
 
         <SidebarFooter class="mt-auto w-full shrink-0 flex-col items-stretch gap-3 border-t border-border">
-            <p class="text-left text-xs font-normal tracking-normal text-foreground-muted">Estimated price: —</p>
+            <p role="status" class="text-left text-xs font-normal tracking-normal text-foreground-muted">{{ estimateLabel }}</p>
 
             <!-- Generate -->
             <Button type="button" variant="primary" size="lg" class="w-full" disabled>

@@ -1,5 +1,19 @@
 export type GenerationStatus = "pending" | "queued" | "processing" | "succeeded" | "failed";
 
+export interface GenerationEstimate {
+    currency: string
+    minPriceUsd: string
+    maxPriceUsd: string
+    formattedPrice: string
+}
+
+export interface GenerationEstimateInput {
+    prompt: string
+    size: string
+    quality: string
+    reference_image_count: number
+}
+
 export interface Generation {
     uuid: string
     prompt: string

@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Generation\EstimateGenerationRequest;
 use App\Http\Requests\Generation\IndexGenerationRequest;
+use App\Http\Resources\Generation\GenerationEstimateResource;
 use App\Http\Resources\Generation\GenerationResource;
+use App\Integrations\PixelforgeApiException;
 use App\Services\GenerationService;
+use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class GenerationController extends Controller
 {
-    public function __construct(private readonly GenerationService $generationService) {}
+    public function __construct(private readonly GenerationService $generationService)
+    {
+    }
 
     public function index(IndexGenerationRequest $request): Response
     {
@@ -34,5 +40,27 @@ class GenerationController extends Controller
             'filters' => $filters,
             'items' => $items,
         ]);
+    }
+
+    public function estimate(EstimateGenerationRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        try {
+            $estimateRaw = $this->generationService->estimateGeneration(
+                prompt: $data['prompt'],
+                size: $data['size'],
+                quality: $data['quality'],
+                referenceImageCount: (int)$data['reference_image_count'],
+            );
+        } catch (PixelforgeApiException $exception) {
+            report($exception);
+
+            return response()->json(['message' => 'Pricing is temporarily unavailable. Please try again.'], 503);
+        }
+
+        $estimate = GenerationEstimateResource::make($estimateRaw)->resolve($request);
+
+        return response()->json(['estimate' => $estimate]);
     }
 }
