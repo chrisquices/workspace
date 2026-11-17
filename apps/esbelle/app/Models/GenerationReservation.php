@@ -15,11 +15,12 @@ class GenerationReservation extends Model
 {
     protected $table = 'generation_reservations';
 
+    protected $guarded = ['id'];
+
     protected $fillable = ['user_id', 'generation_id', 'amount', 'status', 'settled_at'];
 
     protected $hidden = [];
 
-    protected $guarded = ['id'];
     protected $casts = [
         'user_id' => 'integer',
         'generation_id' => 'integer',

@@ -10,7 +10,9 @@ class EstimateGenerationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $user = $this->user();
+
+        return $user !== null;
     }
 
     /**
@@ -18,11 +20,16 @@ class EstimateGenerationRequest extends FormRequest
      */
     public function rules(): array
     {
+        $prompt = ['required', 'string', 'max:4000'];
+        $size = ['required', Rule::in(PixelforgeApiIntegration::SIZES)];
+        $quality = ['required', Rule::in(PixelforgeApiIntegration::QUALITIES)];
+        $reference_image_count = ['required', 'integer', 'between:0,4'];
+
         return [
-            'prompt' => ['required', 'string', 'max:4000'],
-            'size' => ['required', Rule::in(PixelforgeApiIntegration::SIZES)],
-            'quality' => ['required', Rule::in(PixelforgeApiIntegration::QUALITIES)],
-            'reference_image_count' => ['required', 'integer', 'between:0,4'],
+            'prompt' => $prompt,
+            'size' => $size,
+            'quality' => $quality,
+            'reference_image_count' => $reference_image_count,
         ];
     }
 }

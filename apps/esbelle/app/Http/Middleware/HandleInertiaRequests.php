@@ -26,13 +26,16 @@ class HandleInertiaRequests extends Middleware
         $configRaw = config('esbelle');
         $config = ConfigResource::make(resource: $configRaw)->resolve(request: $request);
 
+        $name = config('app.name');
+        $auth = [
+            'user' => $user === null ? null : UserResource::make($user)->resolve($request),
+        ];
+
         return [
             ...parent::share($request),
             'config' => $config,
-            'name' => config('app.name'),
-            'auth' => [
-                'user' => $user === null ? null : UserResource::make($user)->resolve($request),
-            ],
+            'name' => $name,
+            'auth' => $auth,
         ];
     }
 }

@@ -14,11 +14,12 @@ class CreditAccount extends Model
 {
     protected $table = 'credit_accounts';
 
+    protected $guarded = ['id'];
+
     protected $fillable = ['user_id', 'balance', 'reserved_amount'];
 
     protected $hidden = [];
 
-    protected $guarded = ['id'];
     protected $casts = [
         'user_id' => 'integer',
         'balance' => 'decimal:12',

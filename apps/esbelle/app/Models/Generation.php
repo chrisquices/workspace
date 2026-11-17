@@ -30,7 +30,13 @@ use Illuminate\Support\Carbon;
  */
 class Generation extends Model
 {
+    protected $table = 'generations';
+
     protected $guarded = ['id'];
+
+    protected $fillable = [];
+
+    protected $hidden = [];
 
     protected $casts = [
         'user_id' => 'integer',
