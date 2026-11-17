@@ -55,7 +55,7 @@ function sortTransactions(column: typeof sortBy.value): void {
 
 <template>
     <Page class="flex-col lg:flex-row">
-        <Head title="Settings — Usage History" />
+        <Head title="Settings — Usage" />
 
         <!-- Settings navigation -->
         <PageAside class="border-b border-border lg:border-r lg:border-b-0">
@@ -72,7 +72,7 @@ function sortTransactions(column: typeof sortBy.value): void {
                             <SidebarMenuButton as-child is-active>
                                 <Link :href="usage()" aria-current="page">
                                     <History aria-hidden="true" />
-                                    <span>Usage History</span>
+                                    <span>Usage</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -81,12 +81,12 @@ function sortTransactions(column: typeof sortBy.value): void {
             </Sidebar>
         </PageAside>
 
-        <!-- Usage history -->
+        <!-- Usage -->
         <PageMain>
             <PageSection>
                 <PageSectionHeading class="shrink-0 border-b border-border">
                     <PageSectionHeadingTitle as="h1" class="font-medium tracking-wide">
-                        Usage History
+                        Usage
                     </PageSectionHeadingTitle>
                 </PageSectionHeading>
                 <!-- Transaction filters -->
