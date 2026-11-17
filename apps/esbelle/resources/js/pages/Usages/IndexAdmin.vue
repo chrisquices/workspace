@@ -8,6 +8,7 @@ import type { SortDirection } from "workspace-packages/utilities/sort";
 import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import UsageSidebar from "@/pages/Usages/partials/UsageSidebar.vue";
 import UsersUsageFilters from "@/pages/Usages/partials/UsersUsageFilters.vue";
+import UsersUsageSummary from "@/pages/Usages/partials/UsersUsageSummary.vue";
 import UsersUsageTable from "@/pages/Usages/partials/UsersUsageTable.vue";
 import type { UsageUserOption, UserUsageSortColumn } from "@/types/usage";
 
@@ -75,6 +76,34 @@ const sortedUsages = computed(function () {
         direction: sortDirection.value,
     });
 });
+const demoCurrencyFormatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 4,
+});
+const summary = computed(function () {
+    const totals = sortedUsages.value.reduce(
+        function (total, usage) {
+            return {
+                creditSpend: total.creditSpend + usage.creditSpend,
+                providerCost: total.providerCost + usage.providerCost,
+                profit: total.profit + usage.profit,
+            };
+        },
+        {
+            creditSpend: 0,
+            providerCost: 0,
+            profit: 0,
+        },
+    );
+
+    return {
+        creditSpend: demoCurrencyFormatter.format(totals.creditSpend),
+        providerCost: demoCurrencyFormatter.format(totals.providerCost),
+        profit: demoCurrencyFormatter.format(totals.profit),
+    };
+});
 
 function sortUsages(column: UserUsageSortColumn): void {
     sortDirection.value = sortBy.value === column && sortDirection.value === "asc" ? "desc" : "asc";
@@ -97,6 +126,7 @@ function sortUsages(column: UserUsageSortColumn): void {
 
                 <UsersUsageFilters v-model:date-range="dateRange" v-model:user-id="userId" :users="users" />
                 <PageSectionContent>
+                    <UsersUsageSummary :credit-spend="summary.creditSpend" :provider-cost="summary.providerCost" :profit="summary.profit" />
                     <UsersUsageTable :usages="sortedUsages" :sort-by="sortBy" :sort-direction="sortDirection" @sort="sortUsages" />
                 </PageSectionContent>
             </PageSection>

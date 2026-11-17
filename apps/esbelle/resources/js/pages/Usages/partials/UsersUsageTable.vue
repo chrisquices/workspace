@@ -15,6 +15,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
+
     <!-- Daily usage by user -->
     <Table>
         <TableHeader>
@@ -48,6 +49,7 @@ const emit = defineEmits<{
         </TableHeader>
 
         <TableBody>
+
             <!-- User daily usage -->
             <TableRow v-for="usage in props.usages" :key="`${usage.date}-${usage.userId}`">
 
