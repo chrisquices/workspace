@@ -41,7 +41,7 @@ function selectUser(value: AcceptableValue): void {
 </script>
 
 <template>
-    <div class="flex min-h-header-height-sm shrink-0 flex-wrap items-center gap-1 bg-surface-muted px-2 py-1 solid-surface noise-texture">
+    <div class="flex min-w-0 flex-wrap items-center gap-1">
 
         <!-- Date range -->
         <Popover>

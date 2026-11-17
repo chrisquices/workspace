@@ -134,16 +134,15 @@ function sortUsages(column: UserUsageSortColumn): void {
         <!-- Usage -->
         <PageMain>
             <PageSection>
-                <PageSectionHeading class="shrink-0 border-b border-border">
-                    <PageSectionHeadingTitle as="h1" class="font-medium tracking-wide" />
+                <PageSectionHeading class="h-auto min-h-header-height shrink-0 border-b border-border">
+                    <PageSectionHeadingTitle as="h1" class="sr-only">Usage</PageSectionHeadingTitle>
+                    <UsersUsageFilters
+                        :date-range="usageFilters.dateRange"
+                        :user-id="usageFilters.userId"
+                        :users="props.users"
+                        @update:date-range="usageFilters.selectDates($event)"
+                        @update:user-id="usageFilters.selectUser($event)" />
                 </PageSectionHeading>
-
-                <UsersUsageFilters
-                    :date-range="usageFilters.dateRange"
-                    :user-id="usageFilters.userId"
-                    :users="props.users"
-                    @update:date-range="usageFilters.selectDates($event)"
-                    @update:user-id="usageFilters.selectUser($event)" />
 
                 <PageSectionContent>
                     <UsersUsageSummary :credit-spend="summary.creditSpend" :provider-cost="summary.providerCost" :profit="summary.profit" />

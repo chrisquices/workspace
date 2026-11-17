@@ -468,8 +468,23 @@ class GenerationService
                 throw new LogicException('Pixelforge submission key is already linked to another generation.');
             }
 
-            if (in_array($generation->status, ['succeeded', 'failed'], true)
-                || ($generation->status === 'processing' && $providerGeneration['status'] === 'queued')) {
+            if (in_array($generation->status, ['succeeded', 'failed'], true)) {
+                if ($generation->provider_generation_id === $providerGeneration['id'] && $generation->status === $providerGeneration['status']) {
+                    $generation->fill([
+                        'provider_created_at' => $providerGeneration['created_at'],
+                        'started_at' => $providerGeneration['started_at'] ?? null,
+                        'completed_at' => $providerGeneration['completed_at'],
+                    ]);
+
+                    if ($generation->isDirty()) {
+                        $generation->save();
+                    }
+                }
+
+                return;
+            }
+
+            if ($generation->status === 'processing' && $providerGeneration['status'] === 'queued') {
                 return;
             }
 
