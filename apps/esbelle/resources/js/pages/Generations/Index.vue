@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {Head, usePoll} from "@inertiajs/vue3";
 import {LibraryBig} from "@lucide/vue";
-import {ref} from "vue";
+import {ref, useTemplateRef} from "vue";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import EmptyLibrary from "@/pages/Generations/partials/EmptyLibrary.vue";
+import DeleteGenerationDialog from "@/pages/Generations/partials/DeleteGenerationDialog.vue";
 import LibraryItems from "@/pages/Generations/partials/LibraryItems.vue";
 import PromptSidebar from "@/pages/Generations/partials/PromptSidebar.vue";
 import type {Generation, GenerationFilters} from "@/types/generation";
@@ -13,15 +14,23 @@ const props = defineProps<{
   filters: GenerationFilters
 }>();
 
+// region --- Library Selection ------------------------------------------------------------------------------------------------------------------
 const selectedUuid = ref<string | null>(null);
 
 function selectGeneration(uuid: string): void {
   selectedUuid.value = uuid;
 }
+// endregion
 
+// region --- Delete Generation ------------------------------------------------------------------------------------------------------------------
+const deleteGenerationDialog = useTemplateRef<InstanceType<typeof DeleteGenerationDialog>>("deleteGenerationDialog");
+// endregion
+
+// region --- Library Refresh ------------------------------------------------------------------------------------------------------------------
 usePoll(5000, {
   only: ["generations"],
 });
+// endregion
 
 </script>
 
@@ -46,11 +55,12 @@ usePoll(5000, {
         </PageSectionHeading>
 
         <PageSectionContent>
-          <LibraryItems v-if="props.generations.length" :generations="props.generations" :selected-uuid="selectedUuid" @select="selectGeneration"/>
+          <LibraryItems v-if="props.generations.length" :generations="props.generations" :selected-uuid="selectedUuid" :processing-delete="deleteGenerationDialog?.processing ?? false" @select="selectGeneration" @delete="deleteGenerationDialog?.show($event)"/>
           <EmptyLibrary v-else/>
         </PageSectionContent>
       </PageSection>
     </PageMain>
+    <DeleteGenerationDialog ref="deleteGenerationDialog"/>
   </Page>
 </template>
 

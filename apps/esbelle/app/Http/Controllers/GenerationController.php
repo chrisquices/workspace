@@ -9,10 +9,13 @@ use App\Http\Requests\Generation\StoreGenerationRequest;
 use App\Http\Resources\Generation\GenerationEstimateResource;
 use App\Http\Resources\Generation\GenerationResource;
 use App\Services\GenerationService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class GenerationController extends Controller
 {
@@ -58,6 +61,25 @@ class GenerationController extends Controller
         }
 
         return to_route('generations.index');
+    }
+
+    public function delete(Request $request, string $uuid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->generationService->deleteGeneration(userId: $user->id, uuid: $uuid);
+        } catch (ModelNotFoundException) {
+            abort(404);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'generation' => 'We couldn’t delete this generation. Please try again.',
+            ]);
+        }
+
+        return back();
     }
 
     public function estimate(EstimateGenerationRequest $request): JsonResponse

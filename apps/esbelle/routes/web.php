@@ -47,5 +47,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [GenerationController::class, 'index'])->name('index');
         Route::post('/', [GenerationController::class, 'store'])->middleware('throttle:20,1')->name('store');
         Route::post('/estimate', [GenerationController::class, 'estimate'])->middleware('throttle:120,1')->name('estimate');
+        Route::delete('/{uuid}', [GenerationController::class, 'delete'])->whereUuid('uuid')->name('delete');
     });
 });

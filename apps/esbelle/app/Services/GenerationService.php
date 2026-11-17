@@ -156,13 +156,30 @@ class GenerationService
 
     }
 
+    public function deleteGeneration(int $userId, string $uuid): void
+    {
+        DB::transaction(function () use ($userId, $uuid): void {
+            $generation = Generation::query()
+                ->where('user_id', $userId)
+                ->where('uuid', $uuid)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            WebhookEvent::query()
+                ->where('generation_id', $generation->id)
+                ->delete();
+
+            $generation->delete();
+        });
+    }
+
     public function submitGeneration(int $generationId): void
     {
         $submission = DB::transaction(function () use ($generationId): ?array {
             $generation = Generation::query()
                 ->lockForUpdate()
-                ->findOrFail($generationId);
-            if ($generation->status !== 'pending' || $generation->provider_generation_id !== null) {
+                ->find($generationId);
+            if ($generation === null || $generation->status !== 'pending' || $generation->provider_generation_id !== null) {
                 return null;
             }
 
@@ -233,8 +250,8 @@ class GenerationService
         DB::transaction(function () use ($generationId, $generationRaw): void {
             $generation = Generation::query()
                 ->lockForUpdate()
-                ->findOrFail($generationId);
-            if (in_array($generation->status, ['succeeded', 'failed'], true)) {
+                ->find($generationId);
+            if ($generation === null || in_array($generation->status, ['succeeded', 'failed'], true)) {
                 return;
             }
 
