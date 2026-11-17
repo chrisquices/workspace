@@ -13,14 +13,6 @@ use Throwable;
 
 class PixelforgeApiService
 {
-    /**
-     * Persist the key before calling; reuse the same key and payload after a timeout.
-     * A replay can return a generation that has already completed.
-     *
-     * @param  list<string>  $referenceImages  Public HTTP(S) URLs, not uploaded files.
-     * @param  array<string, string>  $metadata
-     * @return array<string, mixed>
-     */
     public function createGeneration(string $idempotencyKey, string $prompt, string $size = '1024x1024', string $quality = 'medium', array $referenceImages = [], array $metadata = []): array
     {
         Validator::make(compact('idempotencyKey', 'prompt', 'size', 'quality', 'referenceImages', 'metadata'), [
@@ -43,7 +35,6 @@ class PixelforgeApiService
         ], $idempotencyKey);
     }
 
-    /** @return array<string, mixed> */
     public function getGeneration(string $id): array
     {
         Validator::make([
@@ -55,26 +46,16 @@ class PixelforgeApiService
         return $this->request('GET', 'generations/'.rawurlencode($id), 'generation');
     }
 
-    /**
-     * Pass next_cursor back as cursor while has_more is true.
-     *
-     * @return array<string, mixed>
-     */
-    public function listGenerations(int $limit = 20, ?string $status = null, ?string $cursor = null): array
-    {
-        Validator::make(compact('limit', 'status', 'cursor'), [
-            'limit' => ['integer', 'between:1,100'],
-            'status' => ['nullable', Rule::in(config('pixelforge.statuses'))],
-            'cursor' => ['nullable', 'string'],
-        ])->validate();
-
-        return $this->request('GET', 'generations', 'list', array_filter(compact('limit', 'status', 'cursor'), static fn (mixed $value): bool => $value !== null));
-    }
-
-    /** @return array<string, mixed> */
     public function getPricing(): array
     {
         $pricing = $this->request('GET', 'pricing', 'pricing', authenticated: false);
+        $this->validatePricing($pricing);
+
+        return $pricing;
+    }
+
+    private function validatePricing(array $pricing): void
+    {
         $rules = [
             'currency' => ['required', Rule::in(['usd'])],
             'unit' => ['required', Rule::in(['per_1m_tokens'])],
@@ -105,17 +86,8 @@ class PixelforgeApiService
         if (Validator::make($pricing, $rules)->fails()) {
             throw new PixelforgeApiException('invalid_response', retryable: true);
         }
-
-        return $pricing;
     }
 
-    /**
-     * At most three attempts. Long Retry-After delays are returned to the caller
-     * through PixelforgeApiException so a queue can release the job instead of blocking.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     private function request(string $method, string $path, string $object, array $data = [], ?string $idempotencyKey = null, bool $authenticated = true): array
     {
         $baseUrl = rtrim((string) config('pixelforge.api.base_url'), '/');

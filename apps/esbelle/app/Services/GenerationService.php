@@ -155,34 +155,6 @@ class GenerationService
 
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     public function submitGeneration(int $generationId): void
     {
         $submission = DB::transaction(function () use ($generationId): ?array {
@@ -295,6 +267,26 @@ class GenerationService
         });
     }
 
+    private function queueSubmission(int $generationId): void
+    {
+        if (! Generation::query()
+            ->whereKey($generationId)
+            ->where('status', 'pending')
+            ->whereNull('provider_generation_id')
+            ->exists()) {
+            return;
+        }
+
+        try {
+            SubmitGenerationJob::dispatch($generationId, $this)->afterCommit();
+        } catch (Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages([
+                'submissionKey' => 'We couldn’t queue your image. Please try again.',
+            ]);
+        }
+    }
+
     public function handleSubmissionFailure(int $generationId): void
     {
         DB::transaction(function () use ($generationId): void {
@@ -323,25 +315,5 @@ class GenerationService
                 'error_message' => $message,
             ]);
         });
-    }
-
-    private function queueSubmission(int $generationId): void
-    {
-        if (! Generation::query()
-            ->whereKey($generationId)
-            ->where('status', 'pending')
-            ->whereNull('provider_generation_id')
-            ->exists()) {
-            return;
-        }
-
-        try {
-            SubmitGenerationJob::dispatch($generationId, $this)->afterCommit();
-        } catch (Throwable $exception) {
-            report($exception);
-            throw ValidationException::withMessages([
-                'submissionKey' => 'We couldn’t queue your image. Please try again.',
-            ]);
-        }
     }
 }
