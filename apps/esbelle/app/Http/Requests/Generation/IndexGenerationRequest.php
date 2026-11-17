@@ -15,7 +15,9 @@ class IndexGenerationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
+            'search' => ['nullable', 'string', 'max:255'],
+            'sortBy' => ['sometimes', 'required', 'string', 'in:prompt,created_at'],
+            'sortDirection' => ['sometimes', 'required', 'string', 'in:asc,desc'],
         ];
     }
 }

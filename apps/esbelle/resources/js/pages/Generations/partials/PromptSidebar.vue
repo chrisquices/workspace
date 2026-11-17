@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Image, Plus, Sparkle } from "@lucide/vue";
+import { Image, Plus, Sparkles } from "@lucide/vue";
 import { computed, ref, useTemplateRef } from "vue";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import { AspectRatio } from "workspace-packages/ui/aspect-ratio";
@@ -10,7 +10,6 @@ import { Slider } from "workspace-packages/ui/slider";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { Textarea } from "workspace-packages/ui/textarea";
 
-// region --- Generation Inputs ----------------------------------------------------------------------------------------
 const prompt = ref("");
 const size = ref("1024x1024");
 const sizes = [
@@ -41,9 +40,7 @@ const qualityLabel = computed(function () {
 const promptLength = computed(function () {
     return Array.from(prompt.value).length;
 });
-// endregion
 
-// region --- Reference Images -----------------------------------------------------------------------------------------
 const referenceDropzone = useTemplateRef<HTMLElement>("referenceDropzone");
 const {
     engine: referenceEngine,
@@ -78,7 +75,6 @@ const {
 function removeReferenceImage(file: File): void {
     referenceEngine.value?.removeFile(file);
 }
-// endregion
 
 </script>
 
@@ -88,7 +84,7 @@ function removeReferenceImage(file: File): void {
     <Sidebar size="default" side="left" class="min-h-0 w-full lg:w-sidebar-width" collapsible="none">
         <SidebarHeader class="border-b border-border">
             <h2 class="flex items-center gap-2 font-medium">
-                <Sparkle aria-hidden="true" />
+                <Sparkles aria-hidden="true" />
                 <span>Image Generation</span>
             </h2>
         </SidebarHeader>
@@ -213,7 +209,7 @@ function removeReferenceImage(file: File): void {
 
             <!-- Generate -->
             <Button type="button" variant="primary" size="lg" class="w-full" disabled>
-                <Sparkle aria-hidden="true" />
+                <Sparkles aria-hidden="true" />
                 <span>Generate</span>
             </Button>
         </SidebarFooter>

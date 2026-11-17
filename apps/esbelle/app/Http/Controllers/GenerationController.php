@@ -14,17 +14,25 @@ class GenerationController extends Controller
 
     public function index(IndexGenerationRequest $request): Response
     {
-        $data = $request->validated();
-        $generations = $this->generationService->getGenerations(userId: $request->user()->id, page: (int) ($data['page'] ?? 1));
-        $items = GenerationResource::collection(resource: $generations)->resolve(request: $request);
+        $user = $request->user();
+
+        $filters = [
+            'search' => $request->validated(key: 'search') ?? '',
+            'sortBy' => $request->validated(key: 'sortBy', default: 'created_at'),
+            'sortDirection' => $request->validated(key: 'sortDirection', default: 'desc'),
+        ];
+
+        $itemsRaw = $this->generationService->getGenerations(
+            userId: $user->id,
+            search: $filters['search'],
+            sortBy: $filters['sortBy'],
+            sortDirection: $filters['sortDirection'],
+        );
+        $items = GenerationResource::collection(resource: $itemsRaw)->resolve(request: $request);
 
         return Inertia::render(component: 'Generations/Index', props: [
+            'filters' => $filters,
             'items' => $items,
-            'pagination' => [
-                'currentPage' => $generations->currentPage(),
-                'lastPage' => $generations->lastPage(),
-                'total' => $generations->total(),
-            ],
         ]);
     }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { LogOut, Sparkle } from "@lucide/vue";
+import { LogOut, Sparkles } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
@@ -32,7 +32,7 @@ onMounted(function () {
                     <SidebarMenuItem>
                         <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Generations/Index'">
                             <Link :href="generations()" title="Generations">
-                                <Sparkle />
+                                <Sparkles />
                                 <span class="sr-only">Generations</span>
                             </Link>
                         </SidebarMenuButton>

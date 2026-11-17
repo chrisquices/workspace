@@ -6,11 +6,11 @@ import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionH
 import EmptyLibrary from "@/pages/Generations/partials/EmptyLibrary.vue";
 import LibraryItems from "@/pages/Generations/partials/LibraryItems.vue";
 import PromptSidebar from "@/pages/Generations/partials/PromptSidebar.vue";
-import type {Generation, GenerationPagination} from "@/types/generation";
+import type {Generation, GenerationFilters} from "@/types/generation";
 
 const props = defineProps<{
   items: Generation[]
-  pagination: GenerationPagination
+  filters: GenerationFilters
 }>();
 
 const selectedUuid = ref<string | null>(null);
@@ -20,7 +20,7 @@ function selectGeneration(uuid: string): void {
 }
 
 usePoll(5000, {
-  only: ["items", "pagination"],
+  only: ["items"],
 });
 
 </script>
@@ -29,7 +29,6 @@ usePoll(5000, {
   <Head title="Generations"/>
 
   <Page class="flex-col lg:flex-row">
-
     <PageAside class="border-b border-border lg:border-r lg:border-b-0">
       <PromptSidebar/>
     </PageAside>
@@ -42,7 +41,7 @@ usePoll(5000, {
             <span>Library</span>
           </PageSectionHeadingTitle>
           <PageSectionHeadingActions>
-            <span class="text-sm text-foreground-muted">{{ props.pagination.total }} images</span>
+            <span class="text-sm text-foreground-muted">{{ props.items.length }} images</span>
           </PageSectionHeadingActions>
         </PageSectionHeading>
 
@@ -52,7 +51,6 @@ usePoll(5000, {
         </PageSectionContent>
       </PageSection>
     </PageMain>
-
   </Page>
 </template>
 

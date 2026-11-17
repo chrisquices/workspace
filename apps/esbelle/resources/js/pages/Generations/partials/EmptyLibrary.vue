@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Sparkle } from "@lucide/vue";
+import { Sparkles } from "@lucide/vue";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 </script>
 
@@ -9,11 +9,15 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "wo
     <Empty>
         <EmptyHeader>
             <EmptyMedia>
-                <Sparkle class="size-10" aria-hidden="true" />
+                <Sparkles class="size-10" aria-hidden="true" />
             </EmptyMedia>
 
             <EmptyTitle>No generations yet</EmptyTitle>
-            <EmptyDescription>Have an idea? Describe it in the prompt to create your first image.</EmptyDescription>
+            <EmptyDescription>
+              Have an idea?
+              <br>
+              Describe it in the prompt to create your first image.
+            </EmptyDescription>
         </EmptyHeader>
     </Empty>
 </template>

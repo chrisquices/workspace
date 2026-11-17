@@ -19,8 +19,8 @@ export interface Generation {
     completedAt: string | null
 }
 
-export interface GenerationPagination {
-    currentPage: number
-    lastPage: number
-    total: number
+export interface GenerationFilters {
+    search: string
+    sortBy: "prompt" | "created_at"
+    sortDirection: "asc" | "desc"
 }
