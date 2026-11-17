@@ -88,6 +88,7 @@ function sortTransactions(column: typeof sortBy.value): void {
                 </div>
 
                 <PageSectionContent>
+                    <!-- Transaction history -->
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -122,6 +123,7 @@ function sortTransactions(column: typeof sortBy.value): void {
                         </TableHeader>
 
                         <TableBody>
+                            <!-- Transaction -->
                             <TableRow v-for="transaction in visibleTransactions" :key="transaction.id">
 
                                 <!-- Transaction -->

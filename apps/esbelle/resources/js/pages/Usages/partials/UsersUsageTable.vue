@@ -15,6 +15,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
+    <!-- Daily usage by user -->
     <Table>
         <TableHeader>
             <TableRow>
@@ -47,7 +48,7 @@ const emit = defineEmits<{
         </TableHeader>
 
         <TableBody>
-            <TableEmpty v-if="!props.usages.length" :colspan="5">No usage found.</TableEmpty>
+            <!-- User daily usage -->
             <TableRow v-for="usage in props.usages" :key="`${usage.date}-${usage.userId}`">
 
                 <!-- Date -->
@@ -75,6 +76,9 @@ const emit = defineEmits<{
                     {{ usage.profitLabel }}
                 </TableCell>
             </TableRow>
+
+            <!-- No usage -->
+            <TableEmpty v-if="!props.usages.length" :colspan="5">No usage found.</TableEmpty>
         </TableBody>
     </Table>
 </template>
