@@ -269,9 +269,7 @@ watch(
 <template>
 
     <!-- Prompt sidebar -->
-    <Sidebar size="default" side="left" class="relative isolate min-h-0 w-full overflow-hidden lg:w-sidebar-width" collapsible="none">
-        <div aria-hidden="true" class="pointer-events-none absolute -right-80 -bottom-80 -z-10 size-[40rem] rounded-full bg-accent/5 blur-3xl" />
-
+    <Sidebar size="default" side="left" class="min-h-0 w-full lg:w-sidebar-width" collapsible="none">
         <SidebarHeader class="border-b border-border">
             <h2 class="flex items-center gap-2 font-medium">
                 <Sparkles aria-hidden="true" />

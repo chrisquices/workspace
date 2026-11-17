@@ -23,22 +23,10 @@ export interface Generation {
     quality: "low" | "medium" | "high"
     status: GenerationStatus
     referenceImages: string[]
-    estimatedCost: string
-    actualCost: string | null
-    providerCost: string | null
-    inputTextTokens: number | null
-    inputImageTokens: number | null
-    outputTokens: number | null
-    reasoningTokens: number | null
+    metadata: Record<string, string | number>
     imageUrl: string | null
-    imageUrlExpiresAt: string | null
     imageExpired: boolean
-    errorCode: string | null
     errorMessage: string | null
-    createdAt: string | null
-    createdAtFormatted: string
-    completedAt: string | null
-    startedAt: string | null
 }
 
 export interface GenerationFilters {

@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { RotateCcw, Trash2 } from "@lucide/vue";
-import { Badge } from "workspace-packages/ui/badge";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import ItemThumbnail from "@/pages/Generations/partials/ItemThumbnail.vue";
-import { formatGenerationCost } from "@/lib/generations";
 import type { Generation } from "@/types/generation";
 
 const props = defineProps<{
@@ -34,14 +32,8 @@ const emit = defineEmits<{
                             <ItemThumbnail :generation="generation" />
                         </GridItemContent>
 
-                        <GridItemLabel variant="below" class="flex flex-col items-start gap-2">
+                        <GridItemLabel variant="overlay" class="flex flex-col items-start gap-2">
                             <span class="line-clamp-2 break-words">{{ generation.prompt }}</span>
-                            <Badge :variant="generation.status === 'failed' ? 'destructive' : 'secondary'" class="capitalize">
-                                {{ generation.status }}
-                            </Badge>
-
-                            <span class="text-xs text-foreground-muted">Estimate: {{ formatGenerationCost(generation.estimatedCost) }}</span>
-                            <span class="text-xs text-foreground-muted">Actual: {{ formatGenerationCost(generation.actualCost) }}</span>
                         </GridItemLabel>
                     </GridItem>
                 </ContextMenuTrigger>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Generation;
 
+use App\Helpers\NumberHelper;
 use App\Models\Generation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,22 +23,20 @@ class GenerationResource extends JsonResource
         $quality = $resource->quality;
         $status = $resource->status;
         $referenceImages = $resource->reference_images;
-        $estimatedCost = $resource->estimated_cost;
         $actualCost = $resource->actual_cost;
-        $providerCost = $resource->provider_cost;
-        $inputTextTokens = $resource->input_text_tokens;
-        $inputImageTokens = $resource->input_image_tokens;
-        $outputTokens = $resource->output_tokens;
-        $reasoningTokens = $resource->reasoning_tokens;
+        $actualCostDecimals = max(2, strlen(rtrim(explode('.', $actualCost ?? '')[1] ?? '', '0')));
+        $actualCostFormatted = $actualCost === null ? 'Pending' : NumberHelper::formatNumberToCurrency($actualCost, decimals: $actualCostDecimals);
         $imageUrl = $resource->image_url;
-        $imageUrlExpiresAt = $resource->image_url_expires_at?->toISOString();
         $imageExpired = $resource->image_url_expires_at?->isPast() ?? false;
-        $errorCode = $resource->error_code;
         $errorMessage = $resource->error_message;
-        $createdAt = $resource->created_at?->toISOString();
-        $createdAtFormatted = $resource->created_at?->utc()->format('M j, Y H:i').' UTC';
-        $completedAt = $resource->completed_at?->toISOString();
-        $startedAt = $resource->started_at?->toISOString();
+        $metadata = [
+            'Dimensions' => str_replace('x', ' × ', $size),
+            'Quality' => $quality,
+            'Reference images' => count($referenceImages),
+            'Actual cost' => $actualCostFormatted,
+            'Created' => $resource->created_at?->utc()->format('M j, Y H:i T') ?? '—',
+            'Completed' => $resource->completed_at?->utc()->format('M j, Y H:i T') ?? '—',
+        ];
 
         return [
             'uuid' => $uuid,
@@ -47,22 +46,10 @@ class GenerationResource extends JsonResource
             'quality' => $quality,
             'status' => $status,
             'referenceImages' => $referenceImages,
-            'estimatedCost' => $estimatedCost,
-            'actualCost' => $actualCost,
-            'providerCost' => $providerCost,
-            'inputTextTokens' => $inputTextTokens,
-            'inputImageTokens' => $inputImageTokens,
-            'outputTokens' => $outputTokens,
-            'reasoningTokens' => $reasoningTokens,
+            'metadata' => $metadata,
             'imageUrl' => $imageUrl,
-            'imageUrlExpiresAt' => $imageUrlExpiresAt,
             'imageExpired' => $imageExpired,
-            'errorCode' => $errorCode,
             'errorMessage' => $errorMessage,
-            'createdAt' => $createdAt,
-            'createdAtFormatted' => $createdAtFormatted,
-            'completedAt' => $completedAt,
-            'startedAt' => $startedAt,
         ];
     }
 }
