@@ -31,7 +31,6 @@ const transactions = [
         amountLabel: "−$0.08",
     },
 ];
-
 const visibleTransactions = computed(function () {
     const filteredTransactions = transactions.filter(function (transaction) {
         return !transactionFilter.value || transactionFilter.value === "all" || transaction.type === transactionFilter.value;
@@ -68,13 +67,17 @@ function sortTransactions(column: typeof sortBy.value): void {
                 <!-- Transaction filters -->
                 <div class="flex min-h-header-height-sm shrink-0 items-center bg-surface-muted px-2 py-1 solid-surface noise-texture">
                     <ToggleGroup v-model="transactionFilter" type="single" variant="ghost" size="sm" :spacing="1" class="flex-wrap" aria-label="Transaction filters">
-                        <ToggleGroupItem value="all" class="rounded-full">
+
+                        <!-- All Transactions -->
+                        <ToggleGroupItem class="rounded-full" value="all">
                             All Transactions
                         </ToggleGroupItem>
-                        <ToggleGroupItem value="purchases" class="rounded-full">
+                        <!-- Credit Purchases -->
+                        <ToggleGroupItem class="rounded-full" value="purchases">
                             Credit Purchases
                         </ToggleGroupItem>
-                        <ToggleGroupItem value="generations" class="rounded-full">
+                        <!-- Image Generation -->
+                        <ToggleGroupItem class="rounded-full" value="generations">
                             Image Generation
                         </ToggleGroupItem>
                     </ToggleGroup>
@@ -86,22 +89,25 @@ function sortTransactions(column: typeof sortBy.value): void {
                             <TableRow>
                                 <!-- Transaction -->
                                 <TableHead sortable :sorted="sortBy === 'transaction'" :sort-direction="sortDirection" @click="sortTransactions('transaction')">
+                                    <!-- Transaction -->
                                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
-                                        Transaction
+                                        <span>Transaction</span>
                                     </Button>
                                 </TableHead>
 
                                 <!-- Date -->
                                 <TableHead sortable :sorted="sortBy === 'date'" :sort-direction="sortDirection" @click="sortTransactions('date')">
+                                    <!-- Date -->
                                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
-                                        Date
+                                        <span>Date</span>
                                     </Button>
                                 </TableHead>
 
                                 <!-- Amount -->
-                                <TableHead sortable :sorted="sortBy === 'amount'" :sort-direction="sortDirection" class="text-right" @click="sortTransactions('amount')">
+                                <TableHead class="text-right" sortable :sorted="sortBy === 'amount'" :sort-direction="sortDirection" @click="sortTransactions('amount')">
+                                    <!-- Amount -->
                                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
-                                        Amount
+                                        <span>Amount</span>
                                     </Button>
                                 </TableHead>
                             </TableRow>
@@ -109,12 +115,16 @@ function sortTransactions(column: typeof sortBy.value): void {
 
                         <TableBody>
                             <TableRow v-for="transaction in visibleTransactions" :key="transaction.id">
+
+                                <!-- Transaction -->
                                 <TableCell>
                                     {{ transaction.transaction }}
                                 </TableCell>
+                                <!-- Date -->
                                 <TableCell>
                                     {{ transaction.dateLabel }}
                                 </TableCell>
+                                <!-- Amount -->
                                 <TableCell class="text-right tabular-nums">
                                     {{ transaction.amountLabel }}
                                 </TableCell>

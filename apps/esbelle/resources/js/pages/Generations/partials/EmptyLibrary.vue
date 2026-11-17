@@ -2,24 +2,20 @@
 import { Sparkles } from "@lucide/vue";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 </script>
-
 <template>
-
-    <!-- The library is empty -->
+    <!-- No generations yet -->
     <Empty>
         <EmptyHeader>
             <EmptyMedia>
                 <Sparkles class="size-10" aria-hidden="true" />
             </EmptyMedia>
-
             <EmptyTitle>No generations yet</EmptyTitle>
             <EmptyDescription>
-              Have an idea?
-              <br>
-              Describe it in the prompt to create your first image.
+                Have an idea?
+                <br>
+                Describe it in the prompt to create your first image.
             </EmptyDescription>
         </EmptyHeader>
     </Empty>
 </template>
-
 <style></style>

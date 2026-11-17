@@ -4,7 +4,6 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, Con
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import ItemThumbnail from "@/pages/Generations/partials/ItemThumbnail.vue";
 import type { Generation } from "@/types/generation";
-
 const props = defineProps<{
     generations: Generation[]
     itemSize: number
@@ -12,14 +11,12 @@ const props = defineProps<{
     processingDelete: boolean
     processingRetry: boolean
 }>();
-
 const emit = defineEmits<{
     select: [uuid: string]
     retry: [generation: Generation]
     delete: [generation: Pick<Generation, "uuid" | "prompt" | "status">]
 }>();
 </script>
-
 <template>
     <Grid
         as="ul"
@@ -32,25 +29,30 @@ const emit = defineEmits<{
                         <GridItemContent>
                             <ItemThumbnail :generation="generation" />
                         </GridItemContent>
-
                         <GridItemLabel variant="overlay" class="flex flex-col items-start gap-2">
                             <span class="line-clamp-2 break-words">{{ generation.prompt }}</span>
                         </GridItemLabel>
                     </GridItem>
                 </ContextMenuTrigger>
-
                 <ContextMenuContent>
+                    <!-- Labels -->
                     <ContextMenuLabelContainer>
-                        <ContextMenuLabel>{{ generation.providerGenerationId ?? 'Failed generation' }}</ContextMenuLabel>
+                        <!-- Label -->
+                        <ContextMenuLabel>
+                            {{ generation.providerGenerationId ?? 'Failed generation' }}
+                        </ContextMenuLabel>
                     </ContextMenuLabelContainer>
-
+                    <!-- Retry -->
                     <ContextMenuItem :disabled="props.processingRetry" @select="emit('retry', generation)">
                         <RotateCcw aria-hidden="true" />
                         <span>Retry</span>
                     </ContextMenuItem>
-
                     <!-- Delete -->
-                    <ContextMenuItem v-if="generation.canBeDeleted" variant="destructive" :disabled="props.processingDelete" @select="emit('delete', { uuid: generation.uuid, prompt: generation.prompt, status: generation.status })">
+                    <ContextMenuItem
+                        v-if="generation.canBeDeleted"
+                        variant="destructive"
+                        :disabled="props.processingDelete"
+                        @select="emit('delete', { uuid: generation.uuid, prompt: generation.prompt, status: generation.status })">
                         <Trash2 aria-hidden="true" />
                         <span>Delete</span>
                     </ContextMenuItem>
@@ -59,5 +61,4 @@ const emit = defineEmits<{
         </li>
     </Grid>
 </template>
-
 <style></style>

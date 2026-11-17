@@ -5,7 +5,6 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton,
 import { index, indexAdmin } from "@/actions/App/Http/Controllers/UsageController";
 import { PageAside } from "@/components/Page";
 </script>
-
 <template>
     <PageAside class="border-b border-border lg:border-r lg:border-b-0">
         <Sidebar size="default" side="left" class="min-h-0 w-full lg:w-sidebar-width" collapsible="none">
@@ -15,6 +14,7 @@ import { PageAside } from "@/components/Page";
                     <span>Usages</span>
                 </h2>
             </SidebarHeader>
+
             <SidebarContent>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -25,6 +25,7 @@ import { PageAside } from "@/components/Page";
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
+
                     <SidebarMenuItem>
                         <SidebarMenuButton as-child :is-active="$page.component === 'Usages/IndexAdmin'">
                             <Link :href="indexAdmin()" :aria-current="$page.component === 'Usages/IndexAdmin' ? 'page' : undefined">
@@ -38,3 +39,5 @@ import { PageAside } from "@/components/Page";
         </Sidebar>
     </PageAside>
 </template>
+
+<style></style>

@@ -17,7 +17,6 @@ const purchaseCreditsDialog = useTemplateRef<InstanceType<typeof PurchaseCredits
 onMounted(function () {
     toastMounted.value = true;
 });
-
 </script>
 
 <template>
@@ -26,8 +25,7 @@ onMounted(function () {
 
         <!-- Top navigation -->
         <header class="flex h-topbar-height shrink-0 items-center gap-2 px-4 sm:gap-4">
-            <img :src="esbelleLogo" alt="Esbelle" class="size-8 shrink-0 object-contain" />
-
+            <img :src="esbelleLogo" alt="Esbelle" class="size-8 shrink-0 object-contain">
             <nav class="flex items-center gap-1" aria-label="Main navigation">
                 <Button as-child variant="ghost" size="sm" :class="{ 'bg-surface-muted': $page.component === 'Generations/Index' }">
                     <Link :href="generations()" :aria-current="$page.component === 'Generations/Index' ? 'page' : undefined" title="Generations">
@@ -49,7 +47,7 @@ onMounted(function () {
                     <span>{{ $page.props.balance.spendableBalance }}</span>
                 </Button>
                 <Button as-child variant="ghost" size="sm">
-                    <Link :href="logout()" as="button" title="Sign out">
+                    <Link as="button" :href="logout()" title="Sign out">
                         <LogOut aria-hidden="true" />
                         <span class="sr-only">Sign out</span>
                     </Link>
@@ -65,3 +63,4 @@ onMounted(function () {
         <PurchaseCreditsAlertDialog ref="purchaseCreditsDialog" />
     </SidebarProvider>
 </template>
+<style></style>

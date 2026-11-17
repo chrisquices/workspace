@@ -1,24 +1,27 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from '@lucide/vue';
-import { ref } from 'vue';
-import { useInertiaHelperForm } from 'workspace-packages/inertia-helper';
-import { Button } from 'workspace-packages/ui/button';
-import { Checkbox } from 'workspace-packages/ui/checkbox';
-import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
-import { Input } from 'workspace-packages/ui/input';
-import { index as home } from '@/routes/home';
-import { submit as submitLogin } from '@/actions/App/Http/Controllers/Auth/LoginController';
+import { Head, Link } from "@inertiajs/vue3";
+import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from "@lucide/vue";
+import { ref } from "vue";
+import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
+import { Button } from "workspace-packages/ui/button";
+import { Checkbox } from "workspace-packages/ui/checkbox";
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
+import { Input } from "workspace-packages/ui/input";
+import { index as home } from "@/routes/home";
+import { submit as submitLogin } from "@/actions/App/Http/Controllers/Auth/LoginController";
 
 const props = defineProps<{
-    status?: string;
+    status?: string
 }>();
 const passwordIsVisible = ref(false);
 const loginForm = useInertiaHelperForm({
-    config: { openable: false, minimumLoading: false },
+    config: {
+        openable: false,
+        minimumLoading: false,
+    },
     form: {
-        email: import.meta.env.DEV ? 'user@email.com' : '',
-        password: import.meta.env.DEV ? 'password' : '',
+        email: import.meta.env.DEV ? "user@email.com" : "",
+        password: import.meta.env.DEV ? "password" : "",
         remember: false,
 
         handleSubmit(): void {
@@ -29,8 +32,8 @@ const loginForm = useInertiaHelperForm({
 
         submit(): void {
             this.post(submitLogin.url(), {
-                onSuccess() {
-                    loginForm.password = '';
+                onSuccess: function () {
+                    loginForm.password = "";
                 },
             });
         },
@@ -83,14 +86,14 @@ function togglePasswordVisibility(): void {
                                 <!-- Email address -->
                                 <Input
                                     id="email"
-                                    name="email"
                                     type="email"
+                                    name="email"
+                                    class="h-11 bg-surface/60 px-3.5"
                                     v-model="loginForm.email"
                                     placeholder="you@example.com"
                                     required
                                     autofocus
-                                    autocomplete="email"
-                                    class="h-11 bg-surface/60 px-3.5" />
+                                    autocomplete="email" />
                                 <FieldError v-if="loginForm.errors.email" id="email-error" :errors="[loginForm.errors.email]" />
                             </FieldContent>
                         </Field>
@@ -104,13 +107,13 @@ function togglePasswordVisibility(): void {
                                     <!-- Password -->
                                     <Input
                                         id="password"
-                                        name="password"
                                         :type="passwordIsVisible ? 'text' : 'password'"
+                                        name="password"
+                                        class="h-11 bg-surface/60 px-3.5 pr-11"
                                         v-model="loginForm.password"
                                         placeholder="Enter your password"
                                         required
-                                        autocomplete="current-password"
-                                        class="h-11 bg-surface/60 px-3.5 pr-11" />
+                                        autocomplete="current-password" />
 
                                     <!-- Toggle password visibility -->
                                     <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordVisibility">
@@ -123,7 +126,7 @@ function togglePasswordVisibility(): void {
                         </Field>
 
                         <!-- Keep me signed in -->
-                        <Field orientation="horizontal" :data-invalid="false" class="gap-2.5">
+                        <Field orientation="horizontal" class="gap-2.5" :data-invalid="false">
 
                             <!-- Keep me signed in -->
                             <Checkbox id="remember" v-model:checked="loginForm.remember" name="remember" />
@@ -149,3 +152,4 @@ function togglePasswordVisibility(): void {
         </section>
     </div>
 </template>
+<style></style>

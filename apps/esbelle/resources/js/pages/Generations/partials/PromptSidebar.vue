@@ -15,7 +15,6 @@ import { Textarea } from "workspace-packages/ui/textarea";
 import { estimate, store } from "@/actions/App/Http/Controllers/GenerationController";
 import InsufficientCreditsAlertDialog from "@/pages/Generations/partials/InsufficientCreditsAlertDialog.vue";
 import type { Generation, GenerationEstimate, GenerationEstimateInput } from "@/types/generation";
-
 const page = usePage();
 const prompt = ref("");
 const size = ref("1024x1024");
@@ -60,51 +59,48 @@ const newGenerationForm = useInertiaHelperForm({
         size: "1024x1024",
         quality: "medium",
         referenceImages: [] as File[],
-
         handleSubmit(): void {
             if (this.processing) return;
-            if (restoringGeneration.value || priceEstimate.status === "loading") return;
-
+            if (restoringGeneration.value || priceEstimate.status === "loading") {
+                return;
+            }
             this.clearErrors();
-
             if (!prompt.value.trim() || promptLength.value > 4000) {
                 this.setError("prompt", "Enter a prompt of up to 4,000 characters.");
+
                 return;
             }
-
             if (referenceState.value?.collecting) {
                 this.setError("referenceImages", "Please wait for your reference images to finish loading.");
+
                 return;
             }
-
             const files = (referenceState.value?.files ?? []).map(function (reference) {
                 return reference.file;
             });
             const quality = qualityLabel.value?.toLowerCase() ?? "medium";
             const changed = this.prompt !== prompt.value.trim() || this.size !== size.value || this.quality !== quality
                 || this.referenceImages.length !== files.length || files.some((file, index) => file !== this.referenceImages[index]);
-
-            if (!this.submissionKey || changed) this.submissionKey = crypto.randomUUID();
-
+            if (!this.submissionKey || changed) {
+                this.submissionKey = crypto.randomUUID();
+            }
             this.prompt = prompt.value.trim();
             this.size = size.value;
             this.quality = quality;
             this.referenceImages = files;
-
             this.submit();
         },
-
         submit(): void {
             const currentForm = this;
-
             this.post(store.url(), {
                 preserveScroll: true,
+
                 onSuccess: function () {
                     currentForm.submissionKey = "";
                 },
+
                 onError: function (errors) {
                     if (!errors.credits) return;
-
                     currentForm.clearErrors();
                     insufficientCreditsAlertDialog.value?.show();
                 },
@@ -116,7 +112,9 @@ const busy = computed(function () {
     return newGenerationForm.processing || restoringGeneration.value;
 });
 const submissionErrors = computed(function () {
-    return Object.values(newGenerationForm.errors).flat();
+    return Object
+        .values(newGenerationForm.errors)
+        .flat();
 });
 const referenceDropzone = useTemplateRef<HTMLElement>("referenceDropzone");
 const {
@@ -126,60 +124,77 @@ const {
     openFilePicker,
 } = useDropzone({
     element: referenceDropzone,
-    config: computed(function () { return {
-        enabled: !busy.value,
-        files: {
-            accept: page.props.config.supportedFileFormats.image.map(function (extension) { return `.${extension}`; }),
-            limits: {
-                maxFiles: Math.min(4, page.props.config.upload.maxFiles),
-                maxSize: page.props.config.upload.maxSize,
+    config: computed(function () {
+        return {
+            enabled: !busy.value,
+            files: {
+                accept: page.props.config.supportedFileFormats.image.map(function (extension) { return `.${extension}`; }),
+                limits: {
+                    maxFiles: Math.min(4, page.props.config.upload.maxFiles),
+                    maxSize: page.props.config.upload.maxSize,
+                },
+                multiple: {
+                    enabled: true,
+                },
             },
-            multiple: {
-                enabled: true,
+            picker: {
+                openOnClick: {
+                    enabled: false,
+                },
             },
-        },
-        picker: {
-            openOnClick: {
-                enabled: false,
+            thumbnails: {
+                image: {
+                    enabled: true,
+                },
             },
-        },
-        thumbnails: {
-            image: {
-                enabled: true,
-            },
-        },
-    }; }),
+        };
+    }),
 });
-
 function removeReferenceImage(file: File): void {
     referenceEngine.value?.removeFile(file);
 }
+
 async function retryGeneration(generation: Generation): Promise<void> {
-    if (busy.value || referenceState.value?.collecting || !referenceEngine.value) return;
-
+    if (busy.value || referenceState.value?.collecting || !referenceEngine.value) {
+        return;
+    }
     restoringGeneration.value = true;
-    newGenerationForm.clearErrors();
 
+    newGenerationForm.clearErrors();
     try {
         const files = await Promise.all(generation.referenceImages.map(async function (url) {
-            const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-            if (!response.ok) throw new Error("Reference image unavailable.");
+            const response = await fetch(url, {
+                signal: AbortSignal.timeout(15000),
+            });
 
+            if (!response.ok) {
+                throw new Error("Reference image unavailable.");
+            }
             const blob = await response.blob();
-            const name = new URL(url, window.location.href).pathname.split("/").pop() || "reference";
-            return new File([blob], name, { type: blob.type });
+            const name = new URL(url, window.location.href).pathname
+                .split("/")
+                .pop() || "reference";
+
+            return new File([blob], name, {
+                type: blob.type,
+            });
         }));
         const engine = referenceEngine.value;
-        if (!engine) return;
 
-        const previousFiles = engine.getState().files.map(function (reference) { return reference.file; });
+        if (!engine) return;
+        const previousFiles = engine
+            .getState().files
+            .map(function (reference) { return reference.file; });
+
         engine.clearFiles();
+
         const result = engine.addFiles(files);
+
         if (result.errors.length) {
             engine.addFiles(previousFiles);
+
             throw new Error("Reference images could not be restored.");
         }
-
         prompt.value = generation.prompt;
         size.value = generation.size;
         qualityStep.value = [qualityLevels.findIndex(function (quality) { return quality.toLowerCase() === generation.quality; })];
@@ -190,8 +205,11 @@ async function retryGeneration(generation: Generation): Promise<void> {
         restoringGeneration.value = false;
     }
 }
+defineExpose({
+    retryGeneration: retryGeneration,
+    busy: busy,
+});
 
-defineExpose({ retryGeneration, busy });
 const priceEstimate = reactive({
     request: useHttp<GenerationEstimateInput, { estimate: GenerationEstimate }>({
         prompt: "",
@@ -199,22 +217,18 @@ const priceEstimate = reactive({
         quality: "medium",
         referenceImageCount: 0,
     }),
+
     result: null as GenerationEstimate | null,
     status: "idle" as "idle" | "loading" | "ready" | "error",
-
     async update(input: GenerationEstimateInput, isCurrent: () => boolean): Promise<void> {
         Object.assign(this.request, input);
-
         try {
             const response = await this.request.post(estimate.url());
-
             if (!isCurrent()) return;
-
             if (!response?.estimate) {
                 this.status = "error";
                 return;
             }
-
             this.result = response.estimate;
             this.status = "ready";
         } catch {
@@ -222,6 +236,7 @@ const priceEstimate = reactive({
         }
     },
 });
+
 const buttonLoading = computed(function () {
     return busy.value || priceEstimate.status === "loading";
 });
@@ -234,24 +249,23 @@ const estimateInput = computed<GenerationEstimateInput>(function () {
     };
 });
 const estimateValue = computed(function () {
-    if (priceEstimate.status === "error") return "Unavailable";
-    if (priceEstimate.result) return `~${priceEstimate.result.maxPriceUsdFormatted}`;
-
+    if (priceEstimate.status === "error") {
+        return "Unavailable";
+    }
+    if (priceEstimate.result) {
+        return `~${priceEstimate.result.maxPriceUsdFormatted}`;
+    }
     return "—";
 });
-
 watch(
     estimateInput,
     function (input, _previousInput, onCleanup) {
         priceEstimate.result = null;
         priceEstimate.status = "idle";
-
         if (!input.prompt.trim() || Array.from(input.prompt).length > 4000) {
             return;
         }
-
         priceEstimate.status = "loading";
-
         let current = true;
         const timer = setTimeout(
             function () {
@@ -264,20 +278,15 @@ watch(
             },
             400,
         );
-
         onCleanup(function () {
             current = false;
-
             clearTimeout(timer);
             priceEstimate.request.cancel();
         });
     },
 );
-
 </script>
-
 <template>
-
     <!-- Prompt sidebar -->
     <Sidebar size="default" side="left" class="min-h-0 w-full lg:w-sidebar-width" collapsible="none">
         <SidebarHeader class="border-b border-border">
@@ -286,10 +295,8 @@ watch(
                 <span>Image Generation</span>
             </h2>
         </SidebarHeader>
-
         <SidebarContent class="p-4">
             <FieldGroup>
-
                 <!-- Pixelforge -->
                 <Button type="button" variant="outline" size="lg" class="h-auto! w-full justify-start gap-3 p-4! border border-border bg-input">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-9 fill-current" aria-hidden="true">
@@ -303,13 +310,11 @@ watch(
                         <span class="whitespace-normal text-2xs font-normal text-foreground-muted">Image Generation Simulator</span>
                     </span>
                 </Button>
-
                 <Field orientation="vertical" aria-labelledby="generation-reference-label" :aria-describedby="referenceError ? 'generation-reference-error' : undefined">
                     <FieldLabel id="generation-reference-label" for="generation-reference-add" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Reference Images</span>
                         <span class="tabular-nums">{{ referenceState?.count ?? 0 }} / 4</span>
                     </FieldLabel>
-
                     <FieldContent>
                         <div ref="referenceDropzone">
                             <Grid
@@ -326,7 +331,6 @@ watch(
                                     @click.stop="openFilePicker">
                                     <Plus class="size-5" aria-hidden="true" />
                                 </GridItem>
-
                                 <GridItem
                                     v-for="(reference, index) in referenceState?.files ?? []"
                                     :key="index"
@@ -337,42 +341,34 @@ watch(
                                             <Image class="size-5 text-foreground-muted" />
                                         </div>
                                     </GridItemContent>
-
                                     <GridItemAction class="top-0.5 right-0.5">
                                         <GridItemActionRemove :disabled="busy" :aria-label="`Remove ${reference.file.name}`" @click.stop="removeReferenceImage(reference.file)" />
                                     </GridItemAction>
                                 </GridItem>
                             </Grid>
                         </div>
-
                         <FieldError v-if="referenceError" id="generation-reference-error">{{ referenceError.message }}</FieldError>
                     </FieldContent>
                 </Field>
-
                 <Field orientation="vertical" :data-invalid="promptLength > 4000">
                     <FieldLabel for="generation-prompt" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Prompt</span>
                         <span id="generation-prompt-count" class="tabular-nums">{{ promptLength.toLocaleString() }} / 4,000</span>
                     </FieldLabel>
-
                     <FieldContent>
                         <Textarea id="generation-prompt" v-model="prompt" :disabled="busy" name="prompt" placeholder="Describe the image you want to create…" required :aria-invalid="promptLength > 4000" :aria-describedby="promptLength > 4000 ? 'generation-prompt-count generation-prompt-error' : 'generation-prompt-count'"
                                   class="min-h-36 max-h-72 resize-y" />
-
                         <FieldError v-if="promptLength > 4000" id="generation-prompt-error">Use no more than 4,000 characters.</FieldError>
                     </FieldContent>
                 </Field>
-
                 <!-- Size / Aspect Ratio -->
                 <Field orientation="vertical" aria-labelledby="generation-size-label">
                     <FieldLabel id="generation-size-label" :for="`generation-size-${size}`" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Size / Aspect Ratio</span>
                     </FieldLabel>
-
                     <FieldContent class="grid w-full grid-cols-3 gap-2">
-
                         <!-- Image size -->
-                        <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :title="option.value" :disabled="busy" :aria-pressed="size === option.value" @click.stop="size = option.value">
+                        <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :disabled="busy" :title="option.value" :aria-pressed="size === option.value" @click.stop="size = option.value">
                             <div class="flex h-8 shrink-0 items-center justify-center" aria-hidden="true">
                                 <div :class="option.previewClass">
                                     <AspectRatio :ratio="option.ratio" class="rounded-[4px] border border-border bg-accent/30" />
@@ -382,44 +378,37 @@ watch(
                         </Button>
                     </FieldContent>
                 </Field>
-
                 <!-- Quality -->
                 <Field orientation="vertical" aria-labelledby="generation-quality-label">
                     <FieldLabel id="generation-quality-label" for="generation-quality" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Quality</span>
                     </FieldLabel>
-
                     <FieldContent>
                         <Slider v-model="qualityStep" :disabled="busy" :min="0" :max="2" :step="1" :thumb-attrs="{ id: 'generation-quality', 'aria-labelledby': 'generation-quality-label', 'aria-describedby': 'generation-quality-help', 'aria-valuetext': qualityLabel }" class="h-6" />
-
                         <div class="flex justify-between text-xs text-foreground-muted" aria-hidden="true">
                             <span v-for="(label, index) in qualityLevels" :key="label" :class="{ 'font-medium text-foreground': qualityStep[0] === index }">{{ label }}</span>
                         </div>
-
                         <p id="generation-quality-help" class="sr-only">Choose Low, Medium, or High. Use arrow keys to adjust.</p>
                     </FieldContent>
                 </Field>
             </FieldGroup>
         </SidebarContent>
-
         <SidebarFooter class="mt-auto w-full shrink-0 flex-col items-stretch gap-3 border-t border-border">
             <FieldError v-if="newGenerationForm.hasErrors" id="generation-submit-errors" :errors="submissionErrors" />
-
             <!-- Generate -->
-            <Button type="button" variant="primary" size="lg" class="w-full" :disabled="!prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-disabled="buttonLoading" :aria-busy="buttonLoading" :aria-label="buttonLoading ? 'Loading generation' : undefined" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" @click="newGenerationForm.handleSubmit">
+            <Button type="button" variant="primary" size="lg" class="w-full" :disabled="!prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-label="buttonLoading ? 'Loading generation' : undefined" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" :aria-disabled="buttonLoading" :aria-busy="buttonLoading" @click="newGenerationForm.handleSubmit">
                 <Spinner v-if="buttonLoading" aria-hidden="true" />
                 <template v-else>
                     <Sparkles aria-hidden="true" />
                     <span>Generate</span>
-                    <span role="status" class="tabular-nums">
-                        <span class="sr-only">Estimated price: </span>{{ estimateValue }}
+                    <span class="tabular-nums" role="status">
+                        <span class="sr-only">Estimated price: </span>
+                        {{ estimateValue }}
                     </span>
                 </template>
             </Button>
         </SidebarFooter>
-
         <InsufficientCreditsAlertDialog ref="insufficientCreditsAlertDialog" />
     </Sidebar>
 </template>
-
 <style></style>
