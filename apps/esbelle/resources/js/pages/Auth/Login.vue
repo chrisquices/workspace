@@ -133,10 +133,14 @@ function togglePasswordVisibility(): void {
                         <!-- Keep me signed in -->
                         <Field orientation="horizontal" class="gap-2.5" :data-invalid="false">
 
-                            <!-- Keep me signed in -->
-                            <Checkbox id="remember" v-model:checked="loginForm.remember" name="remember" />
+                            <FieldContent>
+                                <div class="flex items-center gap-2.5">
+                                    <!-- Keep me signed in -->
+                                    <Checkbox id="remember" v-model:checked="loginForm.remember" name="remember" />
 
-                            <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
+                                    <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
+                                </div>
+                            </FieldContent>
                         </Field>
                     </FieldGroup>
 

@@ -345,7 +345,7 @@ watch(
                     <span class="col-start-2 row-start-2 whitespace-normal text-2xs font-normal text-foreground-muted">Image Generation Simulator</span>
                 </Button>
 
-                <Field orientation="vertical" aria-labelledby="generation-reference-label" :aria-describedby="referenceError ? 'generation-reference-error' : undefined">
+                <Field orientation="vertical" :data-invalid="Boolean(referenceError)" aria-labelledby="generation-reference-label" :aria-describedby="referenceError ? 'generation-reference-error' : undefined">
                     <FieldLabel id="generation-reference-label" for="generation-reference-add" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Reference Images</span>
                         <span class="tabular-nums">{{ referenceState?.count ?? 0 }} / 4</span>
@@ -405,7 +405,7 @@ watch(
                 </Field>
 
                 <!-- Size / Aspect Ratio -->
-                <Field orientation="vertical" aria-labelledby="generation-size-label">
+                <Field orientation="vertical" :data-invalid="false" aria-labelledby="generation-size-label">
                     <FieldLabel id="generation-size-label" :for="`generation-size-${size}`" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Size / Aspect Ratio</span>
                     </FieldLabel>
@@ -426,7 +426,7 @@ watch(
                 </Field>
 
                 <!-- Quality -->
-                <Field orientation="vertical" aria-labelledby="generation-quality-label">
+                <Field orientation="vertical" :data-invalid="false" aria-labelledby="generation-quality-label">
                     <FieldLabel id="generation-quality-label" for="generation-quality" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
                         <span>Quality</span>
                     </FieldLabel>

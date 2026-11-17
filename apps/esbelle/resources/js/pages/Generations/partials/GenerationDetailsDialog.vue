@@ -70,7 +70,7 @@ function handleOpenChange(open: boolean): void {
                         <SidebarContent class="gap-6 p-6">
 
                             <!-- Reference Images -->
-                            <Field orientation="vertical" aria-labelledby="generation-details-references-label">
+                            <Field orientation="vertical" :data-invalid="false" aria-labelledby="generation-details-references-label">
                                 <FieldLabel id="generation-details-references-label" for="generation-details-references">Reference Images</FieldLabel>
                                 <FieldContent>
                                     <Grid
@@ -90,7 +90,7 @@ function handleOpenChange(open: boolean): void {
                             </Field>
 
                             <!-- Prompt -->
-                            <Field orientation="vertical">
+                            <Field orientation="vertical" :data-invalid="false">
                                 <FieldLabel for="generation-details-prompt">Prompt</FieldLabel>
                                 <FieldContent>
                                     <Textarea id="generation-details-prompt" :model-value="props.generation.prompt" :rows="4" disabled class="field-sizing-fixed min-h-0 resize-none disabled:cursor-default disabled:opacity-100 md:field-sizing-content md:min-h-32 md:max-h-64" />
