@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Exceptions\PixelforgeApiException;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 use LogicException;
 use Throwable;
 
@@ -60,6 +62,50 @@ class PixelforgeApiService
         $this->validatePricing($pricing);
 
         return $pricing;
+    }
+
+    /** @return array<string, mixed> */
+    public function getUsage(string $startDate, string $endDate): array
+    {
+        Validator::make(compact('startDate', 'endDate'), [
+            'startDate' => ['required', 'date_format:Y-m-d'],
+            'endDate' => ['required', 'date_format:Y-m-d', 'after_or_equal:startDate'],
+        ])->validate();
+
+        $start = CarbonImmutable::parse($startDate, 'UTC');
+        $end = CarbonImmutable::parse($endDate, 'UTC');
+
+        if ($end->isAfter($start->addDays(91))) {
+            throw new InvalidArgumentException('The usage date range must not exceed 92 days, including the start and end dates.');
+        }
+
+        $usage = $this->request('GET', 'usage', 'usage', [
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+
+        $days = (int) $start->diffInDays($end) + 1;
+        $rules = [
+            'start_date' => ['required', Rule::in([$startDate])],
+            'end_date' => ['required', Rule::in([$endDate])],
+            'data' => ['required', 'array', 'list', 'size:'.$days],
+            'data.*' => ['required', 'array'],
+            'data.*.date' => ['required', 'date_format:Y-m-d', 'distinct', 'after_or_equal:start_date', 'before_or_equal:end_date'],
+            'data.*.cost_usd' => ['required', 'string', 'regex:/\A[0-9]+\.[0-9]{9}\z/'],
+            'total' => ['required', 'array'],
+            'total.cost_usd' => ['required', 'string', 'regex:/\A[0-9]+\.[0-9]{9}\z/'],
+        ];
+
+        foreach (['generations', ...config('pixelforge.token_types')] as $field) {
+            $rules['data.*.'.$field] = ['required', 'integer:strict', 'min:0'];
+            $rules['total.'.$field] = ['required', 'integer:strict', 'min:0'];
+        }
+
+        if (Validator::make($usage, $rules)->fails()) {
+            throw new PixelforgeApiException('invalid_response', retryable: true);
+        }
+
+        return $usage;
     }
 
     /** @return array<string, mixed> */
