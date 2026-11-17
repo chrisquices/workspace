@@ -6,7 +6,7 @@ import { Toast } from "workspace-packages/ui/toast";
 import { Button } from "workspace-packages/ui/button";
 import { SidebarProvider } from "workspace-packages/ui/sidebar";
 import { index as generations } from "@/actions/App/Http/Controllers/GenerationController";
-import { index as usage } from "@/actions/App/Http/Controllers/Settings/UsageController";
+import { index as usage } from "@/actions/App/Http/Controllers/UsageController";
 import { destroy as logout } from "@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController";
 import PurchaseCreditsAlertDialog from "@/pages/Generations/partials/PurchaseCreditsAlertDialog.vue";
 import esbelleLogo from "@/../img/esbelle.png";
@@ -35,8 +35,8 @@ onMounted(function () {
                         <span class="sr-only sm:not-sr-only">Image Generation</span>
                     </Link>
                 </Button>
-                <Button as-child variant="ghost" size="sm" :class="{ 'bg-surface-muted': $page.component.startsWith('Settings/') }">
-                    <Link :href="usage()" :aria-current="$page.component.startsWith('Settings/') ? 'page' : undefined" title="Usage">
+                <Button as-child variant="ghost" size="sm" :class="{ 'bg-surface-muted': $page.component.startsWith('Usages/') }">
+                    <Link :href="usage()" :aria-current="$page.component.startsWith('Usages/') ? 'page' : undefined" title="Usage">
                         <Zap aria-hidden="true" />
                         <span class="sr-only sm:not-sr-only">Usage</span>
                     </Link>

@@ -9,6 +9,11 @@ class UsageController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render(component: 'Usage/Index', props: []);
+        return Inertia::render(component: 'Usages/IndexUser', props: []);
+    }
+
+    public function indexOperator(): Response
+    {
+        return Inertia::render(component: 'Usages/IndexOperator', props: []);
     }
 }

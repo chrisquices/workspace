@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
-import { History, Settings } from "@lucide/vue";
+import { History } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { sort } from "workspace-packages/utilities/sort";
 import { Button } from "workspace-packages/ui/button";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group";
-import { indexOperator as usage } from "@/actions/App/Http/Controllers/Settings/UsageController";
+import { index as usage } from "@/actions/App/Http/Controllers/UsageController";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 
 const transactionFilter = ref("all");
@@ -55,15 +55,15 @@ function sortTransactions(column: typeof sortBy.value): void {
 
 <template>
     <Page class="flex-col lg:flex-row">
-        <Head title="Settings — Usage" />
+        <Head title="Usage" />
 
-        <!-- Settings navigation -->
+        <!-- Usage navigation -->
         <PageAside class="border-b border-border lg:border-r lg:border-b-0">
             <Sidebar size="default" side="left" class="min-h-0 w-full lg:w-sidebar-width" collapsible="none">
                 <SidebarHeader class="border-b border-border">
                     <h2 class="flex items-center gap-2 font-medium">
-                        <Settings aria-hidden="true" />
-                        <span>Settings</span>
+                        <History aria-hidden="true" />
+                        <span>Usage</span>
                     </h2>
                 </SidebarHeader>
                 <SidebarContent class="">
