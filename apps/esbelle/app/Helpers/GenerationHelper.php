@@ -8,6 +8,10 @@ use InvalidArgumentException;
 
 class GenerationHelper
 {
+    /**
+     * @param  array<string, mixed>  $pricing
+     * @return array{currency: string, minCostUsd: string, maxCostUsd: string}
+     */
     public static function estimate(array $pricing, string $prompt, string $size = '1024x1024', string $quality = 'medium', int $referenceImageCount = 0): array
     {
         $tokens = $pricing['tokens'];
@@ -26,19 +30,27 @@ class GenerationHelper
             'output_tokens' => $outputTokens,
         ];
 
+        $currency = 'usd';
+        $minCostUsd = self::calculateCost($usage + [
+            'input_text_tokens' => $minTextTokens,
+            'reasoning_tokens' => $minReasoning,
+        ], $pricing['rates']);
+        $maxCostUsd = self::calculateCost($usage + [
+            'input_text_tokens' => $maxTextTokens,
+            'reasoning_tokens' => $maxReasoning,
+        ], $pricing['rates']);
+
         return [
-            'currency' => 'usd',
-            'minCostUsd' => self::calculateCost($usage + [
-                'input_text_tokens' => $minTextTokens,
-                'reasoning_tokens' => $minReasoning,
-            ], $pricing['rates']),
-            'maxCostUsd' => self::calculateCost($usage + [
-                'input_text_tokens' => $maxTextTokens,
-                'reasoning_tokens' => $maxReasoning,
-            ], $pricing['rates']),
+            'currency' => $currency,
+            'minCostUsd' => $minCostUsd,
+            'maxCostUsd' => $maxCostUsd,
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $usage
+     * @param  array<string, string>  $rates
+     */
     public static function calculateCost(array $usage, array $rates): string
     {
         $cost = BigDecimal::of(0);

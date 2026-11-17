@@ -19,7 +19,7 @@ class RequireMemberOrder implements Rule
     }
 
     /**
-     * @param InClassNode $node
+     * @param  InClassNode  $node
      * @return list<RuleError>
      */
     public function processNode(Node $node, Scope $scope): array
@@ -28,7 +28,7 @@ class RequireMemberOrder implements Rule
             return [];
         }
 
-        $propertyRanks = ['table' => 1, 'primaryKey' => 2, 'guarded' => 3, 'fillable' => 4, 'hidden' => 5, 'attributes' => 6, 'casts' => 7];
+        $propertyRanks = ['table' => 1, 'primaryKey' => 2, 'timestamps' => 3, 'guarded' => 4, 'fillable' => 5, 'hidden' => 6, 'attributes' => 7, 'casts' => 8];
         $declarations = [];
 
         foreach ($node->getOriginalNode()->stmts as $statement) {
@@ -51,7 +51,7 @@ class RequireMemberOrder implements Rule
                     $declarations[] = ['name' => 'property $'.$name, 'rank' => $propertyRanks[$name], 'line' => $item->getStartLine()];
                 }
             } elseif ($statement instanceof Node\Stmt\ClassMethod) {
-                $declarations[] = ['name' => 'method '.$statement->name->toString().'()', 'rank' => 8, 'line' => $statement->getStartLine()];
+                $declarations[] = ['name' => 'method '.$statement->name->toString().'()', 'rank' => 9, 'line' => $statement->getStartLine()];
             }
         }
 
@@ -60,7 +60,7 @@ class RequireMemberOrder implements Rule
 
         foreach ($declarations as $declaration) {
             if ($declaration['rank'] < $highestRank) {
-                $errors[] = RuleErrorBuilder::message('Model '.$declaration['name'].' is out of order. Arrange declared members in this order: direct trait uses, $table, optional $primaryKey, $guarded, $fillable, $hidden, optional $attributes, $casts, then all methods in any order. Constants are ignored. Move declarations without removing behavior.')
+                $errors[] = RuleErrorBuilder::message('Model '.$declaration['name'].' is out of order. Arrange declared members in this order: direct trait uses, $table, optional $primaryKey, optional $timestamps, $guarded, $fillable, $hidden, optional $attributes, $casts, then all methods in any order. Constants are ignored. Move declarations without removing behavior.')
                     ->identifier('workspace.model.requireMemberOrder')
                     ->line($declaration['line'])
                     ->build();

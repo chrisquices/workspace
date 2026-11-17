@@ -13,6 +13,11 @@ use Throwable;
 
 class PixelforgeApiService
 {
+    /**
+     * @param  list<string>  $referenceImages
+     * @param  array<string, string>  $metadata
+     * @return array<string, mixed>
+     */
     public function createGeneration(string $idempotencyKey, string $prompt, string $size = '1024x1024', string $quality = 'medium', array $referenceImages = [], array $metadata = []): array
     {
         Validator::make(compact('idempotencyKey', 'prompt', 'size', 'quality', 'referenceImages', 'metadata'), [
@@ -35,6 +40,7 @@ class PixelforgeApiService
         ], $idempotencyKey);
     }
 
+    /** @return array<string, mixed> */
     public function getGeneration(string $id): array
     {
         Validator::make([
@@ -46,6 +52,7 @@ class PixelforgeApiService
         return $this->request('GET', 'generations/'.rawurlencode($id), 'generation');
     }
 
+    /** @return array<string, mixed> */
     public function getPricing(): array
     {
         $pricing = $this->request('GET', 'pricing', 'pricing', authenticated: false);
@@ -54,6 +61,7 @@ class PixelforgeApiService
         return $pricing;
     }
 
+    /** @return array<string, mixed> */
     public function getGenerations(?string $cursor = null): array
     {
         $page = $this->request('GET', 'generations', 'list', array_filter([
@@ -79,6 +87,7 @@ class PixelforgeApiService
         return $page;
     }
 
+    /** @param array<string, mixed> $generation */
     private function validateGeneration(array $generation): void
     {
         $rules = [
@@ -120,6 +129,7 @@ class PixelforgeApiService
         }
     }
 
+    /** @param array<string, mixed> $pricing */
     private function validatePricing(array $pricing): void
     {
         $rules = [
@@ -154,6 +164,10 @@ class PixelforgeApiService
         }
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     private function request(string $method, string $path, string $object, array $data = [], ?string $idempotencyKey = null, bool $authenticated = true): array
     {
         $baseUrl = rtrim((string) config('pixelforge.api.base_url'), '/');

@@ -11,6 +11,7 @@ use App\Models\WebhookEvent;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +29,7 @@ class GenerationService
 
     public function __construct(private readonly PixelforgeApiService $pixelforge) {}
 
+    /** @return Collection<int, Generation> */
     public function getGenerations(int $userId, ?string $search = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
     {
         $generations = Generation::query()
@@ -48,6 +50,7 @@ class GenerationService
             ->get();
     }
 
+    /** @return array{currency: string, minPriceUsd: string, maxPriceUsd: string} */
     public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
     {
         $pricingCacheKey = 'pixelforge.pricing.'.hash('sha256', config('pixelforge.api.base_url').'/'.config('pixelforge.api.version'));
@@ -71,6 +74,7 @@ class GenerationService
         ];
     }
 
+    /** @param array<int, UploadedFile> $referenceImages */
     public function storeGeneration(int $userId, string $submissionKey, string $prompt, string $size, string $quality, array $referenceImages = []): void
     {
         $generation = Generation::query()

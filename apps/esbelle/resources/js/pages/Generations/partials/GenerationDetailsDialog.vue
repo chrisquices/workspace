@@ -85,7 +85,15 @@ function handleOpenChange(open: boolean): void {
                                 </FieldContent>
                             </Field>
 
-                            <FileMetadata :metadata="props.generation.metadata" class="overflow-x-auto [&_dl]:grid-cols-[minmax(0,1fr)_max-content] [&_dt]:whitespace-normal" />
+                            <FileMetadata
+                                :metadata="{
+                                    Dimensions: props.generation.metadata.dimensions,
+                                    Quality: props.generation.metadata.quality,
+                                    'Estimated Cost': props.generation.metadata.estimatedCost,
+                                    'Actual Cost': props.generation.metadata.actualCost,
+                                    Created: props.generation.metadata.created,
+                                }"
+                                class="overflow-x-auto [&_dl]:grid-cols-[minmax(0,1fr)_max-content] [&_dt]:whitespace-normal" />
 
                         </SidebarContent>
                         <div class="grid shrink-0 grid-cols-2 gap-2 p-6 pt-0">

@@ -33,11 +33,11 @@ class GenerationResource extends JsonResource
         $imageExpired = $resource->image_url_expires_at?->isPast() ?? false;
         $errorMessage = $resource->error_message;
         $metadata = [
-            'Dimensions' => str_replace('x', ' × ', $size),
-            'Quality' => ucfirst($quality),
-            'Estimated Cost' => $estimatedCostFormatted,
-            'Actual Cost' => $actualCostFormatted,
-            'Created' => $resource->created_at?->utc()->format('F j, Y \a\t g:i A') ?? '—',
+            'dimensions' => str_replace('x', ' × ', $size),
+            'quality' => ucfirst($quality),
+            'estimatedCost' => $estimatedCostFormatted,
+            'actualCost' => $actualCostFormatted,
+            'created' => $resource->created_at?->utc()->format('F j, Y \a\t g:i A') ?? '—',
         ];
 
         return [

@@ -7,6 +7,7 @@ use Brick\Math\RoundingMode;
 
 class NumberHelper
 {
+    /** @param int<0, max> $decimals */
     public static function formatNumberWithSeparators(int|float|string $number, int $decimals = 0, RoundingMode $roundingMode = RoundingMode::HalfUp): string
     {
         $formattedNumber = (string) BigDecimal::of((string) $number)->toScale($decimals, $roundingMode);
@@ -16,7 +17,11 @@ class NumberHelper
         return $integer.($decimals > 0 ? '.'.$fraction : '');
     }
 
-    /** Pass exact decimal strings for money; float inputs may already have lost precision. */
+    /**
+     * Pass exact decimal strings for money; float inputs may already have lost precision.
+     *
+     * @param  int<0, max>|null  $decimals
+     */
     public static function formatNumberToCurrency(int|float|string $number, string $currencyCode = 'USD', ?int $decimals = null, RoundingMode $roundingMode = RoundingMode::HalfUp): string
     {
         $currencyCode = strtoupper($currencyCode);

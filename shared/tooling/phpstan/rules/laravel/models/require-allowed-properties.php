@@ -20,7 +20,7 @@ class RequireAllowedProperties implements Rule
     }
 
     /**
-     * @param InClassNode $node
+     * @param  InClassNode  $node
      * @return list<RuleError>
      */
     public function processNode(Node $node, Scope $scope): array
@@ -30,7 +30,7 @@ class RequireAllowedProperties implements Rule
         }
 
         $class = $node->getOriginalNode();
-        $allowed = ['table', 'guarded', 'fillable', 'hidden', 'attributes', 'casts', 'primaryKey'];
+        $allowed = ['table', 'guarded', 'fillable', 'hidden', 'attributes', 'casts', 'primaryKey', 'timestamps'];
         $declarations = [];
 
         foreach ($class->getProperties() as $property) {

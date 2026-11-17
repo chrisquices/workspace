@@ -15,8 +15,10 @@ class LoginController extends Controller
 {
     public function index(Request $request): Response
     {
+        $status = $request->session()->get(key: 'status');
+
         return Inertia::render(component: 'Auth/Login', props: [
-            'status' => $request->session()->get(key: 'status'),
+            'status' => $status,
         ]);
     }
 

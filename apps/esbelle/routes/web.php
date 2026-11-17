@@ -10,7 +10,7 @@ use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 Route::middleware([])->group(function () {
 
     // Webhooks
-    Route::prefix('webhooks.')->name('webhooks.')->group(function () {
+    Route::prefix('webhooks')->name('webhooks.')->group(function () {
         Route::post('/pixelforge', [PixelforgeWebhookController::class, 'store'])->name('pixelforge');
     });
 

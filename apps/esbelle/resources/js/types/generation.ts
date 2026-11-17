@@ -24,7 +24,13 @@ export interface Generation {
     status: GenerationStatus
     canBeDeleted: boolean
     referenceImages: string[]
-    metadata: Record<string, string | number>
+    metadata: {
+        dimensions: string
+        quality: string
+        estimatedCost: string
+        actualCost: string
+        created: string
+    }
     imageUrl: string | null
     imageExpired: boolean
     errorMessage: string | null

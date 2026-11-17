@@ -7,6 +7,7 @@ use RuntimeException;
 
 class PixelforgeApiException extends RuntimeException
 {
+    /** @param array<array-key, mixed> $validationErrors */
     public function __construct(public readonly string $errorCode, public readonly ?int $status = null, public readonly bool $retryable = false, public readonly ?int $retryAfter = null, public readonly ?string $parameter = null, public readonly array $validationErrors = [], public readonly ?string $errorType = null, public readonly ?string $providerMessage = null, public readonly bool $mayHaveBeenAccepted = false)
     {
         parent::__construct('Pixelforge request failed'.($status === null ? '.' : " (HTTP {$status})."));

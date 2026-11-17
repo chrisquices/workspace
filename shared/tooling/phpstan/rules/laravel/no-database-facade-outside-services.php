@@ -2,6 +2,7 @@
 
 namespace Workspace\PHPStan\Laravel;
 
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use PhpParser\Node;
@@ -40,6 +41,10 @@ class NoDatabaseFacadeOutsideServices implements Rule
             return [];
         }
 
+        if ($class !== null && $class->isSubclassOf(Migration::class)) {
+            return [];
+        }
+
         $receiver = $node->class;
         $type = $receiver instanceof Name ? $scope->resolveTypeByName($receiver) : $scope->getType($receiver);
         $type = TypeCombinator::removeNull($type->getObjectTypeOrClassStringObjectType());
@@ -57,7 +62,7 @@ class NoDatabaseFacadeOutsideServices implements Rule
         }
 
         return [
-            RuleErrorBuilder::message('The DB facade may only be used in services. Move this usage into a service.')
+            RuleErrorBuilder::message('The DB facade may only be used in services or migrations. Move this usage into the appropriate layer.')
                 ->identifier('workspace.service.noDatabaseFacadeOutsideServices')
                 ->line($node->getStartLine())
                 ->build(),
