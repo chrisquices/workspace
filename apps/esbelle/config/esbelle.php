@@ -8,12 +8,12 @@ return [
         'webhook_secret' => env('PIXELFORGE_WEBHOOK_SECRET'),
     ],
     'supported_file_formats' => [
-        'image' => ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'],
-        'video' => ['mp4', 'mov'],
-        'audio' => ['mp3', 'wav', 'ogg'],
+        'image' => ['jpg', 'jpeg', 'png'],
+        'video' => [],
+        'audio' => [],
     ],
     'uploads' => [
-        'max_size' => 512 * 1024 * 1024,
-        'max_files' => 1000,
+        'max_size' => 10 * 1024 * 1024,
+        'max_files' => 4,
     ],
 ];

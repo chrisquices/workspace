@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHttp } from "@inertiajs/vue3";
-import { Image, Plus, Sparkles } from "@lucide/vue";
+import { Image, Info, Plus, Sparkles } from "@lucide/vue";
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import { AspectRatio } from "workspace-packages/ui/aspect-ratio";
@@ -9,7 +9,9 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Grid, GridItem, GridItemAction, GridItemActionRemove, GridItemContent } from "workspace-packages/ui/grid";
 import { Slider } from "workspace-packages/ui/slider";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace-packages/ui/sidebar";
+import { Spinner } from "workspace-packages/ui/spinner";
 import { Textarea } from "workspace-packages/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { estimate } from "@/actions/App/Http/Controllers/GenerationController";
 import type { GenerationEstimate, GenerationEstimateInput } from "@/types/generation";
 
@@ -122,12 +124,11 @@ const estimateInput = computed<GenerationEstimateInput>(function () {
         reference_image_count: referenceState.value?.count ?? 0,
     };
 });
-const estimateLabel = computed(function () {
-    if (priceEstimate.status === "loading") return "Estimating price…";
-    if (priceEstimate.status === "error") return "Estimated price unavailable. Try again shortly.";
-    if (priceEstimate.result) return `Estimated price: ${priceEstimate.result.formattedPrice}`;
+const estimateValue = computed(function () {
+    if (priceEstimate.status === "error") return "Unavailable";
+    if (priceEstimate.result) return `~${priceEstimate.result.maxPriceUsdFormatted}`;
 
-    return "Estimated price: —";
+    return "—";
 });
 
 watch(
@@ -294,7 +295,25 @@ watch(
         </SidebarContent>
 
         <SidebarFooter class="mt-auto w-full shrink-0 flex-col items-stretch gap-3 border-t border-border">
-            <p role="status" class="text-left text-xs font-normal tracking-normal text-foreground-muted">{{ estimateLabel }}</p>
+            <div class="flex w-full items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5">
+                    <Tooltip>
+                        <TooltipTrigger as-child>
+                            <span tabindex="0" class="inline-flex shrink-0">
+                                <Info class="size-2 text-foreground-muted" aria-hidden="true" />
+                                <span class="sr-only">About the estimated price</span>
+                            </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" class="max-w-64">
+                            An estimate for your image. You’ll only be charged for what’s used.
+                        </TooltipContent>
+                    </Tooltip>
+                    <span id="generation-price-label" class="text-2xs uppercase text-foreground-muted">Estimated price</span>
+                </div>
+                <!-- Estimating price -->
+                <Spinner v-if="priceEstimate.status === 'loading'" class="size-3.5 text-foreground-muted" aria-label="Estimating price" />
+                <p v-else role="status" aria-labelledby="generation-price-label" class="text-right text-xs tabular-nums">{{ estimateValue }}</p>
+            </div>
 
             <!-- Generate -->
             <Button type="button" variant="primary" size="lg" class="w-full" disabled>

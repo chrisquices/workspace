@@ -3,8 +3,9 @@ export type GenerationStatus = "pending" | "queued" | "processing" | "succeeded"
 export interface GenerationEstimate {
     currency: string
     minPriceUsd: string
+    minPriceUsdFormatted: string
     maxPriceUsd: string
-    formattedPrice: string
+    maxPriceUsdFormatted: string
 }
 
 export interface GenerationEstimateInput {
