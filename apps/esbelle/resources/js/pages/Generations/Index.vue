@@ -13,10 +13,12 @@ import GenerationDetailsDialog from "@/pages/Generations/partials/GenerationDeta
 import LibraryItems from "@/pages/Generations/partials/LibraryItems.vue";
 import PromptSidebar from "@/pages/Generations/partials/PromptSidebar.vue";
 import type { Generation, GenerationFilters } from "@/types/generation";
+
 const props = defineProps<{
     generations: Generation[]
     filters: GenerationFilters
 }>();
+
 const mobileView = ref("create");
 const gridSize = useStorage<number[]>("esbelle.library.grid-size", [16], undefined, {
     initOnMounted: true,
@@ -26,10 +28,10 @@ const displayedGridSize = computed({
     get(): number[] {
         const size = gridSize.value[0] ?? 16;
 
-    return [desktopLayout.value ? size : size < 14 ? 8 : 20];
+        return [desktopLayout.value ? size : size < 14 ? 8 : 20];
     },
 
-  set(value: number[]): void {
+    set(value: number[]): void {
         gridSize.value = value;
     },
 });
@@ -39,31 +41,39 @@ const selectedGeneration = computed(function () {
     return props.generations.find(function (generation) { return generation.uuid === selectedUuid.value; }) ?? null;
 });
 let selectionTrigger: HTMLElement | null = null;
+
 function selectGeneration(uuid: string): void {
     selectionTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     selectedUuid.value = uuid;
 }
+
 function restoreSelectionFocus(event: Event): void {
     event.preventDefault();
     selectionTrigger?.focus();
 }
+
 const deleteGenerationDialog = useTemplateRef<InstanceType<typeof DeleteGenerationDialog>>("deleteGenerationDialog");
 const promptSidebar = useTemplateRef<InstanceType<typeof PromptSidebar>>("promptSidebar");
+
 function retrySelectedGeneration(generation: Generation): void {
     if (!promptSidebar.value || promptSidebar.value.busy) {
         return;
     }
-  selectedUuid.value = null;
+
+    selectedUuid.value = null;
     mobileView.value = "create";
     void promptSidebar.value.retryGeneration(generation);
 }
+
 usePoll(5000, {
     only: ["generations", "balance"],
 });
 </script>
+
 <template>
     <Head title="Generations" />
-  <Tabs as-child v-model="mobileView">
+
+    <Tabs as-child v-model="mobileView">
         <Page class="flex-col gap-0">
             <div class="shrink-0 border-b border-border p-4 lg:hidden">
                 <TabsList class="w-full" aria-label="Generation views">
@@ -72,14 +82,14 @@ usePoll(5000, {
                 </TabsList>
             </div>
 
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
                 <TabsContent value="create" force-mount class="hidden min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden data-[state=active]:flex lg:flex lg:flex-none lg:border-r lg:border-border">
                     <PageAside class="min-w-0 flex-1 overflow-hidden">
                         <PromptSidebar ref="promptSidebar" />
                     </PageAside>
                 </TabsContent>
 
-        <TabsContent value="library" force-mount class="hidden min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden data-[state=active]:flex lg:flex">
+                <TabsContent value="library" force-mount class="hidden min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden data-[state=active]:flex lg:flex">
                     <PageMain>
                         <PageSection>
                             <PageSectionHeading class="shrink-0 flex-nowrap border-b border-border">
@@ -88,7 +98,7 @@ usePoll(5000, {
                                     <span>Library</span>
                                 </PageSectionHeadingTitle>
 
-                <PageSectionHeadingActions class="flex shrink-0 gap-4">
+                                <PageSectionHeadingActions class="flex shrink-0 gap-4">
                                     <span class="text-sm whitespace-nowrap text-foreground-muted">{{ props.generations.length }} images</span>
 
                                     <!-- Item size -->
@@ -97,11 +107,12 @@ usePoll(5000, {
                                             <Slider v-model="displayedGridSize" size="sm" class="w-20" :class="{ invisible: !gridSizeReady }" :min="8" :max="20" :step="desktopLayout ? 1 : 12" :thumb-attrs="{ 'aria-label': 'Grid item size' }" />
                                         </TooltipTrigger>
 
-                    <TooltipContent>Item size</TooltipContent>
+                                        <TooltipContent>Item size</TooltipContent>
                                     </Tooltip>
                                 </PageSectionHeadingActions>
                             </PageSectionHeading>
-              <PageSectionContent>
+
+                            <PageSectionContent>
                                 <LibraryItems v-if="props.generations.length" v-show="gridSizeReady" :generations="props.generations" :item-size="displayedGridSize[0]" :selected-uuid="selectedUuid" :processing-delete="deleteGenerationDialog?.processing ?? false" :processing-retry="promptSidebar?.busy ?? true" @select="selectGeneration" @retry="retrySelectedGeneration" @delete="deleteGenerationDialog?.show($event)" />
                                 <EmptyLibrary v-else />
                             </PageSectionContent>
@@ -110,9 +121,10 @@ usePoll(5000, {
                 </TabsContent>
             </div>
 
-      <DeleteGenerationDialog ref="deleteGenerationDialog" />
+            <DeleteGenerationDialog ref="deleteGenerationDialog" />
             <GenerationDetailsDialog :generation="selectedGeneration" :processing-retry="promptSidebar?.busy ?? true" :processing-delete="deleteGenerationDialog?.processing ?? false" @retry="retrySelectedGeneration" @delete="deleteGenerationDialog?.show($event)" @close="selectedUuid = null" @close-auto-focus="restoreSelectionFocus" />
         </Page>
     </Tabs>
 </template>
+
 <style></style>

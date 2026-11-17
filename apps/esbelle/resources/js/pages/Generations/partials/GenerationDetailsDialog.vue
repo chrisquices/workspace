@@ -11,21 +11,25 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/t
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import ItemThumbnail from "@/pages/Generations/partials/ItemThumbnail.vue";
 import type { Generation } from "@/types/generation";
+
 const props = defineProps<{
     generation: Generation | null
     processingRetry: boolean
     processingDelete: boolean
 }>();
+
 const emit = defineEmits<{
     close: []
     closeAutoFocus: [event: Event]
     retry: [generation: Generation]
     delete: [generation: Generation]
 }>();
+
 function handleOpenChange(open: boolean): void {
     if (!open) emit("close");
 }
 </script>
+
 <template>
 
     <!-- Generation details Dialog -->
@@ -48,6 +52,7 @@ function handleOpenChange(open: boolean): void {
                     <div class="relative min-h-0 min-w-0 flex-1 md:h-full">
                         <ItemThumbnail :generation="props.generation" fit="contain" />
                     </div>
+
                     <Sidebar side="right" class="relative h-auto max-h-[60%] min-h-0 w-full min-w-0 rounded-xl border border-border shadow-xl md:h-full md:max-h-none md:w-96" collapsible="none">
                         <div class="flex shrink-0 items-start gap-4 p-6 pr-14 pb-0">
                             <DialogTitle class="min-w-0 flex-1 text-left">
@@ -62,6 +67,7 @@ function handleOpenChange(open: boolean): void {
                         </div>
 
                         <SidebarContent class="gap-6 p-6">
+
                             <!-- Reference Images -->
                             <Field orientation="vertical" aria-labelledby="generation-details-references-label">
                                 <FieldLabel id="generation-details-references-label" for="generation-details-references">Reference Images</FieldLabel>
@@ -81,6 +87,7 @@ function handleOpenChange(open: boolean): void {
                                     </Grid>
                                 </FieldContent>
                             </Field>
+
                             <!-- Prompt -->
                             <Field orientation="vertical">
                                 <FieldLabel for="generation-details-prompt">Prompt</FieldLabel>
@@ -88,6 +95,7 @@ function handleOpenChange(open: boolean): void {
                                     <Textarea id="generation-details-prompt" :model-value="props.generation.prompt" :rows="4" disabled class="field-sizing-fixed min-h-0 resize-none disabled:cursor-default disabled:opacity-100 md:field-sizing-content md:min-h-32 md:max-h-64" />
                                 </FieldContent>
                             </Field>
+
                             <FileMetadata
                                 class="overflow-x-auto [&_dl]:grid-cols-[minmax(0,1fr)_max-content] [&_dt]:whitespace-normal"
                                 :metadata="{
@@ -100,6 +108,7 @@ function handleOpenChange(open: boolean): void {
                         </SidebarContent>
 
                         <div class="grid shrink-0 grid-cols-2 gap-2 p-6 pt-0">
+
                             <!-- Retry -->
                             <Button type="button" variant="outline" :disabled="props.processingRetry" @click.exact="emit('retry', props.generation)">
                                 <RotateCcw aria-hidden="true" />
@@ -125,4 +134,5 @@ function handleOpenChange(open: boolean): void {
         </DialogContent>
     </Dialog>
 </template>
+
 <style></style>

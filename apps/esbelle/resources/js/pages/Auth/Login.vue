@@ -13,6 +13,7 @@ import { submit as submitLogin } from "@/actions/App/Http/Controllers/Auth/Login
 const props = defineProps<{
     status?: string
 }>();
+
 const passwordIsVisible = ref(false);
 const loginForm = useInertiaHelperForm({
     config: {
@@ -59,6 +60,7 @@ function togglePasswordVisibility(): void {
                         <span class="grid size-10 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-raised transition-colors group-hover:bg-primary/15">
                             <Sparkles class="size-5" />
                         </span>
+
                         <span class="text-base font-semibold tracking-[0.18em] text-foreground">ESBELLE</span>
                     </Link>
                 </header>
@@ -94,6 +96,7 @@ function togglePasswordVisibility(): void {
                                     required
                                     autofocus
                                     autocomplete="email" />
+
                                 <FieldError v-if="loginForm.errors.email" id="email-error" :errors="[loginForm.errors.email]" />
                             </FieldContent>
                         </Field>
@@ -121,6 +124,7 @@ function togglePasswordVisibility(): void {
                                         <Eye v-else class="size-4" />
                                     </Button>
                                 </div>
+
                                 <FieldError v-if="loginForm.errors.password" id="password-error" :errors="[loginForm.errors.password]" />
                             </FieldContent>
                         </Field>
@@ -130,6 +134,7 @@ function togglePasswordVisibility(): void {
 
                             <!-- Keep me signed in -->
                             <Checkbox id="remember" v-model:checked="loginForm.remember" name="remember" />
+
                             <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
                         </Field>
                     </FieldGroup>
@@ -152,4 +157,5 @@ function togglePasswordVisibility(): void {
         </section>
     </div>
 </template>
+
 <style></style>

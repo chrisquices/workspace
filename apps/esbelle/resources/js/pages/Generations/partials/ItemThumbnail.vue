@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { Badge } from "workspace-packages/ui/badge";
 import { Spinner } from "workspace-packages/ui/spinner";
 import type { Generation } from "@/types/generation";
+
 const props = withDefaults(defineProps<{
     generation: Generation
     fit?: "cover" | "contain"
@@ -19,10 +20,12 @@ const statusVariants = {
     succeeded: "success",
     failed: "destructive",
 } as const;
+
 function handleImageError(): void {
     failedUrl.value = props.generation.imageUrl;
 }
 </script>
+
 <template>
     <div class="relative isolate flex size-full items-center justify-center overflow-hidden text-foreground-muted" :class="props.fit === 'cover' ? 'bg-surface-muted' : ''">
         <template v-if="props.generation.status === 'succeeded' && props.generation.imageUrl && !props.generation.imageExpired && failedUrl !== props.generation.imageUrl">
@@ -35,10 +38,12 @@ function handleImageError(): void {
                 loading="lazy"
                 @error="handleImageError">
         </template>
+
         <div v-else-if="props.generation.status === 'pending' || props.generation.status === 'queued' || props.generation.status === 'processing'" class="flex flex-col items-center gap-3" role="status">
             <Spinner class="size-6" />
             <span class="text-sm capitalize">{{ props.generation.status }}</span>
         </div>
+
         <div v-else class="flex flex-col items-center gap-3 p-4 text-center">
             <ImageOff class="size-8" aria-hidden="true" />
             <span class="line-clamp-3 max-w-full break-words text-sm">{{ props.generation.status === 'failed' ? (props.generation.errorMessage || 'Generation failed') : 'Image unavailable' }}</span>
@@ -49,4 +54,5 @@ function handleImageError(): void {
         </Badge>
     </div>
 </template>
+
 <style></style>

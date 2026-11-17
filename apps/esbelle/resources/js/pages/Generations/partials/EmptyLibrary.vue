@@ -2,13 +2,16 @@
 import { Sparkles } from "@lucide/vue";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 </script>
+
 <template>
+
     <!-- No generations yet -->
     <Empty>
         <EmptyHeader>
             <EmptyMedia>
                 <Sparkles class="size-10" aria-hidden="true" />
             </EmptyMedia>
+
             <EmptyTitle>No generations yet</EmptyTitle>
             <EmptyDescription>
                 Have an idea?
@@ -18,4 +21,5 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "wo
         </EmptyHeader>
     </Empty>
 </template>
+
 <style></style>

@@ -36,12 +36,12 @@ const usages = [
         profitLabel: "$0.1250",
     },
 ];
-
 const sortedUsages = computed(function () {
     return sort(usages, {
         by: function (usage) {
             return usage[sortBy.value];
         },
+
         direction: sortDirection.value,
     });
 });
@@ -63,7 +63,7 @@ function sortUsages(column: UserUsageSortColumn): void {
             <PageSection>
                 <PageSectionHeading class="shrink-0 border-b border-border">
                     <PageSectionHeadingTitle as="h1" class="font-medium tracking-wide">
-                        Usage
+                        
                     </PageSectionHeadingTitle>
                 </PageSectionHeading>
 

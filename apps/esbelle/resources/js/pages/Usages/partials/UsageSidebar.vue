@@ -5,6 +5,7 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton,
 import { index, indexAdmin } from "@/actions/App/Http/Controllers/UsageController";
 import { PageAside } from "@/components/Page";
 </script>
+
 <template>
     <PageAside class="border-b border-border lg:border-r lg:border-b-0">
         <Sidebar size="default" side="left" class="min-h-0 w-full lg:w-sidebar-width" collapsible="none">

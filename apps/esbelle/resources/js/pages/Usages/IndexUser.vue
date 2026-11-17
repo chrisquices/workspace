@@ -40,6 +40,7 @@ const visibleTransactions = computed(function () {
         by: function (transaction) {
             return transaction[sortBy.value];
         },
+
         direction: sortDirection.value,
     });
 });
@@ -64,6 +65,7 @@ function sortTransactions(column: typeof sortBy.value): void {
                         Usage
                     </PageSectionHeadingTitle>
                 </PageSectionHeading>
+
                 <!-- Transaction filters -->
                 <div class="flex min-h-header-height-sm shrink-0 items-center bg-surface-muted px-2 py-1 solid-surface noise-texture">
                     <ToggleGroup v-model="transactionFilter" type="single" variant="ghost" size="sm" :spacing="1" class="flex-wrap" aria-label="Transaction filters">
@@ -72,10 +74,12 @@ function sortTransactions(column: typeof sortBy.value): void {
                         <ToggleGroupItem class="rounded-full" value="all">
                             All Transactions
                         </ToggleGroupItem>
+
                         <!-- Credit Purchases -->
                         <ToggleGroupItem class="rounded-full" value="purchases">
                             Credit Purchases
                         </ToggleGroupItem>
+
                         <!-- Image Generation -->
                         <ToggleGroupItem class="rounded-full" value="generations">
                             Image Generation
@@ -87,8 +91,10 @@ function sortTransactions(column: typeof sortBy.value): void {
                     <Table>
                         <TableHeader>
                             <TableRow>
+
                                 <!-- Transaction -->
                                 <TableHead sortable :sorted="sortBy === 'transaction'" :sort-direction="sortDirection" @click="sortTransactions('transaction')">
+
                                     <!-- Transaction -->
                                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                                         <span>Transaction</span>
@@ -97,6 +103,7 @@ function sortTransactions(column: typeof sortBy.value): void {
 
                                 <!-- Date -->
                                 <TableHead sortable :sorted="sortBy === 'date'" :sort-direction="sortDirection" @click="sortTransactions('date')">
+
                                     <!-- Date -->
                                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                                         <span>Date</span>
@@ -105,6 +112,7 @@ function sortTransactions(column: typeof sortBy.value): void {
 
                                 <!-- Amount -->
                                 <TableHead class="text-right" sortable :sorted="sortBy === 'amount'" :sort-direction="sortDirection" @click="sortTransactions('amount')">
+
                                     <!-- Amount -->
                                     <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                                         <span>Amount</span>
@@ -120,10 +128,12 @@ function sortTransactions(column: typeof sortBy.value): void {
                                 <TableCell>
                                     {{ transaction.transaction }}
                                 </TableCell>
+
                                 <!-- Date -->
                                 <TableCell>
                                     {{ transaction.dateLabel }}
                                 </TableCell>
+
                                 <!-- Amount -->
                                 <TableCell class="text-right tabular-nums">
                                     {{ transaction.amountLabel }}
