@@ -18,12 +18,6 @@ class UserSeeder extends Seeder
                 'password' => '$2y$12$RRNRvgEu6otXgxIDUt8IGeM6yCEaNub/0UZPGBDxmoUn8HO3sC04C',
                 'is_superadmin' => false,
             ],
-            [
-                'name' => 'Default Admin',
-                'email' => 'admin@email.com',
-                'password' => '$2y$12$RRNRvgEu6otXgxIDUt8IGeM6yCEaNub/0UZPGBDxmoUn8HO3sC04C',
-                'is_superadmin' => true,
-            ],
         ];
 
         foreach ($users as $user) {

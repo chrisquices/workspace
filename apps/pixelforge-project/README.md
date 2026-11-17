@@ -65,13 +65,24 @@ The `/usage` report shows daily credit spend, provider costs, and profit per use
 
 ### Demo Credentials
 
-| Email | Password |
-| --- | --- |
-| user@email.com | password |
+| Account | Email | Password |
+| --- | --- | --- |
+| User | user@email.com | password |
+
+The account is created by the database seeder and can access the usage report.
 
 Configure Pixelforge to send webhooks to `POST /webhooks/pixelforge` on a publicly reachable app URL. The dev command starts the queue worker and scheduler; deployment needs both running separately. Build assets with `npm run build`.
 
 The scheduler runs `generations:sync` every minute to recover existing generations. Unknown provider records are skipped when no local generation matches their provider ID or submission UUID.
+
+---
+
+## Demo Shortcuts
+
+- **Shared report access.** Any signed-in user can view all users’ usage. Operator-only access was deliberately omitted to make assessment easier.
+- **Demo login.** Seeded credentials are public, and the login form prefills the user account even in production. This deployment is intended for evaluation.
+- **Simple billing.** As requested by the assessment, purchases are simulated: each click adds $5 without a payment provider. The pricing markup is fixed at 25% in configuration.
+- **Manual reconciliation.** The report uses locally recorded provider costs, grouped by UTC completion day. Comparing them with Pixelforge’s `GET /v1/usage` is a manual check; there is no reconciliation dashboard or automatic discrepancy resolution.
 
 ---
 
