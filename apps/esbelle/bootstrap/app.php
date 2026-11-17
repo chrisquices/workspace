@@ -13,6 +13,12 @@ use Symfony\Component\HttpFoundation\Response;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php', health: '/up')
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->preventRequestForgery(except: ['webhooks/pixelforge']);
+
+        $middleware->redirectGuestsTo(function (): string {
+            return route('login.index');
+        });
+
         $middleware->redirectUsersTo(function (): string {
             return route('generations.index');
         });
@@ -21,13 +27,13 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(function (Request $request): bool {
-            return $request->is('api/*') || $request->expectsJson();
+            return $request->is('api/*', 'webhooks/pixelforge') || $request->expectsJson();
         });
 
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
             $status = $response->getStatusCode();
 
-            if ($request->is('api/*') || $request->expectsJson() || ($status !== 400 && $status !== 404 && $status !== 405 && ($status < 500 || $status >= 600))) {
+            if ($request->is('api/*', 'webhooks/pixelforge') || $request->expectsJson() || ($status !== 400 && $status !== 404 && $status !== 405 && ($status < 500 || $status >= 600))) {
                 return $response;
             }
 

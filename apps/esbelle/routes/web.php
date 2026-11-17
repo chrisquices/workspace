@@ -2,11 +2,16 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\GenerationController;
+use App\Http\Controllers\PixelforgeWebhookController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 // Public routes
 Route::middleware([])->group(function () {
+
+    Route::prefix('/webhooks')->name('webhooks.')->group(function () {
+        Route::post('/pixelforge', [PixelforgeWebhookController::class, 'store'])->name('pixelforge');
+    });
 
     // Generation landing route
     Route::prefix('')->name('')->group(function () {
@@ -18,9 +23,9 @@ Route::middleware([])->group(function () {
 Route::middleware('guest')->group(function () {
 
     // Login routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/login', [LoginController::class, 'index'])->name('login');
-        Route::post('/login', [LoginController::class, 'submit'])->middleware('throttle:login')->name('login.store');
+    Route::prefix('login')->name('login.')->group(function () {
+        Route::get('/', [LoginController::class, 'index'])->name('index');
+        Route::post('/', [LoginController::class, 'submit'])->middleware('throttle:login')->name('submit');
     });
 
 });
@@ -29,8 +34,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
 
     // Logout routes
-    Route::prefix('')->name('')->group(function () {
-        Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::prefix('logout')->name('logout.')->group(function () {
+        Route::post('/', [AuthenticatedSessionController::class, 'destroy'])->name('submit');
     });
 });
 

@@ -8,7 +8,7 @@ import { Checkbox } from 'workspace-packages/ui/checkbox';
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspace-packages/ui/field';
 import { Input } from 'workspace-packages/ui/input';
 import { index as home } from '@/routes/home';
-import { store } from '@/routes/login';
+import { submit as submitLogin } from '@/actions/App/Http/Controllers/Auth/LoginController';
 
 const props = defineProps<{
     status?: string;
@@ -30,7 +30,7 @@ const loginForm = useInertiaHelperForm({
         },
 
         submit(): void {
-            this.post(store.url(), {
+            this.post(submitLogin.url(), {
                 onSuccess() {
                     loginForm.password = '';
                 },

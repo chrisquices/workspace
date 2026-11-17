@@ -5,7 +5,7 @@ import { onMounted, ref } from "vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { index as generations } from "@/actions/App/Http/Controllers/GenerationController";
-import { logout } from "@/routes";
+import { destroy as logout } from "@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController";
 import esbelleLogo from "@/../img/esbelle.png";
 
 const toastMounted = ref(false);

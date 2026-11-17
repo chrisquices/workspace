@@ -267,6 +267,91 @@ class GenerationService
         });
     }
 
+    /** @param array<string, mixed> $event */
+    public function handleGenerationWebhook(array $event): void
+    {
+        DB::transaction(function () use ($event): void {
+            $inserted = DB::table('webhook_events')->insertOrIgnore([
+                'provider_event_id' => $event['id'],
+                'type' => $event['type'],
+                'payload' => json_encode($event, JSON_THROW_ON_ERROR),
+                'occurred_at' => $event['created_at'],
+            ]);
+
+            if ($inserted === 0) {
+                return;
+            }
+
+            $generation = null;
+
+            if ($event['type'] !== 'ping') {
+                $webhookGeneration = $event['data']['object'];
+                $generation = Generation::query()
+                    ->where('provider_generation_id', $webhookGeneration['id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                $submissionKey = $webhookGeneration['metadata']['generation_uuid'] ?? null;
+                if ($generation === null && $submissionKey !== null) {
+                    $generation = Generation::query()
+                        ->where('uuid', $submissionKey)
+                        ->whereNull('provider_generation_id')
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                if ($generation !== null && ! in_array($generation->status, ['succeeded', 'failed'], true)) {
+                    $changes = [
+                        'provider_generation_id' => $webhookGeneration['id'],
+                        'provider_rates' => $webhookGeneration['rates'],
+                        'provider_created_at' => $webhookGeneration['created_at'],
+                        'started_at' => $webhookGeneration['started_at'] ?? null,
+                        'status' => $webhookGeneration['status'],
+                        'error_code' => null,
+                        'error_message' => null,
+                    ];
+
+                    if ($webhookGeneration['status'] === 'succeeded') {
+                        $usage = $webhookGeneration['usage'];
+                        $providerCost = GenerationHelper::calculateCost($usage, $webhookGeneration['rates']);
+                        $actualCost = (string) BigDecimal::of($providerCost)->multipliedBy($generation->pricing_snapshot['price_multiplier']);
+
+                        $changes += [
+                            'input_text_tokens' => $usage['input_text_tokens'],
+                            'input_image_tokens' => $usage['input_image_tokens'],
+                            'output_tokens' => $usage['output_tokens'],
+                            'reasoning_tokens' => $usage['reasoning_tokens'],
+                            'provider_cost' => $providerCost,
+                            'actual_cost' => $actualCost,
+                            'image_url' => $webhookGeneration['image_url'],
+                            'image_url_expires_at' => $webhookGeneration['image_url_expires_at'],
+                            'completed_at' => $webhookGeneration['completed_at'],
+                        ];
+                    }
+
+                    if ($webhookGeneration['status'] === 'failed') {
+                        $changes = array_replace($changes, [
+                            'provider_cost' => '0',
+                            'actual_cost' => '0',
+                            'completed_at' => $webhookGeneration['completed_at'],
+                            'error_code' => $webhookGeneration['error']['code'],
+                            'error_message' => 'We couldn’t generate this image. You weren’t charged.',
+                        ]);
+                    }
+
+                    $generation->update($changes);
+                }
+            }
+
+            DB::table('webhook_events')
+                ->where('provider_event_id', $event['id'])
+                ->update([
+                    'generation_id' => $generation?->id,
+                    'processed_at' => now(),
+                ]);
+        });
+    }
+
     private function queueSubmission(int $generationId): void
     {
         if (! Generation::query()
