@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { LogOut, Settings, Sparkles } from "@lucide/vue";
+import { LogOut, Sparkles, Zap } from "@lucide/vue";
 import { onMounted, ref, useTemplateRef } from "vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Button } from "workspace-packages/ui/button";
@@ -36,17 +36,17 @@ onMounted(function () {
                     </Link>
                 </Button>
                 <Button as-child variant="ghost" size="sm" :class="{ 'bg-surface-muted': $page.component.startsWith('Settings/') }">
-                    <Link :href="usage()" :aria-current="$page.component.startsWith('Settings/') ? 'page' : undefined" title="Usage">
-                        <Settings aria-hidden="true" />
-                        <span class="sr-only sm:not-sr-only">Usage</span>
+                    <Link :href="usage()" :aria-current="$page.component.startsWith('Settings/') ? 'page' : undefined" title="Usage History">
+                        <Zap aria-hidden="true" />
+                        <span class="sr-only sm:not-sr-only">Usage History</span>
                     </Link>
                 </Button>
             </nav>
 
             <!-- Account actions -->
             <div class="ml-auto flex shrink-0 items-center gap-2">
-                <Button type="button" variant="outline" size="sm" class="rounded-full tabular-nums font-bold text-sm tracking-wide" aria-label="Credit balance: $5.00. Purchase credits" @click="purchaseCreditsDialog?.show()">
-                    $5.00
+                <Button v-if="$page.props.balance" type="button" variant="outline" size="sm" class="rounded-full tabular-nums font-bold text-sm tracking-wide" :aria-label="`Usable balance: ${$page.props.balance.spendableBalance}. Buy credits`" @click="purchaseCreditsDialog?.show()">
+                    <span>{{ $page.props.balance.spendableBalance }}</span>
                 </Button>
                 <Button as-child variant="ghost" size="sm">
                     <Link :href="logout()" as="button" title="Sign out">

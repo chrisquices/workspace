@@ -60,7 +60,7 @@ function retrySelectedGeneration(generation: Generation): void {
 }
 
 usePoll(5000, {
-  only: ["generations"],
+  only: ["generations", "balance"],
 });
 
 </script>
