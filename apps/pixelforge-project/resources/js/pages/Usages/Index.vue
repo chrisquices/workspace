@@ -13,11 +13,12 @@ import UsageReconciliation from "@/pages/Usages/partials/UsageReconciliation.vue
 import UsersUsageFilters from "@/pages/Usages/partials/UsersUsageFilters.vue";
 import UsersUsageSummary from "@/pages/Usages/partials/UsersUsageSummary.vue";
 import UsersUsageTable from "@/pages/Usages/partials/UsersUsageTable.vue";
-import type { UsageUserOption, UserUsage, UserUsageSortColumn } from "@/types/usage";
+import type { UsageReconciliationTotals, UsageUserOption, UserUsage, UserUsageSortColumn } from "@/types/usage";
 
 const props = defineProps<{
     usages: UserUsage[]
     users: UsageUserOption[]
+    reconciliation: UsageReconciliationTotals | null
     filters: {
         startDate: string
         endDate: string
@@ -117,43 +118,6 @@ const summary = computed(function () {
         profit: demoCurrencyFormatter.format(totals.profit),
     };
 });
-const demoProviderUsage = [
-    {
-        date: "2026-11-17",
-        cost: 1,
-    },
-    {
-        date: "2026-11-16",
-        cost: 0.5,
-    },
-];
-const reconciliation = computed(function () {
-    const start = props.filters.startDate;
-    const end = props.filters.endDate;
-    const localProviderCost = props.usages.reduce(
-        function (total, usage) {
-            return total + Number(usage.providerCost);
-        },
-        0,
-    );
-    const providerReportedCost = demoProviderUsage
-        .filter(function (usage) {
-            return !start || !end || (usage.date >= start && usage.date <= end);
-        })
-        .reduce(
-            function (total, usage) {
-                return total + usage.cost;
-            },
-            0,
-        );
-
-    return {
-        localProviderCost: demoCurrencyFormatter.format(localProviderCost),
-        providerReportedCost: demoCurrencyFormatter.format(providerReportedCost),
-        difference: demoCurrencyFormatter.format(localProviderCost - providerReportedCost),
-    };
-});
-
 function sortUsages(column: UserUsageSortColumn): void {
     sortDirection.value = sortBy.value === column && sortDirection.value === "asc" ? "desc" : "asc";
     sortBy.value = column;
@@ -184,10 +148,8 @@ function sortUsages(column: UserUsageSortColumn): void {
                     <UsersUsageSummary :credit-spend="summary.creditSpend" :provider-cost="summary.providerCost" :profit="summary.profit" />
                     <UsersUsageTable :usages="sortedUsages" :sort-by="sortBy" :sort-direction="sortDirection" @sort="sortUsages" />
                     <UsageReconciliation
-                        :local-provider-cost="reconciliation.localProviderCost"
-                        :provider-reported-cost="reconciliation.providerReportedCost"
-                        :difference="reconciliation.difference"
-                        description="Demo comparison for the current selection. Pixelforge usage is not connected yet." />
+                        :reconciliation="props.reconciliation"
+                        description="All users for the selected UTC dates, compared with the configured Pixelforge API key. The user filter does not apply." />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
