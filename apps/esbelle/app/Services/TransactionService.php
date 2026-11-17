@@ -62,8 +62,8 @@ class TransactionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($generation->status !== 'succeeded' || $generation->actual_cost === null) {
-                throw new LogicException('Only successful generations with a final cost can be settled.');
+            if (! in_array($generation->status, ['succeeded', 'failed'], true) || $generation->actual_cost === null) {
+                throw new LogicException('Only completed generations with a final cost can be settled.');
             }
 
             if (BigDecimal::of($generation->reserved_amount)->isZero()) {
@@ -77,7 +77,7 @@ class TransactionService
 
             $actualCost = BigDecimal::of($generation->actual_cost);
 
-            if ($actualCost->isGreaterThan('0')) {
+            if ($generation->status === 'succeeded' && $actualCost->isGreaterThan('0')) {
                 $amount = (string) $actualCost->negated();
                 $transaction = Transaction::query()
                     ->firstOrCreate([
@@ -112,10 +112,10 @@ class TransactionService
                     'uuid' => $transactionKey,
                 ], [
                     'user_id' => $userId,
-                    'amount' => '10',
+                    'amount' => '5',
                 ]);
 
-            if ($transaction->user_id !== $userId || $transaction->generation_id !== null || ! BigDecimal::of($transaction->amount)->isEqualTo('10')) {
+            if ($transaction->user_id !== $userId || $transaction->generation_id !== null || ! BigDecimal::of($transaction->amount)->isEqualTo('5')) {
                 throw ValidationException::withMessages([
                     'transactionKey' => 'We couldn’t complete your purchase. Please refresh the page and try again.',
                 ]);

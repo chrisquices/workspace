@@ -313,6 +313,8 @@ class GenerationService
                     'error_message' => 'We couldn’t generate this image. You weren’t charged.',
                 ]));
 
+                $this->transactions->settleGeneration($generation->id);
+
                 return;
             }
 
@@ -511,7 +513,7 @@ class GenerationService
 
             $generation->update($changes);
 
-            if ($providerGeneration['status'] === 'succeeded') {
+            if (in_array($providerGeneration['status'], ['succeeded', 'failed'], true)) {
                 $this->transactions->settleGeneration($generation->id);
             }
         });
@@ -565,6 +567,8 @@ class GenerationService
                 'error_code' => $generation->error_code ?? 'submission_failed',
                 'error_message' => $message,
             ]);
+
+            $this->transactions->settleGeneration($generation->id);
         });
     }
 }
