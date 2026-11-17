@@ -11,7 +11,7 @@ import UsageReconciliation from "@/pages/Usages/partials/UsageReconciliation.vue
 import UsersUsageFilters from "@/pages/Usages/partials/UsersUsageFilters.vue";
 import UsersUsageSummary from "@/pages/Usages/partials/UsersUsageSummary.vue";
 import UsersUsageTable from "@/pages/Usages/partials/UsersUsageTable.vue";
-import type { UsageUserOption, UserUsageSortColumn } from "@/types/usage";
+import type { UsageUserOption, UserUsage, UserUsageSortColumn } from "@/types/usage";
 
 const currentDate = today("UTC");
 const dateRange = shallowRef<DateRange>({
@@ -33,30 +33,30 @@ const users: UsageUserOption[] = [
 ];
 const sortBy = ref<UserUsageSortColumn>("date");
 const sortDirection = ref<SortDirection>("desc");
-const usages = [
+const usages: UserUsage[] = [
     {
         date: "2026-11-17",
-        dateLabel: "Nov 17, 2026",
+        dateFormatted: "Nov 17, 2026",
         userId: 1,
         userName: "Demo User",
-        creditSpend: 1.25,
-        creditSpendLabel: "$1.2500",
-        providerCost: 1,
-        providerCostLabel: "$1.0000",
-        profit: 0.25,
-        profitLabel: "$0.2500",
+        creditSpend: "1.250000000000",
+        creditSpendFormatted: "$1.2500",
+        providerCost: "1.000000000000",
+        providerCostFormatted: "$1.0000",
+        profit: "0.250000000000",
+        profitFormatted: "$0.2500",
     },
     {
         date: "2026-11-16",
-        dateLabel: "Nov 16, 2026",
+        dateFormatted: "Nov 16, 2026",
         userId: 2,
         userName: "Example User",
-        creditSpend: 0.625,
-        creditSpendLabel: "$0.6250",
-        providerCost: 0.5,
-        providerCostLabel: "$0.5000",
-        profit: 0.125,
-        profitLabel: "$0.1250",
+        creditSpend: "0.625000000000",
+        creditSpendFormatted: "$0.6250",
+        providerCost: "0.500000000000",
+        providerCostFormatted: "$0.5000",
+        profit: "0.125000000000",
+        profitFormatted: "$0.1250",
     },
 ];
 const dateFilteredUsages = computed(function () {
@@ -74,7 +74,9 @@ const sortedUsages = computed(function () {
 
     return sort(filteredUsages, {
         by: function (usage) {
-            return usage[sortBy.value];
+            const value = usage[sortBy.value];
+
+            return sortBy.value === "date" || sortBy.value === "userName" ? value : Number(value);
         },
 
         direction: sortDirection.value,
@@ -90,9 +92,9 @@ const summary = computed(function () {
     const totals = sortedUsages.value.reduce(
         function (total, usage) {
             return {
-                creditSpend: total.creditSpend + usage.creditSpend,
-                providerCost: total.providerCost + usage.providerCost,
-                profit: total.profit + usage.profit,
+                creditSpend: total.creditSpend + Number(usage.creditSpend),
+                providerCost: total.providerCost + Number(usage.providerCost),
+                profit: total.profit + Number(usage.profit),
             };
         },
         {
@@ -123,7 +125,7 @@ const reconciliation = computed(function () {
     const end = dateRange.value.end?.toString();
     const localProviderCost = dateFilteredUsages.value.reduce(
         function (total, usage) {
-            return total + usage.providerCost;
+            return total + Number(usage.providerCost);
         },
         0,
     );

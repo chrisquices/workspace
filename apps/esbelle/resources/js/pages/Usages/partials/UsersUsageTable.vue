@@ -55,7 +55,7 @@ const emit = defineEmits<{
 
                 <!-- Date -->
                 <TableCell>
-                    {{ usage.dateLabel }}
+                    {{ usage.dateFormatted }}
                 </TableCell>
 
                 <!-- User -->
@@ -65,17 +65,17 @@ const emit = defineEmits<{
 
                 <!-- Credit Spend -->
                 <TableCell class="text-right tabular-nums">
-                    {{ usage.creditSpendLabel }}
+                    {{ usage.creditSpendFormatted }}
                 </TableCell>
 
                 <!-- Provider Cost -->
                 <TableCell class="text-right tabular-nums">
-                    {{ usage.providerCostLabel }}
+                    {{ usage.providerCostFormatted }}
                 </TableCell>
 
                 <!-- Profit -->
                 <TableCell class="text-right tabular-nums">
-                    {{ usage.profitLabel }}
+                    {{ usage.profitFormatted }}
                 </TableCell>
             </TableRow>
 

@@ -7,10 +7,13 @@ export interface UsageUserOption {
 
 export interface UserUsage {
     date: string
-    dateLabel: string
+    dateFormatted: string
     userId: number
     userName: string
-    creditSpendLabel: string
-    providerCostLabel: string
-    profitLabel: string
+    creditSpend: string
+    creditSpendFormatted: string
+    providerCost: string
+    providerCostFormatted: string
+    profit: string
+    profitFormatted: string
 }
