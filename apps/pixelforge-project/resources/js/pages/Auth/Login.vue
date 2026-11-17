@@ -23,8 +23,8 @@ const loginForm = useInertiaHelperForm({
         minimumLoading: false,
     },
     form: {
-        email: import.meta.env.DEV ? "user@email.com" : "",
-        password: import.meta.env.DEV ? "password" : "",
+        email: "user@email.com",
+        password: "password",
         remember: false,
 
         handleSubmit(): void {
@@ -132,7 +132,7 @@ function togglePasswordVisibility(): void {
                                 <div class="flex items-center gap-2.5">
 
                                     <!-- Keep me signed in -->
-                                    <Checkbox id="remember" name="remember" v-model:checked="loginForm.remember" />
+                                    <Checkbox id="remember" name="remember" v-model="loginForm.remember" />
 
                                     <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
                                 </div>
