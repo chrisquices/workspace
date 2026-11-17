@@ -10,13 +10,14 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $uuid
  * @property int $user_id
+ * @property int|null $generation_id
  * @property string $amount
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-class CreditPurchase extends Model
+class Transaction extends Model
 {
-    protected $table = 'credit_purchases';
+    protected $table = 'transactions';
 
     protected $guarded = ['id'];
 
@@ -26,6 +27,7 @@ class CreditPurchase extends Model
 
     protected $casts = [
         'user_id' => 'integer',
+        'generation_id' => 'integer',
         'amount' => 'decimal:12',
     ];
 
@@ -33,5 +35,11 @@ class CreditPurchase extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Generation, $this> */
+    public function generation(): BelongsTo
+    {
+        return $this->belongsTo(Generation::class);
     }
 }

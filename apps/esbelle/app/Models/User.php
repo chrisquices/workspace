@@ -14,7 +14,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property bool $is_superadmin
- * @property string $credit_balance
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -37,13 +36,12 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_superadmin' => 'boolean',
-        'credit_balance' => 'decimal:12',
         'password' => 'hashed',
     ];
 
-    /** @return HasMany<CreditPurchase, $this> */
-    public function creditPurchases(): HasMany
+    /** @return HasMany<Transaction, $this> */
+    public function transactions(): HasMany
     {
-        return $this->hasMany(CreditPurchase::class);
+        return $this->hasMany(Transaction::class);
     }
 }
