@@ -38,7 +38,7 @@ function handleOpenChange(open: boolean): void {
         :dismissible="true"
         :processing="false"
         @update:open="handleOpenChange">
-        <DialogContent :show-close-button="false" class="isolate flex flex-col gap-0 overflow-hidden bg-surface-muted p-0 sm:max-w-6xl" @close-auto-focus="emit('closeAutoFocus', $event)">
+        <DialogContent class="isolate flex flex-col gap-0 overflow-hidden bg-surface-muted p-0 sm:max-w-6xl" :show-close-button="false" @close-auto-focus="emit('closeAutoFocus', $event)">
             <template v-if="props.generation">
                 <img
                     v-if="props.generation.status === 'succeeded' && props.generation.imageUrl && !props.generation.imageExpired"
@@ -50,7 +50,7 @@ function handleOpenChange(open: boolean): void {
                 <DialogDescription class="sr-only">Generated image, prompt, and generation details.</DialogDescription>
                 <div class="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4 md:flex-row">
                     <div class="relative min-h-0 min-w-0 flex-1 md:h-full">
-                        <ItemThumbnail :generation="props.generation" fit="contain" />
+                        <ItemThumbnail fit="contain" :generation="props.generation" />
                     </div>
 
                     <Sidebar side="right" class="relative h-auto max-h-[60%] min-h-0 w-full min-w-0 rounded-xl border border-border shadow-xl md:h-full md:max-h-none md:w-96" collapsible="none">
@@ -74,19 +74,19 @@ function handleOpenChange(open: boolean): void {
                                 <FieldLabel id="generation-details-references-label" for="generation-details-references">Reference Images</FieldLabel>
                                 <FieldContent>
                                     <div>
-                                    <Grid
-                                        id="generation-details-references"
-                                        gap="sm"
-                                        style="grid-template-columns: repeat(4, minmax(0, 1fr))">
-                                        <GridItem
-                                            v-for="slot in 4"
-                                            :key="slot">
-                                            <GridItemContent class="bg-input">
-                                                <img v-if="props.generation.referenceImages[slot - 1]" :src="props.generation.referenceImages[slot - 1]" :alt="`Reference image ${slot}`" class="size-full object-cover" loading="lazy">
-                                                <span v-else class="flex size-full items-center justify-center p-1 text-center text-xs text-foreground-muted" title="No reference image was provided for this slot.">Not used</span>
-                                            </GridItemContent>
-                                        </GridItem>
-                                    </Grid>
+                                        <Grid
+                                            id="generation-details-references"
+                                            gap="sm"
+                                            style="grid-template-columns: repeat(4, minmax(0, 1fr))">
+                                            <GridItem
+                                                v-for="slot in 4"
+                                                :key="slot">
+                                                <GridItemContent class="bg-input">
+                                                    <img v-if="props.generation.referenceImages[slot - 1]" :src="props.generation.referenceImages[slot - 1]" :alt="`Reference image ${slot}`" class="size-full object-cover" loading="lazy">
+                                                    <span v-else class="flex size-full items-center justify-center p-1 text-center text-xs text-foreground-muted" title="No reference image was provided for this slot.">Not used</span>
+                                                </GridItemContent>
+                                            </GridItem>
+                                        </Grid>
                                     </div>
                                 </FieldContent>
                             </Field>
@@ -95,7 +95,7 @@ function handleOpenChange(open: boolean): void {
                             <Field orientation="vertical" :data-invalid="false">
                                 <FieldLabel for="generation-details-prompt">Prompt</FieldLabel>
                                 <FieldContent>
-                                    <Textarea id="generation-details-prompt" :model-value="props.generation.prompt" :rows="4" disabled class="field-sizing-fixed min-h-0 resize-none disabled:cursor-default disabled:opacity-100 md:field-sizing-content md:min-h-32 md:max-h-64" />
+                                    <Textarea id="generation-details-prompt" :rows="4" class="field-sizing-fixed min-h-0 resize-none disabled:cursor-default disabled:opacity-100 md:field-sizing-content md:min-h-32 md:max-h-64" :model-value="props.generation.prompt" disabled />
                                 </FieldContent>
                             </Field>
 

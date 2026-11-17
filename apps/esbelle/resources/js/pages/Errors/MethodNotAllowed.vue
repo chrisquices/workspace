@@ -7,7 +7,7 @@ const props = defineProps<{
 </script>
 
 <template>
-    <ErrorPage :status="props.status" title="Method not allowed" heading="This action isn’t supported here." description="The requested method isn’t allowed for this address." />
+    <ErrorPage heading="This action isn’t supported here." description="The requested method isn’t allowed for this address." :status="props.status" title="Method not allowed" />
 </template>
 
 <style></style>

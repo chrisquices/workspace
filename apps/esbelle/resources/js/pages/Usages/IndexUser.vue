@@ -68,7 +68,7 @@ function sortTransactions(column: typeof sortBy.value): void {
 
                 <!-- Transaction filters -->
                 <div class="flex min-h-header-height-sm shrink-0 items-center bg-surface-muted px-2 py-1 solid-surface noise-texture">
-                    <ToggleGroup v-model="transactionFilter" type="single" variant="ghost" size="sm" :spacing="1" class="flex-wrap" aria-label="Transaction filters">
+                    <ToggleGroup type="single" variant="ghost" size="sm" :spacing="1" class="flex-wrap" v-model="transactionFilter" aria-label="Transaction filters">
 
                         <!-- All Transactions -->
                         <ToggleGroupItem class="rounded-full" value="all">

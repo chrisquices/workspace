@@ -331,19 +331,21 @@ watch(
         </SidebarHeader>
 
         <SidebarContent class="gap-6 p-4">
-                <!-- Pixelforge -->
-                <Button type="button" variant="outline" size="lg" class="grid! h-auto! w-full grid-cols-[auto_1fr] gap-x-3 gap-y-0 p-4! border border-border bg-input text-left">
-                    <span class="col-start-2 row-start-1 text-sm">Pixelforge</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="col-start-1 row-span-2 row-start-1 size-9 fill-current" aria-hidden="true">
-                        <rect x="2" y="2" width="9" height="9" rx="1.5" />
-                        <rect x="13" y="2" width="9" height="9" rx="1.5" opacity="0.6" />
-                        <rect x="2" y="13" width="9" height="9" rx="1.5" opacity="0.6" />
-                        <rect x="13" y="13" width="9" height="9" rx="1.5" opacity="0.3" />
-                    </svg>
-                    <span class="col-start-2 row-start-2 whitespace-normal text-2xs font-normal text-foreground-muted">Image Generation Simulator</span>
-                </Button>
+
+            <!-- Pixelforge -->
+            <Button type="button" variant="outline" size="lg" class="grid! h-auto! w-full grid-cols-[auto_1fr] gap-x-3 gap-y-0 p-4! border border-border bg-input text-left">
+                <span class="col-start-2 row-start-1 text-sm">Pixelforge</span>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="col-start-1 row-span-2 row-start-1 size-9 fill-current" aria-hidden="true">
+                    <rect width="9" height="9" x="2" y="2" rx="1.5" />
+                    <rect width="9" height="9" x="13" y="2" rx="1.5" opacity="0.6" />
+                    <rect width="9" height="9" x="2" y="13" rx="1.5" opacity="0.6" />
+                    <rect width="9" height="9" x="13" y="13" rx="1.5" opacity="0.3" />
+                </svg>
+                <span class="col-start-2 row-start-2 whitespace-normal text-2xs font-normal text-foreground-muted">Image Generation Simulator</span>
+            </Button>
 
             <FieldGroup>
+
                 <!-- Reference Images -->
                 <Field orientation="vertical" :data-invalid="Boolean(referenceError)" aria-labelledby="generation-reference-label" :aria-describedby="referenceError ? 'generation-reference-error' : undefined">
                     <FieldLabel id="generation-reference-label" for="generation-reference-add" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
@@ -355,8 +357,8 @@ watch(
                         <div ref="referenceDropzone">
                             <Grid
                                 gap="sm"
-                                style="grid-template-columns: repeat(5, minmax(0, 1fr))"
-                                :class="{ 'rounded-lg ring-2 ring-accent': referenceState?.draggingOver }">
+                                :class="{ 'rounded-lg ring-2 ring-accent': referenceState?.draggingOver }"
+                                style="grid-template-columns: repeat(5, minmax(0, 1fr))">
                                 <GridItem
                                     id="generation-reference-add"
                                     class="flex aspect-square items-center justify-center bg-input border border-border"
@@ -398,8 +400,8 @@ watch(
                     </FieldLabel>
 
                     <FieldContent>
-                        <Textarea id="generation-prompt" v-model="prompt" :disabled="busy" name="prompt" placeholder="Describe the image you want to create…" required :aria-invalid="promptLength > 4000" :aria-describedby="promptLength > 4000 ? 'generation-prompt-count generation-prompt-error' : 'generation-prompt-count'"
-                                  class="min-h-36 max-h-72 resize-y" />
+                        <Textarea id="generation-prompt" name="prompt" class="min-h-36 max-h-72 resize-y" v-model="prompt" placeholder="Describe the image you want to create…" required :disabled="busy" :aria-describedby="promptLength > 4000 ? 'generation-prompt-count generation-prompt-error' : 'generation-prompt-count'"
+                                  :aria-invalid="promptLength > 4000" />
 
                         <FieldError v-if="promptLength > 4000" id="generation-prompt-error" :errors="['Use no more than 4,000 characters.']" />
                     </FieldContent>
@@ -414,16 +416,16 @@ watch(
                     <FieldContent>
                         <div class="grid w-full grid-cols-3 gap-2">
 
-                        <!-- Image size -->
-                        <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :disabled="busy" :title="option.value" :aria-pressed="size === option.value" @click.stop="size = option.value">
-                            <span class="sr-only" aria-hidden="true">Image size</span>
-                            <div class="flex h-8 shrink-0 items-center justify-center" aria-hidden="true">
-                                <div :class="option.previewClass">
-                                    <AspectRatio :ratio="option.ratio" class="rounded-[4px] border border-border bg-accent/30" />
+                            <!-- Image size -->
+                            <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :disabled="busy" :title="option.value" :aria-pressed="size === option.value" @click.stop="size = option.value">
+                                <span class="sr-only" aria-hidden="true">Image size</span>
+                                <div class="flex h-8 shrink-0 items-center justify-center" aria-hidden="true">
+                                    <div :class="option.previewClass">
+                                        <AspectRatio :ratio="option.ratio" class="rounded-[4px] border border-border bg-accent/30" />
+                                    </div>
                                 </div>
-                            </div>
-                            <span class="text-xs tabular-nums">{{ option.label }}</span>
-                        </Button>
+                                <span class="text-xs tabular-nums">{{ option.label }}</span>
+                            </Button>
                         </div>
                     </FieldContent>
                 </Field>
@@ -435,7 +437,7 @@ watch(
                     </FieldLabel>
 
                     <FieldContent>
-                        <Slider v-model="qualityStep" :disabled="busy" :min="0" :max="2" :step="1" :thumb-attrs="{ id: 'generation-quality', 'aria-labelledby': 'generation-quality-label', 'aria-describedby': 'generation-quality-help', 'aria-valuetext': qualityLabel }" class="h-6" />
+                        <Slider class="h-6" v-model="qualityStep" :thumb-attrs="{ id: 'generation-quality', 'aria-labelledby': 'generation-quality-label', 'aria-describedby': 'generation-quality-help', 'aria-valuetext': qualityLabel }" :min="0" :max="2" :step="1" :disabled="busy" />
 
                         <div class="flex justify-between text-xs text-foreground-muted" aria-hidden="true">
                             <span v-for="(label, index) in qualityLevels" :key="label" :class="{ 'font-medium text-foreground': qualityStep[0] === index }">{{ label }}</span>
@@ -448,6 +450,7 @@ watch(
         </SidebarContent>
 
         <SidebarFooter class="mt-auto w-full shrink-0 flex-col items-stretch gap-3 border-t border-border">
+
             <!-- Submission errors -->
             <Field v-if="newGenerationForm.hasErrors" orientation="vertical" :data-invalid="true">
                 <FieldContent>

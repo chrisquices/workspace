@@ -83,13 +83,13 @@ usePoll(5000, {
             </div>
 
             <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
-                <TabsContent value="create" force-mount class="hidden min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden data-[state=active]:flex lg:flex lg:flex-none lg:border-r lg:border-border">
+                <TabsContent class="hidden min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden data-[state=active]:flex lg:flex lg:flex-none lg:border-r lg:border-border" value="create" force-mount>
                     <PageAside class="min-w-0 flex-1 overflow-hidden">
                         <PromptSidebar ref="promptSidebar" />
                     </PageAside>
                 </TabsContent>
 
-                <TabsContent value="library" force-mount class="hidden min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden data-[state=active]:flex lg:flex">
+                <TabsContent class="hidden min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden data-[state=active]:flex lg:flex" value="library" force-mount>
                     <PageMain>
                         <PageSection>
                             <PageSectionHeading class="shrink-0 flex-nowrap border-b border-border">
@@ -104,7 +104,7 @@ usePoll(5000, {
                                     <!-- Item size -->
                                     <Tooltip>
                                         <TooltipTrigger as-child>
-                                            <Slider v-model="displayedGridSize" size="sm" class="w-20" :class="{ invisible: !gridSizeReady }" :min="8" :max="20" :step="desktopLayout ? 1 : 12" :thumb-attrs="{ 'aria-label': 'Grid item size' }" />
+                                            <Slider size="sm" class="w-20" :class="{ invisible: !gridSizeReady }" v-model="displayedGridSize" :thumb-attrs="{ 'aria-label': 'Grid item size' }" :min="8" :max="20" :step="desktopLayout ? 1 : 12" />
                                         </TooltipTrigger>
 
                                         <TooltipContent>Item size</TooltipContent>
@@ -113,7 +113,7 @@ usePoll(5000, {
                             </PageSectionHeading>
 
                             <PageSectionContent>
-                                <LibraryItems v-if="props.generations.length" v-show="gridSizeReady" :generations="props.generations" :item-size="displayedGridSize[0]" :selected-uuid="selectedUuid" :processing-delete="deleteGenerationDialog?.processing ?? false" :processing-retry="promptSidebar?.busy ?? true" @select="selectGeneration" @retry="retrySelectedGeneration" @delete="deleteGenerationDialog?.show($event)" />
+                                <LibraryItems v-if="props.generations.length" v-show="gridSizeReady" :item-size="displayedGridSize[0]" :generations="props.generations" :selected-uuid="selectedUuid" :processing-delete="deleteGenerationDialog?.processing ?? false" :processing-retry="promptSidebar?.busy ?? true" @select="selectGeneration" @retry="retrySelectedGeneration" @delete="deleteGenerationDialog?.show($event)" />
                                 <EmptyLibrary v-else />
                             </PageSectionContent>
                         </PageSection>
@@ -122,7 +122,7 @@ usePoll(5000, {
             </div>
 
             <DeleteGenerationDialog ref="deleteGenerationDialog" />
-            <GenerationDetailsDialog :generation="selectedGeneration" :processing-retry="promptSidebar?.busy ?? true" :processing-delete="deleteGenerationDialog?.processing ?? false" @retry="retrySelectedGeneration" @delete="deleteGenerationDialog?.show($event)" @close="selectedUuid = null" @close-auto-focus="restoreSelectionFocus" />
+            <GenerationDetailsDialog :generation="selectedGeneration" :processing-delete="deleteGenerationDialog?.processing ?? false" :processing-retry="promptSidebar?.busy ?? true" @close="selectedUuid = null" @retry="retrySelectedGeneration" @close-auto-focus="restoreSelectionFocus" @delete="deleteGenerationDialog?.show($event)" />
         </Page>
     </Tabs>
 </template>

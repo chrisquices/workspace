@@ -27,7 +27,6 @@ const dateRangeLabel = computed(function () {
 
     return `${formatter.selectedDate(props.dateRange.start, false)} – ${formatter.selectedDate(props.dateRange.end, false)}`;
 });
-
 const userLabel = computed(function () {
     return props.users.find(function (user) {
         return user.id === props.userId;
@@ -43,6 +42,7 @@ function selectUser(value: AcceptableValue): void {
 
 <template>
     <div class="flex min-h-header-height-sm shrink-0 flex-wrap items-center gap-1 bg-surface-muted px-2 py-1 solid-surface noise-texture">
+
         <!-- Date range -->
         <Popover>
             <PopoverTrigger as-child>
@@ -52,13 +52,16 @@ function selectUser(value: AcceptableValue): void {
                     <ChevronDown aria-hidden="true" />
                 </Button>
             </PopoverTrigger>
+
             <PopoverContent align="start" class="w-auto p-0">
                 <RangeCalendar :model-value="props.dateRange" initial-focus @update:model-value="emit('update:dateRange', $event)" />
             </PopoverContent>
         </Popover>
 
         <!-- User -->
-        <Combobox :model-value="props.userId" @update:model-value="selectUser">
+        <Combobox
+            :model-value="props.userId"
+            @update:model-value="selectUser">
             <ComboboxAnchor class="w-auto">
                 <ComboboxTrigger as-child tabindex="0" :aria-label="`Filter by user: ${userLabel}`">
                     <Button type="button" variant="ghost" size="sm" class="rounded-full">
@@ -68,20 +71,28 @@ function selectUser(value: AcceptableValue): void {
                     </Button>
                 </ComboboxTrigger>
             </ComboboxAnchor>
+
             <ComboboxList class="min-w-64">
                 <ComboboxInput placeholder="Search users…" aria-label="Search users" />
                 <ComboboxEmpty>No users found.</ComboboxEmpty>
                 <ComboboxViewport>
                     <ComboboxItem value="all">
                         <span>All Users</span>
-                        <ComboboxItemIndicator><Check aria-hidden="true" /></ComboboxItemIndicator>
+                        <ComboboxItemIndicator>
+                            <Check aria-hidden="true" />
+                        </ComboboxItemIndicator>
                     </ComboboxItem>
+
                     <ComboboxItem v-for="user in props.users" :key="user.id" :value="user.id">
                         <span>{{ user.name }}</span>
-                        <ComboboxItemIndicator><Check aria-hidden="true" /></ComboboxItemIndicator>
+                        <ComboboxItemIndicator>
+                            <Check aria-hidden="true" />
+                        </ComboboxItemIndicator>
                     </ComboboxItem>
                 </ComboboxViewport>
             </ComboboxList>
         </Combobox>
     </div>
 </template>
+
+<style></style>

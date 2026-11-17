@@ -13,15 +13,22 @@ import type { UsageUserOption, UserUsageSortColumn } from "@/types/usage";
 
 const currentDate = today("UTC");
 const dateRange = shallowRef<DateRange>({
-    start: currentDate.subtract({ days: 29 }),
+    start: currentDate.subtract({
+        days: 29,
+    }),
     end: currentDate,
 });
 const userId = ref<number | "all">("all");
 const users: UsageUserOption[] = [
-    { id: 1, name: "Demo User" },
-    { id: 2, name: "Example User" },
+    {
+        id: 1,
+        name: "Demo User",
+    },
+    {
+        id: 2,
+        name: "Example User",
+    },
 ];
-
 const sortBy = ref<UserUsageSortColumn>("date");
 const sortDirection = ref<SortDirection>("desc");
 const usages = [
@@ -85,13 +92,10 @@ function sortUsages(column: UserUsageSortColumn): void {
         <PageMain>
             <PageSection>
                 <PageSectionHeading class="shrink-0 border-b border-border">
-                    <PageSectionHeadingTitle as="h1" class="font-medium tracking-wide">
-
-                    </PageSectionHeadingTitle>
+                    <PageSectionHeadingTitle as="h1" class="font-medium tracking-wide" />
                 </PageSectionHeading>
 
                 <UsersUsageFilters v-model:date-range="dateRange" v-model:user-id="userId" :users="users" />
-
                 <PageSectionContent>
                     <UsersUsageTable :usages="sortedUsages" :sort-by="sortBy" :sort-direction="sortDirection" @sort="sortUsages" />
                 </PageSectionContent>

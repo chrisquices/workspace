@@ -23,6 +23,9 @@ const forwardedProps = useForwardProps(delegatedProps)
       'h-control-height w-control-height p-0 font-normal data-[selected]:opacity-100',
       '[&[data-today]:not([data-selected])]:bg-accent [&[data-today]:not([data-selected])]:text-accent-foreground',
 
+      // Selected range
+      '[&[data-selected]:not([data-selection-start]):not([data-selection-end])]:text-accent-foreground data-[selected]:before:hidden',
+
       // Selection Start
       'data-[selection-start]:bg-primary data-[selection-start]:text-primary-foreground [&[data-selection-start]:hover]:bg-primary data-[selection-start]:hover:text-primary-foreground data-[selection-start]:focus:bg-primary data-[selection-start]:focus:text-primary-foreground',
 
@@ -30,7 +33,7 @@ const forwardedProps = useForwardProps(delegatedProps)
       'data-[selection-end]:bg-primary data-[selection-end]:text-primary-foreground [&[data-selection-end]:hover]:bg-primary data-[selection-end]:hover:text-primary-foreground data-[selection-end]:focus:bg-primary data-[selection-end]:focus:text-primary-foreground',
 
       // Outside months
-      'data-[outside-view]:text-foreground-muted',
+      '[&[data-outside-view]:not([data-selected])]:text-foreground-muted',
 
       // Disabled
       'data-[disabled]:text-foreground-muted data-[disabled]:opacity-50',

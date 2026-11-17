@@ -132,11 +132,11 @@ function togglePasswordVisibility(): void {
 
                         <!-- Keep me signed in -->
                         <Field orientation="horizontal" class="gap-2.5" :data-invalid="false">
-
                             <FieldContent>
                                 <div class="flex items-center gap-2.5">
+
                                     <!-- Keep me signed in -->
-                                    <Checkbox id="remember" v-model:checked="loginForm.remember" name="remember" />
+                                    <Checkbox id="remember" name="remember" v-model:checked="loginForm.remember" />
 
                                     <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
                                 </div>
@@ -145,7 +145,7 @@ function togglePasswordVisibility(): void {
                     </FieldGroup>
 
                     <!-- Sign in -->
-                    <Button type="submit" variant="primary" data-test="login-button" size="lg" class="group w-full" :disabled="loginForm.processing">
+                    <Button type="submit" variant="primary" size="lg" class="group w-full" :disabled="loginForm.processing" data-test="login-button">
                         <ArrowRight class="order-last transition-transform group-hover:translate-x-0.5" />
                         <span class="sr-only" aria-hidden="true">Sign in</span>
                         <span>
