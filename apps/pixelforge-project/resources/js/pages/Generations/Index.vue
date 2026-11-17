@@ -20,13 +20,13 @@ const props = defineProps<{
 }>();
 
 const mobileView = ref("create");
-const gridSize = useStorage<number[]>("paragon.library.grid-size", [16], undefined, {
+const gridSize = useStorage<number[]>("paragon.library.grid-size", [14], undefined, {
     initOnMounted: true,
 });
 const desktopLayout = useMediaQuery("(min-width: 1024px)");
 const displayedGridSize = computed({
     get(): number[] {
-        const size = gridSize.value[0] ?? 16;
+        const size = gridSize.value[0] ?? 14;
 
         return [desktopLayout.value ? size : size < 14 ? 8 : 20];
     },
