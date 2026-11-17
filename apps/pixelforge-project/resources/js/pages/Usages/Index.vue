@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3";
+import { Head, router } from "@inertiajs/vue3";
 import { parseDate } from "@internationalized/date";
 import type { DateRange } from "reka-ui";
-import { computed, ref, shallowRef } from "vue";
+import { computed, markRaw, reactive, ref } from "vue";
+import { toastFirstValidationError } from "workspace-packages/inertia-helper";
+import { index } from "@/actions/App/Http/Controllers/UsageController";
 import { sort } from "workspace-packages/utilities/sort";
 import type { SortDirection } from "workspace-packages/utilities/sort";
 import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
@@ -15,45 +17,69 @@ import type { UsageUserOption, UserUsage, UserUsageSortColumn } from "@/types/us
 
 const props = defineProps<{
     usages: UserUsage[]
+    users: UsageUserOption[]
     filters: {
         startDate: string
         endDate: string
-        userId: number | string | null
+        userId: number | null
         sortBy: UserUsageSortColumn
         sortDirection: SortDirection
     }
 }>();
-const dateRange = shallowRef<DateRange>({
-    start: parseDate(props.filters.startDate),
-    end: parseDate(props.filters.endDate),
-});
-const userId = ref<number | "all">(props.filters.userId === null ? "all" : Number(props.filters.userId));
-const users = computed<UsageUserOption[]>(function () {
-    const options = new Map<number, UsageUserOption>();
-    for (const usage of props.usages) {
-        options.set(usage.userId, {
-            id: usage.userId,
-            name: usage.userName,
+
+const usageFilters = reactive({
+    dateRange: markRaw<DateRange>({
+        start: parseDate(props.filters.startDate),
+        end: parseDate(props.filters.endDate),
+    }),
+    userId: (props.filters.userId ?? "all") as number | "all",
+
+    selectDates(value: DateRange): void {
+        this.dateRange = markRaw(value);
+
+        this.apply();
+    },
+
+    selectUser(value: number | "all"): void {
+        this.userId = value;
+
+        this.apply();
+    },
+
+    reset(): void {
+        this.dateRange = markRaw({
+            start: parseDate(props.filters.startDate),
+            end: parseDate(props.filters.endDate),
         });
-    }
-    return [...options.values()];
+        this.userId = props.filters.userId ?? "all";
+    },
+
+    apply(): void {
+        if (!this.dateRange.start || !this.dateRange.end) {
+            return;
+        }
+
+        router.get(index.url(), {
+            startDate: this.dateRange.start.toString(),
+            endDate: this.dateRange.end.toString(),
+            userId: this.userId === "all" ? null : this.userId,
+            sortBy: sortBy.value,
+            sortDirection: sortDirection.value,
+        }, {
+            preserveScroll: true,
+            preserveState: "errors",
+
+            onError: function (errors) {
+                usageFilters.reset();
+                toastFirstValidationError(errors);
+            },
+        });
+    },
 });
 const sortBy = ref<UserUsageSortColumn>(props.filters.sortBy);
 const sortDirection = ref<SortDirection>(props.filters.sortDirection);
-const dateFilteredUsages = computed(function () {
-    const start = dateRange.value.start?.toString();
-    const end = dateRange.value.end?.toString();
-
-    return props.usages.filter(function (usage) {
-        return !start || !end || (usage.date >= start && usage.date <= end);
-    });
-});
 const sortedUsages = computed(function () {
-    const filteredUsages = dateFilteredUsages.value.filter(function (usage) {
-        return userId.value === "all" || usage.userId === userId.value;
-    });
-
-    return sort(filteredUsages, {
+    return sort(props.usages, {
         by: function (usage) {
             const value = usage[sortBy.value];
 
@@ -102,9 +128,9 @@ const demoProviderUsage = [
     },
 ];
 const reconciliation = computed(function () {
-    const start = dateRange.value.start?.toString();
-    const end = dateRange.value.end?.toString();
-    const localProviderCost = dateFilteredUsages.value.reduce(
+    const start = props.filters.startDate;
+    const end = props.filters.endDate;
+    const localProviderCost = props.usages.reduce(
         function (total, usage) {
             return total + Number(usage.providerCost);
         },
@@ -147,7 +173,13 @@ function sortUsages(column: UserUsageSortColumn): void {
                     <PageSectionHeadingTitle as="h1" class="font-medium tracking-wide" />
                 </PageSectionHeading>
 
-                <UsersUsageFilters v-model:date-range="dateRange" v-model:user-id="userId" :users="users" />
+                <UsersUsageFilters
+                    :date-range="usageFilters.dateRange"
+                    :user-id="usageFilters.userId"
+                    :users="props.users"
+                    @update:date-range="usageFilters.selectDates($event)"
+                    @update:user-id="usageFilters.selectUser($event)" />
+
                 <PageSectionContent>
                     <UsersUsageSummary :credit-spend="summary.creditSpend" :provider-cost="summary.providerCost" :profit="summary.profit" />
                     <UsersUsageTable :usages="sortedUsages" :sort-by="sortBy" :sort-direction="sortDirection" @sort="sortUsages" />
@@ -155,7 +187,7 @@ function sortUsages(column: UserUsageSortColumn): void {
                         :local-provider-cost="reconciliation.localProviderCost"
                         :provider-reported-cost="reconciliation.providerReportedCost"
                         :difference="reconciliation.difference"
-                        description="Demo comparison for all users within the selected dates. Pixelforge usage is not connected yet." />
+                        description="Demo comparison for the current selection. Pixelforge usage is not connected yet." />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
