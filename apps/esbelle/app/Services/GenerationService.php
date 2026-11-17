@@ -48,6 +48,27 @@ class GenerationService
             ->get();
     }
 
+    public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
+    {
+        $pricingCacheKey = 'pixelforge.pricing.'.hash('sha256', config('esbelle.pixelforge.base_url').'/'.config('esbelle.pixelforge.api_version'));
+
+        $pricing = Cache::remember($pricingCacheKey, 300, function (): array {
+            return $this->pixelforge->getPricing();
+        });
+
+        $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, $referenceImageCount);
+
+        $currency = $estimate['currency'];
+        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
+
+        return [
+            'currency' => $currency,
+            'minPriceUsd' => $minPriceUsd,
+            'maxPriceUsd' => $maxPriceUsd,
+        ];
+    }
+
     public function storeGeneration(int $userId, string $submissionKey, string $prompt, string $size, string $quality, array $referenceImages = []): void
     {
         $generation = Generation::query()
@@ -159,24 +180,7 @@ class GenerationService
 
 
 
-    public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
-    {
-        $cacheKey = 'pixelforge.pricing.'.hash('sha256', config('esbelle.pixelforge.base_url').'/'.config('esbelle.pixelforge.api_version'));
-        $pricing = Cache::remember($cacheKey, 300, function (): array {
-            return $this->pixelforge->getPricing();
-        });
-        $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, $referenceImageCount);
 
-        $currency = $estimate['currency'];
-        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
-        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
-
-        return [
-            'currency' => $currency,
-            'minPriceUsd' => $minPriceUsd,
-            'maxPriceUsd' => $maxPriceUsd,
-        ];
-    }
 
 
     public function submitGeneration(int $generationId): void

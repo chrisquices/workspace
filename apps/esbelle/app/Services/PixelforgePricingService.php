@@ -13,13 +13,6 @@ class PixelforgePricingService
 {
     private const TOKEN_TYPES = ['input_text_tokens', 'input_image_tokens', 'output_tokens', 'reasoning_tokens'];
 
-    /**
-     * Uses a snapshot from getPricing(). Returns provider cost bounds, without markup.
-     * Bounds conservatively round token counts; money is never rounded.
-     *
-     * @param  array<string, mixed>  $pricing
-     * @return array{currency: string, minCostUsd: string, maxCostUsd: string}
-     */
     public function estimate(array $pricing, string $prompt, string $size = '1024x1024', string $quality = 'medium', int $referenceImageCount = 0): array
     {
         Validator::make(compact('prompt', 'size', 'quality', 'referenceImageCount'), [

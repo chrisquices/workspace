@@ -78,7 +78,7 @@
     --radius-lg: 0.875rem;
     --radius-xl: 1.125rem;
 
-    --shadow-surface: 0 0px 6px 2px oklch(0% calc(var(--theme-chroma)) var(--theme-hue) / 50%);
+    --shadow-surface: 0 0px 6px 2px oklch(15% calc(var(--theme-chroma)) var(--theme-hue) / 100%);
 
     /* Misc */
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 100%);
