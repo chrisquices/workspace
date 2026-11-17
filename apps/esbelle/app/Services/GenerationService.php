@@ -510,6 +510,10 @@ class GenerationService
             }
 
             $generation->update($changes);
+
+            if ($providerGeneration['status'] === 'succeeded') {
+                $this->transactions->settleGeneration($generation->id);
+            }
         });
     }
 
