@@ -8,12 +8,13 @@ import { cn } from "workspace-packages/ui/utils"
 const props = withDefaults(defineProps<SliderRootProps & {
   class?: HTMLAttributes["class"]
   size?: "default" | "sm"
+  thumbAttrs?: Pick<HTMLAttributes, "id" | "aria-label" | "aria-labelledby" | "aria-describedby" | "aria-valuetext">
 }>(), {
   size: "default",
 })
 const emits = defineEmits<SliderRootEmits>()
 
-const delegatedProps = reactiveOmit(props, "class", "size")
+const delegatedProps = reactiveOmit(props, "class", "size", "thumbAttrs")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -46,6 +47,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     <SliderThumb
       v-for="(_, key) in modelValue"
       :key="key"
+      v-bind="props.thumbAttrs"
       data-slot="slider-thumb"
       :class="cn(
         'bg-white border-primary ring-ring/50 block shrink-0 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50',

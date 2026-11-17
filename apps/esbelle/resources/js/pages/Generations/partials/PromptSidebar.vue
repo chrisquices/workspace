@@ -85,46 +85,49 @@ function removeReferenceImage(file: File): void {
                     </span>
         </Button>
 
-        <Field orientation="vertical">
-          <FieldLabel for="generation-prompt" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
+        <Field orientation="vertical" aria-labelledby="generation-reference-label" :aria-describedby="referenceError ? 'generation-reference-error' : undefined">
+          <h3 id="generation-reference-label" class="text-foreground-muted uppercase flex justify-between text-xs font-medium tracking-widest">
             <span>Reference Images</span>
             <span class="tabular-nums">{{ referenceState?.count ?? 0 }} / 4</span>
-          </FieldLabel>
+          </h3>
           <FieldContent>
-            <Grid gap="sm" style="grid-template-columns: repeat(5, minmax(0, 1fr))" :class="{ 'rounded-lg ring-2 ring-accent': referenceState?.draggingOver }">
-              <GridItem interactive title="Add reference images" :disabled="!referenceEngine || (referenceState?.count ?? 0) >= 4 || referenceState?.collecting" class="flex aspect-square items-center justify-center bg-input border border-border"
-                        @click.stop="openFilePicker">
-                <Plus class="size-5"/>
-              </GridItem>
-              <GridItem v-for="(reference, index) in referenceState?.files ?? []" :key="index" :title="reference.file.name">
-                <GridItemContent>
-                  <img v-if="reference.thumbnail" :src="reference.thumbnail" :alt="reference.file.name" class="size-full object-cover"/>
-                  <div v-else class="flex size-full items-center justify-center" role="status" aria-label="Loading image preview">
-                    <Image class="size-5 text-foreground-muted"/>
-                  </div>
-                </GridItemContent>
-                <GridItemAction class="top-0.5 right-0.5">
-                  <GridItemActionRemove :aria-label="`Remove ${reference.file.name}`" @click.stop="removeReferenceImage(reference.file)"/>
-                </GridItemAction>
-              </GridItem>
-            </Grid>
-            <FieldError v-if="referenceError" role="alert">{{ referenceError.message }}</FieldError>
+            <div ref="referenceDropzone">
+              <Grid gap="sm" style="grid-template-columns: repeat(5, minmax(0, 1fr))" :class="{ 'rounded-lg ring-2 ring-accent': referenceState?.draggingOver }">
+                <GridItem interactive title="Add reference images" aria-label="Add reference images" :disabled="!referenceEngine || (referenceState?.count ?? 0) >= 4 || referenceState?.collecting" class="flex aspect-square items-center justify-center bg-input border border-border"
+                          @click.stop="openFilePicker">
+                  <Plus class="size-5" aria-hidden="true"/>
+                </GridItem>
+                <GridItem v-for="(reference, index) in referenceState?.files ?? []" :key="index" :title="reference.file.name">
+                  <GridItemContent>
+                    <img v-if="reference.thumbnail" :src="reference.thumbnail" :alt="reference.file.name" class="size-full object-cover"/>
+                    <div v-else class="flex size-full items-center justify-center" role="status" aria-label="Loading image preview">
+                      <Image class="size-5 text-foreground-muted"/>
+                    </div>
+                  </GridItemContent>
+                  <GridItemAction class="top-0.5 right-0.5">
+                    <GridItemActionRemove :aria-label="`Remove ${reference.file.name}`" @click.stop="removeReferenceImage(reference.file)"/>
+                  </GridItemAction>
+                </GridItem>
+              </Grid>
+            </div>
+            <FieldError v-if="referenceError" id="generation-reference-error">{{ referenceError.message }}</FieldError>
           </FieldContent>
         </Field>
 
         <Field orientation="vertical" :data-invalid="promptLength > 4000">
           <FieldLabel for="generation-prompt" class="text-foreground-muted uppercase text-xs tracking-widest">Prompt</FieldLabel>
           <FieldContent>
-            <Textarea id="generation-prompt" v-model="prompt" name="prompt" placeholder="Describe the image you want to create…" required :aria-invalid="promptLength > 4000" aria-describedby="generation-prompt-count generation-prompt-error"
+            <Textarea id="generation-prompt" v-model="prompt" name="prompt" placeholder="Describe the image you want to create…" required :aria-invalid="promptLength > 4000" :aria-describedby="promptLength > 4000 ? 'generation-prompt-count generation-prompt-error' : 'generation-prompt-count'"
                       class="min-h-36 max-h-72 resize-y"/>
+            <FieldDescription id="generation-prompt-count">{{ promptLength.toLocaleString() }} / 4,000 characters</FieldDescription>
             <FieldError v-if="promptLength > 4000" id="generation-prompt-error">Use no more than 4,000 characters.</FieldError>
           </FieldContent>
         </Field>
 
-        <Field orientation="vertical">
-          <FieldLabel for="generation-prompt" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
+        <Field orientation="vertical" aria-labelledby="generation-size-label">
+          <h3 id="generation-size-label" class="text-foreground-muted uppercase flex justify-between text-xs font-medium tracking-widest">
             <span>Size / Aspect Ratio</span>
-          </FieldLabel>
+          </h3>
           <FieldContent class="grid w-full grid-cols-3 gap-2">
             <!-- Image size -->
             <Button v-for="option in sizes" :key="option.value" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" :aria-pressed="size === option.value" :title="option.value" class="h-18! w-full min-w-0 flex-col gap-1"
@@ -137,26 +140,23 @@ function removeReferenceImage(file: File): void {
               <span class="text-xs tabular-nums">{{ option.label }}</span>
             </Button>
 
-            <FieldError v-if="referenceError" role="alert" class="col-span-3">{{ referenceError.message }}</FieldError>
           </FieldContent>
         </Field>
 
 
-        <Field orientation="vertical">
-          <FieldLabel for="generation-prompt" class="text-foreground-muted uppercase flex justify-between text-xs tracking-widest">
+        <Field orientation="vertical" aria-labelledby="generation-quality-label">
+          <h3 id="generation-quality-label" class="text-foreground-muted uppercase flex justify-between text-xs font-medium tracking-widest">
             <span>Quality</span>
-          </FieldLabel>
+          </h3>
 
           <FieldContent>
 
-            <div role="group" aria-labelledby="generation-quality-label" aria-describedby="generation-quality-help" class="">
-              <Slider v-model="qualityStep" :min="0" :max="2" :step="1" aria-label="Quality" class="h-6"/>
-            </div>
+            <Slider v-model="qualityStep" :min="0" :max="2" :step="1" :thumb-attrs="{ id: 'generation-quality', 'aria-labelledby': 'generation-quality-label', 'aria-describedby': 'generation-quality-help', 'aria-valuetext': qualityLabel }" class="h-6"/>
             <div class="flex justify-between text-xs text-foreground-muted" aria-hidden="true">
               <span v-for="(label, index) in qualityLevels" :key="label" :class="{ 'font-medium text-foreground': qualityStep[0] === index }">{{ label }}</span>
             </div>
 
-            <FieldError v-if="referenceError" role="alert" class="col-span-3">{{ referenceError.message }}</FieldError>
+            <p id="generation-quality-help" class="sr-only">Choose Low, Medium, or High. Use arrow keys to adjust.</p>
           </FieldContent>
         </Field>
       </FieldGroup>
