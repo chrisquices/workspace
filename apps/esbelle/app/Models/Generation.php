@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -62,9 +61,4 @@ class Generation extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** @return HasOne<GenerationReservation, $this> */
-    public function reservation(): HasOne
-    {
-        return $this->hasOne(GenerationReservation::class);
-    }
 }

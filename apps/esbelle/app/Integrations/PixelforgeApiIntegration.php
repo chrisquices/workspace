@@ -2,13 +2,11 @@
 
 namespace App\Integrations;
 
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use InvalidArgumentException;
 use LogicException;
 use Throwable;
 
@@ -82,32 +80,6 @@ class PixelforgeApiIntegration
     public function getPricing(): array
     {
         return $this->request('GET', 'pricing', 'pricing', authenticated: false);
-    }
-
-    /**
-     * Dates are inclusive UTC dates. Omitting dates uses the provider's defaults.
-     *
-     * @return array<string, mixed>
-     */
-    public function getUsage(?string $startDate = null, ?string $endDate = null): array
-    {
-        Validator::make(compact('startDate', 'endDate'), [
-            'startDate' => ['nullable', 'date_format:Y-m-d'],
-            'endDate' => ['nullable', 'date_format:Y-m-d'],
-        ])->validate();
-
-        if ($startDate !== null && $endDate !== null) {
-            $days = CarbonImmutable::parse($startDate, 'UTC')->diffInDays(CarbonImmutable::parse($endDate, 'UTC'), false);
-
-            if ($days < 0 || $days > 91) {
-                throw new InvalidArgumentException('Usage dates must be ordered and cover at most 92 days inclusive.');
-            }
-        }
-
-        return $this->request('GET', 'usage', 'usage', array_filter([
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-        ], static fn (?string $value): bool => $value !== null));
     }
 
     /**

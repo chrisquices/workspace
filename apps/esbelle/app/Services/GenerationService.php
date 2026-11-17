@@ -26,7 +26,7 @@ class GenerationService
 
     private const REJECTION_CODES = ['invalid_api_key', 'validation_failed', 'content_policy_violation', 'not_found', 'rate_limit_exceeded', 'concurrency_limit_exceeded', 'daily_limit_exceeded', 'overloaded', 'configuration_error'];
 
-    public function __construct(private readonly PixelforgeApiIntegration $pixelforge, private readonly PixelforgePricingService $pricingService, private readonly CreditService $creditService) {}
+    public function __construct(private readonly PixelforgeApiIntegration $pixelforge, private readonly PixelforgePricingService $pricingService) {}
 
     public function getGenerations(int $userId, ?string $search = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
     {
@@ -98,26 +98,21 @@ class GenerationService
         }
 
         try {
-            $generation = DB::transaction(function () use ($userId, $submissionKey, $prompt, $size, $quality, $pricing, $amount, $urls): Generation {
-                $generation = Generation::query()
-                    ->create([
-                        'uuid' => $submissionKey,
-                        'user_id' => $userId,
-                        'status' => 'pending',
-                        'prompt' => $prompt,
-                        'size' => $size,
-                        'quality' => $quality,
-                        'reference_images' => $urls,
-                        'pricing_snapshot' => [
-                            'pricing' => $pricing,
-                            'price_multiplier' => self::PRICE_MULTIPLIER,
-                        ],
-                        'estimated_cost' => $amount,
-                    ]);
-                $this->creditService->reserveForGeneration($userId, $generation->id, $amount);
-
-                return $generation;
-            });
+            $generation = Generation::query()
+                ->create([
+                    'uuid' => $submissionKey,
+                    'user_id' => $userId,
+                    'status' => 'pending',
+                    'prompt' => $prompt,
+                    'size' => $size,
+                    'quality' => $quality,
+                    'reference_images' => $urls,
+                    'pricing_snapshot' => [
+                        'pricing' => $pricing,
+                        'price_multiplier' => self::PRICE_MULTIPLIER,
+                    ],
+                    'estimated_cost' => $amount,
+                ]);
         } catch (Throwable $exception) {
             Storage::disk('public')->delete($paths);
             if (! $exception instanceof UniqueConstraintViolationException) {
@@ -196,7 +191,7 @@ class GenerationService
 
             $wasUncertain = $generation->error_code === 'submission_uncertain';
 
-            // Persist before network I/O so a killed worker cannot release an uncertain hold.
+            // Persist before network I/O so an interrupted request is not mistaken for a rejection.
             $generation->update([
                 'error_code' => 'submission_uncertain',
                 'error_message' => 'Waiting to confirm your image request.',
@@ -282,14 +277,13 @@ class GenerationService
                     'actual_cost' => '0',
                     'completed_at' => $generationRaw['completed_at'] ?? now(),
                     'error_code' => 'generation_failed',
-                    'error_message' => 'We couldn’t generate this image. Your credits were released.',
+                    'error_message' => 'We couldn’t generate this image. You weren’t charged.',
                 ]));
-                $this->creditService->releaseForGeneration($generation->user_id, $generationId);
 
                 return;
             }
 
-            // Successful replays await the separate completion and settlement workflow.
+            // Successful replays await the separate completion and cost-recording workflow.
             $status = $generationRaw['status'] === 'queued' && $generation->status !== 'processing' ? 'queued' : 'processing';
             $generation->update($changes + [
                 'status' => $status,
@@ -324,7 +318,6 @@ class GenerationService
                 'error_code' => $generation->error_code ?? 'submission_failed',
                 'error_message' => $message,
             ]);
-            $this->creditService->releaseForGeneration($generation->user_id, $generationId);
         });
     }
 
