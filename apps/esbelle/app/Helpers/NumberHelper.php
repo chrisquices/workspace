@@ -35,14 +35,4 @@ class NumberHelper
 
         return ($amount->isNegative() ? '-' : '').$symbol.$formattedNumber;
     }
-
-    public static function formatNumberToPercentage(int|float $number, int $maxSignificantDecimal = 2): string|false
-    {
-        return Number::percentage($number, precision: $maxSignificantDecimal);
-    }
-
-    public static function countDecimals(int|float|string $number): int
-    {
-        return BigDecimal::of((string) $number)->strippedOfTrailingZeros()->getScale();
-    }
 }

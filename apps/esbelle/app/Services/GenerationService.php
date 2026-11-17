@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Integrations\PixelforgeApiException;
-use App\Integrations\PixelforgeApiIntegration;
+use App\Exceptions\PixelforgeApiException;
+use App\Helpers\PixelforgeApiHelper;
 use App\Jobs\SubmitGenerationJob;
 use App\Models\Generation;
 use Brick\Math\BigDecimal;
@@ -26,7 +26,7 @@ class GenerationService
 
     private const REJECTION_CODES = ['invalid_api_key', 'validation_failed', 'content_policy_violation', 'not_found', 'rate_limit_exceeded', 'concurrency_limit_exceeded', 'daily_limit_exceeded', 'overloaded', 'configuration_error'];
 
-    public function __construct(private readonly PixelforgeApiIntegration $pixelforge, private readonly PixelforgePricingService $pricingService) {}
+    public function __construct(private readonly PixelforgeApiService $pixelforge) {}
 
     public function getGenerations(int $userId, ?string $search = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
     {
@@ -52,11 +52,13 @@ class GenerationService
     {
         $pricingCacheKey = 'pixelforge.pricing.'.hash('sha256', config('esbelle.pixelforge.base_url').'/'.config('esbelle.pixelforge.api_version'));
 
-        $pricing = Cache::remember($pricingCacheKey, 300, function (): array {
-            return $this->pixelforge->getPricing();
+        $pricingRaw = Cache::remember($pricingCacheKey, 300, function (): array {
+            $pricingRaw = $this->pixelforge->getPricing();
+
+            return $pricingRaw;
         });
 
-        $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, $referenceImageCount);
+        $estimate = PixelforgeApiHelper::estimate($pricingRaw, $prompt, $size, $quality, $referenceImageCount);
 
         $currency = $estimate['currency'];
         $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
@@ -94,8 +96,8 @@ class GenerationService
             ]);
         }
 
-        $pricing = $this->pixelforge->getPricing();
-        $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, count($referenceImages));
+        $pricingRaw = $this->pixelforge->getPricing();
+        $estimate = PixelforgeApiHelper::estimate($pricingRaw, $prompt, $size, $quality, count($referenceImages));
         $amount = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
         $paths = [];
         $urls = [];
@@ -129,7 +131,7 @@ class GenerationService
                     'quality' => $quality,
                     'reference_images' => $urls,
                     'pricing_snapshot' => [
-                        'pricing' => $pricing,
+                        'pricing' => $pricingRaw,
                         'price_multiplier' => self::PRICE_MULTIPLIER,
                     ],
                     'estimated_cost' => $amount,
@@ -247,7 +249,7 @@ class GenerationService
 
         if (Validator::make($generationRaw, [
             'id' => ['required', 'string', 'regex:/\Agen_[a-zA-Z0-9]+\z/'],
-            'status' => ['required', Rule::in(PixelforgeApiIntegration::STATUSES)],
+            'status' => ['required', Rule::in(config('pixelforge.statuses'))],
             'rates' => ['required', 'array'],
             'created_at' => ['required', 'date'],
             'started_at' => ['nullable', 'date'],

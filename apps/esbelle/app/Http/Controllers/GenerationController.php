@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PixelforgeApiException;
 use App\Http\Requests\Generation\EstimateGenerationRequest;
 use App\Http\Requests\Generation\IndexGenerationRequest;
 use App\Http\Requests\Generation\StoreGenerationRequest;
 use App\Http\Resources\Generation\GenerationEstimateResource;
 use App\Http\Resources\Generation\GenerationResource;
-use App\Integrations\PixelforgeApiException;
 use App\Services\GenerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Generation;
 
-use App\Integrations\PixelforgeApiIntegration;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,8 +19,8 @@ class StoreGenerationRequest extends FormRequest
     {
         $submissionKey = ['required', 'uuid'];
         $prompt = ['required', 'string', 'max:4000'];
-        $size = ['required', Rule::in(PixelforgeApiIntegration::SIZES)];
-        $quality = ['required', Rule::in(PixelforgeApiIntegration::QUALITIES)];
+        $size = ['required', Rule::in(config('pixelforge.sizes'))];
+        $quality = ['required', Rule::in(config('pixelforge.qualities'))];
         $referenceImages = ['sometimes', 'array', 'list', 'max:'.min(4, (int) config('esbelle.uploads.max_files'))];
         $referenceImage = ['required', 'file', 'image', 'mimes:'.implode(',', config('esbelle.supported_file_formats.image')), 'max:'.((int) config('esbelle.uploads.max_size') / 1024)];
 

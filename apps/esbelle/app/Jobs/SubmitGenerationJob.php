@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Integrations\PixelforgeApiException;
+use App\Exceptions\PixelforgeApiException;
 use App\Services\GenerationService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Generation;
 
-use App\Integrations\PixelforgeApiIntegration;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,8 +20,8 @@ class EstimateGenerationRequest extends FormRequest
     public function rules(): array
     {
         $prompt = ['required', 'string', 'max:4000'];
-        $size = ['required', Rule::in(PixelforgeApiIntegration::SIZES)];
-        $quality = ['required', Rule::in(PixelforgeApiIntegration::QUALITIES)];
+        $size = ['required', Rule::in(config('pixelforge.sizes'))];
+        $quality = ['required', Rule::in(config('pixelforge.qualities'))];
         $referenceImageCount = ['required', 'integer', 'between:0,4'];
 
         return [
