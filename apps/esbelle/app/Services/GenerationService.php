@@ -11,7 +11,6 @@ use App\Models\WebhookEvent;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -297,12 +296,13 @@ class GenerationService
     public function handleGenerationWebhook(array $event): void
     {
         DB::transaction(function () use ($event): void {
-            $inserted = WebhookEvent::query()->insertOrIgnore([
-                'provider_event_id' => $event['id'],
-                'type' => $event['type'],
-                'payload' => json_encode($event, JSON_THROW_ON_ERROR),
-                'occurred_at' => $event['created_at'],
-            ]);
+            $inserted = WebhookEvent::query()
+                ->insertOrIgnore([
+                    'provider_event_id' => $event['id'],
+                    'type' => $event['type'],
+                    'payload' => json_encode($event, JSON_THROW_ON_ERROR),
+                    'occurred_at' => $event['created_at'],
+                ]);
 
             if ($inserted === 0) {
                 return;
@@ -364,8 +364,8 @@ class GenerationService
     }
 
     /**
-     * @param array<string, mixed> $providerGeneration
-     * @param array<string, mixed> $pricing
+     * @param  array<string, mixed>  $providerGeneration
+     * @param  array<string, mixed>  $pricing
      */
     private function syncGeneration(array $providerGeneration, array $pricing): void
     {
@@ -381,29 +381,41 @@ class GenerationService
             }
 
             if ($generation === null && $submissionKey !== null) {
-                $generation = Generation::query()->where('uuid', $submissionKey)->lockForUpdate()->first();
+                $generation = Generation::query()
+                    ->where('uuid', $submissionKey)
+                    ->lockForUpdate()
+                    ->first();
             }
 
             if ($generation === null) {
-                $userId = User::query()->sole()->id;
+                $userId = User::query()
+                    ->sole()->id;
                 $pricing['rates'] = $providerGeneration['rates'];
                 $estimate = GenerationHelper::estimate($pricing, $providerGeneration['prompt'], $providerGeneration['size'], $providerGeneration['quality'], count($providerGeneration['reference_images']));
                 $multiplier = config('esbelle.pricing.price_multiplier');
-                $identity = $submissionKey !== null ? ['uuid' => $submissionKey] : ['provider_generation_id' => $providerGeneration['id']];
-
-                $generation = Generation::query()->firstOrCreate($identity, [
-                    'uuid' => $submissionKey ?? (string) Str::uuid(),
-                    'user_id' => $userId,
+                $identity = $submissionKey !== null ? [
+                    'uuid' => $submissionKey,
+                ] : [
                     'provider_generation_id' => $providerGeneration['id'],
-                    'status' => 'pending',
-                    'prompt' => $providerGeneration['prompt'],
-                    'size' => $providerGeneration['size'],
-                    'quality' => $providerGeneration['quality'],
-                    'reference_images' => $providerGeneration['reference_images'],
-                    'pricing_snapshot' => ['pricing' => $pricing, 'price_multiplier' => $multiplier],
-                    'estimated_cost' => (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy($multiplier),
-                    'created_at' => $providerGeneration['created_at'],
-                ]);
+                ];
+
+                $generation = Generation::query()
+                    ->firstOrCreate($identity, [
+                        'uuid' => $submissionKey ?? (string) Str::uuid(),
+                        'user_id' => $userId,
+                        'provider_generation_id' => $providerGeneration['id'],
+                        'status' => 'pending',
+                        'prompt' => $providerGeneration['prompt'],
+                        'size' => $providerGeneration['size'],
+                        'quality' => $providerGeneration['quality'],
+                        'reference_images' => $providerGeneration['reference_images'],
+                        'pricing_snapshot' => [
+                            'pricing' => $pricing,
+                            'price_multiplier' => $multiplier,
+                        ],
+                        'estimated_cost' => (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy($multiplier),
+                        'created_at' => $providerGeneration['created_at'],
+                    ]);
             }
 
             $this->updateGenerationFromProvider($generation->id, $providerGeneration);
@@ -414,7 +426,9 @@ class GenerationService
     private function updateGenerationFromProvider(int $generationId, array $providerGeneration): void
     {
         DB::transaction(function () use ($generationId, $providerGeneration): void {
-            $generation = Generation::query()->lockForUpdate()->findOrFail($generationId);
+            $generation = Generation::query()
+                ->lockForUpdate()
+                ->findOrFail($generationId);
 
             if ($generation->provider_generation_id !== null && $generation->provider_generation_id !== $providerGeneration['id']) {
                 throw new LogicException('Pixelforge submission key is already linked to another generation.');

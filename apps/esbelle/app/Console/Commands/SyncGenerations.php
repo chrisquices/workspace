@@ -18,6 +18,7 @@ class SyncGenerations extends Command
 
     public function handle(): int
     {
+
         // Testing only: imports belong to the single local user; production must resolve each generation's owner.
         $this->generationService->syncGenerations();
 

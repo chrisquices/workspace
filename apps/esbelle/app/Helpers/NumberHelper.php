@@ -4,7 +4,6 @@ namespace App\Helpers;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
-use Illuminate\Support\Number;
 
 class NumberHelper
 {
