@@ -81,7 +81,7 @@ function handleOpenChange(open: boolean): void {
                             <Field orientation="vertical">
                                 <FieldLabel for="generation-details-prompt">Prompt</FieldLabel>
                                 <FieldContent>
-                                    <Textarea id="generation-details-prompt" :model-value="props.generation.prompt" disabled class="min-h-32 max-h-64 resize-none disabled:cursor-default disabled:opacity-100" />
+                                    <Textarea id="generation-details-prompt" :model-value="props.generation.prompt" :rows="4" disabled class="field-sizing-fixed min-h-0 resize-none disabled:cursor-default disabled:opacity-100 md:field-sizing-content md:min-h-32 md:max-h-64" />
                                 </FieldContent>
                             </Field>
 
