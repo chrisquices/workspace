@@ -9,10 +9,8 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from 'workspa
 import { Input } from 'workspace-packages/ui/input';
 import { index as home } from '@/routes/home';
 import { store } from '@/routes/login';
-import { request } from '@/routes/password';
 
 const props = defineProps<{
-    canResetPassword: boolean;
     status?: string;
 }>();
 
@@ -134,13 +132,6 @@ function togglePasswordVisibility(): void {
                             <!-- Keep me signed in -->
                             <Checkbox id="remember" v-model:checked="loginForm.remember" name="remember" />
                             <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
-                            <FieldContent class="items-end">
-                                <div>
-                                    <Link v-if="props.canResetPassword" :href="request()" class="rounded-sm text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-                                        Forgot password?
-                                    </Link>
-                                </div>
-                            </FieldContent>
                         </Field>
                     </FieldGroup>
 
