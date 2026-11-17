@@ -122,6 +122,7 @@ function togglePasswordVisibility(): void {
                                     <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordVisibility">
                                         <EyeOff v-if="passwordIsVisible" class="size-4" />
                                         <Eye v-else class="size-4" />
+                                        <span class="sr-only">Toggle password visibility</span>
                                     </Button>
                                 </div>
 
@@ -139,12 +140,13 @@ function togglePasswordVisibility(): void {
                         </Field>
                     </FieldGroup>
 
-                    <!-- Submit Button -->
+                    <!-- Sign in -->
                     <Button type="submit" variant="primary" data-test="login-button" size="lg" class="group w-full" :disabled="loginForm.processing">
+                        <ArrowRight class="order-last transition-transform group-hover:translate-x-0.5" />
+                        <span class="sr-only" aria-hidden="true">Sign in</span>
                         <span>
                             {{ loginForm.processing ? 'Signing in…' : 'Sign in' }}
                         </span>
-                        <ArrowRight class="transition-transform group-hover:translate-x-0.5" />
                     </Button>
                 </form>
             </div>

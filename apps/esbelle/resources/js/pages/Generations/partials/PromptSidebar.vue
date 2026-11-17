@@ -334,17 +334,15 @@ watch(
             <FieldGroup>
 
                 <!-- Pixelforge -->
-                <Button type="button" variant="outline" size="lg" class="h-auto! w-full justify-start gap-3 p-4! border border-border bg-input">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-9 fill-current" aria-hidden="true">
+                <Button type="button" variant="outline" size="lg" class="grid! h-auto! w-full grid-cols-[auto_1fr] gap-x-3 gap-y-0 p-4! border border-border bg-input text-left">
+                    <span class="col-start-2 row-start-1 text-sm">Pixelforge</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="col-start-1 row-span-2 row-start-1 size-9 fill-current" aria-hidden="true">
                         <rect x="2" y="2" width="9" height="9" rx="1.5" />
                         <rect x="13" y="2" width="9" height="9" rx="1.5" opacity="0.6" />
                         <rect x="2" y="13" width="9" height="9" rx="1.5" opacity="0.6" />
                         <rect x="13" y="13" width="9" height="9" rx="1.5" opacity="0.3" />
                     </svg>
-                    <span class="flex min-w-0 flex-col text-left">
-                        <span class="text-sm">Pixelforge</span>
-                        <span class="whitespace-normal text-2xs font-normal text-foreground-muted">Image Generation Simulator</span>
-                    </span>
+                    <span class="col-start-2 row-start-2 whitespace-normal text-2xs font-normal text-foreground-muted">Image Generation Simulator</span>
                 </Button>
 
                 <Field orientation="vertical" aria-labelledby="generation-reference-label" :aria-describedby="referenceError ? 'generation-reference-error' : undefined">
@@ -416,6 +414,7 @@ watch(
 
                         <!-- Image size -->
                         <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :disabled="busy" :title="option.value" :aria-pressed="size === option.value" @click.stop="size = option.value">
+                            <span class="sr-only" aria-hidden="true">Image size</span>
                             <div class="flex h-8 shrink-0 items-center justify-center" aria-hidden="true">
                                 <div :class="option.previewClass">
                                     <AspectRatio :ratio="option.ratio" class="rounded-[4px] border border-border bg-accent/30" />
@@ -451,14 +450,13 @@ watch(
             <!-- Generate -->
             <Button type="button" variant="primary" size="lg" class="w-full" :disabled="!prompt.trim() || promptLength > 4000 || referenceState?.collecting" :aria-label="buttonLoading ? 'Loading generation' : undefined" :aria-describedby="newGenerationForm.hasErrors ? 'generation-submit-errors' : undefined" :aria-disabled="buttonLoading" :aria-busy="buttonLoading" @click="newGenerationForm.handleSubmit">
                 <Spinner v-if="buttonLoading" aria-hidden="true" />
-                <template v-else>
-                    <Sparkles aria-hidden="true" />
-                    <span>Generate</span>
-                    <span class="tabular-nums" role="status">
-                        <span class="sr-only">Estimated price: </span>
-                        {{ estimateValue }}
-                    </span>
-                </template>
+                <Sparkles v-else aria-hidden="true" />
+                <span class="sr-only" aria-hidden="true">Generate</span>
+                <span v-if="!buttonLoading">Generate</span>
+                <span v-if="!buttonLoading" class="tabular-nums" role="status">
+                    <span class="sr-only">Estimated price: </span>
+                    {{ estimateValue }}
+                </span>
             </Button>
         </SidebarFooter>
 

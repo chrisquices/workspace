@@ -1,12 +1,26 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { today } from "@internationalized/date";
+import type { DateRange } from "reka-ui";
+import { computed, ref, shallowRef } from "vue";
 import { sort } from "workspace-packages/utilities/sort";
 import type { SortDirection } from "workspace-packages/utilities/sort";
 import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import UsageSidebar from "@/pages/Usages/partials/UsageSidebar.vue";
+import UsersUsageFilters from "@/pages/Usages/partials/UsersUsageFilters.vue";
 import UsersUsageTable from "@/pages/Usages/partials/UsersUsageTable.vue";
-import type { UserUsageSortColumn } from "@/types/usage";
+import type { UsageUserOption, UserUsageSortColumn } from "@/types/usage";
+
+const currentDate = today("UTC");
+const dateRange = shallowRef<DateRange>({
+    start: currentDate.subtract({ days: 29 }),
+    end: currentDate,
+});
+const userId = ref<number | "all">("all");
+const users: UsageUserOption[] = [
+    { id: 1, name: "Demo User" },
+    { id: 2, name: "Example User" },
+];
 
 const sortBy = ref<UserUsageSortColumn>("date");
 const sortDirection = ref<SortDirection>("desc");
@@ -37,7 +51,16 @@ const usages = [
     },
 ];
 const sortedUsages = computed(function () {
-    return sort(usages, {
+    const start = dateRange.value.start?.toString();
+    const end = dateRange.value.end?.toString();
+    const filteredUsages = usages.filter(function (usage) {
+        const matchesUser = userId.value === "all" || usage.userId === userId.value;
+        const matchesDate = !start || !end || (usage.date >= start && usage.date <= end);
+
+        return matchesUser && matchesDate;
+    });
+
+    return sort(filteredUsages, {
         by: function (usage) {
             return usage[sortBy.value];
         },
@@ -63,9 +86,11 @@ function sortUsages(column: UserUsageSortColumn): void {
             <PageSection>
                 <PageSectionHeading class="shrink-0 border-b border-border">
                     <PageSectionHeadingTitle as="h1" class="font-medium tracking-wide">
-                        
+
                     </PageSectionHeadingTitle>
                 </PageSectionHeading>
+
+                <UsersUsageFilters v-model:date-range="dateRange" v-model:user-id="userId" :users="users" />
 
                 <PageSectionContent>
                     <UsersUsageTable :usages="sortedUsages" :sort-by="sortBy" :sort-direction="sortDirection" @sort="sortUsages" />

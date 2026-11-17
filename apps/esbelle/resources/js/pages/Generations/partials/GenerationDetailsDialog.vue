@@ -62,6 +62,7 @@ function handleOpenChange(open: boolean): void {
                             <DialogClose as-child>
                                 <Button type="button" variant="ghost" size="icon" class="absolute top-3.5 right-3.5" aria-label="Close">
                                     <X aria-hidden="true" />
+                                    <span class="sr-only">Close</span>
                                 </Button>
                             </DialogClose>
                         </div>
@@ -110,7 +111,7 @@ function handleOpenChange(open: boolean): void {
                         <div class="grid shrink-0 grid-cols-2 gap-2 p-6 pt-0">
 
                             <!-- Retry -->
-                            <Button type="button" variant="outline" :disabled="props.processingRetry" @click.exact="emit('retry', props.generation)">
+                            <Button type="button" variant="outline" size="default" :disabled="props.processingRetry" @click.exact="emit('retry', props.generation)">
                                 <RotateCcw aria-hidden="true" />
                                 <span>Retry</span>
                             </Button>
@@ -118,7 +119,7 @@ function handleOpenChange(open: boolean): void {
                             <Tooltip>
                                 <TooltipTrigger as-child>
                                     <span class="flex min-w-0" :tabindex="!props.generation.canBeDeleted ? 0 : undefined">
-                                        <Button type="button" variant="destructive" class="w-full" :disabled="props.processingDelete || !props.generation.canBeDeleted" @click.exact="emit('delete', props.generation)">
+                                        <Button type="button" variant="destructive" size="default" class="w-full" :disabled="props.processingDelete || !props.generation.canBeDeleted" @click.exact="emit('delete', props.generation)">
                                             <Trash2 aria-hidden="true" />
                                             <span>Delete</span>
                                         </Button>
