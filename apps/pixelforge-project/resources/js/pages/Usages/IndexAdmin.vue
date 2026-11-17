@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
-import { today } from "@internationalized/date";
+import { parseDate } from "@internationalized/date";
 import type { DateRange } from "reka-ui";
 import { computed, ref, shallowRef } from "vue";
 import { sort } from "workspace-packages/utilities/sort";
@@ -13,57 +13,38 @@ import UsersUsageSummary from "@/pages/Usages/partials/UsersUsageSummary.vue";
 import UsersUsageTable from "@/pages/Usages/partials/UsersUsageTable.vue";
 import type { UsageUserOption, UserUsage, UserUsageSortColumn } from "@/types/usage";
 
-const currentDate = today("UTC");
+const props = defineProps<{
+    usages: UserUsage[]
+    filters: {
+        startDate: string
+        endDate: string
+        userId: number | string | null
+        sortBy: UserUsageSortColumn
+        sortDirection: SortDirection
+    }
+}>();
 const dateRange = shallowRef<DateRange>({
-    start: currentDate.subtract({
-        days: 29,
-    }),
-    end: currentDate,
+    start: parseDate(props.filters.startDate),
+    end: parseDate(props.filters.endDate),
 });
-const userId = ref<number | "all">("all");
-const users: UsageUserOption[] = [
-    {
-        id: 1,
-        name: "Demo User",
-    },
-    {
-        id: 2,
-        name: "Example User",
-    },
-];
-const sortBy = ref<UserUsageSortColumn>("date");
-const sortDirection = ref<SortDirection>("desc");
-const usages: UserUsage[] = [
-    {
-        date: "2026-11-17",
-        dateFormatted: "Nov 17, 2026",
-        userId: 1,
-        userName: "Demo User",
-        creditSpend: "1.250000000000",
-        creditSpendFormatted: "$1.2500",
-        providerCost: "1.000000000000",
-        providerCostFormatted: "$1.0000",
-        profit: "0.250000000000",
-        profitFormatted: "$0.2500",
-    },
-    {
-        date: "2026-11-16",
-        dateFormatted: "Nov 16, 2026",
-        userId: 2,
-        userName: "Example User",
-        creditSpend: "0.625000000000",
-        creditSpendFormatted: "$0.6250",
-        providerCost: "0.500000000000",
-        providerCostFormatted: "$0.5000",
-        profit: "0.125000000000",
-        profitFormatted: "$0.1250",
-    },
-];
+const userId = ref<number | "all">(props.filters.userId === null ? "all" : Number(props.filters.userId));
+const users = computed<UsageUserOption[]>(function () {
+    const options = new Map<number, UsageUserOption>();
+    for (const usage of props.usages) {
+        options.set(usage.userId, {
+            id: usage.userId,
+            name: usage.userName,
+        });
+    }
+    return [...options.values()];
+});
+const sortBy = ref<UserUsageSortColumn>(props.filters.sortBy);
+const sortDirection = ref<SortDirection>(props.filters.sortDirection);
 const dateFilteredUsages = computed(function () {
     const start = dateRange.value.start?.toString();
     const end = dateRange.value.end?.toString();
 
-    return usages.filter(function (usage) {
+    return props.usages.filter(function (usage) {
         return !start || !end || (usage.date >= start && usage.date <= end);
     });
 });
