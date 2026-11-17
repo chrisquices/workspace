@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $quality
  * @property list<string> $reference_images
  * @property string $estimated_cost
+ * @property string $reserved_amount
  * @property string|null $actual_cost
  * @property string|null $provider_cost
  * @property string|null $image_url
@@ -47,6 +48,7 @@ class Generation extends Model
         'output_tokens' => 'integer',
         'reasoning_tokens' => 'integer',
         'estimated_cost' => 'decimal:12',
+        'reserved_amount' => 'decimal:12',
         'provider_cost' => 'decimal:12',
         'actual_cost' => 'decimal:12',
         'image_url_expires_at' => 'datetime',
