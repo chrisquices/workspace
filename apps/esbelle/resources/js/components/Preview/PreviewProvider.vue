@@ -3,7 +3,6 @@ import {Expand, FlipHorizontal, FlipVertical, Maximize, Minimize, Minus, Plus, R
 import {computed, shallowRef, watch} from 'vue';
 import {Button} from 'workspace-packages/ui/button';
 import {ButtonGroup, ButtonGroupText} from 'workspace-packages/ui/button-group';
-import FileController from '@/actions/App/Http/Controllers/FileController';
 import MediaPreview from '@/components/Preview/MediaPreview.vue';
 import Preview from '@/components/Preview/Preview.vue';
 import {usePreview} from '@/components/Preview/utils';
@@ -56,7 +55,7 @@ watch(function () {
           :key="file.uid"
           ref="mediaPreview"
           :file="file"
-          :source="FileController.show(file.uid).url"
+          :source="file.source"
           :player-id="`preview-${file.uid}`"
           @background-click="preview.close()"/>
       </slot>

@@ -1,7 +1,5 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
-import type {Preferences} from '@/types/preferences';
-import type {Space, SpaceCollection} from '@/types/space';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -18,17 +16,9 @@ declare module 'vite/client' {
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
-        flashDataType: {
-            affectedItemUids?: string[];
-        };
         sharedPageProps: {
             name: string;
             auth: Auth;
-            preferences: Preferences | null;
-            spaces: Space[];
-            space?: Space;
-            collection?: SpaceCollection | null;
-            isTrash?: boolean;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

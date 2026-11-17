@@ -13,29 +13,23 @@ class UserService
     public function getUsers(): Collection
     {
         return User::query()
-            ->with(['roles:id,name'])
             ->orderBy('name')
             ->get();
     }
 
-    /** @param list<int> $roleIds */
-    public function createUser(string $name, string $email, string $password, array $roleIds): void
+    public function createUser(string $name, string $email, string $password): void
     {
-        DB::transaction(function () use ($name, $email, $password, $roleIds): void {
-            $user = User::query()
-                ->create([
-                    'name' => $name,
-                    'email' => $email,
-                    'password' => $password,
-                ]);
-            $user->roles()->sync($roleIds);
-        });
+        User::query()
+            ->create([
+                'name' => $name,
+                'email' => $email,
+                'password' => $password,
+            ]);
     }
 
-    /** @param list<int> $roleIds */
-    public function updateUser(int $id, string $name, string $email, array $roleIds): void
+    public function updateUser(int $id, string $name, string $email): void
     {
-        DB::transaction(function () use ($id, $name, $email, $roleIds): void {
+        DB::transaction(function () use ($id, $name, $email): void {
             $user = User::query()
                 ->whereKey($id)
                 ->lockForUpdate()
@@ -47,7 +41,6 @@ class UserService
                 'name' => $name,
                 'email' => $email,
             ]);
-            $user->roles()->sync($roleIds);
         });
     }
 

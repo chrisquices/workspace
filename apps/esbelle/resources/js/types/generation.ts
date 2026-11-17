@@ -1,0 +1,26 @@
+export type GenerationStatus = "pending" | "queued" | "processing" | "succeeded" | "failed";
+
+export interface Generation {
+    uuid: string
+    prompt: string
+    size: string
+    quality: "low" | "medium" | "high"
+    status: GenerationStatus
+    referenceImages: string[]
+    estimatedCost: string
+    actualCost: string | null
+    imageUrl: string | null
+    imageUrlExpiresAt: string | null
+    imageExpired: boolean
+    errorCode: string | null
+    errorMessage: string | null
+    createdAt: string | null
+    createdAtFormatted: string
+    completedAt: string | null
+}
+
+export interface GenerationPagination {
+    currentPage: number
+    lastPage: number
+    total: number
+}

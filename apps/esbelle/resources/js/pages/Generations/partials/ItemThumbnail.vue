@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import { ImageOff } from "@lucide/vue";
+import { ref } from "vue";
+import { Spinner } from "workspace-packages/ui/spinner";
+import type { Generation } from "@/types/generation";
+
+const props = defineProps<{
+    item: Generation
+}>();
+
+// region --- Image Loading ----------------------------------------------------------------------------------------------
+
+const failedUrl = ref<string | null>(null);
+
+function handleImageError(): void {
+    failedUrl.value = props.item.imageUrl;
+}
+
+// endregion
+</script>
+
+<template>
+    <div class="flex size-full items-center justify-center overflow-hidden bg-surface-muted text-foreground-muted">
+        <img
+            v-if="props.item.status === 'succeeded' && props.item.imageUrl && !props.item.imageExpired && failedUrl !== props.item.imageUrl"
+            :src="props.item.imageUrl"
+            :alt="props.item.prompt"
+            loading="lazy"
+            decoding="async"
+            class="size-full object-cover"
+            @error="handleImageError" />
+        <div v-else-if="props.item.status === 'pending' || props.item.status === 'queued' || props.item.status === 'processing'" class="flex flex-col items-center gap-3" role="status">
+            <Spinner class="size-6" />
+            <span class="text-sm capitalize">{{ props.item.status }}</span>
+        </div>
+        <div v-else class="flex flex-col items-center gap-3 p-4 text-center">
+            <ImageOff class="size-8" aria-hidden="true" />
+            <span class="text-sm">{{ props.item.status === 'failed' ? 'Generation failed' : 'Image unavailable' }}</span>
+        </div>
+    </div>
+</template>

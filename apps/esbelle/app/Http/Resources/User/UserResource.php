@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\User;
 
-use App\Http\Resources\Role\RoleResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,7 +21,6 @@ class UserResource extends JsonResource
         $emailVerifiedAt = $resource->email_verified_at;
         $createdAt = $resource->created_at;
         $updatedAt = $resource->updated_at;
-        $roles = RoleResource::collection($this->whenLoaded('roles'));
 
         return [
             'id' => $id,
@@ -31,7 +29,6 @@ class UserResource extends JsonResource
             'emailVerifiedAt' => $emailVerifiedAt,
             'createdAt' => $createdAt,
             'updatedAt' => $updatedAt,
-            'roles' => $roles,
         ];
     }
 }

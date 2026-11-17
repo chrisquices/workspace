@@ -2,6 +2,7 @@ import type { MaybeRefOrGetter } from 'vue';
 
 export interface PreviewFile {
   uid: string;
+  source: string;
   name: string;
   type?: 'image' | 'video' | 'audio' | 'file';
   thumbnailUrl?: string | null;

@@ -2,9 +2,7 @@
 
 namespace App\Providers;
 
-use App\Models\Role;
 use App\Models\User;
-use App\Policies\RolePolicy;
 use App\Policies\UserPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -35,7 +33,6 @@ class AppServiceProvider extends ServiceProvider
             return $user->is_superadmin ? true : null;
         });
 
-        Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(User::class, UserPolicy::class);
     }
 
