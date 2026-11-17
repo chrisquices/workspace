@@ -5,6 +5,7 @@
 # An empty list aborts publication, leaving workspace-public untouched.
 # Removing a path removes it from main on the next successful publication.
 # Secrets, dependency directories, and Git metadata remain excluded by the
+# exporter even inside allowed folders. A reviewed .env.example template must
 # be listed individually. Selected symlinks/submodules abort the export.
 # Inspect everything inside a folder before allowing it: hardcoded secrets in
 # ordinary source files cannot be identified by a path allowlist.
