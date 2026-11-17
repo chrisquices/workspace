@@ -5,7 +5,6 @@ import { onMounted, ref } from "vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { index as generations } from "@/actions/App/Http/Controllers/GenerationController";
-import { PreviewProvider, providePreview } from "@/components/Preview";
 import { logout } from "@/routes";
 import esbelleLogo from "@/../img/esbelle.png";
 
@@ -15,13 +14,11 @@ onMounted(function () {
     toastMounted.value = true;
 });
 
-providePreview();
 </script>
 
 <template>
     <SidebarProvider class="h-svh overflow-hidden bg-background solid-surface noise-texture">
         <Toast v-if="toastMounted" position="top-center" />
-        <PreviewProvider />
 
         <!-- Navigation -->
         <Sidebar collapsible="none" size="icon" class="bg-transparent solid-surface-none noise-texture-none py-2.5">

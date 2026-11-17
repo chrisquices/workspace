@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import {Head, usePoll} from "@inertiajs/vue3";
 import {LibraryBig} from "@lucide/vue";
-import {computed, ref} from "vue";
+import {ref} from "vue";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
-import {usePreview} from "@/components/Preview";
 import EmptyLibrary from "@/pages/Generations/partials/EmptyLibrary.vue";
 import LibraryItems from "@/pages/Generations/partials/LibraryItems.vue";
 import PromptSidebar from "@/pages/Generations/partials/PromptSidebar.vue";
-import SidebarInformation from "@/pages/Generations/partials/SidebarInformation.vue";
 import type {Generation, GenerationPagination} from "@/types/generation";
 
 const props = defineProps<{
@@ -16,34 +14,9 @@ const props = defineProps<{
 }>();
 
 const selectedUuid = ref<string | null>(null);
-const selectedGeneration = computed(function () {
-  return props.items.find(function (item) {
-    return item.uuid === selectedUuid.value;
-  }) ?? null;
-});
 
 function selectGeneration(uuid: string): void {
   selectedUuid.value = uuid;
-}
-
-const preview = usePreview();
-
-function openPreview(): void {
-  const item = selectedGeneration.value;
-
-  if (!item || item.status !== "succeeded" || !item.imageUrl || item.imageExpired) {
-    return;
-  }
-
-  preview.open([
-    {
-      uid: item.uuid,
-      name: item.prompt,
-      type: "image",
-      thumbnailUrl: item.imageUrl,
-      source: item.imageUrl,
-    },
-  ], item.uuid);
 }
 
 usePoll(5000, {
@@ -80,9 +53,6 @@ usePoll(5000, {
       </PageSection>
     </PageMain>
 
-    <PageAside v-if="selectedGeneration" class="max-h-[50svh] border-t border-border lg:max-h-none lg:border-t-0 lg:border-l">
-      <SidebarInformation @preview="openPreview" :item="selectedGeneration"/>
-    </PageAside>
   </Page>
 </template>
 
