@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Generation;
 use App\Models\Transaction;
 use App\Models\User;
 use Brick\Math\BigDecimal;
@@ -12,7 +13,6 @@ use LogicException;
 class TransactionService
 {
 
-    public function getBalance(int $userId): string
     {
         $balance = Transaction::query()
             ->where('user_id', $userId)
@@ -23,6 +23,33 @@ class TransactionService
         }
 
         return (string) BigDecimal::of($balance)->toScale(12);
+    }
+
+    public function getSpendableBalance(int $userId): string
+    {
+        $reservedAmount = Generation::query()
+            ->where('user_id', $userId)
+            ->whereIn('status', ['pending', 'queued', 'processing'])
+            ->sum('reserved_amount');
+
+        if (is_float($reservedAmount)) {
+            throw new LogicException('Reserved amounts must use exact decimal values.');
+        }
+
+        $totalBalanceRaw = $this->getTotalBalance($userId);
+
+        return (string) BigDecimal::of($totalBalanceRaw)->minus($reservedAmount)->toScale(12);
+    }
+
+    public function ensureCanGenerate(int $userId, string $estimatedCost): void
+    {
+        $spendableBalanceRaw = $this->getSpendableBalance($userId);
+
+        if (BigDecimal::of($spendableBalanceRaw)->isLessThan($estimatedCost)) {
+            throw ValidationException::withMessages([
+                'submissionKey' => 'Insufficient credits.',
+            ]);
+        }
     }
 
     public function store(int $userId, string $transactionKey): void

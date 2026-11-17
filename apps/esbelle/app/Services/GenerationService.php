@@ -27,7 +27,7 @@ class GenerationService
 {
     private const REJECTION_CODES = ['invalid_api_key', 'validation_failed', 'content_policy_violation', 'not_found', 'rate_limit_exceeded', 'concurrency_limit_exceeded', 'daily_limit_exceeded', 'overloaded', 'configuration_error'];
 
-    public function __construct(private readonly PixelforgeApiService $pixelforge) {}
+    public function __construct(private readonly PixelforgeApiService $pixelforge, private readonly TransactionService $transactions) {}
 
     /** @return Collection<int, Generation> */
     public function getGenerations(int $userId, ?string $search = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
@@ -125,21 +125,49 @@ class GenerationService
         }
 
         try {
-            $generation = Generation::query()
-                ->create([
-                    'uuid' => $submissionKey,
-                    'user_id' => $userId,
-                    'status' => 'pending',
-                    'prompt' => $prompt,
-                    'size' => $size,
-                    'quality' => $quality,
-                    'reference_images' => $urls,
-                    'pricing_snapshot' => [
-                        'pricing' => $pricingRaw,
-                        'price_multiplier' => config('esbelle.pricing.price_multiplier'),
-                    ],
-                    'estimated_cost' => $amount,
-                ]);
+            $generation = DB::transaction(function () use ($userId, $submissionKey, $prompt, $size, $quality, $urls, $pricingRaw, $amount): Generation {
+                User::query()
+                    ->whereKey($userId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $existingGeneration = Generation::query()
+                    ->where('uuid', $submissionKey)
+                    ->first();
+
+                if ($existingGeneration !== null) {
+                    if ($existingGeneration->user_id !== $userId) {
+                        throw ValidationException::withMessages([
+                            'submissionKey' => 'We couldn’t submit your request. Please refresh the page and try again.',
+                        ]);
+                    }
+
+                    return $existingGeneration;
+                }
+
+                $this->transactions->ensureCanGenerate($userId, $amount);
+
+                return Generation::query()
+                    ->create([
+                        'uuid' => $submissionKey,
+                        'user_id' => $userId,
+                        'status' => 'pending',
+                        'prompt' => $prompt,
+                        'size' => $size,
+                        'quality' => $quality,
+                        'reference_images' => $urls,
+                        'pricing_snapshot' => [
+                            'pricing' => $pricingRaw,
+                            'price_multiplier' => config('esbelle.pricing.price_multiplier'),
+                        ],
+                        'estimated_cost' => $amount,
+                        'reserved_amount' => $amount,
+                    ]);
+            });
+
+            if (! $generation->wasRecentlyCreated) {
+                Storage::disk('public')->delete($paths);
+            }
         } catch (Throwable $exception) {
             Storage::disk('public')->delete($paths);
             if (! $exception instanceof UniqueConstraintViolationException) {
