@@ -54,6 +54,72 @@ class PixelforgeApiService
         return $pricing;
     }
 
+    public function listGenerations(?string $cursor = null): array
+    {
+        $page = $this->request('GET', 'generations', 'list', array_filter([
+            'limit' => 100,
+            'cursor' => $cursor,
+        ], static function ($value): bool {
+            return $value !== null;
+        }));
+
+        if (Validator::make($page, [
+            'data' => ['present', 'array', 'list'],
+            'data.*' => ['required', 'array'],
+            'has_more' => ['required', 'boolean:strict'],
+            'next_cursor' => ['required_if:has_more,true', 'nullable', 'string'],
+        ])->fails()) {
+            throw new PixelforgeApiException('invalid_response', retryable: true);
+        }
+
+        foreach ($page['data'] as $generation) {
+            $this->validateGeneration($generation);
+        }
+
+        return $page;
+    }
+
+    private function validateGeneration(array $generation): void
+    {
+        $rules = [
+            'id' => ['required', 'string', 'max:255', 'regex:/\Agen_[a-zA-Z0-9]+\z/'],
+            'object' => ['required', Rule::in(['generation'])],
+            'status' => ['required', Rule::in(config('pixelforge.statuses'))],
+            'prompt' => ['required', 'string', 'max:4000'],
+            'size' => ['required', Rule::in(config('pixelforge.sizes'))],
+            'quality' => ['required', Rule::in(config('pixelforge.qualities'))],
+            'reference_images' => ['present', 'array', 'list', 'max:4'],
+            'reference_images.*' => ['required', 'url:http,https'],
+            'metadata' => ['present', 'array'],
+            'created_at' => ['required', 'date'],
+            'started_at' => ['nullable', 'date'],
+            'completed_at' => ['required_if:status,succeeded,failed', 'nullable', 'date'],
+            'rates' => ['required', 'array'],
+        ];
+
+        foreach (config('pixelforge.token_types') as $tokenType) {
+            $rules['rates.'.$tokenType] = ['required', 'string', 'regex:/\A[0-9]+(?:\.[0-9]+)?\z/'];
+        }
+
+        if (($generation['status'] ?? null) === 'succeeded') {
+            $rules['image_url'] = ['required', 'url:https'];
+            $rules['image_url_expires_at'] = ['required', 'date'];
+            $rules['usage'] = ['required', 'array'];
+
+            foreach (config('pixelforge.token_types') as $tokenType) {
+                $rules['usage.'.$tokenType] = ['required', 'integer:strict', 'min:0'];
+            }
+        }
+
+        if (($generation['status'] ?? null) === 'failed') {
+            $rules['error.code'] = ['required', 'string', 'max:255'];
+        }
+
+        if (Validator::make($generation, $rules)->fails()) {
+            throw new PixelforgeApiException('invalid_response', retryable: true);
+        }
+    }
+
     private function validatePricing(array $pricing): void
     {
         $rules = [

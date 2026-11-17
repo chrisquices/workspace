@@ -6,6 +6,7 @@ use App\Exceptions\PixelforgeApiException;
 use App\Helpers\GenerationHelper;
 use App\Jobs\SubmitGenerationJob;
 use App\Models\Generation;
+use App\Models\User;
 use App\Models\WebhookEvent;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Collection;
@@ -318,46 +319,8 @@ class GenerationService
                         ->first();
                 }
 
-                if ($generation !== null && ! in_array($generation->status, ['succeeded', 'failed'], true)) {
-                    $changes = [
-                        'provider_generation_id' => $webhookGeneration['id'],
-                        'provider_rates' => $webhookGeneration['rates'],
-                        'provider_created_at' => $webhookGeneration['created_at'],
-                        'started_at' => $webhookGeneration['started_at'] ?? null,
-                        'status' => $webhookGeneration['status'],
-                        'error_code' => null,
-                        'error_message' => null,
-                    ];
-
-                    if ($webhookGeneration['status'] === 'succeeded') {
-                        $usage = $webhookGeneration['usage'];
-                        $providerCost = GenerationHelper::calculateCost($usage, $webhookGeneration['rates']);
-                        $actualCost = (string) BigDecimal::of($providerCost)->multipliedBy($generation->pricing_snapshot['price_multiplier']);
-
-                        $changes += [
-                            'input_text_tokens' => $usage['input_text_tokens'],
-                            'input_image_tokens' => $usage['input_image_tokens'],
-                            'output_tokens' => $usage['output_tokens'],
-                            'reasoning_tokens' => $usage['reasoning_tokens'],
-                            'provider_cost' => $providerCost,
-                            'actual_cost' => $actualCost,
-                            'image_url' => $webhookGeneration['image_url'],
-                            'image_url_expires_at' => $webhookGeneration['image_url_expires_at'],
-                            'completed_at' => $webhookGeneration['completed_at'],
-                        ];
-                    }
-
-                    if ($webhookGeneration['status'] === 'failed') {
-                        $changes = array_replace($changes, [
-                            'provider_cost' => '0',
-                            'actual_cost' => '0',
-                            'completed_at' => $webhookGeneration['completed_at'],
-                            'error_code' => $webhookGeneration['error']['code'],
-                            'error_message' => 'We couldn’t generate this image. You weren’t charged.',
-                        ]);
-                    }
-
-                    $generation->update($changes);
+                if ($generation !== null) {
+                    $this->updateGenerationFromProvider($generation->id, $webhookGeneration);
                 }
             }
 
@@ -367,6 +330,133 @@ class GenerationService
                     'generation_id' => $generation?->id,
                     'processed_at' => now(),
                 ]);
+        });
+    }
+
+    public function syncGenerations(): void
+    {
+        $pricingRaw = $this->pixelforge->getPricing();
+        $cursor = null;
+        $seenCursors = [];
+
+        do {
+            $page = $this->pixelforge->listGenerations($cursor);
+
+            foreach ($page['data'] as $providerGeneration) {
+                $this->syncGeneration($providerGeneration, $pricingRaw);
+            }
+
+            $cursor = $page['has_more'] ? $page['next_cursor'] : null;
+            if ($cursor !== null) {
+                if (isset($seenCursors[$cursor])) {
+                    throw new PixelforgeApiException('invalid_response', retryable: true);
+                }
+                $seenCursors[$cursor] = true;
+            }
+        } while ($cursor !== null);
+    }
+
+    /**
+     * @param array<string, mixed> $providerGeneration
+     * @param array<string, mixed> $pricing
+     */
+    private function syncGeneration(array $providerGeneration, array $pricing): void
+    {
+        DB::transaction(function () use ($providerGeneration, $pricing): void {
+            $generation = Generation::query()
+                ->where('provider_generation_id', $providerGeneration['id'])
+                ->lockForUpdate()
+                ->first();
+
+            $submissionKey = $providerGeneration['metadata']['generation_uuid'] ?? null;
+            if (! is_string($submissionKey) || ! Str::isUuid($submissionKey)) {
+                $submissionKey = null;
+            }
+
+            if ($generation === null && $submissionKey !== null) {
+                $generation = Generation::query()->where('uuid', $submissionKey)->lockForUpdate()->first();
+            }
+
+            if ($generation === null) {
+                $userId = User::query()->sole()->id;
+                $pricing['rates'] = $providerGeneration['rates'];
+                $estimate = GenerationHelper::estimate($pricing, $providerGeneration['prompt'], $providerGeneration['size'], $providerGeneration['quality'], count($providerGeneration['reference_images']));
+                $multiplier = config('esbelle.pricing.price_multiplier');
+                $identity = $submissionKey !== null ? ['uuid' => $submissionKey] : ['provider_generation_id' => $providerGeneration['id']];
+
+                $generation = Generation::query()->firstOrCreate($identity, [
+                    'uuid' => $submissionKey ?? (string) Str::uuid(),
+                    'user_id' => $userId,
+                    'provider_generation_id' => $providerGeneration['id'],
+                    'status' => 'pending',
+                    'prompt' => $providerGeneration['prompt'],
+                    'size' => $providerGeneration['size'],
+                    'quality' => $providerGeneration['quality'],
+                    'reference_images' => $providerGeneration['reference_images'],
+                    'pricing_snapshot' => ['pricing' => $pricing, 'price_multiplier' => $multiplier],
+                    'estimated_cost' => (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy($multiplier),
+                    'created_at' => $providerGeneration['created_at'],
+                ]);
+            }
+
+            $this->updateGenerationFromProvider($generation->id, $providerGeneration);
+        });
+    }
+
+    /** @param array<string, mixed> $providerGeneration */
+    private function updateGenerationFromProvider(int $generationId, array $providerGeneration): void
+    {
+        DB::transaction(function () use ($generationId, $providerGeneration): void {
+            $generation = Generation::query()->lockForUpdate()->findOrFail($generationId);
+
+            if ($generation->provider_generation_id !== null && $generation->provider_generation_id !== $providerGeneration['id']) {
+                throw new LogicException('Pixelforge submission key is already linked to another generation.');
+            }
+
+            if (in_array($generation->status, ['succeeded', 'failed'], true)
+                || ($generation->status === 'processing' && $providerGeneration['status'] === 'queued')) {
+                return;
+            }
+
+            $changes = [
+                'provider_generation_id' => $providerGeneration['id'],
+                'provider_rates' => $providerGeneration['rates'],
+                'provider_created_at' => $providerGeneration['created_at'],
+                'started_at' => $providerGeneration['started_at'] ?? null,
+                'status' => $providerGeneration['status'],
+                'error_code' => null,
+                'error_message' => null,
+            ];
+
+            if ($providerGeneration['status'] === 'succeeded') {
+                $usage = $providerGeneration['usage'];
+                $providerCost = GenerationHelper::calculateCost($usage, $providerGeneration['rates']);
+                $actualCost = (string) BigDecimal::of($providerCost)->multipliedBy($generation->pricing_snapshot['price_multiplier']);
+
+                $changes += [
+                    'input_text_tokens' => $usage['input_text_tokens'],
+                    'input_image_tokens' => $usage['input_image_tokens'],
+                    'output_tokens' => $usage['output_tokens'],
+                    'reasoning_tokens' => $usage['reasoning_tokens'],
+                    'provider_cost' => $providerCost,
+                    'actual_cost' => $actualCost,
+                    'image_url' => $providerGeneration['image_url'],
+                    'image_url_expires_at' => $providerGeneration['image_url_expires_at'],
+                    'completed_at' => $providerGeneration['completed_at'],
+                ];
+            }
+
+            if ($providerGeneration['status'] === 'failed') {
+                $changes = array_replace($changes, [
+                    'provider_cost' => '0',
+                    'actual_cost' => '0',
+                    'completed_at' => $providerGeneration['completed_at'],
+                    'error_code' => $providerGeneration['error']['code'],
+                    'error_message' => 'We couldn’t generate this image. You weren’t charged.',
+                ]);
+            }
+
+            $generation->update($changes);
         });
     }
 
