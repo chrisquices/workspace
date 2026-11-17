@@ -36,9 +36,9 @@ onMounted(function () {
                     </Link>
                 </Button>
                 <Button as-child variant="ghost" size="sm" :class="{ 'bg-surface-muted': $page.component.startsWith('Settings/') }">
-                    <Link :href="usage()" :aria-current="$page.component.startsWith('Settings/') ? 'page' : undefined" title="Settings">
+                    <Link :href="usage()" :aria-current="$page.component.startsWith('Settings/') ? 'page' : undefined" title="Usage">
                         <Settings aria-hidden="true" />
-                        <span class="sr-only sm:not-sr-only">Settings</span>
+                        <span class="sr-only sm:not-sr-only">Usage</span>
                     </Link>
                 </Button>
             </nav>
