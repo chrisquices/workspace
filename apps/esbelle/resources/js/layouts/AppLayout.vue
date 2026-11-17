@@ -17,7 +17,7 @@ onMounted(function () {
 </script>
 
 <template>
-    <SidebarProvider class="h-svh overflow-hidden bg-background solid-surface noise-texture">
+    <SidebarProvider class="h-svh overflow-hidden ambient-background">
         <Toast v-if="toastMounted" position="top-center" />
 
         <!-- Navigation -->

@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Generation\EstimateGenerationRequest;
 use App\Http\Requests\Generation\IndexGenerationRequest;
+use App\Http\Requests\Generation\StoreGenerationRequest;
 use App\Http\Resources\Generation\GenerationEstimateResource;
 use App\Http\Resources\Generation\GenerationResource;
 use App\Integrations\PixelforgeApiException;
 use App\Services\GenerationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,6 +35,23 @@ class GenerationController extends Controller
             'filters' => $filters,
             'items' => $items,
         ]);
+    }
+
+    public function store(StoreGenerationRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        try {
+            $this->generationService->storeGeneration(userId: $request->user()->id, submissionKey: $data['submission_key'], prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImages: $data['reference_images'] ?? []);
+        } catch (PixelforgeApiException $exception) {
+            report($exception);
+
+            return back()->withErrors([
+                'submission_key' => 'We couldn’t check the price of your image. Please try again.',
+            ]);
+        }
+
+        return to_route('generations.index');
     }
 
     public function estimate(EstimateGenerationRequest $request): JsonResponse

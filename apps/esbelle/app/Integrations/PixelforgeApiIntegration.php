@@ -132,6 +132,7 @@ class PixelforgeApiIntegration
             throw new LogicException('Configure a valid HTTPS Pixelforge base URL and API version.');
         }
 
+        $mayHaveBeenAccepted = false;
         $request = Http::baseUrl($baseUrl.'/'.$version)
             ->acceptJson()
             ->asJson()
@@ -143,8 +144,10 @@ class PixelforgeApiIntegration
                     ? PixelforgeApiException::fromResponse($exception->response)->retryAfter : null;
 
                 return max(250, ($retryAfter ?? 0) * 1000) * (2 ** ($attempt - 1));
-            }, when: function (?Throwable $exception): bool {
+            }, when: function (?Throwable $exception) use (&$mayHaveBeenAccepted, $method): bool {
                 if ($exception instanceof ConnectionException) {
+                    $mayHaveBeenAccepted = $method === 'POST';
+
                     return true;
                 }
 
@@ -153,6 +156,9 @@ class PixelforgeApiIntegration
                 }
 
                 $failure = PixelforgeApiException::fromResponse($exception->response);
+                if ($method === 'POST' && $exception->response->serverError() && $failure->errorCode !== 'overloaded') {
+                    $mayHaveBeenAccepted = true;
+                }
 
                 return $failure->retryable && ($failure->retryAfter ?? 0) <= 5;
             }, throw: false, );
@@ -178,17 +184,17 @@ class PixelforgeApiIntegration
                 $method === 'GET' ? 'query' : 'json' => $data,
             ]);
         } catch (ConnectionException) {
-            throw new PixelforgeApiException('connection_failed', retryable: true);
+            throw new PixelforgeApiException('connection_failed', retryable: true, mayHaveBeenAccepted: $method === 'POST');
         }
 
         if ($response->status() !== ($method === 'POST' ? 202 : 200)) {
-            throw PixelforgeApiException::fromResponse($response);
+            throw PixelforgeApiException::fromResponse($response, $mayHaveBeenAccepted);
         }
 
         $body = $response->json();
 
         if (! is_array($body) || ($body['object'] ?? null) !== $object) {
-            throw new PixelforgeApiException('invalid_response', $response->status());
+            throw new PixelforgeApiException('invalid_response', $response->status(), retryable: true, mayHaveBeenAccepted: $method === 'POST');
         }
 
         return $body;

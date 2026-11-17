@@ -1,29 +1,29 @@
 :root[data-theme='esbelle'] {
     /* Harmonia Noir base */
-    --theme-lightness: 10%;
-    --theme-opacity: 0.5;
-    --theme-chroma: 0.015;
-    --theme-hue: 245;
+    --theme-lightness: 0%;
+    --theme-opacity: 1;
+    --theme-chroma: 0.01;
+    --theme-hue: 250;
 
     color-scheme: dark;
 
     --topbar: var(--surface);
 
-    --background: oklch(25% var(--theme-chroma) var(--theme-hue));
+    --background: oklch(35% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(calc(95% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-muted: oklch(calc(75% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
     --foreground-subtle: oklch(calc(60% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
 
-    --surface: oklch(17% var(--theme-chroma) var(--theme-hue));
+    --surface: oklch(18% var(--theme-chroma) var(--theme-hue));
     --surface-muted: oklch(22% var(--theme-chroma) var(--theme-hue));
     --popover: oklch(14% calc(var(--theme-chroma) * 1) var(--theme-hue));
     --overlay: oklch(20% var(--theme-chroma) var(--theme-hue) / 60%);
 
-    --bg-ambient-section-center: oklch(clamp(0%, calc(12% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-top-right: oklch(clamp(0%, calc(13% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(12% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(13% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-top-left: oklch(clamp(0%, calc(12% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-center: oklch(clamp(0%, calc(28% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-top-right: oklch(clamp(0%, calc(22% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(28% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(22% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-top-left: oklch(clamp(0%, calc(28% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 
     --primary: oklch(90% calc(var(--theme-chroma) * 1.25) var(--theme-hue));
     --primary-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
@@ -82,10 +82,10 @@
 
     /* Misc */
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 100%);
-    --input: oklch(27% var(--theme-chroma) var(--theme-hue));
-    --input-border: oklch(40% var(--theme-chroma) var(--theme-hue) / 100%);
-    --border: oklch(35% var(--theme-chroma) var(--theme-hue) / 50%);
-    --border-faint: oklch(30% var(--theme-chroma) var(--theme-hue) / 50%);
+    --input: oklch(25% var(--theme-chroma) var(--theme-hue));
+    --input-border: oklch(30% var(--theme-chroma) var(--theme-hue) / 100%);
+    --border: oklch(30% var(--theme-chroma) var(--theme-hue) / 50%);
+    --border-faint: oklch(25% var(--theme-chroma) var(--theme-hue) / 50%);
 
-    --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.10'/%3E%3C/svg%3E");
+    --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.05'/%3E%3C/svg%3E");
 }

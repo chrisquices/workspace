@@ -9,14 +9,14 @@ class PixelforgeApiException extends RuntimeException
 {
 
     /** @param array<string, mixed> $validationErrors */
-    public function __construct(public readonly string $errorCode, public readonly ?int $status = null, public readonly bool $retryable = false, public readonly ?int $retryAfter = null, public readonly ?string $parameter = null, public readonly array $validationErrors = [], public readonly ?string $errorType = null, public readonly ?string $providerMessage = null)
+    public function __construct(public readonly string $errorCode, public readonly ?int $status = null, public readonly bool $retryable = false, public readonly ?int $retryAfter = null, public readonly ?string $parameter = null, public readonly array $validationErrors = [], public readonly ?string $errorType = null, public readonly ?string $providerMessage = null, public readonly bool $mayHaveBeenAccepted = false)
     {
 
         // Provider bodies and transport exceptions can contain prompts or credentials.
         parent::__construct('Pixelforge request failed'.($status === null ? '.' : " (HTTP {$status})."));
     }
 
-    public static function fromResponse(Response $response): self
+    public static function fromResponse(Response $response, bool $mayHaveBeenAccepted = false): self
     {
         $code = $response->json('error.code');
         $parameter = $response->json('error.param');
@@ -26,6 +26,6 @@ class PixelforgeApiException extends RuntimeException
         $retryAfter = trim($response->header('Retry-After'));
 
         return new self(errorCode: is_string($code) ? $code : 'http_error', status: $response->status(), retryable: $code !== 'daily_limit_exceeded'
-                && ($response->serverError() || $response->status() === 429), retryAfter: ctype_digit($retryAfter) ? (int) $retryAfter : null, parameter: is_string($parameter) ? $parameter : null, validationErrors: is_array($errors) ? $errors : [], errorType: is_string($type) ? $type : null, providerMessage: is_string($message) ? $message : null, );
+                && ($response->serverError() || $response->status() === 429), retryAfter: ctype_digit($retryAfter) ? (int) $retryAfter : null, parameter: is_string($parameter) ? $parameter : null, validationErrors: is_array($errors) ? $errors : [], errorType: is_string($type) ? $type : null, providerMessage: is_string($message) ? $message : null, mayHaveBeenAccepted: $mayHaveBeenAccepted, );
     }
 }

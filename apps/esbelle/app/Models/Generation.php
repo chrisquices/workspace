@@ -4,12 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $user_id
  * @property string $uuid
+ * @property string|null $provider_generation_id
+ * @property array<string, mixed> $pricing_snapshot
  * @property string $status
  * @property string $prompt
  * @property string $size
@@ -51,5 +54,11 @@ class Generation extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return HasOne<GenerationReservation, $this> */
+    public function reservation(): HasOne
+    {
+        return $this->hasOne(GenerationReservation::class);
     }
 }

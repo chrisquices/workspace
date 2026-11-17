@@ -2,29 +2,27 @@
 
 namespace App\Http\Requests\Generation;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Integrations\PixelforgeApiIntegration;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreGenerationRequest extends FormRequest
 {
-
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        return $this->user() !== null;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
+    /** @return array<string, array<mixed>> */
     public function rules(): array
     {
         return [
-            //
+            'submission_key' => ['required', 'uuid'],
+            'prompt' => ['required', 'string', 'max:4000'],
+            'size' => ['required', Rule::in(PixelforgeApiIntegration::SIZES)],
+            'quality' => ['required', Rule::in(PixelforgeApiIntegration::QUALITIES)],
+            'reference_images' => ['sometimes', 'array', 'list', 'max:'.min(4, (int) config('esbelle.uploads.max_files'))],
+            'reference_images.*' => ['required', 'file', 'image', 'mimes:'.implode(',', config('esbelle.supported_file_formats.image')), 'max:'.((int) config('esbelle.uploads.max_size') / 1024)],
         ];
     }
 }
