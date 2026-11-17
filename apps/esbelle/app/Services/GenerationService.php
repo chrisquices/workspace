@@ -12,10 +12,7 @@ class GenerationService
 {
     private const PRICE_MULTIPLIER = '1.25';
 
-    public function __construct(
-        private readonly PixelforgeApiIntegration $pixelforge,
-        private readonly PixelforgePricingService $pricingService,
-    ) {}
+    public function __construct(private readonly PixelforgeApiIntegration $pixelforge, private readonly PixelforgePricingService $pricingService) {}
 
     /** @return array{currency: string, min_price_usd: string, max_price_usd: string} */
     public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
@@ -34,7 +31,8 @@ class GenerationService
     /** @return Collection<int, Generation> */
     public function getGenerations(int $userId, ?string $search = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
     {
-        $generations = Generation::query()->where('user_id', $userId);
+        $generations = Generation::query()
+            ->where('user_id', $userId);
 
         if ($search !== null && $search !== '') {
             $generations->whereLike('prompt', '%'.$search.'%');

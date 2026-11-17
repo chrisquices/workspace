@@ -14,9 +14,7 @@ use Inertia\Response;
 
 class GenerationController extends Controller
 {
-    public function __construct(private readonly GenerationService $generationService)
-    {
-    }
+    public function __construct(private readonly GenerationService $generationService) {}
 
     public function index(IndexGenerationRequest $request): Response
     {
@@ -28,12 +26,7 @@ class GenerationController extends Controller
             'sortDirection' => $request->validated(key: 'sortDirection', default: 'desc'),
         ];
 
-        $itemsRaw = $this->generationService->getGenerations(
-            userId: $user->id,
-            search: $filters['search'],
-            sortBy: $filters['sortBy'],
-            sortDirection: $filters['sortDirection'],
-        );
+        $itemsRaw = $this->generationService->getGenerations(userId: $user->id, search: $filters['search'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
         $items = GenerationResource::collection(resource: $itemsRaw)->resolve(request: $request);
 
         return Inertia::render(component: 'Generations/Index', props: [
@@ -47,20 +40,19 @@ class GenerationController extends Controller
         $data = $request->validated();
 
         try {
-            $estimateRaw = $this->generationService->estimateGeneration(
-                prompt: $data['prompt'],
-                size: $data['size'],
-                quality: $data['quality'],
-                referenceImageCount: (int)$data['reference_image_count'],
-            );
+            $estimateRaw = $this->generationService->estimateGeneration(prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImageCount: (int) $data['reference_image_count']);
         } catch (PixelforgeApiException $exception) {
             report($exception);
 
-            return response()->json(['message' => 'Pricing is temporarily unavailable. Please try again.'], 503);
+            return response()->json([
+                'message' => 'Pricing is temporarily unavailable. Please try again.',
+            ], 503);
         }
 
         $estimate = GenerationEstimateResource::make($estimateRaw)->resolve($request);
 
-        return response()->json(['estimate' => $estimate]);
+        return response()->json([
+            'estimate' => $estimate,
+        ]);
     }
 }

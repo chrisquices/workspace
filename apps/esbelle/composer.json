@@ -70,7 +70,6 @@
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
             "@quality:check",
-            "npm run quality:check",
             "@test"
         ],
         "types:check": "phpstan analyse --configuration=../../shared/tooling/phpstan/laravel.neon",
@@ -104,13 +103,15 @@
             "@lint:check",
             "@types:check",
             "@refactor:check",
-            "@architecture:check"
+            "@architecture:check",
+            "npm run quality:check"
         ],
         "quality:fix": [
             "@refactor:fix",
             "@lint:fix",
             "@types:check",
-            "@architecture:check"
+            "@architecture:check",
+            "npm run quality:fix"
         ]
     },
     "extra": {

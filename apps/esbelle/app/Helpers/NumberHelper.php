@@ -28,7 +28,10 @@ class NumberHelper
         $symbol = $currency['symbol'] ?? ($currencyCode === 'USD' ? '$' : $currencyCode.' ');
         $amount = BigDecimal::of((string) $number)->toScale($decimalPoints, $roundingMode);
         $formattedNumber = self::formatNumberWithSeparators((string) $amount->abs(), $decimalPoints);
-        $formattedNumber = strtr($formattedNumber, [',' => $thousandsSeparator, '.' => $decimalSeparator]);
+        $formattedNumber = strtr($formattedNumber, [
+            ',' => $thousandsSeparator,
+            '.' => $decimalSeparator,
+        ]);
 
         return ($amount->isNegative() ? '-' : '').$symbol.$formattedNumber;
     }

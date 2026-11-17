@@ -14,6 +14,7 @@ class SubmitGenerationJob implements ShouldQueue
      */
     public function __construct()
     {
+
         //
     }
 
@@ -22,6 +23,7 @@ class SubmitGenerationJob implements ShouldQueue
      */
     public function handle(): void
     {
+
         //
     }
 }

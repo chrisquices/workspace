@@ -10,6 +10,7 @@ use LogicException;
 
 class PixelforgeWebhookIntegration
 {
+
     /**
      * Pass the unmodified request body and Pixelforge-Signature header.
      * The caller must durably deduplicate by event id and never regress terminal

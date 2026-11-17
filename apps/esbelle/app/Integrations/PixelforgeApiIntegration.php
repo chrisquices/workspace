@@ -28,14 +28,8 @@ class PixelforgeApiIntegration
      * @param  array<string, string>  $metadata
      * @return array<string, mixed>
      */
-    public function createGeneration(
-        string $idempotencyKey,
-        string $prompt,
-        string $size = '1024x1024',
-        string $quality = 'medium',
-        array $referenceImages = [],
-        array $metadata = [],
-    ): array {
+    public function createGeneration(string $idempotencyKey, string $prompt, string $size = '1024x1024', string $quality = 'medium', array $referenceImages = [], array $metadata = []): array
+    {
         Validator::make(compact('idempotencyKey', 'prompt', 'size', 'quality', 'referenceImages', 'metadata'), [
             'idempotencyKey' => ['required', 'string', 'max:255', 'not_regex:/[\x00-\x1F\x7F]/'],
             'prompt' => ['required', 'string', 'max:4000'],
@@ -59,7 +53,11 @@ class PixelforgeApiIntegration
     /** @return array<string, mixed> */
     public function getGeneration(string $id): array
     {
-        Validator::make(['id' => $id], ['id' => ['required', 'regex:/\Agen_[a-zA-Z0-9]+\z/']])->validate();
+        Validator::make([
+            'id' => $id,
+        ], [
+            'id' => ['required', 'regex:/\Agen_[a-zA-Z0-9]+\z/'],
+        ])->validate();
 
         return $this->request('GET', 'generations/'.rawurlencode($id), 'generation');
     }
@@ -77,10 +75,7 @@ class PixelforgeApiIntegration
             'cursor' => ['nullable', 'string'],
         ])->validate();
 
-        return $this->request('GET', 'generations', 'list', array_filter(
-            compact('limit', 'status', 'cursor'),
-            static fn (mixed $value): bool => $value !== null,
-        ));
+        return $this->request('GET', 'generations', 'list', array_filter(compact('limit', 'status', 'cursor'), static fn (mixed $value): bool => $value !== null));
     }
 
     /** @return array<string, mixed> */
@@ -122,14 +117,8 @@ class PixelforgeApiIntegration
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function request(
-        string $method,
-        string $path,
-        string $object,
-        array $data = [],
-        ?string $idempotencyKey = null,
-        bool $authenticated = true,
-    ): array {
+    private function request(string $method, string $path, string $object, array $data = [], ?string $idempotencyKey = null, bool $authenticated = true): array
+    {
         $baseUrl = rtrim((string) config('esbelle.pixelforge.base_url'), '/');
         $version = (string) config('esbelle.pixelforge.api_version');
 
@@ -149,29 +138,24 @@ class PixelforgeApiIntegration
             ->withoutRedirecting()
             ->connectTimeout(3)
             ->timeout(15)
-            ->retry(
-                times: 3,
-                sleepMilliseconds: function (int $attempt, Throwable $exception): int {
-                    $retryAfter = $exception instanceof RequestException
-                        ? PixelforgeApiException::fromResponse($exception->response)->retryAfter : null;
+            ->retry(times: 3, sleepMilliseconds: function (int $attempt, Throwable $exception): int {
+                $retryAfter = $exception instanceof RequestException
+                    ? PixelforgeApiException::fromResponse($exception->response)->retryAfter : null;
 
-                    return max(250, ($retryAfter ?? 0) * 1000) * (2 ** ($attempt - 1));
-                },
-                when: function (?Throwable $exception): bool {
-                    if ($exception instanceof ConnectionException) {
-                        return true;
-                    }
+                return max(250, ($retryAfter ?? 0) * 1000) * (2 ** ($attempt - 1));
+            }, when: function (?Throwable $exception): bool {
+                if ($exception instanceof ConnectionException) {
+                    return true;
+                }
 
-                    if (! $exception instanceof RequestException) {
-                        return false;
-                    }
+                if (! $exception instanceof RequestException) {
+                    return false;
+                }
 
-                    $failure = PixelforgeApiException::fromResponse($exception->response);
+                $failure = PixelforgeApiException::fromResponse($exception->response);
 
-                    return $failure->retryable && ($failure->retryAfter ?? 0) <= 5;
-                },
-                throw: false,
-            );
+                return $failure->retryable && ($failure->retryAfter ?? 0) <= 5;
+            }, throw: false, );
 
         if ($authenticated) {
             $key = config('esbelle.pixelforge.api_key');
@@ -184,11 +168,15 @@ class PixelforgeApiIntegration
         }
 
         if ($idempotencyKey !== null) {
-            $request->withHeaders(['Idempotency-Key' => $idempotencyKey]);
+            $request->withHeaders([
+                'Idempotency-Key' => $idempotencyKey,
+            ]);
         }
 
         try {
-            $response = $request->send($method, $path, [$method === 'GET' ? 'query' : 'json' => $data]);
+            $response = $request->send($method, $path, [
+                $method === 'GET' ? 'query' : 'json' => $data,
+            ]);
         } catch (ConnectionException) {
             throw new PixelforgeApiException('connection_failed', retryable: true);
         }
