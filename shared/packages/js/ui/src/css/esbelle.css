@@ -78,14 +78,14 @@
     --radius-lg: 0.875rem;
     --radius-xl: 1.125rem;
 
-    --shadow-surface: 0 2px 4px 2px oklch(10% calc(var(--theme-chroma)) var(--theme-hue) / 20%);
+    --shadow-surface: 0 0px 6px 2px oklch(0% calc(var(--theme-chroma)) var(--theme-hue) / 50%);
 
     /* Misc */
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 100%);
     --input: oklch(27% var(--theme-chroma) var(--theme-hue));
     --input-border: oklch(40% var(--theme-chroma) var(--theme-hue) / 100%);
-    --border: oklch(40% var(--theme-chroma) var(--theme-hue) / 50%);
-    --border-faint: oklch(35% var(--theme-chroma) var(--theme-hue) / 50%);
+    --border: oklch(35% var(--theme-chroma) var(--theme-hue) / 50%);
+    --border-faint: oklch(30% var(--theme-chroma) var(--theme-hue) / 50%);
 
     --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.10'/%3E%3C/svg%3E");
 }

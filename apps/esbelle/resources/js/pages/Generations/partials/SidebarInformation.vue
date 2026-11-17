@@ -15,16 +15,23 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <Sidebar collapsible="none" side="right" class="w-full lg:w-sidebar-width">
+    <Sidebar side="right" class="w-full lg:w-sidebar-width" collapsible="none">
         <SidebarHeader>
             <h2 class="font-medium">Generation details</h2>
         </SidebarHeader>
+
         <SidebarContent class="gap-5 p-4">
             <div class="aspect-square overflow-hidden rounded-lg">
                 <ItemThumbnail :key="props.item.uuid" :item="props.item" />
             </div>
-            <Button v-if="props.item.status === 'succeeded' && props.item.imageUrl && !props.item.imageExpired" type="button" variant="secondary" @click="emit('preview')">View image</Button>
+
+            <!-- View image -->
+            <Button v-if="props.item.status === 'succeeded' && props.item.imageUrl && !props.item.imageExpired" type="button" variant="secondary" @click="emit('preview')">
+                <span>View image</span>
+            </Button>
+
             <p class="whitespace-pre-wrap break-words text-sm">{{ props.item.prompt }}</p>
+
             <dl class="grid grid-cols-2 gap-3 text-sm">
                 <dt class="text-foreground-muted">Status</dt>
                 <dd class="capitalize">{{ props.item.status }}</dd>
@@ -37,9 +44,14 @@ const emit = defineEmits<{
                 <dt class="text-foreground-muted">Actual cost</dt>
                 <dd class="break-all">{{ formatGenerationCost(props.item.actualCost) }}</dd>
                 <dt class="text-foreground-muted">Created</dt>
-                <dd><time :datetime="props.item.createdAt ?? undefined">{{ props.item.createdAtFormatted }}</time></dd>
+                <dd>
+                    <time :datetime="props.item.createdAt ?? undefined">{{ props.item.createdAtFormatted }}</time>
+                </dd>
             </dl>
+
             <p v-if="props.item.errorMessage" class="text-sm text-destructive" role="alert">{{ props.item.errorMessage }}</p>
         </SidebarContent>
     </Sidebar>
 </template>
+
+<style></style>

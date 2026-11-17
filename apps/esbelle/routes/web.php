@@ -41,29 +41,10 @@ Route::middleware('auth')->group(function () {
     Route::prefix('')->name('')->group(function () {
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     });
-
-    // Password confirmation routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/user/confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');
-        Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])->name('password.confirm.store');
-    });
-
-    // Password confirmation status routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/user/confirmed-password-status', [ConfirmedPasswordStatusController::class, 'show'])->name('password.confirmation');
-    });
 });
 
 // Application routes
 Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('generations', [GenerationController::class, 'index'])->name('generations.index');
-
-    // User routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('users', [UserController::class, 'index'])->name('users.index');
-        Route::post('users', [UserController::class, 'store'])->name('users.store');
-        Route::put('users/{id}', [UserController::class, 'update'])->whereNumber('id')->name('users.update');
-        Route::delete('users/{id}', [UserController::class, 'delete'])->whereNumber('id')->name('users.delete');
-    });
 });

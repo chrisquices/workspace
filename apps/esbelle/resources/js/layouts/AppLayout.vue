@@ -59,7 +59,7 @@ providePreview();
         </Sidebar>
 
         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col py-4 pr-4">
-            <main class="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border-[0.5px] border-border bg-surface shadow-surface solid-surface noise-texture">
+            <main class="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl bg-surface shadow-surface solid-surface noise-texture">
                 <slot />
             </main>
         </div>
