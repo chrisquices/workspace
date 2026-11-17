@@ -108,22 +108,35 @@ const summary = computed(function () {
         profit: demoCurrencyFormatter.format(totals.profit),
     };
 });
-
 const demoProviderUsage = [
-    { date: "2026-11-17", cost: 1 },
-    { date: "2026-11-16", cost: 0.5 },
+    {
+        date: "2026-11-17",
+        cost: 1,
+    },
+    {
+        date: "2026-11-16",
+        cost: 0.5,
+    },
 ];
 const reconciliation = computed(function () {
     const start = dateRange.value.start?.toString();
     const end = dateRange.value.end?.toString();
-    const localProviderCost = dateFilteredUsages.value.reduce(function (total, usage) {
-        return total + usage.providerCost;
-    }, 0);
-    const providerReportedCost = demoProviderUsage.filter(function (usage) {
-        return !start || !end || (usage.date >= start && usage.date <= end);
-    }).reduce(function (total, usage) {
-        return total + usage.cost;
-    }, 0);
+    const localProviderCost = dateFilteredUsages.value.reduce(
+        function (total, usage) {
+            return total + usage.providerCost;
+        },
+        0,
+    );
+    const providerReportedCost = demoProviderUsage
+        .filter(function (usage) {
+            return !start || !end || (usage.date >= start && usage.date <= end);
+        })
+        .reduce(
+            function (total, usage) {
+                return total + usage.cost;
+            },
+            0,
+        );
 
     return {
         localProviderCost: demoCurrencyFormatter.format(localProviderCost),

@@ -3,7 +3,6 @@ import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-ru
 import createComponentRules from '#eslint/helpers/create-component-rules.js';
 
 export const structure = [
-    {Comment: {flags: ['required']}},
     {AspectRatio: {flags: ['required', 'blank-line-after-if-next-sibling']}},
 ];
 

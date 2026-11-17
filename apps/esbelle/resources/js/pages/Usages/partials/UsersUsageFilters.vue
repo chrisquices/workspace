@@ -46,6 +46,7 @@ function selectUser(value: AcceptableValue): void {
         <!-- Date range -->
         <Popover>
             <PopoverTrigger as-child>
+
                 <!-- Date range -->
                 <Button type="button" variant="ghost" size="sm" class="rounded-full" :aria-label="`Date range: ${dateRangeLabel}`">
                     <CalendarDays aria-hidden="true" />
@@ -66,6 +67,7 @@ function selectUser(value: AcceptableValue): void {
             @update:model-value="selectUser">
             <ComboboxAnchor class="w-auto">
                 <ComboboxTrigger as-child tabindex="0" :aria-label="`Filter by user: ${userLabel}`">
+
                     <!-- User -->
                     <Button type="button" variant="ghost" size="sm" class="rounded-full">
                         <Users aria-hidden="true" />
@@ -80,6 +82,7 @@ function selectUser(value: AcceptableValue): void {
                 <ComboboxInput placeholder="Search users…" aria-label="Search users" />
                 <ComboboxEmpty>No users found.</ComboboxEmpty>
                 <ComboboxViewport>
+
                     <!-- All Users -->
                     <ComboboxItem value="all">
                         <span>All Users</span>

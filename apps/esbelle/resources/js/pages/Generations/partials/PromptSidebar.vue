@@ -39,6 +39,11 @@ const sizes = [
         ratio: 2 / 3,
     },
 ];
+
+function selectSize(value: string): void {
+    size.value = value;
+}
+
 const qualityLevels = ["Low", "Medium", "High"];
 const qualityStep = ref([1]);
 const qualityLabel = computed(function () {
@@ -417,7 +422,7 @@ watch(
                         <div class="grid w-full grid-cols-3 gap-2">
 
                             <!-- Image size -->
-                            <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :disabled="busy" :title="option.value" :aria-pressed="size === option.value" @click.stop="size = option.value">
+                        <Button v-for="option in sizes" :key="option.value" :id="`generation-size-${option.value}`" type="button" :variant="size === option.value ? 'accent' : 'outline'" size="default" class="h-18! w-full min-w-0 flex-col gap-1" :disabled="busy" :title="option.value" :aria-pressed="size === option.value" @click.stop="selectSize(option.value)">
                                 <span class="sr-only" aria-hidden="true">Image size</span>
                                 <div class="flex h-8 shrink-0 items-center justify-center" aria-hidden="true">
                                     <div :class="option.previewClass">
