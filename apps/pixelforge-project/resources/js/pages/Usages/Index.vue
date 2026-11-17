@@ -9,16 +9,14 @@ import { sort } from "workspace-packages/utilities/sort";
 import type { SortDirection } from "workspace-packages/utilities/sort";
 import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import UsageSidebar from "@/pages/Usages/partials/UsageSidebar.vue";
-import UsageReconciliation from "@/pages/Usages/partials/UsageReconciliation.vue";
 import UsersUsageFilters from "@/pages/Usages/partials/UsersUsageFilters.vue";
 import UsersUsageSummary from "@/pages/Usages/partials/UsersUsageSummary.vue";
 import UsersUsageTable from "@/pages/Usages/partials/UsersUsageTable.vue";
-import type { UsageReconciliationTotals, UsageUserOption, UserUsage, UserUsageSortColumn } from "@/types/usage";
+import type { UsageUserOption, UserUsage, UserUsageSortColumn } from "@/types/usage";
 
 const props = defineProps<{
     usages: UserUsage[]
     users: UsageUserOption[]
-    reconciliation: UsageReconciliationTotals | null
     filters: {
         startDate: string
         endDate: string
@@ -147,9 +145,6 @@ function sortUsages(column: UserUsageSortColumn): void {
                 <PageSectionContent>
                     <UsersUsageSummary :credit-spend="summary.creditSpend" :provider-cost="summary.providerCost" :profit="summary.profit" />
                     <UsersUsageTable :usages="sortedUsages" :sort-by="sortBy" :sort-direction="sortDirection" @sort="sortUsages" />
-                    <UsageReconciliation
-                        :reconciliation="props.reconciliation"
-                        description="All users for the selected UTC dates, compared with the configured Pixelforge API key. The user filter does not apply." />
                 </PageSectionContent>
             </PageSection>
         </PageMain>

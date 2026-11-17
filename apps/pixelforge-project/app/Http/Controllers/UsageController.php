@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Usage\IndexUsageRequest;
-use App\Http\Resources\Usage\UsageReconciliationTotalResource;
 use App\Http\Resources\Usage\UserUsageResource;
 use App\Http\Resources\User\UserOptionResource;
 use App\Services\UsageService;
@@ -11,7 +10,6 @@ use App\Services\UserService;
 use Carbon\CarbonImmutable;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
 class UsageController extends Controller
 {
@@ -31,22 +29,10 @@ class UsageController extends Controller
         $usersRaw = $this->userService->getUsers();
         $users = UserOptionResource::collection(resource: $usersRaw)->resolve(request: $request);
 
-        $reconciliation = null;
-
-        try {
-
-            $reconciliationRaw = $this->usageService->getReconciliation(startDate: $startDate, endDate: $endDate);
-            $reconciliation = UsageReconciliationTotalResource::make(resource: $reconciliationRaw['total'])->resolve(request: $request);
-
-        } catch (Throwable $exception) {
-            report(exception: $exception);
-        }
-
         return Inertia::render(component: 'Usages/Index', props: [
             'filters' => $filters,
             'usages' => $usages,
             'users' => $users,
-            'reconciliation' => $reconciliation,
         ]);
     }
 }
