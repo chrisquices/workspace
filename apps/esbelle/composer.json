@@ -61,7 +61,7 @@
             "@php artisan dev"
         ],
         "lint": [
-            "pint --parallel"
+            "pint --parallel --config=../../shared/tooling/pint/pint.json"
         ],
         "lint:check": [
             "pint --test --config=../../shared/tooling/pint/pint.json",
@@ -69,8 +69,8 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
-            "npm run check",
-            "npm run types:check",
+            "@quality:check",
+            "npm run quality:check",
             "@test"
         ],
         "types:check": "phpstan analyse --configuration=../../shared/tooling/phpstan/laravel.neon",
