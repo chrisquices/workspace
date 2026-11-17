@@ -524,6 +524,71 @@ class GenerationService
         }
     }
 
+    public function resolveUncertainSubmission(string $uuid): void
+    {
+        Validator::make([
+            'uuid' => $uuid,
+        ], [
+            'uuid' => ['required', 'uuid'],
+        ])->validate();
+
+        $generationId = Generation::query()
+            ->where('uuid', $uuid)
+            ->value('id');
+
+        if ($generationId === null) {
+            throw ValidationException::withMessages([
+                'generation' => 'Generation not found.',
+            ]);
+        }
+
+        // Use the worker's actual middleware key so resolution cannot race an in-flight submission.
+        $job = new SubmitGenerationJob($generationId, $this);
+        $middleware = $job->middleware()[0];
+        $resolved = Cache::lock($middleware->getLockKey($job), $middleware->expiresAfter)->get(function () use ($generationId): bool {
+            return DB::transaction(function () use ($generationId): bool {
+                $generation = Generation::query()
+                    ->whereKey($generationId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($generation->status === 'failed' && $generation->error_code === 'submission_not_accepted') {
+                    return true;
+                }
+
+                if ($generation->status !== 'pending' || $generation->provider_generation_id !== null || $generation->error_code !== 'submission_uncertain') {
+                    throw ValidationException::withMessages([
+                        'generation' => 'Only uncertain pending submissions without a provider ID can be resolved manually.',
+                    ]);
+                }
+
+                $generation->update([
+                    'status' => 'failed',
+                    'provider_cost' => '0',
+                    'actual_cost' => '0',
+                    'completed_at' => now(),
+                    'error_code' => 'submission_not_accepted',
+                    'error_message' => 'Your image request was not accepted. Your reserved credits have been released. Please try again.',
+                ]);
+
+                $this->transactions->settleGeneration($generationId);
+
+                Log::notice('Submission manually confirmed as not accepted by Pixelforge.', [
+                    'generation_id' => $generationId,
+                    'generation_uuid' => $generation->uuid,
+                ]);
+
+                return true;
+            });
+        });
+
+        if (! $resolved) {
+            throw ValidationException::withMessages([
+                'generation' => 'A submission attempt is running. Wait for it to finish before resolving this generation.',
+            ]);
+        }
+    }
+
     public function handleSubmissionFailure(int $generationId): void
     {
         DB::transaction(function () use ($generationId): void {

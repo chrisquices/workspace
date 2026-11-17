@@ -122,3 +122,40 @@ it('fails blocked prompts immediately without retrying or charging', function ()
     $this->assertDatabaseCount('transactions', 0);
     Http::assertSentCount(1);
 });
+
+it('keeps uncertain credits reserved after exhausted network retries until manually confirmed', function () {
+    $generation = GenerationFactory::new()->create();
+    Http::fake([
+        'https://provider.test/v1/generations' => Http::failedConnection(),
+    ]);
+    $job = new SubmitGenerationJob($generation->id, app(GenerationService::class));
+    $queueJob = new FakeJob;
+    $queueJob->attempts = 8;
+    $job->setJob($queueJob);
+
+    $job->handle();
+    $job->assertFailedWith(PixelforgeApiException::class)->assertNotReleased();
+    $job->failed($queueJob->failedWith);
+
+    $this->assertDatabaseHas('generations', [
+        'id' => $generation->id,
+        'status' => 'pending',
+        'provider_generation_id' => null,
+        'error_code' => 'submission_uncertain',
+        'reserved_amount' => '0.1',
+        'actual_cost' => null,
+    ]);
+
+    $this->artisan('generations:resolve-submission', [
+        'uuid' => $generation->uuid,
+        '--confirmed-not-accepted' => true,
+    ])->assertSuccessful();
+
+    $this->assertDatabaseHas('generations', [
+        'id' => $generation->id,
+        'status' => 'failed',
+        'reserved_amount' => '0',
+        'actual_cost' => '0',
+    ]);
+    $this->assertDatabaseCount('transactions', 0);
+});
