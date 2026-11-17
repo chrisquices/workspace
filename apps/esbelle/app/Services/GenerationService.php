@@ -32,13 +32,19 @@ class GenerationService
     public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
     {
         $cacheKey = 'pixelforge.pricing.'.hash('sha256', config('esbelle.pixelforge.base_url').'/'.config('esbelle.pixelforge.api_version'));
-        $pricing = Cache::remember($cacheKey, 300, fn (): array => $this->pixelforge->getPricing());
+        $pricing = Cache::remember($cacheKey, 300, function (): array {
+            return $this->pixelforge->getPricing();
+        });
         $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, $referenceImageCount);
 
+        $currency = $estimate['currency'];
+        $minPriceUsd = (string) BigDecimal::of($estimate['min_cost_usd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        $maxPriceUsd = (string) BigDecimal::of($estimate['max_cost_usd'])->multipliedBy(self::PRICE_MULTIPLIER);
+
         return [
-            'currency' => $estimate['currency'],
-            'min_price_usd' => (string) BigDecimal::of($estimate['min_cost_usd'])->multipliedBy(self::PRICE_MULTIPLIER),
-            'max_price_usd' => (string) BigDecimal::of($estimate['max_cost_usd'])->multipliedBy(self::PRICE_MULTIPLIER),
+            'currency' => $currency,
+            'min_price_usd' => $minPriceUsd,
+            'max_price_usd' => $maxPriceUsd,
         ];
     }
 
@@ -73,10 +79,29 @@ class GenerationService
         $pricing = $this->pixelforge->getPricing();
         $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, count($referenceImages));
         $amount = (string) BigDecimal::of($estimate['max_cost_usd'])->multipliedBy(self::PRICE_MULTIPLIER);
-        $references = $this->storeReferenceImages($userId, $referenceImages);
+        $paths = [];
+        $urls = [];
+        $directory = 'generation-references/'.$userId.'/'.Str::uuid();
 
         try {
-            $generation = DB::transaction(function () use ($userId, $submissionKey, $prompt, $size, $quality, $pricing, $amount, $references): Generation {
+            foreach ($referenceImages as $referenceImage) {
+                $path = $referenceImage->store($directory, 'public');
+                if ($path === false) {
+                    throw new LogicException('Unable to store a reference image.');
+                }
+                $paths[] = $path;
+                $urls[] = Storage::disk('public')->url($path);
+            }
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($paths);
+            report($exception);
+            throw ValidationException::withMessages([
+                'reference_images' => 'We couldn’t upload your reference images. Please try again.',
+            ]);
+        }
+
+        try {
+            $generation = DB::transaction(function () use ($userId, $submissionKey, $prompt, $size, $quality, $pricing, $amount, $urls): Generation {
                 $generation = Generation::query()
                     ->create([
                         'uuid' => $submissionKey,
@@ -85,7 +110,7 @@ class GenerationService
                         'prompt' => $prompt,
                         'size' => $size,
                         'quality' => $quality,
-                        'reference_images' => $references['urls'],
+                        'reference_images' => $urls,
                         'pricing_snapshot' => [
                             'pricing' => $pricing,
                             'price_multiplier' => self::PRICE_MULTIPLIER,
@@ -97,7 +122,7 @@ class GenerationService
                 return $generation;
             });
         } catch (Throwable $exception) {
-            Storage::disk('public')->delete($references['paths']);
+            Storage::disk('public')->delete($paths);
             if (! $exception instanceof UniqueConstraintViolationException) {
                 throw $exception;
             }
@@ -135,13 +160,19 @@ class GenerationService
                 'error_message' => 'Waiting to confirm your image request.',
             ]);
 
+            $uuid = $generation->uuid;
+            $prompt = $generation->prompt;
+            $size = $generation->size;
+            $quality = $generation->quality;
+            $referenceImages = $generation->reference_images;
+
             return [
-                'uuid' => $generation->uuid,
-                'prompt' => $generation->prompt,
-                'size' => $generation->size,
-                'quality' => $generation->quality,
-                'reference_images' => $generation->reference_images,
-                'was_uncertain' => $wasUncertain,
+                'uuid' => $uuid,
+                'prompt' => $prompt,
+                'size' => $size,
+                'quality' => $quality,
+                'referenceImages' => $referenceImages,
+                'wasUncertain' => $wasUncertain,
             ];
         });
 
@@ -150,12 +181,12 @@ class GenerationService
         }
 
         try {
-            $generationRaw = $this->pixelforge->createGeneration(idempotencyKey: $submission['uuid'], prompt: $submission['prompt'], size: $submission['size'], quality: $submission['quality'], referenceImages: $submission['reference_images'], metadata: [
+            $generationRaw = $this->pixelforge->createGeneration(idempotencyKey: $submission['uuid'], prompt: $submission['prompt'], size: $submission['size'], quality: $submission['quality'], referenceImages: $submission['referenceImages'], metadata: [
                 'generation_uuid' => $submission['uuid'],
             ]);
         } catch (Throwable $exception) {
             $code = $exception instanceof PixelforgeApiException ? $exception->errorCode : 'configuration_error';
-            $definitive = ! $submission['was_uncertain']
+            $definitive = ! $submission['wasUncertain']
                 && (($exception instanceof PixelforgeApiException && ! $exception->mayHaveBeenAccepted && in_array($code, self::REJECTION_CODES, true))
                     || $exception instanceof LogicException || $exception instanceof ValidationException);
 
@@ -266,46 +297,13 @@ class GenerationService
         }
 
         try {
-            SubmitGenerationJob::dispatch($generationId)->afterCommit();
+            SubmitGenerationJob::dispatch($generationId, $this)->afterCommit();
         } catch (Throwable $exception) {
             report($exception);
             throw ValidationException::withMessages([
                 'submission_key' => 'We couldn’t queue your image. Please try again.',
             ]);
         }
-    }
-
-    /**
-     * @param  list<UploadedFile>  $referenceImages
-     * @return array{paths: list<string>, urls: list<string>}
-     */
-    private function storeReferenceImages(int $userId, array $referenceImages): array
-    {
-        $paths = [];
-        $urls = [];
-        $directory = 'generation-references/'.$userId.'/'.Str::uuid();
-
-        try {
-            foreach ($referenceImages as $referenceImage) {
-                $path = $referenceImage->store($directory, 'public');
-                if ($path === false) {
-                    throw new LogicException('Unable to store a reference image.');
-                }
-                $paths[] = $path;
-                $urls[] = Storage::disk('public')->url($path);
-            }
-        } catch (Throwable $exception) {
-            Storage::disk('public')->delete($paths);
-            report($exception);
-            throw ValidationException::withMessages([
-                'reference_images' => 'We couldn’t upload your reference images. Please try again.',
-            ]);
-        }
-
-        return [
-            'paths' => $paths,
-            'urls' => $urls,
-        ];
     }
 
     /** @return Collection<int, Generation> */

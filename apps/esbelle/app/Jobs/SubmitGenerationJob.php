@@ -23,7 +23,7 @@ class SubmitGenerationJob implements ShouldBeUnique, ShouldQueue
     /** @var list<int> */
     public array $backoff = [5, 15, 30, 60, 120, 300, 600];
 
-    public function __construct(public readonly int $generationId) {}
+    public function __construct(public readonly int $generationId, private readonly GenerationService $generationService) {}
 
     public function uniqueId(): string
     {
@@ -36,10 +36,10 @@ class SubmitGenerationJob implements ShouldBeUnique, ShouldQueue
         return [(new WithoutOverlapping('generation-submission:'.$this->generationId))->releaseAfter(10)->expireAfter(85)];
     }
 
-    public function handle(GenerationService $generationService): void
+    public function handle(): void
     {
         try {
-            $generationService->submitGeneration($this->generationId);
+            $this->generationService->submitGeneration($this->generationId);
         } catch (PixelforgeApiException $exception) {
             if (! $exception->retryable || $this->attempts() >= $this->tries) {
                 $this->fail($exception);
@@ -56,6 +56,6 @@ class SubmitGenerationJob implements ShouldBeUnique, ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        app(GenerationService::class)->handleSubmissionFailure($this->generationId);
+        $this->generationService->handleSubmissionFailure($this->generationId);
     }
 }
