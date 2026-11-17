@@ -28,8 +28,8 @@ class GenerationController extends Controller
             'sortDirection' => $request->validated(key: 'sortDirection', default: 'desc'),
         ];
 
-        $itemsRaw = $this->generationService->getGenerations(userId: $user->id, search: $filters['search'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
-        $items = GenerationResource::collection(resource: $itemsRaw)->resolve(request: $request);
+        $generationsRaw = $this->generationService->getGenerations(userId: $user->id, search: $filters['search'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
+        $items = GenerationResource::collection(resource: $generationsRaw)->resolve(request: $request);
 
         return Inertia::render(component: 'Generations/Index', props: [
             'filters' => $filters,
@@ -39,14 +39,15 @@ class GenerationController extends Controller
 
     public function store(StoreGenerationRequest $request): RedirectResponse
     {
+        $user = $request->user();
         $data = $request->validated();
 
         try {
-            $this->generationService->storeGeneration(userId: $request->user()->id, submissionKey: $data['submission_key'], prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImages: $data['reference_images'] ?? []);
+            $this->generationService->storeGeneration(userId: $user->id, submissionKey: $data['submission_key'], prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImages: $data['reference_images'] ?? []);
         } catch (PixelforgeApiException $exception) {
             report($exception);
 
-            return back()->withErrors([
+            return back()->withErrors(provider: [
                 'submission_key' => 'We couldn’t check the price of your image. Please try again.',
             ]);
         }
@@ -63,14 +64,14 @@ class GenerationController extends Controller
         } catch (PixelforgeApiException $exception) {
             report($exception);
 
-            return response()->json([
+            return response()->json(data: [
                 'message' => 'Pricing is temporarily unavailable. Please try again.',
-            ], 503);
+            ], status: 503);
         }
 
-        $estimate = GenerationEstimateResource::make($estimateRaw)->resolve($request);
+        $estimate = GenerationEstimateResource::make(resource: $estimateRaw)->resolve(request: $request);
 
-        return response()->json([
+        return response()->json(data: [
             'estimate' => $estimate,
         ]);
     }
