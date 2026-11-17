@@ -151,14 +151,15 @@ function togglePasswordVisibility(): void {
                 </form>
 
                 <p class="mt-6 text-center text-sm text-foreground-muted">
-                    Don't have an account? <Link :href="register()" class="text-primary hover:underline">Register</Link>
+                    Don't have an account?
+                    <Link :href="register()" class="text-primary hover:underline">Register</Link>
                 </p>
             </div>
 
             <!-- Jokes -->
             <p class="absolute inset-x-5 bottom-10 flex items-center justify-center gap-2 text-center text-xs leading-5 text-foreground-subtle">
                 <ShieldCheck class="size-3.5 shrink-0" />
-              No real AI. No real money.
+                No real AI. No real money.
             </p>
         </section>
     </div>

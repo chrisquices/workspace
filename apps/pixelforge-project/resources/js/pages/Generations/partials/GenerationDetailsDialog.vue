@@ -83,6 +83,7 @@ function handleOpenChange(open: boolean): void {
                                                 v-for="slot in 4"
                                                 :key="slot">
                                                 <GridItemContent class="bg-input">
+
                                                     <!-- Reference image unavailable -->
                                                     <Avatar v-if="props.generation.referenceImages[slot - 1]" :key="props.generation.referenceImages[slot - 1]" class="size-full rounded-none bg-input">
                                                         <AvatarImage :src="props.generation.referenceImages[slot - 1]" :alt="`Reference image ${slot}`" />
@@ -91,6 +92,7 @@ function handleOpenChange(open: boolean): void {
                                                             <span class="sr-only">Reference image unavailable</span>
                                                         </AvatarFallback>
                                                     </Avatar>
+
                                                     <span v-else class="flex size-full items-center justify-center p-1 text-center text-xs text-foreground-muted" title="No reference image was provided for this slot.">Not used</span>
                                                 </GridItemContent>
                                             </GridItem>

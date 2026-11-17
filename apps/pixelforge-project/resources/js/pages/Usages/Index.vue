@@ -31,6 +31,7 @@ const usageFilters = reactive({
         start: parseDate(props.filters.startDate),
         end: parseDate(props.filters.endDate),
     }),
+
     userId: (props.filters.userId ?? "all") as number | "all",
 
     selectDates(value: DateRange): void {
@@ -75,6 +76,7 @@ const usageFilters = reactive({
         });
     },
 });
+
 const sortBy = ref<UserUsageSortColumn>(props.filters.sortBy);
 const sortDirection = ref<SortDirection>(props.filters.sortDirection);
 const sortedUsages = computed(function () {
@@ -116,6 +118,7 @@ const summary = computed(function () {
         profit: demoCurrencyFormatter.format(totals.profit),
     };
 });
+
 function sortUsages(column: UserUsageSortColumn): void {
     sortDirection.value = sortBy.value === column && sortDirection.value === "asc" ? "desc" : "asc";
     sortBy.value = column;

@@ -41,6 +41,7 @@ const registerForm = useInertiaHelperForm({
 
         <section class="relative flex min-h-full flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
             <div class="w-full max-w-[24rem]">
+
                 <!-- Brand Link -->
                 <header class="mb-12 flex justify-center">
                     <Link :href="home()" class="group flex w-fit items-center gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -51,13 +52,24 @@ const registerForm = useInertiaHelperForm({
                         <span class="text-2xl font-bold tracking-[0.2em] text-foreground pt-3">ARAGON</span>
                     </Link>
                 </header>
+
                 <form class="space-y-6" @submit.prevent="registerForm.handleSubmit()">
                     <FieldGroup class="gap-5">
+
                         <!-- Name -->
                         <Field orientation="vertical" :data-invalid="Boolean(registerForm.errors.name)">
                             <FieldLabel for="name">Name</FieldLabel>
                             <FieldContent>
-                                <Input id="name" type="text" name="name" class="h-11 bg-surface/60 px-3.5" v-model="registerForm.name" required autofocus autocomplete="name" />
+                                <Input
+                                    id="name"
+                                    type="text"
+                                    name="name"
+                                    class="h-11 bg-surface/60 px-3.5"
+                                    v-model="registerForm.name"
+                                    required
+                                    autofocus
+                                    autocomplete="name" />
+
                                 <FieldError v-if="registerForm.errors.name" :errors="[registerForm.errors.name]" />
                             </FieldContent>
                         </Field>
@@ -66,7 +78,15 @@ const registerForm = useInertiaHelperForm({
                         <Field orientation="vertical" :data-invalid="Boolean(registerForm.errors.email)">
                             <FieldLabel for="email">Email address</FieldLabel>
                             <FieldContent>
-                                <Input id="email" type="email" name="email" class="h-11 bg-surface/60 px-3.5" v-model="registerForm.email" required autocomplete="email" />
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    class="h-11 bg-surface/60 px-3.5"
+                                    v-model="registerForm.email"
+                                    required
+                                    autocomplete="email" />
+
                                 <FieldError v-if="registerForm.errors.email" :errors="[registerForm.errors.email]" />
                             </FieldContent>
                         </Field>
@@ -75,7 +95,15 @@ const registerForm = useInertiaHelperForm({
                         <Field orientation="vertical" :data-invalid="Boolean(registerForm.errors.password)">
                             <FieldLabel for="password">Password</FieldLabel>
                             <FieldContent>
-                                <Input id="password" type="password" name="password" class="h-11 bg-surface/60 px-3.5" v-model="registerForm.password" required autocomplete="new-password" />
+                                <Input
+                                    id="password"
+                                    type="password"
+                                    name="password"
+                                    class="h-11 bg-surface/60 px-3.5"
+                                    v-model="registerForm.password"
+                                    required
+                                    autocomplete="new-password" />
+
                                 <FieldError v-if="registerForm.errors.password" :errors="[registerForm.errors.password]" />
                             </FieldContent>
                         </Field>
@@ -84,7 +112,15 @@ const registerForm = useInertiaHelperForm({
                         <Field orientation="vertical" :data-invalid="Boolean(registerForm.errors.password_confirmation)">
                             <FieldLabel for="password-confirmation">Confirm password</FieldLabel>
                             <FieldContent>
-                                <Input id="password-confirmation" type="password" name="password_confirmation" class="h-11 bg-surface/60 px-3.5" v-model="registerForm.password_confirmation" required autocomplete="new-password" />
+                                <Input
+                                    id="password-confirmation"
+                                    type="password"
+                                    name="password_confirmation"
+                                    class="h-11 bg-surface/60 px-3.5"
+                                    v-model="registerForm.password_confirmation"
+                                    required
+                                    autocomplete="new-password" />
+
                                 <FieldError v-if="registerForm.errors.password_confirmation" :errors="[registerForm.errors.password_confirmation]" />
                             </FieldContent>
                         </Field>
@@ -99,7 +135,8 @@ const registerForm = useInertiaHelperForm({
                 </form>
 
                 <p class="mt-6 text-center text-sm text-foreground-muted">
-                    Already have an account? <Link :href="login()" class="text-primary hover:underline">Sign in</Link>
+                    Already have an account?
+                    <Link :href="login()" class="text-primary hover:underline">Sign in</Link>
                 </p>
             </div>
 

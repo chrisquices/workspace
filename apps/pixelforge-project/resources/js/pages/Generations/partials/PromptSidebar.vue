@@ -107,13 +107,16 @@ const newGeneration = reactive({
             await this.request.post(store.url(), {
                 onSuccess: function () {
                     newGeneration.request.submissionKey = "";
+
                     router.reload({
                         only: ["generations", "balance"],
                     });
                 },
 
                 onError: function (errors) {
-                    if (!("credits" in errors) || !insufficientCreditsAlertDialog.value) return;
+                    if (!("credits" in errors) || !insufficientCreditsAlertDialog.value) {
+                        return;
+                    }
 
                     newGeneration.request.clearErrors();
                     insufficientCreditsAlertDialog.value.show();
@@ -124,6 +127,7 @@ const newGeneration = reactive({
         }
     },
 });
+
 const busy = computed(function () {
     return newGeneration.request.processing || restoringGeneration.value;
 });
