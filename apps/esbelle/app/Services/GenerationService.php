@@ -28,42 +28,39 @@ class GenerationService
 
     public function __construct(private readonly PixelforgeApiIntegration $pixelforge, private readonly PixelforgePricingService $pricingService, private readonly CreditService $creditService) {}
 
-    /** @return array{currency: string, minPriceUsd: string, maxPriceUsd: string} */
-    public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
+    public function getGenerations(int $userId, ?string $search = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
     {
-        $cacheKey = 'pixelforge.pricing.'.hash('sha256', config('esbelle.pixelforge.base_url').'/'.config('esbelle.pixelforge.api_version'));
-        $pricing = Cache::remember($cacheKey, 300, function (): array {
-            return $this->pixelforge->getPricing();
-        });
-        $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, $referenceImageCount);
+        $generations = Generation::query()
+            ->where('user_id', $userId);
 
-        $currency = $estimate['currency'];
-        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
-        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        if ($search !== null && $search !== '') {
+            $generations->whereLike('prompt', '%'.$search.'%');
+        }
 
-        return [
-            'currency' => $currency,
-            'minPriceUsd' => $minPriceUsd,
-            'maxPriceUsd' => $maxPriceUsd,
-        ];
+        $sortColumn = match ($sortBy) {
+            'prompt' => 'prompt',
+            default => 'created_at',
+        };
+
+        return $generations
+            ->orderBy($sortColumn, $sortDirection === 'asc' ? 'asc' : 'desc')
+            ->orderByDesc('id')
+            ->get();
     }
 
-    /**
-     * A submission key identifies the first local request. New input uses a new key.
-     *
-     * @param  list<UploadedFile>  $referenceImages
-     */
     public function storeGeneration(int $userId, string $submissionKey, string $prompt, string $size, string $quality, array $referenceImages = []): void
     {
         $generation = Generation::query()
             ->where('uuid', $submissionKey)
             ->first();
+
         if ($generation !== null) {
             if ($generation->user_id !== $userId) {
                 throw ValidationException::withMessages([
-                    'submissionKey' => 'Please submit this image again with a new submission key.',
+                    'submissionKey' => 'We couldn’t submit your request. Please refresh the page and try again.',
                 ]);
             }
+
             $this->queueSubmission($generation->id);
 
             return;
@@ -133,7 +130,7 @@ class GenerationService
                 ->first();
             if ($generation === null) {
                 throw ValidationException::withMessages([
-                    'submissionKey' => 'Please submit this image again with a new submission key.',
+                    'submissionKey' => 'We couldn’t submit your request. Please copy your prompt, refresh the page, and try again.',
                 ]);
             }
         }
@@ -141,6 +138,51 @@ class GenerationService
         $this->queueSubmission($generation->id);
 
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
+    {
+        $cacheKey = 'pixelforge.pricing.'.hash('sha256', config('esbelle.pixelforge.base_url').'/'.config('esbelle.pixelforge.api_version'));
+        $pricing = Cache::remember($cacheKey, 300, function (): array {
+            return $this->pixelforge->getPricing();
+        });
+        $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, $referenceImageCount);
+
+        $currency = $estimate['currency'];
+        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
+
+        return [
+            'currency' => $currency,
+            'minPriceUsd' => $minPriceUsd,
+            'maxPriceUsd' => $maxPriceUsd,
+        ];
+    }
+
 
     public function submitGeneration(int $generationId): void
     {
@@ -304,26 +346,5 @@ class GenerationService
                 'submissionKey' => 'We couldn’t queue your image. Please try again.',
             ]);
         }
-    }
-
-    /** @return Collection<int, Generation> */
-    public function getGenerations(int $userId, ?string $search = null, string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
-    {
-        $generations = Generation::query()
-            ->where('user_id', $userId);
-
-        if ($search !== null && $search !== '') {
-            $generations->whereLike('prompt', '%'.$search.'%');
-        }
-
-        $sortColumn = match ($sortBy) {
-            'prompt' => 'prompt',
-            default => 'created_at',
-        };
-
-        return $generations
-            ->orderBy($sortColumn, $sortDirection === 'asc' ? 'asc' : 'desc')
-            ->orderByDesc('id')
-            ->get();
     }
 }

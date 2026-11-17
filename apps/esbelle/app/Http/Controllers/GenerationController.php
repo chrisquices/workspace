@@ -44,8 +44,8 @@ class GenerationController extends Controller
 
     public function store(StoreGenerationRequest $request): RedirectResponse
     {
-        $user = $request->user();
         $data = $request->validated();
+        $user = $request->user();
 
         try {
             $this->generationService->storeGeneration(userId: $user->id, submissionKey: $data['submissionKey'], prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImages: $data['referenceImages'] ?? []);
