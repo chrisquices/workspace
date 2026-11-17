@@ -4,6 +4,7 @@ import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Field, FieldContent, FieldLabel } from "workspace-packages/ui/field";
 import { FileMetadata } from "workspace-packages/ui/file-metadata";
+import { Grid, GridItem, GridItemContent } from "workspace-packages/ui/grid";
 import { Sidebar, SidebarContent } from "workspace-packages/ui/sidebar";
 import { Textarea } from "workspace-packages/ui/textarea";
 import ItemThumbnail from "@/pages/Generations/partials/ItemThumbnail.vue";
@@ -48,6 +49,20 @@ function handleOpenChange(open: boolean): void {
 
                     <Sidebar side="right" collapsible="none" class="h-auto w-full min-w-0 border-t border-border md:h-full md:w-96 md:border-t-0 md:border-l">
                         <SidebarContent class="gap-6 p-6">
+                            <Field orientation="vertical" aria-labelledby="generation-details-references-label">
+                                <FieldLabel id="generation-details-references-label" for="generation-details-references">Reference Images</FieldLabel>
+                                <FieldContent>
+                                    <Grid id="generation-details-references" gap="sm" style="grid-template-columns: repeat(4, minmax(0, 1fr))">
+                                        <GridItem v-for="slot in 4" :key="slot">
+                                            <GridItemContent class="bg-input">
+                                                <img v-if="props.generation.referenceImages[slot - 1]" :src="props.generation.referenceImages[slot - 1]" :alt="`Reference image ${slot}`" class="size-full object-cover" loading="lazy">
+                                                <span v-else class="flex size-full items-center justify-center p-1 text-center text-xs text-foreground-muted" title="No reference image was provided for this slot.">Not used</span>
+                                            </GridItemContent>
+                                        </GridItem>
+                                    </Grid>
+                                </FieldContent>
+                            </Field>
+
                             <Field orientation="vertical">
                                 <FieldLabel for="generation-details-prompt">Prompt</FieldLabel>
                                 <FieldContent>
@@ -57,7 +72,6 @@ function handleOpenChange(open: boolean): void {
 
                             <FileMetadata :metadata="props.generation.metadata" class="[&_dt]:whitespace-normal [&_dd]:whitespace-normal" />
 
-                            <p v-if="props.generation.errorMessage" role="status" class="text-sm text-destructive">{{ props.generation.errorMessage }}</p>
                         </SidebarContent>
                     </Sidebar>
                 </div>

@@ -3,7 +3,7 @@ import { Link } from "@inertiajs/vue3";
 import { LogOut, Sparkles } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { Toast } from "workspace-packages/ui/toast";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { index as generations } from "@/actions/App/Http/Controllers/GenerationController";
 import { destroy as logout } from "@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController";
 import esbelleLogo from "@/../img/esbelle.png";
@@ -37,12 +37,8 @@ onMounted(function () {
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarContent>
 
-            <!-- Sign out -->
-            <SidebarFooter>
-                <SidebarMenu>
+                    <!-- Sign out -->
                     <SidebarMenuItem>
                         <SidebarMenuButton as-child size="icon">
                             <Link :href="logout()" as="button" title="Sign out">
@@ -52,7 +48,7 @@ onMounted(function () {
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
-            </SidebarFooter>
+            </SidebarContent>
         </Sidebar>
 
         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col py-4 pr-4">

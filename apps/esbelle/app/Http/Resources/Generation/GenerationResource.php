@@ -31,11 +31,10 @@ class GenerationResource extends JsonResource
         $errorMessage = $resource->error_message;
         $metadata = [
             'Dimensions' => str_replace('x', ' × ', $size),
-            'Quality' => $quality,
-            'Reference images' => count($referenceImages),
-            'Actual cost' => $actualCostFormatted,
-            'Created' => $resource->created_at?->utc()->format('M j, Y H:i T') ?? '—',
-            'Completed' => $resource->completed_at?->utc()->format('M j, Y H:i T') ?? '—',
+            'Quality' => ucfirst($quality),
+            'Reference Images' => count($referenceImages),
+            'Cost' => $actualCostFormatted,
+            'Created' => $resource->created_at?->utc()->format('F j, Y \a\t g:i A') ?? '—',
         ];
 
         return [
