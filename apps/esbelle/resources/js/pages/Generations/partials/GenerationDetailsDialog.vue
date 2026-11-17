@@ -35,14 +35,14 @@ function handleOpenChange(open: boolean): void {
         :dismissible="true"
         :processing="false"
         @update:open="handleOpenChange">
-        <DialogContent class="flex max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl" @close-auto-focus="emit('closeAutoFocus', $event)">
+        <DialogContent class="flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)]" @close-auto-focus="emit('closeAutoFocus', $event)">
             <template v-if="props.generation">
                 <DialogHeader class="shrink-0 border-b border-border p-6 pr-14">
                     <DialogTitle class="break-all text-left">{{ props.generation.providerGenerationId ?? 'Awaiting provider ID' }}</DialogTitle>
                     <DialogDescription class="sr-only">Generated image, prompt, and generation details.</DialogDescription>
                 </DialogHeader>
 
-                <div class="flex min-h-0 flex-col overflow-y-auto md:h-[min(42rem,75dvh)] md:flex-row md:overflow-hidden">
+                <div class="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
                     <div class="relative h-72 min-w-0 shrink-0 bg-surface-muted md:h-full md:flex-1">
                         <ItemThumbnail :generation="props.generation" fit="contain" />
                     </div>
@@ -70,7 +70,7 @@ function handleOpenChange(open: boolean): void {
                                 </FieldContent>
                             </Field>
 
-                            <FileMetadata :metadata="props.generation.metadata" class="[&_dt]:whitespace-normal [&_dd]:whitespace-normal" />
+                            <FileMetadata :metadata="props.generation.metadata" class="overflow-x-auto [&_dl]:grid-cols-[minmax(0,1fr)_max-content] [&_dt]:whitespace-normal" />
 
                         </SidebarContent>
                     </Sidebar>

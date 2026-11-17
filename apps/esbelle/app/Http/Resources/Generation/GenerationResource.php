@@ -25,14 +25,13 @@ class GenerationResource extends JsonResource
         $referenceImages = $resource->reference_images;
         $actualCost = $resource->actual_cost;
         $actualCostDecimals = max(2, strlen(rtrim(explode('.', $actualCost ?? '')[1] ?? '', '0')));
-        $actualCostFormatted = $actualCost === null ? 'Pending' : NumberHelper::formatNumberToCurrency($actualCost, decimals: $actualCostDecimals);
+        $actualCostFormatted = $actualCost === null ? 'Pending' : NumberHelper::formatNumberToCurrency($actualCost, decimals: 4);
         $imageUrl = $resource->image_url;
         $imageExpired = $resource->image_url_expires_at?->isPast() ?? false;
         $errorMessage = $resource->error_message;
         $metadata = [
             'Dimensions' => str_replace('x', ' × ', $size),
             'Quality' => ucfirst($quality),
-            'Reference Images' => count($referenceImages),
             'Cost' => $actualCostFormatted,
             'Created' => $resource->created_at?->utc()->format('F j, Y \a\t g:i A') ?? '—',
         ];
