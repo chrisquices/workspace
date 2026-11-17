@@ -12,8 +12,8 @@ class UsageController extends Controller
         return Inertia::render(component: 'Usages/IndexUser', props: []);
     }
 
-    public function indexOperator(): Response
+    public function indexAdmin(): Response
     {
-        return Inertia::render(component: 'Usages/IndexOperator', props: []);
+        return Inertia::render(component: 'Usages/IndexAdmin', props: []);
     }
 }

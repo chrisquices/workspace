@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
-import { History } from "@lucide/vue";
+import { Head } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { sort } from "workspace-packages/utilities/sort";
 import { Button } from "workspace-packages/ui/button";
-import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group";
-import { index as usage } from "@/actions/App/Http/Controllers/UsageController";
-import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
+import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
+import UsageSidebar from "@/pages/Usages/partials/UsageSidebar.vue";
 
 const transactionFilter = ref("all");
 const sortBy = ref<"transaction" | "date" | "amount">("date");
@@ -57,29 +55,7 @@ function sortTransactions(column: typeof sortBy.value): void {
     <Page class="flex-col lg:flex-row">
         <Head title="Usage" />
 
-        <!-- Usage navigation -->
-        <PageAside class="border-b border-border lg:border-r lg:border-b-0">
-            <Sidebar size="default" side="left" class="min-h-0 w-full lg:w-sidebar-width" collapsible="none">
-                <SidebarHeader class="border-b border-border">
-                    <h2 class="flex items-center gap-2 font-medium">
-                        <History aria-hidden="true" />
-                        <span>Usage</span>
-                    </h2>
-                </SidebarHeader>
-                <SidebarContent class="">
-                    <SidebarMenu>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton as-child is-active>
-                                <Link :href="usage()" aria-current="page">
-                                    <History aria-hidden="true" />
-                                    <span>Usage</span>
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                    </SidebarMenu>
-                </SidebarContent>
-            </Sidebar>
-        </PageAside>
+        <UsageSidebar />
 
         <!-- Usage -->
         <PageMain>
