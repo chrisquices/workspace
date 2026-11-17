@@ -37,7 +37,7 @@ function handleOpenChange(open: boolean): void {
         :dismissible="true"
         :processing="false"
         @update:open="handleOpenChange">
-        <DialogContent :show-close-button="false" class="isolate flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden bg-surface-muted p-0 sm:max-w-[calc(100%-2rem)]" @close-auto-focus="emit('closeAutoFocus', $event)">
+        <DialogContent :show-close-button="false" class="isolate flex flex-col gap-0 overflow-hidden bg-surface-muted p-0 sm:max-w-6xl" @close-auto-focus="emit('closeAutoFocus', $event)">
             <template v-if="props.generation">
                 <img
                     v-if="props.generation.status === 'succeeded' && props.generation.imageUrl && !props.generation.imageExpired"
