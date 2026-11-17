@@ -6,7 +6,7 @@ import { formatGenerationCost } from "@/lib/generations";
 import type { Generation } from "@/types/generation";
 
 const props = defineProps<{
-    items: Generation[]
+    generations: Generation[]
     selectedUuid: string | null
 }>();
 
@@ -20,20 +20,20 @@ const emit = defineEmits<{
         as="ul"
         item-size="16rem"
         class="m-4 content-start">
-        <li v-for="item in props.items" :key="item.uuid" class="min-w-0">
-            <GridItem class="w-full text-left" interactive :selected="props.selectedUuid === item.uuid" :aria-label="item.prompt" :aria-pressed="props.selectedUuid === item.uuid" @click="emit('select', item.uuid)">
+        <li v-for="generation in props.generations" :key="generation.uuid" class="min-w-0">
+            <GridItem class="w-full text-left" interactive :selected="props.selectedUuid === generation.uuid" :aria-label="generation.prompt" :aria-pressed="props.selectedUuid === generation.uuid" @click="emit('select', generation.uuid)">
                 <GridItemContent>
-                    <ItemThumbnail :item="item" />
+                    <ItemThumbnail :generation="generation" />
                 </GridItemContent>
 
                 <GridItemLabel variant="below" class="flex flex-col items-start gap-2">
-                    <span class="line-clamp-2 break-words">{{ item.prompt }}</span>
-                    <Badge :variant="item.status === 'failed' ? 'destructive' : 'secondary'" class="capitalize">
-                        {{ item.status }}
+                    <span class="line-clamp-2 break-words">{{ generation.prompt }}</span>
+                    <Badge :variant="generation.status === 'failed' ? 'destructive' : 'secondary'" class="capitalize">
+                        {{ generation.status }}
                     </Badge>
 
-                    <span class="text-xs text-foreground-muted">Estimate: {{ formatGenerationCost(item.estimatedCost) }}</span>
-                    <span class="text-xs text-foreground-muted">Actual: {{ formatGenerationCost(item.actualCost) }}</span>
+                    <span class="text-xs text-foreground-muted">Estimate: {{ formatGenerationCost(generation.estimatedCost) }}</span>
+                    <span class="text-xs text-foreground-muted">Actual: {{ formatGenerationCost(generation.actualCost) }}</span>
                 </GridItemLabel>
             </GridItem>
         </li>

@@ -9,7 +9,7 @@ import PromptSidebar from "@/pages/Generations/partials/PromptSidebar.vue";
 import type {Generation, GenerationFilters} from "@/types/generation";
 
 const props = defineProps<{
-  items: Generation[]
+  generations: Generation[]
   filters: GenerationFilters
 }>();
 
@@ -20,7 +20,7 @@ function selectGeneration(uuid: string): void {
 }
 
 usePoll(5000, {
-  only: ["items"],
+  only: ["generations"],
 });
 
 </script>
@@ -41,12 +41,12 @@ usePoll(5000, {
             <span>Library</span>
           </PageSectionHeadingTitle>
           <PageSectionHeadingActions>
-            <span class="text-sm text-foreground-muted">{{ props.items.length }} images</span>
+            <span class="text-sm text-foreground-muted">{{ props.generations.length }} images</span>
           </PageSectionHeadingActions>
         </PageSectionHeading>
 
         <PageSectionContent>
-          <LibraryItems v-if="props.items.length" :items="props.items" :selected-uuid="selectedUuid" @select="selectGeneration"/>
+          <LibraryItems v-if="props.generations.length" :generations="props.generations" :selected-uuid="selectedUuid" @select="selectGeneration"/>
           <EmptyLibrary v-else/>
         </PageSectionContent>
       </PageSection>

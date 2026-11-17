@@ -29,11 +29,11 @@ class GenerationController extends Controller
         ];
 
         $generationsRaw = $this->generationService->getGenerations(userId: $user->id, search: $filters['search'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
-        $items = GenerationResource::collection(resource: $generationsRaw)->resolve(request: $request);
+        $generations = GenerationResource::collection(resource: $generationsRaw)->resolve(request: $request);
 
         return Inertia::render(component: 'Generations/Index', props: [
             'filters' => $filters,
-            'items' => $items,
+            'generations' => $generations,
         ]);
     }
 
