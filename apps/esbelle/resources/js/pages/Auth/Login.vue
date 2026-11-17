@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
-import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from "@lucide/vue";
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from "@lucide/vue";
 import { ref } from "vue";
 import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
@@ -9,6 +9,7 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Input } from "workspace-packages/ui/input";
 import { index as home } from "@/routes/home";
 import { submit as submitLogin } from "@/actions/App/Http/Controllers/Auth/LoginController";
+import esbelleLogo from "@/../img/esbelle.png";
 
 const props = defineProps<{
     status?: string
@@ -58,7 +59,7 @@ function togglePasswordVisibility(): void {
                 <header class="mb-12 flex justify-center">
                     <Link :href="home()" class="group flex w-fit items-center gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                         <span class="grid size-10 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-raised transition-colors group-hover:bg-primary/15">
-                            <Sparkles class="size-5" />
+                            <img :src="esbelleLogo" alt="" class="size-8 object-contain" />
                         </span>
 
                         <span class="text-base font-semibold tracking-[0.18em] text-foreground">ESBELLE</span>
