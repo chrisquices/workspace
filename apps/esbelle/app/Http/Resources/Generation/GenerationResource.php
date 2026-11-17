@@ -23,6 +23,7 @@ class GenerationResource extends JsonResource
         $size = $resource->size;
         $quality = $resource->quality;
         $status = $resource->status;
+        $canBeDeleted = $status === 'failed' && $providerGenerationId === null;
         $referenceImages = $resource->reference_images;
         $estimatedCostFormatted = NumberHelper::formatNumberToCurrency($resource->estimated_cost, decimals: 4, roundingMode: RoundingMode::Ceiling);
         $actualCost = $resource->actual_cost;
@@ -46,6 +47,7 @@ class GenerationResource extends JsonResource
             'size' => $size,
             'quality' => $quality,
             'status' => $status,
+            'canBeDeleted' => $canBeDeleted,
             'referenceImages' => $referenceImages,
             'metadata' => $metadata,
             'imageUrl' => $imageUrl,

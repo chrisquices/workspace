@@ -50,7 +50,7 @@ const emit = defineEmits<{
                     </ContextMenuItem>
 
                     <!-- Delete -->
-                    <ContextMenuItem v-if="generation.status === 'failed'" variant="destructive" :disabled="props.processingDelete" @select="emit('delete', { uuid: generation.uuid, prompt: generation.prompt, status: generation.status })">
+                    <ContextMenuItem v-if="generation.canBeDeleted" variant="destructive" :disabled="props.processingDelete" @select="emit('delete', { uuid: generation.uuid, prompt: generation.prompt, status: generation.status })">
                         <Trash2 aria-hidden="true" />
                         <span>Delete</span>
                     </ContextMenuItem>

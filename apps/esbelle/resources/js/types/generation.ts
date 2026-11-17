@@ -22,6 +22,7 @@ export interface Generation {
     size: string
     quality: "low" | "medium" | "high"
     status: GenerationStatus
+    canBeDeleted: boolean
     referenceImages: string[]
     metadata: Record<string, string | number>
     imageUrl: string | null

@@ -95,14 +95,14 @@ function handleOpenChange(open: boolean): void {
                             </Button>
                             <Tooltip>
                                 <TooltipTrigger as-child>
-                                    <span class="flex min-w-0" :tabindex="props.generation.status !== 'failed' ? 0 : undefined">
-                                        <Button type="button" variant="destructive" class="w-full" :disabled="props.processingDelete || props.generation.status !== 'failed'" @click.exact="emit('delete', props.generation)">
+                                    <span class="flex min-w-0" :tabindex="!props.generation.canBeDeleted ? 0 : undefined">
+                                        <Button type="button" variant="destructive" class="w-full" :disabled="props.processingDelete || !props.generation.canBeDeleted" @click.exact="emit('delete', props.generation)">
                                             <Trash2 aria-hidden="true" />
                                             <span>Delete</span>
                                         </Button>
                                     </span>
                                 </TooltipTrigger>
-                                <TooltipContent v-if="props.generation.status !== 'failed'" side="top">Only failed generations can be deleted.</TooltipContent>
+                                <TooltipContent v-if="!props.generation.canBeDeleted" side="top">Only local failures without a provider ID can be deleted.</TooltipContent>
                             </Tooltip>
                         </div>
                     </Sidebar>

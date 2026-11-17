@@ -167,9 +167,9 @@ class GenerationService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($generation->status !== 'failed') {
+            if ($generation->status !== 'failed' || $generation->provider_generation_id !== null) {
                 throw ValidationException::withMessages([
-                    'generation' => 'Only failed generations can be deleted.',
+                    'generation' => 'Only local failures without a provider ID can be deleted.',
                 ]);
             }
 
