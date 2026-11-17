@@ -7,6 +7,7 @@ import { sort } from "workspace-packages/utilities/sort";
 import type { SortDirection } from "workspace-packages/utilities/sort";
 import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import UsageSidebar from "@/pages/Usages/partials/UsageSidebar.vue";
+import UsageReconciliation from "@/pages/Usages/partials/UsageReconciliation.vue";
 import UsersUsageFilters from "@/pages/Usages/partials/UsersUsageFilters.vue";
 import UsersUsageSummary from "@/pages/Usages/partials/UsersUsageSummary.vue";
 import UsersUsageTable from "@/pages/Usages/partials/UsersUsageTable.vue";
@@ -58,14 +59,17 @@ const usages = [
         profitLabel: "$0.1250",
     },
 ];
-const sortedUsages = computed(function () {
+const dateFilteredUsages = computed(function () {
     const start = dateRange.value.start?.toString();
     const end = dateRange.value.end?.toString();
-    const filteredUsages = usages.filter(function (usage) {
-        const matchesUser = userId.value === "all" || usage.userId === userId.value;
-        const matchesDate = !start || !end || (usage.date >= start && usage.date <= end);
 
-        return matchesUser && matchesDate;
+    return usages.filter(function (usage) {
+        return !start || !end || (usage.date >= start && usage.date <= end);
+    });
+});
+const sortedUsages = computed(function () {
+    const filteredUsages = dateFilteredUsages.value.filter(function (usage) {
+        return userId.value === "all" || usage.userId === userId.value;
     });
 
     return sort(filteredUsages, {
@@ -105,6 +109,29 @@ const summary = computed(function () {
     };
 });
 
+const demoProviderUsage = [
+    { date: "2026-11-17", cost: 1 },
+    { date: "2026-11-16", cost: 0.5 },
+];
+const reconciliation = computed(function () {
+    const start = dateRange.value.start?.toString();
+    const end = dateRange.value.end?.toString();
+    const localProviderCost = dateFilteredUsages.value.reduce(function (total, usage) {
+        return total + usage.providerCost;
+    }, 0);
+    const providerReportedCost = demoProviderUsage.filter(function (usage) {
+        return !start || !end || (usage.date >= start && usage.date <= end);
+    }).reduce(function (total, usage) {
+        return total + usage.cost;
+    }, 0);
+
+    return {
+        localProviderCost: demoCurrencyFormatter.format(localProviderCost),
+        providerReportedCost: demoCurrencyFormatter.format(providerReportedCost),
+        difference: demoCurrencyFormatter.format(localProviderCost - providerReportedCost),
+    };
+});
+
 function sortUsages(column: UserUsageSortColumn): void {
     sortDirection.value = sortBy.value === column && sortDirection.value === "asc" ? "desc" : "asc";
     sortBy.value = column;
@@ -128,6 +155,11 @@ function sortUsages(column: UserUsageSortColumn): void {
                 <PageSectionContent>
                     <UsersUsageSummary :credit-spend="summary.creditSpend" :provider-cost="summary.providerCost" :profit="summary.profit" />
                     <UsersUsageTable :usages="sortedUsages" :sort-by="sortBy" :sort-direction="sortDirection" @sort="sortUsages" />
+                    <UsageReconciliation
+                        :local-provider-cost="reconciliation.localProviderCost"
+                        :provider-reported-cost="reconciliation.providerReportedCost"
+                        :difference="reconciliation.difference"
+                        description="Demo comparison for all users within the selected dates. Pixelforge usage is not connected yet." />
                 </PageSectionContent>
             </PageSection>
         </PageMain>

@@ -12,7 +12,7 @@ const props = defineProps<{
     <div class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3" aria-label="Usage totals">
 
         <!-- Credit Spend -->
-        <Card>
+        <Card class="bg-surface-muted shadow-none!">
             <CardHeader>
                 <CardTitle>Credit Spend</CardTitle>
             </CardHeader>
@@ -23,7 +23,7 @@ const props = defineProps<{
         </Card>
 
         <!-- Provider Cost -->
-        <Card>
+        <Card class="bg-surface-muted shadow-none!">
             <CardHeader>
                 <CardTitle>Provider Cost</CardTitle>
             </CardHeader>
@@ -34,7 +34,7 @@ const props = defineProps<{
         </Card>
 
         <!-- Profit -->
-        <Card>
+        <Card class="bg-surface-muted shadow-none!">
             <CardHeader>
                 <CardTitle>Profit</CardTitle>
             </CardHeader>
