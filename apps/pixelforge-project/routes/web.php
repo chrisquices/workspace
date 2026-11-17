@@ -47,8 +47,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Usage routes
     Route::prefix('usage')->name('usage.')->group(function () {
-        Route::get('/user', [UsageController::class, 'index'])->name('user.index');
-        Route::get('/admin', [UsageController::class, 'indexAdmin'])->name('admin.index');
+        Route::get('/', [UsageController::class, 'index'])->name('index');
     });
 
     // Transaction routes

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Usage\IndexAdminUsageRequest;
+use App\Http\Requests\Usage\IndexUsageRequest;
 use App\Http\Resources\Usage\UserUsageResource;
 use App\Services\UsageService;
 use Carbon\CarbonImmutable;
@@ -13,12 +13,7 @@ class UsageController extends Controller
 {
     public function __construct(private readonly UsageService $usageService) {}
 
-    public function index(): Response
-    {
-        return Inertia::render(component: 'Usages/IndexUser', props: []);
-    }
-
-    public function indexAdmin(IndexAdminUsageRequest $request): Response
+    public function index(IndexUsageRequest $request): Response
     {
         $filters = $request->validated();
         $startDate = CarbonImmutable::parse(time: $filters['startDate'], timezone: 'UTC');
@@ -28,7 +23,7 @@ class UsageController extends Controller
         $dailyUsageRaw = $this->usageService->getDailyUsage(startDate: $startDate, endDate: $endDate, userId: $userId);
         $usages = UserUsageResource::collection(resource: $dailyUsageRaw)->resolve(request: $request);
 
-        return Inertia::render(component: 'Usages/IndexAdmin', props: [
+        return Inertia::render(component: 'Usages/Index', props: [
             'filters' => $filters,
             'usages' => $usages,
         ]);

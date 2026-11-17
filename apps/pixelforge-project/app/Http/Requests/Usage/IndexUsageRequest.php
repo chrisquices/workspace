@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-class IndexAdminUsageRequest extends FormRequest
+class IndexUsageRequest extends FormRequest
 {
     public function authorize(): bool
     {
