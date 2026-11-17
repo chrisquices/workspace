@@ -98,6 +98,10 @@ This repository is a selected snapshot of my personal monorepo. The application 
 The shared tooling supports code quality through formatting, linting, static analysis, and architectural rules. It helps catch mistakes, maintain a consistent code style, and keep responsibilities in the appropriate layers. Repository instructions and AI guidance document these conventions so coding assistants can follow the same patterns and constraints. Some included files are runtime dependencies; others support development and review.
 
 
+## Tests
+
+Create a separate PostgreSQL database named `pixelforge_testing`, then run `composer test` from `apps/pixelforge-project`. Tests rebuild that database and fake Pixelforge requests.
+
 ## Screenshots
 
 ![Screenshot 1](resources/img/screenshot-1.jpg)
