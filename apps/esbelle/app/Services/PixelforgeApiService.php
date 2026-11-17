@@ -54,7 +54,7 @@ class PixelforgeApiService
         return $pricing;
     }
 
-    public function listGenerations(?string $cursor = null): array
+    public function getGenerations(?string $cursor = null): array
     {
         $page = $this->request('GET', 'generations', 'list', array_filter([
             'limit' => 100,

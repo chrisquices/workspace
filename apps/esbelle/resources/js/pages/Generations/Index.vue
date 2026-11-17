@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {Head, usePoll} from "@inertiajs/vue3";
 import {LibraryBig} from "@lucide/vue";
-import {ref, useTemplateRef} from "vue";
+import {computed, ref, useTemplateRef} from "vue";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import EmptyLibrary from "@/pages/Generations/partials/EmptyLibrary.vue";
 import DeleteGenerationDialog from "@/pages/Generations/partials/DeleteGenerationDialog.vue";
+import GenerationDetailsDialog from "@/pages/Generations/partials/GenerationDetailsDialog.vue";
 import LibraryItems from "@/pages/Generations/partials/LibraryItems.vue";
 import PromptSidebar from "@/pages/Generations/partials/PromptSidebar.vue";
 import type {Generation, GenerationFilters} from "@/types/generation";
@@ -15,13 +16,30 @@ const props = defineProps<{
 }>();
 
 const selectedUuid = ref<string | null>(null);
+const selectedGeneration = computed(function () {
+  return props.generations.find(function (generation) { return generation.uuid === selectedUuid.value; }) ?? null;
+});
+let selectionTrigger: HTMLElement | null = null;
 
 function selectGeneration(uuid: string): void {
+  selectionTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   selectedUuid.value = uuid;
+}
+
+function restoreSelectionFocus(event: Event): void {
+  event.preventDefault();
+  selectionTrigger?.focus();
 }
 
 const deleteGenerationDialog = useTemplateRef<InstanceType<typeof DeleteGenerationDialog>>("deleteGenerationDialog");
 const promptSidebar = useTemplateRef<InstanceType<typeof PromptSidebar>>("promptSidebar");
+
+function retrySelectedGeneration(generation: Generation): void {
+  if (!promptSidebar.value || promptSidebar.value.busy) return;
+
+  selectedUuid.value = null;
+  void promptSidebar.value.retryGeneration(generation);
+}
 
 usePoll(5000, {
   only: ["generations"],
@@ -56,6 +74,7 @@ usePoll(5000, {
       </PageSection>
     </PageMain>
     <DeleteGenerationDialog ref="deleteGenerationDialog"/>
+    <GenerationDetailsDialog :generation="selectedGeneration" :processing-retry="promptSidebar?.busy ?? true" :processing-delete="deleteGenerationDialog?.processing ?? false" @retry="retrySelectedGeneration" @delete="deleteGenerationDialog?.show($event)" @close="selectedUuid = null" @close-auto-focus="restoreSelectionFocus"/>
   </Page>
 </template>
 

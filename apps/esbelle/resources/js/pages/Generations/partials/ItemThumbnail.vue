@@ -4,9 +4,12 @@ import { ref } from "vue";
 import { Spinner } from "workspace-packages/ui/spinner";
 import type { Generation } from "@/types/generation";
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     generation: Generation
-}>();
+    fit?: "cover" | "contain"
+}>(), {
+    fit: "cover",
+});
 const failedUrl = ref<string | null>(null);
 
 function handleImageError(): void {
@@ -22,7 +25,8 @@ function handleImageError(): void {
             :src="props.generation.imageUrl"
             :alt="props.generation.prompt"
             decoding="async"
-            class="size-full object-cover"
+            class="size-full"
+            :class="props.fit === 'contain' ? 'object-contain' : 'object-cover'"
             loading="lazy"
             @error="handleImageError">
 

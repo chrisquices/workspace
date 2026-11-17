@@ -340,13 +340,13 @@ class GenerationService
         $seenCursors = [];
 
         do {
-            $page = $this->pixelforge->listGenerations($cursor);
+            $generationsRaw = $this->pixelforge->getGenerations($cursor);
 
-            foreach ($page['data'] as $providerGeneration) {
+            foreach ($generationsRaw['data'] as $providerGeneration) {
                 $this->syncGeneration($providerGeneration, $pricingRaw);
             }
 
-            $cursor = $page['has_more'] ? $page['next_cursor'] : null;
+            $cursor = $generationsRaw['has_more'] ? $generationsRaw['next_cursor'] : null;
             if ($cursor !== null) {
                 if (isset($seenCursors[$cursor])) {
                     throw new PixelforgeApiException('invalid_response', retryable: true);
