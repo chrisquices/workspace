@@ -30,7 +30,7 @@ const emit = defineEmits<{
                 <ContextMenuTrigger as-child>
                     <GridItem class="w-full text-left" interactive :selected="props.selectedUuid === generation.uuid" :aria-label="generation.prompt" :aria-pressed="props.selectedUuid === generation.uuid" @click="emit('select', generation.uuid)">
                         <GridItemContent>
-                            <ItemThumbnail :generation="generation" />
+                            <ItemThumbnail :generation="generation" :show-status="false" />
                         </GridItemContent>
 
                         <GridItemLabel variant="overlay" class="flex flex-col items-start gap-2">

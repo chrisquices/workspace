@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { RotateCcw, Trash2, X } from "@lucide/vue";
+import { ImageOff, RotateCcw, Trash2, X } from "@lucide/vue";
+import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
 import { Field, FieldContent, FieldLabel } from "workspace-packages/ui/field";
@@ -38,7 +39,7 @@ function handleOpenChange(open: boolean): void {
         :dismissible="true"
         :processing="false"
         @update:open="handleOpenChange">
-        <DialogContent class="isolate flex flex-col gap-0 overflow-hidden bg-surface-muted p-0 sm:max-w-6xl" :show-close-button="false" @close-auto-focus="emit('closeAutoFocus', $event)">
+        <DialogContent class="isolate flex h-[min(80dvh,52rem)] flex-col gap-0 overflow-hidden bg-surface-muted p-0 sm:max-w-6xl" :show-close-button="false" @close-auto-focus="emit('closeAutoFocus', $event)">
             <template v-if="props.generation">
                 <img
                     v-if="props.generation.status === 'succeeded' && props.generation.imageUrl && !props.generation.imageExpired"
@@ -53,7 +54,7 @@ function handleOpenChange(open: boolean): void {
                         <ItemThumbnail fit="contain" :generation="props.generation" />
                     </div>
 
-                    <Sidebar side="right" class="relative h-auto max-h-[60%] min-h-0 w-full min-w-0 rounded-xl border border-border shadow-xl md:h-full md:max-h-none md:w-96" collapsible="none">
+                    <Sidebar side="right" class="relative h-auto max-h-[60%] min-h-0 w-full min-w-0 rounded-xl border border-border shadow-xl md:max-h-none md:w-96 md:self-stretch" collapsible="none">
                         <div class="flex shrink-0 items-start gap-4 p-6 pr-14 pb-0">
                             <DialogTitle class="min-w-0 flex-1 text-left">
                                 <TruncateMiddle>{{ props.generation.providerGenerationId ?? 'Failed generation' }}</TruncateMiddle>
@@ -82,7 +83,14 @@ function handleOpenChange(open: boolean): void {
                                                 v-for="slot in 4"
                                                 :key="slot">
                                                 <GridItemContent class="bg-input">
-                                                    <img v-if="props.generation.referenceImages[slot - 1]" :src="props.generation.referenceImages[slot - 1]" :alt="`Reference image ${slot}`" class="size-full object-cover" loading="lazy">
+                                                    <!-- Reference image unavailable -->
+                                                    <Avatar v-if="props.generation.referenceImages[slot - 1]" :key="props.generation.referenceImages[slot - 1]" class="size-full rounded-none bg-input">
+                                                        <AvatarImage :src="props.generation.referenceImages[slot - 1]" :alt="`Reference image ${slot}`" />
+                                                        <AvatarFallback class="bg-input">
+                                                            <ImageOff class="size-5" aria-hidden="true" />
+                                                            <span class="sr-only">Reference image unavailable</span>
+                                                        </AvatarFallback>
+                                                    </Avatar>
                                                     <span v-else class="flex size-full items-center justify-center p-1 text-center text-xs text-foreground-muted" title="No reference image was provided for this slot.">Not used</span>
                                                 </GridItemContent>
                                             </GridItem>

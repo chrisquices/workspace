@@ -8,8 +8,10 @@ import type { Generation } from "@/types/generation";
 const props = withDefaults(defineProps<{
     generation: Generation
     fit?: "cover" | "contain"
+    showStatus?: boolean
 }>(), {
     fit: "cover",
+    showStatus: true,
 });
 
 const failedUrl = ref<string | null>(null);
@@ -34,7 +36,7 @@ function handleImageError(): void {
                 :alt="props.generation.prompt"
                 decoding="async"
                 class="relative"
-                :class="props.fit === 'contain' ? 'max-h-full max-w-full rounded-lg object-contain' : 'size-full object-cover'"
+                :class="props.fit === 'contain' ? 'max-h-full max-w-full rounded-lg object-contain' : 'size-full origin-center scale-160 object-cover'"
                 loading="lazy"
                 @error="handleImageError">
         </template>
@@ -49,7 +51,7 @@ function handleImageError(): void {
             <span class="line-clamp-3 max-w-full break-words text-sm">{{ props.generation.status === 'failed' ? (props.generation.errorMessage || 'Generation failed') : 'Image unavailable' }}</span>
         </div>
 
-        <Badge :variant="statusVariants[props.generation.status]" class="absolute top-4 right-4 z-10 capitalize" role="status">
+        <Badge v-if="props.showStatus" :variant="statusVariants[props.generation.status]" class="absolute top-4 right-4 z-10 capitalize" role="status">
             {{ props.generation.status }}
         </Badge>
     </div>
