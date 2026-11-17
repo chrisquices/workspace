@@ -35,26 +35,28 @@ class HandleInertiaRequests extends Middleware
             'user' => $user === null ? null : UserResource::make($user)->resolve($request),
         ];
 
+        $balance = function () use ($request, $user): ?array {
+            if ($user === null) {
+                return null;
+            }
+
+            $totalBalanceRaw = $this->transactionService->getTotalBalance(userId: $user->id);
+            $spendableBalanceRaw = $this->transactionService->getSpendableBalance(userId: $user->id);
+
+            $balanceRaw = [
+                'totalBalance' => $totalBalanceRaw,
+                'spendableBalance' => $spendableBalanceRaw,
+            ];
+
+            return BalanceResource::make(resource: $balanceRaw)->resolve(request: $request);
+        };
+
         return [
             ...parent::share($request),
             'config' => $config,
             'name' => $name,
             'auth' => $auth,
-            'balance' => function () use ($request, $user): ?array {
-                if ($user === null) {
-                    return null;
-                }
-
-                $totalBalanceRaw = $this->transactionService->getTotalBalance(userId: $user->id);
-                $spendableBalanceRaw = $this->transactionService->getSpendableBalance(userId: $user->id);
-
-                $balanceRaw = [
-                    'totalBalance' => $totalBalanceRaw,
-                    'spendableBalance' => $spendableBalanceRaw,
-                ];
-
-                return BalanceResource::make(resource: $balanceRaw)->resolve(request: $request);
-            },
+            'balance' => $balance,
         ];
     }
 }

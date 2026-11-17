@@ -45,13 +45,13 @@ onMounted(function () {
 
             <!-- Account actions -->
             <div class="ml-auto flex shrink-0 items-center gap-2">
-                <Button type="button" variant="outline" size="sm" class="rounded-full tabular-nums" aria-label="Credit balance: $5.00. Purchase credits" @click="purchaseCreditsDialog?.show()">
+                <Button type="button" variant="outline" size="sm" class="rounded-full tabular-nums font-bold text-sm tracking-wide" aria-label="Credit balance: $5.00. Purchase credits" @click="purchaseCreditsDialog?.show()">
                     $5.00
                 </Button>
                 <Button as-child variant="ghost" size="sm">
                     <Link :href="logout()" as="button" title="Sign out">
                         <LogOut aria-hidden="true" />
-                        <span class="sr-only sm:not-sr-only">Sign out</span>
+                        <span class="sr-only">Sign out</span>
                     </Link>
                 </Button>
             </div>
