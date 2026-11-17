@@ -47,12 +47,12 @@ function handleOpenChange(open: boolean): void {
                     class="pointer-events-none absolute inset-0 z-0 size-full scale-130 object-cover blur-3xl">
                 <DialogDescription class="sr-only">Generated image, prompt, and generation details.</DialogDescription>
 
-                <div class="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:flex-row md:overflow-hidden">
-                    <div class="relative h-72 min-w-0 shrink-0 md:h-full md:flex-1">
+                <div class="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4 md:flex-row">
+                    <div class="relative min-h-0 min-w-0 flex-1 md:h-full">
                         <ItemThumbnail :generation="props.generation" fit="contain" />
                     </div>
 
-                    <Sidebar side="right" collapsible="none" class="relative h-auto w-full min-w-0 rounded-xl border border-border shadow-xl md:h-full md:w-96">
+                    <Sidebar side="right" collapsible="none" class="relative h-auto max-h-[60%] min-h-0 w-full min-w-0 rounded-xl border border-border shadow-xl md:h-full md:max-h-none md:w-96">
                         <div class="flex shrink-0 items-start gap-4 p-6 pr-14 pb-0">
                             <DialogTitle class="min-w-0 flex-1 text-left">
                                 <TruncateMiddle>{{ props.generation.providerGenerationId ?? 'Failed generation' }}</TruncateMiddle>

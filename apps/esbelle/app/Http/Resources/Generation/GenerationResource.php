@@ -4,6 +4,7 @@ namespace App\Http\Resources\Generation;
 
 use App\Helpers\NumberHelper;
 use App\Models\Generation;
+use Brick\Math\RoundingMode;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,6 +24,7 @@ class GenerationResource extends JsonResource
         $quality = $resource->quality;
         $status = $resource->status;
         $referenceImages = $resource->reference_images;
+        $estimatedCostFormatted = NumberHelper::formatNumberToCurrency($resource->estimated_cost, decimals: 4, roundingMode: RoundingMode::Ceiling);
         $actualCost = $resource->actual_cost;
         $actualCostDecimals = max(2, strlen(rtrim(explode('.', $actualCost ?? '')[1] ?? '', '0')));
         $actualCostFormatted = $actualCost === null ? 'Pending' : NumberHelper::formatNumberToCurrency($actualCost, decimals: 4);
@@ -32,7 +34,8 @@ class GenerationResource extends JsonResource
         $metadata = [
             'Dimensions' => str_replace('x', ' × ', $size),
             'Quality' => ucfirst($quality),
-            'Cost' => $actualCostFormatted,
+            'Estimated Cost' => $estimatedCostFormatted,
+            'Actual Cost' => $actualCostFormatted,
             'Created' => $resource->created_at?->utc()->format('F j, Y \a\t g:i A') ?? '—',
         ];
 
