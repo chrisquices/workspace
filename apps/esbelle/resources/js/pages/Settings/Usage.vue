@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
 import { History, Settings } from "@lucide/vue";
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { sort } from "workspace-packages/utilities/sort";
+import { Button } from "workspace-packages/ui/button";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group";
@@ -9,6 +11,46 @@ import { index as usage } from "@/actions/App/Http/Controllers/Settings/UsageCon
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 
 const transactionFilter = ref("all");
+const sortBy = ref<"transaction" | "date" | "amount">("date");
+const sortDirection = ref<"asc" | "desc">("desc");
+const transactions = [
+    {
+        id: 1,
+        type: "purchases",
+        transaction: "Credit purchase",
+        date: "2026-11-17T15:08:00",
+        dateLabel: "Nov 17, 2026 at 3:08 PM",
+        amount: 1000,
+        amountLabel: "+$10.00",
+    },
+    {
+        id: 2,
+        type: "generations",
+        transaction: "Image generation",
+        date: "2026-11-17T15:05:00",
+        dateLabel: "Nov 17, 2026 at 3:05 PM",
+        amount: -8,
+        amountLabel: "−$0.08",
+    },
+];
+
+const visibleTransactions = computed(function () {
+    const filteredTransactions = transactions.filter(function (transaction) {
+        return !transactionFilter.value || transactionFilter.value === "all" || transaction.type === transactionFilter.value;
+    });
+
+    return sort(filteredTransactions, {
+        by: function (transaction) {
+            return transaction[sortBy.value];
+        },
+        direction: sortDirection.value,
+    });
+});
+
+function sortTransactions(column: typeof sortBy.value): void {
+    sortDirection.value = sortBy.value === column && sortDirection.value === "asc" ? "desc" : "asc";
+    sortBy.value = column;
+}
 </script>
 
 <template>
@@ -24,7 +66,7 @@ const transactionFilter = ref("all");
                         <span>Settings</span>
                     </h2>
                 </SidebarHeader>
-                <SidebarContent class="p-4">
+                <SidebarContent class="">
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <SidebarMenuButton as-child is-active>
@@ -63,68 +105,46 @@ const transactionFilter = ref("all");
                 </div>
 
                 <PageSectionContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-            
-                                    <!-- Transaction -->
-                                    <TableHead sortable>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <!-- Transaction -->
+                                <TableHead sortable :sorted="sortBy === 'transaction'" :sort-direction="sortDirection" @click="sortTransactions('transaction')">
+                                    <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                                         Transaction
-                                    </TableHead>
-            
-                                    <!-- Date -->
-                                    <TableHead sortable>
+                                    </Button>
+                                </TableHead>
+
+                                <!-- Date -->
+                                <TableHead sortable :sorted="sortBy === 'date'" :sort-direction="sortDirection" @click="sortTransactions('date')">
+                                    <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                                         Date
-                                    </TableHead>
-            
-                                    <!-- Amount -->
-                                    <TableHead sortable class="text-right">
+                                    </Button>
+                                </TableHead>
+
+                                <!-- Amount -->
+                                <TableHead sortable :sorted="sortBy === 'amount'" :sort-direction="sortDirection" class="text-right" @click="sortTransactions('amount')">
+                                    <Button type="button" variant="ghost" size="xs" class="-mx-2 uppercase">
                                         Amount
-                                    </TableHead>
-                                </TableRow>
-                            </TableHeader>
-            
-                            <TableBody>
-            
-                                <!-- Placeholder purchase -->
-                                <TableRow v-if="transactionFilter !== 'generations'">
-            
-                                    <!-- Transaction -->
-                                    <TableCell>
-                                        Credit purchase
-                                    </TableCell>
-            
-                                    <!-- Date -->
-                                    <TableCell>
-                                        Nov 17, 2026 at 3:08 PM
-                                    </TableCell>
-            
-                                    <!-- Amount -->
-                                    <TableCell class="text-right tabular-nums">
-                                        +$10.00
-                                    </TableCell>
-                                </TableRow>
-            
-                                <!-- Placeholder spending -->
-                                <TableRow v-if="transactionFilter !== 'purchases'">
-            
-                                    <!-- Transaction -->
-                                    <TableCell>
-                                        Image generation
-                                    </TableCell>
-            
-                                    <!-- Date -->
-                                    <TableCell>
-                                        Nov 17, 2026 at 3:05 PM
-                                    </TableCell>
-            
-                                    <!-- Amount -->
-                                    <TableCell class="text-right tabular-nums">
-                                        −$0.08
-                                    </TableCell>
-                                </TableRow>
-                            </TableBody>
-                        </Table>
+                                    </Button>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+
+                        <TableBody>
+                            <TableRow v-for="transaction in visibleTransactions" :key="transaction.id">
+                                <TableCell>
+                                    {{ transaction.transaction }}
+                                </TableCell>
+                                <TableCell>
+                                    {{ transaction.dateLabel }}
+                                </TableCell>
+                                <TableCell class="text-right tabular-nums">
+                                    {{ transaction.amountLabel }}
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
                 </PageSectionContent>
             </PageSection>
         </PageMain>

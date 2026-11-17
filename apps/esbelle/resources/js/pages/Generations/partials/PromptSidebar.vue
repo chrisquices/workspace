@@ -13,6 +13,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace
 import { Spinner } from "workspace-packages/ui/spinner";
 import { Textarea } from "workspace-packages/ui/textarea";
 import { estimate, store } from "@/actions/App/Http/Controllers/GenerationController";
+import InsufficientCreditsAlertDialog from "@/pages/Generations/partials/InsufficientCreditsAlertDialog.vue";
 import type { Generation, GenerationEstimate, GenerationEstimateInput } from "@/types/generation";
 
 const page = usePage();
@@ -47,6 +48,7 @@ const promptLength = computed(function () {
     return Array.from(prompt.value).length;
 });
 const restoringGeneration = ref(false);
+const insufficientCreditsAlertDialog = useTemplateRef<InstanceType<typeof InsufficientCreditsAlertDialog>>("insufficientCreditsAlertDialog");
 const newGenerationForm = useInertiaHelperForm({
     config: {
         openable: false,
@@ -99,6 +101,12 @@ const newGenerationForm = useInertiaHelperForm({
                 preserveScroll: true,
                 onSuccess: function () {
                     currentForm.submissionKey = "";
+                },
+                onError: function (errors) {
+                    if (!errors.credits) return;
+
+                    currentForm.clearErrors();
+                    insufficientCreditsAlertDialog.value?.show();
                 },
             });
         },
@@ -409,6 +417,8 @@ watch(
                 </template>
             </Button>
         </SidebarFooter>
+
+        <InsufficientCreditsAlertDialog ref="insufficientCreditsAlertDialog" />
     </Sidebar>
 </template>
 

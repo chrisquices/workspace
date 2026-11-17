@@ -49,7 +49,7 @@ class TransactionService
 
         if (BigDecimal::of($spendableBalanceRaw)->isLessThan($estimatedCost)) {
             throw ValidationException::withMessages([
-                'submissionKey' => 'Insufficient credits.',
+                'credits' => 'Insufficient credits.',
             ]);
         }
     }
