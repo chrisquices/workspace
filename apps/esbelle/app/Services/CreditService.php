@@ -51,7 +51,7 @@ class CreditService
             $available = BigDecimal::of($account->balance)->minus($account->reserved_amount);
             if ($available->isLessThan($amount)) {
                 throw ValidationException::withMessages([
-                    'submission_key' => 'You don’t have enough credits for this image.',
+                    'submissionKey' => 'You don’t have enough credits for this image.',
                 ]);
             }
 

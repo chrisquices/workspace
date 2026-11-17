@@ -28,7 +28,7 @@ class GenerationService
 
     public function __construct(private readonly PixelforgeApiIntegration $pixelforge, private readonly PixelforgePricingService $pricingService, private readonly CreditService $creditService) {}
 
-    /** @return array{currency: string, min_price_usd: string, max_price_usd: string} */
+    /** @return array{currency: string, minPriceUsd: string, maxPriceUsd: string} */
     public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
     {
         $cacheKey = 'pixelforge.pricing.'.hash('sha256', config('esbelle.pixelforge.base_url').'/'.config('esbelle.pixelforge.api_version'));
@@ -38,13 +38,13 @@ class GenerationService
         $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, $referenceImageCount);
 
         $currency = $estimate['currency'];
-        $minPriceUsd = (string) BigDecimal::of($estimate['min_cost_usd'])->multipliedBy(self::PRICE_MULTIPLIER);
-        $maxPriceUsd = (string) BigDecimal::of($estimate['max_cost_usd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
 
         return [
             'currency' => $currency,
-            'min_price_usd' => $minPriceUsd,
-            'max_price_usd' => $maxPriceUsd,
+            'minPriceUsd' => $minPriceUsd,
+            'maxPriceUsd' => $maxPriceUsd,
         ];
     }
 
@@ -61,7 +61,7 @@ class GenerationService
         if ($generation !== null) {
             if ($generation->user_id !== $userId) {
                 throw ValidationException::withMessages([
-                    'submission_key' => 'Please submit this image again with a new submission key.',
+                    'submissionKey' => 'Please submit this image again with a new submission key.',
                 ]);
             }
             $this->queueSubmission($generation->id);
@@ -72,13 +72,13 @@ class GenerationService
         $key = config('esbelle.pixelforge.api_key');
         if (! is_string($key) || trim($key) === '') {
             throw ValidationException::withMessages([
-                'submission_key' => 'Image generation is temporarily unavailable. Please try again later.',
+                'submissionKey' => 'Image generation is temporarily unavailable. Please try again later.',
             ]);
         }
 
         $pricing = $this->pixelforge->getPricing();
         $estimate = $this->pricingService->estimate($pricing, $prompt, $size, $quality, count($referenceImages));
-        $amount = (string) BigDecimal::of($estimate['max_cost_usd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        $amount = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
         $paths = [];
         $urls = [];
         $directory = 'generation-references/'.$userId.'/'.Str::uuid();
@@ -96,7 +96,7 @@ class GenerationService
             Storage::disk('public')->delete($paths);
             report($exception);
             throw ValidationException::withMessages([
-                'reference_images' => 'We couldn’t upload your reference images. Please try again.',
+                'referenceImages' => 'We couldn’t upload your reference images. Please try again.',
             ]);
         }
 
@@ -133,7 +133,7 @@ class GenerationService
                 ->first();
             if ($generation === null) {
                 throw ValidationException::withMessages([
-                    'submission_key' => 'Please submit this image again with a new submission key.',
+                    'submissionKey' => 'Please submit this image again with a new submission key.',
                 ]);
             }
         }
@@ -301,7 +301,7 @@ class GenerationService
         } catch (Throwable $exception) {
             report($exception);
             throw ValidationException::withMessages([
-                'submission_key' => 'We couldn’t queue your image. Please try again.',
+                'submissionKey' => 'We couldn’t queue your image. Please try again.',
             ]);
         }
     }

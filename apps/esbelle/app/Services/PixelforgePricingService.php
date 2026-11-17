@@ -18,7 +18,7 @@ class PixelforgePricingService
      * Bounds conservatively round token counts; money is never rounded.
      *
      * @param  array<string, mixed>  $pricing
-     * @return array{currency: string, min_cost_usd: string, max_cost_usd: string}
+     * @return array{currency: string, minCostUsd: string, maxCostUsd: string}
      */
     public function estimate(array $pricing, string $prompt, string $size = '1024x1024', string $quality = 'medium', int $referenceImageCount = 0): array
     {
@@ -64,11 +64,11 @@ class PixelforgePricingService
 
         return [
             'currency' => 'usd',
-            'min_cost_usd' => $this->calculateCost($usage + [
+            'minCostUsd' => $this->calculateCost($usage + [
                 'input_text_tokens' => $minTextTokens,
                 'reasoning_tokens' => $minReasoning,
             ], $pricing['rates']),
-            'max_cost_usd' => $this->calculateCost($usage + [
+            'maxCostUsd' => $this->calculateCost($usage + [
                 'input_text_tokens' => $maxTextTokens,
                 'reasoning_tokens' => $maxReasoning,
             ], $pricing['rates']),

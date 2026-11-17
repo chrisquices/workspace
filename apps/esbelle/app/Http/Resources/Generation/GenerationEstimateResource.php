@@ -15,10 +15,10 @@ class GenerationEstimateResource extends JsonResource
 
         $currency = $generationEstimate['currency'];
 
-        $minPriceUsd = $generationEstimate['min_price_usd'];
+        $minPriceUsd = $generationEstimate['minPriceUsd'];
         $minPriceUsdFormatted = NumberHelper::formatNumberToCurrency(number: $minPriceUsd, currencyCode: $currency, decimals: 4, roundingMode: RoundingMode::Floor);
 
-        $maxPriceUsd = $generationEstimate['max_price_usd'];
+        $maxPriceUsd = $generationEstimate['maxPriceUsd'];
         $maxPriceUsdFormatted = NumberHelper::formatNumberToCurrency(number: $maxPriceUsd, currencyCode: $currency, decimals: 4, roundingMode: RoundingMode::Ceiling);
 
         return [

@@ -26,12 +26,12 @@ class StoreGenerationRequest extends FormRequest
         $referenceImage = ['required', 'file', 'image', 'mimes:'.implode(',', config('esbelle.supported_file_formats.image')), 'max:'.((int) config('esbelle.uploads.max_size') / 1024)];
 
         return [
-            'submission_key' => $submissionKey,
+            'submissionKey' => $submissionKey,
             'prompt' => $prompt,
             'size' => $size,
             'quality' => $quality,
-            'reference_images' => $referenceImages,
-            'reference_images.*' => $referenceImage,
+            'referenceImages' => $referenceImages,
+            'referenceImages.*' => $referenceImage,
         ];
     }
 }

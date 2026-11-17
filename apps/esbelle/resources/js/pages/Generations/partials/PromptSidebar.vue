@@ -58,11 +58,11 @@ const newGenerationForm = useInertiaHelperForm({
         minimumLoading: false,
     },
     form: {
-        submission_key: "",
+        submissionKey: "",
         prompt: "",
         size: "1024x1024",
         quality: "medium",
-        reference_images: [] as File[],
+        referenceImages: [] as File[],
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -75,7 +75,7 @@ const newGenerationForm = useInertiaHelperForm({
             }
 
             if (referenceState.value?.collecting) {
-                this.setError("reference_images", "Please wait for your reference images to finish loading.");
+                this.setError("referenceImages", "Please wait for your reference images to finish loading.");
                 return;
             }
 
@@ -84,14 +84,14 @@ const newGenerationForm = useInertiaHelperForm({
             });
             const quality = qualityLabel.value?.toLowerCase() ?? "medium";
             const changed = this.prompt !== prompt.value.trim() || this.size !== size.value || this.quality !== quality
-                || this.reference_images.length !== files.length || files.some((file, index) => file !== this.reference_images[index]);
+                || this.referenceImages.length !== files.length || files.some((file, index) => file !== this.referenceImages[index]);
 
-            if (!this.submission_key || changed) this.submission_key = crypto.randomUUID();
+            if (!this.submissionKey || changed) this.submissionKey = crypto.randomUUID();
 
             this.prompt = prompt.value.trim();
             this.size = size.value;
             this.quality = quality;
-            this.reference_images = files;
+            this.referenceImages = files;
 
             this.submit();
         },
@@ -160,7 +160,7 @@ const priceEstimate = reactive({
         prompt: "",
         size: "1024x1024",
         quality: "medium",
-        reference_image_count: 0,
+        referenceImageCount: 0,
     }),
     result: null as GenerationEstimate | null,
     status: "idle" as "idle" | "loading" | "ready" | "error",
@@ -190,7 +190,7 @@ const estimateInput = computed<GenerationEstimateInput>(function () {
         prompt: prompt.value,
         size: size.value,
         quality: qualityLabel.value?.toLowerCase() ?? "medium",
-        reference_image_count: referenceState.value?.count ?? 0,
+        referenceImageCount: referenceState.value?.count ?? 0,
     };
 });
 const estimateValue = computed(function () {

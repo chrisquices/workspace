@@ -12,7 +12,7 @@ export interface GenerationEstimateInput {
     prompt: string
     size: string
     quality: string
-    reference_image_count: number
+    referenceImageCount: number
 }
 
 export interface Generation {

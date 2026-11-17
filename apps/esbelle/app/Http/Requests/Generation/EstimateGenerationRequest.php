@@ -23,13 +23,13 @@ class EstimateGenerationRequest extends FormRequest
         $prompt = ['required', 'string', 'max:4000'];
         $size = ['required', Rule::in(PixelforgeApiIntegration::SIZES)];
         $quality = ['required', Rule::in(PixelforgeApiIntegration::QUALITIES)];
-        $reference_image_count = ['required', 'integer', 'between:0,4'];
+        $referenceImageCount = ['required', 'integer', 'between:0,4'];
 
         return [
             'prompt' => $prompt,
             'size' => $size,
             'quality' => $quality,
-            'reference_image_count' => $reference_image_count,
+            'referenceImageCount' => $referenceImageCount,
         ];
     }
 }

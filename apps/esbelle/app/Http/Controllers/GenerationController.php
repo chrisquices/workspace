@@ -48,12 +48,12 @@ class GenerationController extends Controller
         $data = $request->validated();
 
         try {
-            $this->generationService->storeGeneration(userId: $user->id, submissionKey: $data['submission_key'], prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImages: $data['reference_images'] ?? []);
+            $this->generationService->storeGeneration(userId: $user->id, submissionKey: $data['submissionKey'], prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImages: $data['referenceImages'] ?? []);
         } catch (PixelforgeApiException $exception) {
             report($exception);
 
             return back()->withErrors(provider: [
-                'submission_key' => 'We couldn’t check the price of your image. Please try again.',
+                'submissionKey' => 'We couldn’t check the price of your image. Please try again.',
             ]);
         }
 
@@ -65,7 +65,7 @@ class GenerationController extends Controller
         $data = $request->validated();
 
         try {
-            $estimateRaw = $this->generationService->estimateGeneration(prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImageCount: (int) $data['reference_image_count']);
+            $estimateRaw = $this->generationService->estimateGeneration(prompt: $data['prompt'], size: $data['size'], quality: $data['quality'], referenceImageCount: (int) $data['referenceImageCount']);
         } catch (PixelforgeApiException $exception) {
             report($exception);
 
