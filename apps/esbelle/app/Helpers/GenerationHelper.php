@@ -43,13 +43,9 @@ class GenerationHelper
     {
         $cost = BigDecimal::of(0);
 
-        foreach (config('pixelforge.tokenTypes') as $type) {
+        foreach (config('pixelforge.token_types') as $type) {
             $count = self::tokenCount($usage[$type] ?? null);
             $rate = $rates[$type] ?? null;
-
-            if (! is_string($rate) || ! preg_match('/\A[0-9]+(?:\.[0-9]+)?\z/', $rate)) {
-                throw new InvalidArgumentException('Pixelforge rates must be nonnegative decimal strings.');
-            }
 
             $cost = $cost->plus(BigDecimal::of($rate)->multipliedBy($count));
         }

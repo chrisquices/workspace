@@ -87,7 +87,7 @@ class PixelforgeApiService
             'tokens.reasoning' => ['required', 'array'],
         ];
 
-        foreach (config('pixelforge.tokenTypes') as $tokenType) {
+        foreach (config('pixelforge.token_types') as $tokenType) {
             $rules['rates.'.$tokenType] = ['required', 'string', 'regex:/\A[0-9]+(?:\.[0-9]+)?\z/'];
         }
 
@@ -118,8 +118,8 @@ class PixelforgeApiService
      */
     private function request(string $method, string $path, string $object, array $data = [], ?string $idempotencyKey = null, bool $authenticated = true): array
     {
-        $baseUrl = rtrim((string) config('esbelle.pixelforge.base_url'), '/');
-        $version = (string) config('esbelle.pixelforge.api_version');
+        $baseUrl = rtrim((string) config('pixelforge.api.base_url'), '/');
+        $version = (string) config('pixelforge.api.version');
 
         if (! filter_var($baseUrl, FILTER_VALIDATE_URL)
             || parse_url($baseUrl, PHP_URL_SCHEME) !== 'https'
@@ -163,7 +163,7 @@ class PixelforgeApiService
             }, throw: false, );
 
         if ($authenticated) {
-            $key = config('esbelle.pixelforge.api_key');
+            $key = config('pixelforge.api.key');
 
             if (! is_string($key) || trim($key) === '' || preg_match('/[\x00-\x20\x7F]/', $key)) {
                 throw new LogicException('Configure PIXELFORGE_API_KEY before calling authenticated endpoints.');

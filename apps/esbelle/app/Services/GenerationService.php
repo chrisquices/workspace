@@ -22,8 +22,6 @@ use Throwable;
 
 class GenerationService
 {
-    private const PRICE_MULTIPLIER = '1.25';
-
     private const REJECTION_CODES = ['invalid_api_key', 'validation_failed', 'content_policy_violation', 'not_found', 'rate_limit_exceeded', 'concurrency_limit_exceeded', 'daily_limit_exceeded', 'overloaded', 'configuration_error'];
 
     public function __construct(private readonly PixelforgeApiService $pixelforge) {}
@@ -50,7 +48,7 @@ class GenerationService
 
     public function estimateGeneration(string $prompt, string $size, string $quality, int $referenceImageCount): array
     {
-        $pricingCacheKey = 'pixelforge.pricing.'.hash('sha256', config('esbelle.pixelforge.base_url').'/'.config('esbelle.pixelforge.api_version'));
+        $pricingCacheKey = 'pixelforge.pricing.'.hash('sha256', config('pixelforge.api.base_url').'/'.config('pixelforge.api.version'));
 
         $pricingRaw = Cache::remember($pricingCacheKey, 300, function (): array {
             $pricingRaw = $this->pixelforge->getPricing();
@@ -58,12 +56,11 @@ class GenerationService
             return $pricingRaw;
         });
 
-        dd($pricingRaw);
         $estimate = GenerationHelper::estimate($pricingRaw, $prompt, $size, $quality, $referenceImageCount);
 
         $currency = $estimate['currency'];
-        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
-        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        $minPriceUsd = (string) BigDecimal::of($estimate['minCostUsd'])->multipliedBy(config('esbelle.pricing.price_multiplier'));
+        $maxPriceUsd = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(config('esbelle.pricing.price_multiplier'));
 
         return [
             'currency' => $currency,
@@ -90,7 +87,7 @@ class GenerationService
             return;
         }
 
-        $key = config('esbelle.pixelforge.api_key');
+        $key = config('pixelforge.api.key');
         if (! is_string($key) || trim($key) === '') {
             throw ValidationException::withMessages([
                 'submissionKey' => 'Image generation is temporarily unavailable. Please try again later.',
@@ -99,7 +96,7 @@ class GenerationService
 
         $pricingRaw = $this->pixelforge->getPricing();
         $estimate = GenerationHelper::estimate($pricingRaw, $prompt, $size, $quality, count($referenceImages));
-        $amount = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(self::PRICE_MULTIPLIER);
+        $amount = (string) BigDecimal::of($estimate['maxCostUsd'])->multipliedBy(config('esbelle.pricing.price_multiplier'));
         $paths = [];
         $urls = [];
         $directory = 'generation-references/'.$userId.'/'.Str::uuid();
@@ -133,7 +130,7 @@ class GenerationService
                     'reference_images' => $urls,
                     'pricing_snapshot' => [
                         'pricing' => $pricingRaw,
-                        'price_multiplier' => self::PRICE_MULTIPLIER,
+                        'price_multiplier' => config('esbelle.pricing.price_multiplier'),
                     ],
                     'estimated_cost' => $amount,
                 ]);
