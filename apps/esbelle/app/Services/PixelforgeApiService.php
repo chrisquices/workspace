@@ -13,6 +13,7 @@ use Throwable;
 
 class PixelforgeApiService
 {
+
     /**
      * @param  list<string>  $referenceImages
      * @param  array<string, string>  $metadata

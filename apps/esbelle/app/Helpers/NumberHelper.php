@@ -7,6 +7,7 @@ use Brick\Math\RoundingMode;
 
 class NumberHelper
 {
+
     /** @param int<0, max> $decimals */
     public static function formatNumberWithSeparators(int|float|string $number, int $decimals = 0, RoundingMode $roundingMode = RoundingMode::HalfUp): string
     {

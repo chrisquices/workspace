@@ -8,6 +8,7 @@ use InvalidArgumentException;
 
 class GenerationHelper
 {
+
     /**
      * @param  array<string, mixed>  $pricing
      * @return array{currency: string, minCostUsd: string, maxCostUsd: string}

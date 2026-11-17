@@ -9,6 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class GenerationEstimateResource extends JsonResource
 {
+
     /** @return array{currency: string, minPriceUsd: string, minPriceUsdFormatted: string, maxPriceUsd: string, maxPriceUsdFormatted: string} */
     public function toArray(Request $request): array
     {
