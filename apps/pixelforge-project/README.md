@@ -5,6 +5,7 @@
 
 <h1 align="center">Paragon — Pixelforge Assessment</h1>
 
+<p align="center">
     Image generation with credit balances, usage reports, and reliable webhook processing.<br />
     <br />
     <a href="https://workspace-production-naec3k.laravel.cloud/">Try the live demo</a>
