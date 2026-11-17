@@ -32,13 +32,17 @@ class PixelforgeApiService
             'metadata.*' => ['present', 'string', 'max:500'],
         ])->validate();
 
-        return $this->request('POST', 'generations', 'generation', [
+        $generation = $this->request('POST', 'generations', 'generation', [
             'prompt' => $prompt,
             'size' => $size,
             'quality' => $quality,
             'reference_images' => $referenceImages,
             'metadata' => (object) $metadata,
         ], $idempotencyKey);
+
+        $this->validateGeneration($generation);
+
+        return $generation;
     }
 
     /** @return array<string, mixed> */

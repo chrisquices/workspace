@@ -286,44 +286,7 @@ class GenerationService
             throw new PixelforgeApiException('invalid_response', retryable: true, mayHaveBeenAccepted: true);
         }
 
-        DB::transaction(function () use ($generationId, $generationRaw): void {
-            $generation = Generation::query()
-                ->lockForUpdate()
-                ->find($generationId);
-            if ($generation === null || in_array($generation->status, ['succeeded', 'failed'], true)) {
-                return;
-            }
-
-            $changes = [
-                'provider_generation_id' => $generationRaw['id'],
-                'provider_rates' => $generationRaw['rates'],
-                'provider_created_at' => GenerationHelper::utcTimestamp($generationRaw['created_at']),
-                'started_at' => GenerationHelper::utcTimestamp($generationRaw['started_at'] ?? null),
-                'error_code' => null,
-                'error_message' => null,
-            ];
-
-            if ($generationRaw['status'] === 'failed') {
-                $generation->update(array_replace($changes, [
-                    'status' => 'failed',
-                    'provider_cost' => '0',
-                    'actual_cost' => '0',
-                    'completed_at' => GenerationHelper::utcTimestamp($generationRaw['completed_at'] ?? null) ?? now(),
-                    'error_code' => 'generation_failed',
-                    'error_message' => 'We couldn’t generate this image. You weren’t charged.',
-                ]));
-
-                $this->transactions->settleGeneration($generation->id);
-
-                return;
-            }
-
-            // Successful replays await the separate completion and cost-recording workflow.
-            $status = $generationRaw['status'] === 'queued' && $generation->status !== 'processing' ? 'queued' : 'processing';
-            $generation->update($changes + [
-                'status' => $status,
-            ]);
-        });
+        $this->updateGenerationFromProvider($generationId, $generationRaw);
     }
 
     /** @param array<string, mixed> $event */

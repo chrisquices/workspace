@@ -159,3 +159,101 @@ it('keeps uncertain credits reserved after exhausted network retries until manua
     ]);
     $this->assertDatabaseCount('transactions', 0);
 });
+
+it('settles a completed idempotent replay without waiting for a webhook or sync', function (string $status, string $cost, int $charges) {
+    $generation = GenerationFactory::new()->create([
+        'error_code' => 'submission_uncertain',
+    ]);
+    Http::fake([
+        'https://provider.test/v1/generations' => Http::response(Pixelforge::generation($generation, $status), 202),
+    ]);
+    $job = (new SubmitGenerationJob($generation->id, app(GenerationService::class)))->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertNotFailed()->assertNotReleased();
+    $this->assertDatabaseHas('generations', [
+        'id' => $generation->id,
+        'status' => $status,
+        'provider_generation_id' => Pixelforge::generation($generation)['id'],
+        'reserved_amount' => '0',
+        'actual_cost' => $cost,
+    ]);
+    expect($generation->fresh()->completed_at)->not->toBeNull();
+    $this->assertDatabaseCount('transactions', $charges);
+
+    $job->handle();
+
+    $this->assertDatabaseCount('transactions', $charges);
+    Http::assertSentCount(1);
+    Http::assertSent(function ($request) use ($generation) {
+        return $request->hasHeader('Idempotency-Key', $generation->uuid)
+            && $request['prompt'] === $generation->prompt
+            && ((array) $request['metadata'])['generation_uuid'] === $generation->uuid;
+    });
+})->with([
+    'succeeded replay' => ['succeeded', '0.08025', 1],
+    'failed replay' => ['failed', '0', 0],
+]);
+
+it('keeps a malformed completed replay uncertain without charging', function () {
+    $generation = GenerationFactory::new()->create([
+        'error_code' => 'submission_uncertain',
+    ]);
+    Http::fake([
+        'https://provider.test/v1/generations' => Http::response(Pixelforge::generation($generation, overrides: [
+            'usage' => null,
+        ]), 202),
+    ]);
+    $job = (new SubmitGenerationJob($generation->id, app(GenerationService::class)))->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertReleased(5)->assertNotFailed();
+    $this->assertDatabaseHas('generations', [
+        'id' => $generation->id,
+        'status' => 'pending',
+        'provider_generation_id' => null,
+        'error_code' => 'submission_uncertain',
+        'reserved_amount' => '0.1',
+        'actual_cost' => null,
+    ]);
+    $this->assertDatabaseCount('transactions', 0);
+    Http::assertSentCount(1);
+});
+
+it('does not treat authentication or rate limits on a replay as proof of non-acceptance', function (int $status, string $code) {
+    $generation = GenerationFactory::new()->create([
+        'error_code' => 'submission_uncertain',
+    ]);
+    Http::fake([
+        'https://provider.test/v1/generations' => Http::response([
+            'error' => [
+                'code' => $code,
+            ],
+        ], $status, [
+            'Retry-After' => '10',
+        ]),
+    ]);
+    $job = new SubmitGenerationJob($generation->id, app(GenerationService::class));
+    $queueJob = new FakeJob;
+    $queueJob->attempts = 8;
+    $job->setJob($queueJob);
+
+    $job->handle();
+    $job->assertFailedWith(PixelforgeApiException::class)->assertNotReleased();
+    $job->failed($queueJob->failedWith);
+
+    $this->assertDatabaseHas('generations', [
+        'id' => $generation->id,
+        'status' => 'pending',
+        'error_code' => 'submission_uncertain',
+        'reserved_amount' => '0.1',
+        'actual_cost' => null,
+    ]);
+    $this->assertDatabaseCount('transactions', 0);
+    Http::assertSentCount(1);
+})->with([
+    'revoked key' => [401, 'invalid_api_key'],
+    'per-minute limit' => [429, 'rate_limit_exceeded'],
+]);
