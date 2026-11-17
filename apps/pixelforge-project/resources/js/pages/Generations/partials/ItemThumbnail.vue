@@ -2,7 +2,7 @@
 import { ImageOff } from "@lucide/vue";
 import { ref } from "vue";
 import { Badge } from "workspace-packages/ui/badge";
-import { Spinner } from "workspace-packages/ui/spinner";
+import { DotLoader } from "workspace-packages/ui/dot-loader";
 import type { Generation } from "@/types/generation";
 
 const props = withDefaults(defineProps<{
@@ -41,9 +41,11 @@ function handleImageError(): void {
                 @error="handleImageError">
         </template>
 
-        <div v-else-if="props.generation.status === 'pending' || props.generation.status === 'queued' || props.generation.status === 'processing'" class="flex flex-col items-center gap-3" role="status">
-            <Spinner class="size-6" />
-            <span class="text-sm capitalize">{{ props.generation.status }}</span>
+        <div v-else-if="props.generation.status === 'pending' || props.generation.status === 'queued' || props.generation.status === 'processing'" class="flex size-full items-center justify-center" role="status">
+            <!-- Generation loading -->
+            <DotLoader class="absolute inset-0" aria-hidden="true" />
+
+            <span class="relative text-sm capitalize">{{ props.generation.status }}</span>
         </div>
 
         <div v-else class="flex flex-col items-center gap-3 p-4 text-center">
