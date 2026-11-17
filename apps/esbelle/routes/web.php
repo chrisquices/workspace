@@ -3,8 +3,8 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\PixelforgeWebhookController;
+use App\Http\Controllers\Settings\UsageController;
 use App\Http\Controllers\TransactionController;
-use App\Http\Controllers\UsageController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
@@ -45,9 +45,9 @@ Route::middleware('auth')->group(function () {
 // Application routes
 Route::middleware(['auth', 'verified'])->group(function () {
 
-    // Usage routes
-    Route::prefix('usage')->name('usage.')->group(function () {
-        Route::get('/', [UsageController::class, 'index'])->name('index');
+    // Settings routes
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/usage', [UsageController::class, 'index'])->name('usage.index');
     });
 
     // Transaction routes

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { LogOut, ReceiptText, Sparkles } from "@lucide/vue";
+import { LogOut, Settings, Sparkles } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { index as generations } from "@/actions/App/Http/Controllers/GenerationController";
-import { index as usage } from "@/actions/App/Http/Controllers/UsageController";
+import { index as usage } from "@/actions/App/Http/Controllers/Settings/UsageController";
 import { destroy as logout } from "@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController";
 import esbelleLogo from "@/../img/esbelle.png";
 
@@ -39,12 +39,12 @@ onMounted(function () {
                         </SidebarMenuButton>
                     </SidebarMenuItem>
 
-                    <!-- Usage -->
+                    <!-- Settings -->
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Usage/Index'">
-                            <Link :href="usage()" title="Usage">
-                                <ReceiptText aria-hidden="true" />
-                                <span class="sr-only">Usage</span>
+                        <SidebarMenuButton as-child size="icon" :is-active="$page.component.startsWith('Settings/')">
+                            <Link :href="usage()" title="Settings">
+                                <Settings />
+                                <span class="sr-only">Settings</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
