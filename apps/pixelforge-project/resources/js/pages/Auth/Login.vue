@@ -57,12 +57,12 @@ function togglePasswordVisibility(): void {
 
                 <!-- Brand Link -->
                 <header class="mb-12 flex justify-center">
-                    <Link :href="home()" class="group flex w-fit items-center gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                        <span class="grid size-10 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-raised transition-colors group-hover:bg-primary/15">
+                    <Link :href="home()" class="group flex w-fit items-center gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                        <span class="grid size-8 place-items-center">
                             <img :src="paragonLogo" alt="" class="size-8 object-contain">
                         </span>
 
-                        <span class="text-base font-semibold tracking-[0.18em] text-foreground">PARAGON</span>
+                        <span class="text-2xl font-bold tracking-[0.2em] text-foreground pt-3">ARAGON</span>
                     </Link>
                 </header>
 
