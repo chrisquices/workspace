@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { RotateCcw, Trash2 } from "@lucide/vue";
+import { RotateCcw, Trash2, X } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
 import { Field, FieldContent, FieldLabel } from "workspace-packages/ui/field";
 import { FileMetadata } from "workspace-packages/ui/file-metadata";
 import { Grid, GridItem, GridItemContent } from "workspace-packages/ui/grid";
@@ -35,19 +35,30 @@ function handleOpenChange(open: boolean): void {
         :dismissible="true"
         :processing="false"
         @update:open="handleOpenChange">
-        <DialogContent class="flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)]" @close-auto-focus="emit('closeAutoFocus', $event)">
+        <DialogContent :show-close-button="false" class="isolate flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden bg-surface-muted p-0 sm:max-w-[calc(100%-2rem)]" @close-auto-focus="emit('closeAutoFocus', $event)">
             <template v-if="props.generation">
-                <DialogHeader class="shrink-0 border-b border-border p-6 pr-14">
-                    <DialogTitle class="break-all text-left">{{ props.generation.providerGenerationId ?? 'Awaiting provider ID' }}</DialogTitle>
-                    <DialogDescription class="sr-only">Generated image, prompt, and generation details.</DialogDescription>
-                </DialogHeader>
+                <img
+                    v-if="props.generation.status === 'succeeded' && props.generation.imageUrl && !props.generation.imageExpired"
+                    :src="props.generation.imageUrl"
+                    alt=""
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 z-0 size-full scale-130 object-cover blur-3xl">
+                <DialogDescription class="sr-only">Generated image, prompt, and generation details.</DialogDescription>
 
-                <div class="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
-                    <div class="relative h-72 min-w-0 shrink-0 bg-surface-muted md:h-full md:flex-1">
+                <div class="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:flex-row md:overflow-hidden">
+                    <div class="relative h-72 min-w-0 shrink-0 md:h-full md:flex-1">
                         <ItemThumbnail :generation="props.generation" fit="contain" />
                     </div>
 
-                    <Sidebar side="right" collapsible="none" class="h-auto w-full min-w-0 border-t border-border md:h-full md:w-96 md:border-t-0 md:border-l">
+                    <Sidebar side="right" collapsible="none" class="h-auto w-full min-w-0 rounded-xl border border-border shadow-xl md:h-full md:w-96">
+                        <div class="flex shrink-0 items-start gap-4 p-6 pb-0">
+                            <DialogTitle class="min-w-0 flex-1 break-all text-left">{{ props.generation.providerGenerationId ?? 'Awaiting provider ID' }}</DialogTitle>
+                            <DialogClose as-child>
+                                <Button type="button" variant="ghost" size="icon" class="shrink-0" aria-label="Close">
+                                    <X aria-hidden="true" />
+                                </Button>
+                            </DialogClose>
+                        </div>
                         <SidebarContent class="gap-6 p-6">
                             <Field orientation="vertical" aria-labelledby="generation-details-references-label">
                                 <FieldLabel id="generation-details-references-label" for="generation-details-references">Reference Images</FieldLabel>
@@ -73,25 +84,19 @@ function handleOpenChange(open: boolean): void {
                             <FileMetadata :metadata="props.generation.metadata" class="overflow-x-auto [&_dl]:grid-cols-[minmax(0,1fr)_max-content] [&_dt]:whitespace-normal" />
 
                         </SidebarContent>
+                        <div class="grid shrink-0 grid-cols-2 gap-2 p-6 pt-0">
+                            <Button type="button" variant="outline" :disabled="props.processingRetry" @click.exact="emit('retry', props.generation)">
+                                <RotateCcw aria-hidden="true" />
+                                <span>Retry</span>
+                            </Button>
+                            <Button type="button" variant="destructive" :disabled="props.processingDelete" @click.exact="emit('delete', props.generation)">
+                                <Trash2 aria-hidden="true" />
+                                <span>Delete</span>
+                            </Button>
+                        </div>
                     </Sidebar>
                 </div>
 
-                <DialogFooter class="shrink-0 flex-row items-center justify-between border-t border-border p-4 sm:justify-between">
-                    <div class="flex items-center gap-2">
-                        <Button type="button" variant="outline" :disabled="props.processingRetry" @click.exact="emit('retry', props.generation)">
-                            <RotateCcw aria-hidden="true" />
-                            <span>Retry</span>
-                        </Button>
-                        <Button type="button" variant="destructive" :disabled="props.processingDelete" @click.exact="emit('delete', props.generation)">
-                            <Trash2 aria-hidden="true" />
-                            <span>Delete</span>
-                        </Button>
-                    </div>
-
-                    <DialogClose as-child>
-                        <Button type="button" variant="outline">Close</Button>
-                    </DialogClose>
-                </DialogFooter>
             </template>
         </DialogContent>
     </Dialog>
