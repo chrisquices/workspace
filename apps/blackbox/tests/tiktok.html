@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blackbox TikTok verification</title>
+  <style>
+    body { margin: 32px auto; max-width: 1000px; padding: 0 24px; color: #ddd; background: #151515; font: 15px system-ui; }
+    nav { display: flex; gap: 12px; margin: 24px 0; }
+    nav button, select { padding: 8px 12px; }
+    article { margin: 24px 0; }
+    .player { position: relative; width: 300px; height: 440px; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #606060, #262626 55%, #444); }
+    .player.wide { width: 420px; height: 280px; }
+    .basic-player { position: absolute; inset: 0; }
+    video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    .player-label { position: absolute; top: 20px; left: 20px; pointer-events: none; }
+    .progress { position: absolute; bottom: 4px; left: 12px; right: 12px; height: 3px; background: #fff5; }
+    [role=dialog] { display: flex; gap: 32px; padding: 20px; background: #252525; border-radius: 16px; }
+    #result { white-space: pre-wrap; }
+    a { color: #ccc; }
+  </style>
+</head>
+<body>
+  <h1>TikTok download verification</h1>
+  <p>Production content scripts, synthetic player layouts and metadata, mocked browser downloads.</p>
+  <nav>
+    <select id="layout" aria-label="Player layout">
+      <option value="feed">For You feed</option>
+      <option value="modal">Profile modal</option>
+      <option value="direct">Direct video URL</option>
+    </select>
+    <button id="next">Next video</button>
+    <button id="resize">Resize players</button>
+  </nav>
+  <p id="result">Completed mock downloads: 0</p>
+  <div id="players"></div>
+  <script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">{}</script>
+  <script type="module">
+    import {registerTikTokDownloads} from '/resources/js/services/tiktok-service.js'
+
+    let current = 0
+    const messageListeners = new Set()
+    const changes = new Set()
+    const downloads = new Map()
+    const saved = []
+    const ids = ['7685482278990040323', '7685153063937559830']
+    const source = (id, quality) => `https://v16.tiktokcdn.com/fixture-${id}-${quality}`
+    const layout = document.querySelector('#layout')
+    const players = document.querySelector('#players')
+
+    function player(index, mode) {
+      // TikTok's inner video wrappers have zero height; the outer frame supplies the size.
+      const wrapper = mode === 'direct' ? '' : `id="xgwrapper-${mode === 'modal' ? 2 : 0}-${ids[index]}"`
+
+      return `<section class="player" data-e2e="${mode === 'feed' ? 'feed-video' : 'browse-video'}">
+        <div class="basic-player"><div ${wrapper}><div><video preload="none"></video></div></div></div>
+        <span class="player-label">Video ${index + 1} · ${mode}</span><div class="progress"></div>
+      </section>`
+    }
+
+    function showLayout() {
+      history.replaceState({}, '', layout.value === 'feed' ? '/' : `/@rynkerbelle/video/${ids[current]}`)
+
+      if (layout.value === 'feed') {
+        players.innerHTML = ids.map((_, index) => `<article>${player(index, 'feed')}<p>Like · Bookmark · Share</p></article>`).join('')
+      } else if (layout.value === 'modal') {
+        players.innerHTML = `<a href="/@someone/video/7683943293813574942">Background profile post</a>
+          <div role="dialog" aria-label="Profile video">${player(current, 'modal')}<aside>Profile details and comments</aside></div>
+          <div hidden>${player(1 - current, 'modal')}</div>`
+      } else {
+        players.innerHTML = `<main>${player(current, 'direct')}<p>Direct video page</p></main>`
+      }
+    }
+
+    document.querySelector('#__UNIVERSAL_DATA_FOR_REHYDRATION__').textContent = JSON.stringify({items: ids.map(id => ({
+      id, createTime: 1750000000, author: {uniqueId: 'rynkerbelle'},
+      video: {width: 720, height: 1280, playAddr: source(id, '720'), downloadAddr: source(id, 'watermark'), bitrateInfo: [
+        {Bitrate: 2500000, GearName: 'normal_1080_0', PlayAddr: {Width: 1080, Height: 1920, UrlList: [source(id, '1080')]}},
+      ]},
+    }))})
+
+    window.chrome = {
+      runtime: {
+        onMessage: {addListener(listener) { messageListeners.add(listener) }, removeListener(listener) { messageListeners.delete(listener) }},
+        sendMessage(message) {
+          return new Promise(resolve => messageListeners.forEach(listener => listener(message, {frameId: 0, tab: {url: `https://www.tiktok.com${location.pathname}`}}, resolve)))
+        },
+      },
+      downloads: {
+        async download(options) {
+          const videoId = options.filename.match(/-(\d+)\.mp4$/)?.[1]
+
+          if (!ids.includes(videoId) || options.url !== source(videoId, '1080')) throw new Error('The best playback stream was not selected.')
+
+          const id = downloads.size + 1
+          downloads.set(id, {id, state: 'in_progress', fileSize: 1024, mime: 'video/mp4'})
+          setTimeout(() => {
+            downloads.get(id).state = 'complete'
+            saved.push(options.filename)
+            document.querySelector('#result').textContent = `Completed mock downloads: ${saved.length}\nSaved: ${saved.join('\n')}\nSelected: 1080p playback streams`
+            changes.forEach((listener) => listener({id, state: {current: 'complete'}}))
+          }, 500)
+
+          return id
+        },
+        async search({id}) { return [downloads.get(id)] },
+        async cancel() {},
+        onChanged: {
+          addListener(listener) { changes.add(listener) },
+          removeListener(listener) { changes.delete(listener) },
+        },
+      },
+    }
+
+    registerTikTokDownloads()
+    showLayout()
+    layout.onchange = showLayout
+    document.querySelector('#next').onclick = () => {
+      current = 1 - current
+
+      if (layout.value === 'feed') {
+        // Reuse the existing video element, as TikTok does while recycling feed cards.
+        players.querySelector('[id^="xgwrapper-"]').id = `xgwrapper-0-${ids[current]}`
+        players.querySelector('.player-label').textContent = `Video ${current + 1} · recycled feed player`
+      } else {
+        showLayout()
+      }
+    }
+    document.querySelector('#resize').onclick = () => players.querySelectorAll('.player').forEach(player => player.classList.toggle('wide'))
+
+    for (const file of ['tiktok-main.js', 'tiktok-content.js']) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = `/dist/${file}?build=${Date.now()}`
+        script.onload = resolve
+        script.onerror = reject
+        document.head.append(script)
+      })
+    }
+  </script>
+</body>
+</html>

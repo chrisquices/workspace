@@ -1,52 +1,52 @@
 [
   {
-    "company": "Creanova",
-    "title": "Full Stack Web Engineer",
+    "company": "Pragma",
+    "title": "R&D Software Engineer",
     "url": "#",
-    "dates": "2026 - Present",
+    "dates": "2026 – Present",
     "bullets": [
-      "Co-built and maintained the media infrastructure for a streaming platform that peaked at 120K+ monthly visitors and currently serves 800+ paid subscribers, owning frontend, automation, and media pipeline systems.",
-      "Developed end-to-end media pipelines handling AI-assisted consolidation of data, filtering, and parsing, plus automated downloading, conversion, encoding, compression, and upload.",
-      "Built sitewide media-playback libraries extending standard HTML5 elements, plus reusable front-end components enabling rapid deployment of new platform instances from a shared codebase.",
-      "Engineered automation for scraping, content ingestion, comment moderation, and cryptocurrency-based payment processing, eliminating manual overhead across daily operations."
+      "Developed internal tools and workflows to make AI-generated code easier to verify, reduce context drift, prevent technical debt, and maintain consistency across codebases.",
+      "Integrated 2,000+ rules across PHPStan, Larastan, Deptrac, ESLint, Oxlint, PHP-CS-Fixer, and Rector to enforce type safety, coding standards, architectural boundaries, and code quality.",
+      "Worked directly with clients to integrate company products and services into their existing software systems, primarily through REST APIs and custom integrations.",
+      "Built automation pipelines for web scraping, data extraction, parsing, and normalization, using AI for OCR, content identification, classification, and processing of unstructured data."
     ],
     "skills": [
       {
         "name": "Laravel",
         "icon": "./img/skills/laravel.png"
+      },
+      {
+        "name": "Vue.js",
+        "icon": "./img/skills/vuejs.png"
+      },
+      {
+        "name": "Inertia.js",
+        "icon": "./img/skills/inertiajs.png"
+      },
+      {
+        "name": "Tailwind CSS",
+        "icon": "./img/skills/tailwindcss.png"
+      },
+      {
+        "name": "Node.js",
+        "icon": "./img/skills/nodejs.png"
       },
       {
         "name": "Svelte",
         "icon": "./img/skills/svelte.png"
-      },
-      {
-        "name": "VueJS",
-        "icon": "./img/skills/vuejs.png"
-      },
-      {
-        "name": "TypeScript",
-        "icon": "./img/skills/typescript.png"
-      },
-      {
-        "name": "InertiaJS",
-        "icon": "./img/skills/inertiajs.png"
-      },
-      {
-        "name": "Tailwind CSS",
-        "icon": "./img/skills/tailwindcss.png"
       }
     ]
   },
   {
-    "company": "MMJA",
+    "company": "MyMoneyJA",
     "title": "Lead Engineer",
     "url": "https://mymoneyja.com/",
-    "dates": "2023 - 2025",
+    "dates": "2023 – 2025",
     "bullets": [
-      "Led the platform's v2 rewrite, modernizing the codebase and re-architecting core systems for maintainability and scale.",
-      "Updated legacy codebase to current web standards and accessibility guidelines, improving cross-browser compatibility and security.",
-      "Improved backend performance 2-5x by eliminating N+1 queries, adding database indexing, caching redundant query results, and removing redundant data mapping and loops.",
-      "Built user-facing features including real-time market data visualization, advanced charting with technical indicators, stock/index trackers, watchlists, portfolio analytics, and automated alerts."
+      "Led the platform's v2 rewrite using Laravel and Vue 3, restructuring core modules, modernizing legacy code, and improving long-term maintainability.",
+      "Refactored legacy PHP, JavaScript, HTML, and CSS to modern web standards, improving accessibility, cross-browser compatibility, and security.",
+      "Improved backend performance 2–5x through Laravel Eloquent optimizations, database indexing, query caching, N+1 elimination, and reduced data processing overhead.",
+      "Developed financial tools using Vue 3 and Laravel Reverb for real-time updates, including market visualizations, advanced charting with technical indicators, stock/index trackers, watchlists, portfolio analytics, and automated alerts."
     ],
     "skills": [
       {
@@ -54,7 +54,7 @@
         "icon": "./img/skills/laravel.png"
       },
       {
-        "name": "VueJS",
+        "name": "Vue 3",
         "icon": "./img/skills/vuejs.png"
       },
       {
@@ -64,10 +64,6 @@
       {
         "name": "Tailwind CSS",
         "icon": "./img/skills/tailwindcss.png"
-      },
-      {
-        "name": "Realtime Data Vis",
-        "icon": "./img/skills/realtime.png"
       },
       {
         "name": "Fintech",
@@ -77,13 +73,14 @@
   },
   {
     "company": "OMA",
-    "title": "Full Stack Web Engineer",
+    "title": "Forward Deployed Engineer",
     "url": "https://oma-dev.com.py/",
-    "dates": "2021 - 2023",
+    "dates": "2021 – 2023",
     "bullets": [
-      "Owned end-to-end development across backend, frontend, API, and product design, delivering proprietary systems used by the parent company and its subsidiaries.",
-      "Presented technical progress and workflows to the CEO, and delivered demos and hands-on training to employees using each system, driving adoption across business units.",
-      "Built and maintained software spanning multiple domains: real estate management, CRM, invoicing and payment tracking, and restaurant ordering platforms."
+      "Owned end-to-end development across backend, frontend, APIs, and product design, building and deploying custom software for the parent company, its subsidiaries, and clients.",
+      "Worked directly with stakeholders and client teams to gather requirements, integrate software with existing systems, and handle on-site deployments, configuration, and troubleshooting.",
+      "Presented technical progress and product demos to executives, and provided hands-on training to employees to support adoption across business units.",
+      "Developed and maintained custom software for clients across multiple industries, including real estate, restaurants, supermarkets, and healthcare."
     ],
     "skills": [
       {
@@ -114,13 +111,13 @@
   },
   {
     "company": "Opentech",
-    "title": "Full Stack Web Engineer",
+    "title": "Full Stack Software Engineer",
     "url": "https://www.opentech.com.py/",
-    "dates": "2020 - 2021",
+    "dates": "2020 – 2021",
     "bullets": [
-      "Built and delivered features across client projects including Basa Bank, Sotheby's International Realty, Raices Real Estate, and Bristol.",
-      "Participated in client meetings to gather requirements and clarify technical specifications, keeping deliverables aligned with client expectations.",
-      "Collaborated with the team on feature implementation, code reviews, and resolving technical issues across projects."
+      "Developed and delivered custom software solutions for clients including Basa Bank, Sotheby's International Realty, Raices Real Estate, and Bristol.",
+      "Worked directly with client teams to gather requirements, clarify technical specifications, and integrate software with existing systems and workflows.",
+      "Collaborated with senior engineers on feature development, code reviews, debugging, and resolving technical issues across multiple client projects."
     ],
     "skills": [
       {
@@ -146,13 +143,13 @@
     ]
   },
   {
-    "company": "Freelancer Web Developer",
-    "title": "Web Developer",
+    "company": "Freelancer",
+    "title": "Full Stack Software Engineer",
     "url": "#",
-    "dates": "2018 - 2020",
+    "dates": "2018 – 2020",
     "bullets": [
-      "Designed and built custom business management systems for local retail and service businesses - inventory, sales/purchase records, invoicing, and customer/CRM databases - end-to-end from requirements to production.",
-      "Built and deployed landing pages and promotional websites, managing domains, hosting, deployment, and ongoing maintenance under recurring monthly retainers."
+      "Designed, developed, and deployed custom business management systems for retail and service clients, covering inventory, sales, purchasing, invoicing, and CRM, from requirements gathering through production.",
+      "Built and maintained landing pages and business websites, managing domains, hosting, deployments, and ongoing technical support through monthly retainers."
     ],
     "skills": [
       {

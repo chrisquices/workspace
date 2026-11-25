@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Services\GenerationService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -11,17 +10,12 @@ use Illuminate\Console\Command;
 #[Description('Sync Pixelforge generations without deleting local records')]
 class SyncGenerations extends Command
 {
-    public function __construct(private readonly GenerationService $generationService)
-    {
-        parent::__construct();
-    }
-
     public function handle(): int
     {
 
-        $this->generationService->syncGenerations();
+        // app(\App\Services\GenerationService::class)->syncGenerations();
 
-        $this->info('Generations synced.');
+        $this->info('Generation sync skipped.');
 
         return self::SUCCESS;
     }
