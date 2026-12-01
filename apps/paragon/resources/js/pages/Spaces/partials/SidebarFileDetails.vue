@@ -16,6 +16,7 @@ const props = defineProps<{
     items?: SpaceItem[]
     selectedUids: string[]
     isTrash: boolean
+    tags: readonly string[]
 }>();
 
 const emit = defineEmits<{
@@ -143,6 +144,7 @@ defineExpose({
 
                         <FileDetails
                             :file="detailsSidebar.file"
+                            :tags="detailsSidebar.file.tags ?? props.tags"
                             :is-trash="props.isTrash"
                             @preview="emit('preview', $event)"
                             @rename="emit('rename', detailsSidebar.file)"

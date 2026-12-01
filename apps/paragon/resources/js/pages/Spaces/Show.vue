@@ -60,6 +60,29 @@ const props = defineProps<{
   isTrash: boolean
 }>();
 
+const demoTags = [
+  "Video",
+  "Dance",
+  "TikTok Dance",
+  "Anima",
+  "AI Generated",
+  "Aqua",
+  "Konosuba",
+  "Aqua (Konosuba)",
+  "Blue Hair",
+  "Long Hair",
+  "Blue Eyes",
+  "Blue Shirt",
+  "Blue Skirt",
+  "White Sleeves",
+  "Detached Sleeves",
+  "White Thighighs",
+  "Textured Wall",
+  "Gradient Wall",
+  "Light Wood Floor",
+  "...",
+];
+
 // region --- Current URL ----------------------------------------------------------------------------------------------
 const currentUrl = computed(function () {
   if (props.isTrash) {
@@ -162,6 +185,11 @@ const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 // region --- Preview --------------------------------------------------------------------------------------------------
 const preview = usePreview();
+const previewFiles = computed(function () {
+  return props.items.map(function (item) {
+    return item.tags ? item : {...item, tags: demoTags};
+  });
+});
 
 watch(function () { return props.selectedSpace.uid; }, function () {
   preview.close();
@@ -177,7 +205,7 @@ const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDi
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
 
 function openPreview(uid: string): void {
-  preview.open(() => props.items, uid, focusPreviewedItem, {
+  preview.open(previewFiles, uid, focusPreviewedItem, {
     isTrash: props.isTrash,
     rename(fileUid) {
       const file = props.items.find(function (item) {
@@ -597,6 +625,7 @@ watch(function () {
           :items="props.items"
           :selected-uids="selection?.selected ?? []"
           :is-trash="props.isTrash"
+          :tags="demoTags"
           @preview="openPreview($event)"
           @rename="renameFileDialog?.show($event)"
           @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"

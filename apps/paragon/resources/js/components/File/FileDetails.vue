@@ -3,12 +3,12 @@ import FileActions from "@/components/File/FileActions.vue";
 import FileProperties from "@/components/File/FileProperties.vue";
 import FileTags from "@/components/File/FileTags.vue";
 import FileTools from "@/components/File/FileTools.vue";
-import type { ViewerFile } from "@/components/Viewer/types";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    file: ViewerFile | SpaceItem
+    file: Pick<SpaceItem, "uid" | "name"> & Partial<Pick<SpaceItem, "type" | "metadata">>
     isTrash: boolean
+    tags: readonly string[]
 }>();
 
 const emit = defineEmits<{
@@ -17,29 +17,6 @@ const emit = defineEmits<{
     download: [uid: string]
     "delete-file": [uid: string]
 }>();
-
-const demoTags = [
-    "Video",
-    "Dance",
-    "TikTok Dance",
-    "Anima",
-    "AI Generated",
-    "Aqua",
-    "Konosuba",
-    "Aqua (Konosuba)",
-    "Blue Hair",
-    "Long Hair",
-    "Blue Eyes",
-    "Blue Shirt",
-    "Blue Skirt",
-    "White Sleeves",
-    "Detached Sleeves",
-    "White Thighighs",
-    "Textured Wall",
-    "Gradient Wall",
-    "Light Wood Floor",
-    "...",
-];
 
 </script>
 
@@ -54,8 +31,7 @@ const demoTags = [
             @delete-file="emit('delete-file', $event.uid)" />
 
         <FileProperties :entries="props.file.metadata ?? { Name: props.file.name }" />
-        <FileTags :tags="demoTags" />
-        <slot name="after-tags" :tags="demoTags" />
+        <FileTags :tags="props.tags" />
         <FileTools />
     </div>
 </template>

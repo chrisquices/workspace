@@ -4,6 +4,7 @@ export interface ViewerFile {
     type?: "image" | "video" | "audio" | "file"
     thumbnailUrl?: string | null
     metadata?: Record<string, string | number>
+    tags?: readonly string[]
 }
 
 export interface ViewerFileSlot {

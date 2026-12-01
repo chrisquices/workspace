@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
-import { FileDetails, FileTags } from "@/components/File";
+import { FileDetails } from "@/components/File";
 import type { ViewerFile } from "@/components/Viewer/types";
 
 const props = defineProps<{
@@ -27,15 +27,12 @@ const emit = defineEmits<{
             <CardContent class="min-h-0 overflow-y-auto overscroll-contain pt-2 outline-hidden" data-viewer-keyboard role="region" aria-label="File Details" tabindex="0">
                 <FileDetails
                     :file="props.file"
+                    :tags="props.file.tags ?? []"
                     @preview="emit('preview', $event)"
                     :is-trash="props.isTrash"
                     @rename="emit('rename', $event)"
                     @download="emit('download', $event)"
-                    @delete-file="emit('delete-file', $event)">
-                    <template #after-tags="{ tags }">
-                        <FileTags v-for="copy in 3" :key="copy" :tags="tags" />
-                    </template>
-                </FileDetails>
+                    @delete-file="emit('delete-file', $event)" />
             </CardContent>
         </Card>
     </div>
