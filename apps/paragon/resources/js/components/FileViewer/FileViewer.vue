@@ -141,7 +141,7 @@ function handleKeydown(event: KeyboardEvent): void {
                                 </Button>
                             </TooltipTrigger>
 
-                            <TooltipContent side="left">{{ detailsToggleLabel }}</TooltipContent>
+                            <TooltipContent>{{ detailsToggleLabel }}</TooltipContent>
                         </Tooltip>
 
                         <FileViewerCloseButton @close="closeFileViewer" />
