@@ -11,6 +11,8 @@ const props = withDefaults(defineProps<{
     playerId: string;
     interactive?: boolean;
     autoplay?: boolean;
+    beforeControlsTarget?: HTMLElement | null;
+    afterControlsTarget?: HTMLElement | null;
 }>(), { interactive: true, autoplay: true });
 const emit = defineEmits<{ backgroundClick: [] }>();
 </script>
@@ -24,6 +26,8 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :source="props.source"
             :thumbnail-url="props.file.thumbnailUrl"
             :interactive="props.interactive"
+            :before-controls-target="props.beforeControlsTarget"
+            :after-controls-target="props.afterControlsTarget"
             @background-click="emit('backgroundClick')" />
 
         <ViewerRendererVideo

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Copy, Download, Share2 } from "@lucide/vue";
 import { useSupported } from "@vueuse/core";
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
 import { toast } from "workspace-packages/ui/toast";
 import { show } from "@/actions/App/Http/Controllers/FileController";
@@ -49,6 +50,12 @@ function navigate(direction: -1 | 1): void {
         index.value = nextIndex;
     }
 }
+
+// endregion
+
+// region --- Renderer controls ----------------------------------------------------------------------------------------
+const beforeControlsTarget = useTemplateRef<HTMLElement>("beforeControlsTarget");
+const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
 
 // endregion
 
@@ -151,7 +158,12 @@ async function shareCurrentFile(): Promise<void> {
 
                 <ViewerContent v-if="file">
                     <slot :file="file" :index="index">
-                        <ViewerRenderer :file="file" :source="source" :player-id="`preview-${file.uid}`" />
+                        <ViewerRenderer
+                            :file="file"
+                            :source="source"
+                            :player-id="`preview-${file.uid}`"
+                            :before-controls-target="beforeControlsTarget"
+                            :after-controls-target="afterControlsTarget" />
                     </slot>
 
                     <template #metadata>
@@ -163,26 +175,52 @@ async function shareCurrentFile(): Promise<void> {
                     <template #start>
                         <ViewerFileTools>
                             <!-- Download file -->
-                            <Button type="button" variant="secondary" size="sm" @click.exact="downloadCurrentFile()">
-                                <Download aria-hidden="true" />
-                                <span>Download file</span>
-                            </Button>
+                            <Tooltip>
+                                <TooltipTrigger as-child>
+                                    <Button type="button" variant="secondary" size="sm" @click.exact="downloadCurrentFile()">
+                                        <Download aria-hidden="true" />
+                                        <span>Download file</span>
+                                    </Button>
+                                </TooltipTrigger>
+
+                                <TooltipContent side="top" class="z-60">Download file</TooltipContent>
+                            </Tooltip>
 
                             <!-- Copy file link -->
-                            <Button type="button" variant="secondary" size="sm" @click.exact="copyFileLink()">
-                                <Copy aria-hidden="true" />
-                                <span>Copy file link</span>
-                            </Button>
+                            <Tooltip>
+                                <TooltipTrigger as-child>
+                                    <Button type="button" variant="secondary" size="sm" @click.exact="copyFileLink()">
+                                        <Copy aria-hidden="true" />
+                                        <span>Copy file link</span>
+                                    </Button>
+                                </TooltipTrigger>
+
+                                <TooltipContent side="top" class="z-60">Copy file link</TooltipContent>
+                            </Tooltip>
 
                             <!-- Share file link -->
-                            <Button v-if="canShare" type="button" variant="secondary" size="sm" @click.exact="shareCurrentFile()">
-                                <Share2 aria-hidden="true" />
-                                <span>Share file link</span>
-                            </Button>
+                            <Tooltip v-if="canShare">
+                                <TooltipTrigger as-child>
+                                    <Button type="button" variant="secondary" size="sm" @click.exact="shareCurrentFile()">
+                                        <Share2 aria-hidden="true" />
+                                        <span>Share file link</span>
+                                    </Button>
+                                </TooltipTrigger>
+
+                                <TooltipContent side="top" class="z-60">Share file link</TooltipContent>
+                            </Tooltip>
                         </ViewerFileTools>
                     </template>
 
+                    <template #before>
+                        <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden"></div>
+                    </template>
+
                     <ViewerPaginator v-model="index" :count="props.files.length" />
+
+                    <template #after>
+                        <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden"></div>
+                    </template>
                 </ViewerFooter>
             </ViewerContainer>
         </DialogContent>

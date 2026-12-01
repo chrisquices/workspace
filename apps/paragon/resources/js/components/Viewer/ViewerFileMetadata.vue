@@ -2,6 +2,7 @@
 import { Info, X } from "@lucide/vue";
 import { computed, useId } from "vue";
 import { Button } from "workspace-packages/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { FileMetadata } from "workspace-packages/ui/file-metadata";
 
 const props = defineProps<{
@@ -27,13 +28,19 @@ function toggleMetadata(): void {
             <h3 v-if="open" class="mr-auto ml-3 text-sm font-medium">File information</h3>
 
             <!-- File information -->
-            <Button type="button" :variant="open ? 'ghost' : 'secondary'" size="icon" class="shrink-0" :title="toggleLabel" :aria-label="toggleLabel" :aria-controls="metadataId" :aria-expanded="open" @click.exact="toggleMetadata()">
-                <span class="relative size-4" aria-hidden="true">
-                    <Info class="absolute inset-0 size-4 transition-[opacity,rotate,scale] duration-150 motion-reduce:transition-none" :class="open ? 'scale-75 rotate-45 opacity-0' : 'scale-100 rotate-0 opacity-100'" />
-                    <X class="absolute inset-0 size-4 transition-[opacity,rotate,scale] duration-150 motion-reduce:transition-none" :class="open ? 'scale-100 rotate-0 opacity-100' : 'scale-75 -rotate-45 opacity-0'" />
-                </span>
-                <span class="sr-only">File information</span>
-            </Button>
+            <Tooltip>
+                <TooltipTrigger as-child>
+                    <Button type="button" :variant="open ? 'ghost' : 'secondary'" size="icon" class="shrink-0" :aria-label="toggleLabel" :aria-controls="metadataId" :aria-expanded="open" @click.exact="toggleMetadata()">
+                        <span class="relative size-4" aria-hidden="true">
+                            <Info class="absolute inset-0 size-4 transition-[opacity,rotate,scale] duration-150 motion-reduce:transition-none" :class="open ? 'scale-75 rotate-45 opacity-0' : 'scale-100 rotate-0 opacity-100'" />
+                            <X class="absolute inset-0 size-4 transition-[opacity,rotate,scale] duration-150 motion-reduce:transition-none" :class="open ? 'scale-100 rotate-0 opacity-100' : 'scale-75 -rotate-45 opacity-0'" />
+                        </span>
+                        <span class="sr-only">File information</span>
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent side="top" class="z-60">{{ toggleLabel }}</TooltipContent>
+            </Tooltip>
         </header>
 
         <div v-show="open" :id="metadataId" class="min-h-0 overflow-y-auto overscroll-contain px-3 pt-1 pb-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" data-viewer-keyboard role="region" aria-label="File information" tabindex="0">

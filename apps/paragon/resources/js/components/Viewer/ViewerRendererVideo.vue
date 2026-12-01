@@ -25,10 +25,20 @@ const config = computed<Partial<VideoConfig>>(function () {
 </script>
 
 <template>
-    <div data-slot="viewer-renderer-video" data-viewer-keyboard class="size-full min-h-0 min-w-0">
+    <div data-slot="viewer-renderer-video" data-viewer-keyboard class="relative isolate size-full min-h-0 min-w-0 overflow-hidden">
+        <img
+            v-if="props.thumbnailUrl"
+            :src="props.thumbnailUrl"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            draggable="false"
+            class="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-35 blur-2xl">
+
         <VideoPlayer
             :player-id="props.playerId"
             class="aspect-auto h-full max-h-full [&_video]:object-contain"
+            :class="{'bg-transparent solid-surface-none noise-texture-none [&:fullscreen]:bg-surface': props.thumbnailUrl}"
             :config="config"
             :sources="sources"
             :poster="props.thumbnailUrl ?? undefined" />
