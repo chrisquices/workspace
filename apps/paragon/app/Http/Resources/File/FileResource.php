@@ -153,8 +153,8 @@ class FileResource extends JsonResource
                 'Type' => ucfirst($type),
                 ...($type !== 'folder' ? [
                     'Format' => strtoupper($extension) ?: $mimeType,
-                    'Size' => $sizeFormatted,
                 ] : []),
+                'Size' => $sizeFormatted,
                 ...($dimensions !== null ? ['Dimensions' => $dimensions] : []),
                 ...($durationFormatted !== null ? ['Duration' => $durationFormatted] : []),
                 'Created' => $createdAtFormatted,

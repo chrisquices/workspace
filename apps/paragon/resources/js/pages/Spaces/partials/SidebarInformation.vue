@@ -48,7 +48,7 @@ const detailsSidebar = reactive({
         const files = detailsSidebar.selectedItems.filter(function (item) {
             return item.type !== "folder";
         });
-        const size = files.reduce(
+        const size = detailsSidebar.selectedItems.reduce(
             function (total, item) {
                 return total + item.size;
             },
@@ -59,7 +59,7 @@ const detailsSidebar = reactive({
             "Items": detailsSidebar.selectedItems.length,
             "Files": files.length,
             "Folders": detailsSidebar.selectedItems.length - files.length,
-            "File size": formatFileSize(size),
+            "Total size": formatFileSize(size),
         };
     }),
 
