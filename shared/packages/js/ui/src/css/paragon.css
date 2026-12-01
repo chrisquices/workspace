@@ -77,8 +77,8 @@
     --ring: oklch(95% var(--theme-chroma) var(--theme-hue) / 100%);
     --input: oklch(22% var(--theme-chroma) var(--theme-hue));
     --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
-    --border: oklch(30% var(--theme-chroma) var(--theme-hue) / 50%);
-    --border-faint: oklch(30% var(--theme-chroma) var(--theme-hue) / 50%);
+    --border: oklch(32% var(--theme-chroma) var(--theme-hue) / 50%);
+    --border-faint: oklch(26% var(--theme-chroma) var(--theme-hue) / 50%);
 
     --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='1'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.07'/%3E%3C/svg%3E");
 }

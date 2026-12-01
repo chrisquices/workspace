@@ -86,11 +86,6 @@ export type SpaceItem = {
   tags?: string[];
 };
 
-export type RenameFileName = {
-  name: string;
-  suffix: string;
-};
-
 export type SpaceDropTarget = {
   collectionUid: string;
   folderUid: string | null;

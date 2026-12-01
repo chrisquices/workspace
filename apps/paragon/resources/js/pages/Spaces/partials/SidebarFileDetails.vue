@@ -2,13 +2,11 @@
 import { Files, Info, X } from "@lucide/vue";
 import { computed, reactive, toRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
-import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FileActions, FilePreview, FileProperties, FileTags, FileTools } from "@/components/File";
-import { splitRenameFileName, useRenameFileForm } from "@/lib/files-rename";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
@@ -58,6 +56,14 @@ const detailsSidebar = reactive({
         return props.items?.find(function (item) {
             return item.uid === detailsSidebar.uid;
         }) ?? null;
+    }),
+
+    fileTitle: computed(function (): string {
+        const file = detailsSidebar.file;
+        if (!file || file.type === "folder") return file?.name ?? "";
+
+        const extensionStart = file.name.lastIndexOf(".");
+        return extensionStart === -1 ? file.name : file.name.slice(0, extensionStart);
     }),
 
     selectedItems: computed(function (): SpaceItem[] {
@@ -115,7 +121,6 @@ defineExpose({
     uid: toRef(detailsSidebar, "uid"),
 });
 
-const renameFileForm = useRenameFileForm();
 </script>
 
 <template>
@@ -135,28 +140,22 @@ const renameFileForm = useRenameFileForm();
                         <h1 class="font-semibold tracking-wide ">{{ detailsSidebar.selectedItems.length }} items selected</h1>
                     </div>
 
-                    <Editable v-else-if="detailsSidebar.file" :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileForm.processing"
-                              @submit="renameFileForm.handleSubmit(detailsSidebar.file, $event ?? '')">
+                    <div v-else-if="detailsSidebar.file" class="flex min-w-0 flex-1 items-center gap-2">
                         <Info class="size-4 shrink-0" />
-
-                        <EditableArea>
-                            <EditablePreview as="h1" class="px-0 text-base font-semibold tracking-wide hover:bg-transparent focus-visible:ring-0 focus-visible:border-transparent">
-                                <TruncateMiddle optimize>{{ splitRenameFileName(detailsSidebar.file).name }}</TruncateMiddle>
-                            </EditablePreview>
-
-                            <EditableInput class="border-transparent bg-transparent bg-none! noise-texture-none solid-surface-none px-0 text-base font-semibold tracking-wide shadow-none focus-visible:ring-0 focus-visible:border-transparent!" :maxlength="255 - splitRenameFileName(detailsSidebar.file).suffix.length" />
-                        </EditableArea>
-                    </Editable>
+                        <h1 class="min-w-0 flex-1 text-base font-semibold tracking-wide">
+                            <TruncateMiddle optimize>{{ detailsSidebar.fileTitle }}</TruncateMiddle>
+                        </h1>
+                    </div>
 
                     <div v-else class="flex min-w-0 items-center gap-2">
                         <Info class="size-4 shrink-0" />
-                        <h1 class="font-semibold tracking-wide">File Information</h1>
+                        <h1 class="font-semibold tracking-wide">File Details</h1>
                     </div>
 
-                    <!-- Close details -->
-                    <Button type="button" variant="ghost" size="icon-sm" title="Close details" aria-label="Close details" @click.exact="detailsSidebar.toggle()">
+                    <!-- Close File Details -->
+                    <Button type="button" variant="ghost" size="icon-sm" title="Close File Details" aria-label="Close File Details" @click.exact="detailsSidebar.toggle()">
                         <X />
-                        <span class="sr-only">Close details</span>
+                        <span class="sr-only">Close File Details</span>
                     </Button>
                 </SidebarHeader>
 

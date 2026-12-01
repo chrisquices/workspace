@@ -11,8 +11,8 @@ import type {Space, SpaceCollection, SpaceFolder, SpaceItem, SpaceItemSection} f
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import ContextMenuItems from "@/pages/Spaces/partials/ContextMenuItems.vue";
 import ContextMenuBackground from "@/pages/Spaces/partials/ContextMenuBackground.vue";
-import SidebarInformation from "@/pages/Spaces/partials/SidebarInformation.vue";
-import SidebarInformationTrigger from "@/pages/Spaces/partials/SidebarInformationTrigger.vue";
+import SidebarFileDetails from "@/pages/Spaces/partials/SidebarFileDetails.vue";
+import SidebarFileDetailsTrigger from "@/pages/Spaces/partials/SidebarFileDetailsTrigger.vue";
 import DeleteFileAlertDialog from "@/pages/Spaces/partials/DeleteFileAlertDialog.vue";
 import DeleteFilesAlertDialog from "@/pages/Spaces/partials/DeleteFilesAlertDialog.vue";
 import {downloadFile, downloadFiles, getFolderPath, useParagonClipboard} from "@/lib/paragon";
@@ -167,7 +167,7 @@ watch(function () { return props.selectedSpace.uid; }, function () {
   preview.close();
 });
 // endregion
-const detailsSidebar = useTemplateRef<InstanceType<typeof SidebarInformation>>("detailsSidebar");
+const detailsSidebar = useTemplateRef<InstanceType<typeof SidebarFileDetails>>("detailsSidebar");
 const newFolderDialog = useTemplateRef<InstanceType<typeof NewFolderDialog>>("newFolderDialog");
 const renameFileDialog = useTemplateRef<InstanceType<typeof RenameFileDialog>>("renameFileDialog");
 const restoreFiles = useTemplateRef<InstanceType<typeof RestoreFiles>>("restoreFiles");
@@ -356,8 +356,8 @@ watch(function () {
               <PageSectionHeadingActions>
                 <Search ref="search" :url="currentUrl" :search="props.filters.search"/>
 
-                <!-- Sidebar Information Trigger -->
-                <SidebarInformationTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()"/>
+                <!-- File Details Trigger -->
+                <SidebarFileDetailsTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()"/>
 
 
               </PageSectionHeadingActions>
@@ -562,9 +562,9 @@ watch(function () {
       </TransitionGroup>
     </PageMain>
 
-    <!-- File Information -->
+    <!-- File Details -->
     <PageAside>
-      <SidebarInformation
+      <SidebarFileDetails
           :key="props.selectedSpace.uid"
           ref="detailsSidebar"
           :items="props.items"

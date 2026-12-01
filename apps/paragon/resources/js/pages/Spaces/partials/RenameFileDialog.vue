@@ -7,7 +7,6 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "workspace-packages/ui/input-group";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import { splitRenameFileName } from "@/lib/files-rename";
 import type { SpaceFolderMenuItem, SpaceItem } from "@/types/space";
 
 const suffix = ref("");
@@ -45,13 +44,12 @@ const renameFileDialog = useInertiaHelperForm({
 });
 
 function show(item: SpaceItem | SpaceFolderMenuItem): void {
-    const parts = "extension" in item ? splitRenameFileName(item) : { name: item.name, suffix: "" };
-
-    suffix.value = parts.suffix;
+    const extensionStart = item.type === "folder" ? -1 : item.name.lastIndexOf(".");
+    suffix.value = extensionStart === -1 ? "" : item.name.slice(extensionStart);
 
     renameFileDialog.show({
         uid: item.uid,
-        name: parts.name,
+        name: extensionStart === -1 ? item.name : item.name.slice(0, extensionStart),
     });
 }
 
