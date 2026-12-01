@@ -1,52 +1,57 @@
 <script setup lang="ts">
-import { computed, reactive, toRef } from "vue";
+import { shallowRef, toRef } from "vue";
+import type { ComponentPublicInstance } from "vue";
 import { toast } from "workspace-packages/ui/toast";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
-import type { VirtualizerConfig } from "workspace-packages/ui-engines/virtualize";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    element: HTMLElement | null
     items: SpaceItem[]
+    offset: number
 }>();
 
+const element = shallowRef<HTMLElement | null>(null);
+
 const virtualizerEngine = useVirtualizer<SpaceItem>({
-    element: toRef(props, "element"),
-    config: reactive({
-        items: {
-            data: computed(function () {
-                return props.items;
-            }),
-
-            getItemKey: function (item: SpaceItem) {
-                return item.uid;
+    element: element,
+    config: function () {
+        return {
+            items: {
+                data: props.items,
+                getItemKey: function (item) {
+                    return item.uid;
+                },
             },
-        },
-
-        layout: {
-            strategy: "virtual" as const,
-        },
-
-        viewport: {
-            scrollElement: computed(function (): HTMLElement | undefined {
-                return props.element?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined;
-            }),
-        },
-
-        events: {
-            onError: function (error) {
-                toast.error(error.message);
+            layout: {
+                strategy: "virtual",
             },
-        } satisfies VirtualizerConfig<SpaceItem>["events"],
-    }),
+            viewport: {
+                scrollElement: element.value?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
+            },
+            events: {
+                onError: function (error) {
+                    toast.error(error.message);
+                },
+            },
+        };
+    },
 });
 
+function setElement(instance: Element | ComponentPublicInstance | null): void {
+    const root = instance && "$el" in instance ? instance.$el : instance;
+    element.value = root instanceof HTMLElement ? root : null;
+}
+
 defineExpose({
+    element: element,
+    offset: toRef(props, "offset"),
     engine: virtualizerEngine.engine,
     state: virtualizerEngine.state,
 });
 </script>
 
-<template></template>
+<template>
+    <slot :state="virtualizerEngine.state.value" :setElement="setElement" />
+</template>
 
 <style></style>

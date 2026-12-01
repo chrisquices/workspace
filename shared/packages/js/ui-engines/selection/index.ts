@@ -24,6 +24,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             count: count = 0,
             getItemKey: getItemKey = function (index: number) {return index as TKey;},
             calculateColumnCount: calculateColumnCount = function () {return 1;},
+            getVerticalTarget: getVerticalTarget = null,
             selector: itemSelector = null,
             getItemIndex: getItemIndex = null,
         } = {},
@@ -108,6 +109,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 throw new TypeError(`items.calculateColumnCount must be a function.`);
             }
 
+            if (values.getVerticalTarget !== null && typeof values.getVerticalTarget !== 'function') {
+                throw new TypeError(`items.getVerticalTarget must be a function or null.`);
+            }
+
             if (typeof values.delegateClicks !== 'boolean') {
                 throw new TypeError(`click.delegate must be a boolean.`);
             }
@@ -187,6 +192,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`items.calculateColumnCount must be a function.`);
         }
 
+        if (getVerticalTarget !== null && typeof getVerticalTarget !== 'function') {
+            throw new TypeError(`items.getVerticalTarget must be a function or null.`);
+        }
+
         if (typeof delegateClicks !== 'boolean') {
             throw new TypeError(`click.delegate must be a boolean.`);
         }
@@ -246,6 +255,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         defaultShortcutTarget: defaultShortcutTarget,
         toggleOnClickWhenSelected: toggleOnClickWhenSelected,
         calculateColumnCount: calculateColumnCount,
+        getVerticalTarget: getVerticalTarget,
         marqueeEnabled: marqueeEnabled,
         clearOnEmptyClick: clearOnEmptyClick,
         delegateClicks: delegateClicks,
@@ -464,6 +474,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             getItemKey: isMarqueeActive,
             mode: isMarqueeActive,
             calculateColumnCount: isMarqueeActive,
+            getVerticalTarget: isMarqueeActive,
             collectIndicesInRect: isMarqueeActive,
             itemSelector: isMarqueeActive,
         },
@@ -990,9 +1001,17 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             let nextIndex = next.focused === null ? (delta > 0 ? 0 : configValues.count - 1) : Math.max(0, Math.min(configValues.count - 1, next.focused + delta));
 
             if (next.focused !== null && (key === "ArrowUp" || key === "ArrowDown")) {
-                const nextRow = Math.floor(next.focused / columnCount) + (key === "ArrowUp" ? -1 : 1);
+                const direction = key === "ArrowUp" ? -1 : 1;
+                const target = configValues.getVerticalTarget?.(next.focused, direction, columnCount);
+                const nextRow = Math.floor(next.focused / columnCount) + direction;
 
-                if (nextRow < 0 || nextRow * columnCount >= configValues.count) {
+                if (target !== undefined) {
+                    if (!Number.isInteger(target) || target < 0 || target >= configValues.count) {
+                        throw new RangeError(`items.getVerticalTarget must return a valid item index.`);
+                    }
+
+                    nextIndex = target;
+                } else if (nextRow < 0 || nextRow * columnCount >= configValues.count) {
                     nextIndex = next.focused;
                 }
             }
@@ -1326,6 +1345,7 @@ const configurationLayout = {
     defaultShortcutTarget: {path: ["shortcuts","page","defaultTarget"]},
     toggleOnClickWhenSelected: {path: ["click","toggleWhenSelected"]},
     calculateColumnCount: {path: ["items","calculateColumnCount"]},
+    getVerticalTarget: {path: ["items","getVerticalTarget"]},
     marqueeEnabled: {path: ["marquee","enabled"]},
     delegateClicks: {path: ["click","delegate"]},
     clearOnEmptyClick: {path: ["click","clearOnEmpty"]},

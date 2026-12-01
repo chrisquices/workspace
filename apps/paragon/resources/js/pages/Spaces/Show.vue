@@ -7,7 +7,7 @@ import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {useLocalPreference} from "@/lib/local-preferences";
 import {show as spaceShow, trash as spaceTrash} from "@/routes/spaces";
-import type {Space, SpaceCollection, SpaceFolder, SpaceItem} from "@/types/space";
+import type {Space, SpaceCollection, SpaceFolder, SpaceItem, SpaceItemSection} from "@/types/space";
 import {Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle} from "@/components/Page";
 import ContextMenuItems from "@/pages/Spaces/partials/ContextMenuItems.vue";
 import ContextMenuBackground from "@/pages/Spaces/partials/ContextMenuBackground.vue";
@@ -40,7 +40,6 @@ import LoadingContent from "@/pages/Spaces/partials/LoadingContent.vue";
 import GridView from "@/pages/Spaces/partials/GridView.vue";
 import TableView from "@/pages/Spaces/partials/TableView.vue";
 import Selection from "@/pages/Spaces/partials/Selection.vue";
-import Virtualizer from "@/pages/Spaces/partials/Virtualizer.vue";
 import MoveFiles from "@/pages/Spaces/partials/MoveFiles.vue";
 
 const props = defineProps<{
@@ -99,8 +98,29 @@ const preferences = reactive({
 });
 
 const items = reactive({
+  sections: computed(function (): SpaceItemSection[] {
+    const folders: SpaceItem[] = [];
+    const files: SpaceItem[] = [];
+
+    for (const item of props.items) {
+      if (item.type === "folder") folders.push(item);
+      else files.push(item);
+    }
+
+    const sections: SpaceItemSection[] = [
+      {label: "Folders", offset: 0, items: folders},
+      {label: "Files", offset: folders.length, items: files},
+    ];
+
+    return sections.filter(function (section) {
+      return section.items.length > 0;
+    });
+  }),
+
   loadedItems: computed(function () {
-    return props.items;
+    return items.sections.flatMap(function (section) {
+      return section.items;
+    });
   }),
 
   gridElement: useTemplateRef<InstanceType<typeof GridView>>("spaceGrid"),
@@ -128,7 +148,6 @@ watch(function () { return props.selectedSpace.uid; }, function () {
 });
 // endregion
 
-const virtualizer = useTemplateRef<InstanceType<typeof Virtualizer>>("virtualizer");
 const spacePage = useTemplateRef<InstanceType<typeof Page>>("spacePage");
 const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
 const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
@@ -376,7 +395,7 @@ watch(function () {
                       :focused-uid="detailsSidebar?.uid"
                       :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
                       :animated-loaded-url="thumbnail?.loadedUrl"
-                      :state="virtualizer?.state ?? null"
+                      :sections="items.sections"
                       @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
                       @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
                       @toggle="selection?.engine?.toggle($event)"
@@ -421,6 +440,7 @@ watch(function () {
                       key="table"
                       :size="preferences.tableControlSize"
                       :items="items.loadedItems"
+                      :sections="items.sections"
                       :recently-copied-or-moved-item-uids="recentItems.uids"
                       :focused-uid="detailsSidebar?.uid"
                       :sort-by="props.filters.sortBy"
@@ -462,11 +482,10 @@ watch(function () {
 
                 <Selection
                     ref="selection"
-                    :element="preferences.viewMode === 'grid' ? items.gridElement?.$el ?? null : items.tableElement?.bodyElement ?? null"
+                    :element="preferences.viewMode === 'grid' ? items.gridElement?.$el ?? null : items.tableElement?.$el ?? null"
                     :view-mode="preferences.viewMode"
-                    :columns="virtualizer?.state?.columns ?? 1"
                     :items="items.loadedItems"
-                    :virtualizer="virtualizer?.engine ?? null"/>
+                    :grid="preferences.viewMode === 'grid' ? items.gridElement : null"/>
               </LoadingContent>
             </PageSectionContent>
 
@@ -549,7 +568,6 @@ watch(function () {
     <RestoreFiles :key="`RestoreFiles-${props.selectedSpace.uid}`" ref="restoreFiles" :folders="props.folders" :collections="props.collections"/>
     <UploadPanel ref="uploadPanel" :space="props.selectedSpace" :collection="props.selectedCollection" :selected-folder="props.selectedFolder" :disabled="props.isTrash"/>
     <Thumbnail :key="`Thumbnail-${props.selectedSpace.uid}`" ref="thumbnail" :items="props.items"/>
-    <Virtualizer :key="`Virtualizer-${props.selectedSpace.uid}`" ref="virtualizer" :element="items.gridElement?.$el ?? null" :items="items.loadedItems"/>
   </Page>
 </template>
 

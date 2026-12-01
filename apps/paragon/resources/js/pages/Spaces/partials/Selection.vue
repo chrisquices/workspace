@@ -2,16 +2,19 @@
 import { computed, nextTick, reactive, toRef, watch } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
-import type { VirtualizerEngine } from "workspace-packages/ui-engines/virtualize";
+import type GridView from "@/pages/Spaces/partials/GridView.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     element: HTMLElement | null
     items: SpaceItem[]
     viewMode: "grid" | "table"
-    virtualizer: VirtualizerEngine<SpaceItem> | null
-    columns: number
+    grid: InstanceType<typeof GridView> | null
 }>();
+
+function collectGridIndicesInRect(rect: SelectionRect): number[] {
+    return props.grid?.getIndicesInRect(rect) ?? [];
+}
 
 const selectionEngine = useSelection<string>({
     element: toRef(props, "element"),
@@ -34,7 +37,11 @@ const selectionEngine = useSelection<string>({
             },
 
             calculateColumnCount: function () {
-                return props.viewMode === "grid" ? props.columns : 1;
+                return props.grid?.columns ?? 1;
+            },
+
+            getVerticalTarget: function (index, direction, columns) {
+                return props.grid?.getVerticalTarget(index, direction, columns);
             },
         },
 
@@ -45,12 +52,8 @@ const selectionEngine = useSelection<string>({
         },
 
         marquee: {
-            enabled: computed(function () {
-                return props.viewMode === "grid";
-            }),
-
-            collectIndicesInRect: function (rect: SelectionRect) {
-                return props.virtualizer?.getIndicesInRect(rect) ?? [];
+            get collectIndicesInRect() {
+                return props.viewMode === "grid" ? collectGridIndicesInRect : null;
             },
         },
 
@@ -62,7 +65,7 @@ const selectionEngine = useSelection<string>({
                     return;
                 }
 
-                props.virtualizer?.scrollToIndex(index);
+                props.grid?.scrollToIndex(index);
 
                 await new Promise<void>(function (resolve) {
                     requestAnimationFrame(function () {
@@ -95,7 +98,7 @@ function focusItem(uid: string): boolean {
     engine.setFocused(index);
 
     if (props.viewMode === "grid" && !element.querySelector(`[data-space-index="${index}"]`)) {
-        props.virtualizer?.scrollToIndex(index);
+        props.grid?.scrollToIndex(index);
     }
 
     requestAnimationFrame(function () {
@@ -163,7 +166,9 @@ defineExpose({
 </script>
 
 <template>
-    <div v-if="selectionEngine.marquee.value" class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5" :style="{left: `${selectionEngine.marquee.value.x}px`, top: `${selectionEngine.marquee.value.y}px`, width: `${selectionEngine.marquee.value.width}px`, height: `${selectionEngine.marquee.value.height}px`}" />
+    <Teleport v-if="props.element && selectionEngine.marquee.value" :to="props.element">
+        <div class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5" :style="{left: `${selectionEngine.marquee.value.x}px`, top: `${selectionEngine.marquee.value.y}px`, width: `${selectionEngine.marquee.value.width}px`, height: `${selectionEngine.marquee.value.height}px`}" aria-hidden="true" />
+    </Teleport>
 </template>
 
 <style></style>

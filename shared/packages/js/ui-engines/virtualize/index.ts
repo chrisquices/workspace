@@ -201,6 +201,9 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
             });
 
             resizeObserver.observe(gridElement);
+            if (gridElement.parentElement) {
+                resizeObserver.observe(gridElement.parentElement);
+            }
         }
 
         // Column styles can change without resizing the container. Child changes also let us measure the initial item.
@@ -439,6 +442,12 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
     let layoutObserver: MutationObserver | null = null;
     let measurementCell: Element | null = null;
 
+    function getGridOffset(scrollElement: HTMLElement): number {
+        if (gridElement === scrollElement || !scrollElement.contains?.(gridElement)) return 0;
+
+        return scrollElement.scrollTop + gridElement.getBoundingClientRect().top - scrollElement.getBoundingClientRect().top - scrollElement.clientTop;
+    }
+
     // Read the browser's RESOLVED grid: columns + track width from computed style; cell aspect measured once.
     function readGeometry() {
         const computed = defaultView.getComputedStyle(gridElement);
@@ -536,8 +545,9 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
         const rowHeight = cellHeight + rowGap;
         const totalRows = Math.ceil(count / columns);
         const viewportHeight = values.scrollElement.clientHeight;
-        const firstRow = rowHeight > 0 ? Math.max(0, Math.min(totalRows - 1, Math.floor(scrollTop / rowHeight))) : 0;
-        const visibleRows = rowHeight > 0 ? Math.ceil(viewportHeight / rowHeight) : 0;
+        const gridScrollTop = scrollTop - getGridOffset(values.scrollElement);
+        const firstRow = rowHeight > 0 ? Math.max(0, Math.min(totalRows - 1, Math.floor(gridScrollTop / rowHeight))) : 0;
+        const visibleRows = rowHeight > 0 ? Math.ceil(Math.max(0, viewportHeight + Math.min(0, gridScrollTop)) / rowHeight) : 0;
         const startRow = Math.max(0, firstRow - values.overscan);
         const endRow = Math.min(totalRows - 1, firstRow + visibleRows + values.overscan);
         const layout = {
@@ -607,7 +617,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
         }
 
         const rowHeight = cellHeight + rowGap;
-        scrollToOffset(Math.floor(index / columns) * rowHeight);
+        scrollToOffset(getGridOffset(configValues.scrollElement) + Math.floor(index / columns) * rowHeight);
     }
 
     // endregion

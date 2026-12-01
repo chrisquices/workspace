@@ -46,6 +46,9 @@ export interface SelectionConfigInputFields<TKey = string | number> {
 
     /** Returns a positive integer column count (1 for a list); unused when itemSelector supplies the layout. */
     calculateColumnCount?: () => number
+
+    /** Resolves vertical grid navigation for layouts with section breaks. Return undefined to use a continuous grid. */
+    getVerticalTarget?: ((index: number, direction: -1 | 1, columns: number) => number | undefined) | null
     marqueeEnabled?: boolean
 
     /** Clears selection on an empty-area click without dragging. Defaults to true. */
@@ -180,6 +183,7 @@ export type SelectionConfig<TKey = string | number> = {
         count?: SelectionConfigInputFields<TKey>['count'];
         getItemKey?: SelectionConfigInputFields<TKey>['getItemKey'];
         calculateColumnCount?: SelectionConfigInputFields<TKey>['calculateColumnCount'];
+        getVerticalTarget?: SelectionConfigInputFields<TKey>['getVerticalTarget'];
         selector?: SelectionConfigInputFields<TKey>['itemSelector'];
         getItemIndex?: SelectionConfigInputFields<TKey>['getItemIndex'];
     };
@@ -213,6 +217,7 @@ export interface SelectionReactiveConfigItems<TKey = string | number> {
     count: SelectionConfigFields<TKey>['count'];
     getItemKey: SelectionConfigFields<TKey>['getItemKey'];
     calculateColumnCount: SelectionConfigFields<TKey>['calculateColumnCount'];
+    getVerticalTarget: SelectionConfigFields<TKey>['getVerticalTarget'];
     selector: SelectionConfigFields<TKey>['itemSelector'];
     getItemIndex: SelectionConfigFields<TKey>['getItemIndex'];
 }
@@ -256,6 +261,7 @@ export interface SelectionReactiveConfig<TKey = string | number> {
         count?: SelectionConfigInputFields<TKey>['count'];
         getItemKey?: SelectionConfigInputFields<TKey>['getItemKey'];
         calculateColumnCount?: SelectionConfigInputFields<TKey>['calculateColumnCount'];
+        getVerticalTarget?: SelectionConfigInputFields<TKey>['getVerticalTarget'];
         selector?: SelectionConfigInputFields<TKey>['itemSelector'];
         getItemIndex?: SelectionConfigInputFields<TKey>['getItemIndex'];
     });

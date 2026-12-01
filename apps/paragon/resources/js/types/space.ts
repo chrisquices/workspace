@@ -95,6 +95,12 @@ export type SpaceDropTarget = {
   folderUid: string | null;
 };
 
+export type SpaceItemSection = {
+  label: "Folders" | "Files";
+  offset: number;
+  items: SpaceItem[];
+};
+
 export type SpaceDragPoint = {x: number; y: number};
 
 export type RestoreFolderOption = {uid: string; label: string};

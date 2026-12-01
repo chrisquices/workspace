@@ -20,6 +20,7 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
                 count: value.items.count,
                 getItemKey: value.items.getItemKey,
                 calculateColumnCount: value.items.calculateColumnCount,
+                getVerticalTarget: value.items.getVerticalTarget,
                 selector: value.items.selector,
                 getItemIndex: value.items.getItemIndex,
             },
