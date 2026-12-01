@@ -7,11 +7,10 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "wo
 import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
-import FileDetails from "@/components/FileDetails.vue";
+import { FileActions, FilePreview, FileProperties, FileTags, FileTools } from "@/components/File";
 import { splitRenameFileName, useRenameFileForm } from "@/lib/files-rename";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
-import SelectionPreview from "@/pages/Spaces/partials/SelectionPreview.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -162,21 +161,24 @@ const renameFileForm = useRenameFileForm();
                 </SidebarHeader>
 
                 <SidebarContent class="gap-4 p-4 pt-0">
-                    <SelectionPreview v-if="detailsSidebar.previewItems.length" :items="detailsSidebar.previewItems" :show-item-count="false" />
+                    <FilePreview v-if="detailsSidebar.previewItems.length" :items="detailsSidebar.previewItems" :show-item-count="false" />
 
                     <template v-if="detailsSidebar.selectedItems.length > 1">
                         <KeyValueList :entries="detailsSidebar.selectedMetadata" />
                     </template>
 
-                    <FileDetails
-                        v-else-if="detailsSidebar.file"
-                        :file="detailsSidebar.file"
-                        :is-trash="props.isTrash"
-                        :tags="demoTags"
-                        @preview="emit('preview', $event)"
-                        @rename="emit('rename', $event)"
-                        @download="emit('download', $event)"
-                        @delete-file="emit('delete-file', $event)" />
+                    <template v-else-if="detailsSidebar.file">
+                        <FileActions
+                            :file="detailsSidebar.file"
+                            :is-trash="props.isTrash"
+                            @preview="emit('preview', $event)"
+                            @rename="emit('rename', $event)"
+                            @download="emit('download', $event)"
+                            @delete-file="emit('delete-file', $event)" />
+                        <FileProperties :entries="detailsSidebar.file.metadata" />
+                        <FileTags :tags="demoTags" />
+                        <FileTools />
+                    </template>
 
                     <!-- No file selected -->
                     <Empty v-else class="p-4 md:p-4">

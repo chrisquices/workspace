@@ -7,7 +7,7 @@
 
     color-scheme: dark;
 
-    --topbar: oklch(15.2% calc(var(--theme-chroma) * 0.8) var(--theme-hue));
+    --topbar: oklch(13.2% calc(var(--theme-chroma) * 0.8) var(--theme-hue));
 
     --background: oklch(25% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(calc(95% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));

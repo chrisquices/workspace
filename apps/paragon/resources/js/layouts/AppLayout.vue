@@ -37,7 +37,7 @@ providePreview();
 
 
     <!-- Navigation -->
-    <Sidebar collapsible="none" size="icon" class=" bg-sidebar solid-surface noise-texture border-r border-border">
+    <Sidebar collapsible="none" size="icon" class=" bg-topbar solid-surface noise-texture border-r border-border">
       <SidebarHeader>
         <img :src="paragonLogo" alt="Paragon" class="size-4 w-full object-contain"/>
       </SidebarHeader>

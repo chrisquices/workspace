@@ -18,6 +18,7 @@ function itemKey(item: SpaceItem): string {
 </script>
 
 <template>
+    <!-- File preview -->
     <CardFan :items="props.items" :item-key="itemKey" :visible-previews="props.visiblePreviews" :show-item-count="props.showItemCount">
         <template #default="{ item }">
             <ItemThumbnail
