@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avata
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
 import { Field, FieldContent, FieldLabel } from "workspace-packages/ui/field";
-import { FileMetadata } from "workspace-packages/ui/file-metadata";
+import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Grid, GridItem, GridItemContent } from "workspace-packages/ui/grid";
 import { Sidebar, SidebarContent } from "workspace-packages/ui/sidebar";
 import { Textarea } from "workspace-packages/ui/textarea";
@@ -109,9 +109,9 @@ function handleOpenChange(open: boolean): void {
                                 </FieldContent>
                             </Field>
 
-                            <FileMetadata
+                            <KeyValueList
                                 class="overflow-x-auto [&_dl]:grid-cols-[minmax(0,1fr)_max-content] [&_dt]:whitespace-normal"
-                                :metadata="{
+                                :entries="{
                                     Dimensions: props.generation.metadata.dimensions,
                                     Quality: props.generation.metadata.quality,
                                     'Estimated Cost': props.generation.metadata.estimatedCost,

@@ -4,7 +4,7 @@ import { computed, reactive, toRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
-import { FileMetadata } from "workspace-packages/ui/file-metadata";
+import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileDetails from "@/components/FileDetails.vue";
@@ -165,7 +165,7 @@ const renameFileForm = useRenameFileForm();
                     <SelectionPreview v-if="detailsSidebar.previewItems.length" :items="detailsSidebar.previewItems" :show-item-count="false" />
 
                     <template v-if="detailsSidebar.selectedItems.length > 1">
-                        <FileMetadata :metadata="detailsSidebar.selectedMetadata" />
+                        <KeyValueList :entries="detailsSidebar.selectedMetadata" />
                     </template>
 
                     <FileDetails

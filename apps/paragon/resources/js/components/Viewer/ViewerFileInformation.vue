@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
-import { FileMetadata } from "workspace-packages/ui/file-metadata";
+import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import ViewerFileTools from "@/components/Viewer/ViewerFileTools.vue";
 import type { ViewerFile } from "@/components/Viewer/types";
 
@@ -20,7 +20,7 @@ const props = defineProps<{
                 </CardHeader>
 
                 <CardContent class="pt-2">
-                    <FileMetadata :metadata="props.file.metadata ?? {Name: props.file.name}" />
+                    <KeyValueList :entries="props.file.metadata ?? {Name: props.file.name}" />
                     <ViewerFileTools :file="props.file" :source="props.source" />
                 </CardContent>
             </Card>

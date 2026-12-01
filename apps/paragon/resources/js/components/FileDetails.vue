@@ -3,7 +3,7 @@ import { Download, Pencil, Scan, Share2, Trash2 } from "@lucide/vue";
 import { computed } from "vue";
 import { Badge } from "workspace-packages/ui/badge";
 import { Button } from "workspace-packages/ui/button";
-import { FileMetadata } from "workspace-packages/ui/file-metadata";
+import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import ItemSectionHeading from "@/components/ItemSectionHeading.vue";
 import type { SpaceItem } from "@/types/space";
@@ -58,6 +58,7 @@ const actions = computed(function () {
 
         <ItemSectionHeading label="Properties" />
         <FileMetadata :metadata="props.file.metadata" />
+        <KeyValueList :entries="props.file.metadata" />
 
         <ItemSectionHeading label="Tags" />
         <div class="flex flex-wrap gap-1.5">
