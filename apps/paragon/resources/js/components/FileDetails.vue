@@ -57,7 +57,6 @@ const actions = computed(function () {
         </div>
 
         <ItemSectionHeading label="Properties" />
-        <FileMetadata :metadata="props.file.metadata" />
         <KeyValueList :entries="props.file.metadata" />
 
         <ItemSectionHeading label="Tags" />
