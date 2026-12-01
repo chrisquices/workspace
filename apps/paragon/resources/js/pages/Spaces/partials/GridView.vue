@@ -220,6 +220,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                       :class="{'opacity-0': props.animatedLoadedUrl !== item.thumbnailAnimatedUrl}">
                     <ThumbnailImage
                         :src="item.thumbnailAnimatedUrl"
+                        :backdrop-src="null"
                         fit="contain"
                         @load="emit('animation-load', item)"
                         @error="emit('animation-error')"/>
@@ -227,7 +228,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                 </GridItemContent>
 
                 <GridItemOverlay
-                    class="etched-surface pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
+                    class="etched-surface pointer-events-none rounded-lg group-hover/grid-item:bg-transparent group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
                   <div v-if="item.durationFormatted" class="absolute left-4 top-2">
                     <!-- Duration -->
                     <Badge size="xs" variant="secondary" class="rounded-[5px]">

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 
 const props = withDefaults(defineProps<{
     src: string
+    backdropSrc?: string | null
     fit?: "cover" | "contain"
 }>(), {
     fit: "cover",
@@ -13,6 +14,9 @@ const emit = defineEmits<{
     error: []
 }>();
 const image = useTemplateRef<HTMLImageElement>("image");
+const backdropSrc = computed(function () {
+    return props.backdropSrc === undefined ? props.src : props.backdropSrc;
+});
 
 async function decode(): Promise<void> {
     await image.value?.decode();
@@ -24,8 +28,8 @@ defineExpose({ decode });
 <template>
     <div class="relative size-full overflow-hidden rounded-sm">
         <img
-            v-if="props.fit === 'contain'"
-            :src="props.src"
+            v-if="props.fit === 'contain' && backdropSrc"
+            :src="backdropSrc"
             alt=""
             decoding="async"
             class="pointer-events-none absolute inset-0 size-full scale-110 object-cover blur-lg"
