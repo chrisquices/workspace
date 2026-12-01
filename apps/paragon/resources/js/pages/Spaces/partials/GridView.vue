@@ -223,7 +223,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   <!-- Folder card fan -->
                   <CardFan v-if="item.type === 'folder'" :items="folderCards" :item-key="folderCardKey" :show-item-count="false" aria-hidden="true">
                     <template #default="{index}">
-                      <div class="flex size-full items-center justify-center bg-surface-muted">
+                      <div class="flex size-full items-center justify-center">
                         <Folder v-if="index === 0" class="size-10 text-foreground-muted" />
                       </div>
                     </template>
@@ -249,7 +249,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                     class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset"
                     :class="item.type === 'folder' ? 'group-hover/grid-item:bg-transparent' : 'etched-surface'">
                   <div v-if="item.durationFormatted" class="absolute left-4 top-2">
-                    <span class="text-xs">{{ item.durationFormatted }}</span>
+                    <span class="text-2xs">{{ item.durationFormatted }}</span>
                   </div>
 
                   <Checkbox :class="[
@@ -261,9 +261,9 @@ function preserveRangeAnchor(event: PointerEvent): void {
 
                   <div v-if="item.extension || item.sizeFormatted || item.dimensions"
                        class="pointer-events-none absolute inset-x-2 top-2 z-10 flex aspect-square flex-col items-end justify-end gap-1 p-2 opacity-0 transition-opacity duration-200 group-hover/grid-item:opacity-100 motion-reduce:transition-none">
-                    <span v-if="item.extension" class="text-xs">{{ item.extension.toUpperCase() }}</span>
-                    <span v-if="item.sizeFormatted" class="text-xs">{{ item.sizeFormatted }}</span>
-                    <span v-if="item.dimensions" class="text-xs">{{ item.dimensions }}</span>
+                    <span v-if="item.extension" class="text-2xs">{{ item.extension.toUpperCase() }}</span>
+                    <span v-if="item.sizeFormatted" class="text-2xs">{{ item.sizeFormatted }}</span>
+                    <span v-if="item.dimensions" class="text-2xs">{{ item.dimensions }}</span>
                   </div>
                 </GridItemOverlay>
 
