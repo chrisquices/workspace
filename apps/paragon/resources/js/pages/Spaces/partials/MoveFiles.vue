@@ -5,7 +5,7 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import { FilePreview } from "@/components/File";
+import { FileSelectionPreview } from "@/components/File";
 import type { SpaceCollection, SpaceDropTarget, SpaceDragPoint, SpaceFolder, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -278,7 +278,7 @@ watch(
         <Transition enter-active-class="transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0 scale-95"
                     leave-active-class="transition-[opacity,scale] duration-200 ease-in motion-reduce:transition-none" leave-to-class="opacity-0 scale-95">
             <div v-if="droppable.state.value?.dragging && dragPreview.point" class="pointer-events-none fixed left-0 top-0 z-overlay w-32" :style="{transform: `translate(${dragPreview.point.x + 12}px, ${dragPreview.point.y + 12}px)`}">
-                <FilePreview cover :items="dragPreview.items" :show-item-count="true" />
+                <FileSelectionPreview cover :items="dragPreview.items" :show-item-count="true" />
                 <div v-if="dragPreview.items.length === 1" class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">
                     <TruncateMiddle class="block text-xs font-medium">{{ dragPreview.items[0].name }}</TruncateMiddle>
                 </div>

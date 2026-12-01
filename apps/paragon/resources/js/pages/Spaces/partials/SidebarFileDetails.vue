@@ -3,10 +3,11 @@ import { Files, Info, X } from "@lucide/vue";
 import { computed, reactive, toRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
+import { GridItem, GridItemOverlay } from "workspace-packages/ui/grid";
 import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
-import { FileActions, FilePreview, FileProperties, FileTags, FileTools } from "@/components/File";
+import { FileActions, FilePreview, FileProperties, FileSelectionPreview, FileTags, FileTools } from "@/components/File";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
@@ -70,14 +71,6 @@ const detailsSidebar = reactive({
         return props.items?.filter(function (item) {
             return props.selectedUids.includes(item.uid);
         }) ?? [];
-    }),
-
-    previewItems: computed(function (): SpaceItem[] {
-        if (detailsSidebar.selectedItems.length > 1) {
-            return detailsSidebar.selectedItems;
-        }
-
-        return detailsSidebar.file ? [detailsSidebar.file] : [];
     }),
 
     selectedMetadata: computed(function (): Record<string, string | number> {
@@ -160,13 +153,17 @@ defineExpose({
                 </SidebarHeader>
 
                 <SidebarContent class="gap-4 p-4 pt-0">
-                    <FilePreview v-if="detailsSidebar.previewItems.length" :items="detailsSidebar.previewItems" :show-item-count="false" />
-
                     <template v-if="detailsSidebar.selectedItems.length > 1">
+                        <FileSelectionPreview :items="detailsSidebar.selectedItems" :show-item-count="false" />
                         <KeyValueList :entries="detailsSidebar.selectedMetadata" />
                     </template>
 
                     <template v-else-if="detailsSidebar.file">
+                        <GridItem class="pointer-events-none">
+                            <FilePreview :item="detailsSidebar.file" />
+                            <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
+                        </GridItem>
+
                         <FileActions
                             :file="detailsSidebar.file"
                             :is-trash="props.isTrash"

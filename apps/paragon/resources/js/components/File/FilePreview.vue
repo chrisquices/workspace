@@ -1,33 +1,31 @@
 <script setup lang="ts">
-import { CardFan } from "workspace-packages/ui/card-fan";
+import { computed } from "vue";
 import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = withDefaults(defineProps<{
-    items: SpaceItem[]
-    showItemCount: boolean
-    visiblePreviews?: number | string
+    item: SpaceItem
+    animated?: boolean
     cover?: boolean
 }>(), {
-    visiblePreviews: 5,
+    animated: true,
 });
 
-function itemKey(item: SpaceItem): string {
-    return item.uid;
-}
+const previewItem = computed(function (): SpaceItem {
+    const item = props.item;
+
+    return props.animated && item.thumbnailAnimatedUrl
+        ? {...item, thumbnailUrl: item.thumbnailAnimatedUrl}
+        : item;
+});
 </script>
 
 <template>
-    <!-- File preview -->
-    <CardFan :items="props.items" :item-key="itemKey" :visible-previews="props.visiblePreviews" :show-item-count="props.showItemCount">
-        <template #default="{ item }">
-            <ItemThumbnail
-                class="size-full"
-                :class="props.items.length === 1 && item.type !== 'folder' && !props.cover ? '[&_img]:object-contain' : undefined"
-                icon-class="size-10"
-                :item="props.items.length === 1 && item.thumbnailAnimatedUrl ? {...item, thumbnailUrl: item.thumbnailAnimatedUrl} : item" />
-        </template>
-    </CardFan>
+    <ItemThumbnail
+        class="aspect-square w-full"
+        :class="props.item.type !== 'folder' && !props.cover ? '[&_img]:object-contain' : undefined"
+        icon-class="size-10"
+        :item="previewItem" />
 </template>
 
 <style></style>
