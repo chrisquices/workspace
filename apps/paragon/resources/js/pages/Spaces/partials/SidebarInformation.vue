@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { Files, Info, X } from "@lucide/vue";
 import { computed, reactive, toRef } from "vue";
-import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { FileMetadata } from "workspace-packages/ui/file-metadata";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
-import FileController from "@/actions/App/Http/Controllers/FileController";
-import { splitRenameFileName } from "@/lib/file-name";
+import { splitRenameFileName, useRenameFileForm } from "@/lib/files-rename";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import SelectionPreview from "@/pages/Spaces/partials/SelectionPreview.vue";
@@ -17,7 +15,6 @@ import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     items?: SpaceItem[]
-    isTrash: boolean
     selectedUids: string[]
 }>();
 
@@ -87,41 +84,7 @@ defineExpose({
     uid: toRef(detailsSidebar, "uid"),
 });
 
-const renameFileInline = useInertiaHelperForm({
-    config: {
-        openable: false,
-        minimumLoading: false,
-    },
-    form: {
-        uid: "",
-        name: "",
-
-        handleSubmit(file: SpaceItem, name: string): void {
-            if (this.processing) return;
-
-            if (props.isTrash || name === splitRenameFileName(file).name) {
-                return;
-            }
-
-            this.uid = file.uid;
-            this.name = name;
-
-            this.submit();
-        },
-
-        submit(): void {
-            this.patch(FileController.update(this.uid).url, {
-                invalidateCacheTags: ["space"],
-                preserveScroll: true,
-                preserveState: true,
-
-                onError: function (errors) {
-                    toastFirstValidationError(errors);
-                },
-            });
-        },
-    },
-});
+const renameFileForm = useRenameFileForm();
 </script>
 
 <template>
@@ -141,8 +104,8 @@ const renameFileInline = useInertiaHelperForm({
                         <h1 class="font-semibold tracking-wide ">{{ detailsSidebar.selectedItems.length }} items selected</h1>
                     </div>
 
-                    <Editable v-else-if="detailsSidebar.file" :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileInline.processing"
-                              :readonly="props.isTrash" @submit="renameFileInline.handleSubmit(detailsSidebar.file, $event ?? '')">
+                    <Editable v-else-if="detailsSidebar.file" :key="detailsSidebar.file.uid + detailsSidebar.file.name" class="min-w-0 flex-1" :default-value="splitRenameFileName(detailsSidebar.file).name" activation-mode="focus" :disabled="renameFileForm.processing"
+                              @submit="renameFileForm.handleSubmit(detailsSidebar.file, $event ?? '')">
                         <Info class="size-4 shrink-0" />
 
                         <EditableArea>

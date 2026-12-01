@@ -101,7 +101,7 @@ const emit = defineEmits<{
         </ContextMenuItem>
 
         <!-- Rename -->
-        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash" :disabled="props.processingRename" @select="emit('rename', props.item)">
+        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid))" :disabled="props.processingRename" @select="emit('rename', props.item)">
             <Pencil />
             <span>Rename</span>
         </ContextMenuItem>

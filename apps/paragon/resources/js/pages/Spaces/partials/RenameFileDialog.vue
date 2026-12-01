@@ -7,7 +7,7 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "workspace-packages/ui/input-group";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import { splitRenameFileName } from "@/lib/file-name";
+import { splitRenameFileName } from "@/lib/files-rename";
 import type { SpaceFolderMenuItem, SpaceItem } from "@/types/space";
 
 const suffix = ref("");

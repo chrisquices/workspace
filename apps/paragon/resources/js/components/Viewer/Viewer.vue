@@ -122,8 +122,8 @@ function handleKeydown(event: KeyboardEvent): void {
                         <component :is="mediaIcons[file?.type ?? 'file']" />
                     </ViewerHeaderTitleIcon>
 
-                    <DialogTitle as-child class="text-base">
-                        <ViewerHeaderTitle :title="file?.name">{{ file?.name ?? 'File viewer' }}</ViewerHeaderTitle>
+                    <DialogTitle as-child class="text-sm">
+                        <ViewerHeaderTitle :file="file" />
                     </DialogTitle>
 
                     <DialogDescription class="sr-only">Use the arrow keys to browse files. Press Escape to close the viewer.</DialogDescription>

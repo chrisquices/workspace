@@ -506,6 +506,7 @@ class FileService
     public function update(int $userId, string $uid, string $name): void
     {
         $file = File::query()
+            ->withTrashed()
             ->where('user_id', $userId)
             ->where('uid', $uid)
             ->firstOrFail();

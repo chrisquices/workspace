@@ -553,7 +553,7 @@ watch(function () {
 
     <!-- File Information -->
     <PageAside>
-      <SidebarInformation :key="props.selectedSpace.uid" ref="detailsSidebar" :items="props.items" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash"/>
+      <SidebarInformation :key="props.selectedSpace.uid" ref="detailsSidebar" :items="props.items" :selected-uids="selection?.selected ?? []"/>
     </PageAside>
 
     <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :space-uid="props.selectedSpace.uid" :collection="props.selectedCollection" :collections="props.collections" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
