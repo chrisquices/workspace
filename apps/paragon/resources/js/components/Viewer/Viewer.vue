@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Info, X } from "@lucide/vue";
-import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import { computed, useId, useTemplateRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
@@ -17,6 +17,7 @@ import ViewerHeaderTitle from "@/components/Viewer/ViewerHeaderTitle.vue";
 import ViewerHeaderTitleIcon from "@/components/Viewer/ViewerHeaderTitleIcon.vue";
 import ViewerPaginator from "@/components/Viewer/ViewerPaginator.vue";
 import ViewerRenderer from "@/components/Viewer/ViewerRenderer.vue";
+import { useLocalPreference } from "@/lib/local-preferences";
 import { mediaIcons } from "@/lib/media";
 
 const props = defineProps<{
@@ -50,7 +51,7 @@ function navigate(direction: -1 | 1): void {
 // endregion
 
 // region --- File information ------------------------------------------------------------------------------------------
-const informationOpen = ref(false);
+const informationOpen = useLocalPreference("preview.sidebar-details.is-open");
 const informationId = useId();
 const informationToggleLabel = computed(function () {
     return informationOpen.value ? "Hide Information" : "Show Information";
@@ -59,10 +60,6 @@ const informationToggleLabel = computed(function () {
 function toggleInformation(): void {
     informationOpen.value = !informationOpen.value;
 }
-
-watch(open, function (isOpen) {
-    if (!isOpen) informationOpen.value = false;
-});
 
 // endregion
 

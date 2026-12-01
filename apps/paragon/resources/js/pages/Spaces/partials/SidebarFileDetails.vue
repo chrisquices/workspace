@@ -49,7 +49,7 @@ const demoTags = [
 ];
 
 const detailsSidebar = reactive({
-    isOpen: useLocalPreference("space.details-sidebar-open"),
+    isOpen: useLocalPreference("spaces.sidebar-details.is-open"),
     isClosing: false,
     uid: null as string | null,
 

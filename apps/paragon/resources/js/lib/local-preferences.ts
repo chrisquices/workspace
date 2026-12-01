@@ -4,7 +4,8 @@ interface LocalPreferences {
     'space.view-mode': 'grid' | 'table'
     'space.grid-size': number[]
     'space.table-size': number[]
-    'space.details-sidebar-open': boolean
+    'spaces.sidebar-details.is-open': boolean
+    'preview.sidebar-details.is-open': boolean
     'space.expanded-folder-uids': string[]
 }
 
@@ -12,6 +13,14 @@ interface PreferenceDefinition<T> {
     defaultValue: T
     validate(value: unknown): value is T
 }
+
+const sidebarDetailsPreference: PreferenceDefinition<boolean> = {
+    defaultValue: false,
+
+    validate(value: unknown): value is boolean {
+        return typeof value === 'boolean';
+    },
+};
 
 const preferences: {[Key in keyof LocalPreferences]: PreferenceDefinition<LocalPreferences[Key]>} = {
     'space.view-mode': {
@@ -35,13 +44,8 @@ const preferences: {[Key in keyof LocalPreferences]: PreferenceDefinition<LocalP
             return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 0 && value[0] <= 6;
         },
     },
-    'space.details-sidebar-open': {
-        defaultValue: false,
-
-        validate(value: unknown): value is boolean {
-            return typeof value === 'boolean';
-        },
-    },
+    'spaces.sidebar-details.is-open': sidebarDetailsPreference,
+    'preview.sidebar-details.is-open': sidebarDetailsPreference,
     'space.expanded-folder-uids': {
         defaultValue: [],
 
@@ -54,6 +58,26 @@ const preferences: {[Key in keyof LocalPreferences]: PreferenceDefinition<LocalP
 };
 
 export function useLocalPreference<Key extends keyof LocalPreferences>(key: Key, initialValue?: LocalPreferences[Key]) {
+    const storageKey = `paragon.${key}`;
+
+    if (key === 'spaces.sidebar-details.is-open' && typeof window !== 'undefined') {
+        try {
+            const storage = window.localStorage;
+            const previousKey = 'paragon.space.details-sidebar-open';
+            const previousValue = storage.getItem(previousKey);
+
+            if (previousValue !== null) {
+                if (storage.getItem(storageKey) === null && (previousValue === 'true' || previousValue === 'false')) {
+                    storage.setItem(storageKey, previousValue);
+                }
+
+                storage.removeItem(previousKey);
+            }
+        } catch {
+            // VueUse can still provide the default when browser storage is unavailable.
+        }
+    }
+
     const preference = preferences[key];
     const defaultValue = initialValue ?? preference.defaultValue;
 
@@ -61,7 +85,7 @@ export function useLocalPreference<Key extends keyof LocalPreferences>(key: Key,
         return structuredClone(defaultValue);
     }
 
-    return useStorage<LocalPreferences[Key]>(`paragon.${key}`, fallback(), undefined, {
+    return useStorage<LocalPreferences[Key]>(storageKey, fallback(), undefined, {
         serializer: {
             read(raw: string): LocalPreferences[Key] {
                 try {
