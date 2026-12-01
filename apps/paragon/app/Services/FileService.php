@@ -89,13 +89,23 @@ class FileService
             'created_at' => 'created_at',
         };
 
-        return $files
+        $items = $files
             ->orderByRaw('CASE WHEN mime_type = ? THEN 0 ELSE 1 END', ['inode/directory'])
             ->orderByRaw('CASE WHEN mime_type = ? THEN LOWER(name) END ASC', ['inode/directory'])
             ->orderBy($sortColumn, $sortDirection)
             ->latest()
             ->orderByDesc('id')
             ->get();
+
+        $items->where('mime_type', 'inode/directory')->load([
+            'previewFiles' => fn ($previews) => $previews
+                ->select(['id', 'parent_id', 'uid'])
+                ->where('user_id', $userId)
+                ->where('space_id', $spaceId)
+                ->where('collection_id', $collectionId),
+        ]);
+
+        return $items;
     }
 
     /** @return Collection<int, File> */

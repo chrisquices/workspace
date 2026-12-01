@@ -66,6 +66,7 @@ export type SpaceItem = {
   mimeType: string;
   type: 'image' | 'video' | 'audio' | 'file' | 'folder';
   thumbnailUrl: string | null;
+  previewFiles?: string[];
   thumbnailAnimatedUrl: string | null;
   supportsThumbnail: boolean;
   thumbnailPending: boolean;

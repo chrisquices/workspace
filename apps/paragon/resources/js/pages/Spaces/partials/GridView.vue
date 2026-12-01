@@ -37,9 +37,9 @@ const emit = defineEmits<{
   "preview": [uid: string]
 }>();
 
-const folderCards = [0, 1, 2];
+const emptyFolderCards: (string | number)[] = [0, 1, 2];
 
-function folderCardKey(card: number): number {
+function folderCardKey(card: string | number): string | number {
   return card;
 }
 
@@ -221,10 +221,11 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   @pointerleave="emit('hover-end')">
                 <GridItemContent :class="item.type === 'folder' ? 'bg-transparent solid-surface-none noise-texture-none' : undefined">
                   <!-- Folder card fan -->
-                  <CardFan v-if="item.type === 'folder'" class="[&_[data-slot=grid-item]]:w-[85%]" :items="folderCards" :item-key="folderCardKey" :show-item-count="false" aria-hidden="true">
-                    <template #default="{index}">
-                      <div class="flex size-full items-center justify-center">
-                        <Folder v-if="index === 0" class="size-10 text-foreground-muted" />
+                  <CardFan v-if="item.type === 'folder'" class="[&_[data-slot=grid-item]]:w-[79%]" :items="item.previewFiles?.length ? item.previewFiles : emptyFolderCards" :item-key="folderCardKey" :show-item-count="false" aria-hidden="true">
+                    <template #default="{item: card, index}">
+                      <ThumbnailImage v-if="typeof card === 'string'" :src="card" />
+                      <div v-else-if="index === 0" class="flex size-full items-center justify-center">
+                        <Folder class="size-10 text-foreground-muted" />
                       </div>
                     </template>
                   </CardFan>

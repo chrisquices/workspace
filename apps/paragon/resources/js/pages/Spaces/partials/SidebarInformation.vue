@@ -10,6 +10,7 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { splitRenameFileName, useRenameFileForm } from "@/lib/files-rename";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
+import ItemSectionHeading from "@/pages/Spaces/partials/ItemSectionHeading.vue";
 import SelectionPreview from "@/pages/Spaces/partials/SelectionPreview.vue";
 import type { SpaceItem } from "@/types/space";
 
@@ -137,6 +138,7 @@ const renameFileForm = useRenameFileForm();
                     </template>
 
                     <template v-else-if="detailsSidebar.file">
+                        <ItemSectionHeading label="Properties" />
                         <FileMetadata :metadata="detailsSidebar.file.metadata" />
                     </template>
 

@@ -61,4 +61,15 @@ class File extends Model
     {
         return $this->hasMany(File::class, 'parent_id');
     }
+
+    /** @return HasMany<File, $this> */
+    public function previewFiles(): HasMany
+    {
+        return $this->children()
+            ->where('mime_type', '!=', 'inode/directory')
+            ->whereNotNull('thumbnail_path')
+            ->orderByRaw('LOWER(name)')
+            ->orderBy('id')
+            ->limit(5);
+    }
 }

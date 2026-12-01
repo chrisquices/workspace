@@ -3,6 +3,7 @@
 namespace App\Http\Resources\File;
 
 use App\Helpers\FileHelper;
+use App\Models\File;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -46,6 +47,11 @@ class FileResource extends JsonResource
                 'uid' => $uid,
             ])
             : null;
+
+        // Folder preview thumbnails
+        $previewFiles = $this->whenLoaded('previewFiles', fn ($previews): array => $previews
+            ->map(fn (File $preview): string => route('files.thumbnail', ['uid' => $preview->uid]))
+            ->all(), []);
 
         // Thumbnail Animated URL
         $thumbnailAnimatedUrl = $type === 'video' && $file->thumbnail_animated_path
@@ -106,6 +112,9 @@ class FileResource extends JsonResource
 
             // Thumbnail URL
             'thumbnailUrl' => $thumbnailUrl,
+
+            // Folder preview thumbnails
+            'previewFiles' => $previewFiles,
 
             // Thumbnail Animated URL
             'thumbnailAnimatedUrl' => $thumbnailAnimatedUrl,
