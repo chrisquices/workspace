@@ -2,7 +2,6 @@
 import {Folder, Image, Music, Video} from "@lucide/vue";
 import {computed, reactive, useTemplateRef} from "vue";
 import type {VirtualizerRect} from "workspace-packages/ui-engines/virtualize";
-import {Badge} from "workspace-packages/ui/badge";
 import {Checkbox} from "workspace-packages/ui/checkbox";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from "workspace-packages/ui/grid";
@@ -230,10 +229,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                 <GridItemOverlay
                     class="etched-surface pointer-events-none rounded-lg group-hover/grid-item:bg-transparent group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
                   <div v-if="item.durationFormatted" class="absolute left-4 top-2">
-                    <!-- Duration -->
-                    <Badge size="xs" variant="secondary" class="rounded-[5px]">
-                      {{ item.durationFormatted }}
-                    </Badge>
+                    <span class="text-2xs tabular-nums text-shadow-[1px_1px_1px_#000c]">{{ item.durationFormatted }}</span>
                   </div>
 
                   <Checkbox :class="[
@@ -245,9 +241,9 @@ function preserveRangeAnchor(event: PointerEvent): void {
 
                   <div v-if="item.extension || item.sizeFormatted || item.dimensions"
                        class="pointer-events-none absolute inset-x-2 top-2 z-10 flex aspect-square flex-col items-end justify-end gap-1 p-2 opacity-0 transition-opacity duration-200 group-hover/grid-item:opacity-100 motion-reduce:transition-none">
-                    <span v-if="item.extension" class="text-2xs">{{ item.extension.toUpperCase() }}</span>
-                    <span v-if="item.sizeFormatted" class="text-2xs">{{ item.sizeFormatted }}</span>
-                    <span v-if="item.dimensions" class="text-2xs">{{ item.dimensions }}</span>
+                    <span v-if="item.extension" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.extension.toUpperCase() }}</span>
+                    <span v-if="item.sizeFormatted" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.sizeFormatted }}</span>
+                    <span v-if="item.dimensions" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.dimensions }}</span>
                   </div>
                 </GridItemOverlay>
 
