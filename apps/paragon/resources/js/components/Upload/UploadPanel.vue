@@ -108,9 +108,9 @@ function closePanel(): void {
           <Button type="button" variant="secondary" size="lg" class="order-2 border-0 rounded-none bg-popover! solid-surface noise-texture">
 
             <!-- Loading -->
-            <Spinner v-if="hasPendingUploads" class="size-4 text-primary motion-reduce:animate-none"/>
-            <Info v-else-if="hasFailedUploads" class="size-4 text-primary"/>
-            <Check v-else class="size-4 text-primary"/>
+            <Spinner v-if="hasPendingUploads" class="text-primary motion-reduce:animate-none"/>
+            <Info v-else-if="hasFailedUploads" class="text-primary"/>
+            <Check v-else class="text-primary"/>
             <span class="min-w-0 flex-1 text-left flex gap-3 items-center">
               <span class="block truncate text-sm font-medium">{{ summary }}</span>
               <span :class="[

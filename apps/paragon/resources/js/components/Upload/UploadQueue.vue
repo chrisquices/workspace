@@ -84,9 +84,9 @@ function handleFileAction(file: UploadFile): void {
                 <span class="flex items-center justify-center">
 
                   <!-- Upload action icon -->
-                  <RotateCw v-if="file.state === 'failed'" class="size-4" />
-                  <Check v-else-if="file.state === 'completed'" class="size-4 text-success" />
-                  <X v-else class="size-4" />
+                  <RotateCw v-if="file.state === 'failed'" />
+                  <Check v-else-if="file.state === 'completed'" class="text-success" />
+                  <X v-else />
                 </span>
               </TooltipTrigger>
 
