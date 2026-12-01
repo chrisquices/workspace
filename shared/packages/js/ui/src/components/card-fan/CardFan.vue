@@ -45,8 +45,8 @@ const cards = computed(function () {
       leave-to-class="translate-y-1 scale-95 opacity-0">
       <div v-for="card in cards" :key="card.key" class="pointer-events-none absolute inset-0" :style="{zIndex: card.depth}">
         <GridItem
-          class="absolute left-1/2 origin-bottom transition-[transform,top,width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-          :class="props.items.length > 1 ? 'top-[43%] w-[68%]' : 'top-1/2'"
+          class="absolute top-1/2 left-1/2 origin-center transition-[transform,width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          :class="{'w-[68%]': props.items.length > 1}"
           :style="{aspectRatio: props.aspectRatio, transform: card.transform}">
           <div class="absolute inset-0">
             <slot :item="card.item" :index="card.index" />

@@ -127,7 +127,7 @@ async function shareCurrentFile(): Promise<void> {
     <Dialog v-model:open="open">
         <DialogContent
             :show-close-button="false"
-            class="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden rounded-xl p-0 focus:outline-none sm:h-[calc(100dvh-3rem)] sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:max-w-11xl motion-reduce:animate-none"
+            class="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0 focus:outline-none sm:h-[calc(100dvh-3rem)] sm:max-h-[calc(100dvh-3rem)] sm:max-w-none motion-reduce:animate-none"
             overlay-class="motion-reduce:animate-none"
             @open-auto-focus="focusViewer"
             @close-auto-focus="emit('closeAutoFocus', $event)"
