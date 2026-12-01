@@ -1,6 +1,6 @@
 export { default as Preview } from '@/components/Preview/Preview.vue';
 
-export { default as MediaPreview } from '@/components/Preview/MediaPreview.vue';
+export { default as MediaPreview } from "@/components/Viewer/ViewerRenderer.vue";
 
 export { default as PreviewProvider } from '@/components/Preview/PreviewProvider.vue';
 

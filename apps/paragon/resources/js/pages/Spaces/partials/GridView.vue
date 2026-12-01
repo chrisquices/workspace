@@ -5,7 +5,7 @@ import type { VirtualizerState } from "workspace-packages/ui-engines/virtualize"
 import { Badge } from "workspace-packages/ui/badge";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
-import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
+import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay   } from "workspace-packages/ui/grid";
 import FileName from "@/components/FileName.vue";
 import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import type { SpaceItem } from "@/types/space";
@@ -109,6 +109,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
             <ContextMenuTrigger as-child @contextmenu.stop>
                 <GridItem
                     as="li"
+                    class="pt-2 px-2 pb-0"
                     :class="{
                         'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid) && item.type !== 'folder',
                         'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.recentlyCopiedOrMovedItemUids.has(item.uid),
@@ -148,8 +149,8 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             @error="emit('animation-error')">
                     </GridItemContent>
 
-                    <GridItemOverlay class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
-                        <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-2">
+                    <GridItemOverlay class="etched-surface pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
+                        <Badge v-if="item.durationFormatted" variant="ghost" class="absolute left-2 top-3">
                             {{ item.durationFormatted }}
                         </Badge>
 
@@ -161,7 +162,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                         ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
                     </GridItemOverlay>
 
-                    <GridItemLabel class="flex items-center gap-2 w-full" truncate>
+                    <GridItemLabel variant="below" class="flex items-center gap-2 w-full" truncate>
                         <Folder v-if="item.type === 'folder'" class="size-3 shrink-0" />
                         <Image v-if="item.type === 'image'" class="size-3 shrink-0" />
                         <Video v-if="item.type === 'video'" class="size-3 shrink-0" />

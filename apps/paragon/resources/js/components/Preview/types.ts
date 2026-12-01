@@ -1,11 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
+import type { ViewerFile } from "@/components/Viewer/types";
 
-export interface PreviewFile {
-  uid: string;
-  name: string;
-  type?: 'image' | 'video' | 'audio' | 'file';
-  thumbnailUrl?: string | null;
-}
+export type PreviewFile = ViewerFile;
 
 export interface MediaPreviewFile extends Omit<PreviewFile, 'type'> {
   type?: PreviewFile['type'] | 'folder';

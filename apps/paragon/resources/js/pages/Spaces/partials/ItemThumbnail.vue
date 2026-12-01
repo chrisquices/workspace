@@ -84,7 +84,7 @@ watch(
                     :src="props.item.thumbnailUrl"
                     alt=""
                     decoding="async"
-                    class="size-full object-cover"
+                    class="size-full object-cover rounded-sm"
                     draggable="false"
                     aria-hidden="true">
 

@@ -25,6 +25,7 @@ import RenameFileDialog from "@/pages/Spaces/partials/RenameFileDialog.vue";
 import PurgeFileAlertDialog from "@/pages/Spaces/partials/PurgeFileAlertDialog.vue";
 import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog.vue";
 import Toolbar from "@/pages/Spaces/partials/Toolbar.vue";
+import StatusBar from "@/pages/Spaces/partials/StatusBar.vue";
 import Search from "@/pages/Spaces/partials/Search.vue";
 import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
@@ -335,11 +336,7 @@ watch(function () {
             <div class="flex w-full">
               <Toolbar
                   ref="toolbar"
-                  v-model:view-mode="preferences.viewMode"
-                  v-model:grid-size="preferences.gridSize"
-                  v-model:table-size="preferences.tableSize"
                   :url="currentUrl"
-                  :item-count="items.loadedItems.length"
                   class="min-w-0 flex-1"
                   :sort-by="props.filters.sortBy"
                   :sort-direction="props.filters.sortDirection"/>
@@ -472,6 +469,12 @@ watch(function () {
                     :virtualizer="virtualizer?.engine ?? null"/>
               </LoadingContent>
             </PageSectionContent>
+
+            <StatusBar
+                v-model:view-mode="preferences.viewMode"
+                v-model:grid-size="preferences.gridSize"
+                v-model:table-size="preferences.tableSize"
+                :item-count="items.loadedItems.length" />
           </PageSection>
         </ContextMenuTrigger>
         <ContextMenuBackground

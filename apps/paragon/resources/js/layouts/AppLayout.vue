@@ -27,17 +27,19 @@ providePreview();
 </script>
 
 <template>
-  <SidebarProvider class="h-svh overflow-hidden bg-background solid-surface noise-texture">
-    <Toast position="top-center"/>
+  <Toast position="top-center"/>
 
-    <PreviewProvider/>
-    <NewSpaceDialog ref="newSpaceDialog"/>
-    <DeleteSpaceDialog ref="deleteSpaceDialog"/>
+  <PreviewProvider/>
+  <NewSpaceDialog ref="newSpaceDialog"/>
+  <DeleteSpaceDialog ref="deleteSpaceDialog"/>
+
+  <SidebarProvider class="h-svh overflow-hidden ambient-background">
+
 
     <!-- Navigation -->
-    <Sidebar collapsible="none" size="icon" class=" bg-transparent solid-surface-none noise-texture-none py-2.5">
+    <Sidebar collapsible="none" size="icon" class=" bg-transparent solid-surface-none noise-texture-none border-r border-border">
       <SidebarHeader>
-        <img :src="paragonLogo" alt="Paragon" class="h-topbar-height-xs w-full object-contain py-1.25"/>
+        <img :src="paragonLogo" alt="Paragon" class="size-4 w-full object-contain"/>
       </SidebarHeader>
 
       <!-- Main navigation -->
@@ -95,12 +97,10 @@ providePreview();
       </SidebarContent>
     </Sidebar>
 
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col py-4 pr-4 relative">
-
-      <main class="flex min-h-0 min-w-0 flex-1 rounded-xl bg-surface border-[0.5px] border-border shadow-surface overflow-hidden solid-surface noise-texture">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col relative">
+      <main class="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <slot/>
       </main>
-
     </div>
   </SidebarProvider>
 </template>
