@@ -178,7 +178,7 @@ watch(function () {
       <slot />
     </span>
     <span v-if="props.optimize" aria-hidden="true" class="flex min-w-0">
-      <span class="min-w-0 truncate">{{ parts.head }}</span>
+      <span class="min-w-0 overflow-hidden text-ellipsis whitespace-pre">{{ parts.head }}</span>
       <span class="flex-none whitespace-pre">{{ parts.tail }}</span>
     </span>
     <span v-else aria-hidden="true">{{ measuredText || fullText }}</span>

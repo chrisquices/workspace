@@ -228,10 +228,6 @@ function preserveRangeAnchor(event: PointerEvent): void {
 
                 <GridItemOverlay
                     class="etched-surface pointer-events-none rounded-lg group-hover/grid-item:bg-transparent group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
-                  <div v-if="item.durationFormatted" class="absolute left-4 top-2">
-                    <span class="text-2xs tabular-nums text-shadow-[1px_1px_1px_#000c]">{{ item.durationFormatted }}</span>
-                  </div>
-
                   <Checkbox :class="[
                                   'pointer-events-auto absolute top-3 right-3 size-5 rounded-full transition-all duration-200',
                                   'data-[state=checked]:bg-accent data-[state=checked]:border-accent data-[state=checked]:text-accent-foreground',
@@ -239,11 +235,16 @@ function preserveRangeAnchor(event: PointerEvent): void {
                                   {'opacity-0 group-hover/grid-item:opacity-75 transition-opacity': !props.selectedUids.length},
                               ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', section.offset + index)"/>
 
-                  <div v-if="item.extension || item.sizeFormatted || item.dimensions"
-                       class="pointer-events-none absolute inset-x-2 top-2 z-10 flex aspect-square flex-col items-end justify-end gap-1 p-2 opacity-0 transition-opacity duration-200 group-hover/grid-item:opacity-100 motion-reduce:transition-none">
-                    <span v-if="item.extension" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.extension.toUpperCase() }}</span>
-                    <span v-if="item.sizeFormatted" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.sizeFormatted }}</span>
-                    <span v-if="item.dimensions" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.dimensions }}</span>
+                  <div v-if="item.extension || item.sizeFormatted || item.dimensions || item.durationFormatted"
+                       class="pointer-events-none absolute inset-x-2 top-2 z-10 flex aspect-square flex-col items-end justify-end gap-1 p-2">
+                    <div v-if="item.extension || item.sizeFormatted || item.dimensions"
+                         class="flex flex-col items-end gap-1 opacity-0 transition-opacity duration-200 group-hover/grid-item:opacity-100 motion-reduce:transition-none">
+                      <span v-if="item.extension" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.extension.toUpperCase() }}</span>
+                      <span v-if="item.sizeFormatted" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.sizeFormatted }}</span>
+                      <span v-if="item.dimensions" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.dimensions }}</span>
+                    </div>
+
+                    <span v-if="item.durationFormatted" class="text-2xs tabular-nums text-shadow-[1px_1px_1px_#000c]">{{ item.durationFormatted }}</span>
                   </div>
                 </GridItemOverlay>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Files, Info, X } from "@lucide/vue";
 import { computed, reactive, toRef } from "vue";
+import { Badge } from "workspace-packages/ui/badge";
 import { Button } from "workspace-packages/ui/button";
 import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
@@ -18,6 +19,29 @@ const props = defineProps<{
     items?: SpaceItem[]
     selectedUids: string[]
 }>();
+
+const demoTags = [
+    "Video",
+    "Dance",
+    "TikTok Dance",
+    "Anima",
+    "AI Generated",
+    "Aqua",
+    "Konosuba",
+    "Aqua (Konosuba)",
+    "Blue Hair",
+    "Long Hair",
+    "Blue Eyes",
+    "Blue Shirt",
+    "Blue Skirt",
+    "White Sleeves",
+    "Detached Sleeves",
+    "White Thighighs",
+    "Textured Wall",
+    "Gradient Wall",
+    "Light Wood Floor",
+    "...",
+];
 
 const detailsSidebar = reactive({
     isOpen: useLocalPreference("space.details-sidebar-open"),
@@ -140,6 +164,14 @@ const renameFileForm = useRenameFileForm();
                     <template v-else-if="detailsSidebar.file">
                         <ItemSectionHeading label="Properties" />
                         <FileMetadata :metadata="detailsSidebar.file.metadata" />
+
+                        <ItemSectionHeading label="Tags" />
+                        <div class="flex flex-wrap gap-1.5">
+                            <!-- Tag -->
+                            <Badge v-for="tag in demoTags" :key="tag" as="span" variant="secondary" class="hover:tone-accent">
+                                {{ tag }}
+                            </Badge>
+                        </div>
                     </template>
 
                     <!-- No file selected -->
