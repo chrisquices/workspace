@@ -441,9 +441,9 @@ defineExpose({
 
                         <!-- Toggle uploads -->
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
-                            <Spinner v-if="uploads.isBusy" class="size-4 shrink-0" />
-                            <X v-else-if="uploads.failedCount" class="size-4 shrink-0 text-destructive" />
-                            <Check v-else class="size-4 shrink-0 text-foreground" />
+                            <Spinner v-if="uploads.isBusy" class="size-4" />
+                            <X v-else-if="uploads.failedCount" class="size-4 text-destructive" />
+                            <Check v-else class="size-4 text-foreground" />
                             <span class="sr-only">Toggle uploads</span>
                             <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
                                 <span>{{ uploadEngine.state.value?.statusFormatted }}</span>
@@ -468,7 +468,7 @@ defineExpose({
                                 <li v-for="item in uploadEngine.state.value.items" :key="item.id"
                                     class="relative isolate flex items-center gap-3 overflow-hidden h-topbar-height pl-4 pr-3 py-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-z-10 before:w-(--upload-progress) before:bg-accent/10 after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-(--upload-progress) after:bg-accent"
                                     :style="{'--upload-progress': `${item.status === 'uploading' && item.progress.ratio !== null ? item.progress.ratio * 100 : 0}%`}">
-                                    <component :is="uploads.icon(item.entry)" class="size-4 shrink-0" />
+                                    <component :is="uploads.icon(item.entry)" class="size-4" />
                                     <div class="min-w-0 flex-1 space-y-1">
                                         <TruncateMiddle as="p" class="w-full text-sm" :title="item.entry.path">{{ item.entry.path }}</TruncateMiddle>
 

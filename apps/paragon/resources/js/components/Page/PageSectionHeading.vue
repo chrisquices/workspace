@@ -10,7 +10,7 @@ const props = defineProps<{
 <template>
   <header
     data-slot="page-section-heading"
-    :class="cn('flex items-center gap-2 justify-between h-header-height px-4 py-4 font-medium tracking-wide [&_svg]:size-4 [&_svg]:shrink-0', props.class)"
+    :class="cn('flex items-center gap-2 justify-between h-header-height px-4 py-4 font-medium tracking-wide [&_svg]:size-4', props.class)"
   >
     <slot />
   </header>

@@ -233,10 +233,10 @@ function preserveRangeAnchor(event: PointerEvent): void {
                 </GridItemOverlay>
 
                 <GridItemLabel variant="below" class="flex items-center gap-2 w-full" truncate>
-                  <Folder v-if="item.type === 'folder'" class="size-3 shrink-0"/>
-                  <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
-                  <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
-                  <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
+                  <Folder v-if="item.type === 'folder'" class="size-3"/>
+                  <Image v-if="item.type === 'image'" class="size-3"/>
+                  <Video v-if="item.type === 'video'" class="size-3"/>
+                  <Music v-if="item.type === 'audio'" class="size-3"/>
                   <!-- File name -->
                   <TruncateMiddle class="w-full" optimize>{{ item.name }}</TruncateMiddle>
                 </GridItemLabel>

@@ -156,7 +156,7 @@ function togglePasswordVisibility(): void {
 
             <!-- Security Note -->
             <p class="absolute inset-x-5 bottom-10 flex items-center justify-center gap-2 text-center text-xs leading-5 text-foreground-subtle">
-                <ShieldCheck class="size-3.5 shrink-0" />
+                <ShieldCheck class="size-3.5" />
                 Your session is protected with secure authentication.
             </p>
         </section>
