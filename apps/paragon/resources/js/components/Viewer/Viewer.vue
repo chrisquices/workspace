@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { Copy, Download, Share2 } from "@lucide/vue";
-import { useSupported } from "@vueuse/core";
 import { computed, useTemplateRef } from "vue";
-import { Button } from "workspace-packages/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
-import { toast } from "workspace-packages/ui/toast";
 import { show } from "@/actions/App/Http/Controllers/FileController";
 import type { ViewerFile, ViewerFileSlot } from "@/components/Viewer/types";
 import ViewerCloseButton from "@/components/Viewer/ViewerCloseButton.vue";
 import ViewerContainer from "@/components/Viewer/ViewerContainer.vue";
 import ViewerContent from "@/components/Viewer/ViewerContent.vue";
-import ViewerFileMetadata from "@/components/Viewer/ViewerFileMetadata.vue";
-import ViewerFileTools from "@/components/Viewer/ViewerFileTools.vue";
+import ViewerFileInformation from "@/components/Viewer/ViewerFileInformation.vue";
 import ViewerFooter from "@/components/Viewer/ViewerFooter.vue";
 import ViewerHeader from "@/components/Viewer/ViewerHeader.vue";
 import ViewerHeaderActions from "@/components/Viewer/ViewerHeaderActions.vue";
@@ -21,7 +15,6 @@ import ViewerHeaderTitleIcon from "@/components/Viewer/ViewerHeaderTitleIcon.vue
 import ViewerPaginator from "@/components/Viewer/ViewerPaginator.vue";
 import ViewerRenderer from "@/components/Viewer/ViewerRenderer.vue";
 import { mediaIcons } from "@/lib/media";
-import { downloadFile } from "@/lib/paragon";
 
 const props = defineProps<{
     files: readonly ViewerFile[]
@@ -91,42 +84,6 @@ function handleKeydown(event: KeyboardEvent): void {
 
 // endregion
 
-// region --- Download and sharing -------------------------------------------------------------------------------------
-const canShare = useSupported(function () {
-    return typeof navigator !== "undefined" && typeof navigator.share === "function";
-});
-
-function downloadCurrentFile(): void {
-    if (file.value) downloadFile(file.value.uid, "original");
-}
-
-async function copyFileLink(): Promise<void> {
-    if (!file.value) return;
-
-    try {
-        await navigator.clipboard.writeText(new URL(source.value, window.location.origin).href);
-        toast.success("File link copied");
-    } catch {
-        toast.error("Unable to copy the file link.");
-    }
-}
-
-async function shareCurrentFile(): Promise<void> {
-    if (!file.value) return;
-
-    try {
-        await navigator.share({
-            title: file.value.name,
-            url: new URL(source.value, window.location.origin).href,
-        });
-    } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-
-        toast.error("Unable to share the file link.");
-    }
-}
-
-// endregion
 </script>
 
 <template>
@@ -134,7 +91,7 @@ async function shareCurrentFile(): Promise<void> {
     <Dialog v-model:open="open">
         <DialogContent
             :show-close-button="false"
-            class="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0 focus:outline-none sm:h-[calc(100dvh-3rem)] sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:max-w-none motion-reduce:animate-none"
+            class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 focus:outline-none sm:max-w-none motion-reduce:animate-none"
             overlay-class="motion-reduce:animate-none"
             @open-auto-focus="focusViewer"
             @close-auto-focus="emit('closeAutoFocus', $event)"
@@ -167,51 +124,11 @@ async function shareCurrentFile(): Promise<void> {
                     </slot>
 
                     <template #metadata>
-                        <ViewerFileMetadata :metadata="file.metadata ?? {Name: file.name}" />
+                        <ViewerFileInformation :file="file" :source="source" />
                     </template>
                 </ViewerContent>
 
                 <ViewerFooter v-if="file">
-                    <template #start>
-                        <ViewerFileTools>
-                            <!-- Download file -->
-                            <Tooltip>
-                                <TooltipTrigger as-child>
-                                    <Button type="button" variant="secondary" size="sm" @click.exact="downloadCurrentFile()">
-                                        <Download aria-hidden="true" />
-                                        <span>Download file</span>
-                                    </Button>
-                                </TooltipTrigger>
-
-                                <TooltipContent side="top" class="z-60">Download file</TooltipContent>
-                            </Tooltip>
-
-                            <!-- Copy file link -->
-                            <Tooltip>
-                                <TooltipTrigger as-child>
-                                    <Button type="button" variant="secondary" size="sm" @click.exact="copyFileLink()">
-                                        <Copy aria-hidden="true" />
-                                        <span>Copy file link</span>
-                                    </Button>
-                                </TooltipTrigger>
-
-                                <TooltipContent side="top" class="z-60">Copy file link</TooltipContent>
-                            </Tooltip>
-
-                            <!-- Share file link -->
-                            <Tooltip v-if="canShare">
-                                <TooltipTrigger as-child>
-                                    <Button type="button" variant="secondary" size="sm" @click.exact="shareCurrentFile()">
-                                        <Share2 aria-hidden="true" />
-                                        <span>Share file link</span>
-                                    </Button>
-                                </TooltipTrigger>
-
-                                <TooltipContent side="top" class="z-60">Share file link</TooltipContent>
-                            </Tooltip>
-                        </ViewerFileTools>
-                    </template>
-
                     <template #before>
                         <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden"></div>
                     </template>

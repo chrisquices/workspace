@@ -179,7 +179,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         </Button>
                     </TooltipTrigger>
 
-                    <TooltipContent side="top" class="z-60">Retry image</TooltipContent>
+                    <TooltipContent side="top" class="z-60">Retry Image</TooltipContent>
                 </Tooltip>
             </div>
         </div>
@@ -196,7 +196,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Fit image</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Fit Image</TooltipContent>
                     </Tooltip>
 
                     <!-- Fill viewport -->
@@ -207,7 +207,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Fill viewport</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Fill Viewport</TooltipContent>
                     </Tooltip>
 
                     <!-- Actual size -->
@@ -218,7 +218,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Actual size (1:1)</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Actual Size (1:1)</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
 
@@ -231,7 +231,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Rotate left</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Rotate Left</TooltipContent>
                     </Tooltip>
 
                     <!-- Rotate right -->
@@ -242,7 +242,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Rotate right</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Rotate Right</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
 
@@ -255,7 +255,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Flip horizontally</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Flip Horizontally</TooltipContent>
                     </Tooltip>
 
                     <!-- Flip vertically -->
@@ -266,7 +266,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Flip vertically</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Flip Vertically</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
             </div>
@@ -284,7 +284,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Zoom out</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Zoom Out</TooltipContent>
                     </Tooltip>
 
                     <!-- Zoom percentage -->
@@ -298,7 +298,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Zoom in</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Zoom In</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
 
@@ -311,7 +311,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Reset image view</TooltipContent>
+                        <TooltipContent side="top" class="z-60">Reset Image View</TooltipContent>
                     </Tooltip>
 
                     <!-- Image fullscreen -->
@@ -323,7 +323,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">{{ state?.isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen' }}</TooltipContent>
+                        <TooltipContent side="top" class="z-60">{{ state?.isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen' }}</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
             </div>

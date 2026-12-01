@@ -16,7 +16,7 @@ const emit = defineEmits<{ close: [] }>();
             </Button>
         </TooltipTrigger>
 
-        <TooltipContent side="top" class="z-60">Close viewer</TooltipContent>
+        <TooltipContent side="top" class="z-60">Close Viewer</TooltipContent>
     </Tooltip>
 </template>
 

@@ -2,7 +2,7 @@ export { default as Viewer } from "@/components/Viewer/Viewer.vue";
 export { default as ViewerCloseButton } from "@/components/Viewer/ViewerCloseButton.vue";
 export { default as ViewerContainer } from "@/components/Viewer/ViewerContainer.vue";
 export { default as ViewerContent } from "@/components/Viewer/ViewerContent.vue";
-export { default as ViewerFileMetadata } from "@/components/Viewer/ViewerFileMetadata.vue";
+export { default as ViewerFileInformation } from "@/components/Viewer/ViewerFileInformation.vue";
 export { default as ViewerFileTools } from "@/components/Viewer/ViewerFileTools.vue";
 export { default as ViewerFooter } from "@/components/Viewer/ViewerFooter.vue";
 export { default as ViewerHeader } from "@/components/Viewer/ViewerHeader.vue";

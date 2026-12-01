@@ -626,7 +626,7 @@ function clearSeekPreview() {
   <div
     ref="playerContainer"
     tabindex="0"
-    :class="cn('group/video-player relative aspect-video w-full touch-none overflow-hidden rounded-lg bg-surface solid-surface noise-texture select-none outline-hidden focus:outline-hidden focus-visible:outline-hidden', props.class)"
+    :class="cn('group/video-player relative aspect-video w-full touch-none overflow-hidden select-none outline-hidden focus:outline-hidden focus-visible:outline-hidden', props.class)"
     v-bind="$attrs"
   >
     <video ref="videoElement" class="size-full" preload="metadata" playsinline/>
