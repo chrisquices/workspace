@@ -3,8 +3,8 @@ import { toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import FileName from "@/components/FileName.vue";
 
 const purgeFileAlertDialog = useInertiaHelperForm({
     config: {
@@ -62,7 +62,8 @@ defineExpose({
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle class="flex min-w-0 items-center justify-center">
                     <span class="shrink-0">Delete permanently&nbsp;</span>
-                    <FileName class="min-w-0 max-w-56" optimize>"{{ purgeFileAlertDialog.name }}"?</FileName>
+                    <!-- File name -->
+                    <TruncateMiddle class="min-w-0 max-w-56" optimize>"{{ purgeFileAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>

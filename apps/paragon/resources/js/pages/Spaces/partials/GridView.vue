@@ -7,7 +7,7 @@ import {CardFan} from "workspace-packages/ui/card-fan";
 import {Checkbox} from "workspace-packages/ui/checkbox";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from "workspace-packages/ui/grid";
-import FileName from "@/components/FileName.vue";
+import {TruncateMiddle} from "workspace-packages/ui/truncate-middle";
 import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import ItemSectionHeading from "@/pages/Spaces/partials/ItemSectionHeading.vue";
 import ThumbnailImage from "@/pages/Spaces/partials/ThumbnailImage.vue";
@@ -272,7 +272,8 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   <Image v-if="item.type === 'image'" class="size-3 shrink-0"/>
                   <Video v-if="item.type === 'video'" class="size-3 shrink-0"/>
                   <Music v-if="item.type === 'audio'" class="size-3 shrink-0"/>
-                  <FileName class="w-full" optimize>{{ item.name }}</FileName>
+                  <!-- File name -->
+                  <TruncateMiddle class="w-full" optimize>{{ item.name }}</TruncateMiddle>
                 </GridItemLabel>
               </GridItem>
             </ContextMenuTrigger>

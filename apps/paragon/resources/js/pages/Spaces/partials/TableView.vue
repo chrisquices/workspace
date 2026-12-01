@@ -4,7 +4,7 @@ import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import type { tableSizes } from "workspace-packages/ui/table";
-import FileName from "@/components/FileName.vue";
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import ItemSectionHeading from "@/pages/Spaces/partials/ItemSectionHeading.vue";
 import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import type { SpaceItem, SpaceItemSection } from "@/types/space";
@@ -148,7 +148,8 @@ function preserveRangeAnchor(event: PointerEvent): void {
                                 <TableCell :size="props.size" class="max-w-80">
                                     <div class="flex min-w-0 items-center gap-2">
                                         <ItemThumbnail class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]" icon-class="size-4" :item="item" />
-                                        <FileName class="min-w-0 flex-1" optimize>{{ item.name }}</FileName>
+                                        <!-- File name -->
+                                        <TruncateMiddle class="min-w-0 flex-1" optimize>{{ item.name }}</TruncateMiddle>
                                     </div>
                                 </TableCell>
 

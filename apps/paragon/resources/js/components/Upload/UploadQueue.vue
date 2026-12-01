@@ -4,7 +4,7 @@ import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, Att
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from 'workspace-packages/ui/empty';
 import { ScrollArea } from 'workspace-packages/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from 'workspace-packages/ui/tooltip';
-import FileName from '@/components/FileName.vue';
+import { TruncateMiddle } from 'workspace-packages/ui/truncate-middle';
 import type { UploadFile } from '@/components/Upload/types';
 
 // region --- Upload Queue -----------------------------------------------------------------------------------------------------------------
@@ -66,7 +66,10 @@ function handleFileAction(file: UploadFile): void {
           </AttachmentMedia>
 
           <AttachmentContent>
-            <AttachmentTitle :title="file.name"> <FileName class="w-full">{{ file.name }}</FileName> </AttachmentTitle>
+            <AttachmentTitle :title="file.name">
+              <!-- File name -->
+              <TruncateMiddle class="w-full">{{ file.name }}</TruncateMiddle>
+            </AttachmentTitle>
             <AttachmentDescription class="mt-1 text-xs tabular-nums">{{ file.sizeFormatted }} · {{ file.state === 'uploading' && file.progress !== undefined ? `${file.progress}%` : states[file.state].label }}</AttachmentDescription>
           </AttachmentContent>
 
