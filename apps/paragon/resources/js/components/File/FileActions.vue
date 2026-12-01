@@ -7,15 +7,15 @@ import ItemSectionHeading from "@/components/ItemSectionHeading.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    file: SpaceItem
+    file: Pick<SpaceItem, "uid" | "name"> & { type?: SpaceItem["type"] }
     isTrash: boolean
 }>();
 
 const emit = defineEmits<{
     preview: [uid: string]
-    rename: [item: SpaceItem]
-    download: [item: SpaceItem]
-    "delete-file": [item: SpaceItem]
+    rename: [item: typeof props.file]
+    download: [item: typeof props.file]
+    "delete-file": [item: typeof props.file]
 }>();
 
 const actions = computed(function () {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {Head, usePage} from "@inertiajs/vue3";
 import {useEventListener, useTimeoutFn} from "@vueuse/core";
-import {computed, reactive, toRef, useTemplateRef, watch} from "vue";
+import {computed, nextTick, reactive, toRef, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
 import {useHotkeys} from "workspace-packages/ui-engines/hotkeys/vue";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
@@ -176,6 +176,36 @@ const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAle
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDialog>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
 
+function openPreview(uid: string): void {
+  preview.open(() => props.items, uid, focusPreviewedItem, {
+    isTrash: props.isTrash,
+    rename(fileUid) {
+      const file = props.items.find(function (item) {
+        return item.uid === fileUid;
+      });
+      if (!file) return;
+      preview.close();
+      void nextTick(function () {
+        renameFileDialog.value?.show(file);
+      });
+    },
+    download(fileUid) {
+      downloadFile(fileUid, "original");
+    },
+    deleteFile(fileUid) {
+      const file = props.items.find(function (item) {
+        return item.uid === fileUid;
+      });
+      if (!file) return;
+      preview.close();
+      void nextTick(function () {
+        if (props.isTrash) purgeFileAlertDialog.value?.show(file);
+        else deleteFileAlertDialog.value?.show(file);
+      });
+    },
+  });
+}
+
 const spaceHotkeys = useHotkeys({
   config: function () {
     return {input: {target: spacePage.value?.$el?.ownerDocument ?? null}};
@@ -216,7 +246,7 @@ const spaceHotkeys = useHotkeys({
       if (item.type === "folder" && props.isTrash) return;
       event.preventDefault();
       if (item.type === "folder") folderSidebar.value?.open(item.uid);
-      else preview.open(() => props.items, item.uid, focusPreviewedItem);
+      else openPreview(item.uid);
     },
   }, {
     id: "move-items-to-trash",
@@ -407,8 +437,8 @@ watch(function () {
                         :focused-uid="detailsSidebar?.uid"
                         :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
                         :sections="items.sections"
-                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
-                        @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openPreview($event.uid)"
+                        @preview="openPreview($event)"
                         @toggle="selection?.engine?.toggle($event)"
                         @select-range="selection?.selectRange($event)"
                         @focus="detailsSidebar?.focus($event)"
@@ -424,7 +454,7 @@ watch(function () {
                             :processing-restore="restoreFiles?.processing ?? false"
                             :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                             :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                            @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                            @preview="openPreview($event)"
                             @close-auto-focus.prevent
                             :item="item"
                             :selected-uids="selection?.selected ?? []"
@@ -454,8 +484,8 @@ watch(function () {
                         :focused-uid="detailsSidebar?.uid"
                         :sort-by="props.filters.sortBy"
                         :sort-direction="props.filters.sortDirection"
-                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
-                        @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openPreview($event.uid)"
+                        @preview="openPreview($event)"
                         @toggle="selection?.engine?.toggle($event)"
                         @select-range="selection?.selectRange($event)"
                         @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
@@ -470,7 +500,7 @@ watch(function () {
                             :processing-restore="restoreFiles?.processing ?? false"
                             :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                             :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                            @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                            @preview="openPreview($event)"
                             @close-auto-focus.prevent
                             :item="item"
                             :selected-uids="selection?.selected ?? []"
@@ -567,7 +597,7 @@ watch(function () {
           :items="props.items"
           :selected-uids="selection?.selected ?? []"
           :is-trash="props.isTrash"
-          @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+          @preview="openPreview($event)"
           @rename="renameFileDialog?.show($event)"
           @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
           @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : deleteFileAlertDialog?.show($event)"/>

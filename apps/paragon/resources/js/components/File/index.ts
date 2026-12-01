@@ -1,4 +1,5 @@
 export { default as FileActions } from "@/components/File/FileActions.vue";
+export { default as FileDetails } from "@/components/File/FileDetails.vue";
 export { default as FilePreview } from "@/components/File/FilePreview.vue";
 export { default as FileProperties } from "@/components/File/FileProperties.vue";
 export { default as FileSelectionPreview } from "@/components/File/FileSelectionPreview.vue";

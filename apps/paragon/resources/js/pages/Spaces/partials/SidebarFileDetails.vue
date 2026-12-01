@@ -7,7 +7,7 @@ import { GridItem, GridItemOverlay } from "workspace-packages/ui/grid";
 import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
-import { FileActions, FilePreview, FileProperties, FileSelectionPreview, FileTags, FileTools } from "@/components/File";
+import { FileDetails, FilePreview, FileSelectionPreview } from "@/components/File";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
@@ -24,29 +24,6 @@ const emit = defineEmits<{
     download: [item: SpaceItem]
     "delete-file": [item: SpaceItem]
 }>();
-
-const demoTags = [
-    "Video",
-    "Dance",
-    "TikTok Dance",
-    "Anima",
-    "AI Generated",
-    "Aqua",
-    "Konosuba",
-    "Aqua (Konosuba)",
-    "Blue Hair",
-    "Long Hair",
-    "Blue Eyes",
-    "Blue Shirt",
-    "Blue Skirt",
-    "White Sleeves",
-    "Detached Sleeves",
-    "White Thighighs",
-    "Textured Wall",
-    "Gradient Wall",
-    "Light Wood Floor",
-    "...",
-];
 
 const detailsSidebar = reactive({
     isOpen: useLocalPreference("spaces.sidebar-details.is-open"),
@@ -164,16 +141,13 @@ defineExpose({
                             <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
                         </GridItem>
 
-                        <FileActions
+                        <FileDetails
                             :file="detailsSidebar.file"
                             :is-trash="props.isTrash"
                             @preview="emit('preview', $event)"
-                            @rename="emit('rename', $event)"
-                            @download="emit('download', $event)"
-                            @delete-file="emit('delete-file', $event)" />
-                        <FileProperties :entries="detailsSidebar.file.metadata" />
-                        <FileTags :tags="demoTags" />
-                        <FileTools />
+                            @rename="emit('rename', detailsSidebar.file)"
+                            @download="emit('download', detailsSidebar.file)"
+                            @delete-file="emit('delete-file', detailsSidebar.file)" />
                     </template>
 
                     <!-- No file selected -->

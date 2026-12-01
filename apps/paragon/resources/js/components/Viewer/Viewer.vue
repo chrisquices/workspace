@@ -9,7 +9,7 @@ import type { ViewerFile, ViewerFileSlot } from "@/components/Viewer/types";
 import ViewerCloseButton from "@/components/Viewer/ViewerCloseButton.vue";
 import ViewerContainer from "@/components/Viewer/ViewerContainer.vue";
 import ViewerContent from "@/components/Viewer/ViewerContent.vue";
-import ViewerFileInformation from "@/components/Viewer/ViewerFileInformation.vue";
+import ViewerFileDetails from "@/components/Viewer/ViewerFileDetails.vue";
 import ViewerFooter from "@/components/Viewer/ViewerFooter.vue";
 import ViewerHeader from "@/components/Viewer/ViewerHeader.vue";
 import ViewerHeaderActions from "@/components/Viewer/ViewerHeaderActions.vue";
@@ -22,10 +22,17 @@ import { mediaIcons } from "@/lib/media";
 
 const props = defineProps<{
     files: readonly ViewerFile[]
+    isTrash?: boolean
 }>();
 const open = defineModel<boolean>("open", { required: true });
 const index = defineModel<number>({ required: true });
-const emit = defineEmits<{ closeAutoFocus: [event: Event] }>();
+const emit = defineEmits<{
+    closeAutoFocus: [event: Event]
+    preview: [uid: string]
+    rename: [uid: string]
+    download: [uid: string]
+    "delete-file": [uid: string]
+}>();
 
 defineSlots<{
     default?: (props: ViewerFileSlot) => unknown
@@ -50,15 +57,15 @@ function navigate(direction: -1 | 1): void {
 
 // endregion
 
-// region --- File information ------------------------------------------------------------------------------------------
-const informationOpen = useLocalPreference("preview.sidebar-details.is-open");
-const informationId = useId();
-const informationToggleLabel = computed(function () {
-    return informationOpen.value ? "Hide Information" : "Show Information";
+// region --- File details ------------------------------------------------------------------------------------------
+const detailsOpen = useLocalPreference("preview.sidebar-details.is-open");
+const detailsId = useId();
+const detailsToggleLabel = computed(function () {
+    return detailsOpen.value ? "Hide File Details" : "Show File Details";
 });
 
-function toggleInformation(): void {
-    informationOpen.value = !informationOpen.value;
+function toggleDetails(): void {
+    detailsOpen.value = !detailsOpen.value;
 }
 
 // endregion
@@ -126,15 +133,15 @@ function handleKeydown(event: KeyboardEvent): void {
                     <DialogDescription class="sr-only">Use the arrow keys to browse files. Press Escape to close the viewer.</DialogDescription>
 
                     <ViewerHeaderActions>
-                        <!-- File information -->
+                        <!-- File details -->
                         <Tooltip v-if="file">
                             <TooltipTrigger as-child>
-                                <Button type="button" variant="secondary" size="icon-sm" :aria-label="informationToggleLabel" :aria-controls="informationId" :aria-expanded="informationOpen" @click.exact="toggleInformation()">
+                                <Button type="button" variant="secondary" size="icon-sm" :aria-label="detailsToggleLabel" :aria-controls="detailsId" :aria-expanded="detailsOpen" @click.exact="toggleDetails()">
                                   <Info />
                                 </Button>
                             </TooltipTrigger>
 
-                            <TooltipContent side="left">{{ informationToggleLabel }}</TooltipContent>
+                            <TooltipContent side="left">{{ detailsToggleLabel }}</TooltipContent>
                         </Tooltip>
 
                         <ViewerCloseButton @close="closeViewer" />
@@ -157,7 +164,15 @@ function handleKeydown(event: KeyboardEvent): void {
                             enter-from-class="opacity-0"
                             leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
                             leave-to-class="opacity-0">
-                            <ViewerFileInformation v-show="informationOpen" :id="informationId" :file="file" :source="source" />
+                            <ViewerFileDetails
+                                v-show="detailsOpen"
+                                :id="detailsId"
+                                :file="file"
+                                :is-trash="props.isTrash ?? false"
+                                @preview="emit('preview', $event)"
+                                @rename="emit('rename', $event)"
+                                @download="emit('download', $event)"
+                                @delete-file="emit('delete-file', $event)" />
                         </Transition>
                     </template>
                 </ViewerContent>

@@ -13,6 +13,13 @@ export interface PreviewProps<TFile extends PreviewFile = PreviewFile> {
 
 export type PreviewSource = MaybeRefOrGetter<readonly MediaPreviewFile[]>;
 
+export interface PreviewActions {
+  isTrash: boolean;
+  rename: (uid: string) => void;
+  download: (uid: string) => void;
+  deleteFile: (uid: string) => void;
+}
+
 export interface PreviewContext {
   readonly isOpen: boolean;
   readonly files: readonly PreviewFile[];

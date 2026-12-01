@@ -1,6 +1,6 @@
 import { createContext } from 'reka-ui';
 import { reactive, toValue } from 'vue';
-import type { MediaPreviewFile, PreviewFile, PreviewSource } from '@/components/Preview/types';
+import type { MediaPreviewFile, PreviewActions, PreviewFile, PreviewSource } from '@/components/Preview/types';
 
 function createPreview() {
   return reactive({
@@ -10,6 +10,7 @@ function createPreview() {
     },
     currentUid: null as string | null,
     onCloseFocus: null as ((uid: string) => boolean) | null,
+    actions: null as PreviewActions | null,
   
     get files(): readonly PreviewFile[] {
       return this.source().filter(function (file): file is PreviewFile {
@@ -33,7 +34,7 @@ function createPreview() {
       }
     },
   
-    open(source: PreviewSource, uid: string, onCloseFocus?: (uid: string) => boolean): void {
+    open(source: PreviewSource, uid: string, onCloseFocus?: (uid: string) => boolean, actions?: PreviewActions): void {
       if (!toValue(source).some(function (file) {
         return file.uid === uid && file.type !== 'folder';
       })) {
@@ -45,6 +46,7 @@ function createPreview() {
       };
       this.currentUid = uid;
       this.onCloseFocus = onCloseFocus ?? null;
+      this.actions = actions ?? null;
       this.isOpen = true;
     },
   
