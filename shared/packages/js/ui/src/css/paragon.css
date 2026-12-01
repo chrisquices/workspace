@@ -29,7 +29,7 @@
     --primary-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
     --secondary: oklch(24% calc(var(--theme-chroma) * 1.25) var(--theme-hue));
     --secondary-foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
-    --accent: oklch(90% calc(var(--theme-chroma) * 1.75) var(--theme-hue));
+    --accent: oklch(72% 0.12 255);
     --accent-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
 
     --sidebar: oklch(15.2% calc(var(--theme-chroma) * 0.8) var(--theme-hue));

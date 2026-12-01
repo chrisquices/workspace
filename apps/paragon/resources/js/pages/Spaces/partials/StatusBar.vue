@@ -20,8 +20,8 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <footer class="flex h-header-height-xs shrink-0 items-center justify-between gap-3 border-t border-border-faint bg-topbar px-3 solid-surface noise-texture">
-        <Caption class="whitespace-nowrap">{{ props.itemCount }} items</Caption>
+    <footer class="flex h-header-height-xs shrink-0 items-center justify-between gap-3 border-t border-border px-4">
+        <span class="whitespace-nowrap text-xs text-foreground-muted">{{ props.itemCount }} items</span>
 
         <div class="flex shrink-0 items-center gap-2">
             <!-- Toggle view mode -->

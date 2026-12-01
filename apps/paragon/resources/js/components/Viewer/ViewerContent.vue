@@ -4,14 +4,8 @@
             <slot />
         </div>
 
-        <div v-if="$slots.metadata || $slots.tools" class="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-full max-w-72 flex-col gap-2 p-2 sm:p-3">
-            <div v-if="$slots.metadata" class="flex min-h-control-height flex-col items-end">
-                <slot name="metadata" />
-            </div>
-
-            <div v-if="$slots.tools" class="mt-auto flex min-h-9 flex-col items-end">
-                <slot name="tools" />
-            </div>
+        <div v-if="$slots.metadata" class="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-full max-w-72 flex-col items-end p-2 sm:p-3">
+            <slot name="metadata" />
         </div>
     </div>
 </template>

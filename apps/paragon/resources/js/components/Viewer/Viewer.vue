@@ -127,7 +127,7 @@ async function shareCurrentFile(): Promise<void> {
     <Dialog v-model:open="open">
         <DialogContent
             :show-close-button="false"
-            class="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0 focus:outline-none sm:h-[calc(100dvh-3rem)] sm:max-h-[calc(100dvh-3rem)] sm:max-w-none motion-reduce:animate-none"
+            class="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0 focus:outline-none sm:h-[calc(100dvh-3rem)] sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:max-w-none motion-reduce:animate-none"
             overlay-class="motion-reduce:animate-none"
             @open-auto-focus="focusViewer"
             @close-auto-focus="emit('closeAutoFocus', $event)"
@@ -157,8 +157,10 @@ async function shareCurrentFile(): Promise<void> {
                     <template #metadata>
                         <ViewerFileMetadata :metadata="file.metadata ?? {Name: file.name}" />
                     </template>
+                </ViewerContent>
 
-                    <template #tools>
+                <ViewerFooter v-if="file">
+                    <template #start>
                         <ViewerFileTools>
                             <!-- Download file -->
                             <Button type="button" variant="secondary" size="sm" @click.exact="downloadCurrentFile()">
@@ -179,9 +181,7 @@ async function shareCurrentFile(): Promise<void> {
                             </Button>
                         </ViewerFileTools>
                     </template>
-                </ViewerContent>
 
-                <ViewerFooter v-if="file && props.files.length > 1">
                     <ViewerPaginator v-model="index" :count="props.files.length" />
                 </ViewerFooter>
             </ViewerContainer>

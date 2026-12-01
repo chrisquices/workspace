@@ -4,7 +4,7 @@ import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Plus, Search, Settings, Trash2 } from "@lucide/vue";
-import { reactive, useTemplateRef } from "vue";
+import { reactive, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
@@ -86,11 +86,7 @@ const moveCollection = useInertiaHelperForm({
     },
 });
 const folderNavigation = reactive({
-    expandedNodeUids: getFolderPath(props.folders, props.selectedFolder?.uid ?? null)
-        .slice(0, -1)
-        .map(function (folder) {
-            return folder.uid;
-        }),
+    expandedNodeUids: [] as string[],
     contextItem: null as SpaceFolderMenuItem | null,
 
     nodes(collectionUid: string): SpaceFolderNode[] {
@@ -218,6 +214,20 @@ const folderNavigation = reactive({
         if (uid) folderPrefetch.start(uid);
     },
 });
+
+watch(function () {
+    return props.selectedFolder?.uid ?? null;
+}, function (uid) {
+    if (uid === null) return;
+
+    const expandedNodeUids = new Set(folderNavigation.expandedNodeUids);
+
+    for (const folder of getFolderPath(props.folders, uid)) {
+        if (folder.children.length > 0) expandedNodeUids.add(folder.uid);
+    }
+
+    folderNavigation.expandedNodeUids = [...expandedNodeUids];
+}, { immediate: true });
 
 const folderPrefetch = useTimeoutFn(
     function (uid: string) {
