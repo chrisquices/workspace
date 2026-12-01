@@ -9,7 +9,7 @@ class BackfillFileDimensions extends Command
 {
     protected $signature = 'app:backfill-file-dimensions';
 
-    protected $description = 'Store image dimensions for existing space files';
+    protected $description = 'Store image and video dimensions for existing space files';
 
     public function __construct(private readonly FileService $fileService)
     {
@@ -18,8 +18,8 @@ class BackfillFileDimensions extends Command
 
     public function handle(): int
     {
-        $result = $this->fileService->backfillImageDimensions();
-        $this->info("Updated {$result['updated']} images; {$result['failed']} failed.");
+        $result = $this->fileService->backfillFileDimensions();
+        $this->info("Updated {$result['updated']} files; {$result['failed']} failed.");
 
         return $result['failed'] > 0 ? self::FAILURE : self::SUCCESS;
     }

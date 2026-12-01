@@ -769,25 +769,36 @@ class FileService
         return $downloadFolderChildrenRaw;
     }
 
-    public function storeImageDimensions(int $fileId): void
+    private function storeFileDimensions(int $fileId): bool
     {
         $file = File::query()
             ->withTrashed()
             ->findOrFail($fileId);
-        if (! str_starts_with($file->mime_type, 'image/') || ($file->width && $file->height)) {
-            return;
+        if ($file->width && $file->height) {
+            return false;
         }
 
-        $file->update(FileHelper::readImageDimensions(Storage::disk($file->disk)->path($file->path)));
+        $path = Storage::disk($file->disk)->path($file->path);
+        $dimensions = match (true) {
+            str_starts_with($file->mime_type, 'image/') => FileHelper::readImageDimensions($path),
+            str_starts_with($file->mime_type, 'video/'), in_array($file->extension, ['mp4', 'mov'], true) => FileHelper::readVideoDimensions($path),
+            default => null,
+        };
+
+        return $dimensions !== null && $file->update($dimensions);
     }
 
     /** @return array{updated: int, failed: int} */
-    public function backfillImageDimensions(): array
+    public function backfillFileDimensions(): array
     {
         $updated = 0;
         $failed = 0;
         $files = File::query()
-            ->where('mime_type', 'like', 'image/%')
+            ->where(function ($query): void {
+                $query->where('mime_type', 'like', 'image/%')
+                    ->orWhere('mime_type', 'like', 'video/%')
+                    ->orWhereIn('extension', ['mp4', 'mov']);
+            })
             ->where(function ($query): void {
                 $query->whereNull('width')->orWhereNull('height');
             })
@@ -795,8 +806,9 @@ class FileService
 
         foreach ($files as $file) {
             try {
-                $this->storeImageDimensions($file->getKey());
-                $updated++;
+                if ($this->storeFileDimensions($file->getKey())) {
+                    $updated++;
+                }
             } catch (Throwable $exception) {
                 report($exception);
                 $failed++;
@@ -1272,9 +1284,18 @@ class FileService
 
             $disk = Storage::disk($file->disk);
             $path = $disk->path($file->path);
-            $this->storeImageDimensions($file->getKey());
             $isVideo = str_starts_with($file->mime_type, 'video/') || in_array($file->extension, ['mp4', 'mov'], true);
             $isAudio = str_starts_with($file->mime_type, 'audio/') || in_array($file->extension, ['mp3', 'wav', 'ogg'], true);
+
+            try {
+                $this->storeFileDimensions($file->getKey());
+            } catch (Throwable $exception) {
+                if (! $isVideo) {
+                    throw $exception;
+                }
+
+                report($exception);
+            }
 
             if (($isVideo || $isAudio) && $file->duration === null) {
                 $file->update([

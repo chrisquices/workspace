@@ -158,6 +158,30 @@ class FileHelper
         return (float) $duration;
     }
 
+    /** @return array{width: int, height: int}|null */
+    public static function readVideoDimensions(string $path): ?array
+    {
+        $result = Process::timeout(5)->run([config('media.ffprobe'), '-v', 'error', '-select_streams', 'V:0', '-show_entries', 'stream=width,height:stream_side_data=rotation', '-of', 'json', $path])->throw();
+        $metadata = json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR);
+        $stream = $metadata['streams'][0] ?? [];
+        $width = $stream['width'] ?? null;
+        $height = $stream['height'] ?? null;
+
+        if (! is_int($width) || ! is_int($height) || $width <= 0 || $height <= 0) {
+            return null;
+        }
+
+        $rotation = $stream['side_data_list'][0]['rotation'] ?? null;
+        if (is_int($rotation) && abs($rotation % 180) === 90) {
+            [$width, $height] = [$height, $width];
+        }
+
+        return [
+            'width' => $width,
+            'height' => $height,
+        ];
+    }
+
     public static function generateAnimatedVideoThumbnail(string $path, ?float $duration = null): string
     {
         $duration ??= self::readMediaDuration($path);

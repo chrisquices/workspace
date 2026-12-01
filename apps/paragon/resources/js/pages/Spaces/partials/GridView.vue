@@ -147,6 +147,11 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             draggable="false"
                             @load="emit('animation-load', item)"
                             @error="emit('animation-error')">
+
+                        <div v-if="item.sizeFormatted || item.dimensions" class="pointer-events-none absolute right-2 bottom-2 z-10 flex flex-col items-end gap-1 opacity-0 transition-opacity duration-200 group-hover/grid-item:opacity-100 motion-reduce:transition-none">
+                            <Badge v-if="item.sizeFormatted" variant="ghost">{{ item.sizeFormatted }}</Badge>
+                            <Badge v-if="item.dimensions" variant="ghost">{{ item.dimensions }}</Badge>
+                        </div>
                     </GridItemContent>
 
                     <GridItemOverlay class="etched-surface pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
