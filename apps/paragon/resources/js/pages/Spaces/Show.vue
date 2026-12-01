@@ -26,6 +26,7 @@ import PurgeFileAlertDialog from "@/pages/Spaces/partials/PurgeFileAlertDialog.v
 import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog.vue";
 import Toolbar from "@/pages/Spaces/partials/Toolbar.vue";
 import StatusBar from "@/pages/Spaces/partials/StatusBar.vue";
+import {Tabs, TabsContent} from "workspace-packages/ui/tabs";
 import Search from "@/pages/Spaces/partials/Search.vue";
 // import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
@@ -89,6 +90,10 @@ const preferences = reactive({
   viewMode: useLocalPreference("space.view-mode"),
   gridSize: useLocalPreference("space.grid-size"),
   tableSize: useLocalPreference("space.table-size"),
+
+  setViewMode(value: string | number): void {
+    if (value === "grid" || value === "table") preferences.viewMode = value;
+  },
 
   tableControlSize: computed(function (): keyof typeof tableSizes {
     const sizes = ["2xs", "xs", "sm", "default", "lg", "xl", "2xl"] as const;
@@ -332,7 +337,7 @@ watch(function () {
       <!-- Space -->
       <ContextMenu>
         <ContextMenuTrigger as-child>
-          <PageSection>
+          <Tabs :as="PageSection" class="gap-0" :model-value="preferences.viewMode" @update:model-value="preferences.setViewMode">
             <!-- Space Header -->
             <PageSectionHeading>
               <PageSectionHeadingTitle as="h1" class="flex-1">
@@ -394,98 +399,98 @@ watch(function () {
                     leave-to-class="opacity-0">
 
                   <!-- Space files -->
-                  <GridView
-                      v-if="items.loadedItems.length && preferences.viewMode === 'grid'"
-                      ref="spaceGrid"
-                      key="grid"
-                      :item-size="preferences.gridSize[0]"
-                      :recently-copied-or-moved-item-uids="recentItems.uids"
-                      :focused-uid="detailsSidebar?.uid"
-                      :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
-                      :animated-loaded-url="thumbnail?.loadedUrl"
-                      :sections="items.sections"
-                      @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
-                      @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
-                      @toggle="selection?.engine?.toggle($event)"
-                      @select-range="selection?.selectRange($event)"
-                      @animation-error="thumbnail?.stop()"
-                      @animation-load="thumbnail?.loaded($event)"
-                      @focus="detailsSidebar?.focus($event)"
-                      @clear-focus="clearFocusedItem()"
-                      @hover="thumbnail?.play"
-                      @hover-end="thumbnail?.stop()"
-                      :selected-uids="selection?.selected ?? []">
-                    <template #context-menu="{ item }">
-                      <ContextMenuItems
-                          :processing-rename="renameFileDialog?.processing ?? false"
-                          :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
-                          :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
-                          :processing-restore="restoreFiles?.processing ?? false"
-                          :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
-                          :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                          @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
-                          @close-auto-focus.prevent
-                          :item="item"
-                          :selected-uids="selection?.selected ?? []"
-                          :is-trash="props.isTrash"
-                          :clipboard-processing="clipboard.processing"
-                          @copy="clipboard.copy($event)"
-                          @rename="renameFileDialog?.show($event)"
-                          @download="downloadFile($event.uid, $event.format)"
-                          @download-zip="downloadFiles($event)"
-                          @delete-file="deleteFileAlertDialog?.show($event)"
-                          @delete-files="deleteFilesAlertDialog?.show($event)"
-                          @restore="restoreFiles?.handleSubmit($event)"
-                          @purge-file="purgeFileAlertDialog?.show($event)"
-                          @purge-files="purgeFilesAlertDialog?.show($event)"/>
-                    </template>
-                  </GridView>
+                  <TabsContent v-if="items.loadedItems.length && preferences.viewMode === 'grid'" key="grid" value="grid" as-child force-mount class="flex gap-3">
+                    <GridView
+                        ref="spaceGrid"
+                        :item-size="preferences.gridSize[0]"
+                        :recently-copied-or-moved-item-uids="recentItems.uids"
+                        :focused-uid="detailsSidebar?.uid"
+                        :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
+                        :animated-loaded-url="thumbnail?.loadedUrl"
+                        :sections="items.sections"
+                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
+                        @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                        @toggle="selection?.engine?.toggle($event)"
+                        @select-range="selection?.selectRange($event)"
+                        @animation-error="thumbnail?.stop()"
+                        @animation-load="thumbnail?.loaded($event)"
+                        @focus="detailsSidebar?.focus($event)"
+                        @clear-focus="clearFocusedItem()"
+                        @hover="thumbnail?.play"
+                        @hover-end="thumbnail?.stop()"
+                        :selected-uids="selection?.selected ?? []">
+                      <template #context-menu="{ item }">
+                        <ContextMenuItems
+                            :processing-rename="renameFileDialog?.processing ?? false"
+                            :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
+                            :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
+                            :processing-restore="restoreFiles?.processing ?? false"
+                            :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
+                            :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
+                            @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                            @close-auto-focus.prevent
+                            :item="item"
+                            :selected-uids="selection?.selected ?? []"
+                            :is-trash="props.isTrash"
+                            :clipboard-processing="clipboard.processing"
+                            @copy="clipboard.copy($event)"
+                            @rename="renameFileDialog?.show($event)"
+                            @download="downloadFile($event.uid, $event.format)"
+                            @download-zip="downloadFiles($event)"
+                            @delete-file="deleteFileAlertDialog?.show($event)"
+                            @delete-files="deleteFilesAlertDialog?.show($event)"
+                            @restore="restoreFiles?.handleSubmit($event)"
+                            @purge-file="purgeFileAlertDialog?.show($event)"
+                            @purge-files="purgeFilesAlertDialog?.show($event)"/>
+                      </template>
+                    </GridView>
+                  </TabsContent>
 
                   <!-- Space table -->
-                  <TableView
-                      v-else-if="items.loadedItems.length && preferences.viewMode === 'table'"
-                      ref="spaceTable"
-                      key="table"
-                      :size="preferences.tableControlSize"
-                      :items="items.loadedItems"
-                      :sections="items.sections"
-                      :recently-copied-or-moved-item-uids="recentItems.uids"
-                      :focused-uid="detailsSidebar?.uid"
-                      :sort-by="props.filters.sortBy"
-                      :sort-direction="props.filters.sortDirection"
-                      @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
-                      @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
-                      @toggle="selection?.engine?.toggle($event)"
-                      @select-range="selection?.selectRange($event)"
-                      @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
-                      @sort="toolbar?.apply($event)"
-                      @focus="detailsSidebar?.focus($event)"
-                      :selected-uids="selection?.selected ?? []">
-                    <template #context-menu="{ item }">
-                      <ContextMenuItems
-                          :processing-rename="renameFileDialog?.processing ?? false"
-                          :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
-                          :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
-                          :processing-restore="restoreFiles?.processing ?? false"
-                          :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
-                          :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                          @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
-                          @close-auto-focus.prevent
-                          :item="item"
-                          :selected-uids="selection?.selected ?? []"
-                          :is-trash="props.isTrash"
-                          :clipboard-processing="clipboard.processing"
-                          @copy="clipboard.copy($event)"
-                          @rename="renameFileDialog?.show($event)"
-                          @download="downloadFile($event.uid, $event.format)"
-                          @download-zip="downloadFiles($event)"
-                          @delete-file="deleteFileAlertDialog?.show($event)"
-                          @delete-files="deleteFilesAlertDialog?.show($event)"
-                          @restore="restoreFiles?.handleSubmit($event)"
-                          @purge-file="purgeFileAlertDialog?.show($event)"
-                          @purge-files="purgeFilesAlertDialog?.show($event)"/>
-                    </template>
-                  </TableView>
+                  <TabsContent v-else-if="items.loadedItems.length && preferences.viewMode === 'table'" key="table" value="table" as-child force-mount class="block">
+                    <TableView
+                        ref="spaceTable"
+                        :size="preferences.tableControlSize"
+                        :items="items.loadedItems"
+                        :sections="items.sections"
+                        :recently-copied-or-moved-item-uids="recentItems.uids"
+                        :focused-uid="detailsSidebar?.uid"
+                        :sort-by="props.filters.sortBy"
+                        :sort-direction="props.filters.sortDirection"
+                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : preview.open(() => props.items, $event.uid, focusPreviewedItem)"
+                        @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                        @toggle="selection?.engine?.toggle($event)"
+                        @select-range="selection?.selectRange($event)"
+                        @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
+                        @sort="toolbar?.apply($event)"
+                        @focus="detailsSidebar?.focus($event)"
+                        :selected-uids="selection?.selected ?? []">
+                      <template #context-menu="{ item }">
+                        <ContextMenuItems
+                            :processing-rename="renameFileDialog?.processing ?? false"
+                            :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
+                            :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
+                            :processing-restore="restoreFiles?.processing ?? false"
+                            :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
+                            :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
+                            @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+                            @close-auto-focus.prevent
+                            :item="item"
+                            :selected-uids="selection?.selected ?? []"
+                            :is-trash="props.isTrash"
+                            :clipboard-processing="clipboard.processing"
+                            @copy="clipboard.copy($event)"
+                            @rename="renameFileDialog?.show($event)"
+                            @download="downloadFile($event.uid, $event.format)"
+                            @download-zip="downloadFiles($event)"
+                            @delete-file="deleteFileAlertDialog?.show($event)"
+                            @delete-files="deleteFilesAlertDialog?.show($event)"
+                            @restore="restoreFiles?.handleSubmit($event)"
+                            @purge-file="purgeFileAlertDialog?.show($event)"
+                            @purge-files="purgeFilesAlertDialog?.show($event)"/>
+                      </template>
+                    </TableView>
+                  </TabsContent>
                 </Transition>
 
                 <Selection
@@ -498,11 +503,11 @@ watch(function () {
             </PageSectionContent>
 
             <StatusBar
-                v-model:view-mode="preferences.viewMode"
+                :view-mode="preferences.viewMode"
                 v-model:grid-size="preferences.gridSize"
                 v-model:table-size="preferences.tableSize"
                 :item-count="items.loadedItems.length" />
-          </PageSection>
+          </Tabs>
         </ContextMenuTrigger>
         <ContextMenuBackground
               :folder-name="pageTitle"
@@ -559,7 +564,16 @@ watch(function () {
 
     <!-- File Information -->
     <PageAside>
-      <SidebarInformation :key="props.selectedSpace.uid" ref="detailsSidebar" :items="props.items" :selected-uids="selection?.selected ?? []"/>
+      <SidebarInformation
+          :key="props.selectedSpace.uid"
+          ref="detailsSidebar"
+          :items="props.items"
+          :selected-uids="selection?.selected ?? []"
+          :is-trash="props.isTrash"
+          @preview="preview.open(() => props.items, $event, focusPreviewedItem)"
+          @rename="renameFileDialog?.show($event)"
+          @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
+          @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : deleteFileAlertDialog?.show($event)"/>
     </PageAside>
 
     <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :space-uid="props.selectedSpace.uid" :collection="props.selectedCollection" :collections="props.collections" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"

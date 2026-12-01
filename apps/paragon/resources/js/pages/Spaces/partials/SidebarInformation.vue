@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Files, Info, X } from "@lucide/vue";
+import { Download, Files, Info, Pencil, Scan, Share2, Trash2, X } from "@lucide/vue";
 import { computed, reactive, toRef } from "vue";
 import { Badge } from "workspace-packages/ui/badge";
 import { Button } from "workspace-packages/ui/button";
@@ -7,6 +7,7 @@ import { Editable, EditableArea, EditableInput, EditablePreview } from "workspac
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { FileMetadata } from "workspace-packages/ui/file-metadata";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { splitRenameFileName, useRenameFileForm } from "@/lib/files-rename";
 import { formatFileSize } from "@/lib/file-size";
@@ -18,6 +19,14 @@ import type { SpaceItem } from "@/types/space";
 const props = defineProps<{
     items?: SpaceItem[]
     selectedUids: string[]
+    isTrash: boolean
+}>();
+
+const emit = defineEmits<{
+    preview: [uid: string]
+    rename: [item: SpaceItem]
+    download: [item: SpaceItem]
+    "delete-file": [item: SpaceItem]
 }>();
 
 const demoTags = [
@@ -110,6 +119,19 @@ defineExpose({
 });
 
 const renameFileForm = useRenameFileForm();
+
+const actions = computed(function () {
+    const file = detailsSidebar.file;
+    if (!file) return [];
+
+    return [
+        { label: "Preview", icon: Scan, run: file.type === "folder" ? undefined : () => emit("preview", file.uid) },
+        { label: "Rename", icon: Pencil, run: () => emit("rename", file) },
+        { label: "Share", icon: Share2, run: undefined },
+        { label: "Download", icon: Download, run: props.isTrash ? undefined : () => emit("download", file) },
+        { label: props.isTrash ? "Delete Permanently" : "Delete", icon: Trash2, run: () => emit("delete-file", file) },
+    ];
+});
 </script>
 
 <template>
@@ -162,6 +184,26 @@ const renameFileForm = useRenameFileForm();
                     </template>
 
                     <template v-else-if="detailsSidebar.file">
+                        <ItemSectionHeading label="Actions" />
+                        <div class="grid gap-2">
+                            <div class="grid grid-cols-5 gap-2">
+                                <!-- File action -->
+                                <Tooltip v-for="action in actions" :key="action.label">
+                                    <TooltipTrigger as-child>
+                                        <Button type="button" variant="secondary" size="sm" class="aria-disabled:cursor-default aria-disabled:opacity-50" :aria-label="action.label" :aria-disabled="!action.run" @click.exact="action.run?.()">
+                                            <component :is="action.icon" aria-hidden="true" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>{{ action.label }}</TooltipContent>
+                                </Tooltip>
+                            </div>
+
+                            <!-- Open in Paragon Agent -->
+                            <Button type="button" variant="secondary" size="sm" disabled>
+                                <span>Open in Paragon Agent</span>
+                            </Button>
+                        </div>
+
                         <ItemSectionHeading label="Properties" />
                         <FileMetadata :metadata="detailsSidebar.file.metadata" />
 
@@ -172,6 +214,8 @@ const renameFileForm = useRenameFileForm();
                                 {{ tag }}
                             </Badge>
                         </div>
+
+                        <ItemSectionHeading label="Tools" />
                     </template>
 
                     <!-- No file selected -->
