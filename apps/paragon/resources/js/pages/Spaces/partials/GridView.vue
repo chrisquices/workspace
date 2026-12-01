@@ -221,7 +221,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   @pointerleave="emit('hover-end')">
                 <GridItemContent :class="item.type === 'folder' ? 'bg-transparent solid-surface-none noise-texture-none' : undefined">
                   <!-- Folder card fan -->
-                  <CardFan v-if="item.type === 'folder'" class="[&_[data-slot=grid-item]]:w-[75%]" :items="folderCards" :item-key="folderCardKey" :show-item-count="false" aria-hidden="true">
+                  <CardFan v-if="item.type === 'folder'" class="[&_[data-slot=grid-item]]:w-[85%]" :items="folderCards" :item-key="folderCardKey" :show-item-count="false" aria-hidden="true">
                     <template #default="{index}">
                       <div class="flex size-full items-center justify-center">
                         <Folder v-if="index === 0" class="size-10 text-foreground-muted" />

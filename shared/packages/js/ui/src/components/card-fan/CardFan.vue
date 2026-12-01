@@ -23,20 +23,19 @@ const cards = computed(function () {
   const limit = Number.isFinite(requested) ? Math.min(9, Math.max(3, Math.floor(requested))) : 5;
   const visibleItems = props.items.slice(0, limit);
   const count = visibleItems.length;
-  const outerSlot = (count - 1) / 2;
   const spread = Math.min(1, (count - 1) / 4);
   const extraSpread = Math.max(0, (count - 5) / 4);
   const aspect = Math.max(props.aspectRatio, 1 / props.aspectRatio);
+  const scaleRange = (count - 1) * 0.01;
 
   return visibleItems.map(function (item, index) {
-    // Fill matching positions from the center out while retaining source order.
-    const slot = count % 2 === 0 ? Math.floor(index / 2) + 0.5 : Math.ceil(index / 2);
-    const position = slot / Math.max(0.5, outerSlot) * (index % 2 === 0 ? -1 : 1);
-    const distance = Math.abs(position);
-    const horizontalOffset = position * (10 * spread + 0.4 * extraSpread);
-    const verticalOffset = -4 * spread * distance ** 2;
+    const progress = index / Math.max(1, count - 1);
+    const position = 2 * progress - 1;
+    // Center the silhouette of the smaller front card and the full-size back card.
+    const horizontalOffset = position * (10 * spread + 0.4 * extraSpread) - 25 * scaleRange;
+    const verticalOffset = (2 - 4 * progress * (2 - progress)) * spread;
     const angle = position * (7 * spread + 0.6 * extraSpread) / aspect;
-    const scale = 1 - 0.01 * (count - index - 1);
+    const scale = 1 - scaleRange * (1 - progress);
 
     return {
       item: item,
